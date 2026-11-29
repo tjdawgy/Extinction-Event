@@ -36,15 +36,17 @@ test('music: silent before a tap, starts on the first tap, loops at 50%, fades o
   // the menus keep it playing; a match fades it out over about 1 s, then pauses it
   await page.click('#bPlay'); await page.waitForTimeout(300);
   assert.ok(!(await st(page)).paused, 'map select keeps the music');
+  // sample the level inside the page from the tap on Play until the element pauses (no wall-clock guesses from Node)
+  await page.evaluate(() => { window.__mus = []; const t0 = performance.now(), lv = () => MUSIC.gain ? MUSIC.gain.gain.value : MUSIC.el.volume;
+    const id = setInterval(() => { const r = [performance.now() - t0, lv(), MUSIC.el.paused, MUSIC.on]; window.__mus.push(r); if (r[2] || r[0] > 6000) clearInterval(id); }, 20); });
   await page.click('#bMapGo');
-  await page.waitForTimeout(550);
-  s = await st(page);
-  assert.ok(!s.on && !s.paused, 'still fading half way: ' + JSON.stringify(s));
-  const mid = s.gain != null ? s.gain : s.vol;
-  assert.ok(mid > 0.02 && mid < 0.45, 'half way down: ' + mid);
-  await page.waitForTimeout(900);
-  s = await st(page);
-  assert.ok(s.paused, 'paused after the fade: ' + JSON.stringify(s));
+  await page.waitForFunction(() => window.__mus.some(r => r[2]), null, { timeout: 6000 });
+  const tr = await page.evaluate(() => window.__mus);
+  const off = tr.find(r => !r[3]), end = tr.find(r => r[2]);
+  assert.ok(off && end, 'stopped and paused: ');
+  const fade = end[0] - off[0];
+  assert.ok(fade > 800 && fade < 2000, 'about a 1 s fade: ' + fade.toFixed(0) + ' ms');
+  assert.ok(tr.some(r => !r[2] && r[1] > 0.1 && r[1] < 0.4), 'went down gradually, not cut');
   // back to the main menu: it restarts from the top
   await page.evaluate(() => showStart());
   await page.waitForFunction(() => MUSIC.on && !MUSIC.el.paused, null, { timeout: 3000 });
