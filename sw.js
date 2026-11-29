@@ -15,6 +15,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (/\.mp3$/i.test(url.pathname)) return; // v3.01: the title music streams from the network (media range requests); offline it is simply silent
   const page = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
   if (page) { // network first, cached copy offline. v2.97: 'no-cache' revalidates with the server every time, so the phone's HTTP
     // cache (GitHub Pages sends max-age=600) can't hand back an older index.html while online. A navigate request can't be

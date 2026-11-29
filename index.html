@@ -765,7 +765,7 @@ MAPS.threelane = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.00'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.01'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -18674,8 +18674,71 @@ function sndSet(on) {
   try { localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); } catch (e) {}
   if (on) sndWake();
   if (SND.master) SND.master.gain.value = on ? 0.7 : 0;
+  musicTick(); // v3.01: the title music follows the Sound setting (this runs inside the tap, so iOS lets it start)
 }
 const sndLabel = () => `Sound: ${SND.on ? 'On' : 'Off'}`;
+
+/* ---------- Title music (v3.01) ----------
+   assets/audio/title-theme.mp3 loops on the title screen and the menus around it (main menu, map select, the Codex
+   opened from the menu), never in a match, the tutorial or the Test Range. It follows the Sound setting above (Off =
+   silent). iOS Safari won't play audio before a tap, so a blocked start is ignored and the music starts on the first tap
+   or touch. Volume about 50%: the element plays through a gain in SND's AudioContext once there is one, because iOS
+   ignores an audio element's own volume; until then (or with no Web Audio) the element's volume is used. A match
+   starting fades it out over MUSIC.fade s and pauses it; back at the menu it restarts from the top. UI only: the SIM
+   never reads any of this. */
+const MUSIC = { src: 'assets/audio/title-theme.mp3', vol: 0.5, fade: 1, el: null, gain: null, node: null, on: false, stopT: 0, tw: 0, armed: false, rewind: true };
+const musicMenu = () => { try { return !game && !TR.on; } catch (e) { return false; } }; // the menus: no match, no Test Range
+const musicWant = () => SND.on && musicMenu() && !document.hidden;
+function musicEl() {
+  if (MUSIC.el) return MUSIC.el;
+  try { const a = new Audio(); a.src = MUSIC.src; a.loop = true; a.preload = 'auto'; a.volume = MUSIC.vol; a.addEventListener('error', () => {}); MUSIC.el = a; }
+  catch (e) { MUSIC.el = null; }
+  return MUSIC.el;
+}
+function musicRoute() { // once SND has an AudioContext: element → gain → speakers (not through the effects' master and compressor)
+  const a = MUSIC.el, ctx = SND.ctx;
+  if (MUSIC.gain || !a || !ctx || !ctx.createMediaElementSource) return;
+  try { const g = ctx.createGain(); g.gain.value = MUSIC.on ? MUSIC.vol : 0; MUSIC.node = ctx.createMediaElementSource(a); MUSIC.node.connect(g); g.connect(ctx.destination); a.volume = 1; MUSIC.gain = g; }
+  catch (e) { MUSIC.gain = null; }
+}
+function musicVol(to, dur) { // ramp to a volume (0..MUSIC.vol) over dur s
+  clearInterval(MUSIC.tw); MUSIC.tw = 0;
+  const a = MUSIC.el;
+  if (MUSIC.gain) {
+    const p = MUSIC.gain.gain, t = SND.ctx.currentTime;
+    try { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(to, t + Math.max(0.01, dur)); } catch (e) { p.value = to; }
+  } else if (a) {
+    const from = a.volume, t0 = performance.now();
+    if (dur <= 0) { a.volume = to; return; }
+    MUSIC.tw = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (dur * 1000)); try { a.volume = from + (to - from) * k; } catch (e) {} if (k >= 1) { clearInterval(MUSIC.tw); MUSIC.tw = 0; } }, 40);
+  }
+}
+function musicTick(ev) {
+  if (ev && ev.type !== 'visibilitychange') MUSIC.armed = true; // a tap or key: from now on starts may come from the timer too
+  const want = musicWant();
+  if (want && !MUSIC.on) {
+    if (!MUSIC.armed) return; // before the first tap only the one try at load (below)
+    const a = musicEl(); if (!a) return;
+    clearTimeout(MUSIC.stopT); MUSIC.stopT = 0;
+    if (a.paused && MUSIC.rewind) { try { a.currentTime = 0; } catch (e) {} }
+    MUSIC.rewind = false;
+    musicRoute();
+    MUSIC.on = true;
+    musicVol(0, 0); musicVol(MUSIC.vol, 0.3);
+    let p; try { p = a.play(); } catch (e) { p = null; MUSIC.on = false; }
+    if (p && p.catch) p.catch(() => { MUSIC.on = false; }); // autoplay blocked: silent, the next tap tries again
+  } else if (!want && MUSIC.on) {
+    MUSIC.on = false; MUSIC.rewind = !musicMenu() || !SND.on; // a match (or Sound off) restarts it from the top; the app hidden resumes it
+    const a = MUSIC.el, dur = SND.on && !document.hidden ? MUSIC.fade : 0;
+    musicVol(0, dur);
+    clearTimeout(MUSIC.stopT);
+    MUSIC.stopT = setTimeout(() => { MUSIC.stopT = 0; if (!MUSIC.on && a) a.pause(); }, dur * 1000 + 50);
+  } else if (want && MUSIC.el) musicRoute();
+}
+for (const t of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(t, musicTick, { capture: true, passive: true });
+document.addEventListener('visibilitychange', musicTick);
+setInterval(musicTick, 200); // a match starting, or the menu coming back, is noticed within 0.2 s
+setTimeout(() => { MUSIC.armed = true; musicTick(); MUSIC.armed = false; }, 0); // one try at load: a browser that allows autoplay plays at once, a blocked one waits for the first tap
 
 // A voice: a gain (and a stereo pan where supported) into the master; sources are added by the recipe
 function voice(ctx, t, vol, pan, dest = SND.master) {

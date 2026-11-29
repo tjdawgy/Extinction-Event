@@ -44,7 +44,11 @@ async function openPage(browser, device = PHONE, { countCanvasResizes = false, i
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   // Serve the patched page from a file:// URL next to index.html so relative paths behave the same
   await page.route('**/__phone.html', route => route.fulfill({ contentType: 'text/html', body: htmlWithInsets(device.insets) }));
-  await page.route('**/assets/**', route => route.fulfill({ path: path.join(path.dirname(process.env.EE_HTML || HTML_PATH), 'assets', path.basename(new URL(route.request().url()).pathname)) }));
+  await page.route('**/assets/**', route => { // v3.01: keeps sub-folders (assets/audio/); falls back to the repo's assets beside a build elsewhere
+    const rel = decodeURIComponent(new URL(route.request().url()).pathname).replace(/^.*?\/assets\//, '').split('/').filter(s => s && s !== '..');
+    const at = path.join(path.dirname(process.env.EE_HTML || HTML_PATH), 'assets', ...rel), home = path.join(path.dirname(HTML_PATH), 'assets', ...rel);
+    return route.fulfill({ path: require('fs').existsSync(at) ? at : home });
+  });
   await page.goto('http://phone.test/__phone.html');
   await page.waitForTimeout(300);
   return { page, errors };
