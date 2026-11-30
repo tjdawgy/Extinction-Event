@@ -47,7 +47,12 @@ async function openPage(browser, device = PHONE, { countCanvasResizes = false, i
   await page.route('**/assets/**', route => { // v3.01: keeps sub-folders (assets/audio/); falls back to the repo's assets beside a build elsewhere
     const rel = decodeURIComponent(new URL(route.request().url()).pathname).replace(/^.*?\/assets\//, '').split('/').filter(s => s && s !== '..');
     const at = path.join(path.dirname(process.env.EE_HTML || HTML_PATH), 'assets', ...rel), home = path.join(path.dirname(HTML_PATH), 'assets', ...rel);
-    return route.fulfill({ path: require('fs').existsSync(at) ? at : home });
+    const file = require('fs').existsSync(at) ? at : home, range = route.request().headers().range, m = range && /\.mp3$/i.test(file) && /bytes=(\d+)-(\d*)/.exec(range);
+    if (m) { // v3.02: byte ranges for the music, as GitHub Pages serves them, so a song can be seeked (tests/music-ui.test.js)
+      const buf = require('fs').readFileSync(file), a = +m[1], b = Math.min(buf.length - 1, m[2] ? +m[2] : buf.length - 1);
+      return route.fulfill({ status: 206, body: buf.subarray(a, b + 1), headers: { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${b}/${buf.length}`, 'Content-Length': String(b - a + 1) } });
+    }
+    return route.fulfill({ path: file });
   });
   await page.goto('http://phone.test/__phone.html');
   await page.waitForTimeout(300);

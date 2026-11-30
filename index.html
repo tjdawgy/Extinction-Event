@@ -473,6 +473,28 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .trq small{font-size:10px;font-weight:600;color:var(--muted)}
 .trsv input{height:44px;width:170px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--text);padding:0 10px;font:inherit;-webkit-user-select:text;user-select:text}
 .trit{display:inline-flex;gap:2px} .trdel{min-width:44px;padding:0;color:#ffb3bd}
+/* v3.02: Settings (audio) */
+.box.settings{width:min(720px,100%);padding:10px 16px 8px}
+.sethd{display:flex;align-items:center;gap:10px}.sethd h1{font-size:22px}.sethd .ghost{height:42px;padding:0 18px}.sethd .rst{margin-left:auto;font-size:13px;color:var(--muted)}
+.aset{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-top:4px}
+.aset .kicker{margin:2px 0 0}
+.acol{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ashd{display:flex;align-items:center;gap:8px;min-height:30px}.ashd .lbl{color:var(--muted);font-size:13px}.ashd b{font-size:13px;font-variant-numeric:tabular-nums;min-width:36px}.ashd .seg{margin-left:auto}.ashd .seg button{height:30px;min-width:44px}
+.asl{display:flex;flex-direction:column}
+.arng{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;touch-action:none}
+.arng::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--blue) var(--p),rgba(255,255,255,.12) var(--p))}
+.arng::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--blue) var(--p),rgba(255,255,255,.12) var(--p))}
+.arng::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:#e8f1ff;border:3px solid var(--blue);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.arng::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#e8f1ff;border:3px solid var(--blue)}
+.atrk{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.atrk button{display:flex;align-items:center;gap:7px;height:38px;padding:0 9px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--muted);font:inherit;font-size:13px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden}
+.atrk button i{flex:0 0 auto;width:16px;height:16px;border-radius:4px;border:1.5px solid var(--muted)}
+.atrk button.on{color:var(--text);background:var(--panel3);border-color:rgba(57,200,255,.55)}
+.atrk button.on i{background:var(--blue);border-color:var(--blue);box-shadow:inset 0 0 0 2.5px var(--panel3)}
+.anow{display:flex;align-items:center;gap:8px;margin-top:4px;min-height:40px}.anow .lbl{color:var(--muted);font-size:13px;white-space:nowrap}.anow b{font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.anow .ghost{height:40px;padding:0 14px;font-size:13px;flex:0 0 auto}.anow .ghost:disabled{opacity:.4}
+.box p.anote{margin:2px 0 0;font-size:11.5px}
+@media (max-width:560px){.aset{grid-template-columns:1fr}}
+@media (max-height:400px){.box.settings{padding:6px 14px 4px}.aset{margin-top:0}.aset .kicker{margin:0}.acol{gap:1px}.sethd .ghost{height:36px}.sethd h1{font-size:20px}.ashd{min-height:28px}.ashd .seg button{height:28px}.arng{height:26px}.atrk button{height:34px}.anow{min-height:36px;margin-top:2px}.anow .ghost{height:36px}.atrk button{padding:0 7px;gap:6px}}
 </style>
 </head>
 <body>
@@ -484,7 +506,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
     <div class="res" id="resP"><i class="ico p"></i><div><b id="vP">0/0</b><small>army</small></div></div>
     <div class="hqr" id="hq0" role="img" aria-label="Your HQ"><svg class="shd" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1l5 2v4c0 3-2.2 5-5 6C3.2 12 1 10 1 7V3z"/><path class="x" d="M3.6 4.6l4.8 4.8M8.4 4.6L3.6 9.4"/></svg><b class="hn"></b><div><span class="hb"><i></i></span><small></small></div></div>
     <canvas id="mm" aria-label="Battlefield overview: tap to jump"></canvas>
-    <div id="trTop" role="toolbar" aria-label="Test Range"><button id="trSet">Setup</button><button id="trGo">Start</button><button id="trReset" aria-label="Reset: replay the same setup">Reset</button><button id="trClear">Clear</button><button id="trSpd" aria-label="Speed">1×</button><b class="trt" id="trT">0:00</b><button id="trExit">Exit</button></div>
+    <div id="trTop" role="toolbar" aria-label="Test Range"><button id="trSet">Setup</button><button id="trGo">Start</button><button id="trReset" aria-label="Reset: replay the same setup">Reset</button><button id="trClear">Clear</button><button id="trSpd" aria-label="Speed">1×</button><b class="trt" id="trT">0:00</b><button id="trCfg" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><button id="trExit">Exit</button></div>
     <button class="hbtn" id="bSpeed" aria-label="Game speed">1×</button>
     <button class="hbtn" id="bPause" aria-label="Pause"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg></button>
   </header>
@@ -765,7 +787,7 @@ MAPS.threelane = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.01'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.02'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -18194,7 +18216,42 @@ const pickStart = () => startPick === 'right' ? 1 : startPick === 'random' ? (Ma
 // The match's team colours by side ([side 0, side 1]), from the UI's own dice: the player's colour (picked or random), then a random one that pairs with it
 function pickColors(me) { if (window.EE_FIXED_TEAMS) return null; /* the test kit: Blue and Red, as before (tests/browser-kit.js) */ const [a, b] = palRoll(colorPick); return me ? [b, a] : [a, b]; }
 const pickFaction = k => k === 'random' ? FACTION_KEYS[Math.floor(Math.random() * FACTION_KEYS.length)] : facOf(k);
-function wireSound() { $('bSound').addEventListener('click', () => { sndSet(!SND.on); $('bSound').textContent = sndLabel(); }); }
+/* ---------- Settings (v3.02) ----------
+   From the main menu, the pause menu (matches, the tutorial) and the Test Range's top bar (gear). Audio only for now: the
+   three volume sliders (applied while dragging), Music and Sound Effects On/Off, the battle playlist's order, a switch per
+   battle song, Now Playing, Skip and Reset; every change is saved at once (AUD, audSet in the Sound section). Opening it
+   mid-match leaves the paused match as it was; back returns to the menu it came from. */
+function showSettings(back) {
+  const pct = v => Math.round(v * 100) + '%';
+  const slider = (k, name, tog) => `<div class="asl"><div class="ashd"><span class="lbl">${name}</span><b id="n_${k}">${pct(AUD[k])}</b>${tog ? `<div class="seg" id="t_${k}"><button data-v="1" class="${AUD[tog] ? 'on' : ''}">On</button><button data-v="0" class="${AUD[tog] ? '' : 'on'}">Off</button></div>` : ''}</div><input type="range" class="arng" id="s_${k}" min="0" max="100" step="1" value="${Math.round(AUD[k] * 100)}" aria-label="${name} volume" style="--p:${AUD[k] * 100}%"></div>`;
+  const live = !musicMenu();
+  overlay(`<div class="sethd"><h1>Settings</h1><button class="ghost rst" id="bAudReset">Reset audio settings</button><button class="ghost" id="bSetBack">Back</button></div>
+    <div class="aset">
+      <div class="acol"><p class="kicker">Volume</p>${slider('master', 'Master')}${slider('music', 'Music', 'musicOn')}${slider('sfx', 'Sound effects', 'sfxOn')}</div>
+      <div class="acol"><p class="kicker">Battle music</p>
+        <div class="ashd"><span class="lbl">Playlist</span><div class="seg" id="t_order"><button data-v="1" class="${AUD.shuffle ? 'on' : ''}">Shuffle</button><button data-v="0" class="${AUD.shuffle ? '' : 'on'}">In order</button></div></div>
+        <div class="atrk" id="trkList">${battleTracks().map(t => `<button data-id="${t.id}" class="${AUD.off.includes(t.id) ? '' : 'on'}" aria-pressed="${!AUD.off.includes(t.id)}"><i></i>${cxEsc(t.name)}</button>`).join('')}</div>
+        <div class="anow"><span class="lbl">Now playing</span><b id="npName">${cxEsc(musicNow() || (AUD.musicOn ? 'Nothing' : 'Music is off'))}</b><button class="ghost" id="bSkip"${live ? '' : ' disabled'} aria-label="Skip track">Skip ▸▸</button></div>
+        ${live ? '' : '<p class="anote">Battle songs (and Skip) play in matches and the Test Range.</p>'}
+      </div>
+    </div>`);
+  $('box').classList.add('settings');
+  for (const [k, tog] of [['master'], ['music', 'musicOn'], ['sfx', 'sfxOn']]) {
+    const s = $('s_' + k);
+    s.addEventListener('input', () => { const v = +s.value / 100; s.style.setProperty('--p', s.value + '%'); $('n_' + k).textContent = pct(v); audSet({ [k]: v }); });
+    if (tog) for (const b of $('t_' + k).children) b.addEventListener('click', () => { audSet({ [tog]: b.dataset.v === '1' }); for (const x of $('t_' + k).children) x.classList.toggle('on', x === b); });
+  }
+  for (const b of $('t_order').children) b.addEventListener('click', () => { audSet({ shuffle: b.dataset.v === '1' }); for (const x of $('t_order').children) x.classList.toggle('on', x === b); });
+  for (const b of $('trkList').children) b.addEventListener('click', () => {
+    const id = b.dataset.id, on = AUD.off.includes(id);
+    audSet({ off: on ? AUD.off.filter(x => x !== id) : [...AUD.off, id] });
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  });
+  $('bSkip').addEventListener('click', () => { if (!musicSkip()) toast(AUD.musicOn ? 'No battle song is switched on' : 'Music is off', 'warn'); });
+  $('bAudReset').addEventListener('click', () => { audReset(); showSettings(back); toast('Audio settings reset', 'ok'); });
+  $('bSetBack').addEventListener('click', back);
+}
+function wireSettings(back) { $('bSettings').addEventListener('click', () => showSettings(back)); }
 function wireDiff() {
   for (const b of $('diffSeg').children) b.addEventListener('click', () => {
     diffKey = b.dataset.d;
@@ -18226,8 +18283,8 @@ function showStart() {
       <div><b>Command your army</b>Select units (tap them, double-tap one for its type, hold and draw a loop, or All on the left), then tap the ground to move them, or Attack, Hold or Retreat. Drag to look around.</div>
     </div>
     <div class="setup"><span class="lbl">Difficulty</span>${diffSeg()}<span class="lbl">You</span>${facSeg('meSeg', 'me')}<span class="lbl">Opponent</span>${facSeg('foeSeg', 'foe')}<p class="fdesc" id="facDesc">${factionDesc(facPick.me)}</p></div>
-    <div class="row">${sv ? `<button class="big" id="bResume">Resume match</button><button class="ghost" id="bPlay">New match</button><span class="lbl">${DIFF[sv.diffKey] ? DIFF[sv.diffKey].label : ''}${sv.map !== 'classic' ? ', ' + cxEsc(MAPS[sv.map].display.name) : ''}, ${fmtTime(sv.t)} in</span>` : '<button class="big" id="bPlay">Start match</button>'}<button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bRange">Test Range</button><button class="ghost" id="bSound">${sndLabel()}</button></div>`);
-  wireDiff(); wireFactions(); wireSound();
+    <div class="row">${sv ? `<button class="big" id="bResume">Resume match</button><button class="ghost" id="bPlay">New match</button><span class="lbl">${DIFF[sv.diffKey] ? DIFF[sv.diffKey].label : ''}${sv.map !== 'classic' ? ', ' + cxEsc(MAPS[sv.map].display.name) : ''}, ${fmtTime(sv.t)} in</span>` : '<button class="big" id="bPlay">Start match</button>'}<button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bRange">Test Range</button><button class="ghost" id="bSettings">Settings</button></div>`);
+  wireDiff(); wireFactions(); wireSettings(showStart); // v3.02: Settings replaces the Sound switch
   $('bRange').addEventListener('click', trOpen); // v2.81: the Test Range
   $('bCodex').addEventListener('click', () => openCodex(CX.tab));
   $('bPlay').addEventListener('click', showMapSelect);
@@ -18391,16 +18448,16 @@ function pauseGame(restored) {
   if (game && game.range) { trHalt(); return; } // v2.81: the Test Range has its own Start / Pause
   paused = true; endAim(); closePick(); saveGame(); // v2.77: and the Attack lane picker
   if (game.tut) { // v2.46: the tutorial's pause menu
-    overlay(`<h1>Paused</h1><p>Tutorial: ${cxEsc(TUT_CH[TUT.ch] ? TUT_CH[TUT.ch].name : '')}</p><div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bEndTut">End Tutorial</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bSound">${sndLabel()}</button></div>`);
-    wireSound();
+    overlay(`<h1>Paused</h1><p>Tutorial: ${cxEsc(TUT_CH[TUT.ch] ? TUT_CH[TUT.ch].name : '')}</p><div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bEndTut">End Tutorial</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bSettings">Settings</button></div>`);
+    wireSettings(() => pauseGame());
     $('bRes').addEventListener('click', () => { paused = false; hideOverlay(); });
     $('bEndTut').addEventListener('click', () => tutEnd());
     $('bCodex').addEventListener('click', () => openCodex(game.sides[myS()].faction));
     return;
   }
   overlay(`<h1>${restored === true ? 'Match restored' : 'Paused'}</h1><p>${DIFF[game.diffKey].label} match, ${fmtTime(game.t)} elapsed.</p>
-    <div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bRe">Restart</button><button class="ghost" id="bMenu">Main menu</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bSound">${sndLabel()}</button></div>`);
-  wireSound();
+    <div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bRe">Restart</button><button class="ghost" id="bMenu">Main menu</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bSettings">Settings</button></div>`);
+  wireSettings(() => pauseGame());
   $('bCodex').addEventListener('click', () => openCodex(game ? game.sides[myS()].faction : CX.tab));
   $('bRes').addEventListener('click', () => { paused = false; hideOverlay(); });
   $('bRe').addEventListener('click', startGame);
@@ -18611,30 +18668,76 @@ function repCopy() {
   fallback();
 }
 
+/* ---------- Audio settings (v3.02) ----------
+   Master, Music and Sound Effects volumes (0..1), Music On/Off and Sound Effects On/Off (independent of each other), the
+   battle playlist's order (shuffle or the list's order) and the battle songs left out of it; one JSON value under
+   AUDIO_KEY. Defaults in AUD_DEF. v2.4-v3.01 had one switch under SOUND_KEY: an Off there carries over once (both off).
+   UI only: the SIM never reads any of this. */
+// Every music track, in one list: the title theme (menu: true) plays on the menus, the rest are the battle playlist.
+// Adding a song: put its mp3 in assets/audio/ and add one line here.
+const MUSIC_TRACKS = [
+  { id: 'title', name: 'Title Theme', src: 'assets/audio/title-theme.mp3', menu: true },
+  { id: 'battle1', name: 'Battle Song 1', src: 'assets/audio/battle-song-1.mp3' },
+  { id: 'battle2', name: 'Battle Song 2', src: 'assets/audio/battle-song-2.mp3' },
+  { id: 'metal', name: 'Metal', src: 'assets/audio/battle-song-metal.mp3' },
+  { id: 'viking', name: 'Viking', src: 'assets/audio/battle-song-viking.mp3' },
+];
+const battleTracks = () => MUSIC_TRACKS.filter(t => !t.menu);
+const battleOn = () => battleTracks().filter(t => !AUD.off.includes(t.id));
+const SOUND_KEY = 'extinctionEvent.sound', AUDIO_KEY = 'extinctionEvent.audio';
+const AUD_DEF = { master: 1, music: 0.5, sfx: 1, musicOn: true, sfxOn: true, shuffle: true, off: [] };
+const AUD = { ...AUD_DEF, off: [] };
+function audLoad() {
+  try {
+    const o = JSON.parse(localStorage.getItem(AUDIO_KEY) || 'null');
+    if (o && typeof o === 'object') {
+      for (const k of ['master', 'music', 'sfx']) if (typeof o[k] === 'number' && isFinite(o[k])) AUD[k] = clamp(o[k], 0, 1);
+      for (const k of ['musicOn', 'sfxOn', 'shuffle']) if (typeof o[k] === 'boolean') AUD[k] = o[k];
+      if (Array.isArray(o.off)) AUD.off = o.off.filter(id => battleTracks().some(t => t.id === id));
+    } else if (localStorage.getItem(SOUND_KEY) === 'off') AUD.musicOn = AUD.sfxOn = false; // the old Sound: Off
+  } catch (e) {}
+}
+audLoad();
+function audSave() { try { localStorage.setItem(AUDIO_KEY, JSON.stringify(AUD)); } catch (e) {} }
+const audSfxLv = () => AUD.sfxOn ? AUD.sfx : 0, audMusLv = () => AUD.musicOn ? AUD.music : 0;
+function audApply() { // the three controls, at once (a slider calls this on every move)
+  if (SND.ctx) { SND.out.gain.value = AUD.master; SND.sfxBus.gain.value = audSfxLv(); SND.musBus.gain.value = audMusLv(); }
+  for (const d of musDecks()) deckVol(d); // no Web Audio yet: the elements' own volume
+}
+function audSet(patch) { // change settings (the Settings screen): save, apply, and let the music follow
+  const offWas = AUD.off.join(), shufWas = AUD.shuffle;
+  Object.assign(AUD, patch); audSave(); audApply();
+  if (patch.sfxOn) sndWake();
+  if (AUD.off.join() !== offWas || AUD.shuffle !== shufWas) musicTracksChanged();
+  musicTick();
+}
+function audReset() { audSet({ ...AUD_DEF, off: [] }); }
+
 /* ---------- Sound (Web Audio, generated in code; no files) ----------
    One AudioContext, a master gain and a compressor so big fights don't clip. Each sound is 2–5 short-lived nodes
    that are disconnected when they end; nothing loops, so nothing can get stuck. At most 14 sounds play at once:
    small arms may use 9 of them, cannons and blasts 12, game events all 14. Each sound also has its own cap and a
    minimum gap. Battle sounds are panned by screen position, fade at the screen edge and are silent off screen; they
    come only from the effects code, which already skips anything hidden in the fog. iOS: audio starts on the first
-   tap, is suspended in the background and resumed on return (or on the next tap). */
-const SOUND_KEY = 'extinctionEvent.sound';
-const SND = { ctx: null, master: null, noise: null, bufs: {}, gain: {}, tok: 4, tokT: 0, live_v: [], on: true, voices: 0, live: 0, per: {}, last: {}, rnd: mulberry(77), played: 0, dropped: 0 };
-try { SND.on = localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) {}
+   tap, is suspended in the background and resumed on return (or on the next tap).
+   v3.02: the graph is effects → master (0.7) → compressor → Sound Effects gain ─┐
+                                    music decks → Music gain ─────────────────────┴→ Master gain → speakers */
+const SND = { ctx: null, master: null, out: null, sfxBus: null, musBus: null, noise: null, bufs: {}, gain: {}, tok: 4, tokT: 0, live_v: [], voices: 0, live: 0, per: {}, last: {}, rnd: mulberry(77), played: 0, dropped: 0 };
 const SND_MAX = 14, SND_ROOM = [[3, 8, 14], [6, 10, 14], [9, 12, 14]]; // room per priority, by effect quality level (low, medium, full)
 
 function sndInit() {
-  if (SND.ctx || !SND.on) return;
+  if (SND.ctx) return; // v3.02: made on the first tap whatever the settings (the music needs it too)
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   try {
-    const ctx = new AC(), comp = ctx.createDynamicsCompressor(), master = ctx.createGain();
+    const ctx = new AC(), comp = ctx.createDynamicsCompressor(), master = ctx.createGain(), out = ctx.createGain(), sfxBus = ctx.createGain(), musBus = ctx.createGain();
     comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
-    master.gain.value = 0.7; master.connect(comp); comp.connect(ctx.destination);
+    master.gain.value = 0.7; master.connect(comp); comp.connect(sfxBus); sfxBus.connect(out); musBus.connect(out); out.connect(ctx.destination);
     const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = nb.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = SND.rnd() * 2 - 1;
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); // iOS unlock
-    SND.ctx = ctx; SND.master = master; SND.noise = nb;
+    Object.assign(SND, { ctx, master, out, sfxBus, musBus, noise: nb });
+    audApply();
     sndBake();
   } catch (e) { SND.ctx = null; } // no audio: the game plays on silently
 }
@@ -18669,75 +18772,156 @@ setInterval(() => {
   const now = SND.ctx.currentTime;
   SND.live_v = SND.live_v.filter(v => { if (now > v.end + 1.5) { v.done(); return false; } return !v.ended; });
 }, 1000);
-function sndSet(on) {
-  SND.on = on;
-  try { localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); } catch (e) {}
-  if (on) sndWake();
-  if (SND.master) SND.master.gain.value = on ? 0.7 : 0;
-  musicTick(); // v3.01: the title music follows the Sound setting (this runs inside the tap, so iOS lets it start)
-}
-const sndLabel = () => `Sound: ${SND.on ? 'On' : 'Off'}`;
-
-/* ---------- Title music (v3.01) ----------
-   assets/audio/title-theme.mp3 loops on the title screen and the menus around it (main menu, map select, the Codex
-   opened from the menu), never in a match, the tutorial or the Test Range. It follows the Sound setting above (Off =
-   silent). iOS Safari won't play audio before a tap, so a blocked start is ignored and the music starts on the first tap
-   or touch. Volume about 50%: the element plays through a gain in SND's AudioContext once there is one, because iOS
-   ignores an audio element's own volume; until then (or with no Web Audio) the element's volume is used. A match
-   starting fades it out over MUSIC.fade s and pauses it; back at the menu it restarts from the top. UI only: the SIM
-   never reads any of this. */
-const MUSIC = { src: 'assets/audio/title-theme.mp3', vol: 0.5, fade: 1, el: null, gain: null, node: null, on: false, stopT: 0, tw: 0, armed: false, rewind: true };
+/* ---------- Music (v3.01 title theme; v3.02 battle playlist) ----------
+   The title theme loops on the title screen and the menus around it (main menu, map select, the Codex opened from the
+   menu). Matches (the tutorial and spectating too) and the Test Range play the battle songs as a playlist: when a song
+   is MUSIC.xf s from its end the next one fades in as it fades out; Skip does the same over MUSIC.skipXf s. Shuffle never
+   plays a song twice in a row (unless only one is on); In order follows MUSIC_TRACKS. A match starting fades the title out
+   over MUSIC.fade s (and the battle songs in); back at the menu the battle songs fade out and the title comes back from
+   the top. Music Off stops it (the effects play on); the app in the background pauses it, coming back resumes it.
+   Three decks, each an audio element: the title's, and two battle decks that take turns, one playing and the other
+   holding the next song (only those two songs load; nothing loads before it is needed). Each deck plays through its
+   own gain into the Music gain in SND's AudioContext once there is one, because iOS ignores an element's own volume;
+   until then (or with no Web Audio) the element's volume is used. iOS Safari won't play audio before a tap, so a blocked
+   start is ignored and retried after the next tap; each tap also unlocks a deck that hasn't played yet (muted, at once
+   paused), so a song can start later from a timer. UI only: the SIM never reads any of this. */
+const MUSIC = { fade: 1, xf: 2, skipXf: 1, title: null, deck: [], cur: null, next: null, pending: null, last: null, armed: false };
 const musicMenu = () => { try { return !game && !TR.on; } catch (e) { return false; } }; // the menus: no match, no Test Range
-const musicWant = () => SND.on && musicMenu() && !document.hidden;
-function musicEl() {
-  if (MUSIC.el) return MUSIC.el;
-  try { const a = new Audio(); a.src = MUSIC.src; a.loop = true; a.preload = 'auto'; a.volume = MUSIC.vol; a.addEventListener('error', () => {}); MUSIC.el = a; }
-  catch (e) { MUSIC.el = null; }
-  return MUSIC.el;
+const musDecks = () => [MUSIC.title, ...MUSIC.deck].filter(Boolean);
+function deckNew(loop) {
+  const d = { el: null, gain: null, node: null, lv: 0, tw: 0, stopT: 0, track: null, live: false, blessed: false, loop };
+  try { const a = new Audio(); a.loop = loop; a.preload = 'auto'; a.volume = 0; a.addEventListener('error', () => {}); a.addEventListener('ended', () => musEnded(d)); d.el = a; } catch (e) { d.el = null; }
+  return d;
 }
-function musicRoute() { // once SND has an AudioContext: element → gain → speakers (not through the effects' master and compressor)
-  const a = MUSIC.el, ctx = SND.ctx;
-  if (MUSIC.gain || !a || !ctx || !ctx.createMediaElementSource) return;
-  try { const g = ctx.createGain(); g.gain.value = MUSIC.on ? MUSIC.vol : 0; MUSIC.node = ctx.createMediaElementSource(a); MUSIC.node.connect(g); g.connect(ctx.destination); a.volume = 1; MUSIC.gain = g; }
-  catch (e) { MUSIC.gain = null; }
+function musInit() {
+  if (MUSIC.title) return;
+  MUSIC.title = deckNew(true); MUSIC.title.track = MUSIC_TRACKS.find(t => t.menu);
+  MUSIC.deck = [deckNew(false), deckNew(false)];
 }
-function musicVol(to, dur) { // ramp to a volume (0..MUSIC.vol) over dur s
-  clearInterval(MUSIC.tw); MUSIC.tw = 0;
-  const a = MUSIC.el;
-  if (MUSIC.gain) {
-    const p = MUSIC.gain.gain, t = SND.ctx.currentTime;
-    try { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(to, t + Math.max(0.01, dur)); } catch (e) { p.value = to; }
-  } else if (a) {
-    const from = a.volume, t0 = performance.now();
-    if (dur <= 0) { a.volume = to; return; }
-    MUSIC.tw = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (dur * 1000)); try { a.volume = from + (to - from) * k; } catch (e) {} if (k >= 1) { clearInterval(MUSIC.tw); MUSIC.tw = 0; } }, 40);
+function deckVol(d) { if (d && d.el && !d.gain) { try { d.el.volume = clamp(d.lv * AUD.master * audMusLv(), 0, 1); } catch (e) {} } }
+function deckRoute(d) { // once SND has an AudioContext: element → its gain → the Music gain
+  const ctx = SND.ctx;
+  if (d.gain || !d.el || !ctx || !ctx.createMediaElementSource) return;
+  try { const g = ctx.createGain(); g.gain.value = d.lv; d.node = ctx.createMediaElementSource(d.el); d.node.connect(g); g.connect(SND.musBus); d.el.volume = 1; d.gain = g; }
+  catch (e) { d.gain = null; }
+}
+function deckFade(d, to, dur, from0) { // ramp a deck's own level (0..1) over dur s (from from0 when given)
+  clearInterval(d.tw); d.tw = 0;
+  if (d.gain) {
+    const p = d.gain.gain, t = SND.ctx.currentTime;
+    try { p.cancelScheduledValues(t); p.setValueAtTime(from0 != null ? from0 : p.value, t); p.linearRampToValueAtTime(to, t + Math.max(0.01, dur)); } catch (e) { p.value = to; }
+    d.lv = to; return;
+  }
+  const from = from0 != null ? from0 : d.lv, t0 = performance.now();
+  if (dur <= 0) { d.lv = to; deckVol(d); return; }
+  d.tw = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (dur * 1000)); d.lv = from + (to - from) * k; deckVol(d); if (k >= 1) { clearInterval(d.tw); d.tw = 0; } }, 40);
+}
+function deckLoad(d, track) { // give a deck its song (this is when the file starts to load)
+  if (!d.el || d.track === track && d.el.getAttribute('src')) return;
+  d.track = track; d.blessed = false;
+  try { d.el.src = track.src; d.el.load(); } catch (e) {}
+}
+function deckPlay(d, track, fadeIn, rewind) {
+  if (!d.el) return;
+  clearTimeout(d.stopT); d.stopT = 0;
+  if (track) deckLoad(d, track);
+  if (rewind) { try { d.el.currentTime = 0; } catch (e) {} }
+  deckRoute(d);
+  d.live = true; d.el.muted = false;
+  deckFade(d, 1, fadeIn, 0);
+  let p; try { p = d.el.play(); } catch (e) { p = null; d.live = false; }
+  if (p && p.catch) p.catch(() => { if (d.live && d.el.paused) musBlocked(d); });
+}
+function deckStop(d, dur, then) {
+  if (!d || !d.el) return;
+  d.live = false;
+  deckFade(d, 0, dur);
+  clearTimeout(d.stopT);
+  d.stopT = setTimeout(() => { d.stopT = 0; if (!d.live) { d.el.pause(); if (then) then(); } }, dur * 1000 + 50);
+}
+function musBlocked(d) { // autoplay blocked (no tap yet): silent; the next tap tries again (a battle song: the same one)
+  d.live = false;
+  if (d === MUSIC.cur) { MUSIC.pending = d.track; MUSIC.cur = null; }
+}
+function musBless() { // a tap: unlock every deck that holds a song and hasn't played (muted, then paused) so a timer may start it later (iOS)
+  for (const d of musDecks()) {
+    if (d.blessed || !d.el || !d.el.getAttribute('src')) continue;
+    d.blessed = true;
+    if (d.live) continue;
+    const a = d.el; a.muted = true;
+    let p; try { p = a.play(); } catch (e) { p = null; }
+    const done = () => { if (!d.live) { try { a.pause(); a.currentTime = 0; } catch (e) {} } a.muted = false; };
+    if (p && p.then) p.then(done, () => { d.blessed = false; a.muted = false; }); else done();
   }
 }
+// The next battle song after cur (null: the first of a match): shuffle picks any other song that is on, In order the next on in the list
+function musPick(cur) {
+  const on = battleOn(), all = battleTracks(); if (!on.length) return null;
+  const prev = cur || all.find(t => t.id === MUSIC.last) || null;
+  if (AUD.shuffle) { const pool = on.length > 1 ? on.filter(t => t !== prev) : on; return pool[Math.floor(Math.random() * pool.length)]; }
+  const from = prev ? all.indexOf(prev) : -1;
+  for (let i = 1; i <= all.length; i++) { const t = all[(from + i) % all.length]; if (on.includes(t)) return t; }
+  return null;
+}
+const musOther = () => MUSIC.deck.find(d => d !== MUSIC.cur);
+function musPreload() { // the deck not playing loads the song that comes next
+  const d = musOther(); if (!MUSIC.cur || !d || d.live) return;
+  if (!MUSIC.next || AUD.off.includes(MUSIC.next.id)) MUSIC.next = musPick(MUSIC.cur.track);
+  if (MUSIC.next) deckLoad(d, MUSIC.next);
+}
+function musStart(fadeIn) { // the first battle song
+  const t = MUSIC.pending && !AUD.off.includes(MUSIC.pending.id) ? MUSIC.pending : musPick(null);
+  MUSIC.pending = null; if (!t) return;
+  const d = MUSIC.deck[0].live ? MUSIC.deck[1] : MUSIC.deck[0];
+  MUSIC.cur = d; MUSIC.next = null; MUSIC.last = t.id;
+  deckPlay(d, t, fadeIn, true);
+  musPreload();
+}
+function musNext(dur) { // crossfade to the next song (or fade out when none is on)
+  const old = MUSIC.cur; if (!old) return;
+  const t = MUSIC.next && !AUD.off.includes(MUSIC.next.id) && (MUSIC.next !== old.track || battleOn().length < 2) ? MUSIC.next : musPick(old.track);
+  MUSIC.next = null;
+  deckStop(old, dur, () => musPreload());
+  if (!t) { MUSIC.cur = null; return; }
+  const d = musOther();
+  MUSIC.cur = d; MUSIC.last = t.id;
+  deckPlay(d, t, dur, true);
+}
+function musEnded(d) { if (d === MUSIC.cur && d.live) musNext(0.3); } // a song ended without its crossfade (its length unknown)
+function musicSkip() { // the Skip button: the next song now (matches and the Test Range)
+  if (musicMenu() || !AUD.musicOn) return false;
+  if (MUSIC.cur) musNext(MUSIC.skipXf); else { MUSIC.armed = true; musStart(0.3); }
+  return true;
+}
+function musicTracksChanged() { // a song switched off or on, or the order changed
+  MUSIC.next = null;
+  if (MUSIC.cur && AUD.off.includes(MUSIC.cur.track.id)) musNext(MUSIC.skipXf); else musPreload();
+}
+const musicNow = () => MUSIC.cur ? MUSIC.cur.track.name : MUSIC.title && MUSIC.title.live ? MUSIC.title.track.name : ''; // Now Playing
 function musicTick(ev) {
-  if (ev && ev.type !== 'visibilitychange') MUSIC.armed = true; // a tap or key: from now on starts may come from the timer too
-  const want = musicWant();
-  if (want && !MUSIC.on) {
-    if (!MUSIC.armed) return; // before the first tap only the one try at load (below)
-    const a = musicEl(); if (!a) return;
-    clearTimeout(MUSIC.stopT); MUSIC.stopT = 0;
-    if (a.paused && MUSIC.rewind) { try { a.currentTime = 0; } catch (e) {} }
-    MUSIC.rewind = false;
-    musicRoute();
-    MUSIC.on = true;
-    musicVol(0, 0); musicVol(MUSIC.vol, 0.3);
-    let p; try { p = a.play(); } catch (e) { p = null; MUSIC.on = false; }
-    if (p && p.catch) p.catch(() => { MUSIC.on = false; }); // autoplay blocked: silent, the next tap tries again
-  } else if (!want && MUSIC.on) {
-    MUSIC.on = false; MUSIC.rewind = !musicMenu() || !SND.on; // a match (or Sound off) restarts it from the top; the app hidden resumes it
-    const a = MUSIC.el, dur = SND.on && !document.hidden ? MUSIC.fade : 0;
-    musicVol(0, dur);
-    clearTimeout(MUSIC.stopT);
-    MUSIC.stopT = setTimeout(() => { MUSIC.stopT = 0; if (!MUSIC.on && a) a.pause(); }, dur * 1000 + 50);
-  } else if (want && MUSIC.el) musicRoute();
+  if (ev && ev.type !== 'visibilitychange') { MUSIC.armed = true; musBless(); } // a tap or key: from now on starts may come from the timer too
+  musInit();
+  const T = MUSIC.title, menu = musicMenu(), ok = AUD.musicOn && !document.hidden;
+  if (document.hidden && AUD.musicOn) { for (const d of musDecks()) if (d.live && d.el && !d.el.paused) d.el.pause(); } // backgrounded: paused where it is
+  else if (ok) for (const d of musDecks()) if (d.live && d.el && d.el.paused && MUSIC.armed) { const p = d.el.play(); if (p && p.catch) p.catch(() => {}); } // back: resumed
+  // the title theme
+  if (ok && menu && !T.live) { if (MUSIC.armed) { deckPlay(T, T.track, 0.3, T.rewind !== false); T.rewind = false; } }
+  else if (!(ok && menu) && T.live && !document.hidden) { T.rewind = true; deckStop(T, AUD.musicOn ? MUSIC.fade : 0); } // a match (or Music Off) restarts it from the top
+  // the battle playlist
+  if (ok && !menu) {
+    if (!MUSIC.cur) { if (MUSIC.armed && battleOn().length) musStart(MUSIC.fade); }
+    else { const a = MUSIC.cur.el, left = a.duration - a.currentTime; if (isFinite(left) && a.duration > MUSIC.xf * 2 && left <= MUSIC.xf && !a.paused) musNext(MUSIC.xf); }
+  } else if (!document.hidden && (MUSIC.cur || MUSIC.deck.some(d => d.live))) { // back at the menu, or Music Off: fade out
+    for (const d of MUSIC.deck) if (d.live) deckStop(d, AUD.musicOn ? MUSIC.fade : 0);
+    MUSIC.cur = null; MUSIC.next = null; MUSIC.pending = null;
+  }
+  if (MUSIC.armed) for (const d of musDecks()) if (d.live) deckRoute(d);
+  const np = typeof document !== 'undefined' && document.getElementById('npName'); if (np) { const n = musicNow() || (AUD.musicOn ? 'Nothing' : 'Music is off'); if (np.textContent !== n) np.textContent = n; }
 }
 for (const t of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(t, musicTick, { capture: true, passive: true });
+for (const t of ['click', 'keydown']) document.addEventListener(t, musicTick, { passive: true }); // again once the button has acted: a match that a tap starts starts its music inside that tap (iOS)
 document.addEventListener('visibilitychange', musicTick);
-setInterval(musicTick, 200); // a match starting, or the menu coming back, is noticed within 0.2 s
+setInterval(musicTick, 200); // a match starting, the menu coming back, or a song near its end is noticed within 0.2 s
 setTimeout(() => { MUSIC.armed = true; musicTick(); MUSIC.armed = false; }, 0); // one try at load: a browser that allows autoplay plays at once, a blocked one waits for the first tap
 
 // A voice: a gain (and a stereo pan where supported) into the master; sources are added by the recipe
@@ -18877,7 +19061,7 @@ const SND_VOL = { 0: 0.22, 1: 0.32, 2: 0.4 };
 const SND_RATE = { per: [6, 11, 16], burst: 4 };
 function sndPlay(name, x, size) {
   const r = SFX[name], ctx = SND.ctx;
-  if (!r || !SND.on || !ctx || ctx.state !== 'running') return false;
+  if (!r || !AUD.sfxOn || !AUD.sfx || !AUD.master || !ctx || ctx.state !== 'running') return false; // v3.02: Sound Effects Off (or at 0) plays nothing
   const [pri, cap, gap, global, fn] = r, now = ctx.currentTime;
   let vol = SND_VOL[pri] * (SND.gain[name] || 1), pan = 0; // v2.36: matched loudness (sndLevel)
   if (!global) { // position: pan across the screen, fade at the edges, silent off screen
@@ -19475,6 +19659,7 @@ $('trReset').addEventListener('click', trReset);
 $('trClear').addEventListener('click', trClear);
 $('trSpd').addEventListener('click', () => { TR.speed = TR_SPEEDS[(TR_SPEEDS.indexOf(TR.speed) + 1) % TR_SPEEDS.length]; trTopUI(); });
 $('trExit').addEventListener('click', () => { trOff(); showStart(); });
+$('trCfg').addEventListener('click', () => { const go = TR.go; trHalt(); showSettings(() => { hideOverlay(); if (go && TR.on) { TR.go = true; trTopUI(); } }); }); // v3.02: Settings; the fight waits behind it and carries on after
 $('trTool').addEventListener('click', trSetup);
 for (const [id, s] of [['trBb', 0], ['trBr', 1]]) for (const b of $(id).querySelectorAll('button')) b.addEventListener('click', () => trModeSet(s, b.dataset.m));
 

@@ -371,6 +371,7 @@ $('trReset').addEventListener('click', trReset);
 $('trClear').addEventListener('click', trClear);
 $('trSpd').addEventListener('click', () => { TR.speed = TR_SPEEDS[(TR_SPEEDS.indexOf(TR.speed) + 1) % TR_SPEEDS.length]; trTopUI(); });
 $('trExit').addEventListener('click', () => { trOff(); showStart(); });
+$('trCfg').addEventListener('click', () => { const go = TR.go; trHalt(); showSettings(() => { hideOverlay(); if (go && TR.on) { TR.go = true; trTopUI(); } }); }); // v3.02: Settings; the fight waits behind it and carries on after
 $('trTool').addEventListener('click', trSetup);
 for (const [id, s] of [['trBb', 0], ['trBr', 1]]) for (const b of $(id).querySelectorAll('button')) b.addEventListener('click', () => trModeSet(s, b.dataset.m));
 

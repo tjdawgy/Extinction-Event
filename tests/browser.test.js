@@ -352,23 +352,26 @@ test('effects: pools stay within their caps in a big battle, and quality steps d
   await page.close();
 });
 
-test('sound: toggle on the title screen and pause menu, remembered under its own key; save keys untouched', { skip }, async () => {
+test('sound: Sound Effects Off in Settings (main menu and pause menu) mutes the effects, remembered under its own key; save keys untouched', { skip }, async () => {
   const { page, errors } = await openPage(browser, PHONE);
-  assert.strictEqual(await page.textContent('#bSound'), 'Sound: On');
-  await page.click('#bSound');
-  assert.strictEqual(await page.textContent('#bSound'), 'Sound: Off');
-  assert.strictEqual(await page.evaluate(() => localStorage.getItem('extinctionEvent.sound')), 'off');
+  assert.strictEqual(await page.$('#bSound'), null, 'v3.02: the old Sound switch is gone (Settings has it)');
+  await page.click('#bSettings');
+  await page.click('#t_sfx button[data-v="0"]');
+  assert.strictEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('extinctionEvent.audio'))).sfxOn, false);
   await page.reload(); await page.waitForTimeout(300);
-  assert.strictEqual(await page.textContent('#bSound'), 'Sound: Off', 'remembered after a reload');
+  await page.click('#bSettings');
+  assert.strictEqual(await page.textContent('#t_sfx button.on'), 'Off', 'remembered after a reload');
+  await page.click('#bSetBack');
   await page.click('#bPlay'); await page.click('#bMapGo'); await page.waitForTimeout(200); // v2.65: through map select (Classic, the default)
   assert.strictEqual(await page.evaluate(() => sndPlay('built')), false, 'muted: nothing plays');
   await page.evaluate(() => pauseGame());
-  assert.strictEqual(await page.textContent('#bSound'), 'Sound: Off');
-  await page.click('#bSound');
-  assert.strictEqual(await page.textContent('#bSound'), 'Sound: On');
+  await page.click('#bSettings');
+  assert.strictEqual(await page.textContent('#t_sfx button.on'), 'Off');
+  await page.click('#t_sfx button[data-v="1"]');
+  assert.strictEqual(await page.textContent('#t_sfx button.on'), 'On');
   const keys = await page.evaluate(() => Object.keys(localStorage).sort());
-  assert.deepStrictEqual(keys.filter(k => !['colonyMobile.diff', 'colonyMobile.save', 'extinctionEvent.sound', 'extinctionEvent.tutorial', 'extinctionEvent.tips'].includes(k)), [], 'only the save keys, the sound key, the tutorial key and the tips key (v2.66)');
-  assert.ok(keys.includes('colonyMobile.save') && keys.includes('extinctionEvent.sound'));
+  assert.deepStrictEqual(keys.filter(k => !['colonyMobile.diff', 'colonyMobile.save', 'extinctionEvent.audio', 'extinctionEvent.tutorial', 'extinctionEvent.tips'].includes(k)), [], 'only the save keys, the audio key, the tutorial key and the tips key (v2.66)');
+  assert.ok(keys.includes('colonyMobile.save') && keys.includes('extinctionEvent.audio'));
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

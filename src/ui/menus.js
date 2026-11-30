@@ -33,7 +33,42 @@ const pickStart = () => startPick === 'right' ? 1 : startPick === 'random' ? (Ma
 // The match's team colours by side ([side 0, side 1]), from the UI's own dice: the player's colour (picked or random), then a random one that pairs with it
 function pickColors(me) { if (window.EE_FIXED_TEAMS) return null; /* the test kit: Blue and Red, as before (tests/browser-kit.js) */ const [a, b] = palRoll(colorPick); return me ? [b, a] : [a, b]; }
 const pickFaction = k => k === 'random' ? FACTION_KEYS[Math.floor(Math.random() * FACTION_KEYS.length)] : facOf(k);
-function wireSound() { $('bSound').addEventListener('click', () => { sndSet(!SND.on); $('bSound').textContent = sndLabel(); }); }
+/* ---------- Settings (v3.02) ----------
+   From the main menu, the pause menu (matches, the tutorial) and the Test Range's top bar (gear). Audio only for now: the
+   three volume sliders (applied while dragging), Music and Sound Effects On/Off, the battle playlist's order, a switch per
+   battle song, Now Playing, Skip and Reset; every change is saved at once (AUD, audSet in the Sound section). Opening it
+   mid-match leaves the paused match as it was; back returns to the menu it came from. */
+function showSettings(back) {
+  const pct = v => Math.round(v * 100) + '%';
+  const slider = (k, name, tog) => `<div class="asl"><div class="ashd"><span class="lbl">${name}</span><b id="n_${k}">${pct(AUD[k])}</b>${tog ? `<div class="seg" id="t_${k}"><button data-v="1" class="${AUD[tog] ? 'on' : ''}">On</button><button data-v="0" class="${AUD[tog] ? '' : 'on'}">Off</button></div>` : ''}</div><input type="range" class="arng" id="s_${k}" min="0" max="100" step="1" value="${Math.round(AUD[k] * 100)}" aria-label="${name} volume" style="--p:${AUD[k] * 100}%"></div>`;
+  const live = !musicMenu();
+  overlay(`<div class="sethd"><h1>Settings</h1><button class="ghost rst" id="bAudReset">Reset audio settings</button><button class="ghost" id="bSetBack">Back</button></div>
+    <div class="aset">
+      <div class="acol"><p class="kicker">Volume</p>${slider('master', 'Master')}${slider('music', 'Music', 'musicOn')}${slider('sfx', 'Sound effects', 'sfxOn')}</div>
+      <div class="acol"><p class="kicker">Battle music</p>
+        <div class="ashd"><span class="lbl">Playlist</span><div class="seg" id="t_order"><button data-v="1" class="${AUD.shuffle ? 'on' : ''}">Shuffle</button><button data-v="0" class="${AUD.shuffle ? '' : 'on'}">In order</button></div></div>
+        <div class="atrk" id="trkList">${battleTracks().map(t => `<button data-id="${t.id}" class="${AUD.off.includes(t.id) ? '' : 'on'}" aria-pressed="${!AUD.off.includes(t.id)}"><i></i>${cxEsc(t.name)}</button>`).join('')}</div>
+        <div class="anow"><span class="lbl">Now playing</span><b id="npName">${cxEsc(musicNow() || (AUD.musicOn ? 'Nothing' : 'Music is off'))}</b><button class="ghost" id="bSkip"${live ? '' : ' disabled'} aria-label="Skip track">Skip ▸▸</button></div>
+        ${live ? '' : '<p class="anote">Battle songs (and Skip) play in matches and the Test Range.</p>'}
+      </div>
+    </div>`);
+  $('box').classList.add('settings');
+  for (const [k, tog] of [['master'], ['music', 'musicOn'], ['sfx', 'sfxOn']]) {
+    const s = $('s_' + k);
+    s.addEventListener('input', () => { const v = +s.value / 100; s.style.setProperty('--p', s.value + '%'); $('n_' + k).textContent = pct(v); audSet({ [k]: v }); });
+    if (tog) for (const b of $('t_' + k).children) b.addEventListener('click', () => { audSet({ [tog]: b.dataset.v === '1' }); for (const x of $('t_' + k).children) x.classList.toggle('on', x === b); });
+  }
+  for (const b of $('t_order').children) b.addEventListener('click', () => { audSet({ shuffle: b.dataset.v === '1' }); for (const x of $('t_order').children) x.classList.toggle('on', x === b); });
+  for (const b of $('trkList').children) b.addEventListener('click', () => {
+    const id = b.dataset.id, on = AUD.off.includes(id);
+    audSet({ off: on ? AUD.off.filter(x => x !== id) : [...AUD.off, id] });
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  });
+  $('bSkip').addEventListener('click', () => { if (!musicSkip()) toast(AUD.musicOn ? 'No battle song is switched on' : 'Music is off', 'warn'); });
+  $('bAudReset').addEventListener('click', () => { audReset(); showSettings(back); toast('Audio settings reset', 'ok'); });
+  $('bSetBack').addEventListener('click', back);
+}
+function wireSettings(back) { $('bSettings').addEventListener('click', () => showSettings(back)); }
 function wireDiff() {
   for (const b of $('diffSeg').children) b.addEventListener('click', () => {
     diffKey = b.dataset.d;
@@ -65,8 +100,8 @@ function showStart() {
       <div><b>Command your army</b>Select units (tap them, double-tap one for its type, hold and draw a loop, or All on the left), then tap the ground to move them, or Attack, Hold or Retreat. Drag to look around.</div>
     </div>
     <div class="setup"><span class="lbl">Difficulty</span>${diffSeg()}<span class="lbl">You</span>${facSeg('meSeg', 'me')}<span class="lbl">Opponent</span>${facSeg('foeSeg', 'foe')}<p class="fdesc" id="facDesc">${factionDesc(facPick.me)}</p></div>
-    <div class="row">${sv ? `<button class="big" id="bResume">Resume match</button><button class="ghost" id="bPlay">New match</button><span class="lbl">${DIFF[sv.diffKey] ? DIFF[sv.diffKey].label : ''}${sv.map !== 'classic' ? ', ' + cxEsc(MAPS[sv.map].display.name) : ''}, ${fmtTime(sv.t)} in</span>` : '<button class="big" id="bPlay">Start match</button>'}<button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bRange">Test Range</button><button class="ghost" id="bSound">${sndLabel()}</button></div>`);
-  wireDiff(); wireFactions(); wireSound();
+    <div class="row">${sv ? `<button class="big" id="bResume">Resume match</button><button class="ghost" id="bPlay">New match</button><span class="lbl">${DIFF[sv.diffKey] ? DIFF[sv.diffKey].label : ''}${sv.map !== 'classic' ? ', ' + cxEsc(MAPS[sv.map].display.name) : ''}, ${fmtTime(sv.t)} in</span>` : '<button class="big" id="bPlay">Start match</button>'}<button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bRange">Test Range</button><button class="ghost" id="bSettings">Settings</button></div>`);
+  wireDiff(); wireFactions(); wireSettings(showStart); // v3.02: Settings replaces the Sound switch
   $('bRange').addEventListener('click', trOpen); // v2.81: the Test Range
   $('bCodex').addEventListener('click', () => openCodex(CX.tab));
   $('bPlay').addEventListener('click', showMapSelect);
@@ -230,16 +265,16 @@ function pauseGame(restored) {
   if (game && game.range) { trHalt(); return; } // v2.81: the Test Range has its own Start / Pause
   paused = true; endAim(); closePick(); saveGame(); // v2.77: and the Attack lane picker
   if (game.tut) { // v2.46: the tutorial's pause menu
-    overlay(`<h1>Paused</h1><p>Tutorial: ${cxEsc(TUT_CH[TUT.ch] ? TUT_CH[TUT.ch].name : '')}</p><div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bEndTut">End Tutorial</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bSound">${sndLabel()}</button></div>`);
-    wireSound();
+    overlay(`<h1>Paused</h1><p>Tutorial: ${cxEsc(TUT_CH[TUT.ch] ? TUT_CH[TUT.ch].name : '')}</p><div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bEndTut">End Tutorial</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bSettings">Settings</button></div>`);
+    wireSettings(() => pauseGame());
     $('bRes').addEventListener('click', () => { paused = false; hideOverlay(); });
     $('bEndTut').addEventListener('click', () => tutEnd());
     $('bCodex').addEventListener('click', () => openCodex(game.sides[myS()].faction));
     return;
   }
   overlay(`<h1>${restored === true ? 'Match restored' : 'Paused'}</h1><p>${DIFF[game.diffKey].label} match, ${fmtTime(game.t)} elapsed.</p>
-    <div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bRe">Restart</button><button class="ghost" id="bMenu">Main menu</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bSound">${sndLabel()}</button></div>`);
-  wireSound();
+    <div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bRe">Restart</button><button class="ghost" id="bMenu">Main menu</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bSettings">Settings</button></div>`);
+  wireSettings(() => pauseGame());
   $('bCodex').addEventListener('click', () => openCodex(game ? game.sides[myS()].faction : CX.tab));
   $('bRes').addEventListener('click', () => { paused = false; hideOverlay(); });
   $('bRe').addEventListener('click', startGame);
