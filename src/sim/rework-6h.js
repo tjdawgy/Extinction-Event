@@ -348,7 +348,7 @@ function bodyNear6h(g, u, po) {
 const BODY6 = { near: 3, stall: 1.5, yieldK: 0.5, cell: 40, allow: 2, k: 0.5, kAir: 0.15, max: 70, hold: 3 };
 const B6GRID = new Map();
 function body6h(g, dt) {
-  const on = rwB6hbody(g), loose = rwB6h(g); if (!on && !loose) return;
+  const on = rwB6hbody(g), loose = rwB6h(g), k6 = rwB6k(g); if (!on && !loose) return; // k6 (v3.05, batch 6k): settled pairs' deadband, damped pushes (src/sim/rework-6k.js)
   const C = BODY6.cell, G = B6GRID; G.clear();
   const list = [];
   for (const e of g.ents) {
@@ -358,8 +358,8 @@ function body6h(g, dt) {
     const cl = bodyClass6h(e.type), atk = !!(e.tgt && !e.moving);
     let r = on ? (air ? BODY6H_AIR[cl] : BODY6H_R[cl]) : 4;
     if (loose && !air && LOOSE6H[e.type] && !atk) r += B6H.loose / 2;
-    const m = (air ? 1 : BODY6H_M[cl]) * (atk ? BODY6.hold : e.moving ? 1 : BODY6.yieldK); // fighting units hold their line; standing ones make way for units on the move
-    const it = { e, air, r, m, cm: air ? 1 : BODY6H_M[cl], pu: 0, pv: 0 }, gx = Math.floor(e.u / C), gy = Math.floor(e.v * DY / C) + (air ? 100000 : 0), key = gx * 400003 + gy;
+    const m = (air ? 1 : BODY6H_M[cl]) * (atk ? (k6 ? B6K.hold : BODY6.hold) : e.moving ? 1 : BODY6.yieldK); // fighting units hold their line; standing ones make way for units on the move
+    const it = { e, air, r, m, cm: air ? 1 : BODY6H_M[cl], pu: 0, pv: 0, st: !e.moving, n: 0, tg: k6 && atk && UDEF[e.type].melee ? e.tgt : 0 }, gx = Math.floor(e.u / C), gy = Math.floor(e.v * DY / C) + (air ? 100000 : 0), key = gx * 400003 + gy;
     it.gx = gx; it.gy = gy;
     let cell = G.get(key); if (!cell) G.set(key, cell = []); cell.push(it); list.push(it);
   }
@@ -378,26 +378,30 @@ function body6h(g, dt) {
         let min = a.r + b.r - BODY6.allow;
         if (A.side !== B.side) { const ma = UDEF[A.type].melee ? rwD(g, A.type).range * 0.8 : 1e9, mb = UDEF[B.type].melee ? rwD(g, B.type).range * 0.8 : 1e9; min = Math.min(min, ma, mb); } // a melee unit can always close to its reach on an enemy
         const du = B.u - A.u, dy2 = (B.v - A.v) * DY, d = Math.hypot(du, dy2);
+        if (k6 && a.st && b.st && A.side === B.side) min = a.tg && a.tg === b.tg ? Math.min(min, (a.r + b.r) * B6K.crowd) : min - B6K.dead; // v3.05 (b6k): two settled units leave a small overlap alone; two melee attackers of one target stand as a crowd (B6K.crowd)
         if (d >= min) continue;
         let nx, ny;
         if (d > 1e-6) { nx = du / d; ny = dy2 / d; } else { const an = (A.id * 7 + B.id * 13) % 628 / 100; nx = Math.cos(an); ny = Math.sin(an); }
-        const mp = mitePush6j(g, A, B), o = (min - d) * (a.air ? BODY6.kAir : BODY6.k), wa = mp ? (mp === 1 ? 1 : 0) : b.m / (a.m + b.m), wb = mp ? (mp === 2 ? 1 : 0) : a.m / (a.m + b.m); // v3.00 (b6jfix): a Mite takes the whole push from its own side
+        const mp = mitePush6j(g, A, B), o = (min - d) * (a.air ? BODY6.kAir : k6 ? B6K.k : BODY6.k), wa = mp ? (mp === 1 ? 1 : 0) : b.m / (a.m + b.m), wb = mp ? (mp === 2 ? 1 : 0) : a.m / (a.m + b.m); // v3.00 (b6jfix): a Mite takes the whole push from its own side
         a.pu -= nx * o * wa; a.pv -= ny * o * wa; b.pu += nx * o * wb; b.pv += ny * o * wb;
+        if (k6) { if (wa) a.n++; if (wb) b.n++; }
         if (!mp) { if (B.moving) a.pm = 1; if (A.moving) b.pm = 1; } // pushed by a unit on the move (a standing one makes way for it)
       }
     }
   }
   // Each list built the same way in every tick of every copy of a match (g.ents' order, b6side's seeded shuffle), so this stays deterministic
-  const cap = BODY6.max * dt;
+  const cap = (k6 ? B6K.max : BODY6.max) * dt;
   for (const it of list) {
     if (!it.pu && !it.pv) continue;
-    let pu = it.pu, pv = it.pv; const l = Math.hypot(pu, pv); if (l > cap) { pu *= cap / l; pv *= cap / l; }
+    let pu = it.pu, pv = it.pv; if (k6 && it.n > 1) { pu /= it.n; pv /= it.n; } // v3.05 (b6k): the mean of its contacts' pushes, not their sum
+    const l = Math.hypot(pu, pv); if (l > cap) { pu *= cap / l; pv *= cap / l; }
     const e = it.e, nu = clamp(e.u + pu, 0, L); let nv = e.v + pv / DY;
     if (it.air) { e.u = nu; e.v = nv; continue; }
     if (MAP_2D) { const H = MAP.size.h / 2 - 6; nv = clamp(nv, -H, H); if (NAV.on && navShut(nu, nv)) { if (!navShut(nu, e.v)) e.u = nu; else if (!navShut(e.u, nv)) e.v = nv; continue; } }
     else nv = clamp(nv, -LANE_V, LANE_V);
     if (g.rdg && g.rdg.length && g.rdg.some(R => R.side !== e.side && R.t1 > g.t && rdgCross(R, e.u, e.v, nu, nv, 2))) continue; // never pushed through an enemy Worldbreaker ridge
-    if (it.pm && !e.moving && !e.tgt && e.holdU !== undefined) { e.holdU += nu - e.u; e.holdV += nv - e.v; } // a standing unit pushed aside by one on the move makes way: its spot moves with it (it doesn't shove back)
+    if (it.pm && !e.moving && !e.tgt && e.holdU !== undefined) { e.holdU += nu - e.u; e.holdV += nv - e.v; } // v3.05 (b6k): and its settled anchor (below)
+    if (k6 && it.pm && !e.moving && !e.tgt && e.k6) { const du = nu - e.u, dv = nv - e.v; e.k6[0] += du; e.k6[1] += dv; e.k6[2] += du; e.k6[3] += dv; if (e.k6o) { e.k6o[2] += du; e.k6o[3] += dv; } } // v3.05 (b6k): any settled unit pushed aside by one on the move keeps its new place (src/sim/rework-6k.js) // a standing unit pushed aside by one on the move makes way: its spot moves with it (it doesn't shove back)
     e.u = nu; e.v = nv;
   }
 }

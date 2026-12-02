@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 const sim = loadSim();
-const ON = { b6jfix: true, b6j: true }, OFF = { b6jfix: false, b6j: false };
+const ON = { b6jfix: true, b6j: true }, OFF = { b6jfix: false, b6j: false, b6k: false };
 const game = (rw, f = ['bloomhost', 'lastfist'], o = {}) => { const g = sim.newGame('hard', Object.assign({ seed: 9, factions: f, rework: Object.assign({}, sim.REWORK, rw) }, o)); g.countdown = 0; for (const s of g.sides) s.aiT = 1e9; return g; };
 const J = x => JSON.parse(JSON.stringify(x));
 const run = (g, s) => { for (let i = 0; i < Math.round(s * 60); i++) sim.update(g, sim.TICK); };

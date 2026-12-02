@@ -80,6 +80,14 @@ Bloomhost plays as a fast, deadly swarm with a real answer to aircraft, behind `
 
 With `b5b` off everything plays exactly as v2.87 (the pinned determinism fingerprints match; seeded skirmishes hash as on v2.87's build). Tests: `tests/rework-5b.test.js`; screenshots: `node tests/rework-5b-shots.js` → docs/screenshots/rework5b-*.png; self-play: `node audit/sim/selfplay-5b.js [seed] [maxT] [--force]`.
 
+## Music, Settings and production badges (v3.01-v3.04)
+
+UI only; no SIM, AI or balance change (code in src/ui/sound.js, src/ui/menus.js, src/ui/hud.js; tests/music-ui.test.js, tests/prod-badges-ui.test.js).
+- **Title music (v3.01):** assets/audio/title-theme.mp3 loops on the title screen and menus, starting on the first tap and fading out over 1 s when a match, the tutorial or the Test Range starts.
+- **Battle music and Settings (v3.02):** four battle songs (assets/audio/battle-song-*.mp3) play as a playlist in matches and the Test Range, with a 2 s crossfade (Shuffle or In order). **Settings** (main menu, pause menu, the Test Range's gear): Master, Music and Sound Effects volumes, Music and Sound Effects On/Off, a switch per song, Now Playing, Skip and Reset, saved on the device (`extinctionEvent.audio`). The main menu's old Sound button is gone.
+- **Playlist watchdog (v3.03):** the battle playlist no longer goes silent after about two songs on iPhone: each song gets a fresh audio element, and a watchdog skips a song that errors, retries one that stalls, and restarts one that plays only silence (KNOWN_ISSUES.md "Battle music watchdog").
+- **Production badges (v3.04):** a small badge in the top-left corner of every Build card (and its long-press info card) shows what the building gives: credits, energy, army size, infantry, vehicles, aircraft, defence, or a gold star for a signature building.
+
 ## Batch 6j: the balance pass and the playtest fixes (v3.00)
 
 Details in [docs/FACTION_REWORK.md](docs/FACTION_REWORK.md) "Batch 6j" and [docs/BALANCE_AUDIT.md](docs/BALANCE_AUDIT.md) section 18; code in src/sim/rework-6j.js. Two switches, per game, on by default, with Test Range switches ("Batch 6j fixes", "Batch 6j balance"); both off = v2.99 exactly:

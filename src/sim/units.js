@@ -299,7 +299,7 @@ function updateUnit(g, u, foes, dt) {
   if (st === 'retreat' && Math.abs(home - u.u) > 12) {
     if (!RETREAT.fire) { u.tgt = 0; u.chT = 0; }
     else if (best && u.cd <= 0) { fire(g, u, best, d); u.cd = d.cd * rand(0.9, 1.1); } // the v2.34 rule, for the tests' fixed replays
-    moveToward(u, d, home, laneTv(u, home), dt, sp);
+    if (rwB6k(g)) idle6k(g, u, d, home, laneTv(u, home), dt, sp); else moveToward(u, d, home, laneTv(u, home), dt, sp); // v3.05 (b6k): the same spot as below, settling (it bounced between home and its own spot near the 12 px line)
     return;
   }
   if (u.aiWait > g.t && !best && !(MECH7C.on && d.chase && A.prey && Math.hypot(A.prey.u - u.u, A.prey.v - u.v) <= MECH7C.holdR + d.range)) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.43: a holding melee unit still engages within holdR (falls through to the chase below) // v2.40: a Default AI holds a front-runner until its army catches up (fights only what is in reach, never chases)
@@ -349,14 +349,14 @@ function updateUnit(g, u, foes, dt) {
         if (d.fade) { u.fu = u.u; u.fv = u.v; u.fadeArm = 1; if (d.rsChain) { u.rsH = 1; u.rsC = 0; } } // P5: remember where it leapt from (v2.84: out on a strike)
         return; }
     }
-    if (prey && !(cs && cs.go && prey.side === NEUTRAL)) { moveToward(u, d, prey.u, prey.v, dt, sp); return; }
+    if (prey && !(cs && cs.go && prey.side === NEUTRAL)) { if (!(d.melee && rwB6k(g) && melee6k(g, u, d, prey, dt, sp))) moveToward(u, d, prey.u, prey.v, dt, sp); return; } // v3.05 (b6k): to its own contact spot
   } else if (d.chase && !u.bur && MECH7C.on && (st === 'move' || (st === 'hold' && u.holdU !== undefined))) { // v2.43: on Hold or a Regroup flag a melee unit engages
     // enemies within holdR of the spot it holds, and never chases further; with none, it walks back to its spot (below)
     const [hu, hv] = st === 'move' ? slotOf(u, ord) : [u.holdU, u.holdV];
     const prey = A.prey !== undefined ? A.prey : acquire(g, u, { ...d, range: d.chase }, foes).best;
-    if (prey && Math.hypot(prey.u - hu, prey.v - hv) <= MECH7C.holdR + d.range) { moveToward(u, d, prey.u, prey.v, dt, sp); return; }
+    if (prey && Math.hypot(prey.u - hu, prey.v - hv) <= MECH7C.holdR + d.range) { if (!(d.melee && rwB6k(g) && melee6k(g, u, d, prey, dt, sp))) moveToward(u, d, prey.u, prey.v, dt, sp); return; } // v3.05 (b6k): to its own contact spot
   }
-  if (cs && cs.go) { if (!moveToward(u, d, cs.go[0], cs.go[1], dt, sp)) u.face = dir; return; } // v2.76: on its way (nothing to fight right here)
+  if (cs && cs.go) { if (cs.chase && d.melee && rwB6k(g) && melee6k(g, u, d, cs.chase, dt, sp)) return; /* v3.05 (b6k): a melee unit's target: its own contact spot */ if (!moveToward(u, d, cs.go[0], cs.go[1], dt, sp)) u.face = dir; return; } // v2.76: on its way (nothing to fight right here)
   let tu = home, tv = u.laneV;
   if (u.id === side.scoutId && side.scoutU != null && st !== 'retreat') tu = side.scoutU; // v2.38: a Default AI's scout
   else if (st === 'run' && capBusy(side, u.id)) { const T = side.capT && side.capT.ids.includes(u.id) ? side.capT : side.capT2 && side.capT2.ids.includes(u.id) ? side.capT2 : side.capN && side.capN.ids.includes(u.id) ? side.capN : side.relicG; /* v2.97: capN (b6g) */ tu = T.u + ((u.id * 37) % 5 - 2) * 10; tv = T.v + ((u.id * 53) % 5 - 2) * 8; } // v2.67: a capture group stands on its node (v2.70: either group)
@@ -386,7 +386,7 @@ function updateUnit(g, u, foes, dt) {
   if (u.rmF) { const R = g.t < u.rmF.t ? ctlEnt(g, u.rmF.r) : null; if (R && ruinGate(R)) { tu = u.rmF.u; tv = u.rmF.v; } else u.rmF = undefined; } // v2.83: an AI's unit out of a Ruinmaw's mouth fights around it
   if (u.bkG && d.creepHold && st !== 'attack' && tu === home) tv = u.bkG[1]; // v2.85: its spot on the creep
   if (MAP_LANED && tv === u.laneV) tv = laneTv(u, tu); // v2.63: the lane's depth there (Classic: unchanged)
-  if (!moveToward(u, d, tu, tv, dt, sp)) u.face = dir;
+  if (!(rwB6k(g) ? idle6k(g, u, d, tu, tv, dt, sp) : moveToward(u, d, tu, tv, dt, sp))) u.face = dir; // v3.05 (b6k): settles at its spot (src/sim/rework-6k.js)
 }
 
 const NO_TARGET = { best: null, close: false };
