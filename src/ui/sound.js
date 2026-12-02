@@ -114,13 +114,28 @@ setInterval(() => {
    own gain into the Music gain in SND's AudioContext once there is one, because iOS ignores an element's own volume;
    until then (or with no Web Audio) the element's volume is used. iOS Safari won't play audio before a tap, so a blocked
    start is ignored and retried after the next tap; each tap also unlocks a deck that hasn't played yet (muted, at once
-   paused), so a song can start later from a timer. UI only: the SIM never reads any of this. */
-const MUSIC = { fade: 1, xf: 2, skipXf: 1, title: null, deck: [], cur: null, next: null, pending: null, last: null, armed: false };
+   paused), so a song can start later from a timer. UI only: the SIM never reads any of this.
+   v3.03 (the playlist went silent after about two songs on an iPhone): a battle deck gets a fresh audio element for each
+   song instead of changing its src (WebKit can play a reused element silently once its src changes, 'ended' still
+   firing), and a watchdog in musicTick keeps the playlist going: an errored song is skipped; a paused song, or one whose
+   time hasn't moved for MUSIC.stuck s, gets one play() retry, then is skipped; a song refused by autoplay starts on the
+   next tap (and is retried every MUSIC.stuck s); a song that plays but outputs only zeros for MUSIC.stuck s gets a fresh
+   element at the same spot; the AudioContext is resumed on every tick and tap while music should play.
+   MUSIC.fix counts what the watchdog did; MUSIC.rate is a test knob (the playback rate of every song). */
+const MUSIC = { fade: 1, xf: 2, skipXf: 1, title: null, deck: [], cur: null, next: null, pending: null, last: null, armed: false,
+  stuck: 4, waitT: 0, rate: 1, fix: { retry: 0, skip: 0, error: 0, stalled: 0, blocked: 0, silent: 0 } };
 const musicMenu = () => { try { return !game && !TR.on; } catch (e) { return false; } }; // the menus: no match, no Test Range
 const musDecks = () => [MUSIC.title, ...MUSIC.deck].filter(Boolean);
+function deckEl(d) { // a fresh audio element for a deck (its events ignored once the deck has moved on to another element)
+  const a = new Audio(); a.loop = d.loop; a.preload = 'auto'; a.volume = d.gain ? 1 : 0;
+  a.addEventListener('error', () => { if (a === d.el) musError(d); });
+  a.addEventListener('stalled', () => { if (a === d.el) musStalled(d); });
+  a.addEventListener('ended', () => { if (a === d.el) musEnded(d); });
+  return a;
+}
 function deckNew(loop) {
-  const d = { el: null, gain: null, node: null, lv: 0, tw: 0, stopT: 0, track: null, live: false, blessed: false, loop };
-  try { const a = new Audio(); a.loop = loop; a.preload = 'auto'; a.volume = 0; a.addEventListener('error', () => {}); a.addEventListener('ended', () => musEnded(d)); d.el = a; } catch (e) { d.el = null; }
+  const d = { el: null, gain: null, node: null, an: null, lv: 0, tw: 0, stopT: 0, track: null, live: false, blessed: false, loop, bad: false, wt: -1, wAt: 0, retried: false, blk: 0, zAt: 0 };
+  try { d.el = deckEl(d); } catch (e) { d.el = null; }
   return d;
 }
 function musInit() {
@@ -129,11 +144,14 @@ function musInit() {
   MUSIC.deck = [deckNew(false), deckNew(false)];
 }
 function deckVol(d) { if (d && d.el && !d.gain) { try { d.el.volume = clamp(d.lv * AUD.master * audMusLv(), 0, 1); } catch (e) {} } }
-function deckRoute(d) { // once SND has an AudioContext: element → its gain → the Music gain
+function deckRoute(d) { // once SND has an AudioContext: element → an analyser (the silence check) → its gain → the Music gain
   const ctx = SND.ctx;
-  if (d.gain || !d.el || !ctx || !ctx.createMediaElementSource) return;
-  try { const g = ctx.createGain(); g.gain.value = d.lv; d.node = ctx.createMediaElementSource(d.el); d.node.connect(g); g.connect(SND.musBus); d.el.volume = 1; d.gain = g; }
-  catch (e) { d.gain = null; }
+  if (!d.el || !ctx || !ctx.createMediaElementSource || d.node && d.node.mediaElement === d.el) return;
+  try {
+    if (!d.gain) { const g = ctx.createGain(); g.gain.value = d.lv; g.connect(SND.musBus); d.gain = g; if (ctx.createAnalyser) { d.an = ctx.createAnalyser(); d.an.fftSize = 256; d.an.connect(g); } }
+    if (d.node) { try { d.node.disconnect(); } catch (e) {} }
+    d.node = ctx.createMediaElementSource(d.el); d.node.connect(d.an || d.gain); d.el.volume = 1;
+  } catch (e) { d.node = null; }
 }
 function deckFade(d, to, dur, from0) { // ramp a deck's own level (0..1) over dur s (from from0 when given)
   clearInterval(d.tw); d.tw = 0;
@@ -146,10 +164,17 @@ function deckFade(d, to, dur, from0) { // ramp a deck's own level (0..1) over du
   if (dur <= 0) { d.lv = to; deckVol(d); return; }
   d.tw = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (dur * 1000)); d.lv = from + (to - from) * k; deckVol(d); if (k >= 1) { clearInterval(d.tw); d.tw = 0; } }, 40);
 }
-function deckLoad(d, track) { // give a deck its song (this is when the file starts to load)
-  if (!d.el || d.track === track && d.el.getAttribute('src')) return;
-  d.track = track; d.blessed = false;
+function deckLoad(d, track, fresh) { // give a deck its song (this is when the file starts to load)
+  if (!d.el || d.track === track && d.el.getAttribute('src') && !d.bad && !fresh) return;
+  if (d.el.getAttribute('src') && (!d.loop || fresh)) { // v3.03: a new element rather than a new src on the old one (iOS)
+    const old = d.el;
+    try { old.pause(); old.removeAttribute('src'); old.load(); } catch (e) {}
+    if (d.node) { try { d.node.disconnect(); } catch (e) {} d.node = null; }
+    try { d.el = deckEl(d); } catch (e) { d.el = old; }
+  }
+  d.track = track; d.blessed = false; d.bad = false; d.wt = -1; d.wAt = performance.now(); d.retried = false; d.blk = 0; d.zAt = 0;
   try { d.el.src = track.src; d.el.load(); } catch (e) {}
+  deckRoute(d);
 }
 function deckPlay(d, track, fadeIn, rewind) {
   if (!d.el) return;
@@ -157,7 +182,8 @@ function deckPlay(d, track, fadeIn, rewind) {
   if (track) deckLoad(d, track);
   if (rewind) { try { d.el.currentTime = 0; } catch (e) {} }
   deckRoute(d);
-  d.live = true; d.el.muted = false;
+  try { d.el.defaultPlaybackRate = d.el.playbackRate = MUSIC.rate; } catch (e) {}
+  d.live = true; d.el.muted = false; d.wt = -1; d.wAt = performance.now(); d.zAt = 0; d.retried = false; d.blk = 0;
   deckFade(d, 1, fadeIn, 0);
   let p; try { p = d.el.play(); } catch (e) { p = null; d.live = false; }
   if (p && p.catch) p.catch(() => { if (d.live && d.el.paused) musBlocked(d); });
@@ -169,9 +195,45 @@ function deckStop(d, dur, then) {
   clearTimeout(d.stopT);
   d.stopT = setTimeout(() => { d.stopT = 0; if (!d.live) { d.el.pause(); if (then) then(); } }, dur * 1000 + 50);
 }
-function musBlocked(d) { // autoplay blocked (no tap yet): silent; the next tap tries again (a battle song: the same one)
+function musBlocked(d) { // autoplay blocked (no tap yet, or iOS refusing a start from a timer): silent; the next tap tries again (a battle song: the same one), the timer every MUSIC.stuck s
   d.live = false;
-  if (d === MUSIC.cur) { MUSIC.pending = d.track; MUSIC.cur = null; }
+  if (d === MUSIC.cur) { MUSIC.pending = d.track; MUSIC.cur = null; MUSIC.waitT = performance.now() + MUSIC.stuck * 1000; MUSIC.fix.blocked++; }
+}
+function musError(d) { d.bad = true; if (d === MUSIC.cur) MUSIC.fix.error++; } // the file failed (network, decoding): the watchdog skips it
+function musStalled(d) { // the download stalled: nudge a paused song; the watchdog handles a song that stops moving
+  if (d !== MUSIC.cur) return;
+  MUSIC.fix.stalled++;
+  if (d.live && d.el.paused && !document.hidden) { const p = d.el.play(); if (p && p.catch) p.catch(() => {}); }
+}
+const musZero = d => { // the deck's output is all zeros right now (no analyser: never)
+  if (!d.an || !d.an.getFloatTimeDomainData) return false;
+  const b = d.zb || (d.zb = new Float32Array(d.an.fftSize)); d.an.getFloatTimeDomainData(b);
+  for (let i = 0; i < b.length; i++) if (b[i] !== 0) return false;
+  return true;
+};
+function musWatch(ev) { // the watchdog (v3.03), every tick and tap while a battle song should be playing
+  const d = MUSIC.cur, a = d && d.el, now = performance.now(), lim = MUSIC.stuck * 1000;
+  if (!a) return;
+  if (d.bad || a.error) { MUSIC.fix.skip++; d.bad = true; musNext(0.3); return; } // errored: the next song
+  const t = a.currentTime;
+  if (t !== d.wt) { d.wt = t; d.wAt = now; if (!a.paused) { d.retried = false; d.blk = 0; } } // moving
+  const stuck = now - d.wAt >= lim;
+  if (a.paused || stuck) {
+    const retry = () => { // one play() retry
+      d.retried = true; d.wAt = now; d.blk = 0; MUSIC.fix.retry++;
+      let p; try { p = a.play(); } catch (e) { p = null; }
+      if (p && p.catch) p.catch(() => { if (d === MUSIC.cur && a === d.el) d.blk = performance.now(); }); // refused (iOS from a timer): again on the next tap, or MUSIC.stuck s from now
+    };
+    if (d.blk) { if (ev || now - d.blk >= lim) retry(); }
+    else if (!d.retried) retry(); // paused: at once; not moving: after MUSIC.stuck s
+    else if (stuck) { MUSIC.fix.skip++; musNext(MUSIC.skipXf); } // still stuck after the retry: the next song
+    return;
+  }
+  // silent output while the song plays: a fresh element at the same spot (and on a tap if a timer can't start it)
+  if (!a.paused && !a.muted && SND.ctx && SND.ctx.state === 'running' && d.lv > 0.5 && t > 1 && musZero(d)) {
+    if (!d.zAt) d.zAt = now;
+    else if (now - d.zAt >= lim) { MUSIC.fix.silent++; const at = t; deckLoad(d, d.track, true); try { d.el.currentTime = at; } catch (e) {} deckPlay(d, null, 0.3, false); }
+  } else d.zAt = 0;
 }
 function musBless() { // a tap: unlock every deck that holds a song and hasn't played (muted, then paused) so a timer may start it later (iOS)
   for (const d of musDecks()) {
@@ -199,10 +261,10 @@ function musPreload() { // the deck not playing loads the song that comes next
   if (!MUSIC.next || AUD.off.includes(MUSIC.next.id)) MUSIC.next = musPick(MUSIC.cur.track);
   if (MUSIC.next) deckLoad(d, MUSIC.next);
 }
-function musStart(fadeIn) { // the first battle song
+function musStart(fadeIn) { // the first battle song (or a blocked one, again)
   const t = MUSIC.pending && !AUD.off.includes(MUSIC.pending.id) ? MUSIC.pending : musPick(null);
   MUSIC.pending = null; if (!t) return;
-  const d = MUSIC.deck[0].live ? MUSIC.deck[1] : MUSIC.deck[0];
+  const d = MUSIC.deck.find(x => !x.live && x.track === t && x.el && x.el.getAttribute('src') && !x.bad) || (MUSIC.deck[0].live ? MUSIC.deck[1] : MUSIC.deck[0]);
   MUSIC.cur = d; MUSIC.next = null; MUSIC.last = t.id;
   deckPlay(d, t, fadeIn, true);
   musPreload();
@@ -233,14 +295,15 @@ function musicTick(ev) {
   musInit();
   const T = MUSIC.title, menu = musicMenu(), ok = AUD.musicOn && !document.hidden;
   if (document.hidden && AUD.musicOn) { for (const d of musDecks()) if (d.live && d.el && !d.el.paused) d.el.pause(); } // backgrounded: paused where it is
-  else if (ok) for (const d of musDecks()) if (d.live && d.el && d.el.paused && MUSIC.armed) { const p = d.el.play(); if (p && p.catch) p.catch(() => {}); } // back: resumed
+  else if (ok) for (const d of musDecks()) if (d.live && d.el && d.el.paused && MUSIC.armed && d !== MUSIC.cur) { const p = d.el.play(); if (p && p.catch) p.catch(() => {}); } // back: resumed (the playing battle song: by the watchdog)
+  if (ok && SND.ctx && SND.ctx.state !== 'running' && musDecks().some(d => d.live)) SND.ctx.resume().catch(() => {}); // v3.03: on every tick and tap while music should play
   // the title theme
   if (ok && menu && !T.live) { if (MUSIC.armed) { deckPlay(T, T.track, 0.3, T.rewind !== false); T.rewind = false; } }
   else if (!(ok && menu) && T.live && !document.hidden) { T.rewind = true; deckStop(T, AUD.musicOn ? MUSIC.fade : 0); } // a match (or Music Off) restarts it from the top
   // the battle playlist
   if (ok && !menu) {
-    if (!MUSIC.cur) { if (MUSIC.armed && battleOn().length) musStart(MUSIC.fade); }
-    else { const a = MUSIC.cur.el, left = a.duration - a.currentTime; if (isFinite(left) && a.duration > MUSIC.xf * 2 && left <= MUSIC.xf && !a.paused) musNext(MUSIC.xf); }
+    if (!MUSIC.cur) { if (MUSIC.armed && battleOn().length && (ev || performance.now() >= MUSIC.waitT)) musStart(MUSIC.fade); }
+    else { const a = MUSIC.cur.el, left = a.duration - a.currentTime; if (isFinite(left) && a.duration > MUSIC.xf * 2 && left <= MUSIC.xf * (a.playbackRate || 1) && !a.paused) musNext(MUSIC.xf); else musWatch(ev); }
   } else if (!document.hidden && (MUSIC.cur || MUSIC.deck.some(d => d.live))) { // back at the menu, or Music Off: fade out
     for (const d of MUSIC.deck) if (d.live) deckStop(d, AUD.musicOn ? MUSIC.fade : 0);
     MUSIC.cur = null; MUSIC.next = null; MUSIC.pending = null;

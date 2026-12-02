@@ -243,3 +243,68 @@ test('settings fit a small iPhone in landscape without scrolling', { skip }, asy
   assert.deepStrictEqual(errors, []);
   await page.close();
 });
+
+// v3.03: the playlist went silent after about two songs on an iPhone. Seven songs in a row at 8× speed, each seeked to
+// near its end, with every fault the watchdog handles: a song paused behind MUSIC's back, a start refused by autoplay
+// (it starts on the next tap), a song that won't play again (skipped), a song that errors (skipped). One audio element
+// per song: no deck ever changes the src of an element it has played.
+test('music: the playlist keeps going through stalls, a refused start and an error (7 songs at 8×)', { skip }, async () => {
+  const { page, errors } = await openPage(browser, PHONE, { title: true });
+  await page.click('#title');
+  await toMatch(page);
+  await page.evaluate(() => {
+    MUSIC.rate = 8; MUSIC.cur.el.playbackRate = 8;
+    const L = window.__pl = { songs: [], els: new Map(), reuse: 0, faults: [], tapAt: 0, startedAfterTap: null };
+    let last = null, n = 0;
+    setInterval(() => {
+      const d = MUSIC.cur, a = d && d.el;
+      if (!a) return;
+      if (a !== last) { // a new song
+        last = a; n++;
+        if (L.els.has(a) && L.els.get(a) !== a.getAttribute('src')) L.reuse++; L.els.set(a, a.getAttribute('src'));
+        L.songs.push({ id: d.track.id, deck: MUSIC.deck.indexOf(d), maxT: 0, src: a.getAttribute('src') });
+        const seek = () => { if (isFinite(a.duration) && a.duration > 30) a.currentTime = a.duration - 44; else setTimeout(seek, 50); };
+        seek();
+        if (n === 2) setTimeout(() => { a.pause(); L.faults.push('paused behind its back'); }, 400);
+        if (n === 4) setTimeout(() => { a.play = () => Promise.resolve(); a.pause(); L.faults.push('stuck: play() does nothing'); }, 400);
+        if (n === 5) setTimeout(() => { a.dispatchEvent(new Event('error')); L.faults.push('error'); }, 400);
+      }
+      L.songs[L.songs.length - 1].maxT = Math.max(L.songs[L.songs.length - 1].maxT, a.currentTime);
+      if (n === 3 && !L.patched) { // the next song's start refused once, as iOS may refuse a start from a timer
+        const o = MUSIC.deck.find(x => x !== d);
+        if (o.el && o.el.getAttribute('src') && !o.live && MUSIC.next && o.track === MUSIC.next && !o.stopT) { L.patched = o.el; const real = o.el.play.bind(o.el); o.el.play = function () { o.el.play = real; L.faults.push('refused'); return Promise.reject(new DOMException('refused', 'NotAllowedError')); }; }
+      }
+    }, 30);
+  });
+  // the refused start waits for a tap and starts on it (not on the 4 s timer)
+  await page.waitForFunction(() => window.__pl.faults.includes('refused') && !MUSIC.cur, null, { timeout: 30000 }).catch(async e => { console.log(JSON.stringify(await page.evaluate(() => ({ L: window.__pl.songs, f: window.__pl.faults, fix: MUSIC.fix, cur: MUSIC.cur && MUSIC.cur.track.id, d: MUSIC.deck.map(d => [d.live, d.el.paused, d.el.currentTime, d.el.duration, d.el.getAttribute('src'), d.el.playbackRate]) })))); throw e; });
+  await page.waitForTimeout(500);
+  assert.strictEqual(await page.evaluate(() => MUSIC.cur), null, 'silent until the tap');
+  await page.evaluate(() => document.dispatchEvent(new Event('pointerup')));
+  assert.ok(await page.evaluate(() => MUSIC.cur && MUSIC.cur.el === window.__pl.patched && !MUSIC.cur.el.paused), 'the refused song starts on the very next tap');
+  await page.waitForFunction(() => window.__pl.songs.length >= 8 && MUSIC.cur && !MUSIC.cur.el.paused && MUSIC.cur.el.currentTime > MUSIC.cur.el.duration - 43, null, { timeout: 90000, polling: 200 });
+  const r = await page.evaluate(() => ({ L: { ...window.__pl, els: window.__pl.els.size, patched: !!window.__pl.patched }, fix: { ...MUSIC.fix }, ctx: SND.ctx.state }));
+  const songs = r.L.songs;
+  const played = songs.filter(s => s.maxT > 1);
+  assert.ok(played.length >= 7, 'at least 7 songs played: ' + JSON.stringify(songs));
+  for (let i = 1; i < songs.length; i++) assert.notStrictEqual(songs[i].id, songs[i - 1].id, 'shuffle never repeats back to back');
+  assert.deepStrictEqual(r.L.faults, ['paused behind its back', 'refused', 'stuck: play() does nothing', 'error']);
+  assert.strictEqual(r.L.reuse, 0, 'no element ever changes its song: a fresh element for every song');
+  assert.ok(r.fix.retry >= 2 && r.fix.skip >= 2 && r.fix.blocked === 1 && r.fix.error === 1, JSON.stringify(r.fix));
+  assert.strictEqual(r.fix.silent, 0, 'no false silence alarm while the songs play');
+  assert.strictEqual(r.ctx, 'running');
+  const loaded = await page.evaluate(() => MUSIC.deck.filter(d => d.el.getAttribute('src')).length);
+  assert.ok(loaded <= 2, 'only the playing and the next song hold a file');
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});
+
+test('music: the AudioContext is resumed while music should play', { skip }, async () => {
+  const { page, errors } = await openPage(browser, PHONE, { title: true });
+  await page.click('#title');
+  await toMatch(page);
+  await page.evaluate(() => SND.ctx.suspend());
+  await page.waitForFunction(() => SND.ctx.state === 'running', null, { timeout: 3000 });
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});
