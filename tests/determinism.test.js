@@ -313,7 +313,7 @@ if (require.main === module && process.argv[2] === '--print6j') console.log(JSON
 // v3.05 (batch 6k: unit bodies settle, REWORK.b6k, src/sim/rework-6k.js). Every set above holds it off (modern() above) and
 // matches as before (with it off the game is v3.04). The same two modern matches with every switch on: FP_V305.
 const RW_ALL6K = Object.assign({}, RW_ALL6J, { b6k: true });
-const FP_V305 = ['TBD', 'TBD']; // every switch on (the new-game default)
+const FP_V305 = ['a2634ae304d5d65096e7ab0f8302debdbaea3a0b0fcebd3e52790d6736daf079', '8b29cbb5976cdf47e7dfc9730c526ec07b5b6831f28c5ee5f3ccb71d6eab622d']; // every switch on (the new-game default)
 test('v3.05: modern matches with every switch on (FP_V305)', () => {
   assert.deepStrictEqual(modern(RW_ALL6K), FP_V305);
 });

@@ -34,7 +34,7 @@ const rwType0 = (g, t) => rwB2a(g) ? (RW_SWAP[t] || t) : (RW_BACK[t] || t);
 const rwB6i = g => !!(g && g.rw && g.rw.b6i), rwB6iresp = g => !!(g && g.rw && g.rw.b6iresp);
 // v3.00 (batch 6j): the playtest fixes (b6jfix) and the AI fixes and balance tuning (b6j); src/sim/rework-6j.js has the rest
 const rwB6jfix = g => !!(g && g.rw && g.rw.b6jfix), rwB6j = g => !!(g && g.rw && g.rw.b6j);
-const rwB6k = g => !!(g && g.rw && g.rw.b6k); // v3.05 (batch 6k)
+const rwB6k = g => !!(g && g.rw && g.rw.b6k && g.rw.b6hbody); // v3.05 (batch 6k): settling refines 6h's unit bodies, so it acts only with them (b6hbody); saved and shown on its own switch
 const RW6I_SWAP = { razorwing: 'razor6', needlewing: 'gnatcloud', cloudwing: 'blightwing', broodtyrant: 'talonmaw', worldrender: 'skywyrm' }, RW6I_BACK = { razor6: 'razorwing', gnatcloud: 'needlewing', blightwing: 'cloudwing', talonmaw: 'broodtyrant', skywyrm: 'worldrender' };
 const rwType = (g, t) => { const r0 = rwType0(g, t), r = rwB6h(g) ? (RW6H_SWAP[r0] || r0) : (RW6H_BACK[r0] || r0); return rwB6i(g) ? (RW6I_SWAP[r] || r) : (RW6I_BACK[r] || r); }; // the unit that fills this slot in game g (v2.98: and batch 6h's)
 const rwHas = (g, t) => rwType(g, t) === t; // game g has this unit type

@@ -17,6 +17,9 @@
      (u.k6 = [u, v, tu, tv]) and stays put until it is pushed more than B6K.go px (+ its body) from the anchor or its spot moves
      that far; a new order, a target or a chase acts before this, as before. 6h's rule stays: a standing unit pushed aside
      by one on the move adopts its new spot (its anchor moves with it).
+   - Arrival spots (adj6k): an AI unit's own spot (rally, stance, Hold) moves to the free spot nearest it, clear of every
+     standing unit of its side by both bodies (ctlFree's ring search), chosen once and kept while the spot stays put; the
+     player's orders already give each unit its own spot (ctlPack, v2.76), so a direct side's spots are left as they are.
    - Damped pushes (in body6h): between two settled units (neither moving) an overlap of up to B6K.dead px is left alone; a
      unit's push is the mean of its contacts' (not their sum), at B6K.k of the overlap a tick, and capped at B6K.max px/s, so
      an overlap is resolved over a few ticks and never overshoots.
@@ -24,7 +27,9 @@
      their own spot around its edge (attackers already in reach keep where they stand; the rest the innermost ring with a
      free spot near their bearing, within B6K.arc0 on the edge (round the outside) and B6K.arc further out, its nearest spot
      there, keeping the one they had while it stays free), the next ring out when the edge is full (B6K.rings); a unit on an
-     outer ring waits there, facing its target, and looks for a spot nearer in every B6K.retry ticks. Spots are spaced by body.
+     outer ring waits there (parked where the crowd stops it, close to its spot), facing its target, and looks for a spot
+     nearer in every B6K.retry ticks; every ring full, it queues behind them. Spots are spaced by body; on the edge, and in
+     the body pass, two attackers of one target stand B6K.crowd of their bodies apart (a crowd, not a pile).
    - Facing (face6k, after the unit's tick): the sprite turns only after B6K.faceD px of its own movement the other way, or
      toward a target more than B6K.faceT px to the other side; turning to face the enemy at rest is kept.
    Nothing here touches a player's move order (ctlStep's go and its arrival), Attack, Retreat or Hold themselves; Pounce,

@@ -1,0 +1,33 @@
+// v3.05 (batch 6k): the switches-on counterparts of the tests held off with pin6k (tests/load-sim.js). Each checks, with every
+// switch on (the new-game default), the intent of the pinned test under batch 6k's rules.
+const test = require('node:test');
+const assert = require('node:assert');
+const { loadSim } = require('./load-sim');
+
+const sim = loadSim(); sim.BREAK.prod.on = false; // as orders-weapons: an HQ shielded by any finished building
+const A = sim.ABIL;
+const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
+const quiet = () => { const g = sim.newGame('normal', { factions: ['axiarchs', 'lastfist'] }); g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); return g; };
+const seeAll = g => { for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); } };
+const ready = (g, s = 0) => { for (const k in g.sides[s].ab) g.sides[s].ab[k] = 0; };
+const moved = (e, p) => Math.hypot(e.u - p.u, e.v - p.v);
+
+// orders-weapons' "Mass Warp arrivals on Hold stay where they arrive": held b6k off, because with b6k two arrivals set down
+// closer than their bodies each take their own spot beside where they arrived (arrival spots) instead of holding the exact
+// point. The intent with every switch on: both arrive at the warp point, hold there (a unit that had no hold spot too), never
+// on top of each other, and once settled they stay put.
+test('Mass Warp counterpart (orders-weapons): arrivals on Hold take their own spots at the warp point and stay put', () => {
+  const g = quiet(); assert.ok(sim.rwB6k(g)); step(g, 40); g.t = Math.max(g.t, 200); seeAll(g); ready(g);
+  const wp = sim.warpPoint(g, 0);
+  const a = sim.spawnUnit(g, 0, 'bastion', 600, 0); // no hold spot (like a unit trained after Hold was set)
+  const b = sim.spawnUnit(g, 0, 'lancer', 610, 20); b.holdU = 610; b.holdV = 20; // an old hold spot
+  a.cd = b.cd = 1e6;
+  assert.ok(sim.useAbility(g, 0, 'mwarp', 605, 10).ok); step(g, A.mwarp.ch + 0.1);
+  for (const e of [a, b]) { assert.ok(moved(e, wp) < 60, `${e.type} arrived at the warp point`); assert.ok(e.holdU !== undefined, `${e.type} holds`); }
+  step(g, 3); // each settles at its own spot
+  for (const e of [a, b]) assert.ok(moved(e, wp) < 80 && Math.hypot(e.u - e.holdU, e.v - e.holdV) < 60, `${e.type} holds by the warp point`);
+  const ra = sim.body6hR(a.type), rb = sim.body6hR(b.type);
+  assert.ok(Math.hypot(a.u - b.u, (a.v - b.v) * sim.DY) >= ra + rb - sim.BODY6.allow - sim.B6K.dead - 1e-6, 'never on top of each other');
+  const pa = { u: a.u, v: a.v }, pb = { u: b.u, v: b.v }; step(g, 15);
+  assert.ok(moved(a, pa) < 2 && moved(b, pb) < 2, `both still there after 15 s (${moved(a, pa).toFixed(1)}, ${moved(b, pb).toFixed(1)})`);
+});
