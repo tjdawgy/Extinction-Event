@@ -176,7 +176,11 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .card .bar i{display:block;height:100%;width:0;background:var(--blue)}
 .card .path{position:absolute;left:4px;top:3px;font-size:9px;font-weight:800;letter-spacing:.04em;color:#ffd34d;pointer-events:none}
 .card .path.pr:empty{display:none}
-.card .path.sg{color:#ffcf6a} /* v2.43: a signature building's card: it goes on the signature pad */
+.card .path.sg{color:#ffcf6a;left:24px;top:6px} /* v2.43: a signature building's card: it goes on the signature pad; v3.04: right of the badge */
+.pb{display:flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:rgba(6,10,22,.88);border:1px solid rgba(140,180,240,.35);pointer-events:none;flex:0 0 auto} /* v3.04: production badges */
+.pb svg{width:12px;height:12px;display:block} .pb .ico{width:12px;height:12px}
+.card .pb{position:absolute;left:3px;top:3px}
+#infoPb.hide{display:none}
 .card .path.mx{color:#c8d4e8} .card .path.mx.full{color:#ff8a8a} /* S1 (v2.37): Skitterlings alive / limit */
 .card .path.pr:not(:empty) + .path.mx{top:14px} /* v2.88: under BROOD ×4 (batch 5b) */
 .echoHdr{flex:none;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 6px;border-radius:10px;background:rgba(159,232,255,.08);border:1px dashed rgba(159,232,255,.35);color:#bfefff;font-size:11px;font-weight:700;line-height:1.2;text-align:center;white-space:nowrap} /* Echoes (v2.34) */

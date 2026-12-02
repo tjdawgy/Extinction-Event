@@ -50,6 +50,37 @@ function toast(msg, kind = '') {
   setTimeout(() => el.remove(), 2050);
 }
 
+/* ---------- Production badges (v3.04) ----------
+   A small badge in the top-left corner of each Build card (and on its info card) says what the building gives: credits,
+   energy or army size (the top bar's icons), the kind of unit it trains (infantry, vehicles, aircraft), a defence gun, or
+   a signature building (gold star). prodKind reads it from the building's data, never its name: a signature role, a gun,
+   its income, its army size, or the group (UGROUPS) of the first-tier units its role trains for that faction. The new
+   icons are flat SVG shapes in a 16-unit box, one colour each. UI only. */
+const PROD_SVG = {
+  inf: '<circle cx="7" cy="3.6" r="2.4"/><path d="M5 2.6a2.4 2.2 0 0 1 4.6-.4H11v1.3H4.7z"/><path d="M3.6 15V9.4C3.6 7.6 4.8 6.8 7 6.8s3.4.8 3.4 2.6V15H8.2v-3.6H5.8V15z"/><path d="M9.6 9.6l4.6-5.4.9.8-4.6 5.4z"/>',
+  arm: '<rect x="1" y="10" width="14" height="4.4" rx="2.2"/><path d="M2.4 9.2l1.4-2.2h8.4l1.4 2.2z"/><path d="M5 6.6a3 2.6 0 0 1 6 0z"/><rect x="9.4" y="4.6" width="6.2" height="1.5" rx=".7"/><g fill="#0b1426"><circle cx="3.6" cy="12.2" r=".9"/><circle cx="6.6" cy="12.2" r=".9"/><circle cx="9.4" cy="12.2" r=".9"/><circle cx="12.4" cy="12.2" r=".9"/></g>',
+  air: '<path d="M8 .6c.8 0 1.2 1 1.2 2.4v3.4l6.2 3.8v1.8L9.2 10v2.8l2 1.6V16L8 15l-3.2 1v-1.6l2-1.6V10L.6 12V10.2l6.2-3.8V3C6.8 1.6 7.2.6 8 .6z"/>',
+  def: '<path d="M2 15l1.4-5h9.2l1.4 5z"/><path d="M4.2 9.4a3.8 3.6 0 0 1 7.6 0z"/><path d="M9.4 6.4l4.6-4 1 1.1-4.4 4.1z"/>',
+  sig: '<path d="M8 .8l2.1 4.6 5 .5-3.8 3.4 1.1 5L8 11.7l-4.4 2.6 1.1-5L.9 5.9l5-.5z"/>',
+};
+const PROD_COL = { inf: '#8fd8ff', arm: '#8fd8ff', air: '#8fd8ff', def: '#ff9a5c', sig: '#ffcf6a' };
+const PROD_NAME = { c: 'Produces credits', e: 'Produces energy', p: 'Raises army size', inf: 'Trains infantry', arm: 'Builds vehicles', air: 'Builds aircraft', def: 'Defence', sig: 'Signature building' };
+function prodKind(fac, type) { // what a faction's building of this role gives (null: nothing to show)
+  const d = BD(fac, type); if (!d || type === 'hq') return null;
+  if (d.sig) return 'sig';
+  if (d.gun) return 'def';
+  const inc = d.inc && d.inc[1];
+  if (inc && inc.c > 0) return 'c';
+  if (inc && inc.e > 0) return 'e';
+  if (d.pop && d.pop[1] > 0) return 'p';
+  const made = Object.keys(UDEF).filter(t => UDEF[t].from === type && !UDEF[t].noTrain && facOf(UDEF[t].fac || DEFAULT_FACTION) === facOf(fac) && GROUP_OF[t]);
+  const t1 = made.filter(t => UDEF[t].tier === 1), pool = t1.length ? t1 : made, n = {};
+  for (const t of pool) { const k = GROUP_OF[t] === 'sup' ? 'air' : GROUP_OF[t]; n[k] = (n[k] || 0) + 1; }
+  const best = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+  return best || null;
+}
+const prodIco = k => PROD_SVG[k] ? `<svg viewBox="0 0 16 16" fill="${PROD_COL[k]}" aria-hidden="true">${PROD_SVG[k]}</svg>` : `<i class="ico ${k}"></i>`;
+const prodBadge = (fac, type) => { const k = prodKind(fac, type); return k ? `<span class="pb pb-${k}" title="${PROD_NAME[k]}" aria-label="${PROD_NAME[k]}">${prodIco(k)}</span>` : ''; };
 function drawIcon(cvs, kind, type, fac) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), W = 56, H = 32;
   cvs.width = W * dpr; cvs.height = H * dpr;
@@ -200,6 +231,7 @@ function showInfo(kind, type) {
       (type === 'sigB' && facOf(pFac()) === 'lastfist' ? `<div class="irow"><em>Node Bunker</em> ${BD(pFac(), 'bunker').hp} HP, ${Math.round(BD(pFac(), 'bunker').gun[1].dmg / BD(pFac(), 'bunker').gun[1].cd)} damage/s, ${BD(pFac(), 'bunker').gun[1].range} range. Free: one per node you hold, back ${BUNKER.rebuild} s after it falls while you hold the node. Lose the ${d.name} and every bunker goes with it.</div>` : '');
   }
   $('infoName').textContent = name; $('infoSub').textContent = sub; $('infoBody').innerHTML = body;
+  const ipb = $('infoPb'); if (ipb) { const h = kind === 'b' ? prodBadge(pFac(), type) : ''; ipb.innerHTML = h; ipb.classList.toggle('hide', !h); } // v3.04
   $('info').classList.remove('hide'); document.body.classList.add('info-open');
 }
 function hideInfo() { $('info').classList.add('hide'); document.body.classList.remove('info-open'); }
@@ -224,6 +256,7 @@ function buildCards() {
     el.addEventListener('click', () => { if (lp && lp.el === el && lp.fired) { lp.fired = false; return; } hideInfo(); onCard(type, el); });
     el.addEventListener('animationend', () => el.classList.remove('shake'));
     if (tab === 'train' && UNIT_PATH[type]) el.insertAdjacentHTML('beforeend', `<span class="path">${UNIT_PATH[type].path.short}</span>`);
+    if (tab === 'build') el.insertAdjacentHTML('beforeend', prodBadge(pFac(), type)); // v3.04: what it produces
     if (tab === 'build' && d.sig && sigPadOn()) el.insertAdjacentHTML('beforeend', '<span class="path sg">★ SIG PAD</span>'); // v2.43: builds on the signature pad
     if (tab === 'train' && (type === 'rifle' || type === 'skitterling' || type === 'razor6')) el.insertAdjacentHTML('beforeend', '<span class="path pr"></span>');
     if (tab === 'train' && d.max) el.insertAdjacentHTML('beforeend', '<span class="path mx"></span>'); // how many of a limited unit you have (v2.37)

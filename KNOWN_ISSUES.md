@@ -2,6 +2,12 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## Production badges (v3.04): UI only
+- Every Build card and its info card carry a badge for what the building gives (credits, energy, army size, infantry, vehicles, aircraft, defence, or a gold star for the six signature buildings), read from the building data by `prodKind`, not from names. Checked for every card of all three factions at 667×375 and 858×396 (tests/prod-badges-ui.test.js).
+- The "★ SIG PAD" label now sits right of the badge, where the count badge would be; a signature card never shows a count (one of each at a time), which the test checks by building one. If that rule ever changes, the label and the count would overlap.
+- The HQ has no Build card, so it has no badge. A new building role that trains no unit and has no income, army size or gun gets no badge.
+- Not checked on a real iPhone: how readable the 12 px icons are on the device's screen.
+
 ## Battle music watchdog (v3.03): UI only
 - **Bug:** on an iPhone the battle playlist played about two songs, then stayed silent for the rest of the match.
 - **Diagnosis** (each suspected cause injected in Chromium against v3.02's build and v3.03's): (1) a start refused from a timer left `MUSIC.cur` empty, retried every 0.2 s from the timer and recovered on the next tap. That is a gap until a tap, not the lasting silence. (2) A stalled song (paused, or its time not moving) and a song that errors stayed `MUSIC.cur` forever, taps or not: proven lasting silence. (3) A resume refused after the background recovered on the next tap. (4) A suspended AudioContext froze the song (in Chromium its time stops too) until a real touch, since only pointerdown, touchend and keydown woke it. (5) Not on the original list: v3.02 played song 3 on song 1's element after changing its src, and WebKit reports (bugs.webkit.org 261554; iOS 17.x) say such an element can play silently while 'ended' still fires. That fits "about two songs" exactly; it can only be confirmed on an iPhone.
