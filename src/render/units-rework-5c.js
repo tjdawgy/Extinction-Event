@@ -18,16 +18,12 @@ function ax5Lines(c, T, segs, a = 0.8, w = 0.8) { // lines of light holding the 
 }
 function ax5Core(c, T, x, y, r, a = 1) { // a glowing rhombus core with a white heart
   c.globalCompositeOperation = 'lighter';
-  c.fillStyle = `rgba(${T.glow},${0.3 * a})`; c.beginPath(); c.arc(x, y, r * 1.8, 0, 7); c.fill();
   c.fillStyle = `rgba(${T.glow},${0.9 * a})`; poly(c, [[x, y - r * 1.3], [x + r, y], [x, y + r * 1.3], [x - r, y]]); c.fill();
   c.fillStyle = `rgba(255,255,255,${0.9 * a})`; poly(c, [[x, y - r * 0.6], [x + r * 0.45, y], [x, y + r * 0.6], [x - r * 0.45, y]]); c.fill();
   c.globalCompositeOperation = 'source-over';
 }
-function ax5Visor(c, T, x, y, w, h = 1) { c.fillStyle = `rgba(${T.glow},1)`; c.fillRect(x, y, w, h); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.arc(x + w / 2, y + h / 2, w * 0.9, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }
+function ax5Visor(c, T, x, y, w, h = 1) { c.fillStyle = `rgba(${T.glow},1)`; c.fillRect(x, y, w, h); } // v3.06 (batch 6l): no halo
 function ax5Grav(c, x, y, r, k = 0.5) { // a violet gravity orb (the Gravemantle's and Eventide's shot leaves here)
-  c.globalCompositeOperation = 'lighter';
-  c.fillStyle = `rgba(${RIFTA},${0.25 + 0.15 * k})`; c.beginPath(); c.arc(x, y, r * 2.2, 0, 7); c.fill();
-  c.globalCompositeOperation = 'source-over';
   const og = c.createRadialGradient(x - r * 0.3, y - r * 0.3, 0.2, x, y, r); og.addColorStop(0, '#f2eaff'); og.addColorStop(0.45, RIFT); og.addColorStop(1, '#2a1650');
   c.fillStyle = og; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); outline(c, 0.6);
 }
@@ -35,14 +31,11 @@ function ax5Grav(c, x, y, r, k = 0.5) { // a violet gravity orb (the Gravemantle
 /* ---------------- Lancer: lance tip (its bolt) at MUZ.lancer (14, 18) → art (14, −18) ---------------- */
 function dLancer5(c, T, u) {
   const t = u.anim || 0, mv = u.moving, y0 = mv ? Math.sin(t * 6) * 0.8 : 0, k = mv ? Math.sin(t * 6) * 2 : 0, rk = (u.recoil || 0) * 2, wave = Math.sin(t * 6) * 1.2;
-  c.fillStyle = `rgba(${T.glow},0.2)`; c.beginPath(); c.ellipse(0, -0.5, 8, 1.9, 0, 0, 7); c.fill(); // its light on the ground
   // the banner of light on its back: an obsidian staff shard and a long team pennant streaming back
   ax5(c, [[-5.5, y0 - 40], [-3.8, y0 - 41], [-3.6, y0 - 21], [-5.2, y0 - 21]], T, false, 0.7);
-  c.globalCompositeOperation = 'lighter';
-  c.fillStyle = lgrad(c, -4, 0, -16, 0, [`rgba(${T.glow},0.75)`, `rgba(${T.glow},0.15)`]);
-  c.beginPath(); c.moveTo(-4, y0 - 39); c.quadraticCurveTo(-10, y0 - 38 + wave, -16, y0 - 37 + wave * 1.4); c.lineTo(-13.5, y0 - 32 + wave); c.lineTo(-16, y0 - 27 + wave * 1.4); c.quadraticCurveTo(-10, y0 - 28 + wave, -4, y0 - 29); c.closePath(); c.fill();
+  c.fillStyle = lgrad(c, -4, y0 - 39, -4, y0 - 29, [T.light, T.main, T.hull]); // v3.06 (batch 6l): a solid team pennant, not a glow
+  c.beginPath(); c.moveTo(-4, y0 - 39); c.quadraticCurveTo(-10, y0 - 38 + wave, -16, y0 - 37 + wave * 1.4); c.lineTo(-13.5, y0 - 32 + wave); c.lineTo(-16, y0 - 27 + wave * 1.4); c.quadraticCurveTo(-10, y0 - 28 + wave, -4, y0 - 29); c.closePath(); c.fill(); outline(c, 0.6);
   c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-4, y0 - 39); c.quadraticCurveTo(-10, y0 - 38 + wave, -16, y0 - 37 + wave * 1.4); c.stroke();
-  c.globalCompositeOperation = 'source-over';
   // lines of light between the pieces
   ax5Lines(c, T, [[1.5, y0 - 30, 1, y0 - 27], [0, y0 - 15, -0.5, y0 - 12.5], [-2, y0 - 9, -2.5, y0 - 6], [2, y0 - 9, 2.5, y0 - 6]]);
   // legs: two long shards that scissor; hips
@@ -64,7 +57,7 @@ function dLancer5(c, T, u) {
   c.strokeStyle = `rgba(${T.glow},0.9)`; c.lineWidth = 0.7; c.beginPath(); c.moveTo(-7.5, -12.6); c.lineTo(11, -17.8); c.stroke();
   c.globalCompositeOperation = 'lighter';
   for (const [x, r] of [[4, 2.4], [7.2, 2.1], [10.2, 1.8]]) { const y = -12.6 - (x + 7.5) * 0.28; c.strokeStyle = `rgba(${T.glow},0.85)`; c.lineWidth = 0.8; c.beginPath(); c.ellipse(x, y, 0.8, r, 0.28, 0, 7); c.stroke(); }
-  c.fillStyle = `rgba(${T.glow},${0.4 + (u.recoil || 0) * 0.5})`; c.beginPath(); c.arc(14, -18, 3 + (u.recoil || 0) * 2, 0, 7); c.fill();
+  if ((u.recoil || 0) > 0.05) { c.fillStyle = `rgba(${T.glow},${u.recoil * 0.7})`; c.beginPath(); c.arc(14, -18, 2 + u.recoil * 2, 0, 7); c.fill(); } // its shot's flash only
   c.fillStyle = '#ffffff'; poly(c, [[12, -18], [14, -19.6], [16.2, -18], [14, -16.6]]); c.fill();
   c.globalCompositeOperation = 'source-over';
   c.restore();
@@ -80,7 +73,6 @@ function dGrave5(c, T, u) {
     const x = Math.cos(a) * 20, y = y0 - 18 + sy * 5, r = front ? 3.2 : 2.4;
     ax5Lines(c, T, [[x * 0.55, y0 - 18 + sy * 2.6, x * 0.85, y]], front ? 0.55 : 0.25, 0.6);
     ax5(c, [[x, y - r * 1.3], [x + r, y], [x, y + r], [x - r, y]], T, front, 0.7); };
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${RIFTA},0.22)`; c.beginPath(); c.ellipse(0, -0.5, 19, 3.4, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   c.strokeStyle = `rgba(${RIFTA},0.55)`; c.lineWidth = 0.8; c.setLineDash([3, 2.5]); c.beginPath(); c.ellipse(0, -0.5, 14, 2.4, 0, 0, 7); c.stroke(); c.setLineDash([]); // its gravity well
   for (let i = 0; i < 3; i++) stone(i, false);
   // feet: two broad slabs under the mantle that shuffle
@@ -111,7 +103,6 @@ function dGrave5(c, T, u) {
 function dEventide5(c, T, u) {
   const t = u.anim || 0, mv = u.moving, y0 = mv ? Math.sin(t) * 1.2 : 0, st = mv ? Math.sin(t * 2) * 2.2 : 0, rk = (u.recoil || 0) * 2, pk = 0.5 + 0.5 * Math.sin(t * 2);
   const cy = y0 - 36, rx = 11, ry = 16;
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${RIFTA},0.25)`; c.beginPath(); c.ellipse(0, -0.5, 18, 3.4, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   // far legs
   ax5(c, [[-14 - st, y0 - 11], [-8 - st, y0 - 11], [-9 - st, y0], [-15 - st, y0]], T, false, 0.8);
   ax5(c, [[6 + st, y0 - 11], [12 + st, y0 - 11], [13 + st, y0], [7 + st, y0]], T, false, 0.8);
@@ -162,7 +153,7 @@ function dPrism5(c, T, u) {
   c.globalCompositeOperation = 'lighter';
   c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(11 - rk, -0.2); c.lineTo(2, -4.3); c.stroke();
   c.fillStyle = `rgba(${T.glow},0.9)`; c.beginPath(); c.arc(-9, 0.2, 1.1, 0, 7); c.fill(); // the link node (its shared shield)
-  c.fillStyle = `rgba(${T.glow},0.5)`; c.beginPath(); c.arc(12 - rk, 0, 2.2, 0, 7); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(12 - rk, 0, 0.9, 0, 7); c.fill(); // the lens
+  c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(12 - rk, 0, 1.4, 0, 7); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(12 - rk, 0, 0.9, 0, 7); c.fill(); // the lens
   c.globalCompositeOperation = 'source-over';
   ax5Core(c, T, 0, 0.3, 1.2);
   fin([[0, 1.5], [-11, 10 + fl * 2], [-5, 2]], 0.85); // near fin
@@ -178,12 +169,11 @@ function dShardstorm5(c, T, u) {
     if (front) { c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(${T.glow},0.8)`; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x, y - h); c.lineTo(x + 2.6, y); c.stroke(); c.globalCompositeOperation = 'source-over'; } };
   c.strokeStyle = `rgba(${T.glow},0.3)`; c.lineWidth = 1; c.beginPath(); c.ellipse(0, cy, 15, 5, 0, Math.PI, Math.PI * 2); c.stroke(); // the ring's far half
   for (let i = 0; i < 5; i++) shard(i, false);
-  c.globalCompositeOperation = 'lighter'; stamp(c, GLOW[u.side === 1 ? 't1' : 't0'], 0, cy, 11, 0.55); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   // the emitter spike forward, then the crystal core: an obsidian octahedron with a team facet
   c.save(); c.translate(-rk, 0);
   ax5(c, [[3, -3], [14, 1], [3, 3.6]], T, false, 0.7);
   ax5Lines(c, T, [[4, 0.6], [12.5, 1]], 0.9, 0.6);
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.55)`; c.beginPath(); c.arc(14, 1, 2.4, 0, 7); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(14, 1, 0.9, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(14, 1, 1.5, 0, 7); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(14, 1, 0.9, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   c.restore();
   ax5(c, [[0, cy - 9], [6, cy], [0, cy + 7], [-6, cy]], T, false, 0.9);
   ax5(c, [[0, cy - 9], [6, cy], [0.5, cy - 0.5], [-3, cy - 3]], T, true, 0.6);

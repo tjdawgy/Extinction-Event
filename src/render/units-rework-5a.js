@@ -11,7 +11,6 @@ const ggrad = (c, y0, y1) => lgrad(c, 0, y0, 0, y1, GM);                        
 function fp(c, pts, fill, lw = 0.9) { c.fillStyle = fill; poly(c, pts); c.fill(); outline(c, lw); } // filled, outlined polygon
 function slit(c, T, x, y, w, h, a = 1) { // a glowing visor slit in the side's glow
   c.fillStyle = '#0a0d12'; c.fillRect(x - 0.4, y - 0.4, w + 0.8, h + 0.8);
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.35 * a})`; c.fillRect(x - 1, y - 1, w + 2, h + 2);
   c.fillStyle = `rgba(${T.glow},${0.95 * a})`; c.fillRect(x, y, w, h); c.fillStyle = `rgba(255,255,255,${0.75 * a})`; c.fillRect(x + w * 0.55, y, w * 0.3, h * 0.6);
   c.globalCompositeOperation = 'source-over';
 }
@@ -117,7 +116,7 @@ function dSniper5(c, T, u) {
   fp(c, [[-2.6, -20], [-2.6, -24.6], [0.8, -26.2], [3.4, -24.4], [3.4, -20.6]], ggrad(c, -26.4, -20), 0.8);
   c.strokeStyle = GM[0]; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-2, -25); c.lineTo(-4.6, -29.4); c.stroke();
   c.fillStyle = '#0a0d12'; c.beginPath(); c.arc(2.4, -22.6, 1.9, 0, 7); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.45)`; c.beginPath(); c.arc(2.4, -22.6, 2.6, 0, 7); c.fill(); c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(2.4, -22.6, 1.2, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(2.4, -22.6, 1.2, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   // the long gauss rifle: a thin rail with four coils, a scope, a bipod
   c.fillStyle = ggrad(c, -15.2, -12.8); rr(c, -6 - rk, -15.2, 23.2, 2, 0.6); c.fill(); outline(c, 0.6);
   fp(c, [[-7.4 - rk, -15.6], [-2 - rk, -15.4], [-2 - rk, -12.4], [-6.6 - rk, -12]], GM[1], 0.5); // stock
@@ -449,7 +448,7 @@ function dDrone5(c, T, u) {
   c.fillStyle = GM[2]; c.fillRect(-6, 0.4, 11, 1.6);
   c.strokeStyle = GM[0]; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-3, -3.4); c.lineTo(-5, -8); c.stroke();
   c.fillStyle = '#0a0d12'; c.beginPath(); c.arc(5, -0.6, 1.8, 0, 7); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(120,240,255,${0.35 + 0.4 * fl})`; c.beginPath(); c.arc(5, -0.6, 2.4, 0, 7); c.fill(); c.fillStyle = `rgba(200,255,255,${0.6 + 0.4 * fl})`; c.beginPath(); c.arc(5.2, -0.6, 1, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(200,255,255,${0.6 + 0.4 * fl})`; c.beginPath(); c.arc(5.2, -0.6, 1, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   fp(c, [[-6, 1.6], [0, 1.2], [0.4, 4.4], [-5.6, 4.6]], ggrad(c, 1, 4.6), 0.6); thrust(c, -5.8, 3, 2.6 * ion + 1.2, 1, ion); // the near ion pod
 }
 

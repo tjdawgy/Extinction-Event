@@ -28,7 +28,7 @@ const SIZE = { ...NARROW };
       PAL_KEYS.forEach((k, r) => {
         const T = PALETTE[k], y = (r + 1) * rh - 6;
         c.fillStyle = '#fff'; c.font = 'bold 10px system-ui'; c.fillText(T.name, 6, y - rh / 2 + 4);
-        const edge = () => { if (T.edge || T.edgeDk) { c.shadowColor = T.edge || '#2c261d'; c.shadowBlur = 2.5 * 2; } }; // as drawn in a match (teamEdge)
+        const edge = () => {}; // v3.06 (batch 6l): no glow; the match's crisp outline is baked into its caches (teamEdge; tests/rework-6l-shots.js draws through them)
         pickU.forEach((t, i) => { c.save(); edge(); c.translate(60 + (i + 0.5) * cw, UDEF[t].air ? y - rh / 2 : y); const s = Math.min(0.9, (rh - 6) / (visH(t) + 12)); c.scale(s, s); DRAW_U[t](c, T, { anim: 0, moving: false, recoil: 0 }); c.restore(); });
         pickB.forEach((t, i) => { const d = BD(fac, t); c.save(); edge(); c.translate(60 + (pickU.length + i + 0.5) * cw, y - 4); const s = Math.min(0.22, (rh - 4) / (d.half * 2 + d.h + 10)); c.scale(s, s); drawBOf(fac)[t](c, T, 1.2, null, 1); c.restore(); });
       });

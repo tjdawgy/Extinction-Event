@@ -39,15 +39,12 @@ function dRazor6(c, T, u) {
 const GN6_N = 46;
 function dGnat6(c, T, u) {
   const t = (u.anim || 0) + (u.id || 0) * 0.37, R = 21, hot = u.gnT6 != null && VFX.g && VFX.g.t - u.gnT6 < 0.2;
-  c.save(); c.globalCompositeOperation = 'lighter';
-  const gr = c.createRadialGradient(0, -6, 1, 0, -6, R * 0.9); gr.addColorStop(0, `rgba(${T.glow},${hot ? 0.38 : 0.26})`); gr.addColorStop(1, `rgba(${T.glow},0)`);
-  c.fillStyle = gr; c.beginPath(); c.ellipse(0, -6, R, R * 0.6, 0, 0, 7); c.fill();
-  c.globalCompositeOperation = 'source-over';
+  c.save(); // v3.06 (batch 6l): no glowing haze behind the swarm; its specks carry the team colour, bigger and solid
   for (let i = 0; i < GN6_N; i++) { // each speck orbits its own small loop inside the cloud
     const a = i * 2.39996, r0 = R * Math.sqrt((i + 0.5) / GN6_N), sp = 2.2 + (i % 5) * 0.6, ph = t * sp + i;
     const x = Math.cos(a) * r0 + Math.cos(ph) * 3.2, y = -6 + Math.sin(a) * r0 * 0.58 + Math.sin(ph * 1.3) * 2.4;
-    c.fillStyle = i % 3 === 0 ? T.light : i % 3 === 1 ? T.main : '#20141b';
-    const s = i % 4 === 0 ? 1.5 : 1.05; c.fillRect(x - s / 2, y - s / 2, s, s);
+    c.fillStyle = i % 3 === 0 ? (hot ? '#fff' : T.light) : i % 3 === 1 ? T.main : '#20141b';
+    const s = i % 4 === 0 ? 2.6 : 2; if (i % 3 !== 2) { c.fillStyle = OUTL; c.fillRect(x - s / 2 - 0.4, y - s / 2 - 0.4, s + 0.8, s + 0.8); c.fillStyle = i % 3 === 0 ? (hot ? '#fff' : T.light) : T.main; } c.fillRect(x - s / 2, y - s / 2, s, s);
   }
   c.restore();
 }

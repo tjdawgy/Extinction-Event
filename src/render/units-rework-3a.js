@@ -30,7 +30,7 @@ function dLeaper3(c, T, u) {
   leg(false, -s); arm(false, s);
   // the sac abdomen: translucent, glowing in team colour (brighter as it feeds)
   const sa = 0.3 + 0.22 * f;
-  c.fillStyle = `rgba(${T.glow},${sa})`; c.beginPath(); c.ellipse(-11, y0 - 11, 8, 6.4, -0.25, 0, 7); c.fill(); outline(c, 0.9);
+  c.fillStyle = lgrad(c, -11, y0 - 17, -11, y0 - 5, [T.light, T.main, T.hull]); c.beginPath(); c.ellipse(-11, y0 - 11, 8, 6.4, -0.25, 0, 7); c.fill(); outline(c, 0.9); // v3.06 (batch 6l): a solid team sac (it was see-through)
   c.globalCompositeOperation = 'lighter';
   c.fillStyle = `rgba(${T.glow},${(0.35 + 0.25 * f) * pulse})`; c.beginPath(); c.ellipse(-11.5, y0 - 10.5, 4.5 + f, 3.4 + f * 0.6, -0.25, 0, 7); c.fill();
   c.fillStyle = `rgba(255,255,255,${0.25 + 0.2 * f})`; c.beginPath(); c.arc(-13, y0 - 13, 1.4, 0, 7); c.fill();
@@ -68,8 +68,8 @@ function dRift3(c, T, u) {
   }
   // the back blade
   c.globalCompositeOperation = 'lighter';
-  c.strokeStyle = `rgba(${RIFTA},0.45)`; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-2, y0 - 20); c.lineTo(-7 + sl * 0.3, y0 - 8); c.stroke();
-  c.strokeStyle = 'rgba(240,230,255,0.8)'; c.lineWidth = 1; c.stroke();
+  c.globalCompositeOperation = 'source-over'; c.strokeStyle = `rgb(${RIFTA})`; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-2, y0 - 20); c.lineTo(-7 + sl * 0.3, y0 - 8); c.stroke(); // v3.06: a solid blade, no glow
+  c.strokeStyle = 'rgba(240,230,255,0.9)'; c.lineWidth = 0.9; c.stroke();
   c.globalCompositeOperation = 'source-over';
   // lines of light between the segments
   c.strokeStyle = `rgba(${T.glow},0.8)`; c.lineWidth = 0.7;
@@ -83,21 +83,19 @@ function dRift3(c, T, u) {
   rim(c, -3.5 + lean, y0 - 25.4, 2 + lean, 'rgba(230,220,255,0.6)');
   seg([[1.5 + lean, y0 - 34], [6 + lean, y0 - 31], [4.5 + lean, y0 - 28], [1 + lean, y0 - 29]], false);
   c.fillStyle = `rgba(${T.glow},1)`; c.fillRect(4 + lean, y0 - 31.5, 2.2, 1); // visor slit
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.arc(5 + lean, y0 - 31, 2.6, 0, 7); c.fill();
+  c.globalCompositeOperation = 'lighter';
   // the front light blade (strikes forward on recoil)
-  c.strokeStyle = `rgba(${RIFTA},0.55)`; c.lineWidth = 3.4; c.beginPath(); c.moveTo(3 + lean, y0 - 22); c.lineTo(15 + sl, y0 - 12 - sl * 0.4); c.stroke();
-  c.strokeStyle = 'rgba(250,245,255,0.95)'; c.lineWidth = 1.1; c.stroke();
+  c.globalCompositeOperation = 'source-over'; c.strokeStyle = `rgb(${RIFTA})`; c.lineWidth = 2.2; c.beginPath(); c.moveTo(3 + lean, y0 - 22); c.lineTo(15 + sl, y0 - 12 - sl * 0.4); c.stroke();
+  c.strokeStyle = 'rgba(250,245,255,0.95)'; c.lineWidth = 1; c.stroke(); c.globalCompositeOperation = 'lighter';
   c.fillStyle = `rgba(${T.glow},0.9)`; c.beginPath(); c.arc(3 + lean, y0 - 22, 1.3, 0, 7); c.fill();
   c.globalCompositeOperation = 'source-over'; c.lineCap = 'butt';
-  c.fillStyle = `rgba(${RIFTA},0.22)`; c.beginPath(); c.ellipse(0, -0.5, 7, 1.8, 0, 0, 7); c.fill(); // its light on the ground
 }
 
 // Parallax: thick floating obsidian plates, a halo crown, glyph-lit gauntlets (the front one swings on recoil)
 function dPara3(c, T, u) {
   const t = u.anim || 0, y0 = -7 + hov(u, u.moving ? 6 : 2), sw = (u.recoil || 0);
   const plate = (pts, lit) => { c.fillStyle = lgrad(c, pts[0][0], pts[0][1], pts[2][0], pts[2][1], lit ? [T.light, T.main, T.hull] : [OBS[0], OBS[1], OBS[2]]); poly(c, pts); c.fill(); outline(c, 0.9); };
-  const glyph = (x, y, k) => { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.3 + 0.2 * k})`; c.beginPath(); c.arc(x, y, 4.2, 0, 7); c.fill(); c.strokeStyle = `rgba(${T.glow},0.95)`; c.lineWidth = 0.9; c.beginPath(); c.moveTo(x - 1.6, y - 1.6); c.lineTo(x + 1.6, y); c.lineTo(x - 1.6, y + 1.6); c.moveTo(x + 0.4, y - 2.2); c.lineTo(x + 0.4, y + 2.2); c.stroke(); c.globalCompositeOperation = 'source-over'; };
-  c.fillStyle = `rgba(${RIFTA},0.25)`; c.beginPath(); c.ellipse(0, -0.5, 13, 2.8, 0, 0, 7); c.fill();
+  const glyph = (x, y, k) => { c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(${T.glow},0.95)`; c.lineWidth = 0.9; c.beginPath(); c.moveTo(x - 1.6, y - 1.6); c.lineTo(x + 1.6, y); c.lineTo(x - 1.6, y + 1.6); c.moveTo(x + 0.4, y - 2.2); c.lineTo(x + 0.4, y + 2.2); c.stroke(); c.globalCompositeOperation = 'source-over'; };
   // back gauntlet
   plate([[-13, y0 - 22], [-7, y0 - 23], [-6, y0 - 15], [-12, y0 - 14]], false); glyph(-9.5, y0 - 18.5, 0.5);
   // lines of light
@@ -116,7 +114,7 @@ function dPara3(c, T, u) {
   plate([[-3, y0 - 41], [3.5, y0 - 41], [3, y0 - 35.5], [-2.5, y0 - 35.5]], false);
   c.fillStyle = `rgba(${T.glow},1)`; c.fillRect(0.5, y0 - 39, 2.8, 1.1);
   const hy = y0 - 46 + Math.sin(t * 2) * 0.6;
-  c.strokeStyle = `rgba(${T.glow},0.35)`; c.lineWidth = 2.6; c.beginPath(); c.ellipse(0, hy, 7.5, 2.2, 0, 0, 7); c.stroke();
+  c.strokeStyle = `rgba(${T.glow},0.8)`; c.lineWidth = 0.9; c.beginPath(); c.ellipse(0, hy, 7.5, 2.2, 0, 0, 7); c.stroke(); // v3.06 (batch 6l): a crisp ring, not a soft band
   c.strokeStyle = `rgba(255,248,220,0.9)`; c.lineWidth = 1; c.stroke();
   c.fillStyle = T.light; for (let i = 0; i < 5; i++) { const a = Math.PI + i * Math.PI / 4, x = Math.cos(a) * 7.5, y = hy + Math.sin(a) * 2.2; c.beginPath(); c.moveTo(x - 0.9, y); c.lineTo(x, y - 3); c.lineTo(x + 0.9, y); c.fill(); }
   // front gauntlet: a heavy fist with a glowing glyph, swung forward on a blow
@@ -142,7 +140,7 @@ function dRav3(c, T, u) {
   c.fillStyle = lgrad(c, 0, -26, 0, -6, [RV_FLESH[0], RV_FLESH[1], RV_FLESH[2]]); c.beginPath(); c.ellipse(-2, -15, 14, 9, -0.15, 0, 7); c.fill(); outline(c);
   // glow sacs (brighter with stacks)
   c.globalCompositeOperation = 'lighter';
-  for (const [x, y, r] of [[-11, -12, 2.2], [-5, -10, 2.6], [1, -10, 2.1]]) { c.fillStyle = `rgba(${T.glow},${glow * 0.45 * pulse})`; c.beginPath(); c.arc(x, y, r * 2, 0, 7); c.fill(); c.fillStyle = `rgba(${T.glow},${Math.min(1, glow + 0.2) * pulse})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  for (const [x, y, r] of [[-11, -12, 2.2], [-5, -10, 2.6], [1, -10, 2.1]]) { c.fillStyle = `rgba(${T.glow},${Math.min(1, glow + 0.2) * pulse})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   c.globalCompositeOperation = 'source-over';
   // the hunched carapace: four heavy overlapping team plates
   for (let i = 0; i < 4; i++) {
@@ -168,7 +166,6 @@ function dRav3(c, T, u) {
   c.fillStyle = '#2a0d14'; poly(c, [[11, -16.5], [22, -17], [20, -14.5]]); c.fill();
   c.fillStyle = RV_BONE; for (let i = 0; i < 5; i++) { const x = 12 + i * 2.2; c.beginPath(); c.moveTo(x, -17); c.lineTo(x + 0.8, -14.6); c.lineTo(x + 1.6, -17); c.fill(); } // upper teeth
   c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(15.5, -21, 1.1, 0, 7); c.arc(12.5, -21.4, 0.9, 0, 7); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.25 + 0.1 * n})`; c.beginPath(); c.arc(14.5, -21, 3.2, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   if (dv) { c.fillStyle = 'rgba(170,30,45,0.8)'; for (const [x, y] of [[20, -12], [18, -9], [21.5, -8]]) { c.beginPath(); c.arc(x, y, 1, 0, 7); c.fill(); } }
   leg(-4, 0.5, true); leg(6, Math.PI + 0.5, true); arm(true, 0);
   c.lineCap = 'butt';

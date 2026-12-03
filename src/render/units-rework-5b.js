@@ -9,7 +9,7 @@
    streaks), a faint motion streak behind Bloomhost units at high swarm surge, a brief red pulse in the side's colour on units
    entering a kill frenzy (and a faint red glint while it lasts). */
 const SW_FLESH = ['#8f5a6e', '#5e3448', '#341b29'], SW_BONE = '#efe2c6', SW_DARK = '#1d0f18';
-const swGlow = (c, T, x, y, r, a) => { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${a * 0.3})`; c.beginPath(); c.arc(x, y, r * 2.1, 0, 7); c.fill(); c.fillStyle = `rgba(${T.glow},${a})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; };
+const swGlow = (c, T, x, y, r, a) => { c.fillStyle = `rgba(${T.glow},${0.6 + 0.4 * Math.min(1, a)})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }; // v3.06 (batch 6l): a crisp lit dot, no halo
 function swLeg(c, pts, w, col) { c.strokeStyle = OUTL; c.lineWidth = w + 1.6; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
 // A curved team carapace plate from x0 to x1 over the line y (top: its height above y)
 function swPlate(c, T, x0, x1, y, top, lw = 0.8) {
@@ -94,7 +94,6 @@ function dSkit5(c, T, u) {
   swGlow(c, T, -0.5, -6, 0.9, 0.85 * gl);
   c.fillStyle = lgrad(c, 7, -9, 7, -2, [SW_FLESH[0], SW_FLESH[2]]); c.beginPath(); c.ellipse(8, -5.2, 3, 2.6, 0.1, 0, 7); c.fill(); outline(c, 0.7); // the head
   const o = 1.2 + bite * 1.5; // the maw: jaws apart, glowing inside
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.5 * gl})`; c.beginPath(); c.arc(11, -5, 3.6 + bite, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.ellipse(10.6, -5, 1.6, o * 0.8, 0, 0, 7); c.fill();
   c.fillStyle = '#fff'; c.beginPath(); c.ellipse(10.8, -5, 0.6, o * 0.4, 0, 0, 7); c.fill();
   c.strokeStyle = SW_BONE; c.lineWidth = 1.1; c.beginPath(); c.moveTo(9.5, -6.6); c.quadraticCurveTo(13 + bite, -8 - o * 0.5, 13.6 + bite * 2, -5.6); c.moveTo(9.5, -3.6); c.quadraticCurveTo(13 + bite, -2 + o * 0.5, 13.6 + bite * 2, -4.6); c.stroke();
@@ -127,13 +126,12 @@ function dSpit5(c, T, u) {
   leg(-6, Math.PI, false); leg(4, 0.5, false);
   // the swollen acid sac: translucent green, veined, pulsing
   const sr = 6.4 + pulse * 0.6;
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(150,235,80,${0.22 * pulse})`; c.beginPath(); c.arc(-9, -11, sr * 1.6, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   c.fillStyle = lgrad(c, -15, -17, -4, -5, ['#e8ffb0', '#9be15d', '#3f7a22']); c.beginPath(); c.ellipse(-9, -11, sr, sr * 0.85, -0.3, 0, 7); c.fill(); outline(c, 0.9);
   c.strokeStyle = 'rgba(40,80,20,0.55)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-14, -10); c.quadraticCurveTo(-10, -14, -5, -12); c.moveTo(-12, -6.5); c.quadraticCurveTo(-9, -10, -5, -8); c.stroke();
   c.fillStyle = 'rgba(255,255,255,0.6)'; c.beginPath(); c.arc(-11, -14, 1.3, 0, 7); c.fill();
   // the hunched body
   c.fillStyle = lgrad(c, 0, -20, 0, -6, [SW_FLESH[0], SW_FLESH[1], SW_FLESH[2]]); c.beginPath(); c.moveTo(-5, -8); c.quadraticCurveTo(-5, -19, 3, -19); c.quadraticCurveTo(10, -18, 10, -11); c.quadraticCurveTo(8, -7, 2, -7); c.closePath(); c.fill(); outline(c, 1);
-  swPlate(c, T, -5, 4, -15.5, 4, 0.8); swPlate(c, T, 1, 9.5, -14, 4.2, 0.8);
+  swPlate(c, T, -6, 4.5, -15, 5.4, 0.8); swPlate(c, T, 0.5, 10.5, -13.5, 5.6, 0.8); // v3.06 (batch 6l): bigger team plates
   // the quill launcher on its back: a bony tube with a fan of quills, aimed forward (up at aircraft)
   c.save(); c.translate(2, -18); c.rotate(air ? -0.55 : -0.2); c.translate(-rec * 2, 0);
   c.strokeStyle = SW_BONE; c.lineWidth = 0.9; for (const [x, l] of [[-2, 6], [0.5, 7], [3, 5.5]]) { c.beginPath(); c.moveTo(x, -1.5); c.lineTo(x - 3, -1.5 - l); c.stroke(); } // spare quills bristling behind

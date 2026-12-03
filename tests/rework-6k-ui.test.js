@@ -33,8 +33,8 @@ const show = `(u, v) => { for (const f of game.fog) { f.vis.fill(1); f.exp.fill(
 
 test('b6k is on in a new match, and the Test Range lists its switch', { skip }, async () => {
   const { page, errors } = await match('lastfist', 'bloomhost');
-  const r = await page.evaluate(() => ({ on: !!game.rw.b6k, def: REWORK.b6k, tr: TR_RW.some(x => x[0] === 'b6k' && /6k/.test(x[1])), ver: VERSION }));
-  assert.deepStrictEqual(r, { on: true, def: true, tr: true, ver: '3.05' });
+  const r = await page.evaluate(() => ({ on: !!game.rw.b6k, def: REWORK.b6k, tr: TR_RW.some(x => x[0] === 'b6k' && /6k/.test(x[1])), ver: VERSION >= '3.05' }));
+  assert.deepStrictEqual(r, { on: true, def: true, tr: true, ver: true }); // v3.06: any version from 3.05 on
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

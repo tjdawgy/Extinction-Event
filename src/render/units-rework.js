@@ -97,9 +97,8 @@ function dSeverance(c, T, u) {
   // carved glyphs in team glow
   c.strokeStyle = `rgba(${T.glow},0.95)`; c.lineWidth = 1.1;
   c.beginPath(); c.moveTo(-2, y0 - 32); c.lineTo(2, y0 - 29); c.lineTo(-2, y0 - 26); c.moveTo(0, y0 - 22); c.lineTo(0, y0 - 16); c.moveTo(-3, y0 - 19); c.lineTo(3, y0 - 19); c.moveTo(-2.5, y0 - 11); c.lineTo(2.5, y0 - 8); c.stroke();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.25)`; c.beginPath(); c.arc(0, y0 - 21, 6, 0, 7); c.fill(); c.fillStyle = 'rgba(220,200,255,0.9)'; c.beginPath(); c.arc(0, y0 - 21, 1.8, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(220,200,255,0.9)'; c.beginPath(); c.arc(0, y0 - 21, 1.8, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   // thin lines of light holding it over the ground
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.18)`; c.beginPath(); c.ellipse(0, -1, 9, 2.6, 0, 0, 7); c.fill(); c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.ellipse(0, y0 + 3, 3, 1.2, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; // its light on the ground below; nothing touches it
   ringArc(false); shard(0, false); shard(1, false); shard(2, false);
 }
 

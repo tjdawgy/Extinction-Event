@@ -9,8 +9,9 @@ const TEAM = [
 ];
 /* v2.93 (batch 6c, Part C3): team colours, picked per match (g.tc: the palette keys of side 0 and side 1, set by the UI from its
    own random roll, never the SIM's streams; saved with the match, never read by the SIM). Blue and Red are TEAM's two exactly.
-   Green is an emerald (bluer and darker than Bloomhost's lime acid), Pearl a warm off-white with dark edges, Onyx a near-black
-   whose edges, seams and light lines glow (edge: every sprite gets a bright outline; on Axiarchs the light lines carry it).
+   Green is an emerald (bluer and darker than Bloomhost's lime acid), Pearl a warm off-white, Onyx a dark graphite read through
+   lighter steel trim (v3.06, batch 6l: its bright outline is gone). Every colour gets the same crisp dark outline baked into
+   the sprite and building caches (teamEdge; edgeC its colour, OUTL_6L otherwise), and no glow.
    PAL_BAD lists the pairs never rolled (too alike, or red and green for colour-blind players). setTeams fills TEAM[0..1] (and the
    neutral relic guards' colour, slate when a team is Gold) and rebuilds every cache drawn from them. */
 const PALETTE = {
@@ -20,10 +21,11 @@ const PALETTE = {
   gold: { name: 'Gold', main: '#ffb82e', light: '#ffecbe', hull: '#6e4f12', glow: '255,184,46', face: ['#ffcd66', '#dc961c', '#a86f10'] },
   purple: { name: 'Purple', main: '#a05cff', light: '#e4d2ff', hull: '#40236b', glow: '160,92,255', face: ['#bd8aff', '#8644e0', '#6430ad'] },
   pink: { name: 'Pink', main: '#ff38b4', light: '#ffcdea', hull: '#6e1a4d', glow: '255,56,180', face: ['#ff78cc', '#dc2896', '#a91d72'] },
-  pearl: { name: 'Pearl', main: '#ece2d0', light: '#fffaf0', hull: '#6f6553', glow: '255,240,214', face: ['#f8f1e4', '#d2c4ab', '#a29275'], edgeDk: true },
-  onyx: { name: 'Onyx', main: '#24232c', light: '#e8eeff', hull: '#0c0c11', glow: '214,226,255', face: ['#3a3946', '#22212a', '#141319'], edge: '#dfe8ff' },
+  pearl: { name: 'Pearl', main: '#ece2d0', light: '#fffaf0', hull: '#6f6553', glow: '255,240,214', face: ['#f8f1e4', '#d2c4ab', '#a29275'], edgeC: 'rgba(44,38,29,0.85)' },
+  onyx: { name: 'Onyx', main: '#25252e', light: '#b6c1da', hull: '#0d0d13', glow: '176,194,232', face: ['#585b6d', '#2a2a34', '#15151c'] }, // v3.06 (batch 6l): graphite with steel trim (lighter solid edges, no bright outline)
 };
 const PAL_KEYS = Object.keys(PALETTE);
+const OUTL_6L = 'rgba(10,12,18,0.85)'; // v3.06 (batch 6l): every team's baked outline (Pearl keeps its warm dark one, edgeC)
 const PAL_BAD = [['blue', 'purple'], ['red', 'pink'], ['pink', 'purple'], ['red', 'green'], ['blue', 'green']]; // blue and green: both cool cyan-leaning at phone size (the colours6c screenshots), and a tritan confusion pair // never rolled together (docs/FACTION_REWORK.md "Batch 6c")
 const palOk = (a, b) => !!PALETTE[a] && !!PALETTE[b] && a !== b && !PAL_BAD.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 // [the player's colour, the opponent's]: mine a palette key (or 'random'/null); rnd defaults to Math.random (the UI's own dice)
@@ -101,9 +103,8 @@ function dome(c, u, v, r, z, c0, c1) {
   const g = c.createRadialGradient(x - rx * 0.35, y - r * 0.6, r * 0.1, x, y, rx * 1.1); g.addColorStop(0, c0); g.addColorStop(1, c1);
   c.fillStyle = g; c.fill();
 }
-function glow(c, x, y, r, rgb, a) {
-  c.fillStyle = `rgba(${rgb},${a * 0.3})`; c.beginPath(); c.arc(x, y, r * 2.2, 0, 7); c.fill();
-  c.fillStyle = `rgba(${rgb},${a})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+function glow(c, x, y, r, rgb, a) { // v3.06 (batch 6l): a crisp lit dot; the soft halo (2.2× its radius) is gone
+  c.fillStyle = `rgba(${rgb},${Math.min(1, a * 1.15)})`; c.beginPath(); c.arc(x, y, r * 1.15, 0, 7); c.fill();
 }
 function beacon(c, u, v, z, T, t) { const [x, y] = pt(u, v, z); glow(c, x, y, 2, T.glow, 0.55 + 0.45 * Math.sin(t * 4)); }
 function mast(c, u, v, z0, h, T, t) {

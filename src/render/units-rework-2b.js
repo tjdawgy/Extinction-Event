@@ -53,7 +53,6 @@ function dTitan2(c, T, u) {
   // cockpit: armoured nose with glowing glass
   c.fillStyle = lgrad(c, 0, -46, 0, -34, [STEEL[0], STEEL[1], STEEL[2]]); poly(c, [[4, -46], [12, -46], [18, -41], [17, -35], [6, -34]]); c.fill(); outline(c);
   c.fillStyle = `rgba(${T.glow},0.95)`; poly(c, [[9, -44.5], [13, -44.5], [16.4, -41], [10, -41]]); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.ellipse(13, -42.5, 6, 3, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(10.5, -44, 2.2, 0.9);
   // the heavy cannon (tip at MUZ.titan: 38, -27)
   c.fillStyle = lgrad(c, 0, -33, 0, -24, [STEEL[0], STEEL[1], STEEL[2]]); rr(c, 4, -33, 12, 9, 2); c.fill(); outline(c); // mantlet
@@ -124,9 +123,7 @@ function dWB2(c, T, u) {
   };
   for (const L_ of legs) if (!L_[2]) leg(L_);
   // the light it stands on
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.12 + 0.1 * glow})`; c.beginPath(); c.ellipse(0, -0.5, 22, 3.6, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   // the orb: dark energy, swirling
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.25 * glow})`; c.beginPath(); c.arc(0, oy, 16, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   const og = c.createRadialGradient(-2, oy - 3, 1, 0, oy, 12); og.addColorStop(0, '#f0e6ff'); og.addColorStop(0.25, `rgba(${T.glow},1)`); og.addColorStop(0.6, '#3a1f6a'); og.addColorStop(1, '#0d0718');
   c.fillStyle = og; c.beginPath(); c.arc(0, oy, 11, 0, 7); c.fill();
   c.strokeStyle = `rgba(${T.glow},0.8)`; c.lineWidth = 0.9; c.beginPath(); c.arc(0, oy, 7, a * 2, a * 2 + 2.4); c.stroke(); c.beginPath(); c.arc(0, oy, 4.5, -a * 3, -a * 3 + 2); c.stroke();

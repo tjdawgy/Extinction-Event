@@ -44,7 +44,7 @@ function dQueen6(c, T, u) {
   // the swollen bile hand, held out front: huge, veined, glowing in her side's colour
   swLeg(c, [[5, -30], [10, -27], [14, -27 - rec * 2]], 1.8, Q6_SKIN[1]);
   const hr = 4.2 + pulse * 0.5 + rec * 1.2, hx = 16 + rec, hy = -27 - rec * 2;
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.25 * pulse + rec * 0.3})`; c.beginPath(); c.arc(hx, hy, hr * 2.1, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  if (rec > 0.05) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${rec * 0.4})`; c.beginPath(); c.arc(hx, hy, hr * 1.6, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; } // v3.06 (batch 6l): only its shot's flash, no standing halo
   c.fillStyle = lgrad(c, hx - hr, hy - hr, hx + hr, hy + hr, ['#ffffff', T.light, T.main, T.hull]); c.beginPath(); c.ellipse(hx, hy, hr, hr * 0.86, 0.3, 0, 7); c.fill(); outline(c, 0.8);
   c.strokeStyle = 'rgba(30,60,10,0.5)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(hx - 3, hy); c.quadraticCurveTo(hx, hy - 2.5, hx + 3, hy - 0.5); c.moveTo(hx - 1.5, hy + 2); c.quadraticCurveTo(hx + 1, hy + 0.5, hx + 3, hy + 2); c.stroke();
   for (let i = 0; i < 4; i++) { const a = -0.9 + i * 0.45; c.strokeStyle = Q6_SKIN[1]; c.lineWidth = 1.1; c.beginPath(); c.moveTo(hx + Math.cos(a) * hr * 0.8, hy + Math.sin(a) * hr * 0.7); c.lineTo(hx + Math.cos(a) * (hr + 2.6), hy + Math.sin(a) * (hr + 2.2)); c.stroke(); } // gnarled fingers
@@ -119,7 +119,6 @@ function dBrood6(c, T, u) {
   // the egg sacs: translucent, glowing in its side's colour, dark shapes curled inside
   for (const [x, y, r, k] of [[-15, -29, 6, 0], [-5, -32, 7, 1], [5, -29, 5.6, 2], [-10, -24, 4.4, 3], [1, -24.5, 4.2, 4]]) {
     const rr = r * (1 + 0.05 * Math.sin(t * 3 + k));
-    c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.18 * pulse})`; c.beginPath(); c.arc(x, y, rr * 1.5, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 0.72; c.fillStyle = lgrad(c, x - rr, y - rr, x + rr, y + rr, [T.light, T.main, T.hull]); c.beginPath(); c.ellipse(x, y, rr, rr * 0.86, 0.2, 0, 7); c.fill(); c.globalAlpha = 1; outline(c, 0.7);
     c.fillStyle = 'rgba(40,10,25,0.55)'; c.beginPath(); c.ellipse(x + 0.6, y + 0.6, rr * 0.42, rr * 0.3, 0.6 + k, 0, 7); c.fill(); // a curled Skitterling inside
     c.fillStyle = 'rgba(255,255,255,0.55)'; c.beginPath(); c.arc(x - rr * 0.35, y - rr * 0.4, rr * 0.2, 0, 7); c.fill();

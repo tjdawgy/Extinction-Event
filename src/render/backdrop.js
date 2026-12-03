@@ -399,21 +399,23 @@ function bodyCanvas(type, side, tier, fac, dmg = 0) {
   let cv = BCACHE.map.get(key);
   if (!cv && BCACHE.budget > 0) { // a few new bodies per frame at most, so a zoom change never stalls a frame
     BCACHE.budget--; BCACHE.made++;
-    const box = bBox(type, fac);
-    cv = document.createElement('canvas'); cv.width = Math.ceil(box[2] * b); cv.height = Math.ceil(box[3] * b);
-    const k = cv.getContext('2d'); k.setTransform(b, 0, 0, b, -box[0] * b, -box[1] * b);
-    artOf(fac, type)[0](k, TEAM[side], tier, dmg); dmg5(k, fac, type, dmg);
-    if (TEAM[side].edge || TEAM[side].edgeDk) teamEdge(cv, TEAM[side], b); // v2.93: Onyx's and Pearl's outlines
-    cv.box = box; cv.b = b;
+    cv = bodyMake(type, side, tier, fac, dmg, b);
     BCACHE.map.set(key, cv);
   }
   return cv;
 }
+function bodyMake(type, side, tier, fac, dmg, b) { // a building's static body at b device pixels per art unit, outlined
+  const box = bBox(type, fac), cv = document.createElement('canvas'); cv.width = Math.ceil(box[2] * b); cv.height = Math.ceil(box[3] * b);
+  const k = cv.getContext('2d'); k.setTransform(b, 0, 0, b, -box[0] * b, -box[1] * b);
+  artOf(fac, type)[0](k, TEAM[side], tier, dmg); dmg5(k, fac, type, dmg);
+  teamEdge(cv, TEAM[side], b); // v3.06 (batch 6l): every colour's crisp dark outline (v2.93: Onyx and Pearl only)
+  cv.box = box; cv.b = b; return cv;
+}
 function drawArt(c, b, T, t, tier) { // the cached body (drawn live until it is cached) plus the live parts
   const art = artOf(b.fac, b.type), dmg = dmgStage(b), cv = bodyCanvas(b.type, b.side, tier, b.fac, dmg);
   if (cv) c.drawImage(cv, cv.box[0], cv.box[1], cv.width / cv.b, cv.height / cv.b);
-  else if (T.edge || T.edgeDk) { c.save(); c.shadowColor = T.edge || '#2c261d'; c.shadowBlur = 2.5 * V.dpr; art[0](c, T, tier, dmg); c.restore(); dmg5(c, b.fac, b.type, dmg); } // v2.93: Onyx and Pearl outlined while the cache fills
-  else { art[0](c, T, tier, dmg); dmg5(c, b.fac, b.type, dmg); }
+  else if (!BCACHE.on) { const o = bodyMake(b.type, b.side, tier, b.fac, dmg, 2 ** (Math.ceil(Math.log2(V.dpr * V.S * BS) * 4) / 4)); c.drawImage(o, o.box[0], o.box[1], o.width / o.b, o.height / o.b); } // v3.06: the cache switched off draws the same outlined body, uncached
+  else { art[0](c, T, tier, dmg); dmg5(c, b.fac, b.type, dmg); } // a frame or two while the cache fills: the body without its 0.8 px outline
   art[1](c, T, t, b, tier);
   dmgLive5(c, b, t);
 }

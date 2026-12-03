@@ -2,6 +2,12 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## Team colours without glow (v3.06, batch 6l): docs/FACTION_REWORK.md "Batch 6l"; visual only
+- **What:** every team colour drawn the way Pearl was (solid team fills, a crisp dark outline baked into the caches, no glow); Onyx a dark graphite with steel trim instead of a bright outline; every soft halo round units and buildings removed (glow sacs, eyes, cores, visors, the Spitter's sac, ground light pools, lamp halos); no shadowBlur outlines. No switch: the SIM is unchanged (every fingerprint set matches).
+- **Kept:** weapon and ability effects, selection and placement rings, the Warden's aura, shields, warps and other status effects, engine jets and the Tech Lab's thruster wash while producing.
+- **Open:** a building drawn in the frame or two before its cache fills has no 0.8 px outline. The Gnatcloud is now a cloud of solid specks (no haze); at phone size it is a light swarm. FRAME_NOTE
+- Not verified on a real iPhone: how Onyx's steel trim and the outline read on the device's screen and in sunlight.
+
 ## Unit bodies settle, the jitter fix (v3.05, batch 6k): docs/FACTION_REWORK.md "Batch 6k", docs/BALANCE_AUDIT.md section 19
 - **What:** one switch, `REWORK.b6k` (src/sim/rework-6k.js), per game, on by default, Test Range switch "Batch 6k settling"; it acts only with 6h's bodies on (`rwB6k`). Off = v3.04 exactly (FP_V300 and every older set; FP_V305 recorded). Settling at a spot with an anchor, AI arrival spots, a 3 px deadband and the mean push between settled units, melee contact spots round a target, facing only for real movement.
 - **Results:** reversals per settled unit 87-100% lower and facing flips 97-100% lower in every scene (audit/logs-p1/b6k/jitter.md, 10 seeds a scene); 0 stuck in chokes on every map; self-play Last Fist 41%, Bloomhost 46%, the Axiarchs 50% (v3.00: 43 / 46 / 49%). npm test 910/910, npm run test:slow 28/28 (audit/logs-p1/b6k/*-suite-v305.txt).

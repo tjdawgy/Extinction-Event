@@ -28,7 +28,7 @@ function dDread3(c, T, u) {
   c.fillStyle = lgrad(c, 0, -34, 0, -8, [DT_FLESH[0], DT_FLESH[1], DT_FLESH[2]]); c.beginPath(); c.ellipse(-3, -19, 21, 11, -0.05, 0, 7); c.fill(); outline(c, 1.2);
   // glow sacs along the flank
   c.globalCompositeOperation = 'lighter';
-  for (const [x, y, r] of [[-16, -15, 2.4], [-9, -12.5, 2.8], [-2, -12, 2.3], [5, -13, 2]]) { c.fillStyle = `rgba(${T.glow},${0.25 * pulse})`; c.beginPath(); c.arc(x, y, r * 2, 0, 7); c.fill(); c.fillStyle = `rgba(${T.glow},${0.8 * pulse})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  for (const [x, y, r] of [[-16, -15, 2.4], [-9, -12.5, 2.8], [-2, -12, 2.3], [5, -13, 2]]) { c.fillStyle = `rgba(${T.glow},${0.8 * pulse})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   c.globalCompositeOperation = 'source-over';
   // heavy team carapace plates along the back, overlapping front over back
   for (let i = 0; i < 5; i++) {
@@ -51,7 +51,6 @@ function dDread3(c, T, u) {
   }
   c.fillStyle = '#2a0d18'; c.beginPath(); c.ellipse(hx + 6, hy + 3.5, 3.6, 1.2 + bite * 1.2, 0.15, 0, 7); c.fill(); // the jaw
   c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(hx + 4.5, hy - 2.5, 1.2, 0, 7); c.arc(hx + 1.5, hy - 2, 0.9, 0, 7); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.arc(hx + 3.5, hy - 2.4, 3.4, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   leg(-10, 0.2, true); leg(11, Math.PI + 0.4, true);
   c.lineCap = 'butt'; c.restore();
 }
@@ -60,7 +59,6 @@ function dDread3(c, T, u) {
 function dBast3(c, T, u) {
   const t = u.anim || 0, y0 = -8 + hov(u, u.moving ? 4 : 1.6), ph = u.moving ? t * 5 : 0, rec = u.recoil || 0;
   const slab = (pts, lit) => { c.fillStyle = lgrad(c, pts[0][0], pts[0][1], pts[2][0], pts[2][1], lit ? [T.light, T.main, T.hull] : [OBS[0], OBS[1], OBS[2]]); poly(c, pts); c.fill(); outline(c, 1); };
-  c.fillStyle = `rgba(${T.glow},0.2)`; c.beginPath(); c.ellipse(0, -0.5, 16, 3.2, 0, 0, 7); c.fill(); // its light on the ground
   // legs: two heavy slabs that step
   const s1 = Math.sin(ph) * 2.5, s2 = -s1;
   slab([[-10 + s1, y0 - 10], [-3 + s1, y0 - 10], [-4 + s1, y0 + 1 + Math.max(0, -s1) * 0.4], [-11 + s1, y0 + 1]], false);
@@ -76,7 +74,6 @@ function dBast3(c, T, u) {
   rim(c, -12, y0 - 38, 12, 'rgba(230,220,255,0.55)');
   // the core: a glowing rhombus in the chest
   c.globalCompositeOperation = 'lighter';
-  c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.arc(0.5, y0 - 27, 7, 0, 7); c.fill();
   c.fillStyle = `rgba(${T.glow},${0.85 + 0.15 * Math.sin(t * 3)})`; poly(c, [[0.5, y0 - 32], [4.5, y0 - 27], [0.5, y0 - 22], [-3.5, y0 - 27]]); c.fill();
   c.fillStyle = 'rgba(255,255,255,0.9)'; poly(c, [[0.5, y0 - 29.5], [2, y0 - 27], [0.5, y0 - 24.5], [-1, y0 - 27]]); c.fill();
   c.globalCompositeOperation = 'source-over';
@@ -96,7 +93,6 @@ function dBast3(c, T, u) {
 function dShard3(c, T, u) {
   const t = u.anim || 0, y0 = -5 + hov(u, u.moving ? 9 : 3), sw = u.recoil || 0, lean = u.moving ? 2.5 : 0.5;
   const shard = (pts, lit) => { c.fillStyle = lgrad(c, pts[0][0], pts[0][1], pts[2][0], pts[2][1], lit ? [T.light, T.main, T.hull] : [OBS[0], OBS[1], OBS[2]]); poly(c, pts); c.fill(); outline(c, 0.75); };
-  c.fillStyle = `rgba(${T.glow},0.2)`; c.beginPath(); c.ellipse(0, -0.5, 7, 1.7, 0, 0, 7); c.fill();
   // lines of light
   c.strokeStyle = `rgba(${T.glow},0.8)`; c.lineWidth = 0.6; c.beginPath(); c.moveTo(lean + 1, y0 - 26); c.lineTo(lean, y0 - 23); c.moveTo(0, y0 - 14); c.lineTo(-0.5, y0 - 11); c.moveTo(-1.5, y0 - 8); c.lineTo(-2.5, y0 - 4); c.moveTo(1.5, y0 - 8); c.lineTo(2.5, y0 - 4); c.stroke();
   // legs: two thin shards that scissor
@@ -116,7 +112,7 @@ function dShard3(c, T, u) {
   // the light blade: held low and forward, it lunges on a blow
   const bx = 4 + lean + sw * 3, by = y0 - 18, tx = bx + 11 + sw * 5, ty = by + 4 - sw * 6;
   c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-  c.strokeStyle = `rgba(${T.glow},0.5)`; c.lineWidth = 3; c.beginPath(); c.moveTo(bx, by); c.lineTo(tx, ty); c.stroke();
+  c.globalCompositeOperation = 'source-over'; c.strokeStyle = `rgb(${T.glow})`; c.lineWidth = 2.2; c.beginPath(); c.moveTo(bx, by); c.lineTo(tx, ty); c.stroke(); // v3.06 (batch 6l): a solid blade, no glow
   c.strokeStyle = 'rgba(250,250,255,0.95)'; c.lineWidth = 1; c.stroke();
   c.fillStyle = `rgba(${T.glow},0.9)`; c.beginPath(); c.arc(bx, by, 1.2, 0, 7); c.fill();
   if (u.pr) { // parry ready: a glint near the blade's tip
@@ -144,7 +140,7 @@ function dBulk3(c, T, u) {
   // glow sacs low on the flank (they pulse while it regenerates on creep)
   const gl = hl ? 0.55 + 0.45 * [0, 1, 0.55, 0.15][hl] : 0.35;
   c.globalCompositeOperation = 'lighter';
-  for (const [x, y, r] of [[-13, -8, 2.2], [-6, -6.5, 2.6], [1, -6.5, 2.4], [7.5, -8, 1.9]]) { c.fillStyle = `rgba(${T.glow},${0.3 * gl})`; c.beginPath(); c.arc(x, y + low, r * (2 + gl), 0, 7); c.fill(); c.fillStyle = `rgba(${hl ? '180,255,170' : T.glow},${Math.min(1, 0.5 + gl * 0.6)})`; c.beginPath(); c.arc(x, y + low, r, 0, 7); c.fill(); }
+  for (const [x, y, r] of [[-13, -8, 2.2], [-6, -6.5, 2.6], [1, -6.5, 2.4], [7.5, -8, 1.9]]) { c.fillStyle = `rgba(${hl ? '180,255,170' : T.glow},${Math.min(1, 0.5 + gl * 0.6)})`; c.beginPath(); c.arc(x, y + low, r, 0, 7); c.fill(); }
   c.globalCompositeOperation = 'source-over';
   // the broad shell: a dome of three overlapping team plates, a heavy rim
   c.fillStyle = lgrad(c, 0, -32 + low, 0, -9 + low, [T.light, T.main, T.hull]);

@@ -54,7 +54,6 @@ function dTyr4(c, T, u) {
   c.fillStyle = lgrad(c, 0, -10, 0, 12, [BHC.flesh[0], BHC.flesh[1], BHC.flesh[2]]);
   c.beginPath(); c.moveTo(-26, 0); c.bezierCurveTo(-28, -12, 6, -14, 15, -5); c.quadraticCurveTo(16, 8, 2, 11); c.quadraticCurveTo(-18, 12, -26, 0); c.fill(); outline(c, 1);
   // glowing sacs swollen on its belly
-  c.globalCompositeOperation = 'lighter'; stamp(c, GLOW.acid, -6, 8, 13, 0.45 * pu); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   for (const [x, y, r] of [[-12, 8, 4.2], [-3, 9.5, 4.8], [6, 7.5, 3.4]]) { c.fillStyle = lgrad(c, x, y - r, x, y + r, ['#e4ff9a', '#9be15d', '#3f7a22']); c.beginPath(); c.arc(x, y, r * (0.92 + 0.08 * pu), 0, 7); c.fill(); outline(c, 0.6); c.fillStyle = 'rgba(255,255,255,0.6)'; c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, r * 0.25, 0, 7); c.fill(); }
   c.strokeStyle = '#9be15d'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-3, 14); c.quadraticCurveTo(-2, 16, -3.5, 17 + pu); c.stroke(); // a drip
   for (const [x0, x1] of [[-24, -12], [-14, -2], [-4, 9]]) { c.fillStyle = lgrad(c, 0, -13, 0, -2, [T.light, T.main, T.hull]); c.beginPath(); c.moveTo(x0, -1); c.quadraticCurveTo((x0 + x1) / 2, -14, x1 + 3, -7); c.quadraticCurveTo((x0 + x1) / 2, -4, x0, -1); c.fill(); outline(c, 0.7); } // overlapping plates
@@ -89,7 +88,8 @@ function dWorld4a(c, T, u) {
   c.strokeStyle = BHC.bone; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-46, -2); c.quadraticCurveTo(-52, -5, -55, 1); c.stroke();
   // the huge maw underneath: bone teeth round a glowing gullet
   c.fillStyle = BHC.dark; c.beginPath(); c.ellipse(6, 7 + gape * 0.4, 12, 2.5 + gape * 0.6, 0, 0, 7); c.fill();
-  c.globalCompositeOperation = 'lighter'; stamp(c, GLOW.acid, 6, 8 + gape * 0.4, 8 + gape, 0.35 + 0.4 * feed); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  if (feed > 0.05) { c.globalCompositeOperation = 'lighter'; stamp(c, GLOW.acid, 6, 8 + gape * 0.4, 8 + gape, 0.75 * feed); } // v3.06 (batch 6l): lit only while it feeds
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   c.fillStyle = BHC.bone; for (let i = 0; i < 7; i++) { const x = -5 + i * 3.6; c.beginPath(); c.moveTo(x - 1.2, 6); c.lineTo(x, 9 + gape * 0.3); c.lineTo(x + 1.2, 6); c.fill(); c.beginPath(); c.moveTo(x - 1.2, 8 + gape); c.lineTo(x + 0.3, 5 + gape * 0.6); c.lineTo(x + 1.6, 8 + gape); c.fill(); }
   // eyes along the head
   c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.95)`; for (const x of [28, 31.5]) { c.beginPath(); c.arc(x, -3, 1.1, 0, 7); c.fill(); } c.globalCompositeOperation = 'source-over';
@@ -114,7 +114,6 @@ function dVoid4(c, T, u) {
   rim(c, -18, y0 - 14.6, 16, 'rgba(255,255,255,0.5)');
   c.globalCompositeOperation = 'lighter';
   c.strokeStyle = `rgba(${T.glow},0.85)`; c.lineWidth = 1; c.beginPath(); c.moveTo(-20, y0 - 2.5); c.lineTo(22, y0 - 2.5); c.stroke(); // glyph band
-  stamp(c, GLOW[u.side === 1 ? 't1' : 't0'], 0, y0 + 13, 12, 0.5 + 0.2 * Math.sin(t * 3)); // the field's core glowing beneath
   c.fillStyle = `rgba(${T.glow},0.95)`; c.beginPath(); c.arc(0, y0 + 13, 2.2, 0, 7); c.fill();
   c.fillStyle = '#eaffff'; c.beginPath(); c.arc(22 - rk, y0 - 12, 1.4 + (u.recoil || 0) * 1.4, 0, 7); c.fill(); // the bolt's emitter
   c.globalCompositeOperation = 'source-over';
@@ -125,7 +124,7 @@ function dVoid4(c, T, u) {
 function dSov4(c, T, u) {
   const t = u.anim || 0, y0 = Math.sin(t * 1.2) * 1.4, ch = u.chT && VFX.g && u.chT > VFX.lastT ? 1 - (u.chT - VFX.lastT) / (rwD(VFX.g, 'sovereign').charge || 2.5) : 0;
   // the halo behind it
-  c.globalCompositeOperation = 'lighter'; stamp(c, GLOW[u.side === 1 ? 't1' : 't0'], -4, y0 - 20, 30, 0.25 + 0.35 * ch);
+  c.globalCompositeOperation = 'lighter'; if (ch > 0) stamp(c, GLOW[u.side === 1 ? 't1' : 't0'], -4, y0 - 20, 30, 0.6 * ch); // v3.06 (batch 6l): the glow only while it charges
   c.strokeStyle = `rgba(${T.glow},${0.55 + 0.4 * ch})`; c.lineWidth = 1.6; c.beginPath(); c.ellipse(-4, y0 - 20, 9, 22, 0, 0, 7); c.stroke();
   c.strokeStyle = `rgba(${AXC.pale},0.5)`; c.lineWidth = 0.7; c.beginPath(); c.ellipse(-4, y0 - 20, 12, 26, 0, t * 0.6, t * 0.6 + 2); c.stroke();
   c.globalCompositeOperation = 'source-over';
@@ -134,12 +133,12 @@ function dSov4(c, T, u) {
   c.fillStyle = lgrad(c, 0, y0 - 28, 0, y0 + 22, [OBS[0], OBS[1], OBS[2]]); cres(); c.fill(); outline(c, 1.2);
   c.fillStyle = lgrad(c, 0, y0 - 22, 0, y0 + 16, [T.light, T.main, T.hull]);
   c.beginPath(); c.moveTo(36, y0); c.quadraticCurveTo(14, y0 - 20, -26, y0 - 21); c.quadraticCurveTo(-6, y0 - 12, -1, y0); c.quadraticCurveTo(-6, y0 + 10, -26, y0 + 16); c.quadraticCurveTo(14, y0 + 16, 36, y0); c.closePath(); c.fill(); outline(c, 0.8);
+  c.strokeStyle = T.main; c.lineWidth = 1.8; cres(); c.stroke(); outline(c, 0.6); // v3.06 (batch 6l): a solid team edge, no glow
   c.globalCompositeOperation = 'lighter';
-  c.strokeStyle = `rgba(${T.glow},0.8)`; c.lineWidth = 2; cres(); c.stroke();
   c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(46, y0); c.quadraticCurveTo(20, y0 - 30, -40, y0 - 28); c.stroke();
   // glyphs and the core under the crescent, brightening as it charges
   c.strokeStyle = `rgba(${AXC.pale},0.6)`; c.lineWidth = 0.8; c.beginPath(); for (const x of [-16, 6, 24]) { c.moveTo(x - 2, y0 - 4); c.lineTo(x + 2, y0 - 4); c.moveTo(x, y0 - 6); c.lineTo(x, y0 - 2); } c.stroke();
-  stamp(c, GLOW.white, 0, y0 + 8, 6 + ch * 12, 0.5 + 0.5 * ch);
+  if (ch > 0) stamp(c, GLOW.white, 0, y0 + 8, 4 + ch * 12, ch);
   c.fillStyle = `rgba(${T.glow},0.95)`; poly(c, [[0, y0 + 3], [3, y0 + 8], [0, y0 + 13], [-3, y0 + 8]]); c.fill();
   c.globalCompositeOperation = 'source-over';
   // two shards floating off the horns

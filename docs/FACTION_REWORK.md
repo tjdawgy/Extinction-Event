@@ -2353,6 +2353,80 @@ could not pass. The ±8-point noise of one 54-match run does not separate the la
   not b6k; the Marines browser test measures the units that arrived (KNOWN_ISSUES.md).
 - Self-play, not tuned: Last Fist 41% (v3.00 43%), Axiarchs on Classic 69%, Last Fist against the Axiarchs on Classic 3-15.
 
+## Batch 6l: team colours without glow
+
+**Batch 6l (v3.06).** Visual only: no switch, no SIM, AI or balance change; every pinned fingerprint set matches (FP_V305 and
+every older one). The owner compared two sides in the Test Range (Marines, Gunships and Spitters against Bilecasters and Chitin
+Wardens): the Pearl side read well (solid team colour, crisp edges, no glow), the other had a soft white glow round its dark
+units and soft green halos round its Spitters. Every colour now follows the Pearl approach. Art in src/render (core.js,
+backdrop.js, buildings-axiarchs-units.js and the units-rework-*.js files). Tests: tests/rework-6l.test.js; screenshots:
+`node tests/rework-6l-shots.js` → docs/screenshots/rework6l-*.png; frame time: `node tests/rework-6l-perf.js [runs]`
+(`EE_HTML=` another build for the before).
+
+### Step 1: every glow found
+
+- **Onyx's bright outline** (`edge: '#dfe8ff'`, `teamEdge`, v2.93): a 1.1 px white-blue ring baked round every cached Onyx unit and
+  building so the near-black team read on dark ground. At phone size it read as a soft white glow. Onyx only, every faction.
+- **The live outline as a blur** (`shadowBlur` 2.5 px in `drawUnitArt` and `drawArt`, v2.93): Onyx and Pearl units drawn live
+  (aircraft without a pose cache: Cloudwing, Worldrender, Voidcarrier, Sovereign, Gnatcloud, Skywyrm; any unit in the frame it
+  fires) and buildings while their cache filled. A white blur round Onyx, a dark one round Pearl; also the dearest thing drawn.
+- **Halo discs**: a bigger, faint, additive (`'lighter'`) disc behind a lit part, spilling past the silhouette, in every colour:
+  - Bloomhost: `swGlow` (r × 2.1: the Skitterling's, Spitter's, Thornback's, Dreadthorn's, Needlewing's, Cloudwing's and
+    Razorwing's glow sacs and eyes), the Spitter's acid sac (× 1.6, the green halo the owner saw), the Skitterling's maw, the
+    Queen's bile hand (× 2.1), the Broodback's egg sacs (× 1.5), the Brood Tyrant's belly sacs, the Ravager's sacs and eye, the
+    Leaper's see-through sac, the Gnatcloud's glowing haze, the Bilecaster's bile sacs (× 1.8), the old Dreadthorn's and
+    Bulwark's sacs (switch-off art).
+  - Axiarchs: `ax5Core` (× 1.8) and `ax5Visor` (every reworked Axiarch's core and visor), `ax5Grav` (× 2.2, the Gravemantle's
+    and Eventide's orbs), the Lancer's tip and its see-through pennant, the Riftstalker's eye and its 3 px soft blades, the
+    Parallax's glyphs and its soft hover band, the Bastion's core, the Shardling's soft blade, the Shardstorm's core haze and
+    lens, the Prismwing's lens, the Wraithwing's violet haze and soft edge, the Sovereign's standing halo, core and soft edge,
+    the Voidcarrier's core haze, the Worldbreaker's orb, the Severance's core; and the "light on the ground" pools under the
+    Lancer, Riftstalker, Parallax, Gravemantle, Eventide, Bastion, Shardling, Marksman, Worldbreaker and Severance.
+  - Last Fist: `slit` (every visor slit), the Sniper's eye, the Titan's cockpit glass, the Drone's light.
+  - Buildings: `glow` in core.js (× 2.2: every lamp, beacon and mast light, the node and relic lights), all factions.
+  Why they were there: the 5a-5c and 6h-6i art direction ("glowing eyes, cores and visors", "pulsing glow sacs") drew each lit
+  part as a core plus a soft disc.
+
+### Step 2: the fix
+
+- **Every colour the Pearl way:** solid team fills (unchanged), and the crisp dark outline Pearl had (`teamEdge`, 0.8 px, now
+  for all 8 colours: `OUTL_6L`, Pearl keeps its warm dark `edgeC`), baked into the sprite, aircraft pose and building caches.
+  No `shadowBlur` anywhere in unit or building art; art drawn live relies on its own outlines (every part is outlined).
+  With the building cache switched off (`BCACHE.on`) a body is drawn through the same outlined bitmap, uncached.
+- **Onyx:** a dark graphite (`#25252e`, was `#24232c`) read through lighter solid trim in its own cool hue: the top light of every
+  team plate and panel is a steel `#b6c1da` (was a near-white `#e8eeff`), its building faces `#585b6d` / `#2a2a34` / `#15151c`,
+  and its light lines, visors and cores a steel blue (`176,194,232`, was a near-white). Black team panels against Last Fist's
+  gunmetal, Bloomhost's flesh and the Axiarchs' obsidian, with steel edges; no outline glow.
+- **Halos removed:** every halo disc listed above is gone; the lit part stays as a crisp shape (the core, the dot, the slit, the
+  maw). `swGlow` and `glow` are now crisp dots. Soft blades are solid strokes with a pale core; the Wraithwing's and
+  Sovereign's glowing edges are solid team edges. More team colour where a part was see-through: the Leaper's sac and the
+  Lancer's pennant are solid team colour, the Spitter's two team plates are bigger, the Gnatcloud's specks are bigger and
+  outlined (its haze is gone).
+- **Kept (gameplay readability):** weapon and ability effects (muzzle flashes, beams, quills, bile, acid, pools, blasts, the
+  Queen's and Lancer's shot flash, the Marksman's charge, the Sovereign's charge, the Brood Tyrant's feeding, the Worldrender's
+  gullet as a gate, engine jets, the Tech Lab's thruster wash while producing), selection and placement rings, the Warden's
+  aura shimmer and brace arc, shields, warps, exile, marks, swarm surge, kill frenzy, siege lock.
+- **Caches:** the sprite, aircraft pose and building caches live in memory and their keys carry the art and colours, so every
+  pose and colour is drawn fresh with the change (no stale bitmap survives a reload).
+
+### Step 3: results
+
+- Screenshots (667×375, docs/screenshots/rework6l-*.png): `scene` (the owner's scene, Onyx vs Pearl), `scene-before` (the same on
+  v3.05), `units-lastfist`, `units-bloomhost`, `units-axiarchs` (every unit in all 8 colours on the dark ground; `-before` on
+  v3.05), `bld-lastfist`, `bld-bloomhost`, `bld-axiarchs` (buildings in Onyx and Pearl), `fight` (mid-fight: shots, blasts,
+  the Bastion barrier and selection rings).
+- Frame time (tests/rework-6l-perf.js, Test Range, 85 units, 667×375 at 2× pixels, headless Chromium, 3 runs each):
+  PERF_TABLE
+- Fingerprints: npm test's determinism sets (FP_V305 and every older one) all match; no SIM file changed but `VERSION`.
+
+### Departures
+
+- The Gnatcloud reads as a cloud of solid specks, not a glowing haze; at phone size it is a light swarm.
+- The Tech Lab's thruster wash while producing (a soft blob on its pad, not round its silhouette) is kept as a production
+  effect, like the aircraft's engine jets.
+- A building drawn in the frame or two before its cache fills has no 0.8 px outline (live drawing has no cheap crisp outline);
+  the cache fills within a few frames.
+
 ## Unchanged (already distinct)
 
 Marine, Heavy, Tank, Flame Tank, Hydra, Interceptor, Medevac, Recon Drone, Mite, Razorwing, Cloudwing, Thornback, Lancer,
@@ -2387,6 +2461,8 @@ eyes, cores and visors, and faction-specific anatomy:
 
 Team color covers much of each unit (armor, carapace, stone), not just trim, so sides read at a glance, including mirror
 matches.
+Since batch 6l (v3.06): no soft glow. Lit parts (eyes, cores, visors, sacs) are crisp shapes, never a halo past the
+silhouette; every colour has the same crisp dark outline; a dark colour reads through lighter solid trim in its own hue.
 
 Units stay cached as poses (the sprite cache), so richer drawing costs little per frame; check performance on aircraft
 and live-drawn poses.

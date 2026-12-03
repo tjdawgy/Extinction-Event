@@ -791,7 +791,7 @@ MAPS.threelane = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.05'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.06'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -9802,8 +9802,9 @@ const TEAM = [
 ];
 /* v2.93 (batch 6c, Part C3): team colours, picked per match (g.tc: the palette keys of side 0 and side 1, set by the UI from its
    own random roll, never the SIM's streams; saved with the match, never read by the SIM). Blue and Red are TEAM's two exactly.
-   Green is an emerald (bluer and darker than Bloomhost's lime acid), Pearl a warm off-white with dark edges, Onyx a near-black
-   whose edges, seams and light lines glow (edge: every sprite gets a bright outline; on Axiarchs the light lines carry it).
+   Green is an emerald (bluer and darker than Bloomhost's lime acid), Pearl a warm off-white, Onyx a dark graphite read through
+   lighter steel trim (v3.06, batch 6l: its bright outline is gone). Every colour gets the same crisp dark outline baked into
+   the sprite and building caches (teamEdge; edgeC its colour, OUTL_6L otherwise), and no glow.
    PAL_BAD lists the pairs never rolled (too alike, or red and green for colour-blind players). setTeams fills TEAM[0..1] (and the
    neutral relic guards' colour, slate when a team is Gold) and rebuilds every cache drawn from them. */
 const PALETTE = {
@@ -9813,10 +9814,11 @@ const PALETTE = {
   gold: { name: 'Gold', main: '#ffb82e', light: '#ffecbe', hull: '#6e4f12', glow: '255,184,46', face: ['#ffcd66', '#dc961c', '#a86f10'] },
   purple: { name: 'Purple', main: '#a05cff', light: '#e4d2ff', hull: '#40236b', glow: '160,92,255', face: ['#bd8aff', '#8644e0', '#6430ad'] },
   pink: { name: 'Pink', main: '#ff38b4', light: '#ffcdea', hull: '#6e1a4d', glow: '255,56,180', face: ['#ff78cc', '#dc2896', '#a91d72'] },
-  pearl: { name: 'Pearl', main: '#ece2d0', light: '#fffaf0', hull: '#6f6553', glow: '255,240,214', face: ['#f8f1e4', '#d2c4ab', '#a29275'], edgeDk: true },
-  onyx: { name: 'Onyx', main: '#24232c', light: '#e8eeff', hull: '#0c0c11', glow: '214,226,255', face: ['#3a3946', '#22212a', '#141319'], edge: '#dfe8ff' },
+  pearl: { name: 'Pearl', main: '#ece2d0', light: '#fffaf0', hull: '#6f6553', glow: '255,240,214', face: ['#f8f1e4', '#d2c4ab', '#a29275'], edgeC: 'rgba(44,38,29,0.85)' },
+  onyx: { name: 'Onyx', main: '#25252e', light: '#b6c1da', hull: '#0d0d13', glow: '176,194,232', face: ['#585b6d', '#2a2a34', '#15151c'] }, // v3.06 (batch 6l): graphite with steel trim (lighter solid edges, no bright outline)
 };
 const PAL_KEYS = Object.keys(PALETTE);
+const OUTL_6L = 'rgba(10,12,18,0.85)'; // v3.06 (batch 6l): every team's baked outline (Pearl keeps its warm dark one, edgeC)
 const PAL_BAD = [['blue', 'purple'], ['red', 'pink'], ['pink', 'purple'], ['red', 'green'], ['blue', 'green']]; // blue and green: both cool cyan-leaning at phone size (the colours6c screenshots), and a tritan confusion pair // never rolled together (docs/FACTION_REWORK.md "Batch 6c")
 const palOk = (a, b) => !!PALETTE[a] && !!PALETTE[b] && a !== b && !PAL_BAD.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 // [the player's colour, the opponent's]: mine a palette key (or 'random'/null); rnd defaults to Math.random (the UI's own dice)
@@ -9894,9 +9896,8 @@ function dome(c, u, v, r, z, c0, c1) {
   const g = c.createRadialGradient(x - rx * 0.35, y - r * 0.6, r * 0.1, x, y, rx * 1.1); g.addColorStop(0, c0); g.addColorStop(1, c1);
   c.fillStyle = g; c.fill();
 }
-function glow(c, x, y, r, rgb, a) {
-  c.fillStyle = `rgba(${rgb},${a * 0.3})`; c.beginPath(); c.arc(x, y, r * 2.2, 0, 7); c.fill();
-  c.fillStyle = `rgba(${rgb},${a})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+function glow(c, x, y, r, rgb, a) { // v3.06 (batch 6l): a crisp lit dot; the soft halo (2.2× its radius) is gone
+  c.fillStyle = `rgba(${rgb},${Math.min(1, a * 1.15)})`; c.beginPath(); c.arc(x, y, r * 1.15, 0, 7); c.fill();
 }
 function beacon(c, u, v, z, T, t) { const [x, y] = pt(u, v, z); glow(c, x, y, 2, T.glow, 0.55 + 0.45 * Math.sin(t * 4)); }
 function mast(c, u, v, z0, h, T, t) {
@@ -11513,21 +11514,21 @@ function drawUnitArt(c, u, T) {
       cv = document.createElement('canvas'); cv.width = Math.ceil(p.box[2] * b); cv.height = Math.ceil(p.box[3] * b);
       const k = cv.getContext('2d'); k.setTransform(b, 0, 0, b, -p.box[0] * b, -p.box[1] * b);
       DRAW_U[u.type](k, T, p.u);
-      if (T.edge || T.edgeDk) teamEdge(cv, T, b); // v2.93: Onyx's bright outline, Pearl's dark one
+      teamEdge(cv, T, b); // v3.06 (batch 6l): every colour's crisp dark outline (v2.93: Onyx's bright one and Pearl's dark one)
       SPR.map.set(key, cv);
     }
     if (cv) { c.drawImage(cv, p.box[0], p.box[1], cv.width / b, cv.height / b); return; }
   }
-  if (T.edge || T.edgeDk) { c.save(); c.shadowColor = T.edge || '#2c261d'; c.shadowBlur = 2.5 * V.dpr; DRAW_U[u.type](c, T, u); c.restore(); return; } // v2.93: drawn live, the outline as a tight glow
   DRAW_U[u.type](c, T, u);
 }
-// v2.93 (batch 6c, Part C3): an outline baked into a cached sprite or building body, behind what is drawn: Onyx's bright edge
-// (T.edge) so a near-black team reads on every map at phone size, Pearl's dark one (T.edgeDk) so it never melts into blasts
+// v2.93 (batch 6c, Part C3): an outline baked into a cached sprite or building body, behind what is drawn. v3.06 (batch 6l):
+// every colour gets the crisp dark one Pearl had (T.edgeC, else OUTL_6L), so no team melts into blasts; Onyx's bright edge is gone
+// (it read as a soft white glow) and live-drawn art no longer outlines through shadowBlur (its own outlines carry it)
 function teamEdge(cv, T, b) {
-  const w = cv.width, h = cv.height, px = Math.max(1, Math.round(b * (T.edge ? 1.1 : 0.8)));
+  const w = cv.width, h = cv.height, px = Math.max(1, Math.round(b * 0.8));
   const t = document.createElement('canvas'); t.width = w; t.height = h; const k = t.getContext('2d');
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; k.drawImage(cv, Math.round(Math.cos(a) * px), Math.round(Math.sin(a) * px)); }
-  k.globalCompositeOperation = 'source-in'; k.fillStyle = T.edge || 'rgba(44,38,29,0.85)'; k.fillRect(0, 0, w, h);
+  k.globalCompositeOperation = 'source-in'; k.fillStyle = T.edgeC || OUTL_6L; k.fillRect(0, 0, w, h);
   const c = cv.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-over'; c.drawImage(t, 0, 0); c.restore();
 }
 
@@ -11630,9 +11631,8 @@ function dSeverance(c, T, u) {
   // carved glyphs in team glow
   c.strokeStyle = `rgba(${T.glow},0.95)`; c.lineWidth = 1.1;
   c.beginPath(); c.moveTo(-2, y0 - 32); c.lineTo(2, y0 - 29); c.lineTo(-2, y0 - 26); c.moveTo(0, y0 - 22); c.lineTo(0, y0 - 16); c.moveTo(-3, y0 - 19); c.lineTo(3, y0 - 19); c.moveTo(-2.5, y0 - 11); c.lineTo(2.5, y0 - 8); c.stroke();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.25)`; c.beginPath(); c.arc(0, y0 - 21, 6, 0, 7); c.fill(); c.fillStyle = 'rgba(220,200,255,0.9)'; c.beginPath(); c.arc(0, y0 - 21, 1.8, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(220,200,255,0.9)'; c.beginPath(); c.arc(0, y0 - 21, 1.8, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   // thin lines of light holding it over the ground
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.18)`; c.beginPath(); c.ellipse(0, -1, 9, 2.6, 0, 0, 7); c.fill(); c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.ellipse(0, y0 + 3, 3, 1.2, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; // its light on the ground below; nothing touches it
   ringArc(false); shard(0, false); shard(1, false); shard(2, false);
 }
 
@@ -11794,7 +11794,6 @@ function dTitan2(c, T, u) {
   // cockpit: armoured nose with glowing glass
   c.fillStyle = lgrad(c, 0, -46, 0, -34, [STEEL[0], STEEL[1], STEEL[2]]); poly(c, [[4, -46], [12, -46], [18, -41], [17, -35], [6, -34]]); c.fill(); outline(c);
   c.fillStyle = `rgba(${T.glow},0.95)`; poly(c, [[9, -44.5], [13, -44.5], [16.4, -41], [10, -41]]); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.ellipse(13, -42.5, 6, 3, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(10.5, -44, 2.2, 0.9);
   // the heavy cannon (tip at MUZ.titan: 38, -27)
   c.fillStyle = lgrad(c, 0, -33, 0, -24, [STEEL[0], STEEL[1], STEEL[2]]); rr(c, 4, -33, 12, 9, 2); c.fill(); outline(c); // mantlet
@@ -11865,9 +11864,7 @@ function dWB2(c, T, u) {
   };
   for (const L_ of legs) if (!L_[2]) leg(L_);
   // the light it stands on
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.12 + 0.1 * glow})`; c.beginPath(); c.ellipse(0, -0.5, 22, 3.6, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   // the orb: dark energy, swirling
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.25 * glow})`; c.beginPath(); c.arc(0, oy, 16, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   const og = c.createRadialGradient(-2, oy - 3, 1, 0, oy, 12); og.addColorStop(0, '#f0e6ff'); og.addColorStop(0.25, `rgba(${T.glow},1)`); og.addColorStop(0.6, '#3a1f6a'); og.addColorStop(1, '#0d0718');
   c.fillStyle = og; c.beginPath(); c.arc(0, oy, 11, 0, 7); c.fill();
   c.strokeStyle = `rgba(${T.glow},0.8)`; c.lineWidth = 0.9; c.beginPath(); c.arc(0, oy, 7, a * 2, a * 2 + 2.4); c.stroke(); c.beginPath(); c.arc(0, oy, 4.5, -a * 3, -a * 3 + 2); c.stroke();
@@ -12037,7 +12034,7 @@ function dLeaper3(c, T, u) {
   leg(false, -s); arm(false, s);
   // the sac abdomen: translucent, glowing in team colour (brighter as it feeds)
   const sa = 0.3 + 0.22 * f;
-  c.fillStyle = `rgba(${T.glow},${sa})`; c.beginPath(); c.ellipse(-11, y0 - 11, 8, 6.4, -0.25, 0, 7); c.fill(); outline(c, 0.9);
+  c.fillStyle = lgrad(c, -11, y0 - 17, -11, y0 - 5, [T.light, T.main, T.hull]); c.beginPath(); c.ellipse(-11, y0 - 11, 8, 6.4, -0.25, 0, 7); c.fill(); outline(c, 0.9); // v3.06 (batch 6l): a solid team sac (it was see-through)
   c.globalCompositeOperation = 'lighter';
   c.fillStyle = `rgba(${T.glow},${(0.35 + 0.25 * f) * pulse})`; c.beginPath(); c.ellipse(-11.5, y0 - 10.5, 4.5 + f, 3.4 + f * 0.6, -0.25, 0, 7); c.fill();
   c.fillStyle = `rgba(255,255,255,${0.25 + 0.2 * f})`; c.beginPath(); c.arc(-13, y0 - 13, 1.4, 0, 7); c.fill();
@@ -12075,8 +12072,8 @@ function dRift3(c, T, u) {
   }
   // the back blade
   c.globalCompositeOperation = 'lighter';
-  c.strokeStyle = `rgba(${RIFTA},0.45)`; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-2, y0 - 20); c.lineTo(-7 + sl * 0.3, y0 - 8); c.stroke();
-  c.strokeStyle = 'rgba(240,230,255,0.8)'; c.lineWidth = 1; c.stroke();
+  c.globalCompositeOperation = 'source-over'; c.strokeStyle = `rgb(${RIFTA})`; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-2, y0 - 20); c.lineTo(-7 + sl * 0.3, y0 - 8); c.stroke(); // v3.06: a solid blade, no glow
+  c.strokeStyle = 'rgba(240,230,255,0.9)'; c.lineWidth = 0.9; c.stroke();
   c.globalCompositeOperation = 'source-over';
   // lines of light between the segments
   c.strokeStyle = `rgba(${T.glow},0.8)`; c.lineWidth = 0.7;
@@ -12090,21 +12087,19 @@ function dRift3(c, T, u) {
   rim(c, -3.5 + lean, y0 - 25.4, 2 + lean, 'rgba(230,220,255,0.6)');
   seg([[1.5 + lean, y0 - 34], [6 + lean, y0 - 31], [4.5 + lean, y0 - 28], [1 + lean, y0 - 29]], false);
   c.fillStyle = `rgba(${T.glow},1)`; c.fillRect(4 + lean, y0 - 31.5, 2.2, 1); // visor slit
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.arc(5 + lean, y0 - 31, 2.6, 0, 7); c.fill();
+  c.globalCompositeOperation = 'lighter';
   // the front light blade (strikes forward on recoil)
-  c.strokeStyle = `rgba(${RIFTA},0.55)`; c.lineWidth = 3.4; c.beginPath(); c.moveTo(3 + lean, y0 - 22); c.lineTo(15 + sl, y0 - 12 - sl * 0.4); c.stroke();
-  c.strokeStyle = 'rgba(250,245,255,0.95)'; c.lineWidth = 1.1; c.stroke();
+  c.globalCompositeOperation = 'source-over'; c.strokeStyle = `rgb(${RIFTA})`; c.lineWidth = 2.2; c.beginPath(); c.moveTo(3 + lean, y0 - 22); c.lineTo(15 + sl, y0 - 12 - sl * 0.4); c.stroke();
+  c.strokeStyle = 'rgba(250,245,255,0.95)'; c.lineWidth = 1; c.stroke(); c.globalCompositeOperation = 'lighter';
   c.fillStyle = `rgba(${T.glow},0.9)`; c.beginPath(); c.arc(3 + lean, y0 - 22, 1.3, 0, 7); c.fill();
   c.globalCompositeOperation = 'source-over'; c.lineCap = 'butt';
-  c.fillStyle = `rgba(${RIFTA},0.22)`; c.beginPath(); c.ellipse(0, -0.5, 7, 1.8, 0, 0, 7); c.fill(); // its light on the ground
 }
 
 // Parallax: thick floating obsidian plates, a halo crown, glyph-lit gauntlets (the front one swings on recoil)
 function dPara3(c, T, u) {
   const t = u.anim || 0, y0 = -7 + hov(u, u.moving ? 6 : 2), sw = (u.recoil || 0);
   const plate = (pts, lit) => { c.fillStyle = lgrad(c, pts[0][0], pts[0][1], pts[2][0], pts[2][1], lit ? [T.light, T.main, T.hull] : [OBS[0], OBS[1], OBS[2]]); poly(c, pts); c.fill(); outline(c, 0.9); };
-  const glyph = (x, y, k) => { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.3 + 0.2 * k})`; c.beginPath(); c.arc(x, y, 4.2, 0, 7); c.fill(); c.strokeStyle = `rgba(${T.glow},0.95)`; c.lineWidth = 0.9; c.beginPath(); c.moveTo(x - 1.6, y - 1.6); c.lineTo(x + 1.6, y); c.lineTo(x - 1.6, y + 1.6); c.moveTo(x + 0.4, y - 2.2); c.lineTo(x + 0.4, y + 2.2); c.stroke(); c.globalCompositeOperation = 'source-over'; };
-  c.fillStyle = `rgba(${RIFTA},0.25)`; c.beginPath(); c.ellipse(0, -0.5, 13, 2.8, 0, 0, 7); c.fill();
+  const glyph = (x, y, k) => { c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(${T.glow},0.95)`; c.lineWidth = 0.9; c.beginPath(); c.moveTo(x - 1.6, y - 1.6); c.lineTo(x + 1.6, y); c.lineTo(x - 1.6, y + 1.6); c.moveTo(x + 0.4, y - 2.2); c.lineTo(x + 0.4, y + 2.2); c.stroke(); c.globalCompositeOperation = 'source-over'; };
   // back gauntlet
   plate([[-13, y0 - 22], [-7, y0 - 23], [-6, y0 - 15], [-12, y0 - 14]], false); glyph(-9.5, y0 - 18.5, 0.5);
   // lines of light
@@ -12123,7 +12118,7 @@ function dPara3(c, T, u) {
   plate([[-3, y0 - 41], [3.5, y0 - 41], [3, y0 - 35.5], [-2.5, y0 - 35.5]], false);
   c.fillStyle = `rgba(${T.glow},1)`; c.fillRect(0.5, y0 - 39, 2.8, 1.1);
   const hy = y0 - 46 + Math.sin(t * 2) * 0.6;
-  c.strokeStyle = `rgba(${T.glow},0.35)`; c.lineWidth = 2.6; c.beginPath(); c.ellipse(0, hy, 7.5, 2.2, 0, 0, 7); c.stroke();
+  c.strokeStyle = `rgba(${T.glow},0.8)`; c.lineWidth = 0.9; c.beginPath(); c.ellipse(0, hy, 7.5, 2.2, 0, 0, 7); c.stroke(); // v3.06 (batch 6l): a crisp ring, not a soft band
   c.strokeStyle = `rgba(255,248,220,0.9)`; c.lineWidth = 1; c.stroke();
   c.fillStyle = T.light; for (let i = 0; i < 5; i++) { const a = Math.PI + i * Math.PI / 4, x = Math.cos(a) * 7.5, y = hy + Math.sin(a) * 2.2; c.beginPath(); c.moveTo(x - 0.9, y); c.lineTo(x, y - 3); c.lineTo(x + 0.9, y); c.fill(); }
   // front gauntlet: a heavy fist with a glowing glyph, swung forward on a blow
@@ -12149,7 +12144,7 @@ function dRav3(c, T, u) {
   c.fillStyle = lgrad(c, 0, -26, 0, -6, [RV_FLESH[0], RV_FLESH[1], RV_FLESH[2]]); c.beginPath(); c.ellipse(-2, -15, 14, 9, -0.15, 0, 7); c.fill(); outline(c);
   // glow sacs (brighter with stacks)
   c.globalCompositeOperation = 'lighter';
-  for (const [x, y, r] of [[-11, -12, 2.2], [-5, -10, 2.6], [1, -10, 2.1]]) { c.fillStyle = `rgba(${T.glow},${glow * 0.45 * pulse})`; c.beginPath(); c.arc(x, y, r * 2, 0, 7); c.fill(); c.fillStyle = `rgba(${T.glow},${Math.min(1, glow + 0.2) * pulse})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  for (const [x, y, r] of [[-11, -12, 2.2], [-5, -10, 2.6], [1, -10, 2.1]]) { c.fillStyle = `rgba(${T.glow},${Math.min(1, glow + 0.2) * pulse})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   c.globalCompositeOperation = 'source-over';
   // the hunched carapace: four heavy overlapping team plates
   for (let i = 0; i < 4; i++) {
@@ -12175,7 +12170,6 @@ function dRav3(c, T, u) {
   c.fillStyle = '#2a0d14'; poly(c, [[11, -16.5], [22, -17], [20, -14.5]]); c.fill();
   c.fillStyle = RV_BONE; for (let i = 0; i < 5; i++) { const x = 12 + i * 2.2; c.beginPath(); c.moveTo(x, -17); c.lineTo(x + 0.8, -14.6); c.lineTo(x + 1.6, -17); c.fill(); } // upper teeth
   c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(15.5, -21, 1.1, 0, 7); c.arc(12.5, -21.4, 0.9, 0, 7); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.25 + 0.1 * n})`; c.beginPath(); c.arc(14.5, -21, 3.2, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   if (dv) { c.fillStyle = 'rgba(170,30,45,0.8)'; for (const [x, y] of [[20, -12], [18, -9], [21.5, -8]]) { c.beginPath(); c.arc(x, y, 1, 0, 7); c.fill(); } }
   leg(-4, 0.5, true); leg(6, Math.PI + 0.5, true); arm(true, 0);
   c.lineCap = 'butt';
@@ -12306,7 +12300,7 @@ function dDread3(c, T, u) {
   c.fillStyle = lgrad(c, 0, -34, 0, -8, [DT_FLESH[0], DT_FLESH[1], DT_FLESH[2]]); c.beginPath(); c.ellipse(-3, -19, 21, 11, -0.05, 0, 7); c.fill(); outline(c, 1.2);
   // glow sacs along the flank
   c.globalCompositeOperation = 'lighter';
-  for (const [x, y, r] of [[-16, -15, 2.4], [-9, -12.5, 2.8], [-2, -12, 2.3], [5, -13, 2]]) { c.fillStyle = `rgba(${T.glow},${0.25 * pulse})`; c.beginPath(); c.arc(x, y, r * 2, 0, 7); c.fill(); c.fillStyle = `rgba(${T.glow},${0.8 * pulse})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  for (const [x, y, r] of [[-16, -15, 2.4], [-9, -12.5, 2.8], [-2, -12, 2.3], [5, -13, 2]]) { c.fillStyle = `rgba(${T.glow},${0.8 * pulse})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   c.globalCompositeOperation = 'source-over';
   // heavy team carapace plates along the back, overlapping front over back
   for (let i = 0; i < 5; i++) {
@@ -12329,7 +12323,6 @@ function dDread3(c, T, u) {
   }
   c.fillStyle = '#2a0d18'; c.beginPath(); c.ellipse(hx + 6, hy + 3.5, 3.6, 1.2 + bite * 1.2, 0.15, 0, 7); c.fill(); // the jaw
   c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(hx + 4.5, hy - 2.5, 1.2, 0, 7); c.arc(hx + 1.5, hy - 2, 0.9, 0, 7); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.arc(hx + 3.5, hy - 2.4, 3.4, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   leg(-10, 0.2, true); leg(11, Math.PI + 0.4, true);
   c.lineCap = 'butt'; c.restore();
 }
@@ -12338,7 +12331,6 @@ function dDread3(c, T, u) {
 function dBast3(c, T, u) {
   const t = u.anim || 0, y0 = -8 + hov(u, u.moving ? 4 : 1.6), ph = u.moving ? t * 5 : 0, rec = u.recoil || 0;
   const slab = (pts, lit) => { c.fillStyle = lgrad(c, pts[0][0], pts[0][1], pts[2][0], pts[2][1], lit ? [T.light, T.main, T.hull] : [OBS[0], OBS[1], OBS[2]]); poly(c, pts); c.fill(); outline(c, 1); };
-  c.fillStyle = `rgba(${T.glow},0.2)`; c.beginPath(); c.ellipse(0, -0.5, 16, 3.2, 0, 0, 7); c.fill(); // its light on the ground
   // legs: two heavy slabs that step
   const s1 = Math.sin(ph) * 2.5, s2 = -s1;
   slab([[-10 + s1, y0 - 10], [-3 + s1, y0 - 10], [-4 + s1, y0 + 1 + Math.max(0, -s1) * 0.4], [-11 + s1, y0 + 1]], false);
@@ -12354,7 +12346,6 @@ function dBast3(c, T, u) {
   rim(c, -12, y0 - 38, 12, 'rgba(230,220,255,0.55)');
   // the core: a glowing rhombus in the chest
   c.globalCompositeOperation = 'lighter';
-  c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.arc(0.5, y0 - 27, 7, 0, 7); c.fill();
   c.fillStyle = `rgba(${T.glow},${0.85 + 0.15 * Math.sin(t * 3)})`; poly(c, [[0.5, y0 - 32], [4.5, y0 - 27], [0.5, y0 - 22], [-3.5, y0 - 27]]); c.fill();
   c.fillStyle = 'rgba(255,255,255,0.9)'; poly(c, [[0.5, y0 - 29.5], [2, y0 - 27], [0.5, y0 - 24.5], [-1, y0 - 27]]); c.fill();
   c.globalCompositeOperation = 'source-over';
@@ -12374,7 +12365,6 @@ function dBast3(c, T, u) {
 function dShard3(c, T, u) {
   const t = u.anim || 0, y0 = -5 + hov(u, u.moving ? 9 : 3), sw = u.recoil || 0, lean = u.moving ? 2.5 : 0.5;
   const shard = (pts, lit) => { c.fillStyle = lgrad(c, pts[0][0], pts[0][1], pts[2][0], pts[2][1], lit ? [T.light, T.main, T.hull] : [OBS[0], OBS[1], OBS[2]]); poly(c, pts); c.fill(); outline(c, 0.75); };
-  c.fillStyle = `rgba(${T.glow},0.2)`; c.beginPath(); c.ellipse(0, -0.5, 7, 1.7, 0, 0, 7); c.fill();
   // lines of light
   c.strokeStyle = `rgba(${T.glow},0.8)`; c.lineWidth = 0.6; c.beginPath(); c.moveTo(lean + 1, y0 - 26); c.lineTo(lean, y0 - 23); c.moveTo(0, y0 - 14); c.lineTo(-0.5, y0 - 11); c.moveTo(-1.5, y0 - 8); c.lineTo(-2.5, y0 - 4); c.moveTo(1.5, y0 - 8); c.lineTo(2.5, y0 - 4); c.stroke();
   // legs: two thin shards that scissor
@@ -12394,7 +12384,7 @@ function dShard3(c, T, u) {
   // the light blade: held low and forward, it lunges on a blow
   const bx = 4 + lean + sw * 3, by = y0 - 18, tx = bx + 11 + sw * 5, ty = by + 4 - sw * 6;
   c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-  c.strokeStyle = `rgba(${T.glow},0.5)`; c.lineWidth = 3; c.beginPath(); c.moveTo(bx, by); c.lineTo(tx, ty); c.stroke();
+  c.globalCompositeOperation = 'source-over'; c.strokeStyle = `rgb(${T.glow})`; c.lineWidth = 2.2; c.beginPath(); c.moveTo(bx, by); c.lineTo(tx, ty); c.stroke(); // v3.06 (batch 6l): a solid blade, no glow
   c.strokeStyle = 'rgba(250,250,255,0.95)'; c.lineWidth = 1; c.stroke();
   c.fillStyle = `rgba(${T.glow},0.9)`; c.beginPath(); c.arc(bx, by, 1.2, 0, 7); c.fill();
   if (u.pr) { // parry ready: a glint near the blade's tip
@@ -12422,7 +12412,7 @@ function dBulk3(c, T, u) {
   // glow sacs low on the flank (they pulse while it regenerates on creep)
   const gl = hl ? 0.55 + 0.45 * [0, 1, 0.55, 0.15][hl] : 0.35;
   c.globalCompositeOperation = 'lighter';
-  for (const [x, y, r] of [[-13, -8, 2.2], [-6, -6.5, 2.6], [1, -6.5, 2.4], [7.5, -8, 1.9]]) { c.fillStyle = `rgba(${T.glow},${0.3 * gl})`; c.beginPath(); c.arc(x, y + low, r * (2 + gl), 0, 7); c.fill(); c.fillStyle = `rgba(${hl ? '180,255,170' : T.glow},${Math.min(1, 0.5 + gl * 0.6)})`; c.beginPath(); c.arc(x, y + low, r, 0, 7); c.fill(); }
+  for (const [x, y, r] of [[-13, -8, 2.2], [-6, -6.5, 2.6], [1, -6.5, 2.4], [7.5, -8, 1.9]]) { c.fillStyle = `rgba(${hl ? '180,255,170' : T.glow},${Math.min(1, 0.5 + gl * 0.6)})`; c.beginPath(); c.arc(x, y + low, r, 0, 7); c.fill(); }
   c.globalCompositeOperation = 'source-over';
   // the broad shell: a dome of three overlapping team plates, a heavy rim
   c.fillStyle = lgrad(c, 0, -32 + low, 0, -9 + low, [T.light, T.main, T.hull]);
@@ -12584,14 +12574,14 @@ function dSniper4(c, T, u) {
   c.fillStyle = STEEL[2]; rr(c, -0.5, -24.2, 5, 4.4, 1.6); c.fill(); outline(c, 0.6); // the mask
   c.fillStyle = STEEL[1]; c.beginPath(); c.arc(3.8, -19.8, 1.6, 0, 7); c.fill(); outline(c, 0.5); // filter can
   c.globalCompositeOperation = 'lighter';
-  for (const x of [1.4, 3.6]) { c.fillStyle = `rgba(${T.glow},0.45)`; c.beginPath(); c.arc(x, -22.6, 1.9, 0, 7); c.fill(); c.fillStyle = '#eaffff'; c.beginPath(); c.arc(x, -22.6, 0.75, 0, 7); c.fill(); }
+  for (const x of [1.4, 3.6]) { c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(x, -22.6, 1.1, 0, 7); c.fill(); c.fillStyle = '#eaffff'; c.beginPath(); c.arc(x, -22.6, 0.6, 0, 7); c.fill(); }
   c.globalCompositeOperation = 'source-over';
   // the long rail rifle: a dark barrel with three glowing coils, a scope; the arm braced under it
   c.fillStyle = lgrad(c, 0, -16, 0, -13, [STEEL[0], STEEL[2]]); rr(c, -6 - rk, -15.8, 23.5, 2, 0.8); c.fill(); outline(c, 0.7);
   c.fillStyle = STEEL[2]; rr(c, -7 - rk, -15.3, 4, 3.2, 1); c.fill(); // stock
   c.fillStyle = '#20242c'; rr(c, 1 - rk, -18.6, 6.5, 2.2, 1); c.fill(); c.fillStyle = `rgba(${T.glow},0.9)`; c.fillRect(7 - rk, -18.2, 0.8, 1.4); // scope and its lens
   c.globalCompositeOperation = 'lighter';
-  for (const x of [9, 11.6, 14.2]) { c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.arc(x - rk, -14.8, 2.4, 0, 7); c.fill(); c.fillStyle = `rgba(${T.glow},0.95)`; c.fillRect(x - 0.6 - rk, -16.4, 1.2, 3.2); }
+  for (const x of [9, 11.6, 14.2]) { c.fillStyle = `rgba(${T.glow},0.95)`; c.fillRect(x - 0.6 - rk, -16.4, 1.2, 3.2); }
   c.globalCompositeOperation = 'source-over';
   c.strokeStyle = STEEL[2]; c.lineWidth = 0.8; c.beginPath(); c.moveTo(10 - rk, -13.8); c.lineTo(12 - rk, -9); c.moveTo(10 - rk, -13.8); c.lineTo(8.5 - rk, -9); c.stroke(); // bipod
   c.strokeStyle = OUTL; c.lineWidth = 2.6; c.beginPath(); c.moveTo(0, -16); c.lineTo(2, -13.5); c.lineTo(4.5 - rk, -14.4); c.stroke(); c.strokeStyle = T.hull; c.lineWidth = 1.6; c.stroke(); // arm
@@ -12602,7 +12592,6 @@ function dSniper4(c, T, u) {
 function dMarks4(c, T, u) {
   const t = u.anim || 0, y0 = hov(u, u.moving ? 4 : 1.8), ph = u.moving ? t * 4 : 0, ch = u.ch || 0, rk = (u.recoil || 0) * 3;
   const slab = (pts, lit) => { c.fillStyle = lgrad(c, pts[0][0], pts[0][1], pts[2][0], pts[2][1], lit ? [T.light, T.main, T.hull] : [OBS[0], OBS[1], OBS[2]]); poly(c, pts); c.fill(); outline(c, 0.9); };
-  c.fillStyle = `rgba(${T.glow},0.18)`; c.beginPath(); c.ellipse(0, -0.5, 10, 2.4, 0, 0, 7); c.fill();
   // legs: two long floating shards that step
   const s1 = Math.sin(ph) * 2;
   slab([[-5 + s1, y0 - 19], [-1.5 + s1, y0 - 19], [-2 + s1, y0 - 2], [-4.5 + s1, y0 - 1]], false);
@@ -12628,7 +12617,7 @@ function dMarks4(c, T, u) {
   slab([[-8, ly - 1.5], [17, ly - 1.8], [19, ly], [17, ly + 1.8], [-8, ly + 1.5]], false);
   c.strokeStyle = `rgba(${T.glow},${0.6 + 0.4 * ch})`; c.lineWidth = 0.9; c.beginPath(); c.moveTo(-6, ly); c.lineTo(16, ly); c.stroke(); // its light core
   c.globalCompositeOperation = 'lighter';
-  c.fillStyle = `rgba(${T.glow},${0.35 + 0.5 * ch})`; c.beginPath(); c.arc(20, ly, 3 + 3 * ch, 0, 7); c.fill();
+  if (ch) { c.fillStyle = `rgba(${T.glow},${0.5 * ch})`; c.beginPath(); c.arc(20, ly, 3 + 3 * ch, 0, 7); c.fill(); } // v3.06 (batch 6l): lit only while it charges
   c.fillStyle = ch ? '#ffffff' : `rgba(${T.glow},1)`; poly(c, [[18, ly], [20, ly - 2], [22.5, ly], [20, ly + 2]]); c.fill();
   if (ch) for (let i = 0; i < 3; i++) { const x = -2 + i * 6; c.fillStyle = 'rgba(255,255,255,0.8)'; c.fillRect(x, ly - 0.4, 2.5, 0.8); }
   c.globalCompositeOperation = 'source-over';
@@ -12654,9 +12643,6 @@ function dBile4(c, T, u) {
   }
   // the neck and the swollen glowing bile sacs on the throat
   c.fillStyle = lgrad(c, 4, -28, 10, -12, [BC_FLESH[0], BC_FLESH[2]]); c.beginPath(); c.moveTo(2, -12); c.quadraticCurveTo(5, -24, 11, -25); c.lineTo(14, -20); c.quadraticCurveTo(9, -17, 8, -11); c.closePath(); c.fill(); outline(c, 0.9);
-  c.globalCompositeOperation = 'lighter';
-  for (const [x, y, r] of [[8.5, -16, 3.6 + sp], [11, -19.5, 3 + sp * 0.8], [6, -13, 2.6]]) { c.fillStyle = `rgba(150,235,80,${0.28 * pulse})`; c.beginPath(); c.arc(x, y, r * 1.8, 0, 7); c.fill(); }
-  c.globalCompositeOperation = 'source-over';
   for (const [x, y, r] of [[8.5, -16, 3.6 + sp], [11, -19.5, 3 + sp * 0.8], [6, -13, 2.6]]) { c.fillStyle = lgrad(c, x - r, y - r, x + r, y + r, ['#e8ffb0', '#9be15d', '#4f8a2a']); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); outline(c, 0.6); c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, r * 0.3, 0, 7); c.fill(); }
   // the head under its hood: the team hood flares over it, the jaw open with drool
   c.fillStyle = lgrad(c, 9, -31, 17, -21, [T.light, T.main, T.hull]); c.beginPath(); c.moveTo(6, -24); c.quadraticCurveTo(9, -33, 16, -29); c.quadraticCurveTo(19, -26, 17.5, -22.5); c.quadraticCurveTo(12, -26, 6, -24); c.fill(); outline(c, 0.9); // hood
@@ -12704,7 +12690,6 @@ function dGun4(c, T, u) {
 // Wraithwing (aircraft, drawn live): a crescent blade of obsidian with glowing edges; its bolt leaves (16, +1)
 function dWraith4(c, T, u) {
   const t = u.anim || 0, fl = 0.7 + 0.3 * Math.sin(t * 9), rk = u.recoil || 0;
-  c.globalCompositeOperation = 'lighter'; stamp(c, GLOW.violet, 0, 0, 22, 0.35 * fl); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   // the crescent: outer edge sweeping back to two points, inner edge hollowed
   const cres = () => { c.beginPath(); c.moveTo(18, 1); c.quadraticCurveTo(6, -16, -18, -14); c.quadraticCurveTo(-6, -8, -4, 0); c.quadraticCurveTo(-6, 8, -18, 14); c.quadraticCurveTo(6, 16, 18, 1); c.closePath(); };
   c.fillStyle = lgrad(c, 0, -15, 0, 15, [OBS[0], OBS[1], OBS[2]]); cres(); c.fill(); outline(c, 1);
@@ -12712,8 +12697,8 @@ function dWraith4(c, T, u) {
   c.fillStyle = lgrad(c, 0, -12, 0, 12, [T.light, T.main, T.hull]);
   c.beginPath(); c.moveTo(13, 1); c.quadraticCurveTo(5, -9, -8, -10); c.quadraticCurveTo(-1, -6, 1, 0); c.quadraticCurveTo(-1, 6, -8, 10); c.quadraticCurveTo(5, 9, 13, 1); c.closePath(); c.fill(); outline(c, 0.7);
   // glowing edges
+  c.strokeStyle = T.main; c.lineWidth = 1.5; cres(); c.stroke(); outline(c, 0.5); // v3.06 (batch 6l): a solid team edge, no glow
   c.globalCompositeOperation = 'lighter';
-  c.strokeStyle = `rgba(${T.glow},${0.75 * fl})`; c.lineWidth = 2.2; cres(); c.stroke();
   c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(18, 1); c.quadraticCurveTo(6, -16, -18, -14); c.stroke();
   // the core and a violet eye at the front
   c.fillStyle = `rgba(${T.glow},0.9)`; poly(c, [[6, 1], [10, -2], [14, 1], [10, 4]]); c.fill();
@@ -12869,7 +12854,6 @@ function dTyr4(c, T, u) {
   c.fillStyle = lgrad(c, 0, -10, 0, 12, [BHC.flesh[0], BHC.flesh[1], BHC.flesh[2]]);
   c.beginPath(); c.moveTo(-26, 0); c.bezierCurveTo(-28, -12, 6, -14, 15, -5); c.quadraticCurveTo(16, 8, 2, 11); c.quadraticCurveTo(-18, 12, -26, 0); c.fill(); outline(c, 1);
   // glowing sacs swollen on its belly
-  c.globalCompositeOperation = 'lighter'; stamp(c, GLOW.acid, -6, 8, 13, 0.45 * pu); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   for (const [x, y, r] of [[-12, 8, 4.2], [-3, 9.5, 4.8], [6, 7.5, 3.4]]) { c.fillStyle = lgrad(c, x, y - r, x, y + r, ['#e4ff9a', '#9be15d', '#3f7a22']); c.beginPath(); c.arc(x, y, r * (0.92 + 0.08 * pu), 0, 7); c.fill(); outline(c, 0.6); c.fillStyle = 'rgba(255,255,255,0.6)'; c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, r * 0.25, 0, 7); c.fill(); }
   c.strokeStyle = '#9be15d'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-3, 14); c.quadraticCurveTo(-2, 16, -3.5, 17 + pu); c.stroke(); // a drip
   for (const [x0, x1] of [[-24, -12], [-14, -2], [-4, 9]]) { c.fillStyle = lgrad(c, 0, -13, 0, -2, [T.light, T.main, T.hull]); c.beginPath(); c.moveTo(x0, -1); c.quadraticCurveTo((x0 + x1) / 2, -14, x1 + 3, -7); c.quadraticCurveTo((x0 + x1) / 2, -4, x0, -1); c.fill(); outline(c, 0.7); } // overlapping plates
@@ -12904,7 +12888,8 @@ function dWorld4a(c, T, u) {
   c.strokeStyle = BHC.bone; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-46, -2); c.quadraticCurveTo(-52, -5, -55, 1); c.stroke();
   // the huge maw underneath: bone teeth round a glowing gullet
   c.fillStyle = BHC.dark; c.beginPath(); c.ellipse(6, 7 + gape * 0.4, 12, 2.5 + gape * 0.6, 0, 0, 7); c.fill();
-  c.globalCompositeOperation = 'lighter'; stamp(c, GLOW.acid, 6, 8 + gape * 0.4, 8 + gape, 0.35 + 0.4 * feed); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  if (feed > 0.05) { c.globalCompositeOperation = 'lighter'; stamp(c, GLOW.acid, 6, 8 + gape * 0.4, 8 + gape, 0.75 * feed); } // v3.06 (batch 6l): lit only while it feeds
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   c.fillStyle = BHC.bone; for (let i = 0; i < 7; i++) { const x = -5 + i * 3.6; c.beginPath(); c.moveTo(x - 1.2, 6); c.lineTo(x, 9 + gape * 0.3); c.lineTo(x + 1.2, 6); c.fill(); c.beginPath(); c.moveTo(x - 1.2, 8 + gape); c.lineTo(x + 0.3, 5 + gape * 0.6); c.lineTo(x + 1.6, 8 + gape); c.fill(); }
   // eyes along the head
   c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.95)`; for (const x of [28, 31.5]) { c.beginPath(); c.arc(x, -3, 1.1, 0, 7); c.fill(); } c.globalCompositeOperation = 'source-over';
@@ -12929,7 +12914,6 @@ function dVoid4(c, T, u) {
   rim(c, -18, y0 - 14.6, 16, 'rgba(255,255,255,0.5)');
   c.globalCompositeOperation = 'lighter';
   c.strokeStyle = `rgba(${T.glow},0.85)`; c.lineWidth = 1; c.beginPath(); c.moveTo(-20, y0 - 2.5); c.lineTo(22, y0 - 2.5); c.stroke(); // glyph band
-  stamp(c, GLOW[u.side === 1 ? 't1' : 't0'], 0, y0 + 13, 12, 0.5 + 0.2 * Math.sin(t * 3)); // the field's core glowing beneath
   c.fillStyle = `rgba(${T.glow},0.95)`; c.beginPath(); c.arc(0, y0 + 13, 2.2, 0, 7); c.fill();
   c.fillStyle = '#eaffff'; c.beginPath(); c.arc(22 - rk, y0 - 12, 1.4 + (u.recoil || 0) * 1.4, 0, 7); c.fill(); // the bolt's emitter
   c.globalCompositeOperation = 'source-over';
@@ -12940,7 +12924,7 @@ function dVoid4(c, T, u) {
 function dSov4(c, T, u) {
   const t = u.anim || 0, y0 = Math.sin(t * 1.2) * 1.4, ch = u.chT && VFX.g && u.chT > VFX.lastT ? 1 - (u.chT - VFX.lastT) / (rwD(VFX.g, 'sovereign').charge || 2.5) : 0;
   // the halo behind it
-  c.globalCompositeOperation = 'lighter'; stamp(c, GLOW[u.side === 1 ? 't1' : 't0'], -4, y0 - 20, 30, 0.25 + 0.35 * ch);
+  c.globalCompositeOperation = 'lighter'; if (ch > 0) stamp(c, GLOW[u.side === 1 ? 't1' : 't0'], -4, y0 - 20, 30, 0.6 * ch); // v3.06 (batch 6l): the glow only while it charges
   c.strokeStyle = `rgba(${T.glow},${0.55 + 0.4 * ch})`; c.lineWidth = 1.6; c.beginPath(); c.ellipse(-4, y0 - 20, 9, 22, 0, 0, 7); c.stroke();
   c.strokeStyle = `rgba(${AXC.pale},0.5)`; c.lineWidth = 0.7; c.beginPath(); c.ellipse(-4, y0 - 20, 12, 26, 0, t * 0.6, t * 0.6 + 2); c.stroke();
   c.globalCompositeOperation = 'source-over';
@@ -12949,12 +12933,12 @@ function dSov4(c, T, u) {
   c.fillStyle = lgrad(c, 0, y0 - 28, 0, y0 + 22, [OBS[0], OBS[1], OBS[2]]); cres(); c.fill(); outline(c, 1.2);
   c.fillStyle = lgrad(c, 0, y0 - 22, 0, y0 + 16, [T.light, T.main, T.hull]);
   c.beginPath(); c.moveTo(36, y0); c.quadraticCurveTo(14, y0 - 20, -26, y0 - 21); c.quadraticCurveTo(-6, y0 - 12, -1, y0); c.quadraticCurveTo(-6, y0 + 10, -26, y0 + 16); c.quadraticCurveTo(14, y0 + 16, 36, y0); c.closePath(); c.fill(); outline(c, 0.8);
+  c.strokeStyle = T.main; c.lineWidth = 1.8; cres(); c.stroke(); outline(c, 0.6); // v3.06 (batch 6l): a solid team edge, no glow
   c.globalCompositeOperation = 'lighter';
-  c.strokeStyle = `rgba(${T.glow},0.8)`; c.lineWidth = 2; cres(); c.stroke();
   c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(46, y0); c.quadraticCurveTo(20, y0 - 30, -40, y0 - 28); c.stroke();
   // glyphs and the core under the crescent, brightening as it charges
   c.strokeStyle = `rgba(${AXC.pale},0.6)`; c.lineWidth = 0.8; c.beginPath(); for (const x of [-16, 6, 24]) { c.moveTo(x - 2, y0 - 4); c.lineTo(x + 2, y0 - 4); c.moveTo(x, y0 - 6); c.lineTo(x, y0 - 2); } c.stroke();
-  stamp(c, GLOW.white, 0, y0 + 8, 6 + ch * 12, 0.5 + 0.5 * ch);
+  if (ch > 0) stamp(c, GLOW.white, 0, y0 + 8, 4 + ch * 12, ch);
   c.fillStyle = `rgba(${T.glow},0.95)`; poly(c, [[0, y0 + 3], [3, y0 + 8], [0, y0 + 13], [-3, y0 + 8]]); c.fill();
   c.globalCompositeOperation = 'source-over';
   // two shards floating off the horns
@@ -13074,7 +13058,7 @@ function drawLvBomb(c, p, b) { // a Leviathan's bomb falling: a fat olive bomb w
    streaks), a faint motion streak behind Bloomhost units at high swarm surge, a brief red pulse in the side's colour on units
    entering a kill frenzy (and a faint red glint while it lasts). */
 const SW_FLESH = ['#8f5a6e', '#5e3448', '#341b29'], SW_BONE = '#efe2c6', SW_DARK = '#1d0f18';
-const swGlow = (c, T, x, y, r, a) => { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${a * 0.3})`; c.beginPath(); c.arc(x, y, r * 2.1, 0, 7); c.fill(); c.fillStyle = `rgba(${T.glow},${a})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; };
+const swGlow = (c, T, x, y, r, a) => { c.fillStyle = `rgba(${T.glow},${0.6 + 0.4 * Math.min(1, a)})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }; // v3.06 (batch 6l): a crisp lit dot, no halo
 function swLeg(c, pts, w, col) { c.strokeStyle = OUTL; c.lineWidth = w + 1.6; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
 // A curved team carapace plate from x0 to x1 over the line y (top: its height above y)
 function swPlate(c, T, x0, x1, y, top, lw = 0.8) {
@@ -13159,7 +13143,6 @@ function dSkit5(c, T, u) {
   swGlow(c, T, -0.5, -6, 0.9, 0.85 * gl);
   c.fillStyle = lgrad(c, 7, -9, 7, -2, [SW_FLESH[0], SW_FLESH[2]]); c.beginPath(); c.ellipse(8, -5.2, 3, 2.6, 0.1, 0, 7); c.fill(); outline(c, 0.7); // the head
   const o = 1.2 + bite * 1.5; // the maw: jaws apart, glowing inside
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.5 * gl})`; c.beginPath(); c.arc(11, -5, 3.6 + bite, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.ellipse(10.6, -5, 1.6, o * 0.8, 0, 0, 7); c.fill();
   c.fillStyle = '#fff'; c.beginPath(); c.ellipse(10.8, -5, 0.6, o * 0.4, 0, 0, 7); c.fill();
   c.strokeStyle = SW_BONE; c.lineWidth = 1.1; c.beginPath(); c.moveTo(9.5, -6.6); c.quadraticCurveTo(13 + bite, -8 - o * 0.5, 13.6 + bite * 2, -5.6); c.moveTo(9.5, -3.6); c.quadraticCurveTo(13 + bite, -2 + o * 0.5, 13.6 + bite * 2, -4.6); c.stroke();
@@ -13192,13 +13175,12 @@ function dSpit5(c, T, u) {
   leg(-6, Math.PI, false); leg(4, 0.5, false);
   // the swollen acid sac: translucent green, veined, pulsing
   const sr = 6.4 + pulse * 0.6;
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(150,235,80,${0.22 * pulse})`; c.beginPath(); c.arc(-9, -11, sr * 1.6, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   c.fillStyle = lgrad(c, -15, -17, -4, -5, ['#e8ffb0', '#9be15d', '#3f7a22']); c.beginPath(); c.ellipse(-9, -11, sr, sr * 0.85, -0.3, 0, 7); c.fill(); outline(c, 0.9);
   c.strokeStyle = 'rgba(40,80,20,0.55)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-14, -10); c.quadraticCurveTo(-10, -14, -5, -12); c.moveTo(-12, -6.5); c.quadraticCurveTo(-9, -10, -5, -8); c.stroke();
   c.fillStyle = 'rgba(255,255,255,0.6)'; c.beginPath(); c.arc(-11, -14, 1.3, 0, 7); c.fill();
   // the hunched body
   c.fillStyle = lgrad(c, 0, -20, 0, -6, [SW_FLESH[0], SW_FLESH[1], SW_FLESH[2]]); c.beginPath(); c.moveTo(-5, -8); c.quadraticCurveTo(-5, -19, 3, -19); c.quadraticCurveTo(10, -18, 10, -11); c.quadraticCurveTo(8, -7, 2, -7); c.closePath(); c.fill(); outline(c, 1);
-  swPlate(c, T, -5, 4, -15.5, 4, 0.8); swPlate(c, T, 1, 9.5, -14, 4.2, 0.8);
+  swPlate(c, T, -6, 4.5, -15, 5.4, 0.8); swPlate(c, T, 0.5, 10.5, -13.5, 5.6, 0.8); // v3.06 (batch 6l): bigger team plates
   // the quill launcher on its back: a bony tube with a fan of quills, aimed forward (up at aircraft)
   c.save(); c.translate(2, -18); c.rotate(air ? -0.55 : -0.2); c.translate(-rec * 2, 0);
   c.strokeStyle = SW_BONE; c.lineWidth = 0.9; for (const [x, l] of [[-2, 6], [0.5, 7], [3, 5.5]]) { c.beginPath(); c.moveTo(x, -1.5); c.lineTo(x - 3, -1.5 - l); c.stroke(); } // spare quills bristling behind
@@ -13373,7 +13355,6 @@ const ggrad = (c, y0, y1) => lgrad(c, 0, y0, 0, y1, GM);                        
 function fp(c, pts, fill, lw = 0.9) { c.fillStyle = fill; poly(c, pts); c.fill(); outline(c, lw); } // filled, outlined polygon
 function slit(c, T, x, y, w, h, a = 1) { // a glowing visor slit in the side's glow
   c.fillStyle = '#0a0d12'; c.fillRect(x - 0.4, y - 0.4, w + 0.8, h + 0.8);
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.35 * a})`; c.fillRect(x - 1, y - 1, w + 2, h + 2);
   c.fillStyle = `rgba(${T.glow},${0.95 * a})`; c.fillRect(x, y, w, h); c.fillStyle = `rgba(255,255,255,${0.75 * a})`; c.fillRect(x + w * 0.55, y, w * 0.3, h * 0.6);
   c.globalCompositeOperation = 'source-over';
 }
@@ -13479,7 +13460,7 @@ function dSniper5(c, T, u) {
   fp(c, [[-2.6, -20], [-2.6, -24.6], [0.8, -26.2], [3.4, -24.4], [3.4, -20.6]], ggrad(c, -26.4, -20), 0.8);
   c.strokeStyle = GM[0]; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-2, -25); c.lineTo(-4.6, -29.4); c.stroke();
   c.fillStyle = '#0a0d12'; c.beginPath(); c.arc(2.4, -22.6, 1.9, 0, 7); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.45)`; c.beginPath(); c.arc(2.4, -22.6, 2.6, 0, 7); c.fill(); c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(2.4, -22.6, 1.2, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(2.4, -22.6, 1.2, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   // the long gauss rifle: a thin rail with four coils, a scope, a bipod
   c.fillStyle = ggrad(c, -15.2, -12.8); rr(c, -6 - rk, -15.2, 23.2, 2, 0.6); c.fill(); outline(c, 0.6);
   fp(c, [[-7.4 - rk, -15.6], [-2 - rk, -15.4], [-2 - rk, -12.4], [-6.6 - rk, -12]], GM[1], 0.5); // stock
@@ -13811,7 +13792,7 @@ function dDrone5(c, T, u) {
   c.fillStyle = GM[2]; c.fillRect(-6, 0.4, 11, 1.6);
   c.strokeStyle = GM[0]; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-3, -3.4); c.lineTo(-5, -8); c.stroke();
   c.fillStyle = '#0a0d12'; c.beginPath(); c.arc(5, -0.6, 1.8, 0, 7); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(120,240,255,${0.35 + 0.4 * fl})`; c.beginPath(); c.arc(5, -0.6, 2.4, 0, 7); c.fill(); c.fillStyle = `rgba(200,255,255,${0.6 + 0.4 * fl})`; c.beginPath(); c.arc(5.2, -0.6, 1, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(200,255,255,${0.6 + 0.4 * fl})`; c.beginPath(); c.arc(5.2, -0.6, 1, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   fp(c, [[-6, 1.6], [0, 1.2], [0.4, 4.4], [-5.6, 4.6]], ggrad(c, 1, 4.6), 0.6); thrust(c, -5.8, 3, 2.6 * ion + 1.2, 1, ion); // the near ion pod
 }
 
@@ -13876,16 +13857,12 @@ function ax5Lines(c, T, segs, a = 0.8, w = 0.8) { // lines of light holding the 
 }
 function ax5Core(c, T, x, y, r, a = 1) { // a glowing rhombus core with a white heart
   c.globalCompositeOperation = 'lighter';
-  c.fillStyle = `rgba(${T.glow},${0.3 * a})`; c.beginPath(); c.arc(x, y, r * 1.8, 0, 7); c.fill();
   c.fillStyle = `rgba(${T.glow},${0.9 * a})`; poly(c, [[x, y - r * 1.3], [x + r, y], [x, y + r * 1.3], [x - r, y]]); c.fill();
   c.fillStyle = `rgba(255,255,255,${0.9 * a})`; poly(c, [[x, y - r * 0.6], [x + r * 0.45, y], [x, y + r * 0.6], [x - r * 0.45, y]]); c.fill();
   c.globalCompositeOperation = 'source-over';
 }
-function ax5Visor(c, T, x, y, w, h = 1) { c.fillStyle = `rgba(${T.glow},1)`; c.fillRect(x, y, w, h); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.35)`; c.beginPath(); c.arc(x + w / 2, y + h / 2, w * 0.9, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }
+function ax5Visor(c, T, x, y, w, h = 1) { c.fillStyle = `rgba(${T.glow},1)`; c.fillRect(x, y, w, h); } // v3.06 (batch 6l): no halo
 function ax5Grav(c, x, y, r, k = 0.5) { // a violet gravity orb (the Gravemantle's and Eventide's shot leaves here)
-  c.globalCompositeOperation = 'lighter';
-  c.fillStyle = `rgba(${RIFTA},${0.25 + 0.15 * k})`; c.beginPath(); c.arc(x, y, r * 2.2, 0, 7); c.fill();
-  c.globalCompositeOperation = 'source-over';
   const og = c.createRadialGradient(x - r * 0.3, y - r * 0.3, 0.2, x, y, r); og.addColorStop(0, '#f2eaff'); og.addColorStop(0.45, RIFT); og.addColorStop(1, '#2a1650');
   c.fillStyle = og; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); outline(c, 0.6);
 }
@@ -13893,14 +13870,11 @@ function ax5Grav(c, x, y, r, k = 0.5) { // a violet gravity orb (the Gravemantle
 /* ---------------- Lancer: lance tip (its bolt) at MUZ.lancer (14, 18) → art (14, −18) ---------------- */
 function dLancer5(c, T, u) {
   const t = u.anim || 0, mv = u.moving, y0 = mv ? Math.sin(t * 6) * 0.8 : 0, k = mv ? Math.sin(t * 6) * 2 : 0, rk = (u.recoil || 0) * 2, wave = Math.sin(t * 6) * 1.2;
-  c.fillStyle = `rgba(${T.glow},0.2)`; c.beginPath(); c.ellipse(0, -0.5, 8, 1.9, 0, 0, 7); c.fill(); // its light on the ground
   // the banner of light on its back: an obsidian staff shard and a long team pennant streaming back
   ax5(c, [[-5.5, y0 - 40], [-3.8, y0 - 41], [-3.6, y0 - 21], [-5.2, y0 - 21]], T, false, 0.7);
-  c.globalCompositeOperation = 'lighter';
-  c.fillStyle = lgrad(c, -4, 0, -16, 0, [`rgba(${T.glow},0.75)`, `rgba(${T.glow},0.15)`]);
-  c.beginPath(); c.moveTo(-4, y0 - 39); c.quadraticCurveTo(-10, y0 - 38 + wave, -16, y0 - 37 + wave * 1.4); c.lineTo(-13.5, y0 - 32 + wave); c.lineTo(-16, y0 - 27 + wave * 1.4); c.quadraticCurveTo(-10, y0 - 28 + wave, -4, y0 - 29); c.closePath(); c.fill();
+  c.fillStyle = lgrad(c, -4, y0 - 39, -4, y0 - 29, [T.light, T.main, T.hull]); // v3.06 (batch 6l): a solid team pennant, not a glow
+  c.beginPath(); c.moveTo(-4, y0 - 39); c.quadraticCurveTo(-10, y0 - 38 + wave, -16, y0 - 37 + wave * 1.4); c.lineTo(-13.5, y0 - 32 + wave); c.lineTo(-16, y0 - 27 + wave * 1.4); c.quadraticCurveTo(-10, y0 - 28 + wave, -4, y0 - 29); c.closePath(); c.fill(); outline(c, 0.6);
   c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-4, y0 - 39); c.quadraticCurveTo(-10, y0 - 38 + wave, -16, y0 - 37 + wave * 1.4); c.stroke();
-  c.globalCompositeOperation = 'source-over';
   // lines of light between the pieces
   ax5Lines(c, T, [[1.5, y0 - 30, 1, y0 - 27], [0, y0 - 15, -0.5, y0 - 12.5], [-2, y0 - 9, -2.5, y0 - 6], [2, y0 - 9, 2.5, y0 - 6]]);
   // legs: two long shards that scissor; hips
@@ -13922,7 +13896,7 @@ function dLancer5(c, T, u) {
   c.strokeStyle = `rgba(${T.glow},0.9)`; c.lineWidth = 0.7; c.beginPath(); c.moveTo(-7.5, -12.6); c.lineTo(11, -17.8); c.stroke();
   c.globalCompositeOperation = 'lighter';
   for (const [x, r] of [[4, 2.4], [7.2, 2.1], [10.2, 1.8]]) { const y = -12.6 - (x + 7.5) * 0.28; c.strokeStyle = `rgba(${T.glow},0.85)`; c.lineWidth = 0.8; c.beginPath(); c.ellipse(x, y, 0.8, r, 0.28, 0, 7); c.stroke(); }
-  c.fillStyle = `rgba(${T.glow},${0.4 + (u.recoil || 0) * 0.5})`; c.beginPath(); c.arc(14, -18, 3 + (u.recoil || 0) * 2, 0, 7); c.fill();
+  if ((u.recoil || 0) > 0.05) { c.fillStyle = `rgba(${T.glow},${u.recoil * 0.7})`; c.beginPath(); c.arc(14, -18, 2 + u.recoil * 2, 0, 7); c.fill(); } // its shot's flash only
   c.fillStyle = '#ffffff'; poly(c, [[12, -18], [14, -19.6], [16.2, -18], [14, -16.6]]); c.fill();
   c.globalCompositeOperation = 'source-over';
   c.restore();
@@ -13938,7 +13912,6 @@ function dGrave5(c, T, u) {
     const x = Math.cos(a) * 20, y = y0 - 18 + sy * 5, r = front ? 3.2 : 2.4;
     ax5Lines(c, T, [[x * 0.55, y0 - 18 + sy * 2.6, x * 0.85, y]], front ? 0.55 : 0.25, 0.6);
     ax5(c, [[x, y - r * 1.3], [x + r, y], [x, y + r], [x - r, y]], T, front, 0.7); };
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${RIFTA},0.22)`; c.beginPath(); c.ellipse(0, -0.5, 19, 3.4, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   c.strokeStyle = `rgba(${RIFTA},0.55)`; c.lineWidth = 0.8; c.setLineDash([3, 2.5]); c.beginPath(); c.ellipse(0, -0.5, 14, 2.4, 0, 0, 7); c.stroke(); c.setLineDash([]); // its gravity well
   for (let i = 0; i < 3; i++) stone(i, false);
   // feet: two broad slabs under the mantle that shuffle
@@ -13969,7 +13942,6 @@ function dGrave5(c, T, u) {
 function dEventide5(c, T, u) {
   const t = u.anim || 0, mv = u.moving, y0 = mv ? Math.sin(t) * 1.2 : 0, st = mv ? Math.sin(t * 2) * 2.2 : 0, rk = (u.recoil || 0) * 2, pk = 0.5 + 0.5 * Math.sin(t * 2);
   const cy = y0 - 36, rx = 11, ry = 16;
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${RIFTA},0.25)`; c.beginPath(); c.ellipse(0, -0.5, 18, 3.4, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   // far legs
   ax5(c, [[-14 - st, y0 - 11], [-8 - st, y0 - 11], [-9 - st, y0], [-15 - st, y0]], T, false, 0.8);
   ax5(c, [[6 + st, y0 - 11], [12 + st, y0 - 11], [13 + st, y0], [7 + st, y0]], T, false, 0.8);
@@ -14020,7 +13992,7 @@ function dPrism5(c, T, u) {
   c.globalCompositeOperation = 'lighter';
   c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(11 - rk, -0.2); c.lineTo(2, -4.3); c.stroke();
   c.fillStyle = `rgba(${T.glow},0.9)`; c.beginPath(); c.arc(-9, 0.2, 1.1, 0, 7); c.fill(); // the link node (its shared shield)
-  c.fillStyle = `rgba(${T.glow},0.5)`; c.beginPath(); c.arc(12 - rk, 0, 2.2, 0, 7); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(12 - rk, 0, 0.9, 0, 7); c.fill(); // the lens
+  c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(12 - rk, 0, 1.4, 0, 7); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(12 - rk, 0, 0.9, 0, 7); c.fill(); // the lens
   c.globalCompositeOperation = 'source-over';
   ax5Core(c, T, 0, 0.3, 1.2);
   fin([[0, 1.5], [-11, 10 + fl * 2], [-5, 2]], 0.85); // near fin
@@ -14036,12 +14008,11 @@ function dShardstorm5(c, T, u) {
     if (front) { c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(${T.glow},0.8)`; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x, y - h); c.lineTo(x + 2.6, y); c.stroke(); c.globalCompositeOperation = 'source-over'; } };
   c.strokeStyle = `rgba(${T.glow},0.3)`; c.lineWidth = 1; c.beginPath(); c.ellipse(0, cy, 15, 5, 0, Math.PI, Math.PI * 2); c.stroke(); // the ring's far half
   for (let i = 0; i < 5; i++) shard(i, false);
-  c.globalCompositeOperation = 'lighter'; stamp(c, GLOW[u.side === 1 ? 't1' : 't0'], 0, cy, 11, 0.55); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   // the emitter spike forward, then the crystal core: an obsidian octahedron with a team facet
   c.save(); c.translate(-rk, 0);
   ax5(c, [[3, -3], [14, 1], [3, 3.6]], T, false, 0.7);
   ax5Lines(c, T, [[4, 0.6], [12.5, 1]], 0.9, 0.6);
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.55)`; c.beginPath(); c.arc(14, 1, 2.4, 0, 7); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(14, 1, 0.9, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(14, 1, 1.5, 0, 7); c.fill(); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(14, 1, 0.9, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
   c.restore();
   ax5(c, [[0, cy - 9], [6, cy], [0, cy + 7], [-6, cy]], T, false, 0.9);
   ax5(c, [[0, cy - 9], [6, cy], [0.5, cy - 0.5], [-3, cy - 3]], T, true, 0.6);
@@ -14100,7 +14071,7 @@ function dQueen6(c, T, u) {
   // the swollen bile hand, held out front: huge, veined, glowing in her side's colour
   swLeg(c, [[5, -30], [10, -27], [14, -27 - rec * 2]], 1.8, Q6_SKIN[1]);
   const hr = 4.2 + pulse * 0.5 + rec * 1.2, hx = 16 + rec, hy = -27 - rec * 2;
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.25 * pulse + rec * 0.3})`; c.beginPath(); c.arc(hx, hy, hr * 2.1, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  if (rec > 0.05) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${rec * 0.4})`; c.beginPath(); c.arc(hx, hy, hr * 1.6, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; } // v3.06 (batch 6l): only its shot's flash, no standing halo
   c.fillStyle = lgrad(c, hx - hr, hy - hr, hx + hr, hy + hr, ['#ffffff', T.light, T.main, T.hull]); c.beginPath(); c.ellipse(hx, hy, hr, hr * 0.86, 0.3, 0, 7); c.fill(); outline(c, 0.8);
   c.strokeStyle = 'rgba(30,60,10,0.5)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(hx - 3, hy); c.quadraticCurveTo(hx, hy - 2.5, hx + 3, hy - 0.5); c.moveTo(hx - 1.5, hy + 2); c.quadraticCurveTo(hx + 1, hy + 0.5, hx + 3, hy + 2); c.stroke();
   for (let i = 0; i < 4; i++) { const a = -0.9 + i * 0.45; c.strokeStyle = Q6_SKIN[1]; c.lineWidth = 1.1; c.beginPath(); c.moveTo(hx + Math.cos(a) * hr * 0.8, hy + Math.sin(a) * hr * 0.7); c.lineTo(hx + Math.cos(a) * (hr + 2.6), hy + Math.sin(a) * (hr + 2.2)); c.stroke(); } // gnarled fingers
@@ -14175,7 +14146,6 @@ function dBrood6(c, T, u) {
   // the egg sacs: translucent, glowing in its side's colour, dark shapes curled inside
   for (const [x, y, r, k] of [[-15, -29, 6, 0], [-5, -32, 7, 1], [5, -29, 5.6, 2], [-10, -24, 4.4, 3], [1, -24.5, 4.2, 4]]) {
     const rr = r * (1 + 0.05 * Math.sin(t * 3 + k));
-    c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},${0.18 * pulse})`; c.beginPath(); c.arc(x, y, rr * 1.5, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 0.72; c.fillStyle = lgrad(c, x - rr, y - rr, x + rr, y + rr, [T.light, T.main, T.hull]); c.beginPath(); c.ellipse(x, y, rr, rr * 0.86, 0.2, 0, 7); c.fill(); c.globalAlpha = 1; outline(c, 0.7);
     c.fillStyle = 'rgba(40,10,25,0.55)'; c.beginPath(); c.ellipse(x + 0.6, y + 0.6, rr * 0.42, rr * 0.3, 0.6 + k, 0, 7); c.fill(); // a curled Skitterling inside
     c.fillStyle = 'rgba(255,255,255,0.55)'; c.beginPath(); c.arc(x - rr * 0.35, y - rr * 0.4, rr * 0.2, 0, 7); c.fill();
@@ -14314,15 +14284,12 @@ function dRazor6(c, T, u) {
 const GN6_N = 46;
 function dGnat6(c, T, u) {
   const t = (u.anim || 0) + (u.id || 0) * 0.37, R = 21, hot = u.gnT6 != null && VFX.g && VFX.g.t - u.gnT6 < 0.2;
-  c.save(); c.globalCompositeOperation = 'lighter';
-  const gr = c.createRadialGradient(0, -6, 1, 0, -6, R * 0.9); gr.addColorStop(0, `rgba(${T.glow},${hot ? 0.38 : 0.26})`); gr.addColorStop(1, `rgba(${T.glow},0)`);
-  c.fillStyle = gr; c.beginPath(); c.ellipse(0, -6, R, R * 0.6, 0, 0, 7); c.fill();
-  c.globalCompositeOperation = 'source-over';
+  c.save(); // v3.06 (batch 6l): no glowing haze behind the swarm; its specks carry the team colour, bigger and solid
   for (let i = 0; i < GN6_N; i++) { // each speck orbits its own small loop inside the cloud
     const a = i * 2.39996, r0 = R * Math.sqrt((i + 0.5) / GN6_N), sp = 2.2 + (i % 5) * 0.6, ph = t * sp + i;
     const x = Math.cos(a) * r0 + Math.cos(ph) * 3.2, y = -6 + Math.sin(a) * r0 * 0.58 + Math.sin(ph * 1.3) * 2.4;
-    c.fillStyle = i % 3 === 0 ? T.light : i % 3 === 1 ? T.main : '#20141b';
-    const s = i % 4 === 0 ? 1.5 : 1.05; c.fillRect(x - s / 2, y - s / 2, s, s);
+    c.fillStyle = i % 3 === 0 ? (hot ? '#fff' : T.light) : i % 3 === 1 ? T.main : '#20141b';
+    const s = i % 4 === 0 ? 2.6 : 2; if (i % 3 !== 2) { c.fillStyle = OUTL; c.fillRect(x - s / 2 - 0.4, y - s / 2 - 0.4, s + 0.8, s + 0.8); c.fillStyle = i % 3 === 0 ? (hot ? '#fff' : T.light) : T.main; } c.fillRect(x - s / 2, y - s / 2, s, s);
   }
   c.restore();
 }
@@ -15652,21 +15619,23 @@ function bodyCanvas(type, side, tier, fac, dmg = 0) {
   let cv = BCACHE.map.get(key);
   if (!cv && BCACHE.budget > 0) { // a few new bodies per frame at most, so a zoom change never stalls a frame
     BCACHE.budget--; BCACHE.made++;
-    const box = bBox(type, fac);
-    cv = document.createElement('canvas'); cv.width = Math.ceil(box[2] * b); cv.height = Math.ceil(box[3] * b);
-    const k = cv.getContext('2d'); k.setTransform(b, 0, 0, b, -box[0] * b, -box[1] * b);
-    artOf(fac, type)[0](k, TEAM[side], tier, dmg); dmg5(k, fac, type, dmg);
-    if (TEAM[side].edge || TEAM[side].edgeDk) teamEdge(cv, TEAM[side], b); // v2.93: Onyx's and Pearl's outlines
-    cv.box = box; cv.b = b;
+    cv = bodyMake(type, side, tier, fac, dmg, b);
     BCACHE.map.set(key, cv);
   }
   return cv;
 }
+function bodyMake(type, side, tier, fac, dmg, b) { // a building's static body at b device pixels per art unit, outlined
+  const box = bBox(type, fac), cv = document.createElement('canvas'); cv.width = Math.ceil(box[2] * b); cv.height = Math.ceil(box[3] * b);
+  const k = cv.getContext('2d'); k.setTransform(b, 0, 0, b, -box[0] * b, -box[1] * b);
+  artOf(fac, type)[0](k, TEAM[side], tier, dmg); dmg5(k, fac, type, dmg);
+  teamEdge(cv, TEAM[side], b); // v3.06 (batch 6l): every colour's crisp dark outline (v2.93: Onyx and Pearl only)
+  cv.box = box; cv.b = b; return cv;
+}
 function drawArt(c, b, T, t, tier) { // the cached body (drawn live until it is cached) plus the live parts
   const art = artOf(b.fac, b.type), dmg = dmgStage(b), cv = bodyCanvas(b.type, b.side, tier, b.fac, dmg);
   if (cv) c.drawImage(cv, cv.box[0], cv.box[1], cv.width / cv.b, cv.height / cv.b);
-  else if (T.edge || T.edgeDk) { c.save(); c.shadowColor = T.edge || '#2c261d'; c.shadowBlur = 2.5 * V.dpr; art[0](c, T, tier, dmg); c.restore(); dmg5(c, b.fac, b.type, dmg); } // v2.93: Onyx and Pearl outlined while the cache fills
-  else { art[0](c, T, tier, dmg); dmg5(c, b.fac, b.type, dmg); }
+  else if (!BCACHE.on) { const o = bodyMake(b.type, b.side, tier, b.fac, dmg, 2 ** (Math.ceil(Math.log2(V.dpr * V.S * BS) * 4) / 4)); c.drawImage(o, o.box[0], o.box[1], o.width / o.b, o.height / o.b); } // v3.06: the cache switched off draws the same outlined body, uncached
+  else { art[0](c, T, tier, dmg); dmg5(c, b.fac, b.type, dmg); } // a frame or two while the cache fills: the body without its 0.8 px outline
   art[1](c, T, t, b, tier);
   dmgLive5(c, b, t);
 }
