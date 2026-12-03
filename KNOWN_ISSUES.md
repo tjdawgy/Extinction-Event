@@ -5,7 +5,7 @@ Issues found during testing that are deliberately deferred. Each lists the step 
 ## Team colours without glow (v3.06, batch 6l): docs/FACTION_REWORK.md "Batch 6l"; visual only
 - **What:** every team colour drawn the way Pearl was (solid team fills, a crisp dark outline baked into the caches, no glow); Onyx a dark graphite with steel trim instead of a bright outline; every soft halo round units and buildings removed (glow sacs, eyes, cores, visors, the Spitter's sac, ground light pools, lamp halos); no shadowBlur outlines. No switch: the SIM is unchanged (every fingerprint set matches).
 - **Kept:** weapon and ability effects, selection and placement rings, the Warden's aura, shields, warps and other status effects, engine jets and the Tech Lab's thruster wash while producing.
-- **Open:** a building drawn in the frame or two before its cache fills has no 0.8 px outline. The Gnatcloud is now a cloud of solid specks (no haze); at phone size it is a light swarm. FRAME_NOTE
+- **Open:** a building drawn in the frame or two before its cache fills has no 0.8 px outline. The Gnatcloud is now a cloud of solid specks (no haze); at phone size it is a light swarm. Frame time in an 85-unit Onyx vs Pearl fight: 150-167 ms → 16.7 ms a frame (the outline blur); Blue vs Red unchanged at 16.7 ms (tests/rework-6l-perf.js, audit/logs-p1/b6l/).
 - Not verified on a real iPhone: how Onyx's steel trim and the outline read on the device's screen and in sunlight.
 
 ## Unit bodies settle, the jitter fix (v3.05, batch 6k): docs/FACTION_REWORK.md "Batch 6k", docs/BALANCE_AUDIT.md section 19

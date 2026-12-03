@@ -33,11 +33,11 @@ test('every unit in every colour: no soft halo past its body', { skip }, async (
   const out = await page.evaluate(() => {
     paused = true; game.countdown = 0; hideCountdown(); VFX.g = game; VFX.lastT = 0; V.dpr = 2; V.S = 1;
     const types = Object.keys(DRAW_U).filter(t => UDEF[t] && t !== 'bilelobber' && t !== 'riftmortar'), res = {};
-    const W = 260, H = 200, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    const W = 260, H = 200;
     for (const [a, b] of [['blue', 'red'], ['green', 'gold'], ['purple', 'gold'], ['pink', 'gold'], ['pearl', 'onyx']]) {
       setTeams([a, b]);
       for (const [k, side] of [[a, 0], [b, 1]]) for (const t of types) {
-        c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.setTransform(2, 0, 0, 2, W / 2, H * 0.7);
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.setTransform(2, 0, 0, 2, W / 2, H * 0.7); // a fresh canvas each time
         SPR.budget = 99; drawUnitArt(c, { type: t, side, id: 1, anim: 0, moving: false, recoil: 0, face: 1, hp: 1, maxHp: 1 }, TEAM[side]);
         const d = c.getImageData(0, 0, W, H).data, solid = new Uint8Array(W * H);
         for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] > 200) solid[i] = 1;

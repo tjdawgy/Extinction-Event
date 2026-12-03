@@ -2416,7 +2416,14 @@ backdrop.js, buildings-axiarchs-units.js and the units-rework-*.js files). Tests
   v3.05), `bld-lastfist`, `bld-bloomhost`, `bld-axiarchs` (buildings in Onyx and Pearl), `fight` (mid-fight: shots, blasts,
   the Bastion barrier and selection rings).
 - Frame time (tests/rework-6l-perf.js, Test Range, 85 units, 667×375 at 2× pixels, headless Chromium, 3 runs each):
-  PERF_TABLE
+  | Scene | v3.05 frame (median / 95th) | v3.06 frame | v3.05 render() | v3.06 render() |
+  |---|---|---|---|---|
+  | Onyx vs Pearl | 150-167 / 817-883 ms | 16.7 / 33.4 ms | 2.3-2.6 ms | 2.1-2.3 ms |
+  | Blue vs Red | 16.7 / 33.3 ms | 16.7 / 33.4 ms | 2.1-2.3 ms | 2.2 ms |
+
+  The before's Onyx-Pearl frame was the live outline blur (`shadowBlur`, rasterised after render() returns, so it shows in the
+  frame, not in render()); its fight also ran fewer units (55) as the slow frames let the game catch up in bigger steps. Blue vs
+  Red never had the blur and is unchanged. Logs: audit/logs-p1/b6l/perf-*.txt.
 - Fingerprints: npm test's determinism sets (FP_V305 and every older one) all match; no SIM file changed but `VERSION`.
 
 ### Departures

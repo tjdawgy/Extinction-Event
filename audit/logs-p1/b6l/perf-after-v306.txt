@@ -1,0 +1,6 @@
+big onyx-pearl: 87 units (10 aircraft); frame median 16.7 ms, 95th 33.3 ms; render() median 2.10 ms, 95th 3.10 ms over 300 frames
+big onyx-pearl: 85 units (10 aircraft); frame median 16.7 ms, 95th 33.4 ms; render() median 2.30 ms, 95th 4.00 ms over 300 frames
+big onyx-pearl: 85 units (10 aircraft); frame median 16.7 ms, 95th 33.4 ms; render() median 2.20 ms, 95th 4.20 ms over 300 frames
+big blue-red: 86 units (10 aircraft); frame median 16.7 ms, 95th 33.4 ms; render() median 2.20 ms, 95th 4.20 ms over 300 frames
+big blue-red: 86 units (10 aircraft); frame median 16.7 ms, 95th 33.4 ms; render() median 2.20 ms, 95th 3.30 ms over 300 frames
+big blue-red: 86 units (10 aircraft); frame median 16.7 ms, 95th 33.3 ms; render() median 2.20 ms, 95th 3.60 ms over 300 frames
