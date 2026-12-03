@@ -2,6 +2,13 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## Unit bodies settle, the jitter fix (v3.05, batch 6k): docs/FACTION_REWORK.md "Batch 6k", docs/BALANCE_AUDIT.md section 19
+- **What:** one switch, `REWORK.b6k` (src/sim/rework-6k.js), per game, on by default, Test Range switch "Batch 6k settling"; it acts only with 6h's bodies on (`rwB6k`). Off = v3.04 exactly (FP_V300 and every older set; FP_V305 recorded). Settling at a spot with an anchor, AI arrival spots, a 3 px deadband and the mean push between settled units, melee contact spots round a target, facing only for real movement.
+- **Results:** reversals per settled unit 87-100% lower and facing flips 97-100% lower in every scene (audit/logs-p1/b6k/jitter.md, 10 seeds a scene); 0 stuck in chokes on every map; self-play Last Fist 41%, Bloomhost 46%, the Axiarchs 50% (v3.00: 43 / 46 / 49%).
+- **Open:** the Tanks-vs-Bastions scene keeps 1.6 px/s of movement (Tanks shoved aside by Tanks walking to a new target: movement past them, not twitching). The contact spots cost 0.25 ms a tick in the 6h heavy fight (+55% of that scene's tick, still under 1 ms; the body pass itself +3%). Melee into one lone target reaches it with fewer attackers (a ring, not a pile): 60 Skitterlings on one Tank deal 1,387 instead of 5,984 in 25 s. Self-play, not tuned: the Axiarchs 69% on Classic, Last Fist against the Axiarchs on Classic 3-15.
+- **Pre-existing (6h's bodies, not b6k):** a few units of a large move order can stay behind the units that arrived first, slowly working round them (40 Marines, one move: 0-4 of them still walking after 35 s over 30 seeds; more, and faster, with b6k off). The Marines browser test measures the units that arrived.
+- Not verified on a real iPhone: how the settled crowds look at the device's frame rate.
+
 ## Production badges (v3.04): UI only
 - Every Build card and its info card carry a badge for what the building gives (credits, energy, army size, infantry, vehicles, aircraft, defence, or a gold star for the six signature buildings), read from the building data by `prodKind`, not from names. Checked for every card of all three factions at 667×375 and 858×396 (tests/prod-badges-ui.test.js).
 - The "★ SIG PAD" label now sits right of the badge, where the count badge would be; a signature card never shows a count (one of each at a time), which the test checks by building one. If that rule ever changes, the label and the count would overlap.

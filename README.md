@@ -80,6 +80,17 @@ Bloomhost plays as a fast, deadly swarm with a real answer to aircraft, behind `
 
 With `b5b` off everything plays exactly as v2.87 (the pinned determinism fingerprints match; seeded skirmishes hash as on v2.87's build). Tests: `tests/rework-5b.test.js`; screenshots: `node tests/rework-5b-shots.js` → docs/screenshots/rework5b-*.png; self-play: `node audit/sim/selfplay-5b.js [seed] [maxT] [--force]`.
 
+## Batch 6k: unit bodies settle, the jitter fix (v3.05)
+
+Details in [docs/FACTION_REWORK.md](docs/FACTION_REWORK.md) "Batch 6k" and [docs/BALANCE_AUDIT.md](docs/BALANCE_AUDIT.md) section 19; code in src/sim/rework-6k.js. One switch, `REWORK.b6k`, per game, on by default, with a Test Range switch ("Batch 6k settling"); it refines 6h's unit bodies and acts only with them on. Off = v3.04 exactly:
+- **Settling:** a unit that has reached its spot (or is stopped by bodies near it) stays put until it is really pushed away, instead of walking back into whoever nudged it.
+- **Arrival spots:** an AI unit's rally, stance or Hold spot moves to the nearest free spot, so two units never fight over one.
+- **Calmer pushes:** two settled units leave a 3 px overlap alone, and a unit's push is the average of its contacts', not their sum.
+- **Melee contact spots:** the melee attackers of one target each take their own spot round it (the rest wait a ring further out) instead of piling onto its centre.
+- **Facing:** a unit turns only for real movement (6 px) or a target clearly to its other side.
+- Reversals per settled unit 87-100% lower in every measured scene; 0 stuck in chokes; self-play Last Fist 41%, Bloomhost 46%, Axiarchs 50%.
+- Measurement: `node audit/sim/b6k-jitter.js --seeds 10 --b6k both` (jitter), `node audit/sim/b6k-choke.js` (chokes and the body pass cost).
+
 ## Music, Settings and production badges (v3.01-v3.04)
 
 UI only; no SIM, AI or balance change (code in src/ui/sound.js, src/ui/menus.js, src/ui/hud.js; tests/music-ui.test.js, tests/prod-badges-ui.test.js).
@@ -262,6 +273,8 @@ npm run test:slow   # the long statistical tests (tests/slow/): before any commi
 | `tests/rework-6j.test.js` | Batch 6j (v3.00): the switches and saves; A2 (Mites hatch in front of a Queen, never push her, her order kept; v2.99's push as the off case); A3 (the aim's depth, Emergency Brood on any lane); A5 (a sold brood refunded whole); B1 (a siege needs Artillery in reach; the Last Fist Turtle's Tech Lab); B2 (air first); B3 (the Skywyrm in node assaults) |
 | `tests/rework-6j-ui.test.js` | Batch 6j in the browser: every aircraft below the top bar at the top of Classic, Three-Lane (667×375) and Two-Lane (858×396); a Queen's Mites never change the selection; the Purification Beam fired through the buttons on every lane of Two-Lane and Three-Lane; no Train card or Codex picture clipped; the version on the title screen and the menu (screenshots rework6j-*.png) |
 | `tests/switches-on-6j.test.js` | Batch 6j: the switches-on counterpart of rework-2b's switch test (held b6j off) |
+| `tests/rework-6k-ui.test.js` | Batch 6k (v3.05) in the browser at 667×375: the switch on by default and in the Test Range; 40 Marines after one move order stand still; 60 Skitterlings round a Tank; 30 mixed units holding the Two-Lane crossing and the Three-Lane gap (screenshots rework6k-*.png) |
+| `tests/switches-on-6k.test.js` | Batch 6k: the switches-on counterparts of the tests held b6k off (`pin6k` in tests/load-sim.js): orders-weapons' Mass Warp Hold test, split-army's squad test |
 | `tests/rework-6i.test.js` | Batch 6i (v2.99): the switches and saves; the roster (the five Bloomspire units in the old slots); the Razorwing flock (one order, three birds, 120% of the old Razorwing); the Gnatcloud (its cloud, stacking, half from single hits, ground splash hits it); the Blightwing (blight, Mites from blighted deaths, the cap); the Talonmaw (Snatch, the meal, the drop, Rend); the Skywyrm (spew on buildings, the tendril); the AI's air units; the Warden quota; the under-fire response (Tanks under aircraft stay, no response to far Artillery, a melee charge and return) |
 | `tests/rework-6i-ui.test.js` | Batch 6i in the browser at 667×375: flocks, a Gnatcloud, Blightwings and Mites, a Talonmaw's Snatch and Rend, a Skywyrm, the Codex and the Train card (screenshots rework6i-*.png) |
 | `tests/switches-on-6i.test.js` | Batch 6i: the switches-on counterparts of the tests held b6i or b6iresp off (`pin6i` in tests/load-sim.js) |

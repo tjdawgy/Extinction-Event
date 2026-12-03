@@ -1283,3 +1283,48 @@ logged as an unknown weapon before batch 6j; recomputed from those logs).
 Last Fist's tier-3 aircraft is the Leviathan on the Tech Lab's Air Power path; its Turtle takes Support (no tier-3 aircraft) by
 design, and the Leviathan's score falls with the enemy's anti-air. Bloomhost reaches it in 56% of long matches, the Axiarchs 26%,
 Last Fist 16%.
+
+## 19. After batch 6k (v3.05): unit bodies settle (the jitter fix)
+
+No value was tuned: b6k changes how bodies settle and push, not any unit's numbers (docs/FACTION_REWORK.md "Batch 6k"). Persona-balanced
+self-play (audit/sim/selfplay-6c.js, 162 Hard vs Hard matches, every switch on, seeds 601+, a frozen copy of the final build through
+`EE_HTML`; audit/logs-p1/selfplay6k-on/report6c.md has the 95% intervals). 0 errors, 14 draws, median 14:35.
+
+| run | Last Fist | Bloomhost | Axiarchs | Boomer / Economist / Turtle |
+|---|---|---|---|---|
+| v3.00, all 324 (selfplay6j-final) | 43% (37-50) | 46% (39-52) | 49% (42-55) | 46 / 49 / 42% |
+| v3.00, the same 162 seeds | 46% | 49% | 44% | |
+| 6k first version (selfplay6k-on-v1) | 32% | 48% | 52% | |
+| **6k final (selfplay6k-on)** | **41% (32-50)** | **46% (37-56)** | **50% (41-59)** | **43 / 53 / 42%** |
+
+By map (Classic / Two-Lane / Three-Lane): Last Fist 36 / 33 / 53%, Bloomhost 39 / 56 / 44%, the Axiarchs 69 / 47 / 33%. Pairings: Last
+Fist vs Bloomhost 44%, Last Fist vs the Axiarchs 37% (3-15 on Classic; v3.00 6-11 on the same seeds), Bloomhost vs the Axiarchs 56%.
+No faction is below 30% or above 70%.
+
+### 19.1 The first version's Last Fist drop (Classic, 54 matches a row; audit/logs-p1/b6k/abl/)
+
+The first version (pushes at 0.35 of the overlap a tick, capped at 45 px/s, a unit fighting in place weighing 6×) took Last Fist from
+46% to 32% on the same seeds. Each row undoes one piece on that build through `EE_CODE` (one 54-match run moves about ±8 points):
+
+| Classic | Last Fist | Bloomhost | Axiarchs |
+|---|---|---|---|
+| v3.00 (b6k off) | 44% | 39% | 58% |
+| 6k first version | 22% | 53% | 72% |
+| without arrival spots | 33% | 53% | 61% |
+| without melee contact spots | 31% | 36% | 67% |
+| without the facing rule | 28% | 44% | 75% |
+| without the damped pushes (hold 3, k 0.5, cap 70, no deadband) | 44% | 36% | 67% |
+| hold 3 only | 33% | 31% | 75% |
+| k 0.5 and cap 70 only | 36% | 33% | 69% |
+| hold 3, k 0.5, cap 70, the 3 px deadband kept (**shipped**) | 36% | 39% | 69% |
+
+Only the pushes brought Last Fist back. The shipped version keeps 6h's push share, cap and hold weight, with the deadband and the
+mean push; without the deadband the Tanks' reversals were only 78% lower (the target was 80%; with it, 87%). The heavier hold weight had
+made a fighting front line a wall that reinforcements could not pass, which costs a volume army most on narrow Classic.
+
+### 19.2 Melee into one target
+
+Contact spots cap how many melee attackers reach one target at once (60 Skitterlings on one unkillable Tank, Classic, 25 s; scratch
+measurement, damage dealt): Skitterlings 5,984 → 1,387 (about 25 in reach, stacked, → 8 in a ring), 12 Ravagers 2,052 → 2,016,
+10 Chitin Wardens 2,330 → 1,770. Against an army the attackers spread over many targets; Bloomhost's 46% (v3.00 46%) is the measure
+of what that does in matches.

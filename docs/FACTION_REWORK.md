@@ -2181,6 +2181,172 @@ How the suites got there (each failure measured and classified, audit/logs-p1/b6
 - The Gnatcloud's check sits on a cliff: the outcome of four identical clouds over a clump of Marines flips over a few hundredths
   of a damage point (3.05: 38%, 3.075: 55%, 3.1: 68% over 40 seeds).
 
+## Batch 6k: unit bodies settle (the jitter fix)
+
+**Batch 6k (v3.05).** One switch in src/sim/rework-6k.js, `REWORK.b6k`, per game in `g.rw`, on by default, saved only when on, with
+a Test Range switch ("Batch 6k settling"). It refines 6h's unit bodies, so it acts only with `b6hbody` on (`rwB6k`). Off: v3.04
+exactly (FP_V300 and every older set match; every older set and replay holds it off). Recorded: FP_V305 (every switch on). No
+balance value changed. Tests: tests/rework-6k-ui.test.js (screenshots), tests/switches-on-6k.test.js. Measurement scripts:
+audit/sim/b6k-jitter.js (Parts A and C), audit/sim/b6k-choke.js (chokes and the body pass cost). Logs: audit/logs-p1/b6k/,
+audit/logs-p1/selfplay6k-on/.
+
+### Step 0
+
+- Commits on main since v3.00 (b3f49cb): 809552b and ccd459f (the owner's uploads: battle songs, icons), 1aa33eb and 9255222
+  (v3.01 title music), 13cfe49 (v3.02 battle music and Settings), 33f01e0 (v3.03 the playlist watchdog), 18bad5a (v3.04 production
+  badges). The version was v3.04 (not v3.02). CLAUDE.md was current; README lacked v3.01-v3.04 and KNOWN_ISSUES.md lacked v3.01
+  (both added).
+- `npm test` on main (18bad5a, a clean worktree): 902/902.
+- GitHub Pages: the deployment of 18bad5a (v3.04) succeeded (2026-12-02 21:38 UTC).
+
+### Part A: what made units twitch (b6k off, 10 seeds a scene)
+
+A settled unit is one that has finished moving (Hold, an AI unit at its spot) or is attacking in place. Per settled unit, b6k off:
+
+| scene | reversals /s | speed px/s | facing flips /s | what the reversals were |
+|---|---|---|---|---|
+| 40 Marines, one move, 20 s idle | 0.014 | 0.01 | 0 | (already still: ctlPack gives each its own spot) |
+| 28 Tanks vs 19 Bastions | 3.94 | 1.98 | 0.002 | 100% a push undone by the next push |
+| 60 Skitterlings on one Tank | 33.2 | 39.0 | 0.10 | 49% push/push, 40% walking back; 6,748 stacked pairs |
+| 30 mixed on Hold, Two-Lane crossing | 0.86 | 0.54 | 0.11 | push/push 25%, walking back 38% |
+| 30 mixed on Hold, Three-Lane gap | 0.46 | 0.18 | 0.02 | walking back 28% |
+| 20 mixed at the AI rally point | 23.7 | 6.82 | 1.11 | walking back 51%; 30% of units shared a spot |
+| 20 mixed at the player's rally | 3.71 | 1.08 | 0.10 | walking back 41% |
+
+Causes found (each from the reversal split and traces):
+1. **Undamped pushes**: the body pass resolved each overlap at once and summed every neighbour's push, so a unit in a crowd was
+   pushed past its spot and back the next tick (every Tank reversal).
+2. **Walking back**: a unit pushed 1-2 px off its spot walked straight back into whoever pushed it; Retreat units bounced between
+   home and their own spot across the 12 px line.
+3. **Shared spots**: an AI unit's rally spot is random per unit; 30% of them fell inside another's body, and the two fought over it.
+4. **Melee piling**: every melee attacker walked at its target's centre; the first few reached it, the rest shoved them out of
+   reach from behind, over and over.
+5. **Facing from noise**: the sprite turned with the sign of every sub-pixel step, and when attacking a target straight above or
+   below.
+
+### Part B: the fix (b6k)
+
+1. **Arrival spots** (`adj6k`): an AI unit's own spot (rally, stance, Hold) moves to the nearest free spot clear of every
+   standing unit of its side (ctlFree's ring search), chosen once and kept. The player's orders already spread units (`ctlPack`).
+2. **Settling** (`settle6k`, `idle6k`): a unit that has arrived (within 2 px, or stopped by bodies near its spot with no progress
+   for 0.6 s) keeps an anchor and stays put until pushed more than its body + 3 px from it, its spot moves, or an order, a target or
+   a chase takes over. A short shuffle back keeps its facing. 6h's adopt rule stays (a standing unit pushed by a mover adopts the
+   new spot; the anchor moves with it).
+3. **Damped pushes** (in `body6h`): two settled units leave 3 px of overlap alone; a unit's push is the mean of its contacts'
+   (not the sum). The share a tick (0.5), the cap (70 px/s) and the weight of a unit fighting in place (3×) stay 6h's: a first
+   version (0.35, 45 px/s, 6×) cost Last Fist 14 points in self-play (below).
+4. **Melee contact spots** (`slots6k`, `melee6k`): attackers of one unit each take their own spot round its edge: in reach where
+   they stand; else the innermost ring with a free spot within 120° of their bearing (walking round the outside of the crowd),
+   then rings further out (70°), queueing behind 6 rings. Attackers of one target stand 0.6 of their bodies apart (a crowd, not a
+   pile). An outer-ring unit that stalls near its spot parks; every 15 ticks it looks for a spot nearer in.
+5. **Facing** (`face6k`): the sprite turns only after 6 px of movement the other way, or for a target more than 4 px to the other
+   side.
+
+Kept from 6h: body spacing, Pounce, the loose swarm, the Queen's Mite ring and the Leaper's pass-through are untouched (none of them
+goes through the new code paths); no player move order, Attack, Hold or Retreat is changed.
+
+### Part C: results
+
+Per settled unit, 10 seeds a scene (audit/logs-p1/b6k/jitter.md):
+
+| scene | reversals /s off → on | facing flips /s off → on | speed px/s off → on |
+|---|---|---|---|
+| Marines | 0.014 → 0 (-100%) | 0 → 0 | 0.01 → 0.00 |
+| Tanks vs Bastions | 3.94 → 0.53 (-87%) | 0.002 → 0 | 1.98 → 1.61 |
+| Skitterlings on a Tank | 33.2 → 0.08 (-100%) | 0.10 → 0.001 (-99%) | 39.0 → 0.27 |
+| Hold, Two-Lane | 0.86 → 0.039 (-95%) | 0.107 → 0.003 (-97%) | 0.54 → 0.14 |
+| Hold, Three-Lane | 0.46 → 0 (-100%) | 0.021 → 0 (-99%) | 0.18 → 0.01 |
+| AI rally | 23.7 → 0.04 (-100%) | 1.11 → 0 (-100%) | 6.82 → 0.12 |
+| Player rally | 3.71 → 0.03 (-99%) | 0.10 → 0.002 (-98%) | 1.08 → 0.26 |
+
+**Chokes** (audit/sim/b6k-choke.js, audit/logs-p1/b6k/chokes.md): 30 mixed units, one move order through each map's narrowest
+passage, 30 s, seeds 4001-4003: 0 stuck on every map with b6k off and on (on: Classic 30/30/30 arrived, Two-Lane 28/28/28 with 2
+still walking round the crossing's corner, Three-Lane 30/29/30).
+
+**Cost** (the 6h heavy scene: 60 Skitterlings and 30 Mites against 40 Last Fist units; 5 runs each, a quiet machine):
+
+| measure | bodies off | bodies on, b6k off | bodies on, b6k on |
+|---|---|---|---|
+| body pass alone (ms, every pair checked) | - | 0.087 | 0.090 (+3%) |
+| whole tick, 130 unkillable units (ms) | 3.76 | 6.71 | 7.97 (+19% vs b6k off) |
+| whole tick, the fight played out (ms) | 0.80 | 0.46 | 0.71 (+55% vs b6k off) |
+
+The body pass itself costs 3% more. The contact spots (`slots6k`, `melee6k`) run in the unit's tick, not the body pass: with every
+unit unkillable they add 19%; in the fight played out, where 60 melee units crowd one front, 55% (0.25 ms a tick, still under 1 ms;
+the fight with bodies off costs more, 0.80 ms, because units die faster and the AI re-targets more). Reported, not tuned.
+
+**Self-play** (audit/sim/selfplay-6c.js, 162 Hard vs Hard matches, every switch on, seeds 601+, a frozen copy of the final build;
+audit/logs-p1/selfplay6k-on/; no value tuned):
+
+| run | Last Fist | Bloomhost | Axiarchs | Boomer / Economist / Turtle |
+|---|---|---|---|---|
+| v3.00, the same 162 seeds (selfplay6j-final, seeds < 1000) | 46% | 49% | 44% | |
+| v3.00, all 324 (selfplay6j-final) | 43% (37-50) | 46% (39-52) | 49% (42-55) | 46 / 49 / 42% |
+| 6k, first version (selfplay6k-on-v1) | 32% | 48% | 52% | |
+| **6k, final (selfplay6k-on)** | **41% (32-50)** | **46% (37-56)** | **50% (41-59)** | **43 / 53 / 42%** |
+
+0 errors, 14 draws, median length 14:35. No faction below 30% or above 70%. By map: Last Fist 36 / 33 / 53% (Classic, Two-Lane,
+Three-Lane), Bloomhost 39 / 56 / 44%, the Axiarchs 69 / 47 / 33%. Last Fist against the Axiarchs on Classic: 3-15 (18 matches; v3.00
+on the same seeds 6-11).
+
+The first version cost Last Fist 14 points (32%). Classic ablations (54 matches each, the first version's build with one piece undone
+through `EE_CODE`; audit/logs-p1/b6k/abl/):
+
+| Classic, 54 matches | Last Fist | Bloomhost | Axiarchs |
+|---|---|---|---|
+| v3.00 (b6k off) | 44% | 39% | 58% |
+| 6k first version | 22% | 53% | 72% |
+| without arrival spots | 33% | 53% | 61% |
+| without melee contact spots | 31% | 36% | 67% |
+| without the facing rule | 28% | 44% | 75% |
+| without the damped pushes (6h's hold 3, k 0.5, cap 70, no deadband) | 44% | 36% | 67% |
+| hold 3 only | 33% | 31% | 75% |
+| k 0.5 and cap 70 only | 36% | 33% | 69% |
+| hold 3, k 0.5, cap 70; deadband kept (**shipped**) | 36% | 39% | 69% |
+
+Only the pushes moved Last Fist back. Undoing all four push values matched v3.00 but left the Tanks' reversals only 78% lower (the
+target is 80%); keeping the 3 px deadband gives 87%. The hold weight 6 had made fighting front lines a wall that reinforcements
+could not pass. The ±8-point noise of one 54-match run does not separate the last four rows; the full 162 run is the measure.
+
+### Tests
+
+- Fingerprints: every older set matches with b6k off (FP_V300 and everything before it; every older set and seeded replay
+  holds b6k off, `b6k: false` added beside each set's other switches). FP_V305 recorded with every switch on.
+- New: tests/rework-6k-ui.test.js (in the browser at 667×375: the switch is on in a new match and listed in the Test Range; 40
+  Marines after one move order: the arrived stand still (0 facing flips) with at most 6 still working round the block; 60
+  Skitterlings round a Tank; 30 mixed units holding the Two-Lane crossing and the Three-Lane gap; screenshots
+  docs/screenshots/rework6k-*.png), tests/switches-on-6k.test.js (the counterparts below).
+- Held b6k off as intended effects (`pin6k` in tests/load-sim.js), each with a switches-on counterpart in
+  tests/switches-on-6k.test.js:
+  - orders-weapons' "Mass Warp arrivals on Hold stay where they arrive": two arrivals set down closer than their bodies each take
+    their own spot. Counterpart: both arrive at the warp point and hold there, never on top of each other, still after 15 s. The
+    6c re-run of this test (tests/switches-on-6c.test.js) is dropped, as 6h did for its own pinned tests.
+  - split-army's "a squad order moves only that squad": the four Marines spawned on one spot each take their own arrival spot (up
+    to 25 px aside over seeds 1-20; the old 10 px check fails in all 20). Counterpart: North pushes 250+, South stays within 30 px
+    of its start and does not move from 5 s to 15 s, the two South Marines apart.
+- Seed variance (20 matches each, the test's own check, b6k off and on): factory's Flame Tank test moved to seeds 903-905 (seeds
+  900-919: Flame Tanks in @@FLAME@@ matches); rework-6g's charge test to seed 6 (seeds 1-20: the charge is never worse than
+  standing, and kills more in 9 with b6k off, 5 with it on; which Marine dies first decides whether the last Bulwark is shot
+  and charges).
+- tests/rework-2a.test.js's switch lists gain b6k.
+- @@SUITES@@
+
+### Departures
+
+- The Tanks-vs-Bastions scene keeps 1.6 px/s: Tanks shooting in place are shoved aside by Tanks walking to a new target (nearly
+  all their movement is pushes, not their own steering). That is movement past them, not twitching (reversals -87%).
+- Melee contact spots cap how many attackers reach one target at once. 60 Skitterlings on one unkillable Tank (Classic, 25 s):
+  with b6k off about 25 stood in reach, stacked on each other; with b6k on 8 (a ring of contact spots). Damage to that Tank fell
+  from 5,984 to 1,387; 12 Ravagers 2,052 → 2,016; 10 Chitin Wardens 2,330 → 1,770. Against a crowd of targets (a real fight)
+  the attackers spread over them; the self-play check above is the measure of what that does to the factions.
+- With `b6hbody` off, b6k does nothing (it has no bodies to settle); its switch is still saved and shown.
+- The contact spots cost 0.25 ms a tick in the 6h heavy fight (+55% of that scene's tick; the body pass itself +3%); reported, not
+  tuned (still under 1 ms).
+- A few units of a large move order can stay behind the block (40 Marines, one move: 0-4 over 30 seeds still walking after 35 s,
+  slowly working round the units that arrived first; with b6k off 30 in the first 12 seeds and moving faster). It is 6h's bodies,
+  not b6k; the Marines browser test measures the units that arrived (KNOWN_ISSUES.md).
+- Self-play, not tuned: Last Fist 41% (v3.00 43%), Axiarchs on Classic 69%, Last Fist against the Axiarchs on Classic 3-15.
+
 ## Unchanged (already distinct)
 
 Marine, Heavy, Tank, Flame Tank, Hydra, Interceptor, Medevac, Recon Drone, Mite, Razorwing, Cloudwing, Thornback, Lancer,
