@@ -69,7 +69,7 @@ test('cached bodies look the same as live drawing (no flicker while the cache fi
       const mk = () => { const cv = document.createElement('canvas'); cv.width = cvB.width; cv.height = cvB.height; const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, -box[0] * k, -box[1] * k); return [cv, c]; };
       const [ca, a] = mk(), [cb, c2] = mk(), bb = { side, type, u: 0, v: 0, aim: null, queue: [] };
       drawArt(a, bb, TEAM[side], 1.1, tier);
-      DRAW_B[type](c2, TEAM[side], 1.1, bb, tier);
+      BART[type][0](c2, TEAM[side], tier); teamEdge(cb, TEAM[side], k); BART[type][1](c2, TEAM[side], 1.1, bb, tier); // DRAW_B's two parts; v3.06 (batch 6l): the cache bakes every colour's crisp outline round the body, under the live parts
       const pa = a.getImageData(0, 0, ca.width, ca.height).data, pb = c2.getImageData(0, 0, cb.width, cb.height).data;
       let bad = 0, inked = 0;
       for (let i = 0; i < pa.length; i += 4) {
