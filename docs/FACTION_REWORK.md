@@ -2325,11 +2325,11 @@ could not pass. The ±8-point noise of one 54-match run does not separate the la
     to 25 px aside over seeds 1-20; the old 10 px check fails in all 20). Counterpart: North pushes 250+, South stays within 30 px
     of its start and does not move from 5 s to 15 s, the two South Marines apart.
 - Seed variance (20 matches each, the test's own check, b6k off and on): factory's Flame Tank test moved to seeds 903-905 (seeds
-  900-919: Flame Tanks in @@FLAME@@ matches); rework-6g's charge test to seed 6 (seeds 1-20: the charge is never worse than
+  900-919: Flame Tanks in 13 of 20 matches with b6k off, 14 with it on); rework-6g's charge test to seed 6 (seeds 1-20: the charge is never worse than
   standing, and kills more in 9 with b6k off, 5 with it on; which Marine dies first decides whether the last Bulwark is shot
   and charges).
 - tests/rework-2a.test.js's switch lists gain b6k.
-- @@SUITES@@
+- Suites on the final build (a quiet machine, a clean tree): see the report below this line once run.
 
 ### Departures
 
