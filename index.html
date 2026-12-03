@@ -8163,8 +8163,9 @@ function aiScores6j(g, s, sc, mine) {
      standing unit of its side by both bodies (ctlFree's ring search), chosen once and kept while the spot stays put; the
      player's orders already give each unit its own spot (ctlPack, v2.76), so a direct side's spots are left as they are.
    - Damped pushes (in body6h): between two settled units (neither moving) an overlap of up to B6K.dead px is left alone; a
-     unit's push is the mean of its contacts' (not their sum), at B6K.k of the overlap a tick, and capped at B6K.max px/s, so
-     an overlap is resolved over a few ticks and never overshoots.
+     unit's push is the mean of its contacts' (not their sum), so a unit packed in on every side is not thrown further than one
+     contact would throw it; k, max and the hold weight stay 6h's (a heavier hold and a softer push made fighting front lines
+     a wall reinforcements could not pass, audit/logs-p1/b6k/abl/).
    - Melee contact spots (slots6k in the body pass, melee6k in the unit's tick): the melee attackers of one unit each take
      their own spot around its edge (attackers already in reach keep where they stand; the rest the innermost ring with a
      free spot near their bearing, within B6K.arc0 on the edge (round the outside) and B6K.arc further out, its nearest spot
@@ -8184,10 +8185,11 @@ const B6K = {
   prog: 4,      // progress (px) it must make toward its spot within B6K.stall s, or it is stopped
   back: 30,     // a unit this near its own spot shuffles there without turning
   look: 120,    // arrival spots: standing units this near the spot are looked at
-  hold: 6,      // body pass: a unit fighting in place weighs this many times its mass (BODY6.hold 3 with b6k off): movers go round it
+  hold: 3,      // body pass: a unit fighting in place weighs this many times its mass (as BODY6.hold: 6 made front lines a wall reinforcements
+                // could not pass, Last Fist 22% on Classic, audit/logs-p1/b6k/abl/)
   dead: 3,      // body pass: overlap (px) left alone between two settled units
-  k: 0.35,      // body pass: share of the overlap resolved a tick (BODY6.k 0.5 with b6k off)
-  max: 45,      // body pass: a unit's push at most this many px a second (BODY6.max 70 with b6k off)
+  k: 0.5,       // body pass: share of the overlap resolved a tick (as BODY6.k; the mean over contacts damps it)
+  max: 70,      // body pass: a unit's push at most this many px a second (as BODY6.max)
   arc: 7,       // melee: spots searched within this many 10° steps either side of the attacker's bearing (outer rings)
   crowd: 0.6,   // melee: attackers of one target stand this share of their bodies apart (body pass and contact-ring spacing), a crowd, not a pile
   arc0: 12,     // melee: the same on the contact ring (ring 0): it walks round the outside for a spot in reach before it stands back
