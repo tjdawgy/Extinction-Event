@@ -121,7 +121,7 @@ rerun('factory.test.js', [ // file pins b4a off (tests/factory.test.js:7)
 ]);
 rerun('orders-weapons.test.js', [ // file pins b3b, b4a and b4b off (tests/orders-weapons.test.js:12)
   // 'a unit that warps in while the army is on Hold', // :28 (v2.98: batch 6h changes this on purpose; its counterpart is in tests/switches-on-6h.test.js)
-  'Mass Warp arrivals on Hold', // :46
+  // 'Mass Warp arrivals on Hold', // :46 (v3.05: batch 6k changes this on purpose; its counterpart is in tests/switches-on-6k.test.js)
   'Emergency Brood Skitterlings and Cloudwing offspring', // :62
   'the Gravemantle and the Eventide attack', // :95
   'the Shardstorm stops at buildings', // :111

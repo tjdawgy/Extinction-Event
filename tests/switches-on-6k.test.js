@@ -11,6 +11,7 @@ const quiet = () => { const g = sim.newGame('normal', { factions: ['axiarchs', '
 const seeAll = g => { for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); } };
 const ready = (g, s = 0) => { for (const k in g.sides[s].ab) g.sides[s].ab[k] = 0; };
 const moved = (e, p) => Math.hypot(e.u - p.u, e.v - p.v);
+const step2 = (g, secs) => { for (let i = 0; i < Math.round(secs * 60); i++) sim.update(g, sim.TICK); }; // 60 Hz, as split-army
 
 // orders-weapons' "Mass Warp arrivals on Hold stay where they arrive": held b6k off, because with b6k two arrivals set down
 // closer than their bodies each take their own spot beside where they arrived (arrival spots) instead of holding the exact
@@ -30,4 +31,24 @@ test('Mass Warp counterpart (orders-weapons): arrivals on Hold take their own sp
   assert.ok(Math.hypot(a.u - b.u, (a.v - b.v) * sim.DY) >= ra + rb - sim.BODY6.allow - sim.B6K.dead - 1e-6, 'never on top of each other');
   const pa = { u: a.u, v: a.v }, pb = { u: b.u, v: b.v }; step(g, 15);
   assert.ok(moved(a, pa) < 2 && moved(b, pb) < 2, `both still there after 15 s (${moved(a, pa).toFixed(1)}, ${moved(b, pb).toFixed(1)})`);
+});
+
+// split-army's "a squad order moves only that squad": held b6k off, because with b6k the four Marines spawned on one spot each
+// take their own arrival spot beside it (up to 25 px aside over 20 seeds) instead of holding the exact spot. The intent with every
+// switch on: North attacks along its lane while South holds: it only spreads to its own spots near where it stood, then stays put.
+test('split-army counterpart: North attacks along its lane while South holds at its own spots by the start', () => {
+  const g = sim.newGame('normal', { map: 'twolane', seed: 7, factions: ['lastfist', 'lastfist'] }); g.countdown = 0; for (const s of g.sides) s.aiT = 1e9;
+  g.ents = g.ents.filter(e => e.kind !== 'u'); assert.ok(sim.rwB6k(g));
+  try {
+    const us = [0, 1, 2, 3].map(() => sim.spawnUnit(g, 0, 'rifle', 470, 0));
+    assert.deepStrictEqual(us.map(u => u.lane), [0, 1, 0, 1]);
+    assert.ok(sim.giveOrder(g, 0, 'lane', 1, 'hold').ok); assert.ok(sim.giveOrder(g, 0, 'lane', 0, 'attack').ok);
+    const s0 = us.map(u => ({ u: u.u, v: u.v })); step2(g, 5); const mid = us.map(u => ({ u: u.u, v: u.v })); step2(g, 10);
+    assert.ok(us[0].u > s0[0].u + 250 && us[2].u > s0[2].u + 250, `North pushes (${us[0].u.toFixed(0)})`);
+    for (const i of [1, 3]) {
+      assert.ok(moved(us[i], s0[i]) < 30, `South holds by its start (${moved(us[i], s0[i]).toFixed(1)})`);
+      assert.ok(moved(us[i], mid[i]) < 1, `and stays put (${moved(us[i], mid[i]).toFixed(2)})`);
+    }
+    assert.ok(moved(us[1], us[3]) > 8, 'the two South Marines stand apart');
+  } finally { sim.useMap('classic'); }
 });
