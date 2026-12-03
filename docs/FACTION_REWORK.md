@@ -2328,6 +2328,9 @@ could not pass. The ±8-point noise of one 54-match run does not separate the la
   900-919: Flame Tanks in 13 of 20 matches with b6k off, 14 with it on); rework-6g's charge test to seed 6 (seeds 1-20: the charge is never worse than
   standing, and kills more in 9 with b6k off, 5 with it on; which Marine dies first decides whether the last Bulwark is shot
   and charges).
+  - regression's "stances: Attack advances, Hold stays put, Retreat returns to the rally flag": on Hold an AI-side unit that
+    overlaps another steps to its own arrival spot (up to 21 px, in 12 of seeds 1-20; settled by 1.23 s). Counterpart (seeds
+    1-5): Attack advances, each holds within 30 px of its spot and is still from 2 s to 3 s, Retreat brings them to the rally flag.
 - tests/rework-2a.test.js's switch lists gain b6k.
 - Suites on the final build (a quiet machine, a clean tree): see the report below this line once run.
 

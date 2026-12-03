@@ -1,7 +1,7 @@
 // Regression checklist from CLAUDE.md, tested on the SIM headlessly
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, readHtml } = require('./load-sim');
+const { loadSim, readHtml, pin6k } = require('./load-sim');
 
 const sim = loadSim(); sim.setBalance7b(false); // v2.42: these tests pin the mechanics at v2.41's numbers (the phase 7b layer off; tests/strategy.test.js covers it)
 sim.BREAK.prod.on = false; // v2.69: these tests shield an HQ with any finished building (the rule before v2.69); tests/base-break.test.js covers the production rule
@@ -87,7 +87,7 @@ test('HQ shield: no damage while another building stands, normal damage once the
   assert.strictEqual(hq.hp, hq.maxHp - 650, '500 × 1.3 cannon vs building');
 });
 
-test('stances: Attack advances, Hold stays put, Retreat returns to the rally flag', () => {
+test('stances: Attack advances, Hold stays put, Retreat returns to the rally flag', pin6k(['b6k'], () => { // v3.05 (batch 6k): held b6k off (intended: on Hold an AI-side unit overlapping another steps to its own arrival spot, up to 21 px, in 12 of seeds 1-20); counterpart in tests/switches-on-6k.test.js
   const g = sim.newGame('normal'); g.sides[1].aiT = 1e9;
   const us = [0, 1, 2].map(i => sim.spawnUnit(g, 0, 'rifle', 560 + i * 10, 0));
   sim.setStance(g, 0, 'attack'); run(g, 3);
@@ -97,7 +97,7 @@ test('stances: Attack advances, Hold stays put, Retreat returns to the rally fla
   sim.setStance(g, 0, 'retreat'); run(g, 6);
   assert.ok(us.every(u => Math.abs(u.u - sim.rallyU(0)) < 110), 'back at the rally flag');
   assert.ok(us.every((u, i) => u.u < held[i]));
-});
+}));
 
 test('acquire() skips targets the weapon cannot damage: a Turret never locks onto a building', () => {
   const g = base(['turret']), tur = find(g, 'turret');

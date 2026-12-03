@@ -52,3 +52,24 @@ test('split-army counterpart: North attacks along its lane while South holds at 
     assert.ok(moved(us[1], us[3]) > 8, 'the two South Marines stand apart');
   } finally { sim.useMap('classic'); }
 });
+
+// regression's "stances: Attack advances, Hold stays put, Retreat returns to the rally flag": held b6k off, because with b6k a unit
+// on Hold that overlaps another steps to its own arrival spot (up to 21 px, in 12 of seeds 1-20) instead of freezing on the spot.
+// The intent with every switch on: Attack advances; on Hold each stays by where it stood and, once settled (within 1.23 s over seeds
+// 1-20), does not move at all;
+// Retreat brings them back to the rally flag.
+test('regression counterpart: Attack advances, Hold stays by the spot and then still, Retreat returns to the rally flag', () => {
+  const S = loadSim(); S.setBalance7b(false); S.BREAK.prod.on = false; const run = (g, s) => { for (let i = 0; i < s * 30; i++) S.update(g, 1 / 30); };
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const g = S.newGame('normal', { seed }); g.sides[1].aiT = 1e9; assert.ok(S.rwB6k(g));
+    const us = [0, 1, 2].map(i => S.spawnUnit(g, 0, 'rifle', 560 + i * 10, 0));
+    S.setStance(g, 0, 'attack'); run(g, 3);
+    assert.ok(us.every((u, i) => u.u > 560 + i * 10 + 90), `seed ${seed}: moved forward ~38/s`);
+    S.setStance(g, 0, 'hold'); const held = us.map(u => ({ u: u.u, v: u.v })); run(g, 2); // settled by 1.23 s at the latest over seeds 1-20
+    const h1 = us.map(u => ({ u: u.u, v: u.v })); run(g, 1);
+    us.forEach((u, i) => { assert.ok(moved(u, held[i]) < 30, `seed ${seed}: holds by its spot (${moved(u, held[i]).toFixed(2)})`); assert.strictEqual(moved(u, h1[i]), 0, `seed ${seed}: then still`); });
+    S.setStance(g, 0, 'retreat'); run(g, 6);
+    assert.ok(us.every(u => Math.abs(u.u - S.rallyU(0)) < 110), `seed ${seed}: back at the rally flag`);
+    assert.ok(us.every((u, i) => u.u < held[i].u));
+  }
+});
