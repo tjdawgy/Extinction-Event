@@ -2335,7 +2335,7 @@ could not pass. The ±8-point noise of one 54-match run does not separate the la
   1-20: every match takes a Barracks and a War Factory path with b6k off and on, all 8 path units trained; the War Factory's A path
   in 8 with b6k off, 5 with it on, none of them in seeds 1-6).
 - tests/rework-2a.test.js's switch lists gain b6k.
-- Suites on the final build (a quiet machine, a clean tree): see the report below this line once run.
+- Suites on the final build (a quiet machine, a clean tree): `npm test` 910/910 (commit 094d820), `npm run test:slow` 28/28 (commit c6008a1, 65 min); logs audit/logs-p1/b6k/fast-suite-v305.txt, slow-suite-v305.txt.
 
 ### Departures
 
