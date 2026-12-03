@@ -2425,6 +2425,9 @@ backdrop.js, buildings-axiarchs-units.js and the units-rework-*.js files). Tests
   frame, not in render()); its fight also ran fewer units (55) as the slow frames let the game catch up in bigger steps. Blue vs
   Red never had the blur and is unchanged. Logs: audit/logs-p1/b6l/perf-*.txt.
 - Fingerprints: npm test's determinism sets (FP_V305 and every older one) all match; no SIM file changed but `VERSION`.
+- Suites on a clean tree: npm test 913/913, npm run test:slow 28/28 (audit/logs-p1/b6l/*-suite-v306.txt). tests/buildings.test.js's
+  cache check now compares the cache with the live body plus the same baked outline; tests/rework-6k-ui.test.js accepts any
+  version from 3.05 on. tests/rework-6l.test.js fails on v3.05's build (the Spitter's halo 23% of its body, the Sovereign's far more).
 
 ### Departures
 
