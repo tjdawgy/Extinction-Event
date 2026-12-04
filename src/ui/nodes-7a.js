@@ -8,13 +8,14 @@ const RELAY7_TXT = {
   axiarchs: () => `Axiarchs: units can warp in here (the normal warp-in plus ${N7.relay.warp} s), not while enemies stand on it.`,
   bloomhost: () => 'Bloomhost: it counts as creep and as a tunnel exit: the Tunnel order brings units on your creep out here (no eruption).',
 };
+const inc7 = t => N7[t].inc > 0 && N7[t].inc < 1 ? ` It also pays ${N7[t].inc === 0.5 ? 'half' : Math.round(N7[t].inc * 100) + '%'} of a Refinery's income.` : ''; // the share of a Refinery's income a lasting type pays
 const NODE7_TXT = {
   ref: () => `Income: +${NODE_INC.c} credits and +${NODE_INC.e} energy a second for its holder (a rich node more).`,
-  tower: () => `Its holder sees ${N7.tower.sight} around it (map watchtowers see further).`,
-  forge: () => `All of its holder's production runs ${Math.round((N7.forge.prod - 1) * 100)}% faster. Two Forges don't stack.`,
-  relay: () => 'A forward reinforcement point, used differently by each faction. Nothing arrives instantly, and every arrival can be seen.',
-  spring: () => `Its holder's units within ${N7.spring.r} heal ${Math.round(N7.spring.heal * 100)}% of their health a second (it doesn't stack with other healing: the larger applies).`,
-  gun: () => `A heavy cannon that fires for its holder: range ${N7.gun.range}, ${N7.gun.dmg} damage every ${N7.gun.cd} s, ground units only. It can't be destroyed, only captured, and doesn't fire while neutral.`,
+  tower: () => `Its holder sees ${N7.tower.sight} around it (map watchtowers see further).` + inc7('tower'),
+  forge: () => `All of its holder's production runs ${Math.round((N7.forge.prod - 1) * 100)}% faster. Two Forges don't stack.` + inc7('forge'),
+  relay: () => 'A forward reinforcement point, used differently by each faction. Nothing arrives instantly, and every arrival can be seen.' + inc7('relay'),
+  spring: () => `Its holder's units within ${N7.spring.r} heal ${Math.round(N7.spring.heal * 100)}% of their health a second (it doesn't stack with other healing: the larger applies).` + inc7('spring'),
+  gun: () => `A heavy cannon that fires for its holder: range ${N7.gun.range}, ${N7.gun.dmg} damage every ${N7.gun.cd} s, ground units only. It can't be destroyed, only captured, and doesn't fire while neutral.` + inc7('gun'),
   cache: () => `Pays ${N7.cache.c} credits and ${N7.cache.e} energy once, to whoever captures it first; then it is depleted. The long capture is the risk: your army has to stand there.`,
 };
 function nodeAt7(x, y) { // the typed node under a tap (its badge or its ground), canvas px

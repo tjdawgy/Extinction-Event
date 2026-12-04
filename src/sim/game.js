@@ -132,7 +132,7 @@ function nodeOf(i, u) {
   if (d.type === 'relic') { n.spent = false; if (d.guards) n.guards = d.guards; if (d.reward) n.reward = d.reward; } // v2.71
   return n;
 }
-const nodeInc = n => n.type || (n.t7 && n.t7 !== 'ref') ? 0 : n.mul || 1; // v3.07 (b7a): only a Refinery node pays // how many income nodes' worth a node pays (0: a watchtower or forward pad)
+const nodeInc = n => n.type ? 0 : (n.mul || 1) * (n.t7 ? N7[n.t7].inc : 1); // v3.07 (b7a): a Refinery pays in full, the other lasting types N7[t].inc of it, a Supply Cache nothing // how many income nodes' worth a node pays (0: a watchtower or forward pad)
 function newGame(diffKey, opts = {}) {
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
@@ -209,7 +209,7 @@ function income(g, s) {
     if (b.kind !== 'b' || b.side !== s || !b.built || b.hp <= 0 || !bdOf(b).inc) continue;
     const inc = bdOf(b).inc[b.tier], m = b.type === 'refinery' ? payMul(g, 'refinery') : 1; c += inc.c * m; e += inc.e * m; // v2.72: scarce
   }
-  for (const n of g.nodes) if (n.owner === s && !n.type && !(n.t7 && n.t7 !== 'ref')) { const k = (n.mul || 1) * payMul(g, 'node'); c += NODE_INC.c * k; e += NODE_INC.e * k; } // v2.65: income nodes only, × yieldMul
+  for (const n of g.nodes) if (n.owner === s && !n.type && !(n.t7 && !N7[n.t7].inc)) { const k = (n.mul || 1) * (n.t7 ? N7[n.t7].inc : 1) * payMul(g, 'node'); c += NODE_INC.c * k; e += NODE_INC.e * k; } // v2.65: income nodes only, × yieldMul
   return { c, e };
 }
 // Army strength for AI decisions; Interceptors count for a quarter, since they can't fight ground units or buildings

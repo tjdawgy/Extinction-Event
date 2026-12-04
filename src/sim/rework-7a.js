@@ -5,7 +5,8 @@
    laid out per map (LAYOUT7A, mirrored; each side's nearest node a Refinery) or, with "Shuffle nodes" at match setup (opts.shuffle7),
    rolled per match (shuffle7a). Capture works as before (contested: paused) at N7[t].cap × T (T: one unit takes a neutral node in
    12.5 s). A map's watchtowers are Watchtowers (their own sight, 0.75 T). Forward pads, repair depots and relics are unchanged.
-     Refinery     income as before (NODE_INC × the node's yield)
+     Refinery     income as before (NODE_INC × the node's yield); every other lasting type pays N7[t].inc of it (0.5: the one node-number
+                  change after the self-play, docs/BALANCE_AUDIT.md section 20), a Supply Cache nothing
      Watchtower   its holder sees N7.tower.sight around it (fog of war)
      Forge        its holder's production (training queues) runs N7.forge.prod × as fast; two Forges don't stack
      Relay        a forward reinforcement point, by faction: Axiarch warp-ins at it (N7.relay.warp s longer), the Bloomhost Tunnel
@@ -20,13 +21,13 @@
    REWORK.b7ring (rwB7ring, acts only with 6k's contact spots): Skitterlings and Mites attacking a large or huge ground unit also strike
    from the second ring of contact spots (ring 1), as a swarm climbing over the first; 6k's settling and spacing are kept. */
 const N7 = {
-  ref: { name: 'Refinery', cap: 1, icon: '◆' },
-  tower: { name: 'Watchtower', cap: 0.75, sight: 350, icon: '👁' },
-  forge: { name: 'Forge', cap: 1.5, prod: 1.15, icon: '⚒' },
-  relay: { name: 'Relay', cap: 1.5, warp: 2, pod: 4, icon: '⇣' },
-  spring: { name: 'Spring', cap: 1, r: 100, heal: 0.02, icon: '✚' },
-  gun: { name: 'Gun Emplacement', cap: 2, range: 200, dmg: 40, cd: 2, icon: '✛' },
-  cache: { name: 'Supply Cache', cap: 3, c: 300, e: 100, icon: '▣' },
+  ref: { name: 'Refinery', cap: 1, inc: 1, icon: '◆' },
+  tower: { name: 'Watchtower', cap: 0.75, inc: 0.5, sight: 350, icon: '👁' },
+  forge: { name: 'Forge', cap: 1.5, inc: 0.5, prod: 1.15, icon: '⚒' },
+  relay: { name: 'Relay', cap: 1.5, inc: 0.5, warp: 2, pod: 4, icon: '⇣' },
+  spring: { name: 'Spring', cap: 1, inc: 0.5, r: 100, heal: 0.02, icon: '✚' },
+  gun: { name: 'Gun Emplacement', cap: 2, inc: 0.5, range: 200, dmg: 40, cd: 2, icon: '✛' },
+  cache: { name: 'Supply Cache', cap: 3, inc: 0, c: 300, e: 100, icon: '▣' },
 };
 const N7_KEYS = ['ref', 'tower', 'forge', 'relay', 'spring', 'gun', 'cache'];
 const CAP7_T = 100 / 8; // T: one unit takes a neutral node in 12.5 s (progress 100 at 8 a second, updateNodes)

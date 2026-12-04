@@ -1857,7 +1857,7 @@ function nodeOf(i, u) {
   if (d.type === 'relic') { n.spent = false; if (d.guards) n.guards = d.guards; if (d.reward) n.reward = d.reward; } // v2.71
   return n;
 }
-const nodeInc = n => n.type || (n.t7 && n.t7 !== 'ref') ? 0 : n.mul || 1; // v3.07 (b7a): only a Refinery node pays // how many income nodes' worth a node pays (0: a watchtower or forward pad)
+const nodeInc = n => n.type ? 0 : (n.mul || 1) * (n.t7 ? N7[n.t7].inc : 1); // v3.07 (b7a): a Refinery pays in full, the other lasting types N7[t].inc of it, a Supply Cache nothing // how many income nodes' worth a node pays (0: a watchtower or forward pad)
 function newGame(diffKey, opts = {}) {
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
@@ -1934,7 +1934,7 @@ function income(g, s) {
     if (b.kind !== 'b' || b.side !== s || !b.built || b.hp <= 0 || !bdOf(b).inc) continue;
     const inc = bdOf(b).inc[b.tier], m = b.type === 'refinery' ? payMul(g, 'refinery') : 1; c += inc.c * m; e += inc.e * m; // v2.72: scarce
   }
-  for (const n of g.nodes) if (n.owner === s && !n.type && !(n.t7 && n.t7 !== 'ref')) { const k = (n.mul || 1) * payMul(g, 'node'); c += NODE_INC.c * k; e += NODE_INC.e * k; } // v2.65: income nodes only, × yieldMul
+  for (const n of g.nodes) if (n.owner === s && !n.type && !(n.t7 && !N7[n.t7].inc)) { const k = (n.mul || 1) * (n.t7 ? N7[n.t7].inc : 1) * payMul(g, 'node'); c += NODE_INC.c * k; e += NODE_INC.e * k; } // v2.65: income nodes only, × yieldMul
   return { c, e };
 }
 // Army strength for AI decisions; Interceptors count for a quarter, since they can't fight ground units or buildings
@@ -8364,7 +8364,8 @@ function face6k(g, u, f0, u0) {
    laid out per map (LAYOUT7A, mirrored; each side's nearest node a Refinery) or, with "Shuffle nodes" at match setup (opts.shuffle7),
    rolled per match (shuffle7a). Capture works as before (contested: paused) at N7[t].cap × T (T: one unit takes a neutral node in
    12.5 s). A map's watchtowers are Watchtowers (their own sight, 0.75 T). Forward pads, repair depots and relics are unchanged.
-     Refinery     income as before (NODE_INC × the node's yield)
+     Refinery     income as before (NODE_INC × the node's yield); every other lasting type pays N7[t].inc of it (0.5: the one node-number
+                  change after the self-play, docs/BALANCE_AUDIT.md section 20), a Supply Cache nothing
      Watchtower   its holder sees N7.tower.sight around it (fog of war)
      Forge        its holder's production (training queues) runs N7.forge.prod × as fast; two Forges don't stack
      Relay        a forward reinforcement point, by faction: Axiarch warp-ins at it (N7.relay.warp s longer), the Bloomhost Tunnel
@@ -8379,13 +8380,13 @@ function face6k(g, u, f0, u0) {
    REWORK.b7ring (rwB7ring, acts only with 6k's contact spots): Skitterlings and Mites attacking a large or huge ground unit also strike
    from the second ring of contact spots (ring 1), as a swarm climbing over the first; 6k's settling and spacing are kept. */
 const N7 = {
-  ref: { name: 'Refinery', cap: 1, icon: '◆' },
-  tower: { name: 'Watchtower', cap: 0.75, sight: 350, icon: '👁' },
-  forge: { name: 'Forge', cap: 1.5, prod: 1.15, icon: '⚒' },
-  relay: { name: 'Relay', cap: 1.5, warp: 2, pod: 4, icon: '⇣' },
-  spring: { name: 'Spring', cap: 1, r: 100, heal: 0.02, icon: '✚' },
-  gun: { name: 'Gun Emplacement', cap: 2, range: 200, dmg: 40, cd: 2, icon: '✛' },
-  cache: { name: 'Supply Cache', cap: 3, c: 300, e: 100, icon: '▣' },
+  ref: { name: 'Refinery', cap: 1, inc: 1, icon: '◆' },
+  tower: { name: 'Watchtower', cap: 0.75, inc: 0.5, sight: 350, icon: '👁' },
+  forge: { name: 'Forge', cap: 1.5, inc: 0.5, prod: 1.15, icon: '⚒' },
+  relay: { name: 'Relay', cap: 1.5, inc: 0.5, warp: 2, pod: 4, icon: '⇣' },
+  spring: { name: 'Spring', cap: 1, inc: 0.5, r: 100, heal: 0.02, icon: '✚' },
+  gun: { name: 'Gun Emplacement', cap: 2, inc: 0.5, range: 200, dmg: 40, cd: 2, icon: '✛' },
+  cache: { name: 'Supply Cache', cap: 3, inc: 0, c: 300, e: 100, icon: '▣' },
 };
 const N7_KEYS = ['ref', 'tower', 'forge', 'relay', 'spring', 'gun', 'cache'];
 const CAP7_T = 100 / 8; // T: one unit takes a neutral node in 12.5 s (progress 100 at 8 a second, updateNodes)
@@ -18529,13 +18530,14 @@ const RELAY7_TXT = {
   axiarchs: () => `Axiarchs: units can warp in here (the normal warp-in plus ${N7.relay.warp} s), not while enemies stand on it.`,
   bloomhost: () => 'Bloomhost: it counts as creep and as a tunnel exit: the Tunnel order brings units on your creep out here (no eruption).',
 };
+const inc7 = t => N7[t].inc > 0 && N7[t].inc < 1 ? ` It also pays ${N7[t].inc === 0.5 ? 'half' : Math.round(N7[t].inc * 100) + '%'} of a Refinery's income.` : ''; // the share of a Refinery's income a lasting type pays
 const NODE7_TXT = {
   ref: () => `Income: +${NODE_INC.c} credits and +${NODE_INC.e} energy a second for its holder (a rich node more).`,
-  tower: () => `Its holder sees ${N7.tower.sight} around it (map watchtowers see further).`,
-  forge: () => `All of its holder's production runs ${Math.round((N7.forge.prod - 1) * 100)}% faster. Two Forges don't stack.`,
-  relay: () => 'A forward reinforcement point, used differently by each faction. Nothing arrives instantly, and every arrival can be seen.',
-  spring: () => `Its holder's units within ${N7.spring.r} heal ${Math.round(N7.spring.heal * 100)}% of their health a second (it doesn't stack with other healing: the larger applies).`,
-  gun: () => `A heavy cannon that fires for its holder: range ${N7.gun.range}, ${N7.gun.dmg} damage every ${N7.gun.cd} s, ground units only. It can't be destroyed, only captured, and doesn't fire while neutral.`,
+  tower: () => `Its holder sees ${N7.tower.sight} around it (map watchtowers see further).` + inc7('tower'),
+  forge: () => `All of its holder's production runs ${Math.round((N7.forge.prod - 1) * 100)}% faster. Two Forges don't stack.` + inc7('forge'),
+  relay: () => 'A forward reinforcement point, used differently by each faction. Nothing arrives instantly, and every arrival can be seen.' + inc7('relay'),
+  spring: () => `Its holder's units within ${N7.spring.r} heal ${Math.round(N7.spring.heal * 100)}% of their health a second (it doesn't stack with other healing: the larger applies).` + inc7('spring'),
+  gun: () => `A heavy cannon that fires for its holder: range ${N7.gun.range}, ${N7.gun.dmg} damage every ${N7.gun.cd} s, ground units only. It can't be destroyed, only captured, and doesn't fire while neutral.` + inc7('gun'),
   cache: () => `Pays ${N7.cache.c} credits and ${N7.cache.e} energy once, to whoever captures it first; then it is depleted. The long capture is the risk: your army has to stand there.`,
 };
 function nodeAt7(x, y) { // the typed node under a tap (its badge or its ground), canvas px
