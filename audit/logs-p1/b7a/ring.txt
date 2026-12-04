@@ -1,0 +1,8 @@
+60 skitterling vs one Tank (Test Range, Classic)
+before 6k (b6k off): 5502 damage in 25 s (sd 20, min 5466, max 5532) over 10 seeds
+after 6k (b6k on, b7ring off): 1507 damage in 25 s (sd 78, min 1425, max 1602) over 10 seeds
+now (b6k on, b7ring on): 2783 damage in 25 s (sd 122, min 2577, max 2926) over 10 seeds
+30 mite vs one Tank (Test Range, Classic)
+before 6k (b6k off): 1583 damage in 25 s (sd 6, min 1572, max 1586) over 5 seeds
+after 6k (b6k on, b7ring off): 620 damage in 25 s (sd 48, min 588, max 701) over 5 seeds
+now (b6k on, b7ring on): 1080 damage in 25 s (sd 50, min 1010, max 1133) over 5 seeds

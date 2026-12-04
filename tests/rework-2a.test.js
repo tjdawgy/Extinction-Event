@@ -104,7 +104,7 @@ test('saves: the switches are saved only with b2a (or b2b, v2.83) on; a save wit
   const s = loadSim();
   const g = s.newGame('normal', { seed: 5 }), o = JSON.parse(s.serialize(g, {}));
   assert.strictEqual(JSON.stringify(o.rw), JSON.stringify({ b2a: true, artDeploy: true, artTelegraph: true, b2b: true, b3a: true, b3b: true, b4a: true, b4b: true, b5b: true, b5c: true, b6side: true, b6art: true, b6hq: true, b6c: true, b6ai: true, b6d: true, b6elane: true, b6e: true, b6fai: true, b6f: true, b6g: true, b6h: true, b6hbody: true, b6hnode: true, b6i: true, b6iresp: true, b6jfix: true, b6j: true, b6k: true }));
-  const g0 = s.newGame('normal', { seed: 5, rework: { b2a: false, b2b: false, b3a: false, b3b: false, b4a: false, b4b: false, b5b: false, b5c: false, b6side: false, b6art: false, b6hq: false, b6c: false, b6ai: false, b6d: false, b6elane: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false, b6i: false, b6iresp: false, b6jfix: false, b6j: false, b6k: false } }), o0 = JSON.parse(s.serialize(g0, {}));
+  const g0 = s.newGame('normal', { seed: 5, rework: { b2a: false, b2b: false, b3a: false, b3b: false, b4a: false, b4b: false, b5b: false, b5c: false, b6side: false, b6art: false, b6hq: false, b6c: false, b6ai: false, b6d: false, b6elane: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false, b6i: false, b6iresp: false, b6jfix: false, b6j: false, b6k: false, b7a: false, b7ring: false } }), o0 = JSON.parse(s.serialize(g0, {}));
   assert.ok(!('rw' in o0) && !('mk' in o0));
   assert.strictEqual(s.deserialize(s.serialize(g0, {})).rw.b2a, false);
   assert.strictEqual(s.deserialize(s.serialize(g, {})).rw.b2a, true);
