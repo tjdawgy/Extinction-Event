@@ -79,12 +79,15 @@ test('7a: contested capture pauses (enemy on the node)', () => {
   steps(g, 3); assert.ok(Math.abs(n.prog - p) < 1e-6, 'paused while contested');
 });
 
-test('7a: Refinery pays income; other types pay none', () => {
-  const g = quiet('twolane'), r = node(g, 'ref'), t = node(g, 'tower');
-  r.owner = 0; r.prog = 100; t.owner = 0; t.prog = 100; const c0 = g.sides[0].res.c; steps(g, 10);
-  const gain = g.sides[0].res.c - c0;
-  const g2 = quiet('twolane'); Object.assign(node(g2, 'tower'), { owner: 0, prog: 100 }); const c1 = g2.sides[0].res.c; steps(g2, 10);
-  assert.ok(gain > (g2.sides[0].res.c - c1) + 30, `Refinery pays (${gain} vs ${g2.sides[0].res.c - c1})`);
+test('7a: a Refinery pays income in full, the other lasting types N7[t].inc of it (0.5), a Supply Cache and a map watchtower nothing', () => {
+  const pay = (map, t, pick = n => n.t7 === t) => { const g = quiet(map); const n = g.nodes.find(pick); Object.assign(n, { owner: 0, prog: 100 }); const c0 = g.sides[0].res.c; steps(g, 10); return g.sides[0].res.c - c0; };
+  const none = (() => { const g = quiet('classic'); const c0 = g.sides[0].res.c; steps(g, 10); return g.sides[0].res.c - c0; })();
+  const ref = pay('classic', 'ref') - none, forge = pay('classic', 'forge') - none, spring = pay('classic', 'spring') - none, cache = pay('classic', 'cache') - none;
+  assert.ok(Math.abs(ref - 10 * sim.NODE_INC.c) < 1.5, `Refinery ${ref}`);
+  assert.strictEqual(sim.N7.forge.inc, 0.5); assert.ok(Math.abs(forge - ref * 0.5) < 1.5, `Forge ${forge} of ${ref}`);
+  assert.ok(Math.abs(spring - ref * 0.5) < 1.5, `Spring ${spring}`); assert.ok(Math.abs(cache) < 1, `Supply Cache ${cache} (its one-time payout needs the capture)`);
+  const tw = pay('twolane', null, n => n.type === 'watchtower') - (() => { const g = quiet('twolane'); const c0 = g.sides[0].res.c; steps(g, 10); return g.sides[0].res.c - c0; })();
+  assert.ok(Math.abs(tw) < 1, `the map's watchtower pays nothing (${tw})`);
 });
 
 test('7a: Watchtower: its holder sees 350 around it', () => {
