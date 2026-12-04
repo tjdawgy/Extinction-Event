@@ -131,6 +131,7 @@ function update(g, dt) {
   updateBaseHeal(g, dt); // v2.73: a direct side's units at its base rally point (v2.76: one point, not a flag per lane)
   updateMeteors(g); // v2.72: a battlefield condition
   updateCreep(g, dt);
+  if (g.n7) update7a(g, dt); // v3.07 (b7a): Springs, Gun Emplacements, drop pods, Relay tunnels (src/sim/rework-7a.js)
   updateField(g, dt);
   updateWarps(g);
   updateAuras(g);
@@ -155,20 +156,22 @@ function update(g, dt) {
 function updateNodes(g, dt) {
   for (const n of g.nodes) {
     if (n.type === 'relic' && (!SPECIAL.on || !SPECIAL.relic || n.spent || relicGuarded(g, n))) { n.c = [0, 0]; n.prog = 0; continue; } // v2.71: guarded or spent: nothing to capture
+    if (n.dp7) { n.c = [0, 0]; n.prog = 0; continue; } // v3.07 (b7a): a Supply Cache that paid out
     let c0 = 0, c1 = 0;
     let w0 = 0, w1 = 0; // capture weight: a Drilled Marine counts 1.5
-    for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (MAP_2D ? Math.hypot(e.u - n.u, e.v - n.v) : Math.abs(e.u - n.u)) <= (n.r || NODE_R)) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
+    for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (MAP_2D || n.x7 ? Math.hypot(e.u - n.u, e.v - n.v) : Math.abs(e.u - n.u)) <= (n.r || NODE_R)) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
     n.c = [c0, c1];
-    if (c0 && !c1) n.prog = Math.min(100, n.prog + 8 * Math.sqrt(w0) * dt);
-    else if (c1 && !c0) n.prog = Math.max(-100, n.prog - 8 * Math.sqrt(w1) * dt);
+    if (c0 && !c1) n.prog = Math.min(100, n.prog + 8 * Math.sqrt(w0) * dt / (n.t7 ? cap7(n) : 1)); // v3.07 (b7a): a node type's capture time (N7[t].cap × T)
+    else if (c1 && !c0) n.prog = Math.max(-100, n.prog - 8 * Math.sqrt(w1) * dt / (n.t7 ? cap7(n) : 1));
     let o = n.owner;
     if (n.prog >= 100) o = 0; else if (n.prog <= -100) o = 1;
     else if ((o === 0 && n.prog <= 0) || (o === 1 && n.prog >= 0)) o = null;
     if (o !== n.owner) {
-      ev(g, { type: 'node', side: o === null ? n.owner : o, lost: o === null });
+      ev(g, { type: 'node', side: o === null ? n.owner : o, lost: o === null, ...(n.t7 ? { t7: n.t7, n: n.id } : {}) });
       if (g.log) { const sd = o === null ? n.owner : o; g.log.tot[sd][o === null ? 'nodeLost' : 'nodeCap']++; lg(g, sd, o === null ? 'L' : 'N', n.id); }
       n.owner = o;
       if (n.type === 'relic' && o !== null) relicTaken(g, n, o); // v2.71
+      if (n.t7) took7(g, n, o); // v3.07 (b7a): counts, a Supply Cache's payout
     }
   }
 }
@@ -181,7 +184,7 @@ const depotOf = (g, s) => facOf(g.sides[s].faction) === 'lastfist' ? sigOf(g, s,
 function razeBunker(g, b) { kill(g, b, -1); }
 function mkBunker(g, s, n, tier) {
   const b = mkBuilding(g, s, 'bunker', -1);
-  b.u = n.u - dirOf(s) * BUNKER.side; b.v = -BUNKER.back; b.node = n.id;
+  b.u = n.u - dirOf(s) * BUNKER.side; b.v = -BUNKER.back + (n.x7 ? n.v : 0); b.node = n.id; // v3.07 (b7a): beside a Classic flank node
   b.built = true; b.progress = 1; b.tier = tier; b.hp = b.maxHp;
   return b;
 }
@@ -263,7 +266,7 @@ function updateBuilding(g, b, foes, dt) {
     }
   }
   if (b.queue.length) {
-    b.prodT += g.sides[b.side].od > g.t && overdrive(g, b.side) ? dt * (1 + b6Yard(g, 'od')) : dt; // Overdrive (v2.32): Last Fist only
+    { const pd = g.sides[b.side].od > g.t && overdrive(g, b.side) ? dt * (1 + b6Yard(g, 'od')) : dt; b.prodT += g.n7 ? pd * forge7(g, b.side) : pd; } // Overdrive (v2.32): Last Fist only; v3.07 (b7a): a held Forge
     const ut = b.queue[0], pair = ut === 'rifle' && b.queue[1] === 'rifle' && pathMod(b, 'pairs'), br = ut === 'skitterling' && rwB5b(g); // br (v2.88): a batch 5b brood
     if (b.prodT >= (br ? BROOD.time : UDEF[ut].time) * (pair ? PAIR_TIME : 1)) {
       b.prodT = 0; b.queue.shift();
@@ -272,6 +275,7 @@ function updateBuilding(g, b, foes, dt) {
       for (let i = 0; i < n; i++) {
         const fr = fwdRally(g, b.side, b); // v2.68: a forward Barracks sends its units to its lane's Forward flag
         if (facOf(b.fac) === 'axiarchs') { if (fr && !rwB6g(g)) g.warps.push({ side: b.side, type: ut, u: fr.u + rand(-12, 12), v: fr.v + rand(-20, 20), t0: g.t, end: g.t + WARP.ch, fwd: fr }); else startWarp(g, b.side, ut, undefined, b); continue; } // Axiarchs (v2.26): the unit warps in at the warp point instead (v2.97, b6g: a forward Gate's too, at a safe spot)
+        if (g.n7 && !fr && pod7(g, b, ut, ut === 'rifle' && pathMod(b, 'drill'))) continue; // v3.07 (b7a): Last Fist production drops by pod at a held Relay
         const nu = fr ? spawnUnit(g, b.side, ut, fr.u + rand(-12, 12), fr.v + rand(-20, 20)) : spawnUnit(g, b.side, ut, b.u + dirOf(b.side) * (b.half + 10), b.v + rand(-12, 12) + (br ? (i - 1.5) * 9 : ut === 'razor6' ? (i - 1) * 14 : i * 16));
         if (fr) { nu.lane = fr.lane; nu.fwdHome = { u: fr.u, n: fr.n }; nu.laneV = clamp(nu.v - fr.v, -LANE_V, LANE_V); }
         if (b.rm6 && rwB6h(g)) rally6h(g, b, nu); // v2.98 (b6h): its rally is on a surfaced Ruinmaw: the unit tunnels there

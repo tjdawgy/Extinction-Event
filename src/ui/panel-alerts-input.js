@@ -195,8 +195,10 @@ function handleEvents() {
     else if (e.type === 'overdrive' && e.side === myS()) toast(`Overdrive: production +${Math.round(YARD.od * 100)}% for ${YARD.odDur} s`, 'ok'); // v2.32
     else if (e.type === 'warpSnap' && e.side === myS()) { toast(rwB6f(game) ? 'Warp point lost with the field: back beside your base' : 'Warp point lost with the field: back to the front edge', 'warn'); /* v2.96 (b6f) */ refreshWarpCard(); } // v2.26
     else if (e.type === 'relic') { toast(e.side === myS() ? `Relic taken: +${e.c} credits` : 'The enemy took a relic', e.side === myS() ? 'ok' : 'warn'); if (e.side === myS()) sndPlay('node'); } // v2.71
+    else if (e.type === 'node' && e.t7) { if (e.side === myS() && !e.lost) sndPlay('node'); nodeToast7(e); } // v3.07 (b7a)
+    else if (e.type === 'cache7') { toast(e.side === myS() ? `Supply Cache: +${e.c} credits, +${e.e} energy` : 'The enemy emptied a Supply Cache', e.side === myS() ? 'ok' : 'warn'); if (e.side === myS()) sndPlay('node'); } // v3.07 (b7a)
     else if (e.type === 'node') { if (e.side === myS() && !e.lost) sndPlay('node'); toast(e.lost ? (e.side === myS() ? 'You lost a field node' : 'Enemy lost a field node') : (e.side === myS() ? `Field node captured: +${NODE_INC.c} credits, +${NODE_INC.e} energy per second` : 'Enemy captured a field node'), (e.side === myS()) === !e.lost ? 'ok' : 'warn'); }
-    else if (e.type === 'go') showGo();
+    else if (e.type === 'go') { showGo(); if (game.n7) toast(layoutLine7(game), ''); } // v3.07 (b7a): the match's node layout
     else if (e.type === 'extWarn') { sndPlay('siren'); toast('The Extinction Event starts in 30 seconds: finish it or lose your base', 'bad'); }
     else if (e.type === 'extStart') sndPlay('rumble');
     else if (e.type === 'shieldDown' && e.side === foeS() && !e.seen) continue;
@@ -228,6 +230,7 @@ function handleTap(x, y) {
   if (wpt) { wptTap(x, y); return; }
   if (aim) { aimTap(x, y); return; }
   if (ctlFieldTap(x, y)) return; // v2.74: a unit selects it; with units selected, the ground is where they go
+  if (game.n7 && nodeTap7(x, y)) return; // v3.07 (b7a): a typed node's info card (src/ui/nodes-7a.js)
   if (FWD_PADS.length && fwdTap(x, y)) return; // v2.66: a forward pad under the tap
   const w = toWorld(x, y), hits = [];
   for (const b of game.ents) {

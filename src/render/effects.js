@@ -971,6 +971,7 @@ function render0(c, g, time, sel, selPad) {
     drawFwdPad(c, k, owner, !(b && seen(b)), time, selPad === FWD_SLOT + k || (sel && sel === b));
   }
   for (const n of g.nodes) drawNodeZone(c, n, time, lit(n.u, n.v));
+  if (g.n7) drawZones7(c, g, time, lit); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
   for (const b of g.ents) if (b.type === 'bunker' && b.hp > 0 && b.tier >= 2 && seen(b)) drawHealRing(c, b, time); // v2.32: Depot T2
   for (const a of g.acid) if (lit(a.u, a.v)) drawAcidPool(c, a, g.t);
   if (rwB6h(g)) drawGround6h(c, g, lit, time); // v2.98 (batch 6h): Bile Blooms, tunnel trails
@@ -1119,6 +1120,7 @@ function render0(c, g, time, sel, selPad) {
   drawVfx(c);
   drawAbilities(c, g, lit, time);
   drawWarps(c, g, lit, time);
+  if (g.n7) drawBadges7(c, g); // v3.07 (b7a): every typed node's badge
   drawFlags(c, g, time);
   drawAim(c, g);
   c.font = '600 11px -apple-system,system-ui,sans-serif'; c.textAlign = 'center';

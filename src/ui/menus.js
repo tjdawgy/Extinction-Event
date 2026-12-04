@@ -165,18 +165,29 @@ function condsForMatch() { // what the match plays with: the picked toggles the 
   if (condPick.random) return allow.length ? [allow[Math.floor(Math.random() * allow.length)]] : [];
   return condPick.on.filter(k => allow.includes(k));
 }
+// v3.07 (batch 7a, b7a): Shuffle nodes (off by default; localStorage extinctionEvent.shuffle): node types rolled per match, mirrored
+const SHUF7_KEY = 'extinctionEvent.shuffle';
+let shuf7 = false; try { shuf7 = localStorage.getItem(SHUF7_KEY) === '1'; } catch (e) {}
+function shufRow7() {
+  const box = $('shuf7'); if (!box) return;
+  if (!REWORK.b7a) { box.innerHTML = ''; return; }
+  const L = LAYOUT7A[mapPick], names = L ? [...new Set(Object.values(L))].map(k => N7[k].name).join(' · ') : '';
+  box.innerHTML = `<button data-c="shuf7" class="${shuf7 ? 'on' : ''}">Shuffle nodes</button><span class="condl">${shuf7 ? 'Node types rolled each match, mirrored; your nearest node stays a Refinery.' : `Nodes: ${names}`}</span>`;
+  box.firstChild.addEventListener('click', () => { shuf7 = !shuf7; try { localStorage.setItem(SHUF7_KEY, shuf7 ? '1' : '0'); } catch (e) {} shufRow7(); });
+}
 function showMapSelect() {
   const card = id => { const m = MAPS[id]; return `<button class="mapc${id === mapPick ? ' on' : ''}" data-m="${id}"><canvas class="mapt"></canvas><b>${cxEsc(m.display.name)}${id === 'classic' ? ' <small>default</small>' : ''}</b><span>${cxEsc(m.display.desc)}</span></button>`; };
   overlay(`<h1>Choose a <span>battlefield</span></h1><div class="maps">${MAP_ORDER.filter(k => MAPS[k]).map(card).join('')}</div>
-    <div class="conds" id="conds"></div><p class="condl" id="condLine"></p>
+    <div class="conds" id="conds"></div><p class="condl" id="condLine"></p><div class="conds shuf7" id="shuf7"></div>
     <div class="row"><button class="big" id="bMapGo">Play ▸</button><button class="ghost" id="bMapBack">Back</button><span class="startcol">${startSeg()}${colorBtn()}</span></div>`); // v2.93: the start side and your colour
   $('box').classList.add('mapsel');
   const cards = [...document.querySelectorAll('.mapc')];
   for (const b of cards) {
     drawMapThumb(b.querySelector('canvas'), MAPS[b.dataset.m]);
-    b.addEventListener('click', () => { mapPick = b.dataset.m; try { localStorage.setItem(MAP_KEY, mapPick); } catch (e) {} for (const x of cards) x.classList.toggle('on', x === b); condRow(); });
+    b.addEventListener('click', () => { mapPick = b.dataset.m; try { localStorage.setItem(MAP_KEY, mapPick); } catch (e) {} for (const x of cards) x.classList.toggle('on', x === b); condRow(); shufRow7(); });
   }
   condRow(); // v2.72
+  shufRow7(); // v3.07 (b7a)
   wireStartColor(); // v2.93
   $('bMapGo').addEventListener('click', startGame);
   $('bMapBack').addEventListener('click', showStart);
@@ -236,7 +247,7 @@ function startGame() {
   clearTimeout(endTimer); endTimer = null;
   const me = pickFaction(facPick.me), foe = pickFaction(facPick.foe); // the opponent's pick is never shown during the match
   const side = pickStart(); // v2.93: the start side (0 Left, 1 Right); the AI takes the other
-  game = newGame(diffKey, { countdown: INTRO_T + COUNTDOWN, factions: side ? [foe, me] : [me, foe], ...(side ? { me: 1 } : {}), map: MAPS[mapPick] ? mapPick : 'classic', cond: condsForMatch() }); // v2.65: the chosen map; v2.72: its conditions
+  game = newGame(diffKey, { countdown: INTRO_T + COUNTDOWN, factions: side ? [foe, me] : [me, foe], ...(side ? { me: 1 } : {}), map: MAPS[mapPick] ? mapPick : 'classic', cond: condsForMatch(), ...(REWORK.b7a && shuf7 ? { shuffle7: true } : {}) }); // v3.07 (b7a): Shuffle nodes // v2.65: the chosen map; v2.72: its conditions
   game.tc = pickColors(side); // v2.93: the team colours, from the UI's own dice (never the SIM's)
   buildAbil(); ctlStart(); // v2.74: the player's side under direct control (docs/CONTROLS.md)
   hideCountdown(); camTouched = false;

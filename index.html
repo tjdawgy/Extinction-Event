@@ -232,7 +232,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .box .ver{position:absolute;top:10px;right:14px;margin:0;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;cursor:pointer;padding:6px 0 6px 10px} /* tap: the dev menu (v2.38) */
 .spectate #panel{visibility:hidden} .spectate #abil{display:none} .setup.dev{grid-template-columns:auto 1fr} .dvsub{font-size:12px;font-weight:500;color:var(--muted);margin-left:8px} .setup.dev .dvrow .big,.setup.dev .dvrow .ghost{height:34px;padding:0 16px;font-size:14px} .setup.dev .dvrow{display:flex;flex-wrap:wrap;gap:4px 6px} .setup.dev .seg button{height:28px;font-size:12px;padding:0 9px} /* spectating (v2.38): no build tray, no abilities */
 .box p{margin:6px 0 0;color:var(--muted);font-size:13.5px;max-width:64ch}
-.maps{display:flex;gap:10px;margin-top:8px;overflow-x:auto;scrollbar-width:none} .maps::-webkit-scrollbar{display:none} .mapc{flex:1 0 220px;max-width:280px;display:flex;flex-direction:column;gap:3px;text-align:left;background:rgba(30,46,76,.6);border:1px solid var(--line);border-radius:12px;padding:8px;color:var(--text);font:inherit;cursor:pointer} .mapc.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)} .mapc b{font-size:14px} .mapc b small{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-left:4px} .mapc span{font-size:11.5px;color:var(--muted);line-height:1.25} .mapt{width:100%;height:62px;display:block;border-radius:8px} .conds{display:flex;gap:6px;margin-top:6px;overflow-x:auto;scrollbar-width:none} .conds::-webkit-scrollbar{display:none} .conds button{flex:0 0 auto;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--text);font:inherit;font-size:12px;font-weight:700;padding:4px 9px} .conds button.on{background:var(--panel3);border-color:var(--blue)} .condl{margin:3px 0 0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* v2.72: battlefield conditions */ .box.mapsel h1{font-size:22px} .box.mapsel .row{margin-top:8px}
+.maps{display:flex;gap:10px;margin-top:8px;overflow-x:auto;scrollbar-width:none} .maps::-webkit-scrollbar{display:none} .mapc{flex:1 0 220px;max-width:280px;display:flex;flex-direction:column;gap:3px;text-align:left;background:rgba(30,46,76,.6);border:1px solid var(--line);border-radius:12px;padding:8px;color:var(--text);font:inherit;cursor:pointer} .mapc.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)} .mapc b{font-size:14px} .mapc b small{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-left:4px} .mapc span{font-size:11.5px;color:var(--muted);line-height:1.25} .mapt{width:100%;height:62px;display:block;border-radius:8px} .conds{display:flex;gap:6px;margin-top:6px;overflow-x:auto;scrollbar-width:none} .conds::-webkit-scrollbar{display:none}
+.conds.shuf7{align-items:center;margin-top:4px} .conds.shuf7 .condl{margin:0} .conds button{flex:0 0 auto;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--text);font:inherit;font-size:12px;font-weight:700;padding:4px 9px} .conds button.on{background:var(--panel3);border-color:var(--blue)} .condl{margin:3px 0 0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* v2.72: battlefield conditions */ .box.mapsel h1{font-size:22px} .box.mapsel .row{margin-top:8px}
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .how div{background:rgba(30,46,76,.6);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--muted)}
 .how b{display:block;color:var(--text);font-size:13px;margin-bottom:2px}
@@ -1856,7 +1857,7 @@ function nodeOf(i, u) {
   if (d.type === 'relic') { n.spent = false; if (d.guards) n.guards = d.guards; if (d.reward) n.reward = d.reward; } // v2.71
   return n;
 }
-const nodeInc = n => n.type ? 0 : n.mul || 1; // how many income nodes' worth a node pays (0: a watchtower or forward pad)
+const nodeInc = n => n.type || (n.t7 && n.t7 !== 'ref') ? 0 : n.mul || 1; // v3.07 (b7a): only a Refinery node pays // how many income nodes' worth a node pays (0: a watchtower or forward pad)
 function newGame(diffKey, opts = {}) {
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
@@ -1886,6 +1887,7 @@ function newGame(diffKey, opts = {}) {
   g.log = newLog(0); // the match log (never read by the SIM)
   g.stats = newStats(0); // v2.51: the stats tracker (never read by the SIM)
   setupConds(g, opts.cond); // v2.72: battlefield conditions (none unless asked for)
+  setup7a(g, opts); // v3.07 (b7a): node types (src/sim/rework-7a.js; nothing with b7a off)
   spawnGuards(g); // v2.71: the relics' neutral guards (none on a map without relics)
   g.fog = [newFog(g, 0), newFog(g, 1)];
   updateVision(g);
@@ -1923,6 +1925,7 @@ function popUsed(g, s) {
     else for (const q of e.queue) p += q === 'skitterling' && rwB5b(g) ? UDEF[q].pop * BROOD.n : UDEF[q].pop * flockN6i(q); // v2.99 (b6i): a queued Razorwing flock // v2.88: a queued brood (batch 5b)
   }
   for (const w of g.warps) if (w.side === s) p += UDEF[w.type].pop; // paid for, still warping in (v2.26)
+  if (g.pods7) for (const w of g.pods7) if (w.side === s) p += UDEF[w.type].pop; // v3.07 (b7a): a Last Fist drop pod on its way
   return p;
 }
 function income(g, s) {
@@ -1931,7 +1934,7 @@ function income(g, s) {
     if (b.kind !== 'b' || b.side !== s || !b.built || b.hp <= 0 || !bdOf(b).inc) continue;
     const inc = bdOf(b).inc[b.tier], m = b.type === 'refinery' ? payMul(g, 'refinery') : 1; c += inc.c * m; e += inc.e * m; // v2.72: scarce
   }
-  for (const n of g.nodes) if (n.owner === s && !n.type) { const k = (n.mul || 1) * payMul(g, 'node'); c += NODE_INC.c * k; e += NODE_INC.e * k; } // v2.65: income nodes only, × yieldMul
+  for (const n of g.nodes) if (n.owner === s && !n.type && !(n.t7 && n.t7 !== 'ref')) { const k = (n.mul || 1) * payMul(g, 'node'); c += NODE_INC.c * k; e += NODE_INC.e * k; } // v2.65: income nodes only, × yieldMul
   return { c, e };
 }
 // Army strength for AI decisions; Interceptors count for a quarter, since they can't fight ground units or buildings
@@ -2253,6 +2256,7 @@ function update(g, dt) {
   updateBaseHeal(g, dt); // v2.73: a direct side's units at its base rally point (v2.76: one point, not a flag per lane)
   updateMeteors(g); // v2.72: a battlefield condition
   updateCreep(g, dt);
+  if (g.n7) update7a(g, dt); // v3.07 (b7a): Springs, Gun Emplacements, drop pods, Relay tunnels (src/sim/rework-7a.js)
   updateField(g, dt);
   updateWarps(g);
   updateAuras(g);
@@ -2277,20 +2281,22 @@ function update(g, dt) {
 function updateNodes(g, dt) {
   for (const n of g.nodes) {
     if (n.type === 'relic' && (!SPECIAL.on || !SPECIAL.relic || n.spent || relicGuarded(g, n))) { n.c = [0, 0]; n.prog = 0; continue; } // v2.71: guarded or spent: nothing to capture
+    if (n.dp7) { n.c = [0, 0]; n.prog = 0; continue; } // v3.07 (b7a): a Supply Cache that paid out
     let c0 = 0, c1 = 0;
     let w0 = 0, w1 = 0; // capture weight: a Drilled Marine counts 1.5
-    for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (MAP_2D ? Math.hypot(e.u - n.u, e.v - n.v) : Math.abs(e.u - n.u)) <= (n.r || NODE_R)) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
+    for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (MAP_2D || n.x7 ? Math.hypot(e.u - n.u, e.v - n.v) : Math.abs(e.u - n.u)) <= (n.r || NODE_R)) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
     n.c = [c0, c1];
-    if (c0 && !c1) n.prog = Math.min(100, n.prog + 8 * Math.sqrt(w0) * dt);
-    else if (c1 && !c0) n.prog = Math.max(-100, n.prog - 8 * Math.sqrt(w1) * dt);
+    if (c0 && !c1) n.prog = Math.min(100, n.prog + 8 * Math.sqrt(w0) * dt / (n.t7 ? cap7(n) : 1)); // v3.07 (b7a): a node type's capture time (N7[t].cap × T)
+    else if (c1 && !c0) n.prog = Math.max(-100, n.prog - 8 * Math.sqrt(w1) * dt / (n.t7 ? cap7(n) : 1));
     let o = n.owner;
     if (n.prog >= 100) o = 0; else if (n.prog <= -100) o = 1;
     else if ((o === 0 && n.prog <= 0) || (o === 1 && n.prog >= 0)) o = null;
     if (o !== n.owner) {
-      ev(g, { type: 'node', side: o === null ? n.owner : o, lost: o === null });
+      ev(g, { type: 'node', side: o === null ? n.owner : o, lost: o === null, ...(n.t7 ? { t7: n.t7, n: n.id } : {}) });
       if (g.log) { const sd = o === null ? n.owner : o; g.log.tot[sd][o === null ? 'nodeLost' : 'nodeCap']++; lg(g, sd, o === null ? 'L' : 'N', n.id); }
       n.owner = o;
       if (n.type === 'relic' && o !== null) relicTaken(g, n, o); // v2.71
+      if (n.t7) took7(g, n, o); // v3.07 (b7a): counts, a Supply Cache's payout
     }
   }
 }
@@ -2303,7 +2309,7 @@ const depotOf = (g, s) => facOf(g.sides[s].faction) === 'lastfist' ? sigOf(g, s,
 function razeBunker(g, b) { kill(g, b, -1); }
 function mkBunker(g, s, n, tier) {
   const b = mkBuilding(g, s, 'bunker', -1);
-  b.u = n.u - dirOf(s) * BUNKER.side; b.v = -BUNKER.back; b.node = n.id;
+  b.u = n.u - dirOf(s) * BUNKER.side; b.v = -BUNKER.back + (n.x7 ? n.v : 0); b.node = n.id; // v3.07 (b7a): beside a Classic flank node
   b.built = true; b.progress = 1; b.tier = tier; b.hp = b.maxHp;
   return b;
 }
@@ -2385,7 +2391,7 @@ function updateBuilding(g, b, foes, dt) {
     }
   }
   if (b.queue.length) {
-    b.prodT += g.sides[b.side].od > g.t && overdrive(g, b.side) ? dt * (1 + b6Yard(g, 'od')) : dt; // Overdrive (v2.32): Last Fist only
+    { const pd = g.sides[b.side].od > g.t && overdrive(g, b.side) ? dt * (1 + b6Yard(g, 'od')) : dt; b.prodT += g.n7 ? pd * forge7(g, b.side) : pd; } // Overdrive (v2.32): Last Fist only; v3.07 (b7a): a held Forge
     const ut = b.queue[0], pair = ut === 'rifle' && b.queue[1] === 'rifle' && pathMod(b, 'pairs'), br = ut === 'skitterling' && rwB5b(g); // br (v2.88): a batch 5b brood
     if (b.prodT >= (br ? BROOD.time : UDEF[ut].time) * (pair ? PAIR_TIME : 1)) {
       b.prodT = 0; b.queue.shift();
@@ -2394,6 +2400,7 @@ function updateBuilding(g, b, foes, dt) {
       for (let i = 0; i < n; i++) {
         const fr = fwdRally(g, b.side, b); // v2.68: a forward Barracks sends its units to its lane's Forward flag
         if (facOf(b.fac) === 'axiarchs') { if (fr && !rwB6g(g)) g.warps.push({ side: b.side, type: ut, u: fr.u + rand(-12, 12), v: fr.v + rand(-20, 20), t0: g.t, end: g.t + WARP.ch, fwd: fr }); else startWarp(g, b.side, ut, undefined, b); continue; } // Axiarchs (v2.26): the unit warps in at the warp point instead (v2.97, b6g: a forward Gate's too, at a safe spot)
+        if (g.n7 && !fr && pod7(g, b, ut, ut === 'rifle' && pathMod(b, 'drill'))) continue; // v3.07 (b7a): Last Fist production drops by pod at a held Relay
         const nu = fr ? spawnUnit(g, b.side, ut, fr.u + rand(-12, 12), fr.v + rand(-20, 20)) : spawnUnit(g, b.side, ut, b.u + dirOf(b.side) * (b.half + 10), b.v + rand(-12, 12) + (br ? (i - 1.5) * 9 : ut === 'razor6' ? (i - 1) * 14 : i * 16));
         if (fr) { nu.lane = fr.lane; nu.fwdHome = { u: fr.u, n: fr.n }; nu.laneV = clamp(nu.v - fr.v, -LANE_V, LANE_V); }
         if (b.rm6 && rwB6h(g)) rally6h(g, b, nu); // v2.98 (b6h): its rally is on a surfaced Ruinmaw: the unit tunnels there
@@ -2773,6 +2780,7 @@ function updateUnit(g, u, foes, dt) {
   const d = rwD(g, u.type); // v2.83: a batch 2b unit plays by its own definition in a game with b2b on (else UDEF's)
   if (u.exT) { if (g.t < u.exT) { u.moving = false; u.tgt = 0; return; } exileEnd(g, u); } // v2.82: exiled by a Severance: frozen until it snaps back
   if (u.sw6) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.98 (b6h): inside a Ruinmaw
+  if (u.tn7) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v3.07 (b7a): tunnelling to a Relay
   if (u.sn6 || u.dr6) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.99 (b6i): in a Talonmaw's talons, or dragged by a Skywyrm's tendril
   if (u.rsBrk) { rsHome(g, u); return; } // v2.84: a batch 3a Riftstalker's shields broke out on a strike: straight home
   u.anim += dt;
@@ -2852,6 +2860,7 @@ function updateUnit(g, u, foes, dt) {
   if (d.blink && rwB6g(g)) { if (cs && cs.want) u.wwK = cs.want.id; else best = ww6g(g, u, d, best); } // v2.97 (b6g): a Wraithwing keeps its target through its hops (a target order's target is the one it keeps)
   if (d.tm6 && talon6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Talonmaw's Snatch, Rend and dive (src/sim/rework-6i.js)
   if (d.gn6 && gnat6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Gnatcloud flies onto its target (its cloud does the damage)
+  if (!best && d.melee && u.k6s && rwB7ring(g)) best = ring7best(g, u, d); // v3.07 (b7ring): a Skitterling or Mite on a big target's second ring strikes from there
   const act = !(u.phT > g.t) && !d.siege && !u.bur; // v2.82: a burrowed Gorebore doesn't fight // v2.37: a phased Wraithwing can't fire (P13); a Titan fires only when planted (P8)
   u.tgt = best && act ? best.id : 0;
   if (!best || best.id !== u.chTgt || !act) u.chT = 0; // the Astral Marksman's charge starts over on a new target (v2.27)
@@ -2898,7 +2907,7 @@ function updateUnit(g, u, foes, dt) {
   if (cs && cs.go) { if (cs.chase && d.melee && rwB6k(g) && melee6k(g, u, d, cs.chase, dt, sp)) return; /* v3.05 (b6k): a melee unit's target: its own contact spot */ if (!moveToward(u, d, cs.go[0], cs.go[1], dt, sp)) u.face = dir; return; } // v2.76: on its way (nothing to fight right here)
   let tu = home, tv = u.laneV;
   if (u.id === side.scoutId && side.scoutU != null && st !== 'retreat') tu = side.scoutU; // v2.38: a Default AI's scout
-  else if (st === 'run' && capBusy(side, u.id)) { const T = side.capT && side.capT.ids.includes(u.id) ? side.capT : side.capT2 && side.capT2.ids.includes(u.id) ? side.capT2 : side.capN && side.capN.ids.includes(u.id) ? side.capN : side.relicG; /* v2.97: capN (b6g) */ tu = T.u + ((u.id * 37) % 5 - 2) * 10; tv = T.v + ((u.id * 53) % 5 - 2) * 8; } // v2.67: a capture group stands on its node (v2.70: either group)
+  else if (st === 'run' && capBusy(side, u.id)) { const T = side.capT && side.capT.ids.includes(u.id) ? side.capT : side.capT2 && side.capT2.ids.includes(u.id) ? side.capT2 : side.capN && side.capN.ids.includes(u.id) ? side.capN : side.cap7 && side.cap7.ids.includes(u.id) ? side.cap7 : side.relicG; /* v3.07: cap7 (b7a) */ /* v2.97: capN (b6g) */ tu = T.u + ((u.id * 37) % 5 - 2) * 10; tv = T.v + ((u.id * 53) % 5 - 2) * 8; } // v2.67: a capture group stands on its node (v2.70: either group)
   else if (st === 'run') tu = side.raid.u; // v2.60: a raider heads for its target (fighting what it meets on the way)
   else if (st === 'move') [tu, tv] = slotOf(u, ord); // Regroup: walk to the flag, then hold there
   else if (st === 'hold' && u.holdU !== undefined) { tu = u.holdU; tv = u.holdV; }
@@ -3214,6 +3223,7 @@ function command(g, s, ids, o, a, b) {
 // The Tunnel order (v2.83, batch 2b): the selection's Bloomhost ground units walk to the side's tunnel entrance and go
 // through the surfaced Ruinmaw nearest the enemy (tunnelGate); the rest of the selection is left as it was
 function ctlTunnel(g, s, us) {
+  if (g.n7) { const r = tunnel7(g, s, us); if (r) return r; } // v3.07 (b7a): a Bloomhost tunnel to a held Relay (src/sim/rework-7a.js)
   if (!rwB2b(g)) return { ok: false, msg: 'Unknown order' };
   if (rwB6h(g)) return ctlTunnel6h(g, s, us); // v2.98 (b6h): on creep, down where they stand (src/sim/rework-6h.js)
   const R = tunnelGate(g, s); if (!R) return { ok: false, msg: 'No Ruinmaw is surfaced' };
@@ -3443,6 +3453,7 @@ function warpSpot(g, s, u, v, taken) {
 // for and counts toward supply until it arrives (popUsed).
 function startWarp(g, s, type, extra, b) { // extra: an echo's flags (v2.34); b (v2.96): the producing building
   RNG.g = g; // v2.50: roll from this match's stream (these can run from the UI, between ticks)
+  if (g.n7 && warp7(g, s, type, extra)) return; // v3.07 (b7a): at a held Relay the side chose (src/sim/rework-7a.js)
   const w = rwB6g(g) ? warp6g(g, s, b) : warpAt(g, s, b), p = warpSpot(g, s, w.u, w.v); // v2.97 (b6g): a safe spot (src/sim/rework-6g.js) // v2.96 (b6f): a player with no warp point of its own: beside the base rally point (src/sim/rework-6f.js)
   g.warps.push(Object.assign({ side: s, type, u: p.u, v: p.v, t0: g.t, end: g.t + WARP.ch }, extra));
 }
@@ -3472,8 +3483,8 @@ function updateWarps(g) {
   if (!done.length) return;
   g.warps = g.warps.filter(w => g.t < w.end);
   for (const w of done) {
-    if (rwB6g(g) && !w.fwd && !safe6g(g, w.side, w.u, w.v)) { /* the player's berth: a spot the AI chose by its wider one stays unless it turned unsafe by this one */ const q = warp6g(g, w.side), r = warpSpot(g, w.side, q.u, q.v); w.u = r.u; w.v = r.v; } // v2.97 (b6g): its spot turned unsafe during the channel: the safe one now
-    const p = w.fwd ? w : warpOk(g, w.side, w.u, w.v) ? w : warpSpot(g, w.side, w.u, w.v); // something moved onto the spot: the nearest valid one, else the Axis (v2.68: a forward Gate's unit arrives at its flag)
+    if (rwB6g(g) && !w.fwd && !w.r7 && !safe6g(g, w.side, w.u, w.v)) { /* the player's berth: a spot the AI chose by its wider one stays unless it turned unsafe by this one */ const q = warp6g(g, w.side), r = warpSpot(g, w.side, q.u, q.v); w.u = r.u; w.v = r.v; } // v2.97 (b6g): its spot turned unsafe during the channel: the safe one now
+    const p = w.fwd || w.r7 ? w : warpOk(g, w.side, w.u, w.v) ? w : warpSpot(g, w.side, w.u, w.v); // something moved onto the spot: the nearest valid one, else the Axis (v2.68: a forward Gate's unit arrives at its flag)
     const nu = spawnUnit(g, w.side, w.type, p.u, p.v); nu.laneV = clamp(p.v, -LANE_V, LANE_V); arriveOrders(g, nu);
     if (w.fwd) { nu.lane = w.fwd.lane; nu.fwdHome = { u: w.fwd.u, n: w.fwd.n }; nu.laneV = clamp(nu.v - w.fwd.v, -LANE_V, LANE_V); if (g.sides[w.side].direct) nu.fwdHome = undefined; } // v2.73: under direct control it holds where it arrived (arriveOrders)
     if (w.echo) { nu.echo = 1; nu.paid = w.paid; const rel = relOf(g, w.side); if (rel && rel.tier >= 3) { nu.osh = nu.maxShp * ECHO.osh; nu.oshT = g.t + ECHO.oshDur; } } // recovered (v2.34)
@@ -4402,8 +4413,8 @@ function meteorDodge(g, u) {
      exiles a weak bolt (its UDEF weapon).
    New internal ids rather than renamed ones: a game with b2a off still has Bile Lobbers and Rift Mortars, and saves, match
    history and tests keep naming them. */
-const REWORK = { b2a: true, artDeploy: true, artTelegraph: true, b2b: true, b3a: true, b3b: true, b4a: true, b4b: true, b5b: true, b5c: true, b6side: true, b6art: true, b6hq: true, b6c: true, b6ai: true, b6d: true, b6elane: true, b6e: true, b6fai: true, b6f: true, b6g: true, b6h: true, b6hbody: true, b6hnode: true, b6i: true, b6iresp: true, b6jfix: true, b6j: true, b6k: true }; // b6k (v3.05): batch 6k, unit bodies settle (src/sim/rework-6k.js); // b6jfix, b6j (v3.00): batch 6j, src/sim/rework-6j.js; // b6i, b6iresp (v2.99): batch 6i, src/sim/rework-6i.js; // b6h, b6hbody, b6hnode (v2.98): batch 6h, src/sim/rework-6h.js; // b6g (v2.97): batch 6g playtest fixes, src/sim/rework-6g.js; // b6fai, b6f (v2.96): base attacks for every AI and the Axiarch conversion undone, src/sim/rework-6f.js; // b6elane, b6e (v2.95): Axiarch lane play and the Axiarch energy costs, src/sim/rework-6e.js; b6ai, b6d (v2.94): the AI personality fix and the faction balance, src/sim/rework-6d.js; b6hq, b6c (v2.93): the HQ shield rule and the first unit tuning, src/sim/rework-6c.js; b6side (v2.92): the side-bias fix, b6art (v2.92): Artillery counterplay, both src/sim/rework-6b.js; b5c (v2.90): the Needlewing AI fix (the Bloomspire roll), src/sim/rework-5c.js; b5b (v2.88): the Bloomhost swarm pass, src/sim/rework-5b.js; b4b (v2.87): batch 4b, src/sim/rework-4b.js; b4a (v2.86): batch 4a, src/sim/rework-4a.js; b2b (v2.83): batch 2b, src/sim/rework-2b.js; b3a (v2.84): batch 3a, src/sim/rework-3a.js; b3b (v2.85): batch 3b, src/sim/rework-3b.js
-const RW_KEYS = ['b2a', 'artDeploy', 'artTelegraph', 'b2b', 'b3a', 'b3b', 'b4a', 'b4b', 'b5b', 'b5c', 'b6side', 'b6art', 'b6hq', 'b6c', 'b6ai', 'b6d', 'b6elane', 'b6e', 'b6fai', 'b6f', 'b6g', 'b6h', 'b6hbody', 'b6hnode', 'b6i', 'b6iresp', 'b6jfix', 'b6j', 'b6k'];
+const REWORK = { b2a: true, artDeploy: true, artTelegraph: true, b2b: true, b3a: true, b3b: true, b4a: true, b4b: true, b5b: true, b5c: true, b6side: true, b6art: true, b6hq: true, b6c: true, b6ai: true, b6d: true, b6elane: true, b6e: true, b6fai: true, b6f: true, b6g: true, b6h: true, b6hbody: true, b6hnode: true, b6i: true, b6iresp: true, b6jfix: true, b6j: true, b6k: true, b7a: true, b7ring: true }; // b7a, b7ring (v3.07): batch 7a, node types, the shuffle option and their AI; the swarm's second ring (src/sim/rework-7a.js); b6k (v3.05): batch 6k, unit bodies settle (src/sim/rework-6k.js); // b6jfix, b6j (v3.00): batch 6j, src/sim/rework-6j.js; // b6i, b6iresp (v2.99): batch 6i, src/sim/rework-6i.js; // b6h, b6hbody, b6hnode (v2.98): batch 6h, src/sim/rework-6h.js; // b6g (v2.97): batch 6g playtest fixes, src/sim/rework-6g.js; // b6fai, b6f (v2.96): base attacks for every AI and the Axiarch conversion undone, src/sim/rework-6f.js; // b6elane, b6e (v2.95): Axiarch lane play and the Axiarch energy costs, src/sim/rework-6e.js; b6ai, b6d (v2.94): the AI personality fix and the faction balance, src/sim/rework-6d.js; b6hq, b6c (v2.93): the HQ shield rule and the first unit tuning, src/sim/rework-6c.js; b6side (v2.92): the side-bias fix, b6art (v2.92): Artillery counterplay, both src/sim/rework-6b.js; b5c (v2.90): the Needlewing AI fix (the Bloomspire roll), src/sim/rework-5c.js; b5b (v2.88): the Bloomhost swarm pass, src/sim/rework-5b.js; b4b (v2.87): batch 4b, src/sim/rework-4b.js; b4a (v2.86): batch 4a, src/sim/rework-4a.js; b2b (v2.83): batch 2b, src/sim/rework-2b.js; b3a (v2.84): batch 3a, src/sim/rework-3a.js; b3b (v2.85): batch 3b, src/sim/rework-3b.js
+const RW_KEYS = ['b2a', 'artDeploy', 'artTelegraph', 'b2b', 'b3a', 'b3b', 'b4a', 'b4b', 'b5b', 'b5c', 'b6side', 'b6art', 'b6hq', 'b6c', 'b6ai', 'b6d', 'b6elane', 'b6e', 'b6fai', 'b6f', 'b6g', 'b6h', 'b6hbody', 'b6hnode', 'b6i', 'b6iresp', 'b6jfix', 'b6j', 'b6k', 'b7a', 'b7ring'];
 const rwInit = o => { const r = Object.assign({}, REWORK, o || {}), out = {}; for (const k of RW_KEYS) out[k] = !!r[k]; return out; };
 const rwB2a = g => !!(g && g.rw && g.rw.b2a);
 const rwDep = g => rwB2a(g) && !!g.rw.artDeploy;
@@ -4417,6 +4428,7 @@ const rwType0 = (g, t) => rwB2a(g) ? (RW_SWAP[t] || t) : (RW_BACK[t] || t);
 const rwB6i = g => !!(g && g.rw && g.rw.b6i), rwB6iresp = g => !!(g && g.rw && g.rw.b6iresp);
 // v3.00 (batch 6j): the playtest fixes (b6jfix) and the AI fixes and balance tuning (b6j); src/sim/rework-6j.js has the rest
 const rwB6jfix = g => !!(g && g.rw && g.rw.b6jfix), rwB6j = g => !!(g && g.rw && g.rw.b6j);
+const rwB7a = g => !!(g && g.rw && g.rw.b7a), rwB7ring = g => !!(g && g.rw && g.rw.b7ring && g.rw.b6k && g.rw.b6hbody); // v3.07 (batch 7a): node types (b7a); the swarm's second ring (b7ring) refines 6k's contact spots, so it acts only with them
 const rwB6k = g => !!(g && g.rw && g.rw.b6k && g.rw.b6hbody); // v3.05 (batch 6k): settling refines 6h's unit bodies, so it acts only with them (b6hbody); saved and shown on its own switch
 const RW6I_SWAP = { razorwing: 'razor6', needlewing: 'gnatcloud', cloudwing: 'blightwing', broodtyrant: 'talonmaw', worldrender: 'skywyrm' }, RW6I_BACK = { razor6: 'razorwing', gnatcloud: 'needlewing', blightwing: 'cloudwing', talonmaw: 'broodtyrant', skywyrm: 'worldrender' };
 const rwType = (g, t) => { const r0 = rwType0(g, t), r = rwB6h(g) ? (RW6H_SWAP[r0] || r0) : (RW6H_BACK[r0] || r0); return rwB6i(g) ? (RW6I_SWAP[r] || r) : (RW6I_BACK[r] || r); }; // the unit that fills this slot in game g (v2.98: and batch 6h's)
@@ -8260,7 +8272,7 @@ function melee6k(g, u, d, T, dt, sp) {
   if (Math.hypot(wu - u.u, (wv - u.v) * DY) < (wu === su && !u.moving ? B6K.go + 2 : 2)) { u.k6n = undefined; u.k6x = 0; return stand(); }
   const N = u.k6n; // no closer to its spot for B6K.stall s (the crowd in the way): it waits as long, then tries again
   if (!N || Math.abs(N[1] - su) + Math.abs(N[2] - sv) > 4 || ds < N[0] - 2) u.k6n = [ds, su, sv, g.t];
-  else if (g.t - N[3] >= B6K.stall) { u.k6n = undefined; if (S[2] > 0 && ds < 3 * rOut6k(g, u.type) + 2) { u.k6p = [T.id, S[1], S[2]]; return stand(); } /* an outer ring (out of reach anyway): close enough, it parks there */ u.k6x = Math.min((u.k6x || 0) + 1, 3); u.k6w = g.t + B6K.stall * 2 ** u.k6x; return stand(); } // each try in a row waits twice as long (up to 8× B6K.stall)
+  else if (g.t - N[3] >= B6K.stall) { u.k6n = undefined; if (S[2] > 0 && !(S[2] === 1 && rwB7ring(g) && ring7ok(u, T)) && ds < 3 * rOut6k(g, u.type) + 2) { u.k6p = [T.id, S[1], S[2]]; return stand(); } /* an outer ring (out of reach anyway): close enough, it parks there */ u.k6x = Math.min((u.k6x || 0) + 1, 3); u.k6w = g.t + B6K.stall * 2 ** u.k6x; return stand(); } // each try in a row waits twice as long (up to 8× B6K.stall)
   const f = u.face; moveToward(u, d, wu, wv, dt, sp);
   if (Math.hypot(T.u - u.u, (T.v - u.v) * DY) < slotR6k(g, u, d, T, S[2]) + 3 * rOut6k(g, u.type) + 8) u.face = Math.abs(T.u - u.u) > B6K.faceT + rOut6k(g, u.type) ? (T.u >= u.u ? 1 : -1) : f; // shuffling into its spot by its target: it keeps facing the target (steps back, never turns round)
   return true;
@@ -8311,7 +8323,7 @@ function slots6k(g) {
     const free = (a, k, h) => { const C = claims[k]; if (C) for (let i = 0; i < C.length; i += 2) if (Math.abs(angD6k(a, C[i])) < h + C[i + 1]) return false; return true; };
     const take = (e, a, k) => { const h = rings(e).H[k]; (claims[k] || (claims[k] = [])).push(a, h); used[k] = (used[k] || 0) + 2 * h; e.k6s = [id, a, k]; };
     const inR = us.filter(e => e.tgt === id && !e.moving).sort((x, y) => x.id - y.id), rest = us.filter(e => !(e.tgt === id && !e.moving));
-    for (const e of inR) take(e, bear(e), 0); // in reach: where it stands
+    const r7 = rwB7ring(g); for (const e of inR) take(e, bear(e), r7 ? ring7k(g, e, T) : 0); // in reach: where it stands (v3.07, b7ring: a swarm unit striking from ring 1 claims ring 1)
     const had = rest.filter(e => e.k6s && e.k6s[0] === id && e.k6s[2] < B6K.rings).sort((x, y) => x.k6s[2] - y.k6s[2] || x.id - y.id), want = [];
     const ti = Math.round(g.t / TICK), up = new Map(); // up: a unit on an outer ring looking for a spot nearer in (every B6K.retry ticks), its old spot kept if none
     for (const e of had) { const [, a, k] = e.k6s, X = rings(e); if (!(free(a, k, X.H[k]) && spotOk6k(T, X.R[k], a))) want.push(e); else { take(e, a, k); if (k > 0 && (ti + e.id) % B6K.retry === 0) { up.set(e, [a, k]); want.push(e); } } } // keeps its spot while it stays free
@@ -8344,6 +8356,340 @@ function face6k(g, u, f0, u0) {
   else if (u.moving) ok = w <= -B6K.faceD;
   else ok = true; // at rest: facing the enemy again, or an ability that turned it
   if (ok) u.fa6 = 0; else { u.face = f0; u.fa6 = w; }
+}
+/* ---------- Batch 7a (v3.07, docs/MAPS.md, docs/FACTION_REWORK.md "Batch 7a"): node types, the shuffle option, the swarm's second ring ----------
+   Two switches, stored per game in g.rw, on by default, with Test Range switches ("Batch 7a nodes", "Batch 7a swarm ring"). Both off:
+   v3.06 exactly (nothing below runs, no new key is written or saved: g.n7 and every node's t7 exist only with b7a on).
+   REWORK.b7a (rwB7a): every field node that paid income (and Classic's four new flank nodes, b7a only) is one of seven types (N7),
+   laid out per map (LAYOUT7A, mirrored; each side's nearest node a Refinery) or, with "Shuffle nodes" at match setup (opts.shuffle7),
+   rolled per match (shuffle7a). Capture works as before (contested: paused) at N7[t].cap × T (T: one unit takes a neutral node in
+   12.5 s). A map's watchtowers are Watchtowers (their own sight, 0.75 T). Forward pads, repair depots and relics are unchanged.
+     Refinery     income as before (NODE_INC × the node's yield)
+     Watchtower   its holder sees N7.tower.sight around it (fog of war)
+     Forge        its holder's production (training queues) runs N7.forge.prod × as fast; two Forges don't stack
+     Relay        a forward reinforcement point, by faction: Axiarch warp-ins at it (N7.relay.warp s longer), the Bloomhost Tunnel
+                  order exits there (no eruption; held nodes already grow creep), Last Fist production drops there by pod after
+                  N7.relay.pod s with a marker on the ground
+     Spring       its holder's units within N7.spring.r heal N7.spring.heal of their health a second (the larger of it and any other heal)
+     Gun          a cannon that fires for its holder (N7.gun: range, damage, every cd s; ground units only); never destroyed
+     Supply Cache pays N7.cache.c credits and N7.cache.e energy (× the scarce condition) once, to whoever takes it first; then depleted
+   The AI (ai7a, src/sim/ai.js calls it): node values by personality (VAL7), a capture group (side.cap7), Relays by faction, defending
+   its long captures and punishing an enemy standing on a Supply Cache; its signature building rolled per personality, map and match
+   (sig7a, every difficulty). Per-side counters for the reports: side.n7s.
+   REWORK.b7ring (rwB7ring, acts only with 6k's contact spots): Skitterlings and Mites attacking a large or huge ground unit also strike
+   from the second ring of contact spots (ring 1), as a swarm climbing over the first; 6k's settling and spacing are kept. */
+const N7 = {
+  ref: { name: 'Refinery', cap: 1, icon: '◆' },
+  tower: { name: 'Watchtower', cap: 0.75, sight: 350, icon: '👁' },
+  forge: { name: 'Forge', cap: 1.5, prod: 1.15, icon: '⚒' },
+  relay: { name: 'Relay', cap: 1.5, warp: 2, pod: 4, icon: '⇣' },
+  spring: { name: 'Spring', cap: 1, r: 100, heal: 0.02, icon: '✚' },
+  gun: { name: 'Gun Emplacement', cap: 2, range: 200, dmg: 40, cd: 2, icon: '✛' },
+  cache: { name: 'Supply Cache', cap: 3, c: 300, e: 100, icon: '▣' },
+};
+const N7_KEYS = ['ref', 'tower', 'forge', 'relay', 'spring', 'gun', 'cache'];
+const CAP7_T = 100 / 8; // T: one unit takes a neutral node in 12.5 s (progress 100 at 8 a second, updateNodes)
+DMG.gun7 = { light: 1, heavy: 1, vehicle: 1, air: 0, building: 0 }; // the Gun Emplacement's shell: its full damage to any ground unit
+// Classic's flank nodes (b7a only): two mirrored pairs off the lane's centre line, taken on true distance (n.x7). Classic's three
+// nodes cover the lane's whole depth (strips), so a mix of four types needs nodes beside the line.
+const X7_CLASSIC = [
+  { id: 'nw', name: 'north-west flank', at: [765, -85], r: 40 }, { id: 'ne', name: 'north-east flank', at: [935, -85], r: 40 },
+  { id: 'sw', name: 'south-west flank', at: [765, 85], r: 40 }, { id: 'se', name: 'south-east flank', at: [935, 85], r: 40 },
+];
+// The hand-made layouts (map node id → type), mirrored; each side's nearest typed node a Refinery
+const LAYOUT7A = {
+  classic: { west: 'ref', east: 'ref', centre: 'spring', nw: 'forge', ne: 'forge', sw: 'cache', se: 'cache' },
+  twolane: { wn: 'ref', en: 'ref', ws: 'relay', es: 'relay', c: 'gun', tn: 'tower', ts: 'tower' },
+  threelane: { wn: 'ref', en: 'ref', wc: 'forge', ec: 'forge', ws: 'relay', es: 'relay', c: 'cache', tn: 'tower', ts: 'tower' },
+};
+// Shuffle: the weights a slot rolls from (one slot: a mirrored pair, or a node that is its own mirror image)
+const SHUF7 = { w: { ref: 2, tower: 1, forge: 1, relay: 1, spring: 1, gun: 1, cache: 1 } };
+const rng7 = seed => { let a = seed | 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }; // its own stream (mulberry32): the match's streams are untouched
+const id7 = n => n.x7 ? X7_CLASSIC[n.x7 - 1].id : MAP.nodes[n.id].id; // a node's map id
+const name7 = n => n.x7 ? X7_CLASSIC[n.x7 - 1].name : NODE_NAME[n.id] || '';
+// The typed slots of this match's map: [[node, mirror image node], ...], the self-mirrored ones once
+function slots7(g) {
+  const pool = g.nodes.filter(n => n.t7 !== undefined && n.type !== 'watchtower'), W = MAP.size.w, out = [], seen = new Set();
+  const at = n => [n.u, n.v || 0];
+  for (const n of pool) {
+    if (seen.has(n)) continue;
+    const [x, y] = at(n), img = pool.find(o => Math.abs(o.u - (W - x)) < 1e-6 && Math.abs((o.v || 0) - y) < 1e-6) || n;
+    seen.add(n); seen.add(img); out.push(img === n ? [n] : [n, img]);
+  }
+  return out;
+}
+// Each side's nearest typed node (to its HQ): always a Refinery
+function home7(g) { const out = []; for (let s = 0; s < 2; s++) { const [hx, hy] = MAP.bases[s].hq; let best = null, bd = 1e9; for (const n of g.nodes) if (n.t7 !== undefined && n.type !== 'watchtower') { const d = Math.hypot(n.u - hx, (n.v || 0) - hy); if (d < bd - 1e-9) { bd = d; best = n; } } out.push(best); } return out; }
+const centre7 = n => Math.abs(n.u - MAP.size.w / 2) < 1 && Math.abs(n.v || 0) < 1; // the map's centre node (richCenter keeps it a Refinery)
+// At newGame (after the conditions): types for this match's nodes
+function setup7a(g, opts) {
+  if (!rwB7a(g)) return;
+  if (MAP.id === 'classic') X7_CLASSIC.forEach((x, k) => g.nodes.push({ id: g.nodes.length, u: x.at[0], v: x.at[1], prog: 0, owner: null, c: [0, 0], r: x.r, x7: k + 1 }));
+  for (const n of g.nodes) if (!n.type) n.t7 = 'ref'; else if (n.type === 'watchtower') n.t7 = 'tower';
+  const sh = !!(opts && opts.shuffle7), L7 = LAYOUT7A[MAP.id];
+  if (sh) shuffle7a(g);
+  else if (L7) for (const n of g.nodes) if (n.t7 !== undefined && n.type !== 'watchtower') n.t7 = L7[id7(n)] || 'ref';
+  if (hasCond(g, 'richCenter')) for (const n of g.nodes) if (n.t7 !== undefined && centre7(n)) n.t7 = 'ref'; // the rich centre stays a rich Refinery
+  for (const n of g.nodes) if (n.t7 === 'tower') n.sight = Math.max(n.sight || 0, N7.tower.sight);
+  g.n7 = { sh: sh ? 1 : 0 };
+  for (const sd of g.sides) sd.n7s = { cap: {}, pods: 0, warps: 0, tunnels: 0, gun: 0, cache: 0 };
+}
+// Shuffle nodes: each slot (a mirrored pair or a self-mirrored node) rolls a type; each side's nearest stays a Refinery; at most one
+// Supply Cache slot (one per side), at most one Gun Emplacement on the map (so only on a self-mirrored slot)
+function shuffle7a(g) {
+  const R = rng7(((g.seed >>> 0) ^ 0x7A7A0001) >>> 0), home = home7(g), S = slots7(g);
+  let cache = 0, gun = 0;
+  for (const sl of S) {
+    if (sl.some(n => home.includes(n))) { for (const n of sl) n.t7 = 'ref'; continue; }
+    const ok = N7_KEYS.filter(k => !(k === 'cache' && cache) && !(k === 'gun' && (gun || sl.length > 1)));
+    let tot = 0; for (const k of ok) tot += SHUF7.w[k];
+    let x = R() * tot, t = ok[ok.length - 1]; for (const k of ok) { x -= SHUF7.w[k]; if (x < 0) { t = k; break; } }
+    if (t === 'cache') cache++; if (t === 'gun') gun++;
+    for (const n of sl) n.t7 = t;
+  }
+}
+const cap7 = n => N7[n.t7].cap;
+const held7 = (g, s, t) => g.nodes.some(n => n.t7 === t && n.owner === s);
+const forge7 = (g, s) => held7(g, s, 'forge') ? N7.forge.prod : 1; // two Forges don't stack
+const rd7 = (n, e) => Math.hypot(e.u - n.u, e.v - n.v); // true distance (every typed effect)
+// A node changed hands (updateNodes): the counts, the Supply Cache's payout
+function took7(g, n, o) {
+  if (o === null) return;
+  const sd = g.sides[o], C = sd.n7s; if (C) C.cap[n.t7] = (C.cap[n.t7] || 0) + 1;
+  if (n.t7 === 'gun') n.cd7 = 0;
+  if (n.t7 === 'cache' && !n.dp7) {
+    const k = payMul(g, 'node'), c = Math.round(N7.cache.c * k), e = Math.round(N7.cache.e * k);
+    sd.res.c += c; sd.res.e += e; if (C) C.cache++;
+    n.dp7 = 1; n.owner = null; n.prog = 0;
+    if (g.log) lg(g, o, 'G', 'cache7', c);
+    ev(g, { type: 'cache7', side: o, c, e, u: n.u, v: n.v });
+  }
+}
+// Once a tick (after the creep): the Spring, the Gun Emplacement, drop pods, Relay tunnels
+function update7a(g, dt) {
+  for (const n of g.nodes) {
+    if (n.owner === null || n.owner === undefined) continue;
+    if (n.t7 === 'spring') spring7(g, n, dt);
+    else if (n.t7 === 'gun') gun7(g, n, dt);
+  }
+  if (g.pods7 && g.pods7.length) pods7(g);
+  for (const e of g.ents) if (e.tn7 && g.t >= e.tn7.at) tunnelOut7(g, e);
+}
+function spring7(g, n, dt) {
+  const S = N7.spring;
+  for (const e of g.ents) {
+    if (e.kind !== 'u' || e.side !== n.owner || e.hp <= 0 || e.gone || e.hp >= e.maxHp || e.sp7 === g.t || rd7(n, e) > S.r) continue;
+    e.sp7 = g.t;
+    const other = Math.max(e.medAt === g.t ? UDEF.medic.heal : 0, e.creepAt === g.t ? creepRegen(g, e.side) : 0, e.bkAt === g.t ? BUNKER.heal : 0); // never stacks: the larger heal
+    if (S.heal > other) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * (S.heal - other) * dt);
+  }
+}
+const GUN7_SRC = { kind: 'n', hp: 1 }; // the shell's source for damage(): not a unit (no thorns, no frenzy)
+function gun7(g, n, dt) {
+  const G = N7.gun; if ((n.cd7 = (n.cd7 || 0) - dt) > 0) return;
+  const s = n.owner; let T = null, bd = 1e9;
+  for (const e of g.ents) {
+    if (e.kind !== 'u' || e.side !== 1 - s || e.hp <= 0 || e.gone || e.shielded || e.phT > g.t || (UDEF[e.type].air && !(e.lnd >= 2)) || !visibleTo(g, s, e)) continue;
+    const d = rd7(n, e); if (d <= G.range && (d < bd || (d === bd && e.id < T.id))) { bd = d; T = e; }
+  }
+  if (!T) { n.cd7 = 0; return; }
+  n.cd7 = G.cd; n.aim7 = [T.u, T.v];
+  damage(g, T, G.dmg, 'gun7', s, GUN7_SRC);
+  const C = g.sides[s].n7s; if (C) C.gun += G.dmg;
+  const a = P(n.u, n.v, 30), b = P(T.u, T.v, aimZ(T));
+  g.fx.push({ k: 'beam', x: a.x, y: a.y, x2: b.x, y2: b.y, t: 0, life: 0.18, w: 3 });
+  fxBoom(g, b.x, b.y, 14);
+}
+/* ---- the Relay, by faction ---- */
+const relay7 = (g, s, i) => { const n = g.nodes[i]; return n && n.t7 === 'relay' && n.owner === s ? n : null; };
+// Last Fist: a trained unit drops by pod at the side's chosen held Relay (side.rl7) after N7.relay.pod s, a marker where it lands
+function pod7(g, b, ut, vet) {
+  const sd = g.sides[b.side]; if (sd.rl7 === undefined || sd.rl7 === null || facOf(b.fac) !== 'lastfist') return false;
+  const n = relay7(g, b.side, sd.rl7); if (!n) return false;
+  const k = (sd.n7s.pods++) % 12, a = k * 2.39996, r = 14 + (k % 4) * 9;
+  (g.pods7 || (g.pods7 = [])).push({ side: b.side, type: ut, u: clamp(n.u + Math.cos(a) * r, 0, L), v: n.v + Math.sin(a) * r * 0.7, at: g.t + N7.relay.pod, t0: g.t, ...(vet ? { vet: 1 } : {}) });
+  return true;
+}
+function pods7(g) {
+  const done = g.pods7.filter(p => g.t >= p.at); if (!done.length) return;
+  g.pods7 = g.pods7.filter(p => g.t < p.at);
+  for (const p of done) {
+    let [u, v] = [p.u, p.v]; if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
+    const nu = spawnUnit(g, p.side, p.type, u, v);
+    if (p.vet) { nu.vet = 1; nu.maxHp = nu.hp = UDEF.rifle.hp * DRILL.hp; }
+    if (MAP_LANED) nu.lane = laneAt(nu.u, nu.v);
+    arriveOrders(g, nu);
+    if (g.log) { logAdd(g.log.tot[p.side].trained, p.type); lgUnit(g, p.side, 'T', p.type); }
+    const w = P(u, v, 0); fxBoom(g, w.x, w.y, 16);
+  }
+}
+// Axiarchs: a unit warps in at the side's chosen held Relay (side.wr7), N7.relay.warp s longer; not while enemies stand on it
+function warp7(g, s, type, extra) {
+  const sd = g.sides[s]; if (sd.wr7 === undefined || sd.wr7 === null) return false;
+  const n = relay7(g, s, sd.wr7); if (!n || n.c[1 - s] > 0) return false;
+  let p = null;
+  for (let i = 0; i <= WARP.rings && !p; i++) { const m = i ? 8 * i : 1; for (let j = 0; j < m; j++) { const a = j / m * Math.PI * 2, pu = n.u + Math.cos(a) * i * WARP.step, pv = n.v + Math.sin(a) * i * WARP.step * 0.8; if (warp7Ok(g, s, pu, pv)) { p = { u: pu, v: pv }; break; } } }
+  if (!p) return false;
+  g.warps.push(Object.assign({ side: s, type, u: p.u, v: p.v, t0: g.t, end: g.t + WARP.ch + N7.relay.warp, r7: 1 }, extra));
+  sd.n7s.warps++;
+  return true;
+}
+function warp7Ok(g, s, u, v) {
+  if (u < 0 || u > L || (MAP_2D ? Math.abs(v) > MAP.size.h / 2 - 12 || (NAV.on && navShut(u, v)) : Math.abs(v) > LANE_V)) return false;
+  for (const e of g.ents) { if (e.hp <= 0) continue; if (e.kind === 'b') { if (Math.hypot(e.u - u, e.v - v) < e.half + 12) return false; } else if (e.side !== s && Math.hypot(e.u - u, e.v - v) < WARP.clear) return false; }
+  for (const w of g.warps) if (Math.hypot(w.u - u, w.v - v) < WARP.step) return false;
+  return true;
+}
+// Bloomhost: the Tunnel order exits at a held Relay (side.tr7, else the held Relay nearest the enemy when no Ruinmaw is surfaced)
+function tunnelRelay7(g, s) {
+  const sd = g.sides[s]; if (facOf(sd.faction) !== 'bloomhost') return null;
+  if (sd.tr7 !== undefined && sd.tr7 !== null) { const n = relay7(g, s, sd.tr7); if (n) return n; }
+  if (rwB2b(g) && tunnelGate(g, s)) return null; // a surfaced Ruinmaw: the Tunnel order uses it, as before
+  let best = null; for (const n of g.nodes) if (n.t7 === 'relay' && n.owner === s && (!best || Math.abs(n.u - hqU(1 - s)) < Math.abs(best.u - hqU(1 - s)))) best = n;
+  return best;
+}
+const tunnelT7 = (e, n) => Math.max(B6H.ruin.min, Math.hypot(n.u - e.u, n.v - e.v) / B6H.ruin.speed);
+function tunnelIn7(g, e, n) {
+  e.tn7 = { n: n.id, at: g.t + tunnelT7(e, n), eu: e.u, ev: e.v };
+  e.gone = 3; e.moving = false; e.tgt = 0; e.holdU = undefined; e.holdV = undefined;
+  g.sides[e.side].n7s.tunnels++;
+  const w = P(e.u, e.v, 0); g.fx.push({ k: 'emerge', side: e.side, u: e.u, x: w.x, y: w.y, t: 0, life: 0.45, inn: 1 });
+}
+function tunnel7(g, s, us) {
+  const n = tunnelRelay7(g, s); if (!n) return null;
+  const ok = us.filter(tunnelOk); if (!ok.length) return { ok: false, msg: 'Only Bloomhost ground units can use the tunnel' };
+  const go = ok.filter(e => onCreep(g, s, e.u, e.v) && !e.tn && !e.tn7 && !e.gone), off = ok.length - go.length;
+  if (!go.length) return { ok: false, msg: 'Units must stand on your creep to tunnel' };
+  for (const e of go) tunnelIn7(g, e, n);
+  lg(g, s, 'O', 'sel', go.length, 'tunnel');
+  return { ok: true, n: go.length, msg: `${go.length} unit${go.length === 1 ? '' : 's'}: tunnelling to the Relay${off ? ` (${off} not on creep stayed)` : ''}` };
+}
+function tunnelOut7(g, e) {
+  const T = e.tn7, n = g.nodes[T.n]; e.tn7 = undefined; e.gone = 0;
+  if (n && n.owner === e.side) { const k = e.id % 9, a = k * 2.39996, r = 10 + (k % 3) * 10; e.u = clamp(n.u + Math.cos(a) * r, 0, L); e.v = n.v + Math.sin(a) * r * 0.7; }
+  else { e.u = T.eu; e.v = T.ev; } // the Relay was lost on the way: back up where it went down
+  if (NAV.on && navShut(e.u, e.v)) [e.u, e.v] = navOpen(e.u, e.v);
+  if (MAP_LANED && !UDEF[e.type].air) e.lane = laneAt(e.u, e.v);
+  e.nav = undefined;
+  arriveOrders(g, e);
+  const w = P(e.u, e.v, 0); g.fx.push({ k: 'emerge', side: e.side, u: e.u, x: w.x, y: w.y, t: 0, life: 0.6 });
+}
+// The player's Relay choices (the node's info card): Last Fist drop pods, Axiarch warp-ins, the Bloomhost tunnel exit; again: off
+function setRelay7(g, s, i) {
+  const n = relay7(g, s, i); if (!g.n7 || !n) return { ok: false, msg: 'Hold the Relay first' };
+  const sd = g.sides[s], f = facOf(sd.faction), key = f === 'lastfist' ? 'rl7' : f === 'axiarchs' ? 'wr7' : 'tr7';
+  if (sd[key] === i) { sd[key] = null; return { ok: true, msg: f === 'lastfist' ? 'New units: back to the base' : f === 'axiarchs' ? 'Warp-ins: back to the warp point' : 'Tunnel: back to the Ruinmaw' }; }
+  sd[key] = i;
+  return { ok: true, msg: f === 'lastfist' ? `New units drop by pod at the Relay (${N7.relay.pod} s)` : f === 'axiarchs' ? `Warp-ins at the Relay (+${N7.relay.warp} s)` : 'The Tunnel order exits at the Relay' };
+}
+
+/* ---- the swarm's second ring (b7ring) ---- */
+const RING7 = { types: { skitterling: 1, mite: 1 }, big: { large: 1, huge: 1 }, slack: 3 };
+const ring7ok = (e, T) => !!RING7.types[e.type] && !!T && T.kind === 'u' && !!RING7.big[bodyClass6h(T.type)] && !UDEF[T.type].air;
+// A ring-1 attacker's reach onto its target: ring 1's radius (as slotR6k gives it) plus a little
+const ring7R = (g, e, d, T) => slotR6k(g, e, d, T, 1) + RING7.slack;
+// slots6k: an attacker in reach of T on ring 1 (a swarm unit on a big target) claims ring 1 where it stands
+function ring7k(g, e, T) {
+  if (!ring7ok(e, T)) return 0;
+  const d = rwD(g, e.type), dd = Math.hypot(e.u - T.u, (e.v - T.v) * DY);
+  return dd > slotR6k(g, e, d, T, 0) + rOut6k(g, e.type) ? 1 : 0;
+}
+// updateUnit: a swarm unit on ring 1 of a big target strikes it from there
+function ring7best(g, u, d) {
+  const S = u.k6s; if (!S || S[2] !== 1) return null;
+  const T = ctlEnt(g, S[0]); if (!T || T.hp <= 0 || T.gone || T.side === u.side || !ring7ok(u, T) || !visibleTo(g, u.side, T)) return null;
+  return Math.hypot(T.u - u.u, (T.v - u.v) * DY) <= ring7R(g, u, d, T) ? T : null;
+}
+
+/* ---- the AI (b7a) ---- */
+// What each node type is worth to an AI, by personality (multiplies VAL7.base); Easy fields fewer groups and never punishes
+const VAL7 = {
+  base: { ref: 1, tower: 0.55, forge: 0.85, relay: 0.6, spring: 0.6, gun: 0.8, cache: 1 },
+  boomer: { cache: 1.7, forge: 1.5, ref: 1.15, gun: 0.7, spring: 0.7 },
+  economist: { ref: 1.6, forge: 1.5, cache: 1.1, tower: 0.8, gun: 0.7 },
+  turtle: { gun: 1.7, spring: 1.6, tower: 1.1, cache: 0.6, relay: 0.6 },
+  aggressor: { relay: 1.5, gun: 1.2, forge: 1.1, spring: 0.8 },
+  trickster: { tower: 1.5, relay: 1.4, cache: 1.3 },
+};
+const AI7 = { gap: 12, gapEasy: 40, n: 6, nMax: 10, minArmy: 250, odds: 0.6, far: 900, punish: 1.4, relayNear: 700, tunnelEvery: 6, tunnelN: 6, from: 60 };
+const val7 = (P, t) => VAL7.base[t] * ((VAL7[P && P.kind] || {})[t] || 1);
+const cap7Busy = (side, id) => !!(side.cap7 && side.cap7.ids.includes(id));
+function ai7a(g, s, D, P, mine, theirs, threat, myV) {
+  const side = g.sides[s], easy = D.label === 'Easy';
+  relayAi7(g, s, side, mine, theirs);
+  const near = n => armyValue(theirs.filter(e => e.fresh && e.v !== undefined && Math.hypot(e.u - n.u, (e.v - n.v) * (MAP_2D || n.x7 ? 1 : 0)) < 260));
+  const free = u => !UDEF[u.type].air && !UDEF[u.type].support && !UDEF[u.type].noCap && !u.noCap && !UDEF[u.type].siege && !u.tn7 && !u.tn && !u.gone && u.id !== side.scoutId && !(side.raid && side.raid.ids.includes(u.id)) && !capBusy(side, u.id) && u.hp >= u.maxHp * 0.7;
+  if (side.cap7) { // a group out: done, called off, reinforced (a long capture under threat), or kept
+    const T = side.cap7, n = g.nodes[T.node], live = mine.filter(u => T.ids.includes(u.id) && u.hp > 0);
+    const hurt = live.reduce((a, u) => a + u.hp, 0) < live.reduce((a, u) => a + u.maxHp, 0) * 0.5, nv = near(n), lv = armyValue(live);
+    const done = n.dp7 || (n.owner === s && Math.abs(n.prog) >= 100 && !(T.why === 'punish' && nv > 0));
+    if (!live.length || hurt || done || g.t > T.end || (side.stance === 'attack' && side.pushMode === 'all') || nv > Math.max(lv, 1) * 2.5) { side.cap7 = null; side.cap7At = g.t; return; }
+    T.ids = live.map(u => u.id);
+    if (!easy && nv > lv * 0.8 && cap7(n) >= 1.5 && T.ids.length < AI7.nMax) { // defending a long capture: more from the army, nearest first
+      const add = mine.filter(free).sort((a, b) => Math.hypot(a.u - n.u, a.v - n.v) - Math.hypot(b.u - n.u, b.v - n.v) || a.id - b.id);
+      let v = lv; for (const u of add) { if (T.ids.length >= AI7.nMax || v >= nv * 1.3 + 100) break; T.ids.push(u.id); v += armyValue([u]); }
+      if (v > lv) { T.def = (T.def || 0) + 1; T.end = Math.max(T.end, g.t + 20); }
+    }
+    return;
+  }
+  if (g.t < AI7.from || g.t - (side.cap7At ?? -99) < (easy ? AI7.gapEasy : AI7.gap) || (side.stance === 'attack' && side.pushMode === 'all') || threat && myV < AI7.minArmy * 2) return;
+  if (myV < AI7.minArmy) return;
+  const taken = new Set([side.capT, side.capT2, side.capN, side.relicG].filter(Boolean).map(T => T.node));
+  const pool = mine.filter(free);
+  // punish: an enemy standing on a Supply Cache it could take, when the group can beat them there
+  if (!easy) for (const n of g.nodes) {
+    if (n.t7 !== 'cache' || n.dp7 || taken.has(n.id)) continue;
+    const nv = armyValue(theirs.filter(e => e.fresh && e.v !== undefined && Math.hypot(e.u - n.u, (e.v - n.v) * (MAP_2D || n.x7 ? 1 : 0)) < (n.r || NODE_R) + 40));
+    if (nv <= 0) continue;
+    const grp = group7(pool, n, nv * AI7.punish + 100, AI7.nMax);
+    if (grp) { side.cap7 = { node: n.id, ids: grp, end: g.t + 45, u: n.u, v: n.v, why: 'punish' }; side.cap7At = g.t; side.n7s.punish = (side.n7s.punish || 0) + 1; return; }
+  }
+  let best = null, bs = 0;
+  for (const n of g.nodes) {
+    if (!n.t7 || n.dp7 || n.owner === s || taken.has(n.id) || (n.type === 'relic')) continue;
+    const nv = near(n); if (nv > myV * AI7.odds) continue;
+    const dh = Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7(P, n.t7) / (1 + dh / AI7.far) / (1 + nv / 400);
+    if (sc > bs + 1e-9) { bs = sc; best = n; }
+  }
+  if (!best) return;
+  const grp = group7(pool, best, near(best) * 1.3 + 120 + cap7(best) * 60, AI7.n);
+  if (!grp) { side.cap7At = g.t; return; }
+  side.cap7 = { node: best.id, ids: grp, end: g.t + 25 + cap7(best) * CAP7_T * 2.5, u: best.u, v: best.v, why: 'take' }; side.cap7At = g.t;
+}
+function group7(pool, n, need, max) {
+  const P0 = pool.slice().sort((a, b) => Math.hypot(a.u - n.u, a.v - n.v) - Math.hypot(b.u - n.u, b.v - n.v) || a.id - b.id), ids = []; let v = 0;
+  for (const u of P0) { if (ids.length >= max || v >= need) break; ids.push(u.id); v += armyValue([u]); }
+  return ids.length && v >= need * 0.6 ? ids : null;
+}
+// Relays by faction: Last Fist production drops there and Axiarch warp-ins arrive there while the AI attacks; the Bloomhost
+// army on its creep near home tunnels there in batches while it attacks
+function relayAi7(g, s, side, mine, theirs) {
+  const f = facOf(side.faction), opp = hqU(1 - s), att = side.stance === 'attack';
+  let R = null; for (const n of g.nodes) if (n.t7 === 'relay' && n.owner === s && !n.c[1 - s] && (!R || Math.abs(n.u - opp) < Math.abs(R.u - opp))) R = n;
+  if (f === 'lastfist') side.rl7 = att && R ? R.id : null;
+  else if (f === 'axiarchs') side.wr7 = att && R ? R.id : null;
+  else if (f === 'bloomhost') {
+    side.tr7 = R ? R.id : null;
+    if (!att || !R || g.t - (side.tn7At ?? -99) < AI7.tunnelEvery || theirs.some(e => e.fresh && Math.hypot(e.u - R.u, e.v - R.v) < 200)) return;
+    const go = mine.filter(u => tunnelOk(u) && !u.tn && !u.tn7 && !u.gone && !u.temp && !capBusy(side, u.id) && u.id !== side.scoutId && Math.abs(u.u - hqU(s)) < AI7.relayNear && Math.abs(u.u - hqU(s)) < Math.abs(R.u - hqU(s)) - 150 && onCreep(g, s, u.u, u.v)).sort((a, b) => a.id - b.id).slice(0, AI7.tunnelN);
+    if (!go.length) return;
+    side.tn7At = g.t; for (const u of go) tunnelIn7(g, u, R);
+  }
+}
+// The AI's signature building, rolled once per match (every difficulty): by faction, personality and map (SIG7: the chance of
+// the first one, sigA), from its own seeded stream
+const SIG7 = {
+  lastfist: { base: 0.5, boomer: 0.65, economist: 0.6, turtle: 0.25, aggressor: 0.7, trickster: 0.5, lanes: -0.15 }, // Salvage Yard / Fortification Depot (bunkers on nodes: more nodes on lane maps)
+  bloomhost: { base: 0.5, boomer: 0.55, economist: 0.35, turtle: 0.3, aggressor: 0.65, trickster: 0.6, lanes: 0.1 }, // Brood Mound / Rootheart
+  axiarchs: { base: 0.5, boomer: 0.45, economist: 0.35, turtle: 0.3, aggressor: 0.65, trickster: 0.6, lanes: 0.15 }, // Phase Beacon (a forward bubble) / Echo Reliquary
+};
+function sig7a(g, s, P) {
+  const side = g.sides[s]; if (side.sig7) return side.sig7;
+  const f = facOf(side.faction), W = SIG7[f] || SIG7.lastfist;
+  const p = clamp((W[P && P.kind] ?? W.base) + (MAP_LANED ? W.lanes : 0), 0.1, 0.9);
+  const r = rng7(((g.seed >>> 0) ^ (0x51A70000 + s * 7919 + f.length * 131)) >>> 0)();
+  side.sig7 = r < p ? 'sigA' : 'sigB';
+  return side.sig7;
 }
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
@@ -8437,7 +8783,7 @@ function aiUpdate(g, s, dt) {
   const defend = P.kind === 'economist' && threat && myV < thV * 0.6;
   // Under real pressure every personality drops its style and plays the standard defense (the safety floor)
   const pressed = threat && (infantryRush || myV < thV * 0.8);
-  const sig = SIG.on && bdS(g, s, 'sigA') ? (dl.sig || (P.kind === 'aggressor' || P.kind === 'trickster' ? 'sigA' : 'sigB')) : null; // v2.43: a preset can name its signature building (dial sig)
+  const sig = SIG.on && bdS(g, s, 'sigA') ? (rwB7a(g) ? sig7a(g, s, P) /* v3.07 (b7a): rolled per personality, map and match */ : dl.sig || (P.kind === 'aggressor' || P.kind === 'trickster' ? 'sigA' : 'sigB')) : null; // v2.43: a preset can name its signature building (dial sig)
   const sigLate = aiFix(P, 'sig'), planBase = pressed ? AI_PLAN : rwB6i(g) || turtleFac6j(g, s) ? plan6i(g, s, P) : P.plan; // v2.99 (b6i): a Bloomhost Turtle grows a Bloomspire too (plan6i) // v2.40 (sig): the plan keeps its economy; the signature building comes later
   const sigPad = sigPadOn(); // v2.43: the signature building has its own pad: no plan pad given up for it
   const plan = sigLate || sigPad ? planBase : aiPlanWith(planBase, sig);
@@ -8846,6 +9192,7 @@ function aiUpdate(g, s, dt) {
   if (aiFix(P, 'raid') && D.raid) aiRaid(g, s, mine, myV, D.raid); // v2.60; v2.61: per difficulty (DIFF.raid)
   if (MAP_LANED) aiLanes(g, s, D, mine, theirs, threat, myV, thV); // v2.67: a lane map (never on Classic)
   if (rwB6g(g)) aiNode6g(g, s, D, mine, theirs, threat, myV); // v2.97 (b6g): node memory; the Bloomhost AI's node assaults (src/sim/rework-6g.js)
+  if (g.n7) ai7a(g, s, D, P, mine, theirs, threat, myV); // v3.07 (b7a): node types: capture groups by personality, Relays, defend and punish (src/sim/rework-7a.js)
   if (BREAK.ai.on) aiBreak(g, s, mine); // v2.69 (a)
   aiAbility(g, s, P, { mine, theirs, threat, myV, thV });
   aiMicro(g, s, D, mine);
@@ -9118,7 +9465,7 @@ function aiCapture3(g, s, mine, theirs, easy) {
   aiCapture(g, s, mine, theirs, easy, 'capT', 'capAt', side.capT2);
   if (!easy && !lane6eOn(g, s)) aiCapture(g, s, mine, theirs, easy, 'capT2', 'capAt2', side.capT); // v2.95 (b6elane): an Axiarch army keeps one capture group
 }
-const capBusy = (side, id) => (side.capT && side.capT.ids.includes(id)) || (side.capT2 && side.capT2.ids.includes(id)) || (side.relicG && side.relicG.ids.includes(id)) || (side.capN && side.capN.ids.includes(id)); // v2.97 (b6g): or a Bloomhost node assault (capN, never set with b6g off) // v2.71: or the relic group
+const capBusy = (side, id) => (side.capT && side.capT.ids.includes(id)) || (side.capT2 && side.capT2.ids.includes(id)) || (side.relicG && side.relicG.ids.includes(id)) || (side.capN && side.capN.ids.includes(id)) || (side.cap7 && side.cap7.ids.includes(id)); // v3.07 (b7a): or a node-type capture group (cap7, never set with b7a off); v2.97 (b6g): or a Bloomhost node assault (capN, never set with b6g off) // v2.71: or the relic group
 // v2.71 (Proposal E): a guarded relic. With no push on, nothing threatening at home and nothing it knows of near the relic,
 // and its army at least RELIC_AI.edge × the guards, a group worth RELIC_AI.group × the guards (its nearest ground units)
 // goes to kill them and stand on the relic; it gives up when hurt to half, after RELIC_AI.dur seconds, or when the army attacks.
@@ -9468,7 +9815,7 @@ function serialize(g, extra) {
   const projs = g.projs.map(p => Object.assign({}, p, { target: p.target ? p.target.id : null }));
   const sides = g.sides.map(sd => Object.assign({}, sd, { hq: sd.hq.id, slots: sd.slots.map(b => b ? b.id : null), res: Object.assign({}, sd.res), stats: Object.assign({}, sd.stats), salv: Object.assign({}, sd.salv) }));
   const fog = g.fog.map(f => ({ exp: Array.from(f.exp).join(''), seen: Array.from(f.seen).join(''), ghosts: f.ghosts, creep: f.creep, field: f.field, intel: f.intel, lastHQ: f.lastHQ, lastSpot: f.lastSpot, seenUnits: f.seenUnits }));
-  return JSON.stringify({ v: SAVE_VER, map: { id: MAP.id, v: MAP.v }, ...(g.me ? { me: 1 } : {}), /* v2.93: the player's side, only when it is 1 (the right-hand start) */ ...(extraTc(g)), t: g.t, nid: g.nid, diffKey: g.diffKey, ents, projs, sides, nodes: g.nodes, fog, abil: g.abil, endHold: g.endHold || null, log: g.log, creep: g.creep, field: g.field, warps: g.warps, acid: g.acid, stats: g.stats, ...(g.guards && g.guards.length ? { guards: g.guards } : {}), ...(g.cond && Object.keys(g.cond).length ? { cond: g.cond, meteor: g.meteor || null } : {}), ...(rwB2a(g) || rwB2b(g) || rwB3a(g) || rwB3b(g) || rwB4a(g) || rwB5b(g) || rwB5c(g) || rwB6side(g) || rwB6art(g) || rwB6hq(g) || rwB6c(g) || rwB6ai(g) || rwB6d(g) || rwB6elane(g) || rwB6e(g) || rwB6fai(g) || rwB6f(g) || rwB6g(g) || rwB6h(g) || rwB6hbody(g) || rwB6hnode(g) || rwB6i(g) || rwB6iresp(g) || rwB6jfix(g) || rwB6j(g) || !!(g.rw && g.rw.b6k) ? { rw: Object.fromEntries(Object.entries(g.rw).filter(([k]) => (k !== 'b3a' || rwB3a(g)) && (k !== 'b3b' || rwB3b(g)) && (k !== 'b4a' || rwB4a(g)) && (k !== 'b4b' || rwB4b(g)) && (k !== 'b5b' || rwB5b(g)) && (k !== 'b5c' || rwB5c(g)) && (k !== 'b6side' || rwB6side(g)) && (k !== 'b6art' || rwB6art(g)) && (k !== 'b6hq' || rwB6hq(g)) && (k !== 'b6c' || rwB6c(g)) && (k !== 'b6ai' || rwB6ai(g)) && (k !== 'b6d' || rwB6d(g)) && (k !== 'b6elane' || rwB6elane(g)) && (k !== 'b6e' || rwB6e(g)) && (k !== 'b6fai' || rwB6fai(g)) && (k !== 'b6f' || rwB6f(g)) && (k !== 'b6g' || rwB6g(g)) && (k !== 'b6h' || rwB6h(g)) && (k !== 'b6hbody' || rwB6hbody(g)) && (k !== 'b6hnode' || rwB6hnode(g)) && (k !== 'b6i' || rwB6i(g)) && (k !== 'b6iresp' || rwB6iresp(g)) && (k !== 'b6jfix' || rwB6jfix(g)) && (k !== 'b6j' || rwB6j(g)) && (k !== 'b6k' || g.rw.b6k))), /* v3.05: b6k saved only when on (an off save is a v3.04 save) */ /* v3.00: b6jfix, b6j saved only when on (an off save is a v2.99 save) */ /* v2.99: b6i, b6iresp saved only when on (an off save is a v2.98 save) */ /* v2.98: b6h, b6hbody, b6hnode saved only when on (an off save is a v2.97 save) */ /* v2.97: b6g saved only when on (an off save is a v2.96 save) */ /* v2.96: b6fai and b6f saved only when on (an off save is a v2.95 save) */ /* v2.95: b6elane and b6e saved only when on (an off save is a v2.94 save) */ /* v2.94: b6ai and b6d saved only when on (an off save is a v2.93 save) */ /* v2.93: b6hq and b6c saved only when on (an off save is a v2.92 save) */ /* v2.92: b6side saved only when on (a b6side-off save is a v2.91 save) */ /* v2.90: b5c saved only when on (a b5c-off save is a v2.89 save) */ mk: g.mk || [] } : {}), /* v2.84: b3a saved only when on (a b3a-off save is a v2.83 save); v2.85: b3b the same way (a b3b-off save is a v2.84 save) */ ...(rwB3a(g) && g.rem && g.rem.length ? { rem: g.rem } : {}), ...(rwB3b(g) && g.kn && g.kn.length ? { kn: g.kn } : {}), ...(rwB2b(g) && ((g.rup && g.rup.length) || (g.rdg && g.rdg.length)) ? { rup: g.rup || [], rdg: g.rdg || [] } : {}), seed: g.seed, rs: g.rs, fs: g.fs, ...(rwB6side(g) ? { os: g.os, ar: g.ar.slice() } : {}), extra }); // os, ar (v2.92, batch 6b): the order stream and each AI's own stream, only when b6side is on // rw, mk (v2.82): the rework's switches and shell markers, only when batch 2a is on (older saves and b2a-off games stay as they were) // seed/rs/fs (v2.50): the random streams, so a resumed match rolls on where it stopped
+  return JSON.stringify({ v: SAVE_VER, map: { id: MAP.id, v: MAP.v }, ...(g.me ? { me: 1 } : {}), /* v2.93: the player's side, only when it is 1 (the right-hand start) */ ...(extraTc(g)), t: g.t, nid: g.nid, diffKey: g.diffKey, ents, projs, sides, nodes: g.nodes, fog, abil: g.abil, endHold: g.endHold || null, log: g.log, creep: g.creep, field: g.field, warps: g.warps, acid: g.acid, stats: g.stats, ...(g.guards && g.guards.length ? { guards: g.guards } : {}), ...(g.cond && Object.keys(g.cond).length ? { cond: g.cond, meteor: g.meteor || null } : {}), ...(g.n7 ? { n7: g.n7, pods7: g.pods7 || [] } : {}), /* v3.07 (b7a): node types' match state and Last Fist drop pods in flight */ ...(rwB2a(g) || rwB2b(g) || rwB3a(g) || rwB3b(g) || rwB4a(g) || rwB5b(g) || rwB5c(g) || rwB6side(g) || rwB6art(g) || rwB6hq(g) || rwB6c(g) || rwB6ai(g) || rwB6d(g) || rwB6elane(g) || rwB6e(g) || rwB6fai(g) || rwB6f(g) || rwB6g(g) || rwB6h(g) || rwB6hbody(g) || rwB6hnode(g) || rwB6i(g) || rwB6iresp(g) || rwB6jfix(g) || rwB6j(g) || !!(g.rw && g.rw.b6k) || !!(g.rw && (g.rw.b7a || g.rw.b7ring)) ? { rw: Object.fromEntries(Object.entries(g.rw).filter(([k]) => (k !== 'b3a' || rwB3a(g)) && (k !== 'b3b' || rwB3b(g)) && (k !== 'b4a' || rwB4a(g)) && (k !== 'b4b' || rwB4b(g)) && (k !== 'b5b' || rwB5b(g)) && (k !== 'b5c' || rwB5c(g)) && (k !== 'b6side' || rwB6side(g)) && (k !== 'b6art' || rwB6art(g)) && (k !== 'b6hq' || rwB6hq(g)) && (k !== 'b6c' || rwB6c(g)) && (k !== 'b6ai' || rwB6ai(g)) && (k !== 'b6d' || rwB6d(g)) && (k !== 'b6elane' || rwB6elane(g)) && (k !== 'b6e' || rwB6e(g)) && (k !== 'b6fai' || rwB6fai(g)) && (k !== 'b6f' || rwB6f(g)) && (k !== 'b6g' || rwB6g(g)) && (k !== 'b6h' || rwB6h(g)) && (k !== 'b6hbody' || rwB6hbody(g)) && (k !== 'b6hnode' || rwB6hnode(g)) && (k !== 'b6i' || rwB6i(g)) && (k !== 'b6iresp' || rwB6iresp(g)) && (k !== 'b6jfix' || rwB6jfix(g)) && (k !== 'b6j' || rwB6j(g)) && (k !== 'b6k' || g.rw.b6k) && (k !== 'b7a' || g.rw.b7a) && (k !== 'b7ring' || g.rw.b7ring))), /* v3.05: b6k saved only when on (an off save is a v3.04 save) */ /* v3.00: b6jfix, b6j saved only when on (an off save is a v2.99 save) */ /* v2.99: b6i, b6iresp saved only when on (an off save is a v2.98 save) */ /* v2.98: b6h, b6hbody, b6hnode saved only when on (an off save is a v2.97 save) */ /* v2.97: b6g saved only when on (an off save is a v2.96 save) */ /* v2.96: b6fai and b6f saved only when on (an off save is a v2.95 save) */ /* v2.95: b6elane and b6e saved only when on (an off save is a v2.94 save) */ /* v2.94: b6ai and b6d saved only when on (an off save is a v2.93 save) */ /* v2.93: b6hq and b6c saved only when on (an off save is a v2.92 save) */ /* v2.92: b6side saved only when on (a b6side-off save is a v2.91 save) */ /* v2.90: b5c saved only when on (a b5c-off save is a v2.89 save) */ mk: g.mk || [] } : {}), /* v2.84: b3a saved only when on (a b3a-off save is a v2.83 save); v2.85: b3b the same way (a b3b-off save is a v2.84 save) */ ...(rwB3a(g) && g.rem && g.rem.length ? { rem: g.rem } : {}), ...(rwB3b(g) && g.kn && g.kn.length ? { kn: g.kn } : {}), ...(rwB2b(g) && ((g.rup && g.rup.length) || (g.rdg && g.rdg.length)) ? { rup: g.rup || [], rdg: g.rdg || [] } : {}), seed: g.seed, rs: g.rs, fs: g.fs, ...(rwB6side(g) ? { os: g.os, ar: g.ar.slice() } : {}), extra }); // os, ar (v2.92, batch 6b): the order stream and each AI's own stream, only when b6side is on // rw, mk (v2.82): the rework's switches and shell markers, only when batch 2a is on (older saves and b2a-off games stay as they were) // seed/rs/fs (v2.50): the random streams, so a resumed match rolls on where it stopped
 }
 function deserialize(str) {
   const o = JSON.parse(str);
@@ -9480,7 +9827,8 @@ function deserialize(str) {
   if (o.tc) g.tc = o.tc.slice(); // v2.93: the match's team colours (never read by the SIM)
   if (o.rs !== undefined && !RNG.legacy) { g.seed = o.seed >>> 0; g.rs = o.rs | 0; g.fs = o.fs | 0; } // v2.50: an older save keeps the fresh seed newGame drew
   g.t = o.t; g.nid = o.nid; g.ents = o.ents; g.nodes = o.nodes; g.guards = o.guards || []; g.cond = o.cond || {}; g.meteor = o.meteor || null; // v2.72: battlefield conditions // v2.71: relic guards (a save from before has none)
-  g.rw = rwInit(o.rw ? Object.assign({ b2b: false, b3a: false, b3b: false, b4a: false, b4b: false, b5b: false, b5c: false, b6side: false, b6art: false, b6hq: false, b6c: false, b6ai: false, b6d: false, b6elane: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false, b6i: false, b6iresp: false, b6jfix: false, b6j: false, b6k: false }, o.rw) : { b2a: false, artDeploy: false, artTelegraph: false, b2b: false, b3a: false, b3b: false, b4a: false, b4b: false, b5b: false, b5c: false, b6side: false, b6art: false, b6hq: false, b6c: false, b6ai: false, b6d: false, b6elane: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false, b6i: false, b6iresp: false, b6jfix: false, b6j: false, b6k: false }); /* v2.92: a v2.91 save resumes with batch 6b off */ /* v2.90: a v2.89 save resumes with batch 5c off */ /* v2.88: a v2.87 save resumes with batch 5b off */ /* v2.87: a v2.86 save resumes with batch 4b off */ /* v2.86: a v2.85 save resumes with batch 4a off */ if (o.rem) g.rem = o.rem; if (o.kn) g.kn = o.kn; /* v2.85: a v2.84 save resumes with batch 3b off; knocks */ /* v2.84: a v2.83 save resumes with batch 3a off; remains */ if (o.mk) g.mk = o.mk; // v2.82: a save without the rework's switches plays as before it (v2.83: a v2.82 save without b2b too)
+  g.rw = rwInit(o.rw ? Object.assign({ b2b: false, b3a: false, b3b: false, b4a: false, b4b: false, b5b: false, b5c: false, b6side: false, b6art: false, b6hq: false, b6c: false, b6ai: false, b6d: false, b6elane: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false, b6i: false, b6iresp: false, b6jfix: false, b6j: false, b6k: false, b7a: false, b7ring: false }, o.rw) : { b2a: false, artDeploy: false, artTelegraph: false, b2b: false, b3a: false, b3b: false, b4a: false, b4b: false, b5b: false, b5c: false, b6side: false, b6art: false, b6hq: false, b6c: false, b6ai: false, b6d: false, b6elane: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false, b6i: false, b6iresp: false, b6jfix: false, b6j: false, b6k: false, b7a: false, b7ring: false }); /* v2.92: a v2.91 save resumes with batch 6b off */ /* v2.90: a v2.89 save resumes with batch 5c off */ /* v2.88: a v2.87 save resumes with batch 5b off */ /* v2.87: a v2.86 save resumes with batch 4b off */ /* v2.86: a v2.85 save resumes with batch 4a off */ if (o.rem) g.rem = o.rem; if (o.kn) g.kn = o.kn; /* v2.85: a v2.84 save resumes with batch 3b off; knocks */ /* v2.84: a v2.83 save resumes with batch 3a off; remains */ if (o.mk) g.mk = o.mk; // v2.82: a save without the rework's switches plays as before it (v2.83: a v2.82 save without b2b too)
+  if (o.n7) { g.n7 = o.n7; g.pods7 = o.pods7 || []; } else { delete g.n7; delete g.pods7; } // v3.07 (b7a): node types (a save without them plays as before)
   if (rwB6side(g) && o.ar) { g.os = o.os | 0; g.ar = o.ar.map(x => x | 0); } else { delete g.os; delete g.ar; } // v2.92 (batch 6b): the order stream and the AIs' own streams
   if (o.rup) g.rup = o.rup; if (o.rdg) g.rdg = o.rdg; // v2.83: Worldbreaker cracks and ridges
   g.stats = o.stats && o.stats.v === 1 ? o.stats : newStats(o.t); // v2.51: an older save starts its record now
@@ -9669,7 +10017,7 @@ function rangeRead(g) { // the readout: damage dealt (HP and shields), kills (un
 const mmss = t => { t = Math.max(0, Math.floor(t)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 let NODE_NAME; const mapNodeNames = () => { NODE_NAME = MAP.id === 'classic' ? ['west', 'centre', 'east'] : MAP.nodes.map(n => n.name || n.id); }; // v2.65: per map
 mapNodeNames(); MAP_HOOKS.push(mapNodeNames);
-const nodeLabel = i => { const n = NODE_NAME[i] || ''; return /watchtower|pad|depot|relic/.test(n) ? n : `${n} field node`; }; // v2.65
+const nodeLabel = i => { const n = NODE_NAME[i] || (MAP.id === 'classic' && X7_CLASSIC[i - 3] ? X7_CLASSIC[i - 3].name : ''); /* v3.07 (b7a): Classic's flank nodes */ return /watchtower|pad|depot|relic/.test(n) ? n : `${n} field node`; }; // v2.65
 const LINE_MAX = 80; // per side; unit groups are widened only past this
 // A building role's name as side s's faction calls it (the log is read only after the match, when factions are revealed)
 const logBName = (g, s, t) => { const d = BD(g && g.sides[s] ? g.sides[s].faction : DEFAULT_FACTION, t); return d ? d.name : t; };
@@ -10787,7 +11135,7 @@ const DRAW_B_AX = {};
 for (const k in BART_AX) DRAW_B_AX[k] = (c, T, t, b, tier) => { BART_AX[k][0](c, T, tier); BART_AX[k][1](c, T, t, b, tier); };
 const drawBOf = fac => fac === 'bloomhost' ? DRAW_B_BH : fac === 'axiarchs' ? DRAW_B_AX : DRAW_B;
 function drawNodeZone(c, n, time, inView = true) { // ownership is public; progress and contest only when in view
-  const NODE_R = n.r || NODE_R0(), w = P(n.u, MAP_2D ? n.v : 0), col = n.owner === null ? '210,195,255' : TEAM[n.owner].glow, ry = MAP_2D ? NODE_R * DY : (LANE_V + 18) * DY; // v2.65: a circle on a grid map
+  const NODE_R = n.r || NODE_R0(), d2 = MAP_2D || n.x7, w = P(n.u, d2 ? n.v : 0), col = n.dp7 ? '110,110,120' : n.owner === null ? '210,195,255' : TEAM[n.owner].glow, ry = d2 ? NODE_R * DY : (LANE_V + 18) * DY; // v3.07 (b7a): Classic's flank nodes are circles; a spent Supply Cache greys // v2.65: a circle on a grid map
   c.fillStyle = `rgba(${col},0.05)`; c.beginPath(); c.ellipse(w.x, w.y, NODE_R, ry, 0, 0, 7); c.fill();
   c.setLineDash([6, 6]); c.strokeStyle = `rgba(${col},0.35)`; c.lineWidth = 1.3; c.stroke(); c.setLineDash([]);
   if (inView && (Math.abs(n.prog) > 0.5 && n.owner === null || (n.owner !== null && Math.abs(n.prog) < 100))) {
@@ -10856,6 +11204,7 @@ function drawRelic(c, n, time) {
   c.restore();
 }
 function drawNode(c, n, time) {
+  if (n.t7 && n.t7 !== 'ref' && n.type !== 'watchtower') return drawNode7(c, n, time); // v3.07 (b7a): a typed node's prop (src/render/nodes-7a.js)
   if (n.type === 'watchtower') return drawTower(c, n, time);
   if (n.type === 'repair') return drawDepot(c, n, time);
   if (n.type === 'relic') return drawRelic(c, n, time);
@@ -15218,6 +15567,91 @@ function dmgLive5(c, b, t) { // stage 2 only, at the first mark
 }
 const BART5_ID = new Map();
 function bArtKey(fn, T) { let id = BART5_ID.get(fn); if (id === undefined) { id = BART5_ID.size; BART5_ID.set(fn, id); } return '|' + id + T.main + T.hull + T.light + T.glow; } // which art and which colours a cached body was drawn with
+/* ---------- Batch 7a (v3.07): node types drawn (b7a; nothing here runs without n.t7) ----------
+   Each typed node: its own prop on the ground, and a badge above it with the type's icon in its holder's colour, so the type reads
+   at a glance; the Gun's and Spring's reach as a faint ring while held; Last Fist drop pods on their way (a marker that closes on the
+   landing spot, then the pod's streak). The capture ring is drawNodeZone's, as before. */
+const ICON7 = { // the icon paths, in a 16-px box centred on 0
+  ref(c) { c.beginPath(); c.moveTo(0, -6); c.lineTo(4.5, 0); c.lineTo(0, 6); c.lineTo(-4.5, 0); c.closePath(); c.fill(); },
+  tower(c) { c.beginPath(); c.ellipse(0, 0, 6.5, 3.8, 0, 0, 7); c.fill(); c.fillStyle = '#10131c'; c.beginPath(); c.arc(0, 0, 2.2, 0, 7); c.fill(); },
+  forge(c) { c.fillRect(-6, -1, 12, 3.4); c.fillRect(-3, 2.4, 6, 3.6); c.fillRect(-1.2, -6.5, 2.4, 5.5); c.fillRect(-4.5, -7, 9, 2.4); },
+  relay(c) { for (const y of [-5, 0]) { c.beginPath(); c.moveTo(-5.5, y); c.lineTo(0, y + 4.5); c.lineTo(5.5, y); c.lineTo(5.5, y + 2.2); c.lineTo(0, y + 6.7); c.lineTo(-5.5, y + 2.2); c.closePath(); c.fill(); } },
+  spring(c) { c.beginPath(); c.moveTo(0, -6.5); c.bezierCurveTo(4, -1, 5, 1, 5, 2.4); c.arc(0, 2.4, 5, 0, Math.PI); c.bezierCurveTo(-5, 1, -4, -1, 0, -6.5); c.fill(); },
+  gun(c) { c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 4.6, 0, 7); c.stroke(); c.beginPath(); c.moveTo(0, -7); c.lineTo(0, 7); c.moveTo(-7, 0); c.lineTo(7, 0); c.stroke(); },
+  cache(c) { c.fillRect(-6, -5, 12, 10); c.fillStyle = '#10131c'; c.fillRect(-6, -1, 12, 1.6); c.fillRect(-0.8, -5, 1.6, 10); },
+};
+// The badge: a dark disc, the icon in the holder's colour (neutral: pale), the Cache greyed once depleted
+function badge7(c, t, x, y, owner, dim, s = 1) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = 'rgba(12,15,24,0.82)'; c.beginPath(); c.arc(0, 0, 9.5, 0, 7); c.fill();
+  c.strokeStyle = owner === null || owner === undefined ? 'rgba(221,210,255,0.8)' : TEAM[owner].main; c.lineWidth = 1.4; c.stroke();
+  const col = dim ? '#6b6f7c' : owner === null || owner === undefined ? '#e6defc' : TEAM[owner].light || TEAM[owner].main;
+  c.fillStyle = col; c.strokeStyle = col; ICON7[t](c);
+  c.restore();
+}
+// The prop on the ground (types other than the Refinery, which keeps its crystal, and map watchtowers, which keep their mast)
+function drawNode7(c, n, time) {
+  const w = P(n.u, n.v), rgb = n.owner === null ? '210,195,255' : TEAM[n.owner].glow, main = n.owner === null ? '#ddd2ff' : TEAM[n.owner].main, t = n.t7;
+  c.save(); c.translate(w.x, w.y); c.scale(BS, BS);
+  if (t === 'tower') { c.restore(); drawTower(c, n, time); }
+  else if (t === 'forge') {
+    box(c, 0, 0, 20, 16, 0, 16, MAT.dark); box(c, 8, -4, 4, 4, 16, 18, MAT.metal);
+    const [x, y] = pt(-4, 0, 16); glow(c, x, y, 5, n.owner === null ? '255,170,80' : rgb, 0.45 + 0.25 * Math.sin(time * 5 + n.u));
+    c.fillStyle = main; const [ax, ay] = pt(-4, 0, 17); c.fillRect(ax - 6, ay - 2, 12, 3);
+    c.restore();
+  } else if (t === 'relay') {
+    box(c, 0, 0, 16, 16, 0, 4, MAT.dark);
+    for (const k of [-1, 1]) cyl(c, k * 9, 0, 2.5, 3, 34, M.h, M.m, '#9aa7ba');
+    const z = 30 + Math.sin(time * 2.4 + n.u) * 3, [x, y] = pt(0, 0, z);
+    c.strokeStyle = main; c.lineWidth = 2.2; c.beginPath(); c.ellipse(x, y, 11, 4.5, 0, 0, 7); c.stroke();
+    glow(c, x, y, 4, rgb, 0.4);
+    c.restore();
+  } else if (t === 'spring') {
+    const [x, y] = pt(0, 0, 1);
+    c.fillStyle = 'rgba(40,52,70,0.95)'; c.beginPath(); c.ellipse(x, y, 20, 8.5, 0, 0, 7); c.fill();
+    c.fillStyle = n.owner === null ? 'rgba(120,220,200,0.55)' : `rgba(${rgb},0.55)`; c.beginPath(); c.ellipse(x, y, 16, 6.5, 0, 0, 7); c.fill();
+    const k = (time * 0.6 + n.u * 0.01) % 1; c.strokeStyle = `rgba(230,255,250,${0.5 * (1 - k)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y, 4 + 11 * k, 1.8 + 4.6 * k, 0, 0, 7); c.stroke();
+    c.restore();
+  } else if (t === 'gun') {
+    box(c, 0, 0, 22, 22, 0, 8, MAT.dark); cyl(c, 0, 0, 9, 7, 18, M.h, M.m, '#9aa7ba');
+    const [x, y] = pt(0, 0, 22), A = n.aim7 && n.owner !== null ? Math.atan2((n.aim7[1] - n.v) * DY, n.aim7[0] - n.u) : (n.u < MAP.size.w / 2 ? 0 : Math.PI);
+    c.strokeStyle = M.d; c.lineWidth = 5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(A) * 24, y + Math.sin(A) * 24); c.stroke();
+    c.strokeStyle = main; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(A) * 10, y + Math.sin(A) * 10); c.stroke();
+    c.fillStyle = main; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill();
+    c.restore();
+  } else if (t === 'cache') {
+    const dim = !!n.dp7, A = dim ? MAT.dark : MAT.metal;
+    box(c, -7, 0, 12, 12, 0, 11, A); box(c, 7, -3, 11, 11, 0, 9, A); box(c, 0, 2, 10, 10, 11, 9, A);
+    if (!dim) { const [x, y] = pt(0, 2, 22); glow(c, x, y, 4, '255,214,110', 0.4 + 0.25 * Math.sin(time * 3 + n.u)); }
+    c.restore();
+  } else c.restore();
+}
+// Over every typed node: its badge (drawn after the units, so it stays readable)
+function drawBadges7(c, g) {
+  if (!g.n7) return;
+  for (const n of g.nodes) { if (!n.t7) continue; const w = P(n.u, n.v, n.type === 'watchtower' || n.t7 === 'tower' ? 84 : 62); badge7(c, n.t7, w.x, w.y, n.owner, !!n.dp7, 0.9); }
+}
+// The Gun's and the Spring's reach while held; drop pods on their way
+function drawZones7(c, g, time, lit) {
+  if (!g.n7) return;
+  for (const n of g.nodes) {
+    if (n.owner === null || (n.t7 !== 'gun' && n.t7 !== 'spring')) continue;
+    const r = n.t7 === 'gun' ? N7.gun.range : N7.spring.r, w = P(n.u, n.v);
+    c.setLineDash([4, 6]); c.strokeStyle = n.t7 === 'gun' ? `rgba(${TEAM[n.owner].glow},0.28)` : 'rgba(120,255,200,0.28)'; c.lineWidth = 1.2;
+    c.beginPath(); c.ellipse(w.x, w.y, r, r * DY, 0, 0, 7); c.stroke(); c.setLineDash([]);
+  }
+  for (const p of g.pods7 || []) {
+    if (p.side !== myS() && !g.spectate && !lit(p.u, p.v)) continue;
+    const k = clamp((g.t - p.t0) / (p.at - p.t0), 0, 1), w = P(p.u, p.v), R = 22 - 12 * k;
+    c.strokeStyle = TEAM[p.side].main; c.lineWidth = 1.6; c.beginPath(); c.ellipse(w.x, w.y, R, R * DY, 0, 0, 7); c.stroke();
+    c.beginPath(); c.moveTo(w.x - R - 4, w.y); c.lineTo(w.x - R + 3, w.y); c.moveTo(w.x + R - 3, w.y); c.lineTo(w.x + R + 4, w.y); c.stroke();
+    if (k > 0.8) { const f = (k - 0.8) / 0.2, y = w.y - 160 * (1 - f); c.strokeStyle = 'rgba(255,220,160,0.8)'; c.lineWidth = 3; c.beginPath(); c.moveTo(w.x, y - 30); c.lineTo(w.x, y); c.stroke(); c.fillStyle = M.l; c.fillRect(w.x - 3, y - 6, 6, 8); }
+  }
+}
+// The minimap: a typed node's mark (the Refinery keeps the diamond)
+function mmNode7(c, n, x, y, r) {
+  c.save(); c.strokeStyle = c.fillStyle; c.translate(x, y); c.scale(r / 6.5, r / 6.5); c.lineWidth = 1.5; ICON7[n.dp7 ? 'cache' : n.t7](c); c.restore();
+}
 /* ---------- Backdrop: sky, mountains and the ground plane ---------- */
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let BG; const mapBackdrop = () => { BG = (() => {
@@ -16965,6 +17399,7 @@ function render0(c, g, time, sel, selPad) {
     drawFwdPad(c, k, owner, !(b && seen(b)), time, selPad === FWD_SLOT + k || (sel && sel === b));
   }
   for (const n of g.nodes) drawNodeZone(c, n, time, lit(n.u, n.v));
+  if (g.n7) drawZones7(c, g, time, lit); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
   for (const b of g.ents) if (b.type === 'bunker' && b.hp > 0 && b.tier >= 2 && seen(b)) drawHealRing(c, b, time); // v2.32: Depot T2
   for (const a of g.acid) if (lit(a.u, a.v)) drawAcidPool(c, a, g.t);
   if (rwB6h(g)) drawGround6h(c, g, lit, time); // v2.98 (batch 6h): Bile Blooms, tunnel trails
@@ -17113,6 +17548,7 @@ function render0(c, g, time, sel, selPad) {
   drawVfx(c);
   drawAbilities(c, g, lit, time);
   drawWarps(c, g, lit, time);
+  if (g.n7) drawBadges7(c, g); // v3.07 (b7a): every typed node's badge
   drawFlags(c, g, time);
   drawAim(c, g);
   c.font = '600 11px -apple-system,system-ui,sans-serif'; c.textAlign = 'center';
@@ -17183,7 +17619,7 @@ function drawMinimap(c, g, w, h) {
   }
   if (g) for (const n of g.nodes) {
     c.fillStyle = n.owner === null ? '#ddd2ff' : TEAM[n.owner].main;
-    const x = mx(n.u), y = mmDeep() ? my(n.v) : h / 2, r = mmDeep() ? 3 : 4; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.9, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.9, y); c.closePath(); c.fill();
+    const x = mx(n.u), y = mmDeep() ? my(n.v) : h / 2 + (n.x7 ? Math.sign(n.v) * 5 : 0), r = mmDeep() ? 3 : 4; if (n.t7 && n.t7 !== 'ref') { mmNode7(c, n, x, y, r + 1); continue; } /* v3.07 (b7a) */ c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.9, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.9, y); c.closePath(); c.fill();
   }
   if (g) for (const gh of Object.values(F.ghosts)) { // remembered enemy buildings: hollow
     if (cellsLit(F.vis, gh.u, gh.half, gh.v)) continue;
@@ -18001,7 +18437,7 @@ function refreshCtl() {
   if (m) setHTML($('selN'), String(m));
   const rb = bar.querySelector('[data-c="rally6"]'), rm = m === 1 && sl[0].type === 'ruinmaw' && rwB6h(game) && ruinGate(sl[0]) ? sl[0] : null; // v2.98 (b6h): one surfaced Ruinmaw selected: Rally (production tunnels to it)
   if (rb) { rb.classList.toggle('hide', !rm); if (rm) setHTML(rb, rally6On(rm) ? 'Rally off' : 'Rally'); }
-  const tb = bar.querySelector('[data-c="tunnel"]'); tb.classList.toggle('hide', !(m && rwB2b(game) && sl.some(tunnelOk) && tunnelGate(game, myS()))); // v2.83: Tunnel, while a Ruinmaw of yours is surfaced and Bloomhost ground units are selected
+  const tb = bar.querySelector('[data-c="tunnel"]'); tb.classList.toggle('hide', !(m && sl.some(tunnelOk) && ((rwB2b(game) && tunnelGate(game, myS())) || (game.n7 && tunnelRelay7(game, myS()))))); // v3.07 (b7a): or a held Relay // v2.83: Tunnel, while a Ruinmaw of yours is surfaced and Bloomhost ground units are selected
 }
 for (const b of document.querySelectorAll('#cmdbar [data-c]')) b.addEventListener('click', () => { if (paused) return; if (b.dataset.c === 'attack' && MAP_LANED) { TUT.sig.pick = true; openPick(); } else issue(b.dataset.c); }); // v2.77: on a lane map, Attack asks which lane
 $('selX').addEventListener('click', selClear);
@@ -18082,6 +18518,65 @@ function refreshGroups(on) {
 }
 // A new or resumed match: under direct control, nothing selected, the column for its map
 function ctlStart() { SELN.clear(); closePick(); grpTap = { t: 0, k: -1 }; ctlMark = null; ctlLoop = null; if (game && !game.spectate) directControl(game, myS()); buildLanes(); }
+/* ---------- Batch 7a (v3.07): node types in the UI (b7a; nothing here acts without game.n7) ----------
+   A tap on a typed node (nothing selected) opens the info card: its type, holder, capture time and effect; on a Relay you hold, the
+   faction's button (Last Fist: drop new units here; Axiarchs: warp in here; Bloomhost: the Tunnel order exits here). Toasts for
+   captures and the Supply Cache; the layout banner at the start of a match. Every number is read from N7. */
+const capS7 = t => Math.round(CAP7_T * N7[t].cap * 10) / 10;
+const RELAY7_TXT = {
+  lastfist: () => `Last Fist: your production buildings can drop new units here by pod (${N7.relay.pod} s, a marker shows where they land).`,
+  axiarchs: () => `Axiarchs: units can warp in here (the normal warp-in plus ${N7.relay.warp} s), not while enemies stand on it.`,
+  bloomhost: () => 'Bloomhost: it counts as creep and as a tunnel exit: the Tunnel order brings units on your creep out here (no eruption).',
+};
+const NODE7_TXT = {
+  ref: () => `Income: +${NODE_INC.c} credits and +${NODE_INC.e} energy a second for its holder (a rich node more).`,
+  tower: () => `Its holder sees ${N7.tower.sight} around it (map watchtowers see further).`,
+  forge: () => `All of its holder's production runs ${Math.round((N7.forge.prod - 1) * 100)}% faster. Two Forges don't stack.`,
+  relay: () => 'A forward reinforcement point, used differently by each faction. Nothing arrives instantly, and every arrival can be seen.',
+  spring: () => `Its holder's units within ${N7.spring.r} heal ${Math.round(N7.spring.heal * 100)}% of their health a second (it doesn't stack with other healing: the larger applies).`,
+  gun: () => `A heavy cannon that fires for its holder: range ${N7.gun.range}, ${N7.gun.dmg} damage every ${N7.gun.cd} s, ground units only. It can't be destroyed, only captured, and doesn't fire while neutral.`,
+  cache: () => `Pays ${N7.cache.c} credits and ${N7.cache.e} energy once, to whoever captures it first; then it is depleted. The long capture is the risk: your army has to stand there.`,
+};
+function nodeAt7(x, y) { // the typed node under a tap (its badge or its ground), canvas px
+  if (!game || !game.n7) return null;
+  let best = null, bd = 30;
+  for (const n of game.nodes) {
+    if (!n.t7) continue;
+    for (const z of [0, n.t7 === 'tower' ? 84 : 62]) { const w = P(n.u, n.v, z), sx = (w.x - cam.x) * V.S + V.cw / 2, sy = (w.y - YB()) * V.S + V.A, d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = n; } }
+  }
+  return best;
+}
+function nodeTap7(x, y) {
+  const n = nodeAt7(x, y); if (!n) return false;
+  showNode7(n); return true;
+}
+function showNode7(n) {
+  const g = game, me = myS(), t = n.t7, f = facOf(g.sides[me].faction), who = n.dp7 ? 'Depleted' : n.owner === null ? 'Neutral' : n.owner === me ? 'Yours' : 'Enemy';
+  $('infoPb').classList.add('hide');
+  $('infoName').textContent = N7[t].name; $('infoSub').textContent = `${who} · capture ${capS7(t)} s${t === 'tower' && n.type === 'watchtower' ? ' · map watchtower' : ''}`;
+  let body = `<div>${NODE7_TXT[t]()}</div>`;
+  if (t === 'relay') {
+    body += `<div style="margin-top:5px;color:var(--muted)">${RELAY7_TXT[f]()}</div>`;
+    if (n.owner === me) { const sd = g.sides[me], key = f === 'lastfist' ? 'rl7' : f === 'axiarchs' ? 'wr7' : 'tr7', on = sd[key] === n.id;
+      body += `<button id="relay7" class="btn" style="margin-top:7px">${on ? (f === 'lastfist' ? 'Units: back to base' : f === 'axiarchs' ? 'Warp: back to the warp point' : 'Tunnel: back to the Ruinmaw') : f === 'lastfist' ? 'Drop new units here' : f === 'axiarchs' ? 'Warp in here' : 'Tunnel exits here'}</button>`; }
+  }
+  $('infoBody').innerHTML = body; $('info').classList.remove('hide');
+  const b = $('relay7'); if (b) b.onclick = ev => { ev.stopPropagation(); const r = setRelay7(game, myS(), n.id); toast(r.msg, r.ok ? 'ok' : 'bad'); showNode7(n); };
+}
+// The capture and cache toasts (handleEvents): the type's name and what it gives
+function nodeToast7(e) {
+  const me = e.side === myS(), nm = N7[e.t7].name;
+  if (e.lost) toast(me ? `You lost a ${nm}` : `Enemy lost a ${nm}`, me ? 'warn' : 'ok');
+  else toast(me ? `${nm} captured${e.t7 === 'ref' ? `: +${NODE_INC.c} credits, +${NODE_INC.e} energy per second` : ''}` : `Enemy captured a ${nm}`, me ? 'ok' : 'warn');
+}
+// The layout at the start of a match: one line per side's half of the map, from your side outward
+function layoutLine7(g) {
+  if (!g || !g.n7) return '';
+  const me = myS(), hx = MAP.bases[me].hq[0], seen = new Set(), parts = [];
+  const ns = g.nodes.filter(n => n.t7).sort((a, b) => Math.abs(a.u - hx) - Math.abs(b.u - hx));
+  for (const n of ns) { const k = n.t7; if (seen.has(k)) continue; seen.add(k); parts.push(`${N7[k].name} ×${ns.filter(m => m.t7 === k).length}`); }
+  return `${g.n7.sh ? 'Shuffled nodes' : 'Nodes'}: ${parts.join(' · ')}`;
+}
 /* ---------- Building panel: tap a building to upgrade or sell it ---------- */
 function openPanel(b) { sel = b; selPad = -1; sellArm = 0; upArm = 0; bpPath = null; $('bp').classList.remove('hide'); refreshPanel(); placeToasts(); }
 function openPad(k) {
@@ -18279,8 +18774,10 @@ function handleEvents() {
     else if (e.type === 'overdrive' && e.side === myS()) toast(`Overdrive: production +${Math.round(YARD.od * 100)}% for ${YARD.odDur} s`, 'ok'); // v2.32
     else if (e.type === 'warpSnap' && e.side === myS()) { toast(rwB6f(game) ? 'Warp point lost with the field: back beside your base' : 'Warp point lost with the field: back to the front edge', 'warn'); /* v2.96 (b6f) */ refreshWarpCard(); } // v2.26
     else if (e.type === 'relic') { toast(e.side === myS() ? `Relic taken: +${e.c} credits` : 'The enemy took a relic', e.side === myS() ? 'ok' : 'warn'); if (e.side === myS()) sndPlay('node'); } // v2.71
+    else if (e.type === 'node' && e.t7) { if (e.side === myS() && !e.lost) sndPlay('node'); nodeToast7(e); } // v3.07 (b7a)
+    else if (e.type === 'cache7') { toast(e.side === myS() ? `Supply Cache: +${e.c} credits, +${e.e} energy` : 'The enemy emptied a Supply Cache', e.side === myS() ? 'ok' : 'warn'); if (e.side === myS()) sndPlay('node'); } // v3.07 (b7a)
     else if (e.type === 'node') { if (e.side === myS() && !e.lost) sndPlay('node'); toast(e.lost ? (e.side === myS() ? 'You lost a field node' : 'Enemy lost a field node') : (e.side === myS() ? `Field node captured: +${NODE_INC.c} credits, +${NODE_INC.e} energy per second` : 'Enemy captured a field node'), (e.side === myS()) === !e.lost ? 'ok' : 'warn'); }
-    else if (e.type === 'go') showGo();
+    else if (e.type === 'go') { showGo(); if (game.n7) toast(layoutLine7(game), ''); } // v3.07 (b7a): the match's node layout
     else if (e.type === 'extWarn') { sndPlay('siren'); toast('The Extinction Event starts in 30 seconds: finish it or lose your base', 'bad'); }
     else if (e.type === 'extStart') sndPlay('rumble');
     else if (e.type === 'shieldDown' && e.side === foeS() && !e.seen) continue;
@@ -18312,6 +18809,7 @@ function handleTap(x, y) {
   if (wpt) { wptTap(x, y); return; }
   if (aim) { aimTap(x, y); return; }
   if (ctlFieldTap(x, y)) return; // v2.74: a unit selects it; with units selected, the ground is where they go
+  if (game.n7 && nodeTap7(x, y)) return; // v3.07 (b7a): a typed node's info card (src/ui/nodes-7a.js)
   if (FWD_PADS.length && fwdTap(x, y)) return; // v2.66: a forward pad under the tap
   const w = toWorld(x, y), hits = [];
   for (const b of game.ents) {
@@ -18565,18 +19063,29 @@ function condsForMatch() { // what the match plays with: the picked toggles the 
   if (condPick.random) return allow.length ? [allow[Math.floor(Math.random() * allow.length)]] : [];
   return condPick.on.filter(k => allow.includes(k));
 }
+// v3.07 (batch 7a, b7a): Shuffle nodes (off by default; localStorage extinctionEvent.shuffle): node types rolled per match, mirrored
+const SHUF7_KEY = 'extinctionEvent.shuffle';
+let shuf7 = false; try { shuf7 = localStorage.getItem(SHUF7_KEY) === '1'; } catch (e) {}
+function shufRow7() {
+  const box = $('shuf7'); if (!box) return;
+  if (!REWORK.b7a) { box.innerHTML = ''; return; }
+  const L = LAYOUT7A[mapPick], names = L ? [...new Set(Object.values(L))].map(k => N7[k].name).join(' · ') : '';
+  box.innerHTML = `<button data-c="shuf7" class="${shuf7 ? 'on' : ''}">Shuffle nodes</button><span class="condl">${shuf7 ? 'Node types rolled each match, mirrored; your nearest node stays a Refinery.' : `Nodes: ${names}`}</span>`;
+  box.firstChild.addEventListener('click', () => { shuf7 = !shuf7; try { localStorage.setItem(SHUF7_KEY, shuf7 ? '1' : '0'); } catch (e) {} shufRow7(); });
+}
 function showMapSelect() {
   const card = id => { const m = MAPS[id]; return `<button class="mapc${id === mapPick ? ' on' : ''}" data-m="${id}"><canvas class="mapt"></canvas><b>${cxEsc(m.display.name)}${id === 'classic' ? ' <small>default</small>' : ''}</b><span>${cxEsc(m.display.desc)}</span></button>`; };
   overlay(`<h1>Choose a <span>battlefield</span></h1><div class="maps">${MAP_ORDER.filter(k => MAPS[k]).map(card).join('')}</div>
-    <div class="conds" id="conds"></div><p class="condl" id="condLine"></p>
+    <div class="conds" id="conds"></div><p class="condl" id="condLine"></p><div class="conds shuf7" id="shuf7"></div>
     <div class="row"><button class="big" id="bMapGo">Play ▸</button><button class="ghost" id="bMapBack">Back</button><span class="startcol">${startSeg()}${colorBtn()}</span></div>`); // v2.93: the start side and your colour
   $('box').classList.add('mapsel');
   const cards = [...document.querySelectorAll('.mapc')];
   for (const b of cards) {
     drawMapThumb(b.querySelector('canvas'), MAPS[b.dataset.m]);
-    b.addEventListener('click', () => { mapPick = b.dataset.m; try { localStorage.setItem(MAP_KEY, mapPick); } catch (e) {} for (const x of cards) x.classList.toggle('on', x === b); condRow(); });
+    b.addEventListener('click', () => { mapPick = b.dataset.m; try { localStorage.setItem(MAP_KEY, mapPick); } catch (e) {} for (const x of cards) x.classList.toggle('on', x === b); condRow(); shufRow7(); });
   }
   condRow(); // v2.72
+  shufRow7(); // v3.07 (b7a)
   wireStartColor(); // v2.93
   $('bMapGo').addEventListener('click', startGame);
   $('bMapBack').addEventListener('click', showStart);
@@ -18636,7 +19145,7 @@ function startGame() {
   clearTimeout(endTimer); endTimer = null;
   const me = pickFaction(facPick.me), foe = pickFaction(facPick.foe); // the opponent's pick is never shown during the match
   const side = pickStart(); // v2.93: the start side (0 Left, 1 Right); the AI takes the other
-  game = newGame(diffKey, { countdown: INTRO_T + COUNTDOWN, factions: side ? [foe, me] : [me, foe], ...(side ? { me: 1 } : {}), map: MAPS[mapPick] ? mapPick : 'classic', cond: condsForMatch() }); // v2.65: the chosen map; v2.72: its conditions
+  game = newGame(diffKey, { countdown: INTRO_T + COUNTDOWN, factions: side ? [foe, me] : [me, foe], ...(side ? { me: 1 } : {}), map: MAPS[mapPick] ? mapPick : 'classic', cond: condsForMatch(), ...(REWORK.b7a && shuf7 ? { shuffle7: true } : {}) }); // v3.07 (b7a): Shuffle nodes // v2.65: the chosen map; v2.72: its conditions
   game.tc = pickColors(side); // v2.93: the team colours, from the UI's own dice (never the SIM's)
   buildAbil(); ctlStart(); // v2.74: the player's side under direct control (docs/CONTROLS.md)
   hideCountdown(); camTouched = false;
@@ -19605,9 +20114,9 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b2a', 'Batch 2a'], ['artDeploy', 'Deploy'], ['artTelegraph', 'Telegraph'], ['b2b', 'Batch 2b'], ['b3a', 'Batch 3a'], ['b3b', 'Batch 3b'], ['b4a', 'Batch 4a'], ['b4b', 'Batch 4b'], ['b5b', 'Batch 5b'], ['b5c', 'Batch 5c'], ['b6side', 'Batch 6b side'], ['b6art', 'Batch 6b Artillery'], ['b6hq', 'Batch 6c HQ shield'], ['b6c', 'Batch 6c tuning'], ['b6ai', 'Batch 6d AI'], ['b6d', 'Batch 6d balance'], ['b6elane', 'Batch 6e lanes'], ['b6e', 'Batch 6e costs'], ['b6fai', 'Batch 6f AI'], ['b6f', 'Batch 6f prices'], ['b6g', 'Batch 6g fixes'], ['b6h', 'Batch 6h Bloomhost'], ['b6hbody', 'Batch 6h bodies'], ['b6hnode', 'Batch 6h nodes'], ['b6i', 'Batch 6i air'], ['b6iresp', 'Batch 6i response'], ['b6jfix', 'Batch 6j fixes'], ['b6j', 'Batch 6j balance'], ['b6k', 'Batch 6k settling']]; // b6k (v3.05); // b6jfix, b6j (v3.00); // b6i, b6iresp (v2.99); // b6h, b6hbody, b6hnode (v2.98); // b6g (v2.97); // b6fai, b6f (v2.96); // b6elane, b6e (v2.95); // b6ai, b6d (v2.94); // b6hq, b6c (v2.93); // b5c (v2.90); b5b (v2.88); b4b (v2.87); b2b (v2.83), b3a (v2.84), b3b (v2.85), b4a (v2.86)
+const TR_RW = [['b2a', 'Batch 2a'], ['artDeploy', 'Deploy'], ['artTelegraph', 'Telegraph'], ['b2b', 'Batch 2b'], ['b3a', 'Batch 3a'], ['b3b', 'Batch 3b'], ['b4a', 'Batch 4a'], ['b4b', 'Batch 4b'], ['b5b', 'Batch 5b'], ['b5c', 'Batch 5c'], ['b6side', 'Batch 6b side'], ['b6art', 'Batch 6b Artillery'], ['b6hq', 'Batch 6c HQ shield'], ['b6c', 'Batch 6c tuning'], ['b6ai', 'Batch 6d AI'], ['b6d', 'Batch 6d balance'], ['b6elane', 'Batch 6e lanes'], ['b6e', 'Batch 6e costs'], ['b6fai', 'Batch 6f AI'], ['b6f', 'Batch 6f prices'], ['b6g', 'Batch 6g fixes'], ['b6h', 'Batch 6h Bloomhost'], ['b6hbody', 'Batch 6h bodies'], ['b6hnode', 'Batch 6h nodes'], ['b6i', 'Batch 6i air'], ['b6iresp', 'Batch 6i response'], ['b6jfix', 'Batch 6j fixes'], ['b6j', 'Batch 6j balance'], ['b6k', 'Batch 6k settling'], ['b7a', 'Batch 7a nodes'], ['b7ring', 'Batch 7a swarm ring']]; // b6k (v3.05); // b6jfix, b6j (v3.00); // b6i, b6iresp (v2.99); // b6h, b6hbody, b6hnode (v2.98); // b6g (v2.97); // b6fai, b6f (v2.96); // b6elane, b6e (v2.95); // b6ai, b6d (v2.94); // b6hq, b6c (v2.93); // b5c (v2.90); b5b (v2.88); b4b (v2.87); b2b (v2.83), b3a (v2.84), b3b (v2.85), b4a (v2.86)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
-const trRwTag = k => { const r = trRw(k), a = !r.b2a ? 'pre-2a' : r.artDeploy && r.artTelegraph ? '2a' : `2a${r.artDeploy ? ' deploy' : ''}${r.artTelegraph ? ' telegraph' : ''}${!r.artDeploy && !r.artTelegraph ? ' (no Artillery switches)' : ''}`; return `${a}, ${r.b2b ? '2b' : 'pre-2b'}, ${r.b3a ? '3a' : 'pre-3a'}, ${r.b3b ? '3b' : 'pre-3b'}, ${r.b4a ? '4a' : 'pre-4a'}, ${r.b4b ? '4b' : 'pre-4b'}, ${r.b5b ? '5b' : 'pre-5b'}, ${r.b5c ? '5c' : 'pre-5c'}, ${r.b6side ? '6b side' : 'pre-6b side'}, ${r.b6art ? '6b Artillery' : 'pre-6b Artillery'}, ${r.b6hq ? '6c HQ shield' : 'pre-6c HQ shield'}, ${r.b6c ? '6c tuning' : 'pre-6c tuning'}, ${r.b6ai ? '6d AI' : 'pre-6d AI'}, ${r.b6d ? '6d balance' : 'pre-6d balance'}, ${r.b6elane ? '6e lanes' : 'pre-6e lanes'}, ${r.b6e ? '6e costs' : 'pre-6e costs'}, ${r.b6fai ? '6f AI' : 'pre-6f AI'}, ${r.b6f ? '6f prices' : 'pre-6f prices'}, ${r.b6g ? '6g fixes' : 'pre-6g fixes'}, ${r.b6h ? '6h Bloomhost' : 'pre-6h Bloomhost'}, ${r.b6hbody ? '6h bodies' : 'pre-6h bodies'}, ${r.b6hnode ? '6h nodes' : 'pre-6h nodes'}, ${r.b6i ? '6i air' : 'pre-6i air'}, ${r.b6iresp ? '6i response' : 'pre-6i response'}, ${r.b6jfix ? '6j fixes' : 'pre-6j fixes'}, ${r.b6j ? '6j balance' : 'pre-6j balance'}, ${r.b6k ? '6k settling' : 'pre-6k settling'}`; }; // v3.05: and 6k // v3.00: and 6j // v2.98: and 6h // v2.97: and 6g // v2.96: and 6f // v2.95: and 6e // v2.90: and 5c; v2.88: and 5b; v2.87: and 4b; // v2.86: and 4a; v2.83: and batch 2b; v2.84: and 3a; v2.85: and 3b
+const trRwTag = k => { const r = trRw(k), a = !r.b2a ? 'pre-2a' : r.artDeploy && r.artTelegraph ? '2a' : `2a${r.artDeploy ? ' deploy' : ''}${r.artTelegraph ? ' telegraph' : ''}${!r.artDeploy && !r.artTelegraph ? ' (no Artillery switches)' : ''}`; return `${a}, ${r.b2b ? '2b' : 'pre-2b'}, ${r.b3a ? '3a' : 'pre-3a'}, ${r.b3b ? '3b' : 'pre-3b'}, ${r.b4a ? '4a' : 'pre-4a'}, ${r.b4b ? '4b' : 'pre-4b'}, ${r.b5b ? '5b' : 'pre-5b'}, ${r.b5c ? '5c' : 'pre-5c'}, ${r.b6side ? '6b side' : 'pre-6b side'}, ${r.b6art ? '6b Artillery' : 'pre-6b Artillery'}, ${r.b6hq ? '6c HQ shield' : 'pre-6c HQ shield'}, ${r.b6c ? '6c tuning' : 'pre-6c tuning'}, ${r.b6ai ? '6d AI' : 'pre-6d AI'}, ${r.b6d ? '6d balance' : 'pre-6d balance'}, ${r.b6elane ? '6e lanes' : 'pre-6e lanes'}, ${r.b6e ? '6e costs' : 'pre-6e costs'}, ${r.b6fai ? '6f AI' : 'pre-6f AI'}, ${r.b6f ? '6f prices' : 'pre-6f prices'}, ${r.b6g ? '6g fixes' : 'pre-6g fixes'}, ${r.b6h ? '6h Bloomhost' : 'pre-6h Bloomhost'}, ${r.b6hbody ? '6h bodies' : 'pre-6h bodies'}, ${r.b6hnode ? '6h nodes' : 'pre-6h nodes'}, ${r.b6i ? '6i air' : 'pre-6i air'}, ${r.b6iresp ? '6i response' : 'pre-6i response'}, ${r.b6jfix ? '6j fixes' : 'pre-6j fixes'}, ${r.b6j ? '6j balance' : 'pre-6j balance'}, ${r.b6k ? '6k settling' : 'pre-6k settling'}, ${r.b7a ? '7a nodes' : 'pre-7a nodes'}, ${r.b7ring ? '7a ring' : 'pre-7a ring'}`; }; // v3.07: and 7a // v3.05: and 6k // v3.00: and 6j // v2.98: and 6h // v2.97: and 6g // v2.96: and 6f // v2.95: and 6e // v2.90: and 5c; v2.88: and 5b; v2.87: and 4b; // v2.86: and 4a; v2.83: and batch 2b; v2.84: and 3a; v2.85: and 3b
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
 // sides were named Blue and Red in the Test Range's texts until v2.94 (now Left and Right, TR_SIDE); Random rolls from the UI's own dice each time the rows are built
 function trTc(k) { const S = TR.set; if (!Array.isArray(S.tc)) S.tc = []; return S.tc[k] || (S.tc[k] = ['blue', 'red']); }
@@ -19916,7 +20425,7 @@ function trUI() { // every UI refresh: the readouts, the clock, the info card, t
     const R = rangeRead(g), T = trView(k), el = box.children[k];
     const who = s => { const c = {}; for (const e of g.ents) if (e.side === s && e.hp > 0) { const nm = e.kind === 'u' ? UDEF[e.type].name : bdOf(e).name; c[nm] = (c[nm] || 0) + 1; } const a = Object.entries(c).sort((x, y) => y[1] - x[1]); return a.length ? a.slice(0, 2).map(([nm, m]) => `${cxEsc(nm)} ×${m}`).join(', ') + (a.length > 2 ? ' …' : '') : 'none'; };
     const w = R.wipe ? ` · <b class="w">${TR_SIDE[R.wipe.side]} wiped out at ${fmtTime(R.wipe.t)}</b>` : '';
-    setHTML(el, `${n > 1 ? `<b>Row ${k + 1}</b> <i class="rw">${cxEsc(trRwTag(k))}</i> ` : trRw(0).b2a && trRw(0).artDeploy && trRw(0).artTelegraph && trRw(0).b2b && trRw(0).b3a && trRw(0).b3b && trRw(0).b4a && trRw(0).b4b && trRw(0).b5b && trRw(0).b5c && trRw(0).b6side && trRw(0).b6art && trRw(0).b6hq && trRw(0).b6c && trRw(0).b6ai && trRw(0).b6d && trRw(0).b6elane && trRw(0).b6e && trRw(0).b6fai && trRw(0).b6f && trRw(0).b6g && trRw(0).b6h && trRw(0).b6hbody && trRw(0).b6hnode && trRw(0).b6i && trRw(0).b6iresp && trRw(0).b6jfix && trRw(0).b6j && trRw(0).b6k ? '' : `<i class="rw">${cxEsc(trRwTag(0))}</i> `}<span class="b">${who(0)}</span> vs <span class="r">${who(1)}</span> · damage <span class="b">${txN(Math.round(R.dmg[0]))}</span> / <span class="r">${txN(Math.round(R.dmg[1]))}</span> · kills <span class="b">${R.kills[0]}</span> / <span class="r">${R.kills[1]}</span>${w}`);
+    setHTML(el, `${n > 1 ? `<b>Row ${k + 1}</b> <i class="rw">${cxEsc(trRwTag(k))}</i> ` : trRw(0).b2a && trRw(0).artDeploy && trRw(0).artTelegraph && trRw(0).b2b && trRw(0).b3a && trRw(0).b3b && trRw(0).b4a && trRw(0).b4b && trRw(0).b5b && trRw(0).b5c && trRw(0).b6side && trRw(0).b6art && trRw(0).b6hq && trRw(0).b6c && trRw(0).b6ai && trRw(0).b6d && trRw(0).b6elane && trRw(0).b6e && trRw(0).b6fai && trRw(0).b6f && trRw(0).b6g && trRw(0).b6h && trRw(0).b6hbody && trRw(0).b6hnode && trRw(0).b6i && trRw(0).b6iresp && trRw(0).b6jfix && trRw(0).b6j && trRw(0).b6k && trRw(0).b7a && trRw(0).b7ring ? '' : `<i class="rw">${cxEsc(trRwTag(0))}</i> `}<span class="b">${who(0)}</span> vs <span class="r">${who(1)}</span> · damage <span class="b">${txN(Math.round(R.dmg[0]))}</span> / <span class="r">${txN(Math.round(R.dmg[1]))}</span> · kills <span class="b">${R.kills[0]}</span> / <span class="r">${R.kills[1]}</span>${w}`);
     el.style.left = (T.F.l + 6) + 'px'; el.style.top = (n > 1 ? T.y0 + 2 : T.y1 - 20) + 'px'; // one row: the bottom (toasts show at the top); Compare: each strip's top, above its units el.style.maxWidth = (T.F.r - T.F.l - 12) + 'px';
   });
 }

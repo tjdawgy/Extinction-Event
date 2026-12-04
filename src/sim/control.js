@@ -219,6 +219,7 @@ function command(g, s, ids, o, a, b) {
 // The Tunnel order (v2.83, batch 2b): the selection's Bloomhost ground units walk to the side's tunnel entrance and go
 // through the surfaced Ruinmaw nearest the enemy (tunnelGate); the rest of the selection is left as it was
 function ctlTunnel(g, s, us) {
+  if (g.n7) { const r = tunnel7(g, s, us); if (r) return r; } // v3.07 (b7a): a Bloomhost tunnel to a held Relay (src/sim/rework-7a.js)
   if (!rwB2b(g)) return { ok: false, msg: 'Unknown order' };
   if (rwB6h(g)) return ctlTunnel6h(g, s, us); // v2.98 (b6h): on creep, down where they stand (src/sim/rework-6h.js)
   const R = tunnelGate(g, s); if (!R) return { ok: false, msg: 'No Ruinmaw is surfaced' };

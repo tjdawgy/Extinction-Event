@@ -2,7 +2,7 @@
 const mmss = t => { t = Math.max(0, Math.floor(t)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 let NODE_NAME; const mapNodeNames = () => { NODE_NAME = MAP.id === 'classic' ? ['west', 'centre', 'east'] : MAP.nodes.map(n => n.name || n.id); }; // v2.65: per map
 mapNodeNames(); MAP_HOOKS.push(mapNodeNames);
-const nodeLabel = i => { const n = NODE_NAME[i] || ''; return /watchtower|pad|depot|relic/.test(n) ? n : `${n} field node`; }; // v2.65
+const nodeLabel = i => { const n = NODE_NAME[i] || (MAP.id === 'classic' && X7_CLASSIC[i - 3] ? X7_CLASSIC[i - 3].name : ''); /* v3.07 (b7a): Classic's flank nodes */ return /watchtower|pad|depot|relic/.test(n) ? n : `${n} field node`; }; // v2.65
 const LINE_MAX = 80; // per side; unit groups are widened only past this
 // A building role's name as side s's faction calls it (the log is read only after the match, when factions are revealed)
 const logBName = (g, s, t) => { const d = BD(g && g.sides[s] ? g.sides[s].faction : DEFAULT_FACTION, t); return d ? d.name : t; };

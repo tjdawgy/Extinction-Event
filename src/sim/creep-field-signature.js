@@ -162,6 +162,7 @@ function warpSpot(g, s, u, v, taken) {
 // for and counts toward supply until it arrives (popUsed).
 function startWarp(g, s, type, extra, b) { // extra: an echo's flags (v2.34); b (v2.96): the producing building
   RNG.g = g; // v2.50: roll from this match's stream (these can run from the UI, between ticks)
+  if (g.n7 && warp7(g, s, type, extra)) return; // v3.07 (b7a): at a held Relay the side chose (src/sim/rework-7a.js)
   const w = rwB6g(g) ? warp6g(g, s, b) : warpAt(g, s, b), p = warpSpot(g, s, w.u, w.v); // v2.97 (b6g): a safe spot (src/sim/rework-6g.js) // v2.96 (b6f): a player with no warp point of its own: beside the base rally point (src/sim/rework-6f.js)
   g.warps.push(Object.assign({ side: s, type, u: p.u, v: p.v, t0: g.t, end: g.t + WARP.ch }, extra));
 }
@@ -191,8 +192,8 @@ function updateWarps(g) {
   if (!done.length) return;
   g.warps = g.warps.filter(w => g.t < w.end);
   for (const w of done) {
-    if (rwB6g(g) && !w.fwd && !safe6g(g, w.side, w.u, w.v)) { /* the player's berth: a spot the AI chose by its wider one stays unless it turned unsafe by this one */ const q = warp6g(g, w.side), r = warpSpot(g, w.side, q.u, q.v); w.u = r.u; w.v = r.v; } // v2.97 (b6g): its spot turned unsafe during the channel: the safe one now
-    const p = w.fwd ? w : warpOk(g, w.side, w.u, w.v) ? w : warpSpot(g, w.side, w.u, w.v); // something moved onto the spot: the nearest valid one, else the Axis (v2.68: a forward Gate's unit arrives at its flag)
+    if (rwB6g(g) && !w.fwd && !w.r7 && !safe6g(g, w.side, w.u, w.v)) { /* the player's berth: a spot the AI chose by its wider one stays unless it turned unsafe by this one */ const q = warp6g(g, w.side), r = warpSpot(g, w.side, q.u, q.v); w.u = r.u; w.v = r.v; } // v2.97 (b6g): its spot turned unsafe during the channel: the safe one now
+    const p = w.fwd || w.r7 ? w : warpOk(g, w.side, w.u, w.v) ? w : warpSpot(g, w.side, w.u, w.v); // something moved onto the spot: the nearest valid one, else the Axis (v2.68: a forward Gate's unit arrives at its flag)
     const nu = spawnUnit(g, w.side, w.type, p.u, p.v); nu.laneV = clamp(p.v, -LANE_V, LANE_V); arriveOrders(g, nu);
     if (w.fwd) { nu.lane = w.fwd.lane; nu.fwdHome = { u: w.fwd.u, n: w.fwd.n }; nu.laneV = clamp(nu.v - w.fwd.v, -LANE_V, LANE_V); if (g.sides[w.side].direct) nu.fwdHome = undefined; } // v2.73: under direct control it holds where it arrived (arriveOrders)
     if (w.echo) { nu.echo = 1; nu.paid = w.paid; const rel = relOf(g, w.side); if (rel && rel.tier >= 3) { nu.osh = nu.maxShp * ECHO.osh; nu.oshT = g.t + ECHO.oshDur; } } // recovered (v2.34)

@@ -132,7 +132,7 @@ function nodeOf(i, u) {
   if (d.type === 'relic') { n.spent = false; if (d.guards) n.guards = d.guards; if (d.reward) n.reward = d.reward; } // v2.71
   return n;
 }
-const nodeInc = n => n.type ? 0 : n.mul || 1; // how many income nodes' worth a node pays (0: a watchtower or forward pad)
+const nodeInc = n => n.type || (n.t7 && n.t7 !== 'ref') ? 0 : n.mul || 1; // v3.07 (b7a): only a Refinery node pays // how many income nodes' worth a node pays (0: a watchtower or forward pad)
 function newGame(diffKey, opts = {}) {
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
@@ -162,6 +162,7 @@ function newGame(diffKey, opts = {}) {
   g.log = newLog(0); // the match log (never read by the SIM)
   g.stats = newStats(0); // v2.51: the stats tracker (never read by the SIM)
   setupConds(g, opts.cond); // v2.72: battlefield conditions (none unless asked for)
+  setup7a(g, opts); // v3.07 (b7a): node types (src/sim/rework-7a.js; nothing with b7a off)
   spawnGuards(g); // v2.71: the relics' neutral guards (none on a map without relics)
   g.fog = [newFog(g, 0), newFog(g, 1)];
   updateVision(g);
@@ -199,6 +200,7 @@ function popUsed(g, s) {
     else for (const q of e.queue) p += q === 'skitterling' && rwB5b(g) ? UDEF[q].pop * BROOD.n : UDEF[q].pop * flockN6i(q); // v2.99 (b6i): a queued Razorwing flock // v2.88: a queued brood (batch 5b)
   }
   for (const w of g.warps) if (w.side === s) p += UDEF[w.type].pop; // paid for, still warping in (v2.26)
+  if (g.pods7) for (const w of g.pods7) if (w.side === s) p += UDEF[w.type].pop; // v3.07 (b7a): a Last Fist drop pod on its way
   return p;
 }
 function income(g, s) {
@@ -207,7 +209,7 @@ function income(g, s) {
     if (b.kind !== 'b' || b.side !== s || !b.built || b.hp <= 0 || !bdOf(b).inc) continue;
     const inc = bdOf(b).inc[b.tier], m = b.type === 'refinery' ? payMul(g, 'refinery') : 1; c += inc.c * m; e += inc.e * m; // v2.72: scarce
   }
-  for (const n of g.nodes) if (n.owner === s && !n.type) { const k = (n.mul || 1) * payMul(g, 'node'); c += NODE_INC.c * k; e += NODE_INC.e * k; } // v2.65: income nodes only, × yieldMul
+  for (const n of g.nodes) if (n.owner === s && !n.type && !(n.t7 && n.t7 !== 'ref')) { const k = (n.mul || 1) * payMul(g, 'node'); c += NODE_INC.c * k; e += NODE_INC.e * k; } // v2.65: income nodes only, × yieldMul
   return { c, e };
 }
 // Army strength for AI decisions; Interceptors count for a quarter, since they can't fight ground units or buildings
