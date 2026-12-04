@@ -45,4 +45,5 @@ function pin6h(keys, fn) {
 const pin6i = pin6h; // v2.99 (batch 6i): the same helper (an intended change of batch 6i; its counterpart in tests/switches-on-6i.test.js)
 const pin6j = pin6h; // v3.00 (batch 6j): the same helper (an intended change of batch 6j; its counterpart in tests/switches-on-6j.test.js)
 const pin6k = pin6h; // v3.05 (batch 6k): the same helper (an intended change of batch 6k; its counterpart in tests/switches-on-6k.test.js)
-module.exports = { loadSim, readHtml, HTML_PATH, pin6h, pin6i, pin6j, pin6k, PIN };
+const pin7a = pin6h; // v3.07 (batch 7a): the same helper (an intended change of batch 7a; its counterpart in tests/switches-on-7a.test.js)
+module.exports = { loadSim, readHtml, HTML_PATH, pin6h, pin6i, pin6j, pin6k, pin7a, PIN };

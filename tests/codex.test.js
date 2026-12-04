@@ -23,7 +23,7 @@ test('Codex: main menu, tabs, every unit and building, pictures, no sideways scr
   await page.evaluate(() => $('bCodex').click()); // portrait: the rotate screen covers the menu, the Codex sits above it
   await page.waitForTimeout(150);
   const tabs = await page.evaluate(() => [...$('cxTabs').children].map(b => b.textContent));
-  assert.deepStrictEqual(tabs, ['How to Play', 'Last Fist', 'Bloomhost', 'Axiarchs']);
+  assert.deepStrictEqual(tabs, ['How to Play', 'Node Types', 'Last Fist', 'Bloomhost', 'Axiarchs']); // v3.07 (batch 7a): Node Types while b7a is on (tests/rework-7a-ui.test.js checks it gone with b7a off)
   await page.click('#cxTabs [data-t="how"]');
   assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#cxBody .cxch .cxplay').length), 7, 'How to Play: the tutorial chapters (v2.46; was the placeholder)');
   for (const fac of FACS) {

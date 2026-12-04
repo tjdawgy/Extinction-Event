@@ -5,7 +5,7 @@
 // minimal AI, and saves v29. SIM only (Node).
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin6h } = require('./load-sim');
+const { loadSim, pin6h, pin7a } = require('./load-sim');
 
 const sim = loadSim(); sim.setMech7c(false); // v2.43: these tests pin the v2.32-v2.34 signature rules (regular pads, both at once) and v2.42 nodes; tests/polish.test.js covers the signature pad (MECH7C)
 sim.REWORK.b3b = false; // v2.85: these tests pin the v2.84 Bulwark's creep regeneration (rework batch 3b off; tests/rework-3b.test.js covers it on)
@@ -141,7 +141,7 @@ test('Rootheart T3: every 15 s roots snare at most 5 enemy ground units on the c
   step(h, R.every + 1); assert.ok(!(e2.snT > 0), 'T2: none');
 }));
 
-test('the minimal AI (Bloomhost): the Aggressor and Trickster build the Brood Mound, the Turtle and Economist the Rootheart; Mites join its army', () => {
+test('the minimal AI (Bloomhost): the Aggressor and Trickster build the Brood Mound, the Turtle and Economist the Rootheart; Mites join its army', pin7a(['b7a', 'b7ring'], () => { // v3.07 (batch 7a): held b7a off (intended: the signature building is rolled per personality, map and match); counterpart in tests/switches-on-7a.test.js
   for (const [persona, want, other] of [['aggressor', 'sigA', 'sigB'], ['turtle', 'sigB', 'sigA']]) {
     const S = loadSim({ random: (() => { let a = 3; return () => (a = (a * 16807) % 2147483647) / 2147483647; })() }); S.setMech7c(false); // v2.43: the v2.42 mechanics
     const g = S.newGame('hard', { factions: ['lastfist', 'bloomhost'], persona, ai: 'v239' }); /* v2.40: v2.39's minimal signature AI (the Default builds it after 5:00, tests/tactics.test.js) */ g.countdown = 0; g.sides[0].aiT = 1e9;
@@ -149,7 +149,7 @@ test('the minimal AI (Bloomhost): the Aggressor and Trickster build the Brood Mo
     assert.ok(at !== null, `${persona}: ${want}`); assert.strictEqual(S.countB(g, 1, other), 0);
     if (want === 'sigA') assert.ok(mt > 0 && mt <= M.max, `Mites in its army: up to ${mt}`);
   }
-});
+}));
 
 test('saves v29 keep Mites, the Mound and Rootheart timers and snares; an older save with a stray Bloomhost signature building drops it', pin6h(['b6h'], () => { // v2.98 (batch 6h): held b6h off (intended); counterpart in tests/switches-on-6h.test.js
   assert.ok(sim.SAVE_VER >= 29); assert.ok(sim.SAVE_OK.includes(28) && sim.SAVE_OK.includes(29)); // v30 (v2.34) loads the same way

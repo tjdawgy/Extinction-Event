@@ -4,7 +4,7 @@
 // targets (the Wraithwing hits aircraft); production and abilities locked; saves v22; the minimal AI. SIM only (Node).
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim');
+const { loadSim, pin7a } = require('./load-sim');
 
 const sim = loadSim(); sim.REWORK.b3b = false; // v2.85: these tests pin the v2.84 Shardling, Bastion, Bulwark and Dreadthorn (rework batch 3b off; tests/rework-3b.test.js covers it on)
 const U = sim.UDEF;
@@ -38,7 +38,7 @@ test('damage hits shields first: armor and corrosion apply before the split, ove
   assert.ok(r.hp < hr && r.maxShp === 0, 'other factions: straight to HP');
 });
 
-test('shields recharge only after the delay without damage, and never restore HP; HP never regenerates on its own', () => {
+test('shields recharge only after the delay without damage, and never restore HP; HP never regenerates on its own', pin7a(['b7a', 'b7ring'], () => { // v3.07 (batch 7a): held b7a off (intended: the Shardling at 800 captures the Classic centre Spring and is healed by it); counterpart in tests/switches-on-7a.test.js
   const g = quiet(); seeAll(g);
   const s = put(g, 0, 'shardling', 800, 0);
   sim.damage(g, s, 100, 'cannon', 1); // takes the shields and some HP
@@ -50,7 +50,7 @@ test('shields recharge only after the delay without damage, and never restore HP
   const ref = finish(g, 0, 'refinery'); ref.hp -= 100; ref.lastHit = -99; const rh = ref.hp; step(g, 15);
   assert.strictEqual(ref.hp, rh, 'an Axiarch building does not self-repair (its shields recharge instead)');
   const lf = finish(g, 1, 'refinery'); lf.hp -= 100; lf.lastHit = -99; const lh = lf.hp; step(g, 15); assert.ok(lf.hp > lh, 'a Last Fist one still does');
-});
+}));
 
 test('buildings: shields charge once built, grow with the tier; the storm hits shields first', () => {
   const g = quiet(); seeAll(g);

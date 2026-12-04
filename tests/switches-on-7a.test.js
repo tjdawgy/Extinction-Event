@@ -1,0 +1,57 @@
+// Batch 7a (v3.07): the switches-on counterparts of the tests held b7a off (`pin7a` in tests/load-sim.js), each with every
+// switch at its default (on):
+//   axiarchs-sig's and bloomhost-sig's "the minimal AI" tests (b7a rolls the signature building per personality, map and match:
+//   the AI builds its roll, sigA or sigB, and never the other; a Brood Mound's Mites join its army; an Echo Reliquary is spent),
+//   axiarchs.test.js's shield test (its Shardling at 800 stood on Classic's centre Spring, captured it and was healed: the same
+//   checks with the Shardling away from every node, then the Spring's heal where it stood).
+const test = require('node:test');
+const assert = require('node:assert');
+const { loadSim } = require('./load-sim');
+
+const sim = loadSim();
+const lcg = () => { let a = 3; return () => (a = (a * 16807) % 2147483647) / 2147483647; };
+
+for (const [fac, mites] of [['bloomhost', true], ['axiarchs', false]]) {
+  test(`on: the minimal AI (${fac}) builds the signature building its roll picked (sigA or sigB), never the other`, () => {
+    const picks = new Set();
+    for (const persona of ['aggressor', 'turtle', 'trickster', 'economist']) {
+      const S = loadSim({ random: lcg() }); S.setMech7c(false);
+      assert.ok(S.REWORK.b7a);
+      const g = S.newGame('hard', { factions: ['lastfist', fac], persona, ai: 'v239' }); g.countdown = 0; g.sides[0].aiT = 1e9;
+      let at = null, mt = 0, want = null;
+      for (let i = 0; i < 30 * 300; i++) { S.update(g, 1 / 30); want = g.sides[1].sig7 || want; if (at === null && want && S.countB(g, 1, want)) at = g.t; mt = Math.max(mt, g.ents.filter(e => e.type === 'mite' && e.side === 1).length); }
+      assert.ok(want === 'sigA' || want === 'sigB', `${persona}: rolled ${want}`);
+      assert.ok(at !== null, `${persona}: built ${want}`); assert.strictEqual(S.countB(g, 1, want === 'sigA' ? 'sigB' : 'sigA'), 0);
+      if (mites && want === 'sigA') assert.ok(mt > 0, `Mites in its army: up to ${mt}`);
+      picks.add(want);
+    }
+    assert.ok(picks.size >= 1);
+  });
+}
+
+test('on: the Axiarch AI spends an echo from its Echo Reliquary when it can afford one and has room', () => {
+  const g = sim.newGame('hard', { factions: ['lastfist', 'axiarchs'], persona: 'turtle', ai: 'v239' }); g.countdown = 0; g.sides[0].aiT = 1e9; g.t = 300;
+  const side = g.sides[1]; side.res.c = side.res.e = 3000;
+  const f1 = k => { const r = sim.tryBuild(g, 1, k); assert.ok(r.ok, r.msg); const b = g.ents.filter(e => e.side === 1 && e.type === k).at(-1); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
+  f1('habitat'); f1('habitat'); const rel = f1('sigB'); rel.ech = ['lancer', 'parallax'];
+  side.aiT = 0; sim.aiUpdate(g, 1, 1 / 30);
+  assert.ok(rel.ech.length < 2 && g.warps.some(w => w.side === 1 && w.echo), `spent an echo: ${rel.ech}`);
+});
+
+test('on: shields recharge only after the delay and never restore HP (off every node); a held Spring heals HP', () => {
+  const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
+  const g = sim.newGame('normal', { factions: ['axiarchs', 'lastfist'] }); g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold');
+  for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); }
+  assert.ok(g.n7);
+  const s = sim.spawnUnit(g, 0, 'lancer', 760, 0); // a Lancer: with batch 3b on the Shardling parries the first hit s.holdU = 760; s.holdV = 0; s.cd = 1e6;
+  assert.ok(g.nodes.every(n => n.x7 ? Math.hypot(n.u - 760, n.v) > n.r + 20 : Math.abs(n.u - 760) > 75), "off every node (Classic's strip nodes take the lane's whole depth)");
+  sim.damage(g, s, 160, 'cannon', 1);
+  const hp = s.hp; assert.strictEqual(s.shp, 0); assert.ok(hp < s.maxHp);
+  step(g, sim.SHIELD.delay - 0.5); assert.strictEqual(s.shp, 0, 'nothing before the delay');
+  step(g, 1); assert.ok(s.shp > 0, 'recharging after it');
+  step(g, 20); assert.strictEqual(s.shp, s.maxShp, 'full'); assert.strictEqual(s.hp, hp, 'HP untouched');
+  // where the v3.06 test stood it (800, beside Classic's centre Spring): it takes the Spring and heals
+  const t = sim.spawnUnit(g, 0, 'shardling', 800, 0); t.holdU = 800; t.holdV = 0; t.cd = 1e6; t.hp = t.maxHp / 2;
+  step(g, 25); const spring = g.nodes.find(n => n.t7 === 'spring');
+  assert.strictEqual(spring.owner, 0); assert.ok(t.hp > t.maxHp / 2, 'the Spring heals HP');
+});

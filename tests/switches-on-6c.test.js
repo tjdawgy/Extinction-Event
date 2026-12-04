@@ -100,7 +100,7 @@ rerun('bloomhost-sig.test.js', [ // file pins b3b off (tests/bloomhost-sig.test.
   'the T3 acid burst', // :69
   'Rootheart T1: creep spreads', // :86
   // 'Rootheart T3: every 15 s roots snare', // :118 (v2.98: batch 6h changes this on purpose; its counterpart is in tests/switches-on-6h.test.js)
-  'the minimal AI (Bloomhost)', // :144
+  // 'the minimal AI (Bloomhost)', // :144 (v3.07: batch 7a changes this on purpose; its counterpart is in tests/switches-on-7a.test.js)
   // 'saves v29 keep Mites', // :154 (v2.98: batch 6h changes this on purpose; its counterpart is in tests/switches-on-6h.test.js)
 ]);
 rerun('creep.test.js', [ // file pins b3b off (tests/creep.test.js:8)

@@ -171,14 +171,15 @@ let shuf7 = false; try { shuf7 = localStorage.getItem(SHUF7_KEY) === '1'; } catc
 function shufRow7() {
   const box = $('shuf7'); if (!box) return;
   if (!REWORK.b7a) { box.innerHTML = ''; return; }
-  const L = LAYOUT7A[mapPick], names = L ? [...new Set(Object.values(L))].map(k => N7[k].name).join(' · ') : '';
-  box.innerHTML = `<button data-c="shuf7" class="${shuf7 ? 'on' : ''}">Shuffle nodes</button><span class="condl">${shuf7 ? 'Node types rolled each match, mirrored; your nearest node stays a Refinery.' : `Nodes: ${names}`}</span>`;
+  // one small toggle beside the condition line (the screen has no room for another row at 667×375); the layout is listed when the match starts
+  const L = LAYOUT7A[mapPick], names = L ? [...new Set(Object.values(L))].map(k => N7[k].name).join(', ') : '';
+  box.innerHTML = `<button data-c="shuf7" class="${shuf7 ? 'on' : ''}" title="${shuf7 ? 'Node types rolled each match, mirrored; your nearest node stays a Refinery' : `This map's nodes: ${names}`}">Shuffle nodes</button>`;
   box.firstChild.addEventListener('click', () => { shuf7 = !shuf7; try { localStorage.setItem(SHUF7_KEY, shuf7 ? '1' : '0'); } catch (e) {} shufRow7(); });
 }
 function showMapSelect() {
   const card = id => { const m = MAPS[id]; return `<button class="mapc${id === mapPick ? ' on' : ''}" data-m="${id}"><canvas class="mapt"></canvas><b>${cxEsc(m.display.name)}${id === 'classic' ? ' <small>default</small>' : ''}</b><span>${cxEsc(m.display.desc)}</span></button>`; };
   overlay(`<h1>Choose a <span>battlefield</span></h1><div class="maps">${MAP_ORDER.filter(k => MAPS[k]).map(card).join('')}</div>
-    <div class="conds" id="conds"></div><p class="condl" id="condLine"></p><div class="conds shuf7" id="shuf7"></div>
+    <div class="conds" id="conds"></div><div class="condw"><p class="condl" id="condLine"></p><span class="conds shuf7" id="shuf7"></span></div>
     <div class="row"><button class="big" id="bMapGo">Play ▸</button><button class="ghost" id="bMapBack">Back</button><span class="startcol">${startSeg()}${colorBtn()}</span></div>`); // v2.93: the start side and your colour
   $('box').classList.add('mapsel');
   const cards = [...document.querySelectorAll('.mapc')];
