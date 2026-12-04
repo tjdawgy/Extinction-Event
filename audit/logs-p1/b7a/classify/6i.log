@@ -3,3 +3,23 @@
 6i true 24 true {"skitterling":68,"spitter":10,"bulwark":9,"razor6":30,"leaper":5,"gorebore":1,"gnatcloud":5,"ravager":1,"blightwing":2,"ruinmaw":1}
 6i true 27 true {"skitterling":96,"spitter":33,"bulwark":18,"queen":2,"razor6":24,"talonmaw":3,"gorebore":10,"ruinmaw":2,"bilecaster":2}
 6i true 28 true {"skitterling":48,"spitter":26,"bulwark":13,"razor6":18,"leaper":9,"broodback":1,"gnatcloud":7,"dreadthorn":1}
+6i true 29 true {"skitterling":44,"spitter":34,"bulwark":26,"gorebore":8,"queen":3,"bilecaster":9,"razor6":3,"gnatcloud":3}
+6i true 31 true {"skitterling":28,"spitter":4,"bulwark":2,"razor6":9,"queen":1,"gorebore":1,"gnatcloud":1}
+6i true 32 true {"skitterling":48,"spitter":11,"bulwark":13,"razor6":15,"leaper":41,"broodback":8,"talonmaw":4}
+6i true 33 true {"skitterling":80,"spitter":38,"bulwark":23,"queen":2,"razor6":24,"gorebore":7,"gnatcloud":18,"ruinmaw":1,"bilecaster":1}
+6i true 36 true {"skitterling":72,"spitter":31,"bulwark":18,"razor6":27,"queen":2,"talonmaw":3,"bilecaster":3,"gorebore":2,"ruinmaw":3,"skywyrm":1}
+6i true 37 true {"skitterling":64,"spitter":41,"bulwark":17,"queen":4,"razor6":24,"gorebore":12,"talonmaw":5,"bilecaster":3,"ruinmaw":1}
+6i true 38 false {"skitterling":68,"spitter":37,"bulwark":23,"gorebore":8,"queen":3,"bilecaster":7,"ruinmaw":1,"gnatcloud":1}
+6i b7a true pass 9 / 12
+6i false 21 true {"skitterling":52,"spitter":53,"bulwark":27,"queen":3,"gorebore":10,"bilecaster":8,"ruinmaw":1,"razor6":3,"gnatcloud":5,"blightwing":2}
+6i false 22 false {"skitterling":36,"spitter":8,"bulwark":6,"razor6":18,"queen":1}
+6i false 23 true {"skitterling":76,"spitter":17,"bulwark":9,"razor6":48,"queen":2,"gorebore":6,"talonmaw":1,"bilecaster":3,"ruinmaw":3}
+6i false 24 true {"skitterling":72,"bulwark":4,"spitter":12,"razor6":12,"gnatcloud":2,"gorebore":1}
+6i false 28 true {"skitterling":72,"spitter":32,"bulwark":15,"razor6":12,"queen":5,"gorebore":2,"gnatcloud":14,"bilecaster":3,"ruinmaw":2}
+6i false 29 true {"skitterling":32,"spitter":23,"bulwark":18,"queen":6,"gorebore":15,"ruinmaw":1,"bilecaster":8,"razor6":3,"gnatcloud":2}
+6i false 31 true {"skitterling":56,"spitter":8,"bulwark":10,"razor6":27,"leaper":16,"gorebore":9,"talonmaw":5,"ravager":4,"ruinmaw":3}
+6i false 32 false {"skitterling":68,"spitter":5,"bulwark":11,"razor6":21,"leaper":27}
+6i false 33 false {"skitterling":64,"bulwark":6,"spitter":13,"razor6":15}
+6i false 36 true {"skitterling":88,"spitter":32,"bulwark":18,"razor6":36,"queen":2,"gorebore":14,"talonmaw":7,"ruinmaw":1,"bilecaster":2}
+6i false 37 false {"skitterling":36,"spitter":13,"bulwark":4,"razor6":15}
+6i b7a false pass 7 / 11
