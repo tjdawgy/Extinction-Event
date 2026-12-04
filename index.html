@@ -19166,7 +19166,7 @@ function lanesTip() {
   let T = {}; try { T = JSON.parse(localStorage.getItem(TIPS_KEY) || '{}') || {}; } catch (e) {}
   if (T.lanes) return;
   const el = document.createElement('div'); el.id = 'tipLanes'; el.className = 'tipcard';
-  el.innerHTML = `<b>${MAP.lanes.length} lanes: select, then command</b><p>The column on the left is your army: <b>All</b>, then each lane with its unit count. <b>Tap a lane</b> to select its units. New units wait at the rally point in your base.</p><p>Select units (tap them, double-tap one for its type on screen, or hold a moment and drag a box), then <b>tap the ground</b> to move them there, <b>tap an enemy</b> to attack it, or use <b>Attack</b>, <b>Hold</b> or <b>Retreat</b>. <b>Attack</b> asks which lane, the nearest highlighted${MAP.lanes.length > 2 ? '; the walls open at the centre node' : ''}. Hold a slot at the bottom right to save a control group.</p><button id="bTipOk">Got it</button>`;
+  el.innerHTML = `<b>${MAP.lanes.length} lanes: select, then command</b><p>The column on the left is your army: <b>All</b>, then each lane with its unit count. <b>Tap a lane</b> to select its units. New units wait at the rally point in your base.</p><p>Select units (tap them, double-tap one for its type on screen, or hold a moment and drag a box), then <b>tap the ground</b> to move them there, <b>tap an enemy</b> to attack it, or use <b>Attack</b>, <b>Hold</b> or <b>Retreat</b>. <b>Attack</b> asks which lane, the nearest highlighted${MAP.lanes.length > 2 ? '; the walls open at the centre node' : ''}. Hold a slot at the bottom right to save a control group.</p>${game && game.n7 ? '<p>Nodes come in types (the icon above each one): <b>tap a node</b> to see what it gives. More in the Codex, Node Types.</p>' : ''}<button id="bTipOk">Got it</button>`;
   document.body.appendChild(el);
   $('bTipOk').addEventListener('click', () => { T.lanes = 1; try { localStorage.setItem(TIPS_KEY, JSON.stringify(T)); } catch (e) {} el.remove(); });
 }
@@ -19912,7 +19912,7 @@ let simAcc = 0;
    'tree:<role>', 'unit:<type>', 'stats' or 'mech' (short forms b:, t:, u:). It returns false when the item isn't there. */
 const CODEX_HOWTO = { title: 'How to Play', html: () => '' }; // v2.46: html() is the tutorial's chapter list (set in the Tutorial block)
 const CX = { open: false, tab: 'how', sort: {} };
-const CX_TABS = () => [['how', CODEX_HOWTO.title], ...FACTION_KEYS.map(k => [k, factionName(k)])];
+const CX_TABS = () => [['how', CODEX_HOWTO.title], ...(REWORK.b7a ? [['nodes', 'Node Types']] : []), ...FACTION_KEYS.map(k => [k, factionName(k)])]; // v3.07: Node Types with b7a
 const CX_PROD = ['barracks', 'factory', 'techlab'];
 const cxN = v => typeof v !== 'number' ? v : Number.isInteger(v) ? v.toLocaleString('en') : String(+v.toFixed(2));
 const cxPct = v => +(v * 100).toFixed(1) + '%';
@@ -20036,13 +20036,15 @@ function cxPic(cvs) {
 function cxShow(tabKey) {
   CX.tab = tabKey;
   for (const b of $('cxTabs').children) { const on = b.dataset.t === tabKey; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }
-  $('cxBody').innerHTML = `<div class="cxin">${tabKey === 'how' ? CODEX_HOWTO.html() : cxFaction(tabKey)}</div>`;
+  $('cxBody').innerHTML = `<div class="cxin">${tabKey === 'how' ? CODEX_HOWTO.html() : tabKey === 'nodes' ? cxNodes7() : cxFaction(tabKey)}</div>`;
   $('cxBody').scrollTop = 0;
   for (const el of $('cxBody').querySelectorAll('canvas.cxi')) cxPic(el);
+  for (const el of $('cxBody').querySelectorAll('canvas.cxn7')) cxNodePic7(el);
 }
 function cxGo(item) {
+  if (String(item) === 'tab:nodes') { cxShow('nodes'); return true; } // v3.07: How to Play's link to Node Types
   const [k, t] = String(item).split(':'), pre = { b: 'cx-b-', building: 'cx-b-', t: 'cx-t-', tree: 'cx-t-', u: 'cx-u-', unit: 'cx-u-', troop: 'cx-u-' }[k];
-  const el = k === 'stats' ? $('cx-stats') : k === 'mech' ? $('cx-mech') : pre && t ? $(pre + t) : null;
+  const el = k === 'node' ? $('cx-n-' + t) : k === 'stats' ? $('cx-stats') : k === 'mech' ? $('cx-mech') : pre && t ? $(pre + t) : null;
   if (!el || !$('cxBody').contains(el)) return false;
   const sc = $('cxBody');
   sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8;
@@ -20057,7 +20059,7 @@ function openCodex(tabKey, item) {
   hideInfo();
   if (!$('cxTabs').children.length) $('cxTabs').innerHTML = CX_TABS().map(([k, n]) => `<button role="tab" data-t="${k}">${cxEsc(n)}</button>`).join('');
   CX.open = true; $('codex').classList.remove('hide');
-  const tk = tabKey === 'how' || FACTIONS[tabKey] ? tabKey : tabKey ? facOf(game ? game.sides[myS()].faction : tabKey) : CX.tab;
+  const tk = tabKey === 'how' || (tabKey === 'nodes' && REWORK.b7a) || FACTIONS[tabKey] ? tabKey : tabKey ? facOf(game ? game.sides[myS()].faction : tabKey) : CX.tab;
   cxShow(tk);
   return item ? cxGo(item) : true;
 }
@@ -20066,6 +20068,16 @@ function closeCodex() {
   if (TUT.on && TUT.cxHold !== null) { TUT.hold = TUT.cxHold; TUT.cxHold = null; } // back to the same tutorial step, as it was
 }
 $('cxX').addEventListener('click', closeCodex);
+// v3.07 (batch 7a): the Node Types page: each type's icon, capture time, effect, and each faction's Relay use (numbers from N7)
+function cxNodes7() {
+  const row = t => `<div class="cxcard" id="cx-n-${t}"><canvas class="cxn7" data-n="${t}" width="56" height="56" style="width:28px;height:28px;flex:none"></canvas><div class="cxt">`
+    + `<b>${cxEsc(N7[t].name)}</b> <span style="color:var(--muted)">· capture ${capS7(t)} s</span><div>${cxEsc(NODE7_TXT[t]())}</div>`
+    + (t === 'relay' ? FACTION_KEYS.map(f => `<div style="margin-top:3px;color:var(--muted)">${cxEsc(RELAY7_TXT[f]())}</div>`).join('') : '') + '</div></div>';
+  return `<h3>Node Types</h3><p>Field nodes come in types. Stand ground units on a node to capture it (one unit: the times below from neutral, twice that from the enemy; more units and veterans faster). `
+    + `Enemy units on it pause the capture. Each side's closest node is always a Refinery; the other types differ by map, mirrored for both sides. `
+    + `<b>Shuffle nodes</b> on the battlefield screen deals a random mirrored mix instead. Tap a node to see what it does.</p>` + N7_KEYS.map(row).join('');
+}
+function cxNodePic7(cv) { const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); badge7(c, cv.dataset.n, cv.width / 2, cv.height / 2, null, false, cv.width / 20); }
 $('cxTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) cxShow(b.dataset.t); });
 $('cxBody').addEventListener('click', e => {
   const go = e.target.closest('[data-go]'); if (go) { cxGo(go.dataset.go); return; }
@@ -20558,7 +20570,7 @@ const TUT_CH = [
       { act: true, txt: () => 'Construction takes a few seconds. Wait for it to finish.', hi: () => tB(tMy('refinery')), done: () => hasBuilt(game, 0, 'refinery') },
       { txt: () => 'Field nodes sit along the lane. Ground troops standing on one capture it for extra income.', hi: () => tNode(game.nodes[0]) },
       { act: true, txt: () => 'Capture this node: tap All on the left to select your troops, then tap the node.', hi: () => SELN.size ? tNode(game.nodes[0]) : tEl('#lanes [data-k="all"]'), done: () => game.nodes[0].owner === 0 },
-      { txt: () => `Captured! Every node you hold pays +${txN(NODE_INC.c)} credits and +${txN(NODE_INC.e)} energy per second. Hold more than the enemy and you out-earn them.`, hi: () => tNode(game.nodes[0]) },
+      { txt: () => game.n7 ? `Captured! This is a Refinery node: it pays +${txN(NODE_INC.c)} credits and +${txN(NODE_INC.e)} energy per second. Other nodes have other effects (the icon above each one; tap a node to read it).` : `Captured! Every node you hold pays +${txN(NODE_INC.c)} credits and +${txN(NODE_INC.e)} energy per second. Hold more than the enemy and you out-earn them.`, hi: () => tNode(game.nodes[0]) },
     ] },
   { key: 'building', name: 'Building', blurb: 'The pads, the signature pad and the Build tab',
     setup: () => { tMe().res.c += BDEF.barracks.cost.c; },
@@ -20755,6 +20767,7 @@ $('tutSkipC').addEventListener('click', tutSkipChapter);
 CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>Hands-on lessons in a practice match as ${factionName('lastfist')}. You can't lose, every step can be skipped, and any chapter can be played or replayed at any time.</p>` +
   TUT_CH.map((C, i) => `<div class="cxch${D[C.key] ? ' done' : ''}" id="cx-tut-${C.key}"><span class="ck" aria-label="${D[C.key] ? 'Completed' : 'Not played'}">${D[C.key] ? '✓' : ''}</span><div class="cxct"><b>${i + 1}. ${cxEsc(C.name)}</b><small>${cxEsc(C.blurb)}</small></div><button class="cxplay" data-tut="${i}">Play</button></div>`).join('') +
   `<h3 id="cx-controls">Army controls</h3><p><b>Select, then command.</b> Tap one of your units to select it; tap more to add them. <b>Double-tap</b> a unit to add every unit of its type that is on screen. <b>Press and hold</b> on the battlefield until the ring fills, then drag a box from corner to corner: the units inside it are selected. <b>All</b>, at the top of the column on the left, selects your whole army. A tag shows how many are selected; its × clears them. Only your own units can be selected.</p><p>With units selected, the command bar takes the bottom panel's place. <b>Tap the ground</b> to send them there: they stop to fight enemies they meet on the way, then hold the spot, each in its own space. <b>Tap an enemy</b> unit or building you can see to attack it; once it is destroyed they hold where they are. <b>Attack</b> sends them down a lane, fighting their way to the enemy base: on a lane map it first shows the lanes, the one nearest them highlighted; tap one, or anywhere else to cancel. On Classic they go at once. <b>Hold</b> stops them to fight anything in range. <b>Retreat</b> brings them back to the rally point in the middle of your base, without firing or stopping for enemies. <b>Tunnel</b> (Bloomhost, while one of your ${UDEF.ruinmaw.name}s is surfaced) appears beside them when you have Bloomhost ground units selected: they walk to the tunnel entrance beside your Hive, go in, and ${RUIN.transit} s later pour out of the ${UDEF.ruinmaw.name}'s mouth, one every ${RUIN.every} s. Moving the ${UDEF.ruinmaw.name} sends anyone inside back out at the entrance; if it dies, everyone inside dies with it. The selection clears after an order. Nothing moves on its own.</p><p><b>New units</b> gather at the rally point and wait there on Hold; from a forward ${tN('barracks')}, beside it. Units never stack: wherever they gather, each takes its own space. <b>Healing:</b> your units heal ${Math.round(CTRL.heal * 100)}% of their health a second, once unhurt for ${CTRL.calm} s, at the rally point and at repair depots you hold, only where you move them.</p><p><b>Lanes</b> (Two-Lane, Three-Lane): the column on the left lists each lane, north on top, with its unit count. <b>Tap a lane</b> to select the units in it (units in your base count toward All only).</p><p><b>Control groups:</b> three slots at the bottom right. <b>Hold</b> a slot to save the selection into it; <b>tap</b> it to select that group; <b>double-tap</b> it to jump the camera there. Each shows how many are left; the dead drop out and new units are never added. Groups are saved with the match. Aircraft fly straight over the ridge and the walls. On Three-Lane the walls between the lanes each have one gap, at the rich centre node.</p>` +
+  (REWORK.b7a ? `<h3 id="cx-nodes7">Node types</h3><p>Field nodes come in types, each with its own icon: ${N7_KEYS.map(t => `<b>${N7[t].name}</b> (${capS7(t)} s)`).join(', ')}. Your closest node is always a Refinery; tap any node to see what it gives. ${cxLink('tab:nodes', 'Node Types')}</p>` : '') +
   `<h3 id="cx-special">Repair depots and relics (Three-Lane)</h3><p>A <b>repair depot</b> is captured like a node: your units near it heal ${REPAIR.heal}% of their health a second once unhurt for ${REPAIR.calm} s: move damaged units there (or to the rally point) to save them. A <b>relic</b> is a neutral camp off the lanes: its gold guards never move and fire at anyone who comes close. Destroy them and stand on the relic to take it, once, for ${RELIC.reward.c} credits.</p>` +
   `<h3 id="cx-cond">Battlefield conditions</h3><p>On the map screen you can add conditions to a match (or let <b>Random</b> pick one): ${COND_KEYS.map(k => `<b>${COND_UI[k].name}</b>: ${COND_UI[k].line()}`).join(' ')} Each map lists the ones it allows; a match shows its conditions as small icons on the minimap's right edge.</p>` +
   `<h3 id="cx-break">Breaking a base</h3><p>${REWORK.b6hq ? `Your HQ is shielded while any other finished building stands in your base (node bunkers and forward pads don't count; one still being built doesn't either): destroy them all and the HQ is open. The number on the shield shows how many hold it up.` : `Your HQ is shielded while a production building (${tN('barracks')}, ${tN('factory')} or ${tN('techlab')}) stands in your base: destroy them and the HQ is open.`} A destroyed building leaves <b>rubble</b>: nothing can be built on its pad for ${BREAK.rubble.t} s. From ${mmss(BREAK.power.from)} the base guns (HQ, turrets, bunkers) lose ${Math.round(BREAK.power.step * 100)}% of their power every minute as the Extinction Event nears, the same for both sides: <b>Power failing</b>.</p>`; }; // v2.66; v2.69: base-breaking; v2.74: the army controls (docs/CONTROLS.md)
