@@ -51,7 +51,7 @@ for (const dev of [PHONE, NARROW]) test(`Two-Lane at ${dev.width}×${dev.height}
   await page.evaluate(() => showStart()); await page.click('#bPlay'); await page.waitForTimeout(150);
   assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.mapc.on')].map(c => c.dataset.m)), ['twolane']);
   await page.click('.mapc[data-m="classic"]'); await page.click('#bMapGo'); await page.waitForTimeout(150);
-  assert.deepStrictEqual(await page.evaluate(() => [MAP.id, L, game.nodes.length, CAMY.max - CAMY.min, cam.y]), ['classic', 1700, 3, 0, 0]);
+  assert.deepStrictEqual(await page.evaluate(() => [MAP.id, L, game.nodes.filter(n => !n.x7).length, CAMY.max - CAMY.min, cam.y]), ['classic', 1700, 3, 0, 0]); // v3.07: Classic's three map nodes (batch 7a adds four flank nodes, n.x7)
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

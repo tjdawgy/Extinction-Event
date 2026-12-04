@@ -101,6 +101,7 @@ function took7(g, n, o) {
   if (n.t7 === 'cache' && !n.dp7) {
     const k = payMul(g, 'node'), c = Math.round(N7.cache.c * k), e = Math.round(N7.cache.e * k);
     sd.res.c += c; sd.res.e += e; if (C) C.cache++;
+    sd.stats.earned = (sd.stats.earned || 0) + c; if (g.log) { const E = g.log.tot[o].earn; E[0] += c; E[1] += e; } statsIncome(g, o, c, e); // counted as gathered, like income
     n.dp7 = 1; n.owner = null; n.prog = 0;
     if (g.log) lg(g, o, 'G', 'cache7', c);
     ev(g, { type: 'cache7', side: o, c, e, u: n.u, v: n.v });

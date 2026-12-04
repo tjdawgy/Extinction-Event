@@ -1,7 +1,7 @@
 // Regression checklist from CLAUDE.md, tested on the SIM headlessly
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, readHtml, pin6k } = require('./load-sim');
+const { loadSim, readHtml, pin6k, pin7a } = require('./load-sim');
 
 const sim = loadSim(); sim.setBalance7b(false); // v2.42: these tests pin the mechanics at v2.41's numbers (the phase 7b layer off; tests/strategy.test.js covers it)
 sim.BREAK.prod.on = false; // v2.69: these tests shield an HQ with any finished building (the rule before v2.69); tests/base-break.test.js covers the production rule
@@ -58,7 +58,7 @@ test('self-repair starts 8s after the last hit at 1%/s', () => {
   assert.ok(healed > 0.015 && healed < 0.025, `about 2 s × 1% (${healed})`);
 });
 
-test('field node: one ground unit captures in 12.5s and adds +3 credits / +1 energy per second', () => {
+test('field node: one ground unit captures in 12.5s and adds +3 credits / +1 energy per second', pin7a(['b7a', 'b7ring'], () => { // v3.07 (batch 7a): held b7a off (intended: only Refinery nodes pay income; Classic's centre is a Spring); counterpart in tests/switches-on-7a.test.js
   const g = sim.newGame('normal'); g.sides[1].aiT = 1e9;
   const n = g.nodes[1], inc0 = sim.income(g, 0);
   sim.spawnUnit(g, 0, 'rifle', n.u, 0); sim.setStance(g, 0, 'hold');
@@ -73,7 +73,7 @@ test('field node: one ground unit captures in 12.5s and adds +3 credits / +1 ene
   sim.spawnUnit(g, 1, 'rifle', n.u + 10, 0);
   run(g, 1);
   assert.strictEqual(n.prog, 50);
-});
+}));
 
 test('HQ shield: no damage while another building stands, normal damage once they are gone', () => {
   const g = base(['refinery']), hq = g.sides[0].hq;
@@ -126,8 +126,8 @@ test('save keys stay colonyMobile.save and colonyMobile.diff (plus the separate 
   assert.match(html, /localStorage\.getItem\('colonyMobile\.diff'\)/);
   assert.match(html, /localStorage\.setItem\('colonyMobile\.diff', diffKey\)/);
   const keys = new Set([...html.matchAll(/localStorage\.\w+Item\(([^,)]+)/g)].map(m => m[1].trim()));
-  assert.deepStrictEqual([...keys].sort(), ["'colonyMobile.diff'", 'AUDIO_KEY', 'COLOR_KEY', 'COND_KEY', 'FACTION_KEY', 'HISTORY_KEY', 'MAP_KEY', 'SAVE_KEY', 'SOUND_KEY', 'START_KEY', 'TIPS_KEY', 'TR_KEY', 'TUT_KEY']); // v2.93: the start side and the team colour // v2.51: the match history; v2.65: the map choice; v2.66: one-time tips; v2.81: Test Range setups
-  assert.match(html, /const TR_KEY = 'extinctionEvent\.range'/);
+  assert.deepStrictEqual([...keys].sort(), ["'colonyMobile.diff'", 'AUDIO_KEY', 'COLOR_KEY', 'COND_KEY', 'FACTION_KEY', 'HISTORY_KEY', 'MAP_KEY', 'SAVE_KEY', 'SHUF7_KEY', 'SOUND_KEY', 'START_KEY', 'TIPS_KEY', 'TR_KEY', 'TUT_KEY']); // v3.07: Shuffle nodes // v2.93: the start side and the team colour // v2.51: the match history; v2.65: the map choice; v2.66: one-time tips; v2.81: Test Range setups
+  assert.match(html, /const TR_KEY = 'extinctionEvent\.range'/); assert.match(html, /const SHUF7_KEY = 'extinctionEvent\.shuffle'/);
   assert.match(html, /const MAP_KEY = 'extinctionEvent\.map'/); assert.match(html, /const TIPS_KEY = 'extinctionEvent\.tips'/);
   assert.match(html, /const HISTORY_KEY = 'extinctionEvent\.history'/); // v2.4 adds the sound setting, v2.17 the faction picks, v2.46 the tutorial's progress
   assert.match(html, /const TUT_KEY = 'extinctionEvent\.tutorial'/);
@@ -139,7 +139,7 @@ test('save keys stay colonyMobile.save and colonyMobile.diff (plus the separate 
   const o = JSON.parse(sim.serialize(sim.newGame('easy'), {}));
   assert.strictEqual(o.v, 31);
   assert.strictEqual(JSON.stringify(o.map), JSON.stringify({ id: 'classic', v: 1 }));
-  assert.deepStrictEqual(Object.keys(o).sort(), ['abil', 'acid', 'ar', 'creep', 'diffKey', 'endHold', 'ents', 'extra', 'field', 'fog', 'fs', 'log', 'map', 'mk', 'nid', 'nodes', 'os', 'projs', 'rs', 'rw', 'seed', 'sides', 'stats', 't', 'v', 'warps']); // v2.82: rw, mk (faction rework batch 2a; only while it is on); v2.50: seed, rs, fs (the random streams); v2.51: stats
+  assert.deepStrictEqual(Object.keys(o).sort(), ['abil', 'acid', 'ar', 'creep', 'diffKey', 'endHold', 'ents', 'extra', 'field', 'fog', 'fs', 'log', 'map', 'mk', 'n7', 'nid', 'nodes', 'os', 'pods7', 'projs', 'rs', 'rw', 'seed', 'sides', 'stats', 't', 'v', 'warps']); // v3.07: n7, pods7 (batch 7a's node types; only while b7a is on) // v2.82: rw, mk (faction rework batch 2a; only while it is on); v2.50: seed, rs, fs (the random streams); v2.51: stats
 });
 
 test('old or broken saves never load into a bad state', () => {
