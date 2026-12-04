@@ -2437,6 +2437,39 @@ backdrop.js, buildings-axiarchs-units.js and the units-rework-*.js files). Tests
 - A building drawn in the frame or two before its cache fills has no 0.8 px outline (live drawing has no cheap crisp outline);
   the cache fills within a few frames.
 
+## Batch 7a: node types, the shuffle option, the swarm ring
+
+**Batch 7a (v3.07).** The first part of the map batch (docs/MAPS.md, which also plans 7b-7g). Two switches in src/sim/rework-7a.js,
+per game in `g.rw`, on by default, with Test Range switches: `REWORK.b7a` ("Batch 7a nodes") and `REWORK.b7ring` ("Batch 7a
+swarm ring"). Both off = v3.06 exactly (every pinned fingerprint set matches; old sets and pinned tests hold both off);
+FP_V307 is recorded with every switch on. Results: docs/BALANCE_AUDIT.md section 20.
+
+- **Node types (b7a):** every field node that paid income is one of seven types: Refinery (income, 1 × T), Watchtower (sight
+  350, 0.75 × T), Forge (production 15% faster, no stacking, 1.5 × T), Relay (per faction, 1.5 × T), Spring (2% health a second
+  within 100, the larger heal applies, 1 × T), Gun Emplacement (range 200, 40 every 2 s, ground only, never destroyed,
+  silent while neutral, 2 × T), Supply Cache (300 credits and 100 energy once, then depleted, 3 × T); T = 12.5 s, one unit from
+  neutral; contested captures pause as before. `N7`, `setup7a`, `took7`, `update7a`, `spring7`, `gun7`; income only from
+  Refineries (`income`, `nodeInc`); the Forge in the production tick (`forge7`).
+- **Relays:** Last Fist pods (`pod7`, `pods7`, `g.pods7`: 4 s, a marker on the ground), Axiarch warp-ins (`warp7`, +2 s, not
+  while contested; `w.r7` skips 6g's safe-spot move), the Bloomhost tunnel exit (`tunnel7`, `tunnelOut7`, `u.tn7`; the Tunnel
+  order from creep, no eruption; with no Relay chosen and a Ruinmaw surfaced the Ruinmaw as before). The player chooses on the
+  node's info card (`setRelay7`: `side.rl7`, `side.wr7`, `side.tr7`).
+- **Layouts:** `LAYOUT7A`, mirrored, each side's closest node a Refinery (`home7`); Classic gets four flank nodes
+  (`X7_CLASSIC`, b7a only, captured on true distance, `n.x7`). Classic: Refinery, Spring, Forge, Supply Cache; Two-Lane:
+  Refinery, Relay, Gun Emplacement, Watchtower; Three-Lane: Refinery, Forge, Relay, Supply Cache, Watchtower.
+- **Shuffle nodes:** a battlefield-screen option (`extinctionEvent.shuffle`, off by default; newGame's `shuffle7`;
+  `shuffle7a`), its own seeded stream (`rng7`), the Refinery rule, one Supply Cache a side, one Gun Emplacement a map.
+- **The AI:** `ai7a` (node values by personality `VAL7`, a capture group `side.cap7`, defending long captures, punishing an
+  enemy on a Supply Cache), `relayAi7`, the signature building rolled per personality, map and match (`SIG7`, `sig7a`).
+- **The swarm ring (b7ring):** Skitterlings and Mites on a large or huge ground unit also strike from 6k's second ring of
+  contact spots (`RING7`, `ring7k` in `slots6k`, `ring7best` in the unit's tick; 6k's parking skips ring 1 for them).
+- **Art and UI:** src/render/nodes-7a.js (a prop and a badge icon per type, the Gun's and Spring's reach, pods, minimap icons),
+  src/ui/nodes-7a.js (the info card on a tap, toasts, the layout line at the start), the Codex's Node Types page, How to Play's
+  "Node types", the lane-map tip and the tutorial's Economy line. Part F (the extinction tie check): every storm or time-limit
+  ending is a Draw on every map from either side's screen (no change needed; tests/rework-7a-ui.test.js).
+- Tests: tests/rework-7a.test.js, tests/rework-7a-ui.test.js (screenshots map7a-*.png); measured: audit/sim/b7a-ring.js,
+  audit/sim/b7a-report.js; logs audit/logs-p1/b7a/, selfplay7a-on/.
+
 ## Unchanged (already distinct)
 
 Marine, Heavy, Tank, Flame Tank, Hydra, Interceptor, Medevac, Recon Drone, Mite, Razorwing, Cloudwing, Thornback, Lancer,

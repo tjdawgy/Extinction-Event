@@ -80,6 +80,16 @@ Bloomhost plays as a fast, deadly swarm with a real answer to aircraft, behind `
 
 With `b5b` off everything plays exactly as v2.87 (the pinned determinism fingerprints match; seeded skirmishes hash as on v2.87's build). Tests: `tests/rework-5b.test.js`; screenshots: `node tests/rework-5b-shots.js` → docs/screenshots/rework5b-*.png; self-play: `node audit/sim/selfplay-5b.js [seed] [maxT] [--force]`.
 
+## Batch 7a: node types, the shuffle option, the swarm ring (v3.07)
+
+Details in [docs/MAPS.md](docs/MAPS.md) (with the plan for batches 7b-7g), [docs/FACTION_REWORK.md](docs/FACTION_REWORK.md) "Batch 7a" and [docs/BALANCE_AUDIT.md](docs/BALANCE_AUDIT.md) section 20; code in src/sim/rework-7a.js. Two switches, `REWORK.b7a` and `REWORK.b7ring`, per game, on by default, with Test Range switches; both off plays exactly as v3.06.
+- **Node types:** every field node is a Refinery (income), Watchtower (sight), Forge (production 15% faster), Relay (a forward reinforcement point per faction), Spring (healing), Gun Emplacement (a cannon for its holder) or Supply Cache (a one-time payout). Each shows its icon above it and on the minimap; tap a node to read what it does. Longer captures for stronger types; a contested capture pauses.
+- **Relays:** Last Fist new units drop by pod (4 s, a marker shows where), Axiarch units warp in there, the Bloomhost Tunnel order exits there. Choose it on the Relay's card.
+- **Layouts:** each map has its own mirrored mix; your closest node is always a Refinery. **Shuffle nodes** on the battlefield screen deals a random mirrored mix instead.
+- **The AI** values node types by personality, defends its long captures, punishes an enemy standing on a Supply Cache, uses Relays, and picks its signature building by personality, map and match.
+- **Swarm ring:** Skitterlings and Mites swarming a large unit strike from a second ring.
+- Tests: `tests/rework-7a.test.js`, `tests/rework-7a-ui.test.js` (screenshots docs/screenshots/map7a-*.png).
+
 ## Batch 6l: team colours without glow (v3.06)
 
 Details in [docs/FACTION_REWORK.md](docs/FACTION_REWORK.md) "Batch 6l". Visual only: no switch and no SIM change (every pinned fingerprint set matches).
@@ -283,6 +293,8 @@ npm run test:slow   # the long statistical tests (tests/slow/): before any commi
 | `tests/rework-6j-ui.test.js` | Batch 6j in the browser: every aircraft below the top bar at the top of Classic, Three-Lane (667×375) and Two-Lane (858×396); a Queen's Mites never change the selection; the Purification Beam fired through the buttons on every lane of Two-Lane and Three-Lane; no Train card or Codex picture clipped; the version on the title screen and the menu (screenshots rework6j-*.png) |
 | `tests/switches-on-6j.test.js` | Batch 6j: the switches-on counterpart of rework-2b's switch test (held b6j off) |
 | `tests/rework-6k-ui.test.js` | Batch 6k (v3.05) in the browser at 667×375: the switch on by default and in the Test Range; 40 Marines after one move order stand still; 60 Skitterlings round a Tank; 30 mixed units holding the Two-Lane crossing and the Three-Lane gap (screenshots rework6k-*.png) |
+| `tests/rework-7a.test.js` | Batch 7a (v3.07): both switches off leave no trace; the layouts (mirrored, a Refinery closest, 4-6 types, a different mix per map); Shuffle over 20 seeds per map (mirrored, the Refinery rule, one Cache a side, one Gun a map); capture times; contested pause; each effect; a Supply Cache capture interrupted; a Gun Emplacement switching sides; each faction's Relay; the AI's captures and signature variety; the swarm ring |
+| `tests/rework-7a-ui.test.js` | Batch 7a in the browser at 667×375: the switches, each map's layout (badges, the layout line, diagrams), the node card, each icon, a Relay arrival per faction, the Shuffle option, the Codex's Node Types page, b7a off, and the Draw screen on every map from both sides (screenshots map7a-*.png) |
 | `tests/rework-6l.test.js` | Batch 6l (v3.06): no shadowBlur in the unit and building art, no bright outline in the palette; every unit in all 8 colours drawn through the match's caches has no soft halo past its body (Onyx no worse than Pearl); building bodies outlined the same with the cache on and off |
 | `tests/switches-on-6k.test.js` | Batch 6k: the switches-on counterparts of the tests held b6k off (`pin6k` in tests/load-sim.js): orders-weapons' Mass Warp Hold test, split-army's squad test, regression's stances test |
 | `tests/rework-6i.test.js` | Batch 6i (v2.99): the switches and saves; the roster (the five Bloomspire units in the old slots); the Razorwing flock (one order, three birds, 120% of the old Razorwing); the Gnatcloud (its cloud, stacking, half from single hits, ground splash hits it); the Blightwing (blight, Mites from blighted deaths, the cap); the Talonmaw (Snatch, the meal, the drop, Rend); the Skywyrm (spew on buildings, the tendril); the AI's air units; the Warden quota; the under-fire response (Tanks under aircraft stay, no response to far Artillery, a melee charge and return) |
