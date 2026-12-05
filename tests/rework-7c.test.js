@@ -197,3 +197,10 @@ test('7c AI: the attack lane follows the enemy army, else personality and army; 
   sim.ai7c(g, 0, sim.aiDiff(g, 0), army); assert.strictEqual(g.x7b.aiR[0][p.i], 'clear');
   assert.strictEqual(sim.pick7c(g, s, army, [0, 0]), 1, 'clearing: the Floor');
 });
+
+test('7c: a save in Stage 3 resumes with its rubble, its buried node and the closed ground', () => {
+  const g = quiet(); g.t = T().s3 + 1; steps(g, 1);
+  const h = sim.deserialize(sim.serialize(g, {}));
+  assert.strictEqual(h.x7b.m, 'rock'); assert.strictEqual(h.x7b.rb.length, g.x7b.rb.length); assert.strictEqual(h.nodes[1].dm7, 1);
+  steps(h, 1); const m = h.x7b.rb.find(p => p.k === 'm'); assert.ok(m && sim.navShut(m.u, m.v));
+});
