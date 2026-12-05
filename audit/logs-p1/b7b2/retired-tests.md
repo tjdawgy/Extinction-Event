@@ -199,7 +199,7 @@ No POSSIBLE REGRESSION items.
 When I started, switches-on-6c.test.js had full ON counterparts of abilities "Orbital Strike" and ax-abilities "Mass Warp". Another agent has since removed both from switches-on-6c. What is left is narrower:
 - Orbital Strike: only switches-on-6h "bodies: the Orbital Strike hits a lone unit at its centre for 280". No live check now covers edge damage (140-190), aircraft/Leviathan/infantry hit, own units spared, or the shielded HQ being immune.
 - Mass Warp: only switches-on-6h "bodies: Mass Warp arrivals stand apart by their bodies" (count unchanged, spacing). No live check now covers at most 8, the most damaged first, nothing moving before the channel ends, units left out staying put, enemies never moving, or the log line.
-The lead should decide whether to restore an ON version of either.
+**Resolved (v3.09 close-out):** both restored on today's rules: abilities.test.js "Orbital Strike: 3 s warning, 280 at the centre to 140 at the edge, …" (units stand apart; every check of the old test, the Leviathan's exact 280 included) and ax-abilities.test.js "Mass Warp: up to 8 units (the most damaged first) …" (every check but the WARP.step spacing, which bodies now decide: switches-on-6h's "Mass Warp arrivals stand apart by their bodies" covers it). The switches-on-7a assertion on `REWORK.b7a` was removed with the switch.
 Also: switches-on-7a.test.js "on: the AI maps its Last Fist paths onto the Axiarchs ..." asserts `S.REWORK.b7a && S.REWORK.b7ring` (now undefined). It is outside my files.
 
 ### G4 notes

@@ -151,3 +151,30 @@ test('save and resume mid-cooldown and mid-effect; a v7 save starts each ability
 
 // v2.38 (audit phase 4): "the AI uses abilities under the same rules (one shared cooldown), each personality in its own way" was one seeded match, re-seeded whenever a rule change moved it.
 // It is now a statistical test over N seeded matches on the current rules: tests/slow/ai-stats.test.js.
+
+// v3.09 (batch 7b2): restored on today's rules (unit bodies are permanent, so units stand apart instead of on one spot; a
+// Leviathan with a target in reach flies a bombing run, so the own Titan leaves first).
+test('Orbital Strike: 3 s warning, 280 at the centre to 140 at the edge, every enemy unit (aircraft, infantry, a Leviathan), enemies only, shielded HQ immune', () => {
+  const g = quiet(); hqT2(g); seeAll(g);
+  const c = hold(sim.spawnUnit(g, 1, 'titan', 1000, 0), 1000, 0), e = hold(sim.spawnUnit(g, 1, 'titan', 1060, 0), 1060, 0);
+  const air = hold(sim.spawnUnit(g, 1, 'aircraft', 1000, 0), 1000, 0); air.hp = air.maxHp = 1000; const mine = hold(sim.spawnUnit(g, 0, 'titan', 945, 0), 945, 0);
+  step(g, 0.5); assert.ok([c, e, mine].every(x => Math.abs(x.u - x.holdU) < 1 && Math.abs(x.v - x.holdV) < 1), 'standing apart, nobody pushed');
+  const hp = [c.hp, e.hp, air.hp, mine.hp];
+  assert.ok(sim.useAbility(g, 0, 'strike', 1000, 0).ok);
+  step(g, 2.9); assert.strictEqual(c.hp, hp[0], 'nothing before the delay');
+  step(g, 0.2);
+  const dc = hp[0] - c.hp, de = hp[1] - e.hp;
+  assert.ok(Math.abs(dc - 280) < 1, `centre ${dc}`);
+  assert.ok(de > 140 && de < 190, `near the edge ${de}`);
+  assert.ok(Math.abs(hp[2] - air.hp - 280) < 1, `aircraft are hit too: ${hp[2] - air.hp}`);
+  assert.strictEqual(mine.hp, hp[3], 'own units are not hit');
+  for (const x of [c, e, air]) x.hp = 0; step(g, 0.1); // clear the field for the next strike
+  mine.u = mine.holdU = 400; // out of the Leviathan's reach: nothing to start a run on
+  const inf = hold(sim.spawnUnit(g, 1, 'heavy', 1000, 0), 1000, 0); inf.hp = inf.maxHp = 1000; const lev = hold(sim.spawnUnit(g, 1, 'leviathan', 1000, 0), 1000, 0), ih = [inf.hp, lev.hp];
+  ready(g); assert.ok(sim.useAbility(g, 0, 'strike', inf.u, inf.v).ok); step(g, 3.1);
+  assert.ok(Math.abs(ih[0] - inf.hp - 280) < 1 && Math.abs(ih[1] - lev.hp - 280) < 1, `infantry ${ih[0] - inf.hp}, Leviathan ${ih[1] - lev.hp}`);
+  ready(g); g.sides[1].res.c = 1e4; sim.tryBuild(g, 1, 'refinery'); for (const b of g.ents) if (b.type === 'refinery') { b.built = true; b.progress = 1; } step(g, 0.1);
+  const hq = g.sides[1].hq, hqHp = hq.hp; assert.ok(hq.shielded);
+  assert.ok(sim.useAbility(g, 0, 'strike', hq.u, hq.v).ok); step(g, 3.2);
+  assert.strictEqual(hq.hp, hqHp, 'a shielded HQ takes nothing');
+});

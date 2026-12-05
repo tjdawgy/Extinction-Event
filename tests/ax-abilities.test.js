@@ -186,3 +186,31 @@ test('the AI trains a Gravemantle and an Eventide on the Dominion path (a prepar
     for (const t of want) assert.ok(side.aiLog.trained[t] > 0, `${b} ${path}: trained ${JSON.stringify(side.aiLog.trained)}`);
   }
 });
+
+// v3.09 (batch 7b2): restored on today's rules (unit bodies are permanent: the units start apart and arrive spread by their
+// bodies, not WARP.step; a Wraithwing hops, so the most damaged unit is a Shardling, which stays put until the channel ends).
+test('Mass Warp: up to 8 units (the most damaged first) channel 2 s, then arrive at the warp point; nothing else moves; the log line', () => {
+  const g = grown(); ready(g); const wp = sim.warpPoint(g, 0), home = sim.hqU(0);
+  assert.ok(sim.onField(g, 0, wp.u, wp.v) && wp.u > home + 150, `the warp point is at the front of a grown field (${JSON.stringify(wp)})`);
+  const mine = []; for (let i = 0; i < 11; i++) { const e = put(g, 0, i % 3 ? 'shardling' : 'bastion', 780 + (i % 4) * 34, -60 + Math.floor(i / 4) * 40); e.cd = 1e6; e.hp = e.maxHp * (0.2 + i * 0.07); mine.push(e); }
+  const low = put(g, 0, 'shardling', 830, 0); low.hp = 1; low.cd = 1e6;
+  const foe = put(g, 1, 'tank', 860, 90); foe.cd = 1e6; foe.hp = foe.maxHp = 1e6;
+  step(g, 0.5); seeAll(g); // the bodies settle
+  assert.match(sim.abilityCheck(g, 0, 'mwarp', 1150, 0).msg, /needs your units inside the circle/);
+  const n0 = units(g), pick = sim.mwarpPick(g, 0, 830, 0);
+  assert.strictEqual(pick.length, 8, 'at most 8'); assert.strictEqual(pick[0], low, 'the most damaged first');
+  assert.ok(sim.useAbility(g, 0, 'mwarp', 830, 0).ok); assert.strictEqual(units(g), n0, 'the cast creates nothing');
+  pick[3].hp = 0; // one of them dies during the channel
+  const at = new Map(g.ents.filter(e => e.kind === 'u').map(e => [e.id, [e.u, e.v]]));
+  for (let i = 0; i < Math.round(A.mwarp.ch * 30) - 2; i++) { sim.update(g, 1 / 30); assert.ok(units(g) <= n0); }
+  assert.ok(pick.every(e => e.hp <= 0 || Math.abs(e.u - at.get(e.id)[0]) < 30), 'nothing moves before the channel ends');
+  for (let i = 0; i < 6; i++) sim.update(g, 1 / 30);
+  assert.strictEqual(units(g), n0 - 1, 'only the unit killed during the channel is gone');
+  const moved = pick.filter(e => e.hp > 0);
+  for (const e of moved) assert.ok(Math.hypot(e.u - wp.u, e.v - wp.v) < 80 && sim.onField(g, 0, e.u, e.v), `${e.type} arrived at the warp point (${e.u.toFixed(0)}, ${e.v.toFixed(0)})`);
+  for (const e of mine) if (!pick.includes(e)) assert.ok(Math.abs(e.u - at.get(e.id)[0]) < 30, 'units left out stay where they were');
+  assert.ok(Math.abs(foe.u - at.get(foe.id)[0]) < 1, 'enemies never move');
+  assert.strictEqual(new Set(g.ents.map(e => e.id)).size, g.ents.length, 'no duplicates');
+  sim.finish(g, 0, 'hq');
+  assert.match(sim.logText(g, { version: sim.VERSION, diff: 'Normal', persona: 'x', result: 'x' }), /Mass Warp: 7 units warped/);
+});
