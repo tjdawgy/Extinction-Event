@@ -19,7 +19,7 @@ for (const dev of [PHONE, NARROW]) test(`Three-Lane at ${dev.width}×${dev.heigh
   const { page, errors } = await openPage(browser, dev);
   await page.click('#bPlay');
   const S = await page.evaluate(() => { const c = document.querySelector('.mapc[data-m="threelane"]'); c.scrollIntoView({ inline: 'center' }); const r = c.getBoundingClientRect(); return { ids: [...document.querySelectorAll('.mapc')].map(x => x.dataset.m), name: c.querySelector('b').textContent, on: r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight }; });
-  assert.deepStrictEqual(S.ids, ['classic', 'twolane', 'threelane']);
+  assert.deepStrictEqual(S.ids, ['classic', 'twolane', 'threelane', 'riftcanyon']);
   assert.ok(S.name.startsWith('Three-Lane') && S.on, JSON.stringify(S));
   await page.click('.mapc[data-m="threelane"]'); await page.waitForTimeout(100);
   await shot(page, 'map', dev);

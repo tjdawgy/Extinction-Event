@@ -137,14 +137,14 @@ test('7b on: hazards never touch HQs or buildings; lava burns ground units 10%/s
   assert.strictEqual(b.hp, b.maxHp); assert.strictEqual(a.hp, a.maxHp);
   const lost = 1 - t.hp / t.maxHp; assert.ok(lost > 0.17 && lost < 0.23, `lava ${lost} in 2 s`);
   // a meteor on an HQ: the HQ untouched; a Marine dies, a Tank loses about 15% (v3.08's 70 + 3%: b7b2 held off; on: below)
-  const c = quiet('classic', { rework: { b7b2: false } }); at(c, T('classic').s1 + 1); steps(c, 0.1);
+  const c = quiet('classic', { rework: { b7b2: false, b7c: false } }); // v3.10: b7c held off (its meteor: tests/rework-7c.test.js) at(c, T('classic').s1 + 1); steps(c, 0.1);
   const hq = c.sides[0].hq, h0 = hq.hp, mr = put(c, 0, 'rifle', hq.u + 10, hq.v), tk = put(c, 1, 'tank', hq.u - 10, hq.v);
   sim.impact7b(c, { u: hq.u, v: hq.v, r: 40 });
   assert.strictEqual(hq.hp, h0); assert.ok(mr.hp <= 0, 'the Marine dies');
   const tl = 1 - tk.hp / tk.maxHp; assert.ok(tl > 0.13 && tl < 0.18, `a Tank loses ${tl}`);
 });
 test('7b with b7b2 on (v3.09): a meteor on an HQ leaves it untouched; a Marine and a Tank lose 50 + 8% of max health', () => {
-  const c = quiet('classic'); assert.strictEqual(c.rw.b7b2, true); at(c, T('classic').s1 + 1); steps(c, 0.1);
+  const c = quiet('classic', { rework: { b7c: false } }); assert.strictEqual(c.rw.b7b2, true); // v3.10: b7c held off (counterpart: tests/rework-7c.test.js) at(c, T('classic').s1 + 1); steps(c, 0.1);
   const hq = c.sides[0].hq, h0 = hq.hp, mr = put(c, 0, 'rifle', hq.u + 10, hq.v), tk = put(c, 1, 'tank', hq.u - 10, hq.v);
   sim.impact7b(c, { u: hq.u, v: hq.v, r: 40 });
   assert.strictEqual(hq.hp, h0);
@@ -196,7 +196,7 @@ test('7b on: a player\'s Retreat plans a dry path around the lava; units and war
 
 for (const [nm, o7b2] of [[' (b7b2 off: v3.08\'s meteors)', { b7b2: false }], [' (b7b2 on)', {}]]) {
 test(`7b on${nm}: Classic meteors: markers before impact by stage; the AI moves its group off a marker after its reaction time, the player\'s units don\'t move`, () => {
-  const g = quiet('classic', { diff: 'hard', rework: o7b2 }), R = T('classic');
+  const g = quiet('classic', { diff: 'hard', rework: Object.assign({ b7c: false }, o7b2 || {}) }), R = T('classic'); // v3.10: b7c held off
   at(g, R.s1 - 0.1); steps(g, 0.2); const n0 = g.x7b.nmet || 0; assert.ok(n0 >= 1, 'one at the start of Stage 1'); steps(g, 12.2); assert.strictEqual(g.x7b.nmet - n0, 2, 'one every 6 s in Stage 1');
   at(g, R.s2 + 0.1); g.x7b.nm = R.s2; steps(g, 6.1); assert.ok(g.x7b.nmet - n0 >= 4);
   sim.directControl(g, 0);

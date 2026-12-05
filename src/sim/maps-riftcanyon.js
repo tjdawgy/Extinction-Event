@@ -19,7 +19,7 @@ MAPS.riftcanyon = (() => {
   const [wr, er] = node('r', 'Refinery', 520, -20, 55), [ws, es] = node('s', 'Spring', 810, 100, 45), [wy, ey] = node('y', 'Relay', 770, -205, 50), [wt, et] = node('t', 'Watchtower', 1050, -175, 40);
   return {
     id: 'riftcanyon', v: 1,
-    display: { name: 'Rift Canyon', desc: 'A wide Rim and a short, narrow Floor with chokes, joined by two single-file burrow passages. Rockslides close the canyon late.', thumb: { style: 'lanes', tint: '#3a2e28' } },
+    display: { name: 'Rift Canyon', desc: 'A wide Rim, a narrow Floor with chokes and two single-file passages. Rockslides come late.', thumb: { style: 'lanes', tint: '#3a2e28' } },
     size: { w: W, h: 800 },
     armyCap: 100,
     symmetry: 'mirror-x',

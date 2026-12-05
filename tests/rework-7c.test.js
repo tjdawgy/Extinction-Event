@@ -204,3 +204,12 @@ test('7c: a save in Stage 3 resumes with its rubble, its buried node and the clo
   assert.strictEqual(h.x7b.m, 'rock'); assert.strictEqual(h.x7b.rb.length, g.x7b.rb.length); assert.strictEqual(h.nodes[1].dm7, 1);
   steps(h, 1); const m = h.x7b.rb.find(p => p.k === 'm'); assert.ok(m && sim.navShut(m.u, m.v));
 });
+
+test('7c on (counterpart of rework-7b\'s held-off meteor tests): a meteor on an HQ leaves it untouched; a Marine and a Tank lose 40 + 12% of max health', () => {
+  const c = sim.newGame('hard', { seed: 5, map: 'classic', factions: ['lastfist', 'bloomhost'] }); c.countdown = 0; for (const s of c.sides) { s.aiT = 1e9; s.stance = 'hold'; }
+  c.ents = c.ents.filter(e => e.kind === 'b' && e.type === 'hq'); c.t = sim.EV7B.T.classic.s1 + 1; steps(c, 0.1);
+  const hq = c.sides[0].hq, h0 = hq.hp, mr = put(c, 0, 'rifle', hq.u + 10, hq.v), tk = put(c, 1, 'tank', hq.u - 10, hq.v);
+  sim.impact7b(c, { u: hq.u, v: hq.v, r: 40 });
+  assert.strictEqual(hq.hp, h0);
+  for (const u of [mr, tk]) assert.ok(Math.abs(u.maxHp - u.hp - (40 + 0.12 * u.maxHp)) < 1e-6, `${u.type}: ${u.maxHp} -> ${u.hp}`);
+});
