@@ -1,0 +1,6 @@
+k 3 false techlabB,barracksA,factoryB riftstalker,parallax,gravemantle,eventide
+k 1 false techlabB,barracksA,factoryB riftstalker,gravemantle,parallax,eventide
+k 8 true techlabB,barracksB,factoryA,barracksA,factoryB lancer,marksman,worldbreaker,riftstalker,gravemantle,parallax,eventide
+k 4 true techlabB,barracksB,factoryA,barracksA,factoryB lancer,marksman,worldbreaker,riftstalker,gravemantle,parallax
+k 6 false techlabB,barracksB,factoryB,barracksA lancer,gravemantle,marksman,eventide,riftstalker,parallax
+k 7 true techlabB,barracksB,factoryA,barracksA,factoryB lancer,marksman,worldbreaker,riftstalker,gravemantle,parallax,eventide
