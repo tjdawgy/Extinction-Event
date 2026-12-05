@@ -1,0 +1,5 @@
+lastfist seeds 1-100 b7b off maxT 1620: left 57 right 43 (57.0% left)
+axiarchs seeds 1-100 b7b off maxT 1620: left 40 right 60 (40.0% left)
+lastfist seeds 101-200 b7b on maxT 1620: left 42 right 47 (47.2% left)
+axiarchs seeds 101-200 b7b on maxT 1620: left 52 right 45 (53.6% left)
+DONE

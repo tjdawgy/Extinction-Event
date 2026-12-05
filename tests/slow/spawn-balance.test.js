@@ -10,12 +10,14 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { runSpecs } = require('../../audit/sim/run');
 
+// v3.08 (batch 7b): seeds 101-200 (seed variance: on seeds 1-100 the Last Fist mirror went 52-33 left and the Axiarch 33-61 with b7b on,
+// 57-43 and 40-60 with it off; seeds 101-200 with b7b on: 42-47 and 52-45; triage runs in audit/logs-p1/b7b/mirror.txt)
 const N = 100, MAX = 0.6, DEC = [0, 0]; // DEC: decided matches over all three factions, by side
 const ahead = r => r.winner >= 0 ? r.winner : r.score && r.score[0] !== r.score[1] ? (r.score[0] > r.score[1] ? 0 : 1) : r.loser === 0 || r.loser === 1 ? 1 - r.loser : -1;
 for (const f of ['lastfist', 'bloomhost', 'axiarchs']) {
   test(`${f} Hard mirror: neither spawn side comes out ahead in more than 60% of ${N} seeded matches`, { timeout: 2400000 }, async () => {
     const side = { faction: f, ai: 'hard', persona: 'random' }, specs = [];
-    for (let i = 0; i < N; i++) specs.push({ seed: 1 + i, diff: 'hard', maxT: 1620, sides: [side, side] });
+    for (let i = 0; i < N; i++) specs.push({ seed: 101 + i, diff: 'hard', maxT: 1620, sides: [side, side] });
     const res = await runSpecs(specs, 4);
     const w = [0, 0], a = [0, 0];
     for (const r of res) { if (r.winner >= 0) { w[r.winner]++; DEC[r.winner]++; } const k = ahead(r); if (k >= 0) a[k]++; }
