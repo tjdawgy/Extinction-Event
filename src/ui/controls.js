@@ -109,6 +109,7 @@ function ctlFieldTap(x, y) {
   const mine = unitHit(x, y, live ? myUnits().filter(e => e.type !== 'mite') : myUnits()) /* v3.00 (b6jfix, A2): with units selected, a tap never lands on your Mites (it targets the enemy or moves the selection) */, foe = live ? foeUnitHit(x, y) : null, now = performance.now();
   if (foe && (!mine || foe.d < mine.d)) { ctlTap.t = 0; issue('target', foe.e.id); return true; }
   if (live && (!mine || mine.d > CT.onBld)) { const b = foeBldAt(x, y); if (b) { ctlTap.t = 0; issue('target', b.id); return true; } }
+  if (live && (!mine || mine.d > CT.onBld) && game.x7b && game.x7b.rb) { const w = toWorld(x, y), p = pileAt7c(game, w.x, w.y / DY, 10); if (p) { ctlTap.t = 0; issue('clear', p.i); return true; } } // v3.10 (b7c): a tap on rubble: clear it
   const e = mine && mine.e;
   if (e) {
     if (ctlTap.type === e.type && now - ctlTap.t < CT.dbl && Math.hypot(x - ctlTap.x, y - ctlTap.y) < 44) { selType(e.type); ctlTap.t = 0; TUT.sig.selType = true; }

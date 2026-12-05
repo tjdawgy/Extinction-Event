@@ -468,6 +468,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .trs .trhd{display:flex;align-items:center;gap:10px} .trs .trhd h1{font-size:22px} .trs .trhd small{color:var(--muted);font-size:12px} .trs .trhd .ghost{margin-left:auto;height:44px;padding:0 18px}
 .trg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 10px;align-items:center;margin-top:8px}
 .trg .lbl{color:var(--muted);font-size:12px;max-width:92px;line-height:1.15}
+.trg .trtop{grid-column:1/-1;max-width:none} /* v3.10: the Rework switches label on its own line, above its switches */
+.trg .lbl.trtop{margin-bottom:-3px}
 .trs .seg button{height:44px;min-width:44px;padding:0 10px}
 .trrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px} .trl{font-size:12px;font-weight:800;color:var(--muted)}
 .trn{color:var(--muted);font-size:11px;line-height:1.25;flex:1 1 160px}
@@ -16303,6 +16305,7 @@ function bandPath7b(c, k, a, b) {
 function drawHaz7b(c, g, time) {
   const X = g.x7b; if (!X || g.noStorm) return;
   if (X.m === 'meteor') return drawMeteors7b(c, g, time);
+  if (X.m === 'rock') return drawRock7c(c, g, time); // v3.10 (b7c): rockslides (src/render/events-7c.js)
   const mid = X.mid;
   c.save(); c.lineJoin = 'round';
   for (const Z of X.z) { // shallow first (wider), then deep or lava
@@ -16371,6 +16374,7 @@ function drawMinimap7b(c, g, w, h, mx, my) {
       const a = X.mid - hw, b = X.mid + hw, n = 8; for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = deep ? my(laneY(ln, x)) : h / 2; i ? c.lineTo(mx(x), y) : c.moveTo(mx(x), y); } c.stroke();
     }
   }
+  if (X.m === 'rock') drawMinimap7c(c, g, mx, deep ? my : (v => my(v * 0.5))); // v3.10 (b7c)
   if (X.m === 'meteor') for (const m of X.mt) { c.fillStyle = m.big ? '#dc2626' : '#f87171'; c.beginPath(); c.arc(mx(m.u), deep ? my(m.v) : my(m.v * 0.5), m.big ? 3.5 : 2, 0, 7); c.fill(); }
   if (g.over) return;
   const N = next7b(g), T = EV7B.T[MAP.id]; if (!N || !T || te7b(g) < T.warn - 120) return;
@@ -16380,6 +16384,94 @@ function drawMinimap7b(c, g, w, h, mx, my) {
   const tw = c.measureText(txt).width + 10, hot = X.st >= 1;
   c.fillStyle = hot ? (X.st >= 4 ? '#991b1b' : '#7c2d12') : 'rgba(40,6,6,0.82)'; rr(c, w / 2 - tw / 2, 1.5, tw, 12, 5); c.fill();
   c.fillStyle = hot ? '#fff' : '#ff8a7a'; c.fillText(txt, w / 2, 8); c.textBaseline = 'alphabetic';
+}
+/* ---------- Batch 7c (v3.10): Rift Canyon's look and its rockslides on the field and the minimap ----------
+   Flat, crisp shapes only (no glow, blur, halos, gradients or filters): the canyon walls as tall flat cliffs (a lit top, a dark
+   face toward the viewer, hard strata lines), the Floor as a flat darker band with a hard edge, the passages as dark slots with a
+   chevron at each mouth; rockfall markers as a flat disc that fills as the rock nears with a dashed ring, the rock itself as a
+   solid falling block; rubble piles as stacks of flat-shaded angular boulders with a health bar once hit; a spot announced for a
+   slide as a hatched circle with a dashed ring; a unit clearing rubble as a short solid tracer. Everyone sees the event (the world,
+   not a unit): no fog check. */
+const RK7 = { top: '#7a6553', face: '#3d3129', line: '#2a211b', edge: '#a38a72', floor: '#2b231d', floorEdge: '#4a3c31', rock: ['#8b735f', '#6f5a49', '#56463a'], mark: '#d97706', markFill: 'rgba(217,119,6,0.26)', ann: '#f59e0b' };
+// The canyon (drawGround on Rift Canyon, cached with the ground): the Floor band, then the walls as flat cliffs, then the passages
+function drawCanyon7c(c) {
+  const fl = MAP.lanes[FLOOR7C], C = MAP.canyon;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = RK7.floorEdge; c.lineWidth = (fl.width + 30) * DY; c.beginPath(); fl.path.forEach(([x, y], i) => { const [px, py] = gp(x, y); i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke();
+  c.strokeStyle = RK7.floor; c.lineWidth = (fl.width + 20) * DY; c.stroke();
+  c.lineCap = 'butt'; c.lineJoin = 'miter';
+  for (const b of MAP.blockers) cliff7c(c, b.poly);
+  for (const Q of C.pass) { // a dark slot through the wall, chevrons at both mouths
+    const [x0, y0] = gp(Q.x - 12, Q.y0 - 2), [, y1] = gp(Q.x, Q.y1 + 2);
+    c.fillStyle = '#1a1411'; c.fillRect(x0, y0, 24, y1 - y0);
+    c.strokeStyle = RK7.edge; c.lineWidth = 2;
+    for (const [y, s] of [[y0 - 4, -1], [y1 + 4, 1]]) { c.beginPath(); c.moveTo(Q.x - 8, y + s * 4); c.lineTo(Q.x, y); c.lineTo(Q.x + 8, y + s * 4); c.stroke(); }
+  }
+}
+// One wall as a flat cliff: shadow, the faces toward the viewer, a flat top with strata lines
+function cliff7c(c, poly) {
+  const H = 30, top = poly.map(([x, y]) => gp(x, y, H)), base = poly.map(([x, y]) => gp(x, y));
+  const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cy = poly.reduce((s, p) => s + p[1], 0) / poly.length;
+  c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); base.forEach(([x, y], i) => i ? c.lineTo(x + 8, y + 6) : c.moveTo(x + 8, y + 6)); c.closePath(); c.fill();
+  for (let i = 0; i < poly.length; i++) {
+    const j = (i + 1) % poly.length, mxp = (poly[i][0] + poly[j][0]) / 2, myp = (poly[i][1] + poly[j][1]) / 2, nx = -(poly[j][1] - poly[i][1]), ny = poly[j][0] - poly[i][0];
+    if (((nx * (mxp - cx) + ny * (myp - cy)) > 0 ? ny : -ny) <= 0) continue;
+    c.fillStyle = RK7.face; c.beginPath(); c.moveTo(base[i][0], base[i][1]); c.lineTo(base[j][0], base[j][1]); c.lineTo(top[j][0], top[j][1]); c.lineTo(top[i][0], top[i][1]); c.closePath(); c.fill();
+    c.strokeStyle = RK7.line; c.lineWidth = 1; c.beginPath(); for (const f of [0.35, 0.7]) { c.moveTo(base[i][0], base[i][1] - H * f); c.lineTo(base[j][0], base[j][1] - H * f); } c.stroke();
+  }
+  c.fillStyle = RK7.top; c.beginPath(); top.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill();
+  c.strokeStyle = RK7.edge; c.lineWidth = 1.5; c.stroke();
+  const R = mulberry(poly.length * 131 + Math.round(poly[0][0])), xs = poly.map(p => p[0]), ys = poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const inP = (x, y) => { let k = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) k = !k; } return k; };
+  c.strokeStyle = RK7.line; c.lineWidth = 1; c.beginPath();
+  for (let n = 0; n < 50; n++) { const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0); if (!inP(x, y) || !inP(x + 18, y)) continue; const [px, py] = gp(x, y, H); c.moveTo(px, py); c.lineTo(px + 6 + R() * 12, py); }
+  c.stroke();
+}
+// A rubble pile: flat-shaded angular boulders (seeded by its spot), a health bar once it has been hit
+function pile7c(c, p, time) {
+  const R = mulberry(p.k.charCodeAt(0) * 31 + (p.k.charCodeAt(1) || 7) * 7 + p.i), n = p.big ? 14 : 9, y = p.v * DY;
+  c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(p.u + 4, y + 4, p.r, p.r * DY, 0, 0, 7); c.fill();
+  c.fillStyle = RK7.rock[2]; c.beginPath(); c.ellipse(p.u, y, p.r, p.r * DY, 0, 0, 7); c.fill();
+  const shake = p.hT && time !== undefined && p.hT > (time - 0.12) ? 1 : 0;
+  const rocks = []; for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, d = Math.sqrt(R()) * p.r * 0.75; rocks.push({ x: p.u + Math.cos(a) * d, y: y + Math.sin(a) * d * DY, s: (p.big ? 14 : 11) + R() * 9, k: R() }); }
+  rocks.sort((a, b) => a.y - b.y);
+  for (const r of rocks) {
+    const h = r.s * (0.8 + 0.5 * (1 - Math.abs(r.y - y) / (p.r * DY + 1))), x = r.x + (shake ? (R() - 0.5) * 2 : 0);
+    c.fillStyle = RK7.rock[1]; c.beginPath(); c.moveTo(x - r.s, r.y); c.lineTo(x - r.s * 0.6, r.y - h); c.lineTo(x + r.s * 0.4, r.y - h * 1.1); c.lineTo(x + r.s, r.y - h * 0.2); c.lineTo(x + r.s * 0.7, r.y + r.s * 0.2); c.closePath(); c.fill();
+    c.fillStyle = RK7.rock[0]; c.beginPath(); c.moveTo(x - r.s * 0.6, r.y - h); c.lineTo(x + r.s * 0.4, r.y - h * 1.1); c.lineTo(x + r.s * 0.2, r.y - h * 0.4); c.lineTo(x - r.s * 0.5, r.y - h * 0.5); c.closePath(); c.fill();
+    c.strokeStyle = RK7.line; c.lineWidth = 1; c.beginPath(); c.moveTo(x - r.s, r.y); c.lineTo(x - r.s * 0.6, r.y - h); c.lineTo(x + r.s * 0.4, r.y - h * 1.1); c.lineTo(x + r.s, r.y - h * 0.2); c.stroke();
+  }
+  if (p.hp < p.max) { const w = p.big ? 60 : 44, bx = p.u - w / 2, by = y - p.r * DY - 34; c.fillStyle = '#111'; c.fillRect(bx - 1, by - 1, w + 2, 6); c.fillStyle = '#c8a27a'; c.fillRect(bx, by, w * p.hp / p.max, 4); }
+}
+// The event on the field (drawHaz7b on a rockslide map): announced spots, piles, markers, falling rocks, clearing tracers
+function drawRock7c(c, g, time) {
+  const X = g.x7b, t = te7b(g);
+  c.save();
+  for (const a of X.ann) for (const k of a.ks) { // a slide announced: a hatched circle, a dashed ring
+    const S = spot7c(k); if (!S) continue; const r = B7C.pile.r[S.kind], y = S.v * DY;
+    c.save(); c.beginPath(); c.ellipse(S.u, y, r, r * DY, 0, 0, 7); c.clip();
+    c.strokeStyle = 'rgba(245,158,11,0.45)'; c.lineWidth = 2; c.beginPath(); for (let x = S.u - r - 100; x < S.u + r; x += 12) { c.moveTo(x, y + 100); c.lineTo(x + 100, y - 100); } c.stroke(); c.restore();
+    c.strokeStyle = RK7.ann; c.lineWidth = 2.5; c.setLineDash([9, 6]); c.lineDashOffset = -time * 20; c.beginPath(); c.ellipse(S.u, y, r, r * DY, 0, 0, 7); c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
+  }
+  for (const p of X.rb) pile7c(c, p, time);
+  for (const m of X.mt) {
+    const k = clamp(1 - (m.t - t) / m.w, 0, 1), ry = m.r * DY;
+    c.fillStyle = RK7.markFill; c.beginPath(); c.ellipse(m.u, m.v * DY, m.r * k, ry * k, 0, 0, 7); c.fill();
+    c.strokeStyle = RK7.mark; c.lineWidth = 2; c.setLineDash([8, 6]); c.lineDashOffset = -time * 30; c.beginPath(); c.ellipse(m.u, m.v * DY, m.r, ry, 0, 0, 7); c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
+    if (k > 0.7) { const f = (k - 0.7) / 0.3, x = m.u, y = m.v * DY - 300 * (1 - f); c.fillStyle = RK7.rock[1]; c.strokeStyle = RK7.line; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 9, y); c.lineTo(x - 4, y - 10); c.lineTo(x + 7, y - 8); c.lineTo(x + 9, y + 2); c.lineTo(x, y + 7); c.closePath(); c.fill(); c.stroke(); }
+  }
+  c.strokeStyle = '#e7d3b8'; c.lineWidth = 1.5; c.beginPath();
+  for (const e of g.ents) { if (e.kind !== 'u' || !(e.rbF > g.t - 0.12) || !(e.rb7 || (e.po && e.po.o === 'clear'))) continue; const p = X.rb.find(q => q.i === (e.rb7 || e.po.id)); if (!p) continue; const a = Math.atan2(e.v - p.v, e.u - p.u); c.moveTo(e.u, e.v * DY - 8); c.lineTo(p.u + Math.cos(a) * p.r * 0.6, (p.v + Math.sin(a) * p.r * 0.6) * DY - 10); }
+  c.stroke();
+  c.restore();
+}
+// The minimap: passages, piles (squares), announced spots (rings), rockfall markers (dots)
+function drawMinimap7c(c, g, mx, my) {
+  const X = g.x7b;
+  c.fillStyle = '#c8a27a'; for (const Q of MAP.canyon.pass) c.fillRect(mx(Q.x) - 1, my(Q.y0), 2, Math.max(2, my(Q.y1) - my(Q.y0)));
+  c.strokeStyle = RK7.ann; c.lineWidth = 1.2; for (const a of X.ann) for (const k of a.ks) { const S = spot7c(k); if (S) { c.beginPath(); c.arc(mx(S.u), my(S.v), 3.5, 0, 7); c.stroke(); } }
+  for (const p of X.rb) { const s = p.big ? 5 : 4; c.fillStyle = '#8b735f'; c.fillRect(mx(p.u) - s / 2, my(p.v) - s / 2, s, s); c.strokeStyle = '#1a1411'; c.lineWidth = 1; c.strokeRect(mx(p.u) - s / 2, my(p.v) - s / 2, s, s); }
+  c.fillStyle = RK7.mark; for (const m of X.mt) { c.beginPath(); c.arc(mx(m.u), my(m.v), 1.8, 0, 7); c.fill(); }
 }
 /* ---------- Backdrop: sky, mountains and the ground plane ---------- */
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -16414,7 +16506,8 @@ function drawGround(c) {
     rg.addColorStop(0, p.col); rg.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = rg; c.beginPath(); c.arc(0, 0, p.r, 0, 7); c.fill(); c.restore();
   }
-  if (MAP_LANED) drawLaneTracks(c); // v2.65: each lane's worn track
+  if (MAP.canyon) { /* v3.10 (b7c): Rift Canyon draws its own Floor and walls (drawCanyon7c, below) */ }
+  else if (MAP_LANED) drawLaneTracks(c); // v2.65: each lane's worn track
   else { // worn track between the bases
     const r0 = -138 * DY, r1 = 138 * DY, lg = c.createLinearGradient(0, r0, 0, r1);
     lg.addColorStop(0, 'rgba(150,135,110,0)'); lg.addColorStop(0.18, 'rgba(150,135,110,0.07)'); lg.addColorStop(0.82, 'rgba(150,135,110,0.07)'); lg.addColorStop(1, 'rgba(150,135,110,0)');
@@ -16443,7 +16536,8 @@ function drawGround(c) {
     rg.addColorStop(0, `rgba(${TEAM[s].glow},0.14)`); rg.addColorStop(1, `rgba(${TEAM[s].glow},0)`);
     c.fillStyle = rg; c.beginPath(); c.arc(0, 0, 260, 0, 7); c.fill(); c.restore();
   }
-  for (const b of MAP.blockers || []) drawBlocker(c, b.poly); // v2.65: the ridge
+  if (MAP.canyon) drawCanyon7c(c); // v3.10 (b7c): flat canyon walls, the Floor and the passages (src/render/events-7c.js)
+  else for (const b of MAP.blockers || []) drawBlocker(c, b.poly); // v2.65: the ridge
   const hz = c.createLinearGradient(0, HORIZON, 0, HORIZON + 80);
   hz.addColorStop(0, 'rgba(120,96,200,0.34)'); hz.addColorStop(0.35, 'rgba(80,70,150,0.12)'); hz.addColorStop(1, 'rgba(60,60,120,0)');
   c.fillStyle = hz; c.fillRect(GB.x0, HORIZON, GB.x1 - GB.x0, 80);
@@ -19109,6 +19203,7 @@ function ctlFieldTap(x, y) {
   const mine = unitHit(x, y, live ? myUnits().filter(e => e.type !== 'mite') : myUnits()) /* v3.00 (b6jfix, A2): with units selected, a tap never lands on your Mites (it targets the enemy or moves the selection) */, foe = live ? foeUnitHit(x, y) : null, now = performance.now();
   if (foe && (!mine || foe.d < mine.d)) { ctlTap.t = 0; issue('target', foe.e.id); return true; }
   if (live && (!mine || mine.d > CT.onBld)) { const b = foeBldAt(x, y); if (b) { ctlTap.t = 0; issue('target', b.id); return true; } }
+  if (live && (!mine || mine.d > CT.onBld) && game.x7b && game.x7b.rb) { const w = toWorld(x, y), p = pileAt7c(game, w.x, w.y / DY, 10); if (p) { ctlTap.t = 0; issue('clear', p.i); return true; } } // v3.10 (b7c): a tap on rubble: clear it
   const e = mine && mine.e;
   if (e) {
     if (ctlTap.type === e.type && now - ctlTap.t < CT.dbl && Math.hypot(x - ctlTap.x, y - ctlTap.y) < 44) { selType(e.type); ctlTap.t = 0; TUT.sig.selType = true; }
@@ -19328,6 +19423,7 @@ function ev7bUi(e) {
 function ev7bNodeUi(e) {
   const n = game.nodes[e.n]; if (!n) return;
   const mine = e.on ? n.owner === myS() : n.dmO === myS();
+  if (mine && game.x7b && game.x7b.m === 'rock') return toast(e.on ? `${nodeName7b(n)} is back: the rubble is cleared` : `${nodeName7b(n)} is buried under rubble: dormant`, e.on ? 'ok' : 'warn'); // v3.10 (b7c)
   if (mine) toast(e.on ? `${nodeName7b(n)} is back: the water has gone` : `${nodeName7b(n)} is under ${game.x7b && game.x7b.m === 'lava' ? 'lava' : 'deep water'}: dormant`, e.on ? 'ok' : 'warn');
 }
 const nodeName7b = n => (n.t7 && N7[n.t7] ? N7[n.t7].name : n.type === 'watchtower' ? 'Watchtower' : n.type === 'forwardPad' ? 'Forward pad' : n.type === 'repair' ? 'Repair depot' : 'Field node');
@@ -19346,13 +19442,15 @@ function ext7bLine(g) {
 // The lane picker's line for lane k: '' (dry), a warning, or closed
 function pickNote7b(k) {
   const st = game && game.x7b ? laneState7b(game, k) : 0;
+  if (st && game.x7b.m === 'rock') return st === 2 ? { cls: 'shut7', txt: 'rubble: blocked' } : { cls: 'warn7', txt: 'rockslide warning' }; // v3.10 (b7c)
   return st === 2 ? { cls: 'shut7', txt: game.x7b.m === 'lava' ? 'lava: closed' : 'flooded: closed' } : st === 1 ? { cls: 'warn7', txt: game.x7b.m === 'lava' ? 'lava coming' : 'flooding' } : null;
 }
 // The Test Range's event preview: an AI-vs-AI match (spectated) on the map picked, the event's clock started just before the stage
-const EV7B_MAPS = ['classic', 'twolane', 'threelane'], EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
+const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon'], ev7bMaps = () => EV7B_ALL.filter(k => k !== 'riftcanyon' || REWORK.b7c), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
 const TR7B = { map: 'classic', at: 'warn' };
 function startEvent7b() {
   const rw = Object.assign({}, trRw(0));
+  if (TR7B.map === 'riftcanyon' && !rw.b7c) return toast('Rift Canyon needs row 1\'s Batch 7c switch on', 'warn'); // v3.10
   const g0 = TR.games[0], f = g0 ? [g0.sides[0].faction, g0.sides[1].faction] : ['lastfist', 'bloomhost'];
   tutOff(); trOff();
   clearTimeout(endTimer); endTimer = null;
@@ -19366,6 +19464,13 @@ function startEvent7b() {
   for (const x of document.querySelectorAll('.tabs button')) x.classList.toggle('on', x.dataset.tab === 'build');
   hideOverlay(); buildCards(); refreshUI(true); updateIntro();
   toast(`${EV7B.T[TR7B.map].name} on ${MAPS[TR7B.map].display.name}, from ${EV7B_AT.find(a => a[0] === TR7B.at)[1]}`, 'ok');
+}
+// v3.10 (b7c): a rockslide announced 30 s ahead (a banner and the siren), a pile landing (the rumble), a pile cleared by you
+function ev7cUi(e) {
+  if (!game.x7b) return;
+  if (e.type === 'ev7cAnn') { UI7B.txt = ann7cText(e); UI7B.until = game.t + UI7B.show; sndPlay('siren'); }
+  else if (e.type === 'ev7cPile') sndPlay('rumble');
+  else if (e.type === 'ev7cClear' && e.side === myS()) toast(`Rubble cleared: ${spotName7c(e.k)} is open`, 'ok');
 }
 /* ---------- Building panel: tap a building to upgrade or sell it ---------- */
 function openPanel(b) { sel = b; selPad = -1; sellArm = 0; upArm = 0; bpPath = null; $('bp').classList.remove('hide'); refreshPanel(); placeToasts(); }
@@ -19572,6 +19677,7 @@ function handleEvents() {
     else if (e.type === 'extStart') sndPlay('rumble');
     else if (e.type === 'ev7b') ev7bUi(e); // v3.08 (b7b): the map's event: a banner and a cue (src/ui/events-7b.js)
     else if (e.type === 'ev7bNode') ev7bNodeUi(e);
+    else if (e.type === 'ev7cAnn' || e.type === 'ev7cPile' || e.type === 'ev7cClear') ev7cUi(e); // v3.10 (b7c): rockslides
     else if (e.type === 'shieldDown' && e.side === foeS() && !e.seen) continue;
     else if (e.type === 'shieldDown') toast(e.side === foeS() ? 'Enemy HQ shield is down. Finish it!' : 'Your HQ shield is down', e.side === foeS() ? 'ok' : 'bad');
   }
@@ -19802,9 +19908,10 @@ function showStart() {
 /* ---------- Map select (v2.65, docs/TWO_LANE.md) ----------
    Before each new match: one card per map, from its display fields, with a thumbnail the game draws from the map data
    (lanes, blockers, bases, nodes), so it can't disagree with the map. Classic is the default; the choice is remembered. */
-const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane'];
+const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon'];
+const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c); // v3.10: Rift Canyon only with batch 7c
 let mapPick = 'classic';
-try { const k = localStorage.getItem(MAP_KEY); if (k && MAPS[k] && MAP_ORDER.includes(k)) mapPick = k; } catch (e) {}
+try { const k = localStorage.getItem(MAP_KEY); if (k && mapOn(k) && MAP_ORDER.includes(k)) mapPick = k; } catch (e) {}
 function drawMapThumb(cv, m) {
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(1, r.width), h = Math.max(1, r.height);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
@@ -19815,6 +19922,7 @@ function drawMapThumb(cv, m) {
   c.lineCap = 'round'; c.lineJoin = 'round';
   for (const ln of m.lanes) { c.strokeStyle = 'rgba(190,175,140,0.35)'; c.lineWidth = ln.width * k; c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke(); }
   for (const b of m.blockers || []) { c.fillStyle = '#3a4054'; c.strokeStyle = 'rgba(200,210,240,0.35)'; c.lineWidth = 1; c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); c.stroke(); }
+  if (m.canyon) { c.strokeStyle = '#e7c9a0'; c.lineWidth = 2; for (const Q of m.canyon.pass) { c.beginPath(); c.moveTo(X(Q.x), Y(Q.y0) - 1); c.lineTo(X(Q.x), Y(Q.y1) + 1); c.stroke(); } } // v3.10: Rift Canyon's burrow passages
   m.bases.forEach((b, s) => { const you = startPick === 'right' ? 1 : startPick === 'left' ? 0 : -1; c.fillStyle = you < 0 ? '#9aa6bd' : s === you ? '#39c8ff' : '#ff4d4d'; /* v2.93: your start base in blue */ for (const p of b.pads) c.fillRect(X(p[0]) - 1.5, Y(p[1]) - 1.5, 3, 3); c.fillRect(X(b.hq[0]) - 4, Y(b.hq[1]) - 4, 8, 8); });
   for (const n of m.nodes) {
     const x = X(n.at[0]), y = Y(n.at[1]);
@@ -19868,7 +19976,7 @@ function shufRow7() {
 }
 function showMapSelect() {
   const card = id => { const m = MAPS[id]; return `<button class="mapc${id === mapPick ? ' on' : ''}" data-m="${id}"><canvas class="mapt"></canvas><b>${cxEsc(m.display.name)}${id === 'classic' ? ' <small>default</small>' : ''}</b><span>${cxEsc(m.display.desc)}</span></button>`; };
-  overlay(`<h1>Choose a <span>battlefield</span></h1><div class="maps">${MAP_ORDER.filter(k => MAPS[k]).map(card).join('')}</div>
+  overlay(`<h1>Choose a <span>battlefield</span></h1><div class="maps">${MAP_ORDER.filter(mapOn).map(card).join('')}</div>
     <div class="conds" id="conds"></div><div class="condw"><p class="condl" id="condLine"></p><span class="conds shuf7" id="shuf7"></span></div>
     <div class="row"><button class="big" id="bMapGo">Play ▸</button><button class="ghost" id="bMapBack">Back</button><span class="startcol">${startSeg()}${colorBtn()}</span></div>`); // v2.93: the start side and your colour
   $('box').classList.add('mapsel');
@@ -20919,7 +21027,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b7b2', 'Batch 7b2 fixes']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
+const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
@@ -21138,8 +21246,8 @@ function trSetup() {
       <span class="lbl">Enemies fight back</span><div class="trrow">${trSeg('trFb', [[1, 'On'], [0, 'Off']], set.fight ? 1 : 0)}<small class="trn">Off: the right side neither moves nor fires, so the left side's attack can be studied alone</small></div>
       <span class="lbl">Control the left side myself</span><div class="trrow">${trSeg('trCb', [[0, 'Off'], [1, 'On']], set.ctl && !cmp ? 1 : 0)}<small class="trn">${cmp ? 'Not in Compare mode' : 'On: the left side takes the game\'s own controls (tap, double-tap, box, All, groups, tap the ground or an enemy, Attack, Hold, Retreat)'}</small></div>
       <span class="lbl">Compare</span><div class="trrow">${trSeg('trCr', [[1, '1 row'], [2, '2 rows'], [3, '3 rows']], n)}${cmp ? '<button class="trq" id="trCp">Copy the right side to every row</button>' : ''}<small class="trn">Rows that can't touch: the same enemy, a different attacker in each</small></div>
-      ${TR_RW.length ? `<span class="lbl">Rework switches</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${TR_RW.map(([key, nm]) => trSeg(`trRw${k}${key}`, [[1, nm + ' on'], [0, 'off']], trRw(k)[key] ? 1 : 0)).join('')}</div>`).join('')}<small class="trn">Each row's switches for this batch's changes (off: the previous version)</small></div>` : ''}
-      <span class="lbl">Extinction events</span><div class="trrow" id="trEv">${trSeg('trEm', EV7B_MAPS.map(k => [k, MAPS[k].display.name]), TR7B.map)}${trSeg('trEs', EV7B_AT, TR7B.at)}<button class="trq" id="trEgo">Watch the event</button><small class="trn">An AI match on that map (the factions placed for left and right), starting just before the stage picked, with row 1's switches</small></div>
+      ${TR_RW.length ? `<span class="lbl trtop">Rework switches</span><div class="trrw trtop">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${TR_RW.map(([key, nm]) => trSeg(`trRw${k}${key}`, [[1, nm + ' on'], [0, 'off']], trRw(k)[key] ? 1 : 0)).join('')}</div>`).join('')}<small class="trn">Each row's switches for this batch's changes (off: the previous version)</small></div>` : ''}
+      <span class="lbl">Extinction events</span><div class="trrow" id="trEv">${trSeg('trEm', ev7bMaps().map(k => [k, MAPS[k].display.name]), TR7B.map)}${trSeg('trEs', EV7B_AT, TR7B.at)}<button class="trq" id="trEgo">Watch the event</button><small class="trn">An AI match on that map (the factions placed for left and right), starting just before the stage picked, with row 1's switches</small></div>
       <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Pairs too alike (and Red with Green) are never used together: the other side is rolled again</small></div>
       <span class="lbl">Setups</span><div class="trrow trsv"><input id="trNm" maxlength="24" placeholder="Name this setup" aria-label="Setup name"><button class="trq" id="trSv">Save</button>
         ${saved.map((x, i) => `<span class="trit"><button class="trq" data-load="${i}">${cxEsc(x.name)}</button><button class="trq trdel" data-del="${i}" aria-label="Delete ${cxEsc(x.name)}">×</button></span>`).join('')}<small class="trn">${saved.length}/${TR_MAX} saved on this device</small></div>
@@ -21562,7 +21670,7 @@ CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>H
   (`<h3 id="cx-nodes7">Node types</h3><p>Field nodes come in types, each with its own icon: ${N7_KEYS.map(t => `<b>${N7[t].name}</b> (${capS7(t)} s)`).join(', ')}. Your closest node is always a Refinery, which pays full income; every other type pays half of it (a Supply Cache pays once). Tap any node to see what it gives. ${cxLink('tab:nodes', 'Node Types')}</p>`) +
   `<h3 id="cx-special">Repair depots and relics (Three-Lane)</h3><p>A <b>repair depot</b> is captured like a node: your units near it heal ${REPAIR.heal}% of their health a second once unhurt for ${REPAIR.calm} s: move damaged units there (or to the rally point) to save them. A <b>relic</b> is a neutral camp off the lanes: its gold guards never move and fire at anyone who comes close. Destroy them and stand on the relic to take it, once, for ${RELIC.reward.c} credits.</p>` +
   `<h3 id="cx-cond">Battlefield conditions</h3><p>On the map screen you can add conditions to a match (or let <b>Random</b> pick one): ${COND_KEYS.map(k => `<b>${COND_UI[k].name}</b>: ${COND_UI[k].line()}`).join(' ')} Each map lists the ones it allows; a match shows its conditions as small icons on the minimap's right edge.</p>` +
-  (`<h3 id="cx-events7">Extinction events</h3><p>Every map ends in its own disaster, in a warning and three stages, and at <b>${mmss(EV7B.limit)}</b> the match is a <b>Draw</b> for both sides. A banner says what comes and where, and the countdown to the next stage sits in the minimap. ${EV7B_MAPS.map(m => `<b>${MAPS[m].display.name}</b>: ${EV7B.T[m].name.toLowerCase()} from ${mmss(EV7B.T[m].s1)}`).join('; ')}. Meteors hit any unit under their marker${REWORK.b7b2 ? ', straight past shields' : ''}; lava burns ground units ${Math.round(EV7B.lava.dps * 100)}% of their health a second; shallow water slows, deep water slows and hurts. Buildings and HQs are never hurt, and your closest Refinery always stays clear. A node under lava or deep water goes dormant (no income, no capture) until it is uncovered. Your units only move when you tell them; Retreat finds a dry way home when there is one. In the final stage both HQs take ${Math.round((EV7B.hqMul - 1) * 100)}% more damage.</p>`) +
+  (`<h3 id="cx-events7">Extinction events</h3><p>Every map ends in its own disaster, in a warning and three stages, and at <b>${mmss(EV7B.limit)}</b> the match is a <b>Draw</b> for both sides. A banner says what comes and where, and the countdown to the next stage sits in the minimap. ${ev7bMaps().map(m => `<b>${MAPS[m].display.name}</b>: ${EV7B.T[m].name.toLowerCase()} from ${mmss(EV7B.T[m].s1)}`).join('; ')}. Meteors hit any unit under their marker${REWORK.b7b2 ? ', straight past shields' : ''}; lava burns ground units ${Math.round(EV7B.lava.dps * 100)}% of their health a second; shallow water slows, deep water slows and hurts. Buildings and HQs are never hurt, and your closest Refinery always stays clear. A node under lava or deep water goes dormant (no income, no capture) until it is uncovered. Your units only move when you tell them; Retreat finds a dry way home when there is one. In the final stage both HQs take ${Math.round((EV7B.hqMul - 1) * 100)}% more damage.${REWORK.b7c ? ` On <b>Rift Canyon</b> rocks fall at the Floor's chokes and the two passages, and rubble piles block the ground (and bury a node under them): select units and tap a pile to clear it; units on Attack clear rubble in their way, units on Hold never do. Ground units cross a passage single file at half speed; burrowers cross at full speed.` : ''}</p>`) +
   `<h3 id="cx-break">Breaking a base</h3><p>${`Your HQ is shielded while any other finished building stands in your base (node bunkers and forward pads don't count; one still being built doesn't either): destroy them all and the HQ is open. The number on the shield shows how many hold it up.`} A destroyed building leaves <b>rubble</b>: nothing can be built on its pad for ${BREAK.rubble.t} s. From ${mmss(BREAK.power.from)} the base guns (HQ, turrets, bunkers) lose ${Math.round(BREAK.power.step * 100)}% of their power every minute as the Extinction Event nears, the same for both sides: <b>Power failing</b>.</p>`; }; // v2.66; v2.69: base-breaking; v2.74: the army controls (docs/CONTROLS.md)
 // First launch: offer the tutorial once (the answer is remembered; without storage, once per page load)
 function tutFirstPrompt() {

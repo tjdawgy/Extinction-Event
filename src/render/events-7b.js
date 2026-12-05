@@ -17,6 +17,7 @@ function bandPath7b(c, k, a, b) {
 function drawHaz7b(c, g, time) {
   const X = g.x7b; if (!X || g.noStorm) return;
   if (X.m === 'meteor') return drawMeteors7b(c, g, time);
+  if (X.m === 'rock') return drawRock7c(c, g, time); // v3.10 (b7c): rockslides (src/render/events-7c.js)
   const mid = X.mid;
   c.save(); c.lineJoin = 'round';
   for (const Z of X.z) { // shallow first (wider), then deep or lava
@@ -85,6 +86,7 @@ function drawMinimap7b(c, g, w, h, mx, my) {
       const a = X.mid - hw, b = X.mid + hw, n = 8; for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = deep ? my(laneY(ln, x)) : h / 2; i ? c.lineTo(mx(x), y) : c.moveTo(mx(x), y); } c.stroke();
     }
   }
+  if (X.m === 'rock') drawMinimap7c(c, g, mx, deep ? my : (v => my(v * 0.5))); // v3.10 (b7c)
   if (X.m === 'meteor') for (const m of X.mt) { c.fillStyle = m.big ? '#dc2626' : '#f87171'; c.beginPath(); c.arc(mx(m.u), deep ? my(m.v) : my(m.v * 0.5), m.big ? 3.5 : 2, 0, 7); c.fill(); }
   if (g.over) return;
   const N = next7b(g), T = EV7B.T[MAP.id]; if (!N || !T || te7b(g) < T.warn - 120) return;

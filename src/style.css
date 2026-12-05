@@ -451,6 +451,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .trs .trhd{display:flex;align-items:center;gap:10px} .trs .trhd h1{font-size:22px} .trs .trhd small{color:var(--muted);font-size:12px} .trs .trhd .ghost{margin-left:auto;height:44px;padding:0 18px}
 .trg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 10px;align-items:center;margin-top:8px}
 .trg .lbl{color:var(--muted);font-size:12px;max-width:92px;line-height:1.15}
+.trg .trtop{grid-column:1/-1;max-width:none} /* v3.10: the Rework switches label on its own line, above its switches */
+.trg .lbl.trtop{margin-bottom:-3px}
 .trs .seg button{height:44px;min-width:44px;padding:0 10px}
 .trrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px} .trl{font-size:12px;font-weight:800;color:var(--muted)}
 .trn{color:var(--muted);font-size:11px;line-height:1.25;flex:1 1 160px}

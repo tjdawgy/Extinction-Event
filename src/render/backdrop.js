@@ -31,7 +31,8 @@ function drawGround(c) {
     rg.addColorStop(0, p.col); rg.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = rg; c.beginPath(); c.arc(0, 0, p.r, 0, 7); c.fill(); c.restore();
   }
-  if (MAP_LANED) drawLaneTracks(c); // v2.65: each lane's worn track
+  if (MAP.canyon) { /* v3.10 (b7c): Rift Canyon draws its own Floor and walls (drawCanyon7c, below) */ }
+  else if (MAP_LANED) drawLaneTracks(c); // v2.65: each lane's worn track
   else { // worn track between the bases
     const r0 = -138 * DY, r1 = 138 * DY, lg = c.createLinearGradient(0, r0, 0, r1);
     lg.addColorStop(0, 'rgba(150,135,110,0)'); lg.addColorStop(0.18, 'rgba(150,135,110,0.07)'); lg.addColorStop(0.82, 'rgba(150,135,110,0.07)'); lg.addColorStop(1, 'rgba(150,135,110,0)');
@@ -60,7 +61,8 @@ function drawGround(c) {
     rg.addColorStop(0, `rgba(${TEAM[s].glow},0.14)`); rg.addColorStop(1, `rgba(${TEAM[s].glow},0)`);
     c.fillStyle = rg; c.beginPath(); c.arc(0, 0, 260, 0, 7); c.fill(); c.restore();
   }
-  for (const b of MAP.blockers || []) drawBlocker(c, b.poly); // v2.65: the ridge
+  if (MAP.canyon) drawCanyon7c(c); // v3.10 (b7c): flat canyon walls, the Floor and the passages (src/render/events-7c.js)
+  else for (const b of MAP.blockers || []) drawBlocker(c, b.poly); // v2.65: the ridge
   const hz = c.createLinearGradient(0, HORIZON, 0, HORIZON + 80);
   hz.addColorStop(0, 'rgba(120,96,200,0.34)'); hz.addColorStop(0.35, 'rgba(80,70,150,0.12)'); hz.addColorStop(1, 'rgba(60,60,120,0)');
   c.fillStyle = hz; c.fillRect(GB.x0, HORIZON, GB.x1 - GB.x0, 80);
