@@ -1,0 +1,50 @@
+/* ---------- Batch 7b (v3.08): the map's extinction event in the UI ----------
+   A banner (the top bar's #ext line) at the Warning and at each stage, saying what comes and where (ev7bText in the SIM reads the
+   data), a cue from the existing sounds (the siren at the Warning, the rumble at each stage), a toast when one of your nodes goes
+   dormant or comes back. The countdown to the next stage sits inside the minimap frame (drawMinimap7b, src/render/events-7b.js),
+   the hazards on the minimap and the field are drawn there too. The Attack lane picker marks a lane being consumed and greys out a
+   closed one (laneState7b). */
+const UI7B = { txt: '', until: -1, show: 8 };
+function ev7bUi(e) {
+  if (!game.x7b) return;
+  const txt = ev7bText(game, e.st); if (!txt) return;
+  UI7B.txt = txt; UI7B.until = game.t + UI7B.show;
+  sndPlay(e.st === 1 ? 'siren' : 'rumble');
+}
+function ev7bNodeUi(e) {
+  const n = game.nodes[e.n]; if (!n) return;
+  const mine = e.on ? n.owner === myS() : n.dmO === myS();
+  if (mine) toast(e.on ? `${nodeName7b(n)} is back: the water has gone` : `${nodeName7b(n)} is under ${game.x7b && game.x7b.m === 'lava' ? 'lava' : 'deep water'}: dormant`, e.on ? 'ok' : 'warn');
+}
+const nodeName7b = n => (n.t7 && N7[n.t7] ? N7[n.t7].name : n.type === 'watchtower' ? 'Watchtower' : n.type === 'forwardPad' ? 'Forward pad' : n.type === 'repair' ? 'Repair depot' : 'Field node');
+// The #ext line while the map's event runs (refreshExt calls it): the stage banner for UI7B.show game seconds
+function refreshExt7b(el) {
+  const txt = game.over || game.t > UI7B.until ? '' : UI7B.txt;
+  if (el.textContent !== txt) el.textContent = txt;
+  el.classList.toggle('x7', !!txt);
+  el.classList.toggle('hide', !txt); document.body.classList.toggle('ext-on', !!txt);
+}
+// The lane picker's line for lane k: '' (dry), a warning, or closed
+function pickNote7b(k) {
+  const st = game && game.x7b ? laneState7b(game, k) : 0;
+  return st === 2 ? { cls: 'shut7', txt: game.x7b.m === 'lava' ? 'lava: closed' : 'flooded: closed' } : st === 1 ? { cls: 'warn7', txt: game.x7b.m === 'lava' ? 'lava coming' : 'flooding' } : null;
+}
+// The Test Range's event preview: an AI-vs-AI match (spectated) on the map picked, the event's clock started just before the stage
+const EV7B_MAPS = ['classic', 'twolane', 'threelane'], EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
+const TR7B = { map: 'classic', at: 'warn' };
+function startEvent7b() {
+  const rw = Object.assign({}, trRw(0)); if (!rw.b7b) { toast('Turn Batch 7b events on (row 1) to watch an event', 'bad'); return; }
+  const g0 = TR.games[0], f = g0 ? [g0.sides[0].faction, g0.sides[1].faction] : ['lastfist', 'bloomhost'];
+  tutOff(); trOff();
+  clearTimeout(endTimer); endTimer = null;
+  game = newGame('hard', { map: TR7B.map, countdown: 0, autoPlayer: true, autoDiff: 'hard', factions: f, rework: rw, ev7b: TR7B.at });
+  game.spectate = true;
+  document.body.classList.add('spectate');
+  buildAbil(); hideCountdown(); camTouched = true; applyZoom(1); resize(); closePanel(); hideInfo(); endAim();
+  cam.x = L / 2; cam.vx = 0; clampCam();
+  running = true; paused = false; speed = 1; $('bSpeed').textContent = speed + '×';
+  tab = 'build'; ctlStart();
+  for (const x of document.querySelectorAll('.tabs button')) x.classList.toggle('on', x.dataset.tab === 'build');
+  hideOverlay(); buildCards(); refreshUI(true); updateIntro();
+  toast(`${EV7B.T[TR7B.map].name} on ${MAPS[TR7B.map].display.name}, from ${EV7B_AT.find(a => a[0] === TR7B.at)[1]}`, 'ok');
+}

@@ -139,7 +139,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #info.hide{display:none}
 /* Extinction Event warning: under the top bar, takes no taps; toasts move down while it shows */
 #ext{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 50px);left:50%;transform:translateX(-50%);padding:5px 14px;border-radius:10px;background:rgba(120,14,8,.9);border:1px solid #ff6a4d;color:#fff;font-weight:800;font-size:13px;letter-spacing:.3px;white-space:nowrap;pointer-events:none}
-#ext.hide{display:none}
+#ext.hide{display:none} #ext.x7{white-space:normal;max-width:min(92vw,560px);text-align:center;font-size:12.5px;line-height:1.25} /* v3.08 (b7b): a stage banner */
 /* Overdrive (v2.32, Salvage Yard T3): an amber pill with a timer, top left under the top bar; taps pass through */
 #od{position:fixed;z-index:2;top:calc(env(safe-area-inset-top,0px) + 50px);left:calc(env(safe-area-inset-left,0px) + 6px);display:flex;align-items:center;gap:5px;padding:3px 9px 3px 5px;border-radius:12px;background:rgba(40,22,6,.88);border:1px solid #ffaa3c;color:#ffd59a;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none}
 #od.hide{display:none} #od svg{width:16px;height:16px;flex:none} #od span{font-variant-numeric:tabular-nums;color:#fff;min-width:22px}
@@ -416,6 +416,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #lpick small{color:#ffd6d6;font-size:11px;font-weight:700;text-align:center;line-height:1.2} #lpick .lpbox.tight{gap:3px;padding:4px} #lpick .lpbox.tight small{display:none} /* short screens: no title, so the lanes fit between the top bar and the command bar */
 #lpick button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(30,46,76,.85);color:var(--text);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px}
 #lpick button i{font-style:normal;font-size:10px;font-weight:700;color:var(--muted)}
+#lpick button.warn7{border-color:#ff9a3d} #lpick button i.warn7{color:#ffb36b} #lpick button.shut7{opacity:.45;background:rgba(40,44,54,.85);border-style:dashed;color:#9aa3b5} #lpick button i.shut7{color:#c7ccd8} /* v3.08 (b7b): a lane being consumed, a closed one */
 #lpick button.near{background:#3a1616;border-color:#ff6b6b;box-shadow:inset 0 0 0 1.5px #ff6b6b;color:#ffd6d6} #lpick button.near i{color:#ffb0b0}
 #cmdbar>button{flex:0 1 96px;min-width:64px;border-radius:10px;border:1px solid var(--line);background:rgba(30,46,76,.85);color:var(--text);font-weight:800;font-size:14px}
 #cmdbar>button[data-c="attack"]{background:#3a1616;border-color:rgba(255,77,77,.7);color:#ffd6d6}
@@ -1679,7 +1680,7 @@ function aiShieldTarget(g, s, kind, lvl, seen, ctx, k = 'shield') {
 function aiRepairTarget(g, s, kind, lvl, ctx) {
   const A = ABIL.repair, side = g.sides[s];
   if (kind === 'aggressor' && side.stance === 'attack' && !side.fails) return null; // it repairs after a failed push, not during one
-  const own = g.ents.filter(e => e.side === s && e.hp > 0 && e.hp < e.maxHp && !(e.kind === 'b' && (!e.built || e.repair > 0 || g.t >= EXT.start))); // v2.11: buildings don't heal in the storm
+  const own = g.ents.filter(e => e.side === s && e.hp > 0 && e.hp < e.maxHp && !(e.kind === 'b' && (!e.built || e.repair > 0 || stormOn(g)))); // v2.11: buildings don't heal in the storm
   const need = [900, 850, 750][lvl];
   let best = null, bs = need;
   for (const c of own) {
@@ -1888,6 +1889,7 @@ function newGame(diffKey, opts = {}) {
   g.stats = newStats(0); // v2.51: the stats tracker (never read by the SIM)
   setupConds(g, opts.cond); // v2.72: battlefield conditions (none unless asked for)
   setup7a(g, opts); // v3.07 (b7a): node types (src/sim/rework-7a.js; nothing with b7a off)
+  setup7b(g, opts); // v3.08 (b7b): the map's extinction event and the 30-minute limit (src/sim/rework-7b.js; nothing with b7b off)
   spawnGuards(g); // v2.71: the relics' neutral guards (none on a map without relics)
   g.fog = [newFog(g, 0), newFog(g, 1)];
   updateVision(g);
@@ -2220,6 +2222,7 @@ function update(g, dt) {
     statsIncome(g, s, inc.c * dt, inc.e * dt); // v2.51
     side.buff = g.ents.some(b => b.side === s && b.type === 'techlab' && b.hp > 0 && pathMod(b, 'nanoweave')); // v2.15: Support T3 only
   }
+  NAV.x7 = null; if (g.x7b && !g.noStorm) update7b(g, dt); // v3.08 (b7b): the map's extinction event: stages, hazards, dormant nodes (src/sim/rework-7b.js)
   updateNodes(g, dt);
   updateBunkers(g); // v2.32: right after node ownership changes
   logTick(g, dt);
@@ -2282,6 +2285,7 @@ function updateNodes(g, dt) {
   for (const n of g.nodes) {
     if (n.type === 'relic' && (!SPECIAL.on || !SPECIAL.relic || n.spent || relicGuarded(g, n))) { n.c = [0, 0]; n.prog = 0; continue; } // v2.71: guarded or spent: nothing to capture
     if (n.dp7) { n.c = [0, 0]; n.prog = 0; continue; } // v3.07 (b7a): a Supply Cache that paid out
+    if (n.dm7) { n.c = [0, 0]; continue; } // v3.08 (b7b): under lava or deep water: dormant, its capture frozen
     let c0 = 0, c1 = 0;
     let w0 = 0, w1 = 0; // capture weight: a Drilled Marine counts 1.5
     for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (MAP_2D || n.x7 ? Math.hypot(e.u - n.u, e.v - n.v) : Math.abs(e.u - n.u)) <= (n.r || NODE_R)) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
@@ -2372,11 +2376,11 @@ function updateBuilding(g, b, foes, dt) {
   }
   // Paid repair is fast; after a quiet spell every building also slowly patches itself up
   if (b.repair > 0) {
-    const h = Math.min(b.repair, b.maxHp * 0.06 * (g.t >= EXT.start ? EXT.repairMul : 1) * dt, b.maxHp - b.hp); // half rate in the storm
+    const h = Math.min(b.repair, b.maxHp * 0.06 * (stormOn(g) ? EXT.repairMul : 1) * dt, b.maxHp - b.hp); // half rate in the storm
     b.hp += h; b.repair -= h;
     if (b.hp >= b.maxHp - 0.01) b.repair = 0;
     if (fxRnd() < dt * 6) { const w = P(b.u + fxRand(-b.half, b.half) * 0.6, b.v + fxRand(-b.half, b.half) * 0.6, b.h * fxRand(0.2, 0.9)); addPart(g, { x: w.x, y: w.y, vx: fxRand(-8, 8), vy: fxRand(-30, -10), life: 0.5, size: 1.6, color: '#7dffb0', grav: 0 }); }
-  } else if (!b.maxShp && g.t < EXT.start && g.t - (b.lastHit ?? -99) > REGEN_DELAY && b.hp < b.maxHp) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.01 * dt);
+  } else if (!b.maxShp && !stormOn(g) && g.t - (b.lastHit ?? -99) > REGEN_DELAY && b.hp < b.maxHp) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.01 * dt);
   if (b.upgrading) {
     const up = d.up[b.tier + 1];
     b.upProg = Math.min(1, b.upProg + dt / up.time);
@@ -2653,7 +2657,7 @@ function moveToward(u, d, tu, tv, dt, mul = 1) { // mul: speed multiplier (creep
   return moveToward0(u, d, tu, tv, dt, mul);
 }
 function moveToward0(u, d, tu, tv, dt, mul = 1) {
-  if (MAP_LANED && u.lane != null && !d.air && moveLane(u, d, tu, tv, dt, mul)) return true;
+  if (MAP_LANED && u.lane != null && !d.air && !(NAV.x7 && u.po && u.po.o === 'retreat') && moveLane(u, d, tu, tv, dt, mul)) return true; // v3.08 (b7b): a Retreat plans its own path around lava and deep water
   if (NAV.on && !d.air) return moveNav(u, d, tu, tv, dt, mul); // v2.65: around the map's blockers
   if (MAP_2D && d.air) { // v2.66: on a grid map aircraft fly at full speed in any direction (straight over the ridge)
     const fu = Math.abs(tu - u.u) > 150 ? u.u + Math.sign(tu - u.u) * 150 : tu; // steer for a point at most 150 ahead, so it settles onto its depth on the way
@@ -2696,7 +2700,7 @@ const laneTv = (u, x) => !MAP_LANED || u.lane == null ? u.laneV : laneY(MAP.lane
 // the path (u.nav) until its target moves NAV.re or NAV.age seconds pass. On a grid map it moves at full speed in any
 // direction (the straight move below keeps the old depth speed). A unit that ends a step on closed ground (a leap, a
 // shove) is put back on the nearest open cell. Maps without blockers (Classic) never use any of this.
-const NAV = { on: false, cell: 20, pad: 14, re: 40, age: 2, now: 0, nx: 0, ny: 0, y0: 0, b: null };
+const NAV = { on: false, cell: 20, pad: 14, re: 40, age: 2, now: 0, nx: 0, ny: 0, y0: 0, b: null, h: null, hOn: false, x7: null, x7d: null }; // h, hOn, x7, x7d (v3.08, b7b): lava and deep water for paths planned around them (src/sim/rework-7b.js)
 function mapNav() {
   const bl = MAP.blockers || []; NAV.on = bl.length > 0; NAV.b = null; if (!NAV.on) return;
   const C = NAV.cell; NAV.nx = Math.ceil(MAP.size.w / C); NAV.y0 = -MAP.size.h / 2; NAV.ny = Math.ceil(MAP.size.h / C);
@@ -2711,9 +2715,10 @@ function mapNav() {
 mapNav(); MAP_HOOKS.push(mapNav);
 const navCell = (u, v) => [clamp(Math.floor(u / NAV.cell), 0, NAV.nx - 1), clamp(Math.floor((v - NAV.y0) / NAV.cell), 0, NAV.ny - 1)];
 const navShut = (u, v) => { const [i, j] = navCell(u, v); return NAV.b[j * NAV.nx + i] === 1; };
+const navHz = (u, v) => { const [i, j] = navCell(u, v); return NAV.h[j * NAV.nx + i] === 1; }; // v3.08 (b7b): lava or deep water (NAV.h, only while NAV.hOn)
 function navClear(u0, v0, u1, v1) { // the straight line between two points crosses no closed cell
   const n = Math.ceil(Math.hypot(u1 - u0, v1 - v0) / (NAV.cell / 2));
-  for (let k = 1; k <= n; k++) if (navShut(u0 + (u1 - u0) * k / n, v0 + (v1 - v0) * k / n)) return false;
+  for (let k = 1; k <= n; k++) { const x = u0 + (u1 - u0) * k / n, y = v0 + (v1 - v0) * k / n; if (navShut(x, y) || (NAV.hOn && navHz(x, y))) return false; }
   return true;
 }
 const NAVQ = { g: null, f: null, from: null, open: null };
@@ -2733,7 +2738,7 @@ function navPath(u0, v0, u1, v1) { // A* over open cells; the cell centres from 
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue;
       const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= NAV.ny) continue;
-      const q = b * nx + a; if (NAV.b[q] && q !== t) continue;
+      const q = b * nx + a; if ((NAV.b[q] || (NAV.hOn && NAV.h[q] && !NAV.h[s])) && q !== t) continue; // v3.08 (b7b): lava and deep water too while planning around them (not when starting inside)
       if (di && dj && (NAV.b[j * nx + a] || NAV.b[b * nx + i])) continue; // no cutting a closed corner
       const ng = G[k] + (di && dj ? 1.4142 : 1); if (ng < G[q]) { G[q] = ng; FR[q] = k; push(q, ng + h(q)); }
     }
@@ -2746,11 +2751,13 @@ function moveNav(u, d, tu, tv, dt, mul) {
   if (NAV.g6 && navShut(tu, tv)) [tu, tv] = navOpen(tu, tv); // v2.97 (b6g): a ground unit sent at a closed cell (a wall, the ridge) heads for the nearest open one, so the path search never fails every tick
   if (Math.abs(tu - u.u) < 2 && Math.abs(tv - u.v) < 2) { u.moving = false; return false; }
   let wu = tu, wv = tv;
+  NAV.hOn = !!NAV.x7 && navDry7b(u); // v3.08 (b7b): plan around lava and deep water (an AI's unit; a player's on Retreat)
   if (!navClear(u.u, u.v, tu, tv)) {
     let N = u.nav;
-    if (!N || Math.abs(N.tu - tu) + Math.abs(N.tv - tv) > NAV.re || NAV.now - N.t > NAV.age || !N.p || !N.p.length) N = u.nav = { tu, tv, t: NAV.now, p: navPath(u.u, u.v, tu, tv) };
+    if (!N || Math.abs(N.tu - tu) + Math.abs(N.tv - tv) > NAV.re || NAV.now - N.t > NAV.age || !N.p || !N.p.length) { N = u.nav = { tu, tv, t: NAV.now, p: navPath(u.u, u.v, tu, tv) }; if (!N.p && NAV.hOn) { NAV.hOn = false; N.p = navPath(u.u, u.v, tu, tv); } } // no dry way: the way there
     if (N.p) { while (N.p.length > 1 && navClear(u.u, u.v, N.p[1][0], N.p[1][1])) N.p.shift(); [wu, wv] = N.p[0]; if (Math.hypot(wu - u.u, wv - u.v) < 4 && N.p.length > 1) { N.p.shift(); [wu, wv] = N.p[0]; } }
   } else if (u.nav) u.nav = undefined;
+  NAV.hOn = false;
   if (!MAP_2D) { const k = u.lane; u.lane = null; NAV.on = false; const r = moveToward(u, d, wu, wv, dt, mul); NAV.on = true; u.lane = k; return r; }
   const du = wu - u.u, dv = wv - u.v, dd = Math.hypot(du, dv), st = d.speed * mul * dt;
   if (dd < 2) { u.moving = false; return false; }
@@ -2804,7 +2811,7 @@ function updateUnit(g, u, foes, dt) {
   const cs = po && po.o !== 'hold' && (po.o !== 'attack' || po.ju != null) ? ctlStep(g, u, d) : null; // v2.76: heading somewhere (go, target), or retreating
   if (po) st = cs && cs.go ? 'adv' : cs && cs.run ? 'retreat' : (u.po || HOLD_PO).o; // 'adv': on the way, stopping to fight what it meets (a Titan plants for it)
   if (d.pounce && rwB6h(g)) pounce6h(g, u, d, st, cs, A); // v2.98 (b6h): a lunge into contact (src/sim/rework-6h.js)
-  const sp = u.bur ? (d.bore ? BORE.speed / d.speed : 1) : (d.fac === 'bloomhost' && !d.air && onCreep(g, u.side, u.u, u.v) ? CREEP.speed : 1) * (frz ? ABIL.frenzy.speed : 1) * (u.slowT > g.t ? 1 - u.slow : 1) * (u.snT > g.t ? 0 : 1) * (u.ltT > g.t ? 1 - LATCH.slow : 1) * (pin ? 0 : 1) * (u.sgN ? surgeMul(u) : 1) * (u.pcT > g.t ? B6H.pounce.mul : 1) * (u.bb6 === g.t ? B6H.brood.move : 1) * (u.fl6N ? 1 + Math.min(B6I.razor.max, u.fl6N * B6I.razor.per) : 1); // v2.99 (b6i): a Razorwing flock's speed // v2.98 (b6h): Pounce, a Bile Bloom // v2.88: batch 5b swarm surge (sgN never set with b5b off) // v2.86: pinned; v2.84: Leapers latched on it // creep (v2.18), Frenzy Bloom (v2.20), a Gravemantle's slow (v2.27), a Rootheart's snare (v2.33)
+  const sp = u.bur ? (d.bore ? BORE.speed / d.speed : 1) : (d.fac === 'bloomhost' && !d.air && onCreep(g, u.side, u.u, u.v) ? CREEP.speed : 1) * (frz ? ABIL.frenzy.speed : 1) * (u.slowT > g.t ? 1 - u.slow : 1) * (u.snT > g.t ? 0 : 1) * (u.ltT > g.t ? 1 - LATCH.slow : 1) * (pin ? 0 : 1) * (u.sgN ? surgeMul(u) : 1) * (u.pcT > g.t ? B6H.pounce.mul : 1) * (u.bb6 === g.t ? B6H.brood.move : 1) * (u.fl6N ? 1 + Math.min(B6I.razor.max, u.fl6N * B6I.razor.per) : 1) * (u.wt7 && u.wt7 < 3 ? 1 - EV7B.flood.slow : 1); // v2.99 (b6i): a Razorwing flock's speed // v2.98 (b6h): Pounce, a Bile Bloom // v2.88: batch 5b swarm surge (sgN never set with b5b off) // v2.86: pinned; v2.84: Leapers latched on it // creep (v2.18), Frenzy Bloom (v2.20), a Gravemantle's slow (v2.27), a Rootheart's snare (v2.33)
   if (d.latch && (u.ltH || u.lt) && latchRide(g, u, d, side, dt)) return; // v2.84: a batch 3a Leaper in flight onto its host, or riding it
   if (u.leaping) { // mid-leap (v2.19): fly to the landing spot, nothing else
     const du = u.lu - u.u, dv = u.lv - u.v, dd = Math.hypot(du, dv), st = d.leap.speed * dt;
@@ -2823,6 +2830,7 @@ function updateUnit(g, u, foes, dt) {
     const tb = cs && cs.want ? cs.want : cs && cs.go && best && best.side === NEUTRAL ? null : best;
     if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t, st === 'hold')) return;
   }
+  if (u.ex7 && ex7b(g, u, d, dt, sp)) return; // v3.08 (b7b): an AI's group move off a meteor marker or out of lava or deep water (src/sim/rework-7b.js)
   if (g.meteor && g.meteor.at && side.persona && !g.sides[u.side].bot && !d.air && !u.siege && !u.dep && !u.bur) { const p = meteorDodge(g, u); if (p) { u.tgt = 0; u.chT = 0; moveToward(u, d, p[0], p[1], dt, sp); return; } } // v2.72: an AI's unit steps out of a meteor's circle
   if (u.aiBack > g.t && !u.siege) { u.tgt = 0; u.chT = 0; { const bu = side.backU != null ? side.backU : home; moveToward(u, d, bu, laneTv(u, bu), dt, sp); } return; } // v2.38: a Default AI pulls it back for a moment (unit timing)
   if (d.siege && titanSiege(g, u, d, st, foes, cs && cs.chase)) return; // P8 (v2.37): planting, planted or unplanting
@@ -3431,7 +3439,7 @@ function setWarp(g, s, u, v) {
 }
 // A spot is valid for a warp: on the lane, inside the field, clear of enemies, of every building and of other warps
 function warpOk(g, s, u, v, taken) {
-  if (u < 0 || u > L || (rwB6g(g) && MAP_2D ? Math.abs(v) > MAP.size.h / 2 - 12 || (NAV.on && navShut(u, v)) : Math.abs(v) > LANE_V) || !onField(g, s, u, v)) return false; // v2.97 (b6g): on a lane map anywhere on open ground (was the middle band, LANE_V)
+  if (u < 0 || u > L || (rwB6g(g) && MAP_2D ? Math.abs(v) > MAP.size.h / 2 - 12 || (NAV.on && navShut(u, v)) : Math.abs(v) > LANE_V) || !onField(g, s, u, v) || (g.x7b && !dry7b(g, u, v))) return false; // v3.08 (b7b): never in lava or deep water; v2.97 (b6g): on a lane map anywhere on open ground (was the middle band, LANE_V)
   for (const e of g.ents) {
     if (e.hp <= 0) continue;
     if (e.kind === 'b') { if (Math.hypot(e.u - u, e.v - v) < e.half + 12) return false; }
@@ -3860,7 +3868,7 @@ function updateRoots(g) {
 // How many of side s's units and buildings a Repair Pulse at (u, v) would heal now (the same rules as updateAbilities)
 function repairHealable(g, s, u, v) {
   let n = 0;
-  for (const e of g.ents) if (e.side === s && e.hp > 0 && e.hp < e.maxHp && !(e.kind === 'b' && (!e.built || g.t >= EXT.start || e.repair > 0)) && inAbil(e, u, v, ABIL.repair.r)) n++;
+  for (const e of g.ents) if (e.side === s && e.hp > 0 && e.hp < e.maxHp && !(e.kind === 'b' && (!e.built || stormOn(g) || e.repair > 0)) && inAbil(e, u, v, ABIL.repair.r)) n++;
   return n;
 }
 function updateAbilities(g, dt) {
@@ -3868,7 +3876,7 @@ function updateAbilities(g, dt) {
     if (a.k === 'repair' && g.t <= a.end) {
       const A = ABIL.repair;
       for (const e of g.ents) {
-        if (e.side !== a.side || e.hp <= 0 || e.hp >= e.maxHp || (e.kind === 'b' && (!e.built || g.t >= EXT.start)) || !inAbil(e, a.u, a.v, A.r)) continue; // in the storm it heals units only
+        if (e.side !== a.side || e.hp <= 0 || e.hp >= e.maxHp || (e.kind === 'b' && (!e.built || stormOn(g))) || !inAbil(e, a.u, a.v, A.r)) continue; // in the storm it heals units only
         const paid = e.kind === 'b' && e.repair > 0 ? 0.06 : e.kind === 'u' ? Math.max(e.medAt === g.t ? UDEF.medic.heal : 0, e.creepAt === g.t ? creepRegen(g, e.side) : 0) : 0; // paid Repair (6%/s), a Medevac or creep regen: the fastest one applies
         const rate = Math.max(0, A.rate - paid);
         if (rate > 0) { const h0 = e.hp; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * rate * dt); logEffect(g, a.side, 'repair', e.hp - h0); }
@@ -3907,8 +3915,9 @@ function updateAbilities(g, dt) {
 const EXT = { show: 1080, warn: 1170, start: 1200, base: 0.003, ramp: 0.0075, repairMul: 0.5, window: 5, limit: 1620,
   draw: true }; // v2.48: an ending the storm decides (an HQ lost to the storm, both HQs in the window, the 27:00 limit) is a draw for both sides; false = v2.47's score tie-break
 const stormRate = t => t < EXT.start ? 0 : EXT.base + EXT.ramp * (t - EXT.start) / 60; // share of max HP lost per second
+const stormOn = g => !g.x7b && g.t >= EXT.start; // v3.08 (b7b): the building storm burns only without the map events (g.x7b, src/sim/rework-7b.js)
 function updateStorm(g, dt, t0) {
-  if (g.noStorm) return; // v2.46: the tutorial's practice match only (set by the UI, never saved); every other match has a storm
+  if (g.noStorm || g.x7b) return; // v3.08 (b7b): the map's own event instead (src/sim/rework-7b.js); v2.46: the tutorial's practice match only (set by the UI, never saved); every other match has a storm
   if (t0 < EXT.warn && g.t >= EXT.warn) { ev(g, { type: 'extWarn' }); lg(g, -1, 'W'); }
   if (t0 < EXT.start && g.t >= EXT.start) { ev(g, { type: 'extStart' }); lg(g, -1, 'X'); }
   const r = stormRate(g.t);
@@ -3938,7 +3947,8 @@ function tieBreak(g, reason) { // score, then kills, then credits earned; equal 
   let w = pick(sc), by = 'score';
   if (w < 0) { w = pick(k); by = 'kills'; }
   if (w < 0) { w = pick(c); by = 'credits'; }
-  if (EXT.draw && g.t >= EXT.start) return finish(g, -1, 'draw', { reason, by: 'storm', score: sc }); // v2.48: the storm decided it, so nobody won
+  if (g.x7b && !g.noStorm) { if (reason === 'limit') return finish(g, -1, 'draw', { reason, by: 'extinction', score: sc }); } // v3.08 (b7b): the 30:00 end is a draw for both; both HQs in one tick before it: the score
+  else if (EXT.draw && g.t >= EXT.start) return finish(g, -1, 'draw', { reason, by: 'storm', score: sc }); // v2.48: the storm decided it, so nobody won
   finish(g, w, w < 0 ? 'draw' : 'score', { reason, by, score: sc });
 }
 function resolveEnd(g) {
@@ -3947,12 +3957,12 @@ function resolveEnd(g) {
   if (fell.length === 2) return tieBreak(g, 'both');
   if (fell.length === 1) {
     const loser = fell[0], how = g.sides[loser].hqBy === -1 ? 'storm' : 'hq';
-    if (g.t < EXT.start) return finish(g, 1 - loser, how);
+    if (g.t < EXT.start || (g.x7b && !g.noStorm)) return finish(g, 1 - loser, how); // v3.08 (b7b): no storm window: a fallen HQ ends it at once
     if (!g.endHold) g.endHold = { loser, until: g.t + EXT.window };
     if (g.t >= g.endHold.until) return how === 'storm' && EXT.draw ? finish(g, -1, 'draw', { reason: 'storm', loser }) : finish(g, 1 - loser, how);
     return;
   }
-  if (g.t >= EXT.limit && !g.noStorm) tieBreak(g, 'limit');
+  if (!g.noStorm && (g.x7b ? end7b(g) : g.t >= EXT.limit)) tieBreak(g, 'limit'); // v3.08 (b7b): 30:00
 }
 
 function updateProjs(g, dt) {
@@ -4115,7 +4125,8 @@ function damage1(g, e, amt, weapon, fromSide, src) {
   if (e.wd6 === g.t && e.kind === 'u' && area6h(weapon)) dmg = ward6hCut(g, e, dmg); // v2.98 (b6h): a Chitin Warden's aura
   if (e.rn6T > g.t) dmg *= rendAmp6i(g, e, fromSide); // v2.99 (b6i): rent by a Talonmaw: more from Bloomhost
   if (e.type === 'gnatcloud' && gnatCut6i(e, weapon)) dmg *= 1 - gnat6j(g, 'cut'); // v2.99 (b6i): a single-target hit barely thins a Gnatcloud
-  if (e.cov && !noCover(weapon)) dmg *= 1 - TITAN.cover; // v2.83: Last Fist infantry in a Titan's cover take less from ranged attacks
+  if (e.cov && !noCover(weapon)) dmg *= 1 - TITAN.cover;
+  if (e.type === 'hq' && g.x7b) dmg *= hq7b(g); // v3.08 (b7b): Stage 3, both HQs take more // v2.83: Last Fist infantry in a Titan's cover take less from ranged attacks
   const br = e.kind === 'u' && (b3 ? ud3 : UDEF[e.type]).brace, pre = dmg; // v2.85: a batch 3b Bastion has none
   if (br) { // the Bulwark braces on the first hit after its cooldown (v2.17)
     if (!(e.braceT > g.t) && g.t >= e.braceCd) { e.braceT = g.t + br.dur; e.braceCd = g.t + br.cd; }
@@ -4413,8 +4424,8 @@ function meteorDodge(g, u) {
      exiles a weak bolt (its UDEF weapon).
    New internal ids rather than renamed ones: a game with b2a off still has Bile Lobbers and Rift Mortars, and saves, match
    history and tests keep naming them. */
-const REWORK = { b2a: true, artDeploy: true, artTelegraph: true, b2b: true, b3a: true, b3b: true, b4a: true, b4b: true, b5b: true, b5c: true, b6side: true, b6art: true, b6hq: true, b6c: true, b6ai: true, b6d: true, b6elane: true, b6e: true, b6fai: true, b6f: true, b6g: true, b6h: true, b6hbody: true, b6hnode: true, b6i: true, b6iresp: true, b6jfix: true, b6j: true, b6k: true, b7a: true, b7ring: true }; // b7a, b7ring (v3.07): batch 7a, node types, the shuffle option and their AI; the swarm's second ring (src/sim/rework-7a.js); b6k (v3.05): batch 6k, unit bodies settle (src/sim/rework-6k.js); // b6jfix, b6j (v3.00): batch 6j, src/sim/rework-6j.js; // b6i, b6iresp (v2.99): batch 6i, src/sim/rework-6i.js; // b6h, b6hbody, b6hnode (v2.98): batch 6h, src/sim/rework-6h.js; // b6g (v2.97): batch 6g playtest fixes, src/sim/rework-6g.js; // b6fai, b6f (v2.96): base attacks for every AI and the Axiarch conversion undone, src/sim/rework-6f.js; // b6elane, b6e (v2.95): Axiarch lane play and the Axiarch energy costs, src/sim/rework-6e.js; b6ai, b6d (v2.94): the AI personality fix and the faction balance, src/sim/rework-6d.js; b6hq, b6c (v2.93): the HQ shield rule and the first unit tuning, src/sim/rework-6c.js; b6side (v2.92): the side-bias fix, b6art (v2.92): Artillery counterplay, both src/sim/rework-6b.js; b5c (v2.90): the Needlewing AI fix (the Bloomspire roll), src/sim/rework-5c.js; b5b (v2.88): the Bloomhost swarm pass, src/sim/rework-5b.js; b4b (v2.87): batch 4b, src/sim/rework-4b.js; b4a (v2.86): batch 4a, src/sim/rework-4a.js; b2b (v2.83): batch 2b, src/sim/rework-2b.js; b3a (v2.84): batch 3a, src/sim/rework-3a.js; b3b (v2.85): batch 3b, src/sim/rework-3b.js
-const RW_KEYS = ['b2a', 'artDeploy', 'artTelegraph', 'b2b', 'b3a', 'b3b', 'b4a', 'b4b', 'b5b', 'b5c', 'b6side', 'b6art', 'b6hq', 'b6c', 'b6ai', 'b6d', 'b6elane', 'b6e', 'b6fai', 'b6f', 'b6g', 'b6h', 'b6hbody', 'b6hnode', 'b6i', 'b6iresp', 'b6jfix', 'b6j', 'b6k', 'b7a', 'b7ring'];
+const REWORK = { b2a: true, artDeploy: true, artTelegraph: true, b2b: true, b3a: true, b3b: true, b4a: true, b4b: true, b5b: true, b5c: true, b6side: true, b6art: true, b6hq: true, b6c: true, b6ai: true, b6d: true, b6elane: true, b6e: true, b6fai: true, b6f: true, b6g: true, b6h: true, b6hbody: true, b6hnode: true, b6i: true, b6iresp: true, b6jfix: true, b6j: true, b6k: true, b7a: true, b7ring: true, b7b: true }; // b7a, b7ring (v3.07): batch 7a, node types, the shuffle option and their AI; the swarm's second ring (src/sim/rework-7a.js); b6k (v3.05): batch 6k, unit bodies settle (src/sim/rework-6k.js); // b6jfix, b6j (v3.00): batch 6j, src/sim/rework-6j.js; // b6i, b6iresp (v2.99): batch 6i, src/sim/rework-6i.js; // b6h, b6hbody, b6hnode (v2.98): batch 6h, src/sim/rework-6h.js; // b6g (v2.97): batch 6g playtest fixes, src/sim/rework-6g.js; // b6fai, b6f (v2.96): base attacks for every AI and the Axiarch conversion undone, src/sim/rework-6f.js; // b6elane, b6e (v2.95): Axiarch lane play and the Axiarch energy costs, src/sim/rework-6e.js; b6ai, b6d (v2.94): the AI personality fix and the faction balance, src/sim/rework-6d.js; b6hq, b6c (v2.93): the HQ shield rule and the first unit tuning, src/sim/rework-6c.js; b6side (v2.92): the side-bias fix, b6art (v2.92): Artillery counterplay, both src/sim/rework-6b.js; b5c (v2.90): the Needlewing AI fix (the Bloomspire roll), src/sim/rework-5c.js; b5b (v2.88): the Bloomhost swarm pass, src/sim/rework-5b.js; b4b (v2.87): batch 4b, src/sim/rework-4b.js; b4a (v2.86): batch 4a, src/sim/rework-4a.js; b2b (v2.83): batch 2b, src/sim/rework-2b.js; b3a (v2.84): batch 3a, src/sim/rework-3a.js; b3b (v2.85): batch 3b, src/sim/rework-3b.js
+const RW_KEYS = ['b2a', 'artDeploy', 'artTelegraph', 'b2b', 'b3a', 'b3b', 'b4a', 'b4b', 'b5b', 'b5c', 'b6side', 'b6art', 'b6hq', 'b6c', 'b6ai', 'b6d', 'b6elane', 'b6e', 'b6fai', 'b6f', 'b6g', 'b6h', 'b6hbody', 'b6hnode', 'b6i', 'b6iresp', 'b6jfix', 'b6j', 'b6k', 'b7a', 'b7ring', 'b7b'];
 const rwInit = o => { const r = Object.assign({}, REWORK, o || {}), out = {}; for (const k of RW_KEYS) out[k] = !!r[k]; return out; };
 const rwB2a = g => !!(g && g.rw && g.rw.b2a);
 const rwDep = g => rwB2a(g) && !!g.rw.artDeploy;
@@ -4781,6 +4792,7 @@ function ruinEmit(g, R) { // the gate: the next unit whose transit is done comes
   let e = null;
   for (const x of g.ents) if (x.kind === 'u' && x.hp > 0 && x.tn && x.tn.r === R.id && x.tn.ph === 1 && x.tn.at <= g.t && (!e || x.tn.at < e.tn.at || (x.tn.at === e.tn.at && x.id < e.id))) e = x;
   if (!e) return;
+  if (g.x7b && !dry7b(g, ...ruinMouth(R, (R.outN || 0) + 1))) return; // v3.08 (b7b): no tunnel exit into lava or deep water (they wait inside)
   R.outN = (R.outN || 0) + 1; R.outT = g.t + RUIN.every; R.recoil = 1;
   const [u, v] = ruinMouth(R, R.outN);
   e.tn = undefined; e.gone = 0; e.u = u; e.v = v; e.face = R.face; e.tgt = 0;
@@ -7011,7 +7023,7 @@ function aiNode6g(g, s, D, mine, theirs, threat, myV) {
   const busy = new Set([side.scoutId, ...(side.raid ? side.raid.ids : []), ...(side.capT ? side.capT.ids : []), ...(side.capT2 ? side.capT2.ids : []), ...(side.relicG ? side.relicG.ids : [])]);
   const pool = mine.filter(u => !busy.has(u.id) && !UDEF[u.type].air && !UDEF[u.type].support && !UDEF[u.type].noCap && !u.noCap && !u.temp && u.hp >= u.maxHp * 0.6)
     .sort((a, b) => bldMul6g(g, b.type) - bldMul6g(g, a.type) || armyValue([b]) - armyValue([a]) || a.id - b.id);
-  const cand = g.nodes.map((n, i) => i).filter(i => g.nodes[i].owner === 1 - s && g.nodes[i].type !== 'relic')
+  const cand = g.nodes.map((n, i) => i).filter(i => g.nodes[i].owner === 1 - s && g.nodes[i].type !== 'relic' && !(g.x7b && doom7b(g, g.nodes[i])))
     .sort((a, b) => ((g.t - (N.lost[b] ?? -1e9) < B6G4.lost) - (g.t - (N.lost[a] ?? -1e9) < B6G4.lost)) || Math.abs(g.nodes[a].u - hqU(s)) - Math.abs(g.nodes[b].u - hqU(s)) || a - b);
   for (const i of cand) {
     const n = g.nodes[i], df = defense6g(g, s, n, theirs), need = Math.max(B6G4.floor, df.v * B6G4.edge + 100);
@@ -7607,7 +7619,7 @@ function aiNode6h(g, s, D, mine, theirs, N) {
   const busy = new Set([side.scoutId, ...(side.raid ? side.raid.ids : []), ...(side.relicG ? side.relicG.ids : [])]);
   const pool = mine.filter(u => !busy.has(u.id) && (!UDEF[u.type].air || u.type === 'skywyrm') && /* v2.99 (b6i): the Skywyrm joins the assault (its building rate sorts it first) */ !UDEF[u.type].support && !u.temp && UDEF[u.type].weapon && (u.hp >= u.maxHp * 0.5 || wyrm6j(g, u)) && !u.tn)
     .sort((a, b) => bldMul6g(g, b.type) - bldMul6g(g, a.type) || armyValue([b]) - armyValue([a]) || a.id - b.id).slice(0, NODE6.maxN);
-  const cand = g.nodes.map((n, i) => i).filter(i => g.nodes[i].owner === 1 - s && g.nodes[i].type !== 'relic')
+  const cand = g.nodes.map((n, i) => i).filter(i => g.nodes[i].owner === 1 - s && g.nodes[i].type !== 'relic' && !(g.x7b && doom7b(g, g.nodes[i])))
     .sort((a, b) => ((g.t - (N.lost[b] ?? -1e9) < B6G4.lost) - (g.t - (N.lost[a] ?? -1e9) < B6G4.lost)) || Math.abs(g.nodes[a].u - hqU(s)) - Math.abs(g.nodes[b].u - hqU(s)) || a - b);
   for (const i of cand) {
     const n = g.nodes[i], { pow, df, gunShare } = defPow6h(g, s, n, theirs), armed = df.guns.length + df.guess > 0, myPow = myPow6h(g, pool, gunShare);
@@ -8508,8 +8520,10 @@ const relay7 = (g, s, i) => { const n = g.nodes[i]; return n && n.t7 === 'relay'
 function pod7(g, b, ut, vet) {
   const sd = g.sides[b.side]; if (sd.rl7 === undefined || sd.rl7 === null || facOf(b.fac) !== 'lastfist') return false;
   const n = relay7(g, b.side, sd.rl7); if (!n) return false;
-  const k = (sd.n7s.pods++) % 12, a = k * 2.39996, r = 14 + (k % 4) * 9;
-  (g.pods7 || (g.pods7 = [])).push({ side: b.side, type: ut, u: clamp(n.u + Math.cos(a) * r, 0, L), v: n.v + Math.sin(a) * r * 0.7, at: g.t + N7.relay.pod, t0: g.t, ...(vet ? { vet: 1 } : {}) });
+  const k = sd.n7s.pods % 12, a = k * 2.39996, r = 14 + (k % 4) * 9, pu = clamp(n.u + Math.cos(a) * r, 0, L), pv = n.v + Math.sin(a) * r * 0.7;
+  if (g.x7b && !dry7b(g, pu, pv)) return false; // v3.08 (b7b): a pod never lands in lava or deep water (the unit comes out at the base)
+  sd.n7s.pods++;
+  (g.pods7 || (g.pods7 = [])).push({ side: b.side, type: ut, u: pu, v: pv, at: g.t + N7.relay.pod, t0: g.t, ...(vet ? { vet: 1 } : {}) });
   return true;
 }
 function pods7(g) {
@@ -8538,6 +8552,7 @@ function warp7(g, s, type, extra) {
 }
 function warp7Ok(g, s, u, v) {
   if (u < 0 || u > L || (MAP_2D ? Math.abs(v) > MAP.size.h / 2 - 12 || (NAV.on && navShut(u, v)) : Math.abs(v) > LANE_V)) return false;
+  if (g.x7b && !dry7b(g, u, v)) return false; // v3.08 (b7b): never in lava or deep water
   for (const e of g.ents) { if (e.hp <= 0) continue; if (e.kind === 'b') { if (Math.hypot(e.u - u, e.v - v) < e.half + 12) return false; } else if (e.side !== s && Math.hypot(e.u - u, e.v - v) < WARP.clear) return false; }
   for (const w of g.warps) if (Math.hypot(w.u - u, w.v - v) < WARP.step) return false;
   return true;
@@ -8568,7 +8583,7 @@ function tunnel7(g, s, us) {
 }
 function tunnelOut7(g, e) {
   const T = e.tn7, n = g.nodes[T.n]; e.tn7 = undefined; e.gone = 0;
-  if (n && n.owner === e.side) { const k = e.id % 9, a = k * 2.39996, r = 10 + (k % 3) * 10; e.u = clamp(n.u + Math.cos(a) * r, 0, L); e.v = n.v + Math.sin(a) * r * 0.7; }
+  if (n && n.owner === e.side && !(g.x7b && !dry7b(g, n.u, n.v))) { const k = e.id % 9, a = k * 2.39996, r = 10 + (k % 3) * 10; e.u = clamp(n.u + Math.cos(a) * r, 0, L); e.v = n.v + Math.sin(a) * r * 0.7; } // v3.08 (b7b): never out into lava or deep water
   else { e.u = T.eu; e.v = T.ev; } // the Relay was lost on the way: back up where it went down
   if (NAV.on && navShut(e.u, e.v)) [e.u, e.v] = navOpen(e.u, e.v);
   if (MAP_LANED && !UDEF[e.type].air) e.lane = laneAt(e.u, e.v);
@@ -8648,7 +8663,7 @@ function ai7a(g, s, D, P, mine, theirs, threat, myV) {
   }
   let best = null, bs = 0;
   for (const n of g.nodes) {
-    if (!n.t7 || n.dp7 || n.owner === s || taken.has(n.id) || (n.type === 'relic')) continue;
+    if (!n.t7 || n.dp7 || n.owner === s || taken.has(n.id) || (n.type === 'relic') || (g.x7b && doom7b(g, n))) continue; // v3.08 (b7b): a node that will flood
     const nv = near(n); if (nv > myV * AI7.odds) continue;
     const dh = Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7(P, n.t7) / (1 + dh / AI7.far) / (1 + nv / 400);
     if (sc > bs + 1e-9) { bs = sc; best = n; }
@@ -8692,6 +8707,310 @@ function sig7a(g, s, P) {
   const r = rng7(((g.seed >>> 0) ^ (0x51A70000 + s * 7919 + f.length * 131)) >>> 0)();
   side.sig7 = r < p ? 'sigA' : 'sigB';
   return side.sig7;
+}
+/* ---------- Batch 7b (v3.08, docs/MAPS.md "7b", docs/BALANCE_AUDIT.md section 21): per-map extinction events and the 30-minute limit ----------
+   One switch, REWORK.b7b (rwB7b), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7b events"). Off: v3.07
+   exactly (the storm of src/sim/storm-combat.js at 20:00 and the 27:00 limit on every map; nothing below runs, no key is written
+   or saved: g.x7b exists only with b7b on).
+   On: the building storm is gone. Every map ends at EV7B.limit (30:00) in a Draw for both sides; before that a fallen HQ ends the
+   match at once. Each map runs its own event on one timeline (EV7B.T, one row per map, seconds of match time): Warning, Stage 1,
+   Stage 2, Stage 3 (until the end). Stage 1 starts at about the map's v3.07 median match length, Stage 2 four minutes later,
+   Stage 3 four minutes after that; the Warning 45 s before Stage 1. In Stage 3 both HQs take EV7B.hqMul (25%) more damage.
+     Classic, meteor storm: meteors fall on random spots of the field (both sides, aircraft too), never inside either HQ's cover
+       (EV7B.meteor.cover from each HQ) and never on a side's closest Refinery; a ground marker shows each one warn s before impact.
+       An impact deals flat + pct × max health to every unit within r (a Marine dies, a Tank loses about 15%). One every
+       every[stage] s; in Stage 3 also a big one every big.every s (big.mul × the radius, big.warn s of warning).
+     Two-Lane, lava flows: at the Warning one lane is rolled (its own seeded stream) and announced. From Stage 1 lava spreads from
+       the middle of that lane toward both bases (lava.v px/s per stage of half-width), and stops at each side's closest-Refinery
+       zone (that Refinery's edge + EV7B.keep). A band shows where it will be lava.ahead s from now. Ground units in lava lose
+       lava.dps of their max health a second; aircraft are unaffected.
+     Three-Lane, rising flood: water over the lanes' open stretch (x from the middle ± flood.third: the middle third of the stretch
+       between the lanes' forks), each rise taking flood.rise s with a ripple line flood.ahead s ahead. Stage 1: shallow on both
+       outer lanes' middle third. Stage 2: those deep, shallow out to the closest-Refinery zones. Stage 3: the outer lanes deep to
+       the closest-Refinery zones, the centre lane's middle third shallow. Ground units in shallow or deep water move flood.slow
+       slower; in deep water they lose flood.dps of their max health a second. Aircraft are unaffected.
+   Hazards damage units only: never an HQ, building or pad. A node under lava or deep water is dormant (n.dm7, its holder kept in
+   n.dmO and n.owner null while dormant): no income, no effect, no capture; it comes back when the water leaves. Drop pods, warp-ins
+   and Bloomhost tunnel exits never land in lava or deep water. Nothing moves a player's units: a unit in a hazard stays unless
+   ordered; Retreat plans its path around lava and deep water when it can (NAV.x7, moveNav). The AI (ai7b): reads the warnings
+   (consumed lanes to the dry lane or the centre, nodes that will flood dropped), pulls its units out of lava and deep water and off
+   meteor markers as groups after a reaction delay by difficulty, spreads its army on Classic on Hard, and in Stage 3 pushes when
+   its army is the stronger. Counters for the reports in g.x7b (loss, lossN, reach). */
+const EV7B = {
+  limit: 1800, warnLead: 45, stage: 240, hqMul: 1.25, keep: 40, band: 20, tick: 0.25,
+  // the timeline, one row per map (seconds): Warning, Stage 1, Stage 2, Stage 3 (Stage 3 runs to the end, EV7B.limit)
+  T: {
+    classic:   { kind: 'meteor', name: 'Meteor storm', warn: 540,  s1: 585,  s2: 825,  s3: 1065 }, // Stage 1 9:45
+    twolane:   { kind: 'lava',   name: 'Lava flows',   warn: 1035, s1: 1080, s2: 1320, s3: 1560 }, // 18:00
+    threelane: { kind: 'flood',  name: 'Rising flood', warn: 1095, s1: 1140, s2: 1380, s3: 1620 }, // 19:00
+  },
+  meteor: { every: [6, 3, 1.5], warn: 2.5, r: 40, cover: 390, flat: 70, pct: 0.03, big: { every: 20, warn: 4, mul: 3 } },
+  lava: { dps: 0.10, h0: 40, v: [0.4, 0.55, 0.55], ahead: 4 },
+  flood: { slow: 0.4, dps: 0.08, rise: 10, ahead: 5, third: 183 },
+  ai: { delay: { Hard: 1, Normal: 1.5, Easy: 3 }, dodge: { Hard: 1, Normal: 0.6, Easy: 0.15 }, spread: 24 },
+};
+DMG.meteor7 = { light: 1, heavy: 1, vehicle: 1, air: 1, building: 0 }; // a meteor: units only (aircraft too)
+DMG.haz7 = { light: 1, heavy: 1, vehicle: 1, air: 0, building: 0 };    // lava and deep water: ground units only
+const rwB7b = g => !!(g && g.rw && g.rw.b7b);
+const STAGE7B = ['', 'Warning', 'Stage 1', 'Stage 2', 'Stage 3'];
+const te7b = g => g.t + (g.x7b.sh || 0); // the event's clock (the Test Range's "Start at" shifts it; 0 in a match)
+// The stage at event time t: 0 none yet, 1 Warning, 2 Stage 1, 3 Stage 2, 4 Stage 3
+const st7b = (T, t) => !T ? 0 : t >= T.s3 ? 4 : t >= T.s2 ? 3 : t >= T.s1 ? 2 : t >= T.warn ? 1 : 0;
+// The 30:00 end applies with b7b on (the Test Range preview's shift moves it with the event)
+const end7b = g => g.x7b && te7b(g) >= EV7B.limit;
+// Stage 3: both HQs take more damage (damage1)
+const hq7b = g => g.x7b && g.x7b.st >= 4 ? EV7B.hqMul : 1;
+// Each side's closest Refinery (b7a: a Refinery node; else the nearest income node) and where the hazard must stop short of it
+function homeRef7b(g, s) {
+  const [hx, hy] = MAP.bases[s].hq; let best = null, bd = 1e9;
+  for (const n of g.nodes) { if (n.type || (n.t7 && n.t7 !== 'ref')) continue; const d = Math.hypot(n.u - hx, (n.v || 0) - (hy || 0)); if (d < bd - 1e-9) { bd = d; best = n; } }
+  return best;
+}
+// A fresh mulberry32 step on a stored integer state (so a save carries the stream)
+const rnd7b = (X, k = 'rs') => { let a = X[k] = (X[k] + 0x6D2B79F5) | 0, t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+// At newGame (after the node types): the event for this map. opts.ev7b ('warn' | 's1' | 's2' | 's3'): the Test Range's preview
+function setup7b(g, opts) {
+  if (!rwB7b(g) || g.noStorm) return;
+  const T = EV7B.T[MAP.id] || null, X = g.x7b = { m: T ? T.kind : '', st: 0, reach: 0, lane: -1, rs: ((g.seed >>> 0) ^ 0x7B7B0001) | 0, ra: ((g.seed >>> 0) ^ 0x7B7B0002) | 0, mt: [], z: [], za: [], loss: [0, 0], lossN: [0, 0], lossK: [{}, {}], dg: [], hz: 0 };
+  const at = opts && opts.ev7b; if (T && at && T[at] !== undefined) X.sh = T[at] - 1; // the preview: one second before the stage
+  if (T) {
+    X.mid = MAP.size.w / 2;
+    let hw = 1e9; for (let s = 0; s < 2; s++) { const n = homeRef7b(g, s); if (n) hw = Math.min(hw, Math.abs(X.mid - n.u) - (n.r || NODE_R) - EV7B.keep); }
+    X.hw = Math.max(0, Math.round(hw)); // the half-width a hazard never passes (each side's closest Refinery and everything behind it stay dry)
+  }
+}
+// The lanes the event takes, and how far (half-width about the middle) at event time t: [{ k: lane, s: shallow, d: deep or lava }]
+function zones7b(g, t) {
+  const X = g.x7b, T = EV7B.T[MAP.id]; if (!T || t < T.s1) return [];
+  if (X.m === 'lava') {
+    if (X.lane < 0) return [];
+    const V = EV7B.lava.v, h = EV7B.lava.h0 + V[0] * (Math.min(t, T.s2) - T.s1) + V[1] * Math.max(0, Math.min(t, T.s3) - T.s2) + V[2] * Math.max(0, t - T.s3);
+    return [{ k: X.lane, s: 0, d: Math.min(X.hw, h) }];
+  }
+  if (X.m === 'flood') {
+    const F = EV7B.flood, a = Math.min(F.third, X.hw), at = [T.s1, T.s2, T.s3];
+    const rise = vals => { let v = 0; for (let j = 0; j < 3; j++) if (t >= at[j]) v += (vals[j] - (j ? vals[j - 1] : 0)) * clamp((t - at[j]) / F.rise, 0, 1); return v; };
+    const out = rise([a, X.hw, X.hw]), outD = rise([0, a, X.hw]), cen = rise([0, 0, a]);
+    const z = [];
+    for (let k = 0; k < MAP.lanes.length; k++) { const c = MAP.lanes.length > 2 && k === 1; if (c ? cen > 0 : out > 0) z.push({ k, s: c ? cen : out, d: c ? 0 : outD }); }
+    return z;
+  }
+  return [];
+}
+// The hazard at (u, v) in zones z: 0 dry, 1 shallow, 2 deep water, 3 lava
+function hazZ7b(g, z, u, v) {
+  if (!z.length) return 0;
+  const X = g.x7b, dx = Math.abs(u - X.mid); let out = 0;
+  for (const Z of z) {
+    if (dx > Math.max(Z.s, Z.d)) continue;
+    const ln = MAP.lanes[Z.k]; if (Math.abs(v - laneY(ln, u)) > ln.width / 2 + EV7B.band) continue;
+    const h = Z.d > 0 && dx <= Z.d ? (X.m === 'lava' ? 3 : 2) : 1; if (h > out) out = h;
+  }
+  return out;
+}
+const haz7b = (g, u, v) => g.x7b ? hazZ7b(g, g.x7b.z, u, v) : 0; // now
+// The lanes the event will close (deep water or lava at the end), once it is announced: the AI keeps out of them
+function shut7b(g) {
+  const X = g.x7b; if (!X || X.st < 1) return [];
+  if (X.m === 'lava') return X.lane >= 0 ? [X.lane] : [];
+  if (X.m === 'flood') return MAP.lanes.map((_, k) => k).filter(k => !(MAP.lanes.length > 2 && k === 1));
+  return [];
+}
+// A node that is dormant now, or will be by the end (once announced)
+function doom7b(g, n) {
+  const X = g.x7b; if (!X || !n) return false;
+  if (n.dm7) return true;
+  if (X.st < 1 || !X.zEnd) return false;
+  return hazZ7b(g, X.zEnd, n.u, n.v || 0) >= 2;
+}
+// Once a tick, before the nodes: the stage, announcements, zones, dormant nodes, the hazards on units, meteors
+function update7b(g, dt) {
+  const X = g.x7b, T = EV7B.T[MAP.id], t = te7b(g);
+  NAV.x7 = null;
+  if (!T) return;
+  const st = st7b(T, t);
+  if (st !== X.st) {
+    if (st >= 1 && X.m === 'lava' && X.lane < 0) X.lane = Math.floor(rnd7b(X) * MAP.lanes.length); // the lava lane, rolled at the Warning
+    for (let k = X.st + 1; k <= st; k++) ev(g, { type: 'ev7b', st: k, kind: X.m, lane: X.lane, next: k < 4 ? [T.s1, T.s2, T.s3][k - 1] - t : 0 });
+    X.st = st; X.reach = Math.max(X.reach, st);
+    if (st >= 1) X.zEnd = zones7b(g, EV7B.limit + 60);
+    if (st >= 4) ev(g, { type: 'ev7bHq' });
+  }
+  if (X.m === 'meteor') { if (st >= 2) meteors7b(g, T, t); }
+  else if (st >= 2) {
+    X.z = zones7b(g, t); X.za = zones7b(g, t + (X.m === 'lava' ? EV7B.lava.ahead : EV7B.flood.ahead));
+    if (Math.floor(t / EV7B.tick) !== Math.floor((t - dt) / EV7B.tick)) { nodes7b(g); units7b(g, EV7B.tick); }
+    if (X.z.some(Z => Z.d > 0)) { navHaz7b(g); NAV.x7 = X; NAV.x7d = [!!g.sides[0].direct, !!g.sides[1].direct]; }
+  }
+  if (X.dg.length) dodge7b(g);
+}
+// Dormant nodes: under lava or deep water (the holder is kept and comes back when the water leaves)
+function nodes7b(g) {
+  for (const n of g.nodes) {
+    const h = hazZ7b(g, g.x7b.z, n.u, n.v || 0) >= 2;
+    if (h && !n.dm7) { n.dm7 = 1; n.dmO = n.owner; n.owner = null; ev(g, { type: 'ev7bNode', n: n.id, on: 0 }); }
+    else if (!h && n.dm7) { n.owner = n.dmO === undefined ? null : n.dmO; delete n.dm7; delete n.dmO; ev(g, { type: 'ev7bNode', n: n.id, on: 1 }); }
+  }
+}
+// Ground units in water or lava: wt7 (1 shallow: slower; 2 deep: slower and hurt; 3 lava: hurt), every EV7B.tick s
+function units7b(g, dt) {
+  const X = g.x7b, lava = X.m === 'lava', dps = lava ? EV7B.lava.dps : EV7B.flood.dps;
+  for (const e of g.ents.slice()) {
+    if (e.kind !== 'u' || e.hp <= 0 || e.side > 1) continue;
+    if (UDEF[e.type].air || e.gone) { if (e.wt7) delete e.wt7; continue; }
+    const h = hazZ7b(g, X.z, e.u, e.v);
+    if (!h) { if (e.wt7) delete e.wt7; continue; }
+    e.wt7 = h;
+    if (h >= 2) hurt7b(g, e, e.maxHp * dps * dt, 'haz7');
+  }
+}
+// One hazard hit, counted (the reports: value lost to hazards per side)
+function hurt7b(g, e, amt, w) {
+  const X = g.x7b, h0 = e.hp;
+  damage(g, e, amt, w, -1);
+  if (e.hp <= 0 && h0 > 0 && !e.temp) { const c = rwD(g, e.type).cost, s = e.side; X.loss[s] += c.c + c.e; X.lossN[s]++; X.lossK[s][w] = (X.lossK[s][w] || 0) + c.c + c.e; }
+}
+// The navigation overlay for paths planned around lava and deep water (NAV.h: 1 on a closed cell; the zones a moment ahead)
+function navHaz7b(g) {
+  const X = g.x7b; if (!NAV.on) return;
+  const key = X.za.map(Z => Z.k + ':' + Math.round(Z.d / 10)).join();
+  if (NAV.h && X.hk === key && NAV.hm === MAP.id) return;
+  X.hk = key; NAV.hm = MAP.id;
+  const N = NAV.nx * NAV.ny; if (!NAV.h || NAV.h.length !== N) NAV.h = new Uint8Array(N); else NAV.h.fill(0);
+  const C = NAV.cell, dz = X.za.filter(Z => Z.d > 0).map(Z => ({ k: Z.k, s: 0, d: Z.d + C }));
+  for (let j = 0; j < NAV.ny; j++) for (let i = 0; i < NAV.nx; i++) if (hazZ7b(g, dz, (i + 0.5) * C, NAV.y0 + (j + 0.5) * C) >= 2) NAV.h[j * NAV.nx + i] = 1;
+}
+// Does a unit plan its path around lava and deep water (moveNav)? An AI's units always; a player's on Retreat
+const navDry7b = u => !!NAV.x7 && !!NAV.h && (u.po ? u.po.o === 'retreat' : u.side <= 1 && !NAV.x7d[u.side]);
+// Meteors (Classic): a marker, then the impact
+function meteors7b(g, T, t) {
+  const X = g.x7b, M = EV7B.meteor, si = X.st - 2;
+  if (X.nm === undefined) { X.nm = Math.max(T.s1, t); X.nb = Math.max(T.s3, t); } // (the Test Range preview starts mid-event: no backlog)
+  while (t >= X.nm) { meteor7b(g, t, false); X.nm += M.every[Math.min(2, Math.max(0, st7b(T, X.nm) - 2))]; }
+  if (si >= 2) while (t >= X.nb) { meteor7b(g, t, true); X.nb += M.big.every; }
+  if (X.mt.length && X.mt.some(m => t >= m.t)) {
+    const hit = X.mt.filter(m => t >= m.t); X.mt = X.mt.filter(m => t < m.t);
+    for (const m of hit) impact7b(g, m);
+  }
+}
+function meteor7b(g, t, big) {
+  const X = g.x7b, M = EV7B.meteor, r = M.r * (big ? M.big.mul : 1), lo = hqU(0) + M.cover, hi = hqU(1) - M.cover, H = MAP_2D ? MAP.size.h / 2 - 20 : LANE_V;
+  const refs = [homeRef7b(g, 0), homeRef7b(g, 1)].filter(Boolean);
+  let u = 0, v = 0;
+  for (let k = 0; k < 12; k++) {
+    u = lo + (hi - lo) * rnd7b(X); v = (rnd7b(X) * 2 - 1) * H;
+    if (!refs.some(n => Math.hypot(n.u - u, (n.v || 0) - v) < (n.r || NODE_R) + EV7B.keep + r)) break;
+  }
+  X.nmet = (X.nmet || 0) + 1;
+  const m = { i: X.nmet, u, v, r, t: t + (big ? M.big.warn : M.warn), w: big ? M.big.warn : M.warn, ...(big ? { big: 1 } : {}) };
+  X.mt.push(m);
+  ev(g, { type: 'ev7bMeteor', u, v, r, big: !!big });
+  for (let s = 0; s < 2; s++) if (!playerSide(g, s) && g.sides[s].persona) { // an AI sees the marker and decides (by difficulty) whether its group moves off it, after its reaction time
+    const D = aiDiff(g, s).label, A = EV7B.ai;
+    if (rnd7b(X, 'ra') < (A.dodge[D] ?? 1)) X.dg.push({ s, i: m.i, at: g.t + (A.delay[D] ?? 1) });
+  }
+}
+function impact7b(g, m) {
+  const M = EV7B.meteor, w = P(m.u, m.v, 0);
+  fxBoom(g, w.x, w.y, m.big ? 90 : 46); g.shake = Math.max(g.shake || 0, m.big ? 7 : 3);
+  for (const e of g.ents.slice()) {
+    if (e.kind !== 'u' || e.hp <= 0 || e.side > 1 || e.gone) continue;
+    if (Math.hypot(e.u - m.u, e.v - m.v) > m.r) continue;
+    hurt7b(g, e, M.flat + M.pct * e.maxHp, 'meteor7');
+  }
+  ev(g, { type: 'ev7bImpact', u: m.u, v: m.v, r: m.r, big: !!m.big });
+}
+// The AI's group move off a marker (decided at the marker, made after its reaction time): its units inside move together
+function dodge7b(g) {
+  const X = g.x7b, due = X.dg.filter(d => g.t >= d.at); if (!due.length) return;
+  X.dg = X.dg.filter(d => g.t < d.at);
+  for (const D of due) {
+    const m = X.mt.find(q => q.i === D.i); if (!m) continue;
+    const grp = g.ents.filter(e => e.kind === 'u' && e.side === D.s && e.hp > 0 && !e.gone && !e.siege && !e.dep && !e.bur && Math.hypot(e.u - m.u, e.v - m.v) <= m.r + 12);
+    if (!grp.length) continue;
+    let cu = 0, cv = 0; for (const e of grp) { cu += e.u; cv += e.v; } cu /= grp.length; cv /= grp.length;
+    let du = cu - m.u, dv = cv - m.v, dd = Math.hypot(du, dv);
+    if (dd < 1) { du = -dirOf(D.s); dv = 0; dd = 1; }
+    const go = m.r + 24 - dd + 10, H = MAP_2D ? MAP.size.h / 2 - 16 : LANE_V;
+    for (const e of grp) e.ex7 = { u: clamp(e.u + du / dd * go, 0, L), v: clamp(e.v + dv / dd * go, -H, H), t: m.t + 0.6 };
+    (g.sides[D.s].x7 || (g.sides[D.s].x7 = { dodge: 0, out: 0 })).dodge++;
+  }
+}
+// A unit with a group move (an AI's: off a marker, or out of lava or deep water): it walks there, nothing else (updateUnit)
+function ex7b(g, u, d, dt, sp) {
+  const E = u.ex7;
+  if (g.t > E.t || Math.hypot(E.u - u.u, E.v - u.v) < 6 || (E.dry && !(u.wt7 >= 2))) { u.ex7 = undefined; return false; }
+  if (E.at && g.t < E.at) return false; // the reaction time
+  u.tgt = 0; u.chT = 0;
+  if (d.air || !MAP_LANED || u.lane == null) moveToward(u, d, E.u, E.v, dt, sp); else moveStraight(u, d, E.u, E.v, dt, sp);
+  return true;
+}
+// Where a unit standing in lava or deep water walks to get out: the nearer end of the hazard along its lane
+function out7b(g, e) {
+  const X = g.x7b; let best = null;
+  for (const Z of X.za) {
+    if (Z.d <= 0) continue;
+    const ln = MAP.lanes[Z.k]; if (Math.abs(e.v - laneY(ln, e.u)) > ln.width / 2 + EV7B.band) continue;
+    const sg = e.u >= X.mid ? 1 : -1, u = clamp(X.mid + sg * (Z.d + 40), 0, L); best = [u, laneY(ln, u)];
+  }
+  return best;
+}
+// The AI (aiUpdate, every decision): read the event
+function ai7b(g, s, D, mine, theirs, threat, myV, thV) {
+  const X = g.x7b, side = g.sides[s], T = EV7B.T[MAP.id]; if (!T || X.st < 1) return;
+  const C = side.x7 || (side.x7 = { dodge: 0, out: 0 });
+  // nodes that will flood: no capture group goes there
+  for (const k of ['capT', 'capT2', 'cap7']) if (side[k] && doom7b(g, g.nodes[side[k].node])) { side[k] = null; C.drop = (C.drop || 0) + 1; }
+  // lanes being consumed: the army moves to the dry lane (Two-Lane) or the centre (Three-Lane)
+  const shut = shut7b(g);
+  if (MAP_LANED && shut.length) {
+    const dry = MAP.lanes.map((_, k) => k).filter(k => !shut.includes(k));
+    if (dry.length) {
+      const pick = k => dry.slice().sort((a, b) => Math.abs(a - k) - Math.abs(b - k) || a - b)[0];
+      for (const u of mine) if (u.lane != null && shut.includes(u.lane)) u.lane = pick(u.lane);
+      if (side.atkLane != null && shut.includes(side.atkLane)) side.atkLane = pick(side.atkLane);
+      if (side.laneNew != null && shut.includes(side.laneNew)) side.laneNew = pick(side.laneNew);
+      if (side.la && side.la.fc != null && shut.includes(side.la.fc)) side.la.fc = pick(side.la.fc);
+    }
+  }
+  // its units in lava or deep water: out, after its reaction time
+  if (X.m !== 'meteor' && X.st >= 2) {
+    const dl = EV7B.ai.delay[D.label] ?? 1;
+    for (const u of mine) if (u.wt7 >= 2 && !u.ex7) { const p = out7b(g, u); if (p) { u.ex7 = { u: p[0], v: p[1], t: g.t + 12, at: g.t + dl, dry: 1 }; C.out++; } }
+  }
+  // Classic on Hard: the army spreads across the lane's depth while meteors fall
+  if (X.m === 'meteor' && D.label === 'Hard') for (const u of mine) if (!u.sp7 && !UDEF[u.type].air) { u.sp7 = 1; u.laneV = clamp(((u.id * 47) % 9 - 4) * EV7B.ai.spread, -LANE_V + 8, LANE_V - 8); }
+  // Stage 3: the final push when its army is the stronger
+  if (X.st >= 4 && side.stance !== 'attack' && !threat && myV >= 300 && myV >= thV) {
+    side.stance = 'attack'; side.pushTo = null; side.pushMode = 'all'; side.stanceAt = g.t; side.launchV = myV; C.push = (C.push || 0) + 1;
+    ev(g, { type: 'aiAttack', side: s, mode: 'all' }); lg(g, s, 'G', 'all', 0);
+  }
+}
+// A spot a pod, warp-in or tunnel exit may use: not in lava or deep water
+const dry7b = (g, u, v) => !g.x7b || haz7b(g, u, v) < 2;
+// The player's Attack lane picker: 0 dry, 1 being consumed (announced), 2 closed (deep water or lava across it)
+function laneState7b(g, k) {
+  const X = g.x7b; if (!X || X.st < 1) return 0;
+  if (!shut7b(g).includes(k)) return 0;
+  const Z = X.z.find(z => z.k === k), H = X.hw;
+  return Z && Z.d > 0 && Z.d >= Math.min(H, 120) ? 2 : 1;
+}
+// What the banner says at each stage (the UI reads it; "where" and "when" from the data)
+function ev7bText(g, st) {
+  const X = g.x7b, T = EV7B.T[MAP.id]; if (!X || !T) return '';
+  const ln = X.lane >= 0 && MAP.lanes[X.lane] ? MAP.lanes[X.lane].id : '', lead = T.s1 - T.warn, gap = Math.round((T.s2 - T.s1) / 60);
+  const hq = 'Both HQs now take 25% more damage';
+  if (X.m === 'meteor') return ['', `Meteor storm in ${lead} s: meteors will fall across the battlefield. Keep moving`, 'Meteor storm: a meteor every 6 s. Watch the ground markers', 'The meteor storm grows: a meteor every 3 s', `Final stage: meteors every 1.5 s, a giant one every 20 s. ${hq}`][st] || '';
+  if (X.m === 'lava') return ['', `Lava will flood the ${ln} lane in ${lead} s`, `Lava flows: the ${ln} lane is burning from the middle`, `The lava spreads faster along the ${ln} lane`, `Final stage: the ${ln} lane is lava up to the Refineries. ${hq}`][st] || '';
+  if (X.m === 'flood') return ['', `The sea rises in ${lead} s: the north and south lanes will flood`, 'Rising flood: shallow water slows the north and south lanes', 'Deep water in the north and south lanes; the shallows spread', `Final stage: the outer lanes are under deep water, the centre floods. ${hq}`][st] || '';
+  return '';
+}
+// The next stage: its name and the seconds to it (the countdown), or null
+function next7b(g) {
+  const X = g.x7b, T = EV7B.T[MAP.id]; if (!X || !T) return null;
+  const t = te7b(g), list = [['Warning', T.warn], ['Stage 1', T.s1], ['Stage 2', T.s2], ['Stage 3', T.s3], ['Extinction', EV7B.limit]];
+  for (const [n, at] of list) if (t < at) return { name: n, left: at - t };
+  return null;
 }
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
@@ -8874,7 +9193,7 @@ function aiUpdate(g, s, dt) {
   }
 
   // The Extinction Event: keep the HQ standing first (paid Repair is all that works in the storm)
-  if (g.t >= EXT.start && side.hq.hp > 0 && side.hq.hp < side.hq.maxHp * 0.9 && !(side.hq.repair > 0) && side.res.c > 150) tryRepair(g, s, side.hq);
+  if (stormOn(g) && side.hq.hp > 0 && side.hq.hp < side.hq.maxHp * 0.9 && !(side.hq.repair > 0) && side.res.c > 150) tryRepair(g, s, side.hq);
   // Repair a badly damaged building when the coast is clear
   if (!threat && side.res.c > 600) {
     const hurt = g.ents.find(b => b.kind === 'b' && b.side === s && b.type !== 'bunker' && b.built && b.hp > 0 && !(b.repair > 0) && b.hp < b.maxHp * 0.6);
@@ -9194,6 +9513,7 @@ function aiUpdate(g, s, dt) {
   if (aiFix(P, 'raid') && D.raid) aiRaid(g, s, mine, myV, D.raid); // v2.60; v2.61: per difficulty (DIFF.raid)
   if (MAP_LANED) aiLanes(g, s, D, mine, theirs, threat, myV, thV); // v2.67: a lane map (never on Classic)
   if (rwB6g(g)) aiNode6g(g, s, D, mine, theirs, threat, myV); // v2.97 (b6g): node memory; the Bloomhost AI's node assaults (src/sim/rework-6g.js)
+  if (g.x7b && !g.noStorm) ai7b(g, s, D, mine, theirs, threat, myV, thV); // v3.08 (b7b): the map's event: consumed lanes, flooded nodes, out of lava and water, the Stage 3 push (src/sim/rework-7b.js)
   if (g.n7) ai7a(g, s, D, P, mine, theirs, threat, myV); // v3.07 (b7a): node types: capture groups by personality, Relays, defend and punish (src/sim/rework-7a.js)
   if (BREAK.ai.on) aiBreak(g, s, mine); // v2.69 (a)
   aiAbility(g, s, P, { mine, theirs, threat, myV, thV });
@@ -9449,7 +9769,7 @@ function aiCapture(g, s, mine, theirs, easy, key = 'capT', atKey = 'capAt', othe
   const myV = armyValue(mine); if (myV < C.minArmy) return;
   const near = n => armyValue(theirs.filter(e => e.fresh && e.v !== undefined && Math.hypot(e.u - n.u, e.v - n.v) < 260));
   const g6 = rwB6hnode(g) && !NODE6.groups && facOf(side.faction) === 'bloomhost' && !easy; // v2.98 (b6hnode): never a capture group at a node an enemy gun covers (the assault's)
-  const cand = g.nodes.map((n, i) => i).filter(i => !(g6 && nodeGuarded6h(g, s, g.nodes[i])) && g.nodes[i].owner !== s && (i === 1 || (!easy && (g.nodes[i].type === 'watchtower' || g.nodes[i].type === 'repair' || (g.nodes[i].type === 'relic' && SPECIAL.on && SPECIAL.relic && !g.nodes[i].spent && !relicGuarded(g, g.nodes[i]))))) && near(g.nodes[i]) < myV * C.odds && !(other && other.node === i));
+  const cand = g.nodes.map((n, i) => i).filter(i => !(g6 && nodeGuarded6h(g, s, g.nodes[i])) && g.nodes[i].owner !== s && !(g.x7b && doom7b(g, g.nodes[i])) && (i === 1 || (!easy && (g.nodes[i].type === 'watchtower' || g.nodes[i].type === 'repair' || (g.nodes[i].type === 'relic' && SPECIAL.on && SPECIAL.relic && !g.nodes[i].spent && !relicGuarded(g, g.nodes[i]))))) && near(g.nodes[i]) < myV * C.odds && !(other && other.node === i));
   if (!cand.length) return;
   cand.sort((a, b) => near(g.nodes[a]) - near(g.nodes[b]) || a - b);
   const i = cand[0], n = g.nodes[i], need = near(n) * 1.3 + 150;
@@ -9817,7 +10137,7 @@ function serialize(g, extra) {
   const projs = g.projs.map(p => Object.assign({}, p, { target: p.target ? p.target.id : null }));
   const sides = g.sides.map(sd => Object.assign({}, sd, { hq: sd.hq.id, slots: sd.slots.map(b => b ? b.id : null), res: Object.assign({}, sd.res), stats: Object.assign({}, sd.stats), salv: Object.assign({}, sd.salv) }));
   const fog = g.fog.map(f => ({ exp: Array.from(f.exp).join(''), seen: Array.from(f.seen).join(''), ghosts: f.ghosts, creep: f.creep, field: f.field, intel: f.intel, lastHQ: f.lastHQ, lastSpot: f.lastSpot, seenUnits: f.seenUnits }));
-  return JSON.stringify({ v: SAVE_VER, map: { id: MAP.id, v: MAP.v }, ...(g.me ? { me: 1 } : {}), /* v2.93: the player's side, only when it is 1 (the right-hand start) */ ...(extraTc(g)), t: g.t, nid: g.nid, diffKey: g.diffKey, ents, projs, sides, nodes: g.nodes, fog, abil: g.abil, endHold: g.endHold || null, log: g.log, creep: g.creep, field: g.field, warps: g.warps, acid: g.acid, stats: g.stats, ...(g.guards && g.guards.length ? { guards: g.guards } : {}), ...(g.cond && Object.keys(g.cond).length ? { cond: g.cond, meteor: g.meteor || null } : {}), ...(g.n7 ? { n7: g.n7, pods7: g.pods7 || [] } : {}), /* v3.07 (b7a): node types' match state and Last Fist drop pods in flight */ ...(rwB2a(g) || rwB2b(g) || rwB3a(g) || rwB3b(g) || rwB4a(g) || rwB5b(g) || rwB5c(g) || rwB6side(g) || rwB6art(g) || rwB6hq(g) || rwB6c(g) || rwB6ai(g) || rwB6d(g) || rwB6elane(g) || rwB6e(g) || rwB6fai(g) || rwB6f(g) || rwB6g(g) || rwB6h(g) || rwB6hbody(g) || rwB6hnode(g) || rwB6i(g) || rwB6iresp(g) || rwB6jfix(g) || rwB6j(g) || !!(g.rw && g.rw.b6k) || !!(g.rw && (g.rw.b7a || g.rw.b7ring)) ? { rw: Object.fromEntries(Object.entries(g.rw).filter(([k]) => (k !== 'b3a' || rwB3a(g)) && (k !== 'b3b' || rwB3b(g)) && (k !== 'b4a' || rwB4a(g)) && (k !== 'b4b' || rwB4b(g)) && (k !== 'b5b' || rwB5b(g)) && (k !== 'b5c' || rwB5c(g)) && (k !== 'b6side' || rwB6side(g)) && (k !== 'b6art' || rwB6art(g)) && (k !== 'b6hq' || rwB6hq(g)) && (k !== 'b6c' || rwB6c(g)) && (k !== 'b6ai' || rwB6ai(g)) && (k !== 'b6d' || rwB6d(g)) && (k !== 'b6elane' || rwB6elane(g)) && (k !== 'b6e' || rwB6e(g)) && (k !== 'b6fai' || rwB6fai(g)) && (k !== 'b6f' || rwB6f(g)) && (k !== 'b6g' || rwB6g(g)) && (k !== 'b6h' || rwB6h(g)) && (k !== 'b6hbody' || rwB6hbody(g)) && (k !== 'b6hnode' || rwB6hnode(g)) && (k !== 'b6i' || rwB6i(g)) && (k !== 'b6iresp' || rwB6iresp(g)) && (k !== 'b6jfix' || rwB6jfix(g)) && (k !== 'b6j' || rwB6j(g)) && (k !== 'b6k' || g.rw.b6k) && (k !== 'b7a' || g.rw.b7a) && (k !== 'b7ring' || g.rw.b7ring))), /* v3.05: b6k saved only when on (an off save is a v3.04 save) */ /* v3.00: b6jfix, b6j saved only when on (an off save is a v2.99 save) */ /* v2.99: b6i, b6iresp saved only when on (an off save is a v2.98 save) */ /* v2.98: b6h, b6hbody, b6hnode saved only when on (an off save is a v2.97 save) */ /* v2.97: b6g saved only when on (an off save is a v2.96 save) */ /* v2.96: b6fai and b6f saved only when on (an off save is a v2.95 save) */ /* v2.95: b6elane and b6e saved only when on (an off save is a v2.94 save) */ /* v2.94: b6ai and b6d saved only when on (an off save is a v2.93 save) */ /* v2.93: b6hq and b6c saved only when on (an off save is a v2.92 save) */ /* v2.92: b6side saved only when on (a b6side-off save is a v2.91 save) */ /* v2.90: b5c saved only when on (a b5c-off save is a v2.89 save) */ mk: g.mk || [] } : {}), /* v2.84: b3a saved only when on (a b3a-off save is a v2.83 save); v2.85: b3b the same way (a b3b-off save is a v2.84 save) */ ...(rwB3a(g) && g.rem && g.rem.length ? { rem: g.rem } : {}), ...(rwB3b(g) && g.kn && g.kn.length ? { kn: g.kn } : {}), ...(rwB2b(g) && ((g.rup && g.rup.length) || (g.rdg && g.rdg.length)) ? { rup: g.rup || [], rdg: g.rdg || [] } : {}), seed: g.seed, rs: g.rs, fs: g.fs, ...(rwB6side(g) ? { os: g.os, ar: g.ar.slice() } : {}), extra }); // os, ar (v2.92, batch 6b): the order stream and each AI's own stream, only when b6side is on // rw, mk (v2.82): the rework's switches and shell markers, only when batch 2a is on (older saves and b2a-off games stay as they were) // seed/rs/fs (v2.50): the random streams, so a resumed match rolls on where it stopped
+  return JSON.stringify({ v: SAVE_VER, map: { id: MAP.id, v: MAP.v }, ...(g.me ? { me: 1 } : {}), /* v2.93: the player's side, only when it is 1 (the right-hand start) */ ...(extraTc(g)), t: g.t, nid: g.nid, diffKey: g.diffKey, ents, projs, sides, nodes: g.nodes, fog, abil: g.abil, endHold: g.endHold || null, log: g.log, creep: g.creep, field: g.field, warps: g.warps, acid: g.acid, stats: g.stats, ...(g.guards && g.guards.length ? { guards: g.guards } : {}), ...(g.cond && Object.keys(g.cond).length ? { cond: g.cond, meteor: g.meteor || null } : {}), ...(g.n7 ? { n7: g.n7, pods7: g.pods7 || [] } : {}), ...(g.x7b ? { x7b: g.x7b } : {}), /* v3.08 (b7b): the map's extinction event */ /* v3.07 (b7a): node types' match state and Last Fist drop pods in flight */ ...(rwB2a(g) || rwB2b(g) || rwB3a(g) || rwB3b(g) || rwB4a(g) || rwB5b(g) || rwB5c(g) || rwB6side(g) || rwB6art(g) || rwB6hq(g) || rwB6c(g) || rwB6ai(g) || rwB6d(g) || rwB6elane(g) || rwB6e(g) || rwB6fai(g) || rwB6f(g) || rwB6g(g) || rwB6h(g) || rwB6hbody(g) || rwB6hnode(g) || rwB6i(g) || rwB6iresp(g) || rwB6jfix(g) || rwB6j(g) || !!(g.rw && g.rw.b6k) || !!(g.rw && (g.rw.b7a || g.rw.b7ring || g.rw.b7b)) ? { rw: Object.fromEntries(Object.entries(g.rw).filter(([k]) => (k !== 'b3a' || rwB3a(g)) && (k !== 'b3b' || rwB3b(g)) && (k !== 'b4a' || rwB4a(g)) && (k !== 'b4b' || rwB4b(g)) && (k !== 'b5b' || rwB5b(g)) && (k !== 'b5c' || rwB5c(g)) && (k !== 'b6side' || rwB6side(g)) && (k !== 'b6art' || rwB6art(g)) && (k !== 'b6hq' || rwB6hq(g)) && (k !== 'b6c' || rwB6c(g)) && (k !== 'b6ai' || rwB6ai(g)) && (k !== 'b6d' || rwB6d(g)) && (k !== 'b6elane' || rwB6elane(g)) && (k !== 'b6e' || rwB6e(g)) && (k !== 'b6fai' || rwB6fai(g)) && (k !== 'b6f' || rwB6f(g)) && (k !== 'b6g' || rwB6g(g)) && (k !== 'b6h' || rwB6h(g)) && (k !== 'b6hbody' || rwB6hbody(g)) && (k !== 'b6hnode' || rwB6hnode(g)) && (k !== 'b6i' || rwB6i(g)) && (k !== 'b6iresp' || rwB6iresp(g)) && (k !== 'b6jfix' || rwB6jfix(g)) && (k !== 'b6j' || rwB6j(g)) && (k !== 'b6k' || g.rw.b6k) && (k !== 'b7a' || g.rw.b7a) && (k !== 'b7ring' || g.rw.b7ring) && (k !== 'b7b' || g.rw.b7b))), /* v3.05: b6k saved only when on (an off save is a v3.04 save) */ /* v3.00: b6jfix, b6j saved only when on (an off save is a v2.99 save) */ /* v2.99: b6i, b6iresp saved only when on (an off save is a v2.98 save) */ /* v2.98: b6h, b6hbody, b6hnode saved only when on (an off save is a v2.97 save) */ /* v2.97: b6g saved only when on (an off save is a v2.96 save) */ /* v2.96: b6fai and b6f saved only when on (an off save is a v2.95 save) */ /* v2.95: b6elane and b6e saved only when on (an off save is a v2.94 save) */ /* v2.94: b6ai and b6d saved only when on (an off save is a v2.93 save) */ /* v2.93: b6hq and b6c saved only when on (an off save is a v2.92 save) */ /* v2.92: b6side saved only when on (a b6side-off save is a v2.91 save) */ /* v2.90: b5c saved only when on (a b5c-off save is a v2.89 save) */ mk: g.mk || [] } : {}), /* v2.84: b3a saved only when on (a b3a-off save is a v2.83 save); v2.85: b3b the same way (a b3b-off save is a v2.84 save) */ ...(rwB3a(g) && g.rem && g.rem.length ? { rem: g.rem } : {}), ...(rwB3b(g) && g.kn && g.kn.length ? { kn: g.kn } : {}), ...(rwB2b(g) && ((g.rup && g.rup.length) || (g.rdg && g.rdg.length)) ? { rup: g.rup || [], rdg: g.rdg || [] } : {}), seed: g.seed, rs: g.rs, fs: g.fs, ...(rwB6side(g) ? { os: g.os, ar: g.ar.slice() } : {}), extra }); // os, ar (v2.92, batch 6b): the order stream and each AI's own stream, only when b6side is on // rw, mk (v2.82): the rework's switches and shell markers, only when batch 2a is on (older saves and b2a-off games stay as they were) // seed/rs/fs (v2.50): the random streams, so a resumed match rolls on where it stopped
 }
 function deserialize(str) {
   const o = JSON.parse(str);
@@ -9829,8 +10149,8 @@ function deserialize(str) {
   if (o.tc) g.tc = o.tc.slice(); // v2.93: the match's team colours (never read by the SIM)
   if (o.rs !== undefined && !RNG.legacy) { g.seed = o.seed >>> 0; g.rs = o.rs | 0; g.fs = o.fs | 0; } // v2.50: an older save keeps the fresh seed newGame drew
   g.t = o.t; g.nid = o.nid; g.ents = o.ents; g.nodes = o.nodes; g.guards = o.guards || []; g.cond = o.cond || {}; g.meteor = o.meteor || null; // v2.72: battlefield conditions // v2.71: relic guards (a save from before has none)
-  g.rw = rwInit(o.rw ? Object.assign({ b2b: false, b3a: false, b3b: false, b4a: false, b4b: false, b5b: false, b5c: false, b6side: false, b6art: false, b6hq: false, b6c: false, b6ai: false, b6d: false, b6elane: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false, b6i: false, b6iresp: false, b6jfix: false, b6j: false, b6k: false, b7a: false, b7ring: false }, o.rw) : { b2a: false, artDeploy: false, artTelegraph: false, b2b: false, b3a: false, b3b: false, b4a: false, b4b: false, b5b: false, b5c: false, b6side: false, b6art: false, b6hq: false, b6c: false, b6ai: false, b6d: false, b6elane: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false, b6i: false, b6iresp: false, b6jfix: false, b6j: false, b6k: false, b7a: false, b7ring: false }); /* v2.92: a v2.91 save resumes with batch 6b off */ /* v2.90: a v2.89 save resumes with batch 5c off */ /* v2.88: a v2.87 save resumes with batch 5b off */ /* v2.87: a v2.86 save resumes with batch 4b off */ /* v2.86: a v2.85 save resumes with batch 4a off */ if (o.rem) g.rem = o.rem; if (o.kn) g.kn = o.kn; /* v2.85: a v2.84 save resumes with batch 3b off; knocks */ /* v2.84: a v2.83 save resumes with batch 3a off; remains */ if (o.mk) g.mk = o.mk; // v2.82: a save without the rework's switches plays as before it (v2.83: a v2.82 save without b2b too)
-  if (o.n7) { g.n7 = o.n7; g.pods7 = o.pods7 || []; } else { delete g.n7; delete g.pods7; } // v3.07 (b7a): node types (a save without them plays as before)
+  g.rw = rwInit(o.rw ? Object.assign({ b2b: false, b3a: false, b3b: false, b4a: false, b4b: false, b5b: false, b5c: false, b6side: false, b6art: false, b6hq: false, b6c: false, b6ai: false, b6d: false, b6elane: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false, b6i: false, b6iresp: false, b6jfix: false, b6j: false, b6k: false, b7a: false, b7ring: false, b7b: false }, o.rw) : { b2a: false, artDeploy: false, artTelegraph: false, b2b: false, b3a: false, b3b: false, b4a: false, b4b: false, b5b: false, b5c: false, b6side: false, b6art: false, b6hq: false, b6c: false, b6ai: false, b6d: false, b6elane: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false, b6i: false, b6iresp: false, b6jfix: false, b6j: false, b6k: false, b7a: false, b7ring: false, b7b: false }); /* v2.92: a v2.91 save resumes with batch 6b off */ /* v2.90: a v2.89 save resumes with batch 5c off */ /* v2.88: a v2.87 save resumes with batch 5b off */ /* v2.87: a v2.86 save resumes with batch 4b off */ /* v2.86: a v2.85 save resumes with batch 4a off */ if (o.rem) g.rem = o.rem; if (o.kn) g.kn = o.kn; /* v2.85: a v2.84 save resumes with batch 3b off; knocks */ /* v2.84: a v2.83 save resumes with batch 3a off; remains */ if (o.mk) g.mk = o.mk; // v2.82: a save without the rework's switches plays as before it (v2.83: a v2.82 save without b2b too)
+  if (o.n7) { g.n7 = o.n7; g.pods7 = o.pods7 || []; } else { delete g.n7; delete g.pods7; } if (o.x7b) g.x7b = o.x7b; else delete g.x7b; // v3.08 (b7b) // v3.07 (b7a): node types (a save without them plays as before)
   if (rwB6side(g) && o.ar) { g.os = o.os | 0; g.ar = o.ar.map(x => x | 0); } else { delete g.os; delete g.ar; } // v2.92 (batch 6b): the order stream and the AIs' own streams
   if (o.rup) g.rup = o.rup; if (o.rdg) g.rdg = o.rdg; // v2.83: Worldbreaker cracks and ridges
   g.stats = o.stats && o.stats.v === 1 ? o.stats : newStats(o.t); // v2.51: an older save starts its record now
@@ -11206,6 +11526,7 @@ function drawRelic(c, n, time) {
   c.restore();
 }
 function drawNode(c, n, time) {
+  if (n.dm7 && !c.dm7) { c.save(); c.globalAlpha *= 0.4; c.dm7 = 1; try { drawNode(c, n, time); } finally { c.dm7 = 0; c.restore(); } return; } // v3.08 (b7b): a dormant node, dimmed
   if (n.t7 && n.t7 !== 'ref' && n.type !== 'watchtower') return drawNode7(c, n, time); // v3.07 (b7a): a typed node's prop (src/render/nodes-7a.js)
   if (n.type === 'watchtower') return drawTower(c, n, time);
   if (n.type === 'repair') return drawDepot(c, n, time);
@@ -15654,6 +15975,103 @@ function drawZones7(c, g, time, lit) {
 function mmNode7(c, n, x, y, r) {
   c.save(); c.strokeStyle = c.fillStyle; c.translate(x, y); c.scale(r / 6.5, r / 6.5); c.lineWidth = 1.5; ICON7[n.dp7 ? 'cache' : n.t7](c); c.restore();
 }
+/* ---------- Batch 7b (v3.08): the map's extinction event on the field and the minimap ----------
+   Flat, crisp shapes only (no glow, blur, shadowBlur, halos or filters): lava and water as flat bands over their lanes with a crisp
+   edge, the band where the lava will be in a few seconds as a hatched strip, the water's next edge as a dashed ripple line, meteor
+   markers as a flat disc that fills as the impact nears with a dashed ring, the falling meteor as a solid streak and dot. Everyone
+   sees the event (it is the world, not a unit): no fog check. Dormant nodes are drawn dimmed with a grey ring. */
+const HZ7 = {
+  lava: { fill: '#c2410c', edge: '#7c2d12', top: '#f97316' },
+  deep: { fill: '#1e4f8c', edge: '#0f2e57', top: '#3b82c4' },
+  shallow: { fill: 'rgba(80,150,210,0.42)', edge: '#4f8fc4' },
+};
+// The ground a zone covers on lane k, from x a to x b: a flat polygon along the lane's band (sampled every 20 px)
+function bandPath7b(c, k, a, b) {
+  const ln = MAP.lanes[k], hw = ln.width / 2 + EV7B.band, n = Math.max(2, Math.ceil((b - a) / 20)), top = [], bot = [];
+  for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = laneY(ln, x); top.push([x, (y - hw) * DY]); bot.push([x, (y + hw) * DY]); }
+  c.beginPath(); top.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); for (let i = bot.length - 1; i >= 0; i--) c.lineTo(bot[i][0], bot[i][1]); c.closePath();
+}
+function drawHaz7b(c, g, time) {
+  const X = g.x7b; if (!X || g.noStorm) return;
+  if (X.m === 'meteor') return drawMeteors7b(c, g, time);
+  const mid = X.mid;
+  c.save(); c.lineJoin = 'round';
+  for (const Z of X.z) { // shallow first (wider), then deep or lava
+    if (Z.s > Z.d) { bandPath7b(c, Z.k, mid - Z.s, mid + Z.s); c.fillStyle = HZ7.shallow.fill; c.fill(); c.strokeStyle = HZ7.shallow.edge; c.lineWidth = 1.5; c.stroke(); }
+    if (Z.d > 0) {
+      const H = X.m === 'lava' ? HZ7.lava : HZ7.deep;
+      bandPath7b(c, Z.k, mid - Z.d, mid + Z.d); c.fillStyle = H.fill; c.fill(); c.strokeStyle = H.edge; c.lineWidth = 2; c.stroke();
+      // flat crisp crests: short strokes drifting along the band (lava cracks, water waves)
+      const ln = MAP.lanes[Z.k], hw = ln.width / 2; c.strokeStyle = H.top; c.lineWidth = 2;
+      c.beginPath();
+      for (let x = mid - Z.d + 14; x < mid + Z.d - 14; x += 46) for (let r = -1; r <= 1; r++) {
+        const xx = x + ((time * (X.m === 'lava' ? 9 : 16) + r * 17) % 46), y = (laneY(ln, xx) + r * hw * 0.55) * DY;
+        if (xx > mid + Z.d - 10) continue; c.moveTo(xx - 7, y); c.lineTo(xx + 7, y);
+      }
+      c.stroke();
+    }
+  }
+  // what comes next: lava where it will be a few seconds from now (a hatched strip), the water's next edge (a dashed ripple line)
+  for (const A of X.za) {
+    const Z = X.z.find(z => z.k === A.k) || { s: 0, d: 0 };
+    if (X.m === 'lava' && A.d > Z.d + 1) for (const sg of [-1, 1]) {
+      const a = sg < 0 ? mid - A.d : mid + Z.d, b = sg < 0 ? mid - Z.d : mid + A.d;
+      c.save(); bandPath7b(c, A.k, a, b); c.clip(); c.fillStyle = 'rgba(234,88,12,0.28)'; c.fillRect(a, -2000, b - a, 4000);
+      c.strokeStyle = '#ea580c'; c.lineWidth = 2; c.beginPath(); for (let x = a - 400; x < b + 40; x += 14) { c.moveTo(x, 1000); c.lineTo(x + 400, -1000); } c.stroke(); c.restore();
+    }
+    const wet = Math.max(A.s, A.d), now = Math.max(Z.s, Z.d);
+    if (X.m === 'flood' && wet > now + 1) {
+      const ln = MAP.lanes[A.k], hw = ln.width / 2 + EV7B.band; c.strokeStyle = '#9fd0f5'; c.lineWidth = 2; c.setLineDash([7, 5]); c.lineDashOffset = -time * 12;
+      for (const x of [mid - wet, mid + wet]) { const y = laneY(ln, x); c.beginPath(); for (let i = 0; i <= 8; i++) { const yy = y - hw + 2 * hw * i / 8, xx = x + Math.sin(i * 1.3 + time * 3) * 4; i ? c.lineTo(xx, yy * DY) : c.moveTo(xx, yy * DY); } c.stroke(); }
+      c.setLineDash([]); c.lineDashOffset = 0;
+    }
+  }
+  c.restore();
+}
+// Classic: each meteor's marker (fills as the impact nears), the meteor falling for the last moments
+function drawMeteors7b(c, g, time) {
+  const X = g.x7b, t = te7b(g);
+  for (const m of X.mt) {
+    const k = clamp(1 - (m.t - t) / m.w, 0, 1), ry = m.r * DY;
+    c.fillStyle = m.big ? 'rgba(220,38,38,0.30)' : 'rgba(239,68,68,0.24)'; c.beginPath(); c.ellipse(m.u, m.v * DY, m.r * k, ry * k, 0, 0, 7); c.fill();
+    c.strokeStyle = m.big ? '#dc2626' : '#f87171'; c.lineWidth = m.big ? 3 : 2; c.setLineDash([8, 6]); c.lineDashOffset = -time * 30;
+    c.beginPath(); c.ellipse(m.u, m.v * DY, m.r, ry, 0, 0, 7); c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
+    c.strokeStyle = '#fecaca'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(m.u - 6, m.v * DY); c.lineTo(m.u + 6, m.v * DY); c.moveTo(m.u, m.v * DY - 4); c.lineTo(m.u, m.v * DY + 4); c.stroke();
+    if (k > 0.72) { // the fall: a solid streak and the rock
+      const f = (k - 0.72) / 0.28, x = m.u - 160 * (1 - f), y = m.v * DY - 420 * (1 - f), s = m.big ? 2 : 1;
+      c.strokeStyle = '#fb923c'; c.lineWidth = 5 * s; c.beginPath(); c.moveTo(x + 50, y - 130); c.lineTo(x, y); c.stroke();
+      c.fillStyle = '#fde68a'; c.strokeStyle = '#78350f'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 6 * s, 0, 7); c.fill(); c.stroke();
+    }
+  }
+}
+// A dormant node: dimmed by its caller (drawNode), a grey ring on the ground here
+function drawDormant7b(c, g) {
+  c.save(); c.strokeStyle = '#9ca3af'; c.lineWidth = 2; c.setLineDash([5, 4]);
+  for (const n of g.nodes) if (n.dm7) { const r = (n.r || NODE_R) * 0.8; c.beginPath(); c.ellipse(n.u, (n.v || 0) * DY, r, r * DY, 0, 0, 7); c.stroke(); }
+  c.restore();
+}
+// The minimap: the hazards as flat strips, meteor markers as dots, the countdown to the next stage inside the frame
+function drawMinimap7b(c, g, w, h, mx, my) {
+  const X = g.x7b; if (!X || g.noStorm) return;
+  const deep = mmDeep();
+  for (const Z of X.z) {
+    const ln = MAP.lanes[Z.k], lw = Math.max(3, ln.width / mmDepth() * (h / 2 - 4));
+    for (const [hw, col] of [[Z.s, 'rgba(96,165,250,0.75)'], [Z.d, X.m === 'lava' ? '#f97316' : '#1d4ed8']]) {
+      if (!(hw > 0)) continue;
+      c.strokeStyle = col; c.lineWidth = lw; c.beginPath();
+      const a = X.mid - hw, b = X.mid + hw, n = 8; for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = deep ? my(laneY(ln, x)) : h / 2; i ? c.lineTo(mx(x), y) : c.moveTo(mx(x), y); } c.stroke();
+    }
+  }
+  if (X.m === 'meteor') for (const m of X.mt) { c.fillStyle = m.big ? '#dc2626' : '#f87171'; c.beginPath(); c.arc(mx(m.u), deep ? my(m.v) : my(m.v * 0.5), m.big ? 3.5 : 2, 0, 7); c.fill(); }
+  if (g.over) return;
+  const N = next7b(g), T = EV7B.T[MAP.id]; if (!N || !T || te7b(g) < T.warn - 120) return;
+  c.font = '800 9.5px -apple-system,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const tm = fmtTime(Math.ceil(N.left)), nm = N.name.toUpperCase();
+  const txt = [`${nm} ${tm}`, `${nm.replace('STAGE ', 'S')} ${tm}`, tm].find(s => c.measureText(s).width + 10 <= w - 6) || tm;
+  const tw = c.measureText(txt).width + 10, hot = X.st >= 1;
+  c.fillStyle = hot ? (X.st >= 4 ? '#991b1b' : '#7c2d12') : 'rgba(40,6,6,0.82)'; rr(c, w / 2 - tw / 2, 1.5, tw, 12, 5); c.fill();
+  c.fillStyle = hot ? '#fff' : '#ff8a7a'; c.fillText(txt, w / 2, 8); c.textBaseline = 'alphabetic';
+}
 /* ---------- Backdrop: sky, mountains and the ground plane ---------- */
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let BG; const mapBackdrop = () => { BG = (() => {
@@ -16521,7 +16939,7 @@ function vfxStep(g) {
   for (let i = VFX.decals.length - 1; i >= 0; i--) if ((VFX.decals[i].t += dt) > VFX.decals[i].life) VFX.decals.splice(i, 1);
   for (let i = VFX.wrecks.length - 1; i >= 0; i--) if ((VFX.wrecks[i].t += dt) > 1.2) VFX.wrecks.splice(i, 1);
   if (dt > 0) vfxFlames(g, dt);
-  if (dt > 0 && g.t >= EXT.start && !g.over) vfxMeteors(g, dt);
+  if (dt > 0 && stormOn(g) && !g.over) vfxMeteors(g, dt); // v3.08 (b7b): the storm's sky meteors only with the storm
   for (let i = VFX.smokers.length - 1; i >= 0; i--) {
     const s = VFX.smokers[i];
     s.t += dt; s.acc += dt;
@@ -17358,7 +17776,7 @@ function render0(c, g, time, sel, selPad) {
   SPR.budget = 16; BCACHE.budget = 6;
   const hy = (HORIZON - YB()) * S + A;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawSky(c, time, hy, g && g.t >= EXT.warn ? Math.round(12 * clamp((g.t - EXT.warn) / (EXT.start + 60 - EXT.warn), 0, 1)) : 0); // the sky reddens for the Extinction Event
+  drawSky(c, time, hy, g && !g.x7b && g.t >= EXT.warn ? Math.round(12 * clamp((g.t - EXT.warn) / (EXT.start + 60 - EXT.warn), 0, 1)) : 0); // the sky reddens for the Extinction Event
   let sx = 0, sy = 0;
   if (g) vfxStep(g);
   const shake = g && VFX.q > 0 ? g.shake + VFX.shake : 0; // no shake at the lowest quality level
@@ -17400,6 +17818,7 @@ function render0(c, g, time, sel, selPad) {
     if (!cellsLit(F.seen, Q.at[0], PAD_H, Q.at[1]) && !(b && b.side === myS())) continue;
     drawFwdPad(c, k, owner, !(b && seen(b)), time, selPad === FWD_SLOT + k || (sel && sel === b));
   }
+  if (g.x7b) { drawHaz7b(c, g, time); drawDormant7b(c, g); } // v3.08 (b7b): lava, water, meteor markers, dormant nodes (src/render/events-7b.js)
   for (const n of g.nodes) drawNodeZone(c, n, time, lit(n.u, n.v));
   if (g.n7) drawZones7(c, g, time, lit); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
   for (const b of g.ents) if (b.type === 'bunker' && b.hp > 0 && b.tier >= 2 && seen(b)) drawHealRing(c, b, time); // v2.32: Depot T2
@@ -17620,7 +18039,7 @@ function drawMinimap(c, g, w, h) {
     for (let i = 0; i < FOG_N; i++) if (a[i] > 0.02) { c.fillStyle = `rgba(${FOG_RGB},${a[i] * 0.9})`; c.fillRect(mx(i * FOG_CELL), 1, k * FOG_CELL + 0.6, h - 2); }
   }
   if (g) for (const n of g.nodes) {
-    c.fillStyle = n.owner === null ? '#ddd2ff' : TEAM[n.owner].main;
+    c.fillStyle = n.dm7 ? '#7b8494' : n.owner === null ? '#ddd2ff' : TEAM[n.owner].main; // v3.08 (b7b): a dormant node grey
     const x = mx(n.u), y = mmDeep() ? my(n.v) : h / 2 + (n.x7 ? Math.sign(n.v) * 5 : 0), r = mmDeep() ? 3 : 4; if (n.t7 && n.t7 !== 'ref') { mmNode7(c, n, x, y, r + 1); continue; } /* v3.07 (b7a) */ c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.9, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.9, y); c.closePath(); c.fill();
   }
   if (g) for (const gh of Object.values(F.ghosts)) { // remembered enemy buildings: hollow
@@ -17660,7 +18079,8 @@ function drawMinimap(c, g, w, h) {
   c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1.2;
   if (mmDeep()) { const t = clamp(my((V.ft - V.A) / V.S / DY + YB() / DY), 1, h - 1), b = clamp(my((V.fb - V.A) / V.S / DY + YB() / DY), 1, h - 1); rr(c, x0, t, Math.max(4, x1 - x0), Math.max(4, b - t), 3); c.stroke(); } // v2.65: the view's depth too
   else { rr(c, x0, 2, Math.max(4, x1 - x0), h - 4, 4); c.stroke(); }
-  if (g && g.t >= EXT.show && !g.over) { // the Extinction Event countdown, inside the minimap frame (the top bar has no room)
+  if (g && g.x7b) drawMinimap7b(c, g, w, h, mx, my); // v3.08 (b7b): the map's event and the countdown to its next stage (src/render/events-7b.js)
+  else if (g && g.t >= EXT.show && !g.over) { // the Extinction Event countdown, inside the minimap frame (the top bar has no room)
     const left = EXT.start - g.t, time = left > 0 ? fmtTime(Math.ceil(left)) : '+' + fmtTime(-left);
     c.font = '800 9.5px -apple-system,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     const txt = [`EXTINCTION ${time}`, `STORM ${time}`, time].find(t => c.measureText(t).width + 10 <= w - 6) || time; // shorter where the minimap is narrow
@@ -18263,6 +18683,7 @@ function refreshOd() { // Overdrive (v2.32): shown while your Salvage Yard's pro
 }
 function refreshExt() {
   const t = game.t, el = $('ext');
+  if (game.x7b) return refreshExt7b(el); // v3.08 (b7b): the map's event (src/ui/events-7b.js)
   const txt = game.over ? '' : t >= EXT.warn && t < EXT.start ? `Extinction event in ${fmtTime(Math.ceil(EXT.start - t))}` : t >= EXT.start && t < EXT.start + 4 ? 'THE EXTINCTION EVENT HAS BEGUN' : '';
   if (el.textContent !== txt) el.textContent = txt;
   el.classList.toggle('hide', !txt); document.body.classList.toggle('ext-on', !!txt);
@@ -18351,8 +18772,10 @@ function openPick() {
   for (const b of box.querySelectorAll('button')) b.remove();
   MAP.lanes.forEach((ln, k) => {
     const b = document.createElement('button'); b.dataset.k = k; b.setAttribute('aria-label', `Attack down the ${ln.id} lane`);
-    b.innerHTML = `<b>${laneName(k)}</b>${k === near ? '<i>nearest</i>' : ''}`; b.classList.toggle('near', k === near);
-    b.addEventListener('click', ev => { ev.stopPropagation(); closePick(); if (!paused) issue('attack', k); });
+    const n7 = pickNote7b(k); // v3.08 (b7b): a lane being consumed: a warning; closed: greyed out (src/ui/events-7b.js)
+    b.innerHTML = `<b>${laneName(k)}</b>${n7 ? `<i class="${n7.cls}">${n7.txt}</i>` : k === near ? '<i>nearest</i>' : ''}`; b.classList.toggle('near', k === near && !(n7 && n7.cls === 'shut7')); if (n7) b.classList.add(n7.cls);
+    if (n7 && n7.cls === 'shut7') { b.disabled = true; b.setAttribute('aria-label', `The ${ln.id} lane is closed`); }
+    b.addEventListener('click', ev => { ev.stopPropagation(); if (b.disabled) return; closePick(); if (!paused) issue('attack', k); });
     box.appendChild(b);
   });
   $('lpick').classList.remove('hide');
@@ -18580,6 +19003,56 @@ function layoutLine7(g) {
   for (const n of ns) { const k = n.t7; if (seen.has(k)) continue; seen.add(k); parts.push(`${N7[k].name} ×${ns.filter(m => m.t7 === k).length}`); }
   return `${g.n7.sh ? 'Shuffled nodes' : 'Nodes'}: ${parts.join(' · ')}`;
 }
+/* ---------- Batch 7b (v3.08): the map's extinction event in the UI ----------
+   A banner (the top bar's #ext line) at the Warning and at each stage, saying what comes and where (ev7bText in the SIM reads the
+   data), a cue from the existing sounds (the siren at the Warning, the rumble at each stage), a toast when one of your nodes goes
+   dormant or comes back. The countdown to the next stage sits inside the minimap frame (drawMinimap7b, src/render/events-7b.js),
+   the hazards on the minimap and the field are drawn there too. The Attack lane picker marks a lane being consumed and greys out a
+   closed one (laneState7b). */
+const UI7B = { txt: '', until: -1, show: 8 };
+function ev7bUi(e) {
+  if (!game.x7b) return;
+  const txt = ev7bText(game, e.st); if (!txt) return;
+  UI7B.txt = txt; UI7B.until = game.t + UI7B.show;
+  sndPlay(e.st === 1 ? 'siren' : 'rumble');
+}
+function ev7bNodeUi(e) {
+  const n = game.nodes[e.n]; if (!n) return;
+  const mine = e.on ? n.owner === myS() : n.dmO === myS();
+  if (mine) toast(e.on ? `${nodeName7b(n)} is back: the water has gone` : `${nodeName7b(n)} is under ${game.x7b && game.x7b.m === 'lava' ? 'lava' : 'deep water'}: dormant`, e.on ? 'ok' : 'warn');
+}
+const nodeName7b = n => (n.t7 && N7[n.t7] ? N7[n.t7].name : n.type === 'watchtower' ? 'Watchtower' : n.type === 'forwardPad' ? 'Forward pad' : n.type === 'repair' ? 'Repair depot' : 'Field node');
+// The #ext line while the map's event runs (refreshExt calls it): the stage banner for UI7B.show game seconds
+function refreshExt7b(el) {
+  const txt = game.over || game.t > UI7B.until ? '' : UI7B.txt;
+  if (el.textContent !== txt) el.textContent = txt;
+  el.classList.toggle('x7', !!txt);
+  el.classList.toggle('hide', !txt); document.body.classList.toggle('ext-on', !!txt);
+}
+// The lane picker's line for lane k: '' (dry), a warning, or closed
+function pickNote7b(k) {
+  const st = game && game.x7b ? laneState7b(game, k) : 0;
+  return st === 2 ? { cls: 'shut7', txt: game.x7b.m === 'lava' ? 'lava: closed' : 'flooded: closed' } : st === 1 ? { cls: 'warn7', txt: game.x7b.m === 'lava' ? 'lava coming' : 'flooding' } : null;
+}
+// The Test Range's event preview: an AI-vs-AI match (spectated) on the map picked, the event's clock started just before the stage
+const EV7B_MAPS = ['classic', 'twolane', 'threelane'], EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
+const TR7B = { map: 'classic', at: 'warn' };
+function startEvent7b() {
+  const rw = Object.assign({}, trRw(0)); if (!rw.b7b) { toast('Turn Batch 7b events on (row 1) to watch an event', 'bad'); return; }
+  const g0 = TR.games[0], f = g0 ? [g0.sides[0].faction, g0.sides[1].faction] : ['lastfist', 'bloomhost'];
+  tutOff(); trOff();
+  clearTimeout(endTimer); endTimer = null;
+  game = newGame('hard', { map: TR7B.map, countdown: 0, autoPlayer: true, autoDiff: 'hard', factions: f, rework: rw, ev7b: TR7B.at });
+  game.spectate = true;
+  document.body.classList.add('spectate');
+  buildAbil(); hideCountdown(); camTouched = true; applyZoom(1); resize(); closePanel(); hideInfo(); endAim();
+  cam.x = L / 2; cam.vx = 0; clampCam();
+  running = true; paused = false; speed = 1; $('bSpeed').textContent = speed + '×';
+  tab = 'build'; ctlStart();
+  for (const x of document.querySelectorAll('.tabs button')) x.classList.toggle('on', x.dataset.tab === 'build');
+  hideOverlay(); buildCards(); refreshUI(true); updateIntro();
+  toast(`${EV7B.T[TR7B.map].name} on ${MAPS[TR7B.map].display.name}, from ${EV7B_AT.find(a => a[0] === TR7B.at)[1]}`, 'ok');
+}
 /* ---------- Building panel: tap a building to upgrade or sell it ---------- */
 function openPanel(b) { sel = b; selPad = -1; sellArm = 0; upArm = 0; bpPath = null; $('bp').classList.remove('hide'); refreshPanel(); placeToasts(); }
 function openPad(k) {
@@ -18783,6 +19256,8 @@ function handleEvents() {
     else if (e.type === 'go') { showGo(); if (game.n7) toast(layoutLine7(game), ''); } // v3.07 (b7a): the match's node layout
     else if (e.type === 'extWarn') { sndPlay('siren'); toast('The Extinction Event starts in 30 seconds: finish it or lose your base', 'bad'); }
     else if (e.type === 'extStart') sndPlay('rumble');
+    else if (e.type === 'ev7b') ev7bUi(e); // v3.08 (b7b): the map's event: a banner and a cue (src/ui/events-7b.js)
+    else if (e.type === 'ev7bNode') ev7bNodeUi(e);
     else if (e.type === 'shieldDown' && e.side === foeS() && !e.seen) continue;
     else if (e.type === 'shieldDown') toast(e.side === foeS() ? 'Enemy HQ shield is down. Finish it!' : 'Your HQ shield is down', e.side === foeS() ? 'ok' : 'bad');
   }
@@ -20130,9 +20605,9 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b2a', 'Batch 2a'], ['artDeploy', 'Deploy'], ['artTelegraph', 'Telegraph'], ['b2b', 'Batch 2b'], ['b3a', 'Batch 3a'], ['b3b', 'Batch 3b'], ['b4a', 'Batch 4a'], ['b4b', 'Batch 4b'], ['b5b', 'Batch 5b'], ['b5c', 'Batch 5c'], ['b6side', 'Batch 6b side'], ['b6art', 'Batch 6b Artillery'], ['b6hq', 'Batch 6c HQ shield'], ['b6c', 'Batch 6c tuning'], ['b6ai', 'Batch 6d AI'], ['b6d', 'Batch 6d balance'], ['b6elane', 'Batch 6e lanes'], ['b6e', 'Batch 6e costs'], ['b6fai', 'Batch 6f AI'], ['b6f', 'Batch 6f prices'], ['b6g', 'Batch 6g fixes'], ['b6h', 'Batch 6h Bloomhost'], ['b6hbody', 'Batch 6h bodies'], ['b6hnode', 'Batch 6h nodes'], ['b6i', 'Batch 6i air'], ['b6iresp', 'Batch 6i response'], ['b6jfix', 'Batch 6j fixes'], ['b6j', 'Batch 6j balance'], ['b6k', 'Batch 6k settling'], ['b7a', 'Batch 7a nodes'], ['b7ring', 'Batch 7a swarm ring']]; // b6k (v3.05); // b6jfix, b6j (v3.00); // b6i, b6iresp (v2.99); // b6h, b6hbody, b6hnode (v2.98); // b6g (v2.97); // b6fai, b6f (v2.96); // b6elane, b6e (v2.95); // b6ai, b6d (v2.94); // b6hq, b6c (v2.93); // b5c (v2.90); b5b (v2.88); b4b (v2.87); b2b (v2.83), b3a (v2.84), b3b (v2.85), b4a (v2.86)
+const TR_RW = [['b2a', 'Batch 2a'], ['artDeploy', 'Deploy'], ['artTelegraph', 'Telegraph'], ['b2b', 'Batch 2b'], ['b3a', 'Batch 3a'], ['b3b', 'Batch 3b'], ['b4a', 'Batch 4a'], ['b4b', 'Batch 4b'], ['b5b', 'Batch 5b'], ['b5c', 'Batch 5c'], ['b6side', 'Batch 6b side'], ['b6art', 'Batch 6b Artillery'], ['b6hq', 'Batch 6c HQ shield'], ['b6c', 'Batch 6c tuning'], ['b6ai', 'Batch 6d AI'], ['b6d', 'Batch 6d balance'], ['b6elane', 'Batch 6e lanes'], ['b6e', 'Batch 6e costs'], ['b6fai', 'Batch 6f AI'], ['b6f', 'Batch 6f prices'], ['b6g', 'Batch 6g fixes'], ['b6h', 'Batch 6h Bloomhost'], ['b6hbody', 'Batch 6h bodies'], ['b6hnode', 'Batch 6h nodes'], ['b6i', 'Batch 6i air'], ['b6iresp', 'Batch 6i response'], ['b6jfix', 'Batch 6j fixes'], ['b6j', 'Batch 6j balance'], ['b6k', 'Batch 6k settling'], ['b7a', 'Batch 7a nodes'], ['b7ring', 'Batch 7a swarm ring'], ['b7b', 'Batch 7b events']]; // b7b (v3.08); // b6k (v3.05); // b6jfix, b6j (v3.00); // b6i, b6iresp (v2.99); // b6h, b6hbody, b6hnode (v2.98); // b6g (v2.97); // b6fai, b6f (v2.96); // b6elane, b6e (v2.95); // b6ai, b6d (v2.94); // b6hq, b6c (v2.93); // b5c (v2.90); b5b (v2.88); b4b (v2.87); b2b (v2.83), b3a (v2.84), b3b (v2.85), b4a (v2.86)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
-const trRwTag = k => { const r = trRw(k), a = !r.b2a ? 'pre-2a' : r.artDeploy && r.artTelegraph ? '2a' : `2a${r.artDeploy ? ' deploy' : ''}${r.artTelegraph ? ' telegraph' : ''}${!r.artDeploy && !r.artTelegraph ? ' (no Artillery switches)' : ''}`; return `${a}, ${r.b2b ? '2b' : 'pre-2b'}, ${r.b3a ? '3a' : 'pre-3a'}, ${r.b3b ? '3b' : 'pre-3b'}, ${r.b4a ? '4a' : 'pre-4a'}, ${r.b4b ? '4b' : 'pre-4b'}, ${r.b5b ? '5b' : 'pre-5b'}, ${r.b5c ? '5c' : 'pre-5c'}, ${r.b6side ? '6b side' : 'pre-6b side'}, ${r.b6art ? '6b Artillery' : 'pre-6b Artillery'}, ${r.b6hq ? '6c HQ shield' : 'pre-6c HQ shield'}, ${r.b6c ? '6c tuning' : 'pre-6c tuning'}, ${r.b6ai ? '6d AI' : 'pre-6d AI'}, ${r.b6d ? '6d balance' : 'pre-6d balance'}, ${r.b6elane ? '6e lanes' : 'pre-6e lanes'}, ${r.b6e ? '6e costs' : 'pre-6e costs'}, ${r.b6fai ? '6f AI' : 'pre-6f AI'}, ${r.b6f ? '6f prices' : 'pre-6f prices'}, ${r.b6g ? '6g fixes' : 'pre-6g fixes'}, ${r.b6h ? '6h Bloomhost' : 'pre-6h Bloomhost'}, ${r.b6hbody ? '6h bodies' : 'pre-6h bodies'}, ${r.b6hnode ? '6h nodes' : 'pre-6h nodes'}, ${r.b6i ? '6i air' : 'pre-6i air'}, ${r.b6iresp ? '6i response' : 'pre-6i response'}, ${r.b6jfix ? '6j fixes' : 'pre-6j fixes'}, ${r.b6j ? '6j balance' : 'pre-6j balance'}, ${r.b6k ? '6k settling' : 'pre-6k settling'}, ${r.b7a ? '7a nodes' : 'pre-7a nodes'}, ${r.b7ring ? '7a ring' : 'pre-7a ring'}`; }; // v3.07: and 7a // v3.05: and 6k // v3.00: and 6j // v2.98: and 6h // v2.97: and 6g // v2.96: and 6f // v2.95: and 6e // v2.90: and 5c; v2.88: and 5b; v2.87: and 4b; // v2.86: and 4a; v2.83: and batch 2b; v2.84: and 3a; v2.85: and 3b
+const trRwTag = k => { const r = trRw(k), a = !r.b2a ? 'pre-2a' : r.artDeploy && r.artTelegraph ? '2a' : `2a${r.artDeploy ? ' deploy' : ''}${r.artTelegraph ? ' telegraph' : ''}${!r.artDeploy && !r.artTelegraph ? ' (no Artillery switches)' : ''}`; return `${a}, ${r.b2b ? '2b' : 'pre-2b'}, ${r.b3a ? '3a' : 'pre-3a'}, ${r.b3b ? '3b' : 'pre-3b'}, ${r.b4a ? '4a' : 'pre-4a'}, ${r.b4b ? '4b' : 'pre-4b'}, ${r.b5b ? '5b' : 'pre-5b'}, ${r.b5c ? '5c' : 'pre-5c'}, ${r.b6side ? '6b side' : 'pre-6b side'}, ${r.b6art ? '6b Artillery' : 'pre-6b Artillery'}, ${r.b6hq ? '6c HQ shield' : 'pre-6c HQ shield'}, ${r.b6c ? '6c tuning' : 'pre-6c tuning'}, ${r.b6ai ? '6d AI' : 'pre-6d AI'}, ${r.b6d ? '6d balance' : 'pre-6d balance'}, ${r.b6elane ? '6e lanes' : 'pre-6e lanes'}, ${r.b6e ? '6e costs' : 'pre-6e costs'}, ${r.b6fai ? '6f AI' : 'pre-6f AI'}, ${r.b6f ? '6f prices' : 'pre-6f prices'}, ${r.b6g ? '6g fixes' : 'pre-6g fixes'}, ${r.b6h ? '6h Bloomhost' : 'pre-6h Bloomhost'}, ${r.b6hbody ? '6h bodies' : 'pre-6h bodies'}, ${r.b6hnode ? '6h nodes' : 'pre-6h nodes'}, ${r.b6i ? '6i air' : 'pre-6i air'}, ${r.b6iresp ? '6i response' : 'pre-6i response'}, ${r.b6jfix ? '6j fixes' : 'pre-6j fixes'}, ${r.b6j ? '6j balance' : 'pre-6j balance'}, ${r.b6k ? '6k settling' : 'pre-6k settling'}, ${r.b7a ? '7a nodes' : 'pre-7a nodes'}, ${r.b7ring ? '7a ring' : 'pre-7a ring'}, ${r.b7b ? '7b events' : 'pre-7b events'}`; }; // v3.08: and 7b // v3.07: and 7a // v3.05: and 6k // v3.00: and 6j // v2.98: and 6h // v2.97: and 6g // v2.96: and 6f // v2.95: and 6e // v2.90: and 5c; v2.88: and 5b; v2.87: and 4b; // v2.86: and 4a; v2.83: and batch 2b; v2.84: and 3a; v2.85: and 3b
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
 // sides were named Blue and Red in the Test Range's texts until v2.94 (now Left and Right, TR_SIDE); Random rolls from the UI's own dice each time the rows are built
 function trTc(k) { const S = TR.set; if (!Array.isArray(S.tc)) S.tc = []; return S.tc[k] || (S.tc[k] = ['blue', 'red']); }
@@ -20353,6 +20828,7 @@ function trSetup() {
       <span class="lbl">Control the left side myself</span><div class="trrow">${trSeg('trCb', [[0, 'Off'], [1, 'On']], set.ctl && !cmp ? 1 : 0)}<small class="trn">${cmp ? 'Not in Compare mode' : 'On: the left side takes the game\'s own controls (tap, double-tap, box, All, groups, tap the ground or an enemy, Attack, Hold, Retreat)'}</small></div>
       <span class="lbl">Compare</span><div class="trrow">${trSeg('trCr', [[1, '1 row'], [2, '2 rows'], [3, '3 rows']], n)}${cmp ? '<button class="trq" id="trCp">Copy the right side to every row</button>' : ''}<small class="trn">Rows that can't touch: the same enemy, a different attacker in each</small></div>
       <span class="lbl">Rework switches</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${TR_RW.map(([key, nm]) => trSeg(`trRw${k}${key}`, [[1, nm + ' on'], [0, 'off']], trRw(k)[key] ? 1 : 0)).join('')}</div>`).join('')}<small class="trn">Batch 2a off: the Artillery, Bile Lobber and Rift Mortar as before the rework; on: Gorebore and Severance, and the Artillery's Deploy and Telegraph if those are on</small></div>
+      <span class="lbl">Extinction events</span><div class="trrow" id="trEv">${trSeg('trEm', EV7B_MAPS.map(k => [k, MAPS[k].display.name]), TR7B.map)}${trSeg('trEs', EV7B_AT, TR7B.at)}<button class="trq" id="trEgo">Watch the event</button><small class="trn">An AI match on that map (the factions placed for left and right), starting just before the stage picked, with row 1's switches (Batch 7b on)</small></div>
       <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Pairs too alike (and Red with Green) are never used together: the other side is rolled again</small></div>
       <span class="lbl">Setups</span><div class="trrow trsv"><input id="trNm" maxlength="24" placeholder="Name this setup" aria-label="Setup name"><button class="trq" id="trSv">Save</button>
         ${saved.map((x, i) => `<span class="trit"><button class="trq" data-load="${i}">${cxEsc(x.name)}</button><button class="trq trdel" data-del="${i}" aria-label="Delete ${cxEsc(x.name)}">×</button></span>`).join('')}<small class="trn">${saved.length}/${TR_MAX} saved on this device</small></div>
@@ -20373,6 +20849,7 @@ function trSetup() {
   seg('trFb', k => trFight(k === '1'));
   seg('trCb', k => { if (cmp) { trSetup(); toast('Control the left side myself is off in Compare mode', 'bad'); return; } trCtl(k === '1'); });
   seg('trCr', k => trRowsSet(+k));
+  seg('trEm', k => { TR7B.map = k; }); seg('trEs', k => { TR7B.at = k; }); $('trEgo').addEventListener('click', startEvent7b); // v3.08 (b7b)
   for (let k = 0; k < n; k++) for (const [key] of TR_RW) seg(`trRw${k}${key}`, v => { trRw(k)[key] = v === '1'; TR.go = false; trBuild(); toast(`Row ${k + 1}: ${trRwTag(k)}`, 'ok'); });
   for (let k = 0; k < n; k++) for (const s2 of [0, 1]) seg(`trTc${k}${s2}`, v => { trTc(k)[s2] = v; TR.go = false; trBuild(); const c = TR.games[k].tc; toast(`Row ${k + 1}: ${PALETTE[c[0]].name} and ${PALETTE[c[1]].name}`, 'ok'); }); // v2.93
   for (const b of document.querySelectorAll('#trQ button')) b.addEventListener('click', () => trPreset(TR_PRESETS[+b.dataset.i]));

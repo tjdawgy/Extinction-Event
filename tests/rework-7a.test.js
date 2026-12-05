@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadSim } = require('./load-sim.js');
 
 const sim = loadSim();
-const OFF = { b7a: false, b7ring: false };
+const OFF = { b7a: false, b7ring: false, b7b: false };
 // A quiet game: no AI, no countdown, only the units a test places (each HQ stays)
 function quiet(map, fac, o) {
   const g = sim.newGame('normal', Object.assign({ seed: 5, map, factions: fac || ['lastfist', 'bloomhost'] }, o || {}));
@@ -196,6 +196,6 @@ test('7ring: Skitterlings strike a Tank from the second ring; off: the first rin
     for (let i = 0; i < 60 * 25; i++) s.rangeStep(g);
     return 1e9 - T.hp;
   };
-  const on = run({}), off = run({ b7ring: false });
+  const on = run({}), off = run({ b7ring: false, b7b: false });
   assert.ok(on > off * 1.25, `ring on ${Math.round(on)} vs off ${Math.round(off)}`);
 });

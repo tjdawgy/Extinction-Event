@@ -307,7 +307,7 @@ function aiShieldTarget(g, s, kind, lvl, seen, ctx, k = 'shield') {
 function aiRepairTarget(g, s, kind, lvl, ctx) {
   const A = ABIL.repair, side = g.sides[s];
   if (kind === 'aggressor' && side.stance === 'attack' && !side.fails) return null; // it repairs after a failed push, not during one
-  const own = g.ents.filter(e => e.side === s && e.hp > 0 && e.hp < e.maxHp && !(e.kind === 'b' && (!e.built || e.repair > 0 || g.t >= EXT.start))); // v2.11: buildings don't heal in the storm
+  const own = g.ents.filter(e => e.side === s && e.hp > 0 && e.hp < e.maxHp && !(e.kind === 'b' && (!e.built || e.repair > 0 || stormOn(g)))); // v2.11: buildings don't heal in the storm
   const need = [900, 850, 750][lvl];
   let best = null, bs = need;
   for (const c of own) {

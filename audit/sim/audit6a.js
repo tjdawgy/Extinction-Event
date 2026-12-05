@@ -29,6 +29,7 @@ if (process.argv[2] === '--one') {
     // a finished production building stood with an empty queue (not upgrading) while its side had supply room; float: seconds
     // with 1000+ credits banked; atk: seconds the side's stance was attack; per minute: bank, army value, own HQ-side share
     const PROD = new Set(['barracks', 'factory', 'techlab']);
+    R.hold7 = [{}, {}]; // v3.08 (batch 7b, telemetry): seconds each side held each node type (a dormant node counts for nobody)
     R.ser = [0, 1].map(() => ({ idle: 0, idleB: 0, float: 0, float2: 0, atk: 0, armyM: [], bankM: [], incM: [], popM: [], eM: [] })); // eM (v2.95, batch 6e B2): energy banked each minute
     try {
       while (!g.over && g.t < +maxT) {
@@ -45,6 +46,7 @@ if (process.argv[2] === '--one') {
             if (e.path) { const P = R.paths[e.side], key = e.type + ':' + e.id; if (!P[key]) P[key] = { type: e.type, path: e.path, t: g.t, name: (S.treeOf(g.sides[e.side].faction, e.type) || {})[e.path]?.name || e.path }; }
           }
           for (let s = 0; s < 2; s++) R.peakUnits[s] = Math.max(R.peakUnits[s], n[s]);
+          for (const nd of g.nodes) if (nd.owner === 0 || nd.owner === 1) { const ty = nd.t7 || nd.type || 'income'; R.hold7[nd.owner][ty] = (R.hold7[nd.owner][ty] || 0) + 1; }
           for (let s = 0; s < 2; s++) {
             const Z = R.ser[s], sd = g.sides[s], room = S.popUsed(g, s) < S.popCap(g, s) - 2;
             let pb = 0, ib = 0; for (const b of g.ents) if (b.kind === 'b' && b.side === s && b.hp > 0 && b.built && PROD.has(b.type)) { pb++; if (!b.queue.length && !b.upgrading && room) ib++; }
@@ -100,18 +102,19 @@ if (process.argv[2] === '--one') {
     return { fac, trained, lost: tot.lost, spentBy, spentU: tot.spent.u, spentB: tot.spent.b, spentUp: tot.spent.up, earn: tot.earn,
       dmg: A.dmg[s], dmgB: A.dmgB[s], mat: A.mat ? A.mat[s] : null, kills: A.kills[s], kval: A.kval[s], tier2: R.tier[s][2] ?? null, tier3: R.tier[s][3] ?? null,
       t3unit: R.t3u[s], t3air: R.t3air[s], paths, peak: R.peakUnits[s], persona: g.sides[s].persona ? g.sides[s].persona.kind : null, salv: [tot.salv || 0, tot.salvE || 0, tot.od || 0], // v2.94: Salvage credits, energy, Overdrive starts
+      hold7s: R.hold7[s], x7: g.sides[s].x7 || null, loss7: g.x7b ? { v: Math.round(g.x7b.loss[s]), n: g.x7b.lossN[s], by: g.x7b.lossK[s] } : null, // v3.08 (batch 7b): node-type hold seconds, the AI's event moves, units lost to hazards (value)
       n7s: g.sides[s].n7s || null, sig7: g.sides[s].sig7 || null, hold7: g.n7 ? g.nodes.filter(n => n.t7 && n.owner === s).reduce((o, n) => (o[n.t7] = (o[n.t7] || 0) + 1, o), {}) : null, // v3.07 (batch 7a): node captures, Relay uses, signature pick, typed nodes held at the end
       i6: g.sides[s].i6 || null, r6i: g.sides[s].r6i || null, mites: (g.sides[s].h6 || {}).mites ?? null, // v2.99 (batch 6i): air counters, under-fire charges
       ser: Object.assign(R.ser[s], { strat: (g.stats.sides[s].strat || []), bBuilt: g.stats.sides[s].bBuilt, firstAttack: (g.sides[s].aiLog || {}).firstAttack ?? null, attacks: (g.sides[s].aiLog || {}).attacks || 0, c10: g.stats.sides[s].c, e10: g.stats.sides[s].e, army10: g.stats.sides[s].army }), paths0: g.sides[s].persona ? g.sides[s].persona.paths : null, bLost: tot.bLost };
   });
   (process.send ? process.send.bind(process) : m => console.log(JSON.stringify(m)))({ b6c: S.B6C ? Object.assign({}, S.B6C) : null, map, f: [f0, f1], seed: +seed, t: Math.round(g.t * 10) / 10, over: !!g.over, winner: g.over ? g.winner : null, how: g.result ? g.result.how : null,
-    by: g.result ? g.result.by || g.result.reason || null : null, err, ver: S.VERSION, rw: g.rw, sides, ...(B6G ? { b6g: S.b6g.sum(g), b6gP: B6G_P, b6gF: B6G_F } : {}), ...(B6H ? { b6h: S.b6h.sum(g) } : {}) });
+    by: g.result ? g.result.by || g.result.reason || null : null, err, ver: S.VERSION, rw: g.rw, sides, x7b: g.x7b ? { reach: g.x7b.reach, st: g.x7b.st, lane: g.x7b.lane, met: g.x7b.nmet || 0, dorm: g.nodes.filter(n => n.dm7).length } : null, // v3.08 (batch 7b): the furthest stage reached (0 none, 1 Warning, 2-4 Stages 1-3) ...(B6G ? { b6g: S.b6g.sum(g), b6gP: B6G_P, b6gF: B6G_F } : {}), ...(B6H ? { b6h: S.b6h.sum(g) } : {}) });
   process.exit(0);
 }
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
 const ident = process.argv.includes('--identity') ? '1' : '0';
 const sr = arg('seeds', ident === '1' ? '7' : '7-11').split('-').map(Number), seeds = []; for (let s = sr[0]; s <= (sr[1] ?? sr[0]); s++) seeds.push(s);
-const maps = arg('maps', ident === '1' ? 'classic' : 'classic,twolane,threelane').split(','), maxT = arg('maxT', '1700'), J = +arg('jobs', '4');
+const maps = arg('maps', ident === '1' ? 'classic' : 'classic,twolane,threelane').split(','), maxT = arg('maxT', '1810'), J = +arg('jobs', '4');
 const out = arg('out', path.join(__dirname, '..', 'logs-p1', 'audit6a-v291'));
 fs.mkdirSync(out, { recursive: true });
 const F = ['lastfist', 'bloomhost', 'axiarchs'], jobs = [];

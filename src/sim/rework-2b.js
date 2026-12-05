@@ -158,6 +158,7 @@ function ruinEmit(g, R) { // the gate: the next unit whose transit is done comes
   let e = null;
   for (const x of g.ents) if (x.kind === 'u' && x.hp > 0 && x.tn && x.tn.r === R.id && x.tn.ph === 1 && x.tn.at <= g.t && (!e || x.tn.at < e.tn.at || (x.tn.at === e.tn.at && x.id < e.id))) e = x;
   if (!e) return;
+  if (g.x7b && !dry7b(g, ...ruinMouth(R, (R.outN || 0) + 1))) return; // v3.08 (b7b): no tunnel exit into lava or deep water (they wait inside)
   R.outN = (R.outN || 0) + 1; R.outT = g.t + RUIN.every; R.recoil = 1;
   const [u, v] = ruinMouth(R, R.outN);
   e.tn = undefined; e.gone = 0; e.u = u; e.v = v; e.face = R.face; e.tgt = 0;

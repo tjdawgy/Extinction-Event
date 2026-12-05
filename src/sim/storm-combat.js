@@ -7,8 +7,9 @@
 const EXT = { show: 1080, warn: 1170, start: 1200, base: 0.003, ramp: 0.0075, repairMul: 0.5, window: 5, limit: 1620,
   draw: true }; // v2.48: an ending the storm decides (an HQ lost to the storm, both HQs in the window, the 27:00 limit) is a draw for both sides; false = v2.47's score tie-break
 const stormRate = t => t < EXT.start ? 0 : EXT.base + EXT.ramp * (t - EXT.start) / 60; // share of max HP lost per second
+const stormOn = g => !g.x7b && g.t >= EXT.start; // v3.08 (b7b): the building storm burns only without the map events (g.x7b, src/sim/rework-7b.js)
 function updateStorm(g, dt, t0) {
-  if (g.noStorm) return; // v2.46: the tutorial's practice match only (set by the UI, never saved); every other match has a storm
+  if (g.noStorm || g.x7b) return; // v3.08 (b7b): the map's own event instead (src/sim/rework-7b.js); v2.46: the tutorial's practice match only (set by the UI, never saved); every other match has a storm
   if (t0 < EXT.warn && g.t >= EXT.warn) { ev(g, { type: 'extWarn' }); lg(g, -1, 'W'); }
   if (t0 < EXT.start && g.t >= EXT.start) { ev(g, { type: 'extStart' }); lg(g, -1, 'X'); }
   const r = stormRate(g.t);
@@ -38,7 +39,8 @@ function tieBreak(g, reason) { // score, then kills, then credits earned; equal 
   let w = pick(sc), by = 'score';
   if (w < 0) { w = pick(k); by = 'kills'; }
   if (w < 0) { w = pick(c); by = 'credits'; }
-  if (EXT.draw && g.t >= EXT.start) return finish(g, -1, 'draw', { reason, by: 'storm', score: sc }); // v2.48: the storm decided it, so nobody won
+  if (g.x7b && !g.noStorm) { if (reason === 'limit') return finish(g, -1, 'draw', { reason, by: 'extinction', score: sc }); } // v3.08 (b7b): the 30:00 end is a draw for both; both HQs in one tick before it: the score
+  else if (EXT.draw && g.t >= EXT.start) return finish(g, -1, 'draw', { reason, by: 'storm', score: sc }); // v2.48: the storm decided it, so nobody won
   finish(g, w, w < 0 ? 'draw' : 'score', { reason, by, score: sc });
 }
 function resolveEnd(g) {
@@ -47,12 +49,12 @@ function resolveEnd(g) {
   if (fell.length === 2) return tieBreak(g, 'both');
   if (fell.length === 1) {
     const loser = fell[0], how = g.sides[loser].hqBy === -1 ? 'storm' : 'hq';
-    if (g.t < EXT.start) return finish(g, 1 - loser, how);
+    if (g.t < EXT.start || (g.x7b && !g.noStorm)) return finish(g, 1 - loser, how); // v3.08 (b7b): no storm window: a fallen HQ ends it at once
     if (!g.endHold) g.endHold = { loser, until: g.t + EXT.window };
     if (g.t >= g.endHold.until) return how === 'storm' && EXT.draw ? finish(g, -1, 'draw', { reason: 'storm', loser }) : finish(g, 1 - loser, how);
     return;
   }
-  if (g.t >= EXT.limit && !g.noStorm) tieBreak(g, 'limit');
+  if (!g.noStorm && (g.x7b ? end7b(g) : g.t >= EXT.limit)) tieBreak(g, 'limit'); // v3.08 (b7b): 30:00
 }
 
 function updateProjs(g, dt) {
@@ -215,7 +217,8 @@ function damage1(g, e, amt, weapon, fromSide, src) {
   if (e.wd6 === g.t && e.kind === 'u' && area6h(weapon)) dmg = ward6hCut(g, e, dmg); // v2.98 (b6h): a Chitin Warden's aura
   if (e.rn6T > g.t) dmg *= rendAmp6i(g, e, fromSide); // v2.99 (b6i): rent by a Talonmaw: more from Bloomhost
   if (e.type === 'gnatcloud' && gnatCut6i(e, weapon)) dmg *= 1 - gnat6j(g, 'cut'); // v2.99 (b6i): a single-target hit barely thins a Gnatcloud
-  if (e.cov && !noCover(weapon)) dmg *= 1 - TITAN.cover; // v2.83: Last Fist infantry in a Titan's cover take less from ranged attacks
+  if (e.cov && !noCover(weapon)) dmg *= 1 - TITAN.cover;
+  if (e.type === 'hq' && g.x7b) dmg *= hq7b(g); // v3.08 (b7b): Stage 3, both HQs take more // v2.83: Last Fist infantry in a Titan's cover take less from ranged attacks
   const br = e.kind === 'u' && (b3 ? ud3 : UDEF[e.type]).brace, pre = dmg; // v2.85: a batch 3b Bastion has none
   if (br) { // the Bulwark braces on the first hit after its cooldown (v2.17)
     if (!(e.braceT > g.t) && g.t >= e.braceCd) { e.braceT = g.t + br.dur; e.braceCd = g.t + br.cd; }

@@ -140,7 +140,7 @@ function setWarp(g, s, u, v) {
 }
 // A spot is valid for a warp: on the lane, inside the field, clear of enemies, of every building and of other warps
 function warpOk(g, s, u, v, taken) {
-  if (u < 0 || u > L || (rwB6g(g) && MAP_2D ? Math.abs(v) > MAP.size.h / 2 - 12 || (NAV.on && navShut(u, v)) : Math.abs(v) > LANE_V) || !onField(g, s, u, v)) return false; // v2.97 (b6g): on a lane map anywhere on open ground (was the middle band, LANE_V)
+  if (u < 0 || u > L || (rwB6g(g) && MAP_2D ? Math.abs(v) > MAP.size.h / 2 - 12 || (NAV.on && navShut(u, v)) : Math.abs(v) > LANE_V) || !onField(g, s, u, v) || (g.x7b && !dry7b(g, u, v))) return false; // v3.08 (b7b): never in lava or deep water; v2.97 (b6g): on a lane map anywhere on open ground (was the middle band, LANE_V)
   for (const e of g.ents) {
     if (e.hp <= 0) continue;
     if (e.kind === 'b') { if (Math.hypot(e.u - u, e.v - v) < e.half + 12) return false; }

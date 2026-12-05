@@ -107,7 +107,7 @@ function moveToward(u, d, tu, tv, dt, mul = 1) { // mul: speed multiplier (creep
   return moveToward0(u, d, tu, tv, dt, mul);
 }
 function moveToward0(u, d, tu, tv, dt, mul = 1) {
-  if (MAP_LANED && u.lane != null && !d.air && moveLane(u, d, tu, tv, dt, mul)) return true;
+  if (MAP_LANED && u.lane != null && !d.air && !(NAV.x7 && u.po && u.po.o === 'retreat') && moveLane(u, d, tu, tv, dt, mul)) return true; // v3.08 (b7b): a Retreat plans its own path around lava and deep water
   if (NAV.on && !d.air) return moveNav(u, d, tu, tv, dt, mul); // v2.65: around the map's blockers
   if (MAP_2D && d.air) { // v2.66: on a grid map aircraft fly at full speed in any direction (straight over the ridge)
     const fu = Math.abs(tu - u.u) > 150 ? u.u + Math.sign(tu - u.u) * 150 : tu; // steer for a point at most 150 ahead, so it settles onto its depth on the way
@@ -150,7 +150,7 @@ const laneTv = (u, x) => !MAP_LANED || u.lane == null ? u.laneV : laneY(MAP.lane
 // the path (u.nav) until its target moves NAV.re or NAV.age seconds pass. On a grid map it moves at full speed in any
 // direction (the straight move below keeps the old depth speed). A unit that ends a step on closed ground (a leap, a
 // shove) is put back on the nearest open cell. Maps without blockers (Classic) never use any of this.
-const NAV = { on: false, cell: 20, pad: 14, re: 40, age: 2, now: 0, nx: 0, ny: 0, y0: 0, b: null };
+const NAV = { on: false, cell: 20, pad: 14, re: 40, age: 2, now: 0, nx: 0, ny: 0, y0: 0, b: null, h: null, hOn: false, x7: null, x7d: null }; // h, hOn, x7, x7d (v3.08, b7b): lava and deep water for paths planned around them (src/sim/rework-7b.js)
 function mapNav() {
   const bl = MAP.blockers || []; NAV.on = bl.length > 0; NAV.b = null; if (!NAV.on) return;
   const C = NAV.cell; NAV.nx = Math.ceil(MAP.size.w / C); NAV.y0 = -MAP.size.h / 2; NAV.ny = Math.ceil(MAP.size.h / C);
@@ -165,9 +165,10 @@ function mapNav() {
 mapNav(); MAP_HOOKS.push(mapNav);
 const navCell = (u, v) => [clamp(Math.floor(u / NAV.cell), 0, NAV.nx - 1), clamp(Math.floor((v - NAV.y0) / NAV.cell), 0, NAV.ny - 1)];
 const navShut = (u, v) => { const [i, j] = navCell(u, v); return NAV.b[j * NAV.nx + i] === 1; };
+const navHz = (u, v) => { const [i, j] = navCell(u, v); return NAV.h[j * NAV.nx + i] === 1; }; // v3.08 (b7b): lava or deep water (NAV.h, only while NAV.hOn)
 function navClear(u0, v0, u1, v1) { // the straight line between two points crosses no closed cell
   const n = Math.ceil(Math.hypot(u1 - u0, v1 - v0) / (NAV.cell / 2));
-  for (let k = 1; k <= n; k++) if (navShut(u0 + (u1 - u0) * k / n, v0 + (v1 - v0) * k / n)) return false;
+  for (let k = 1; k <= n; k++) { const x = u0 + (u1 - u0) * k / n, y = v0 + (v1 - v0) * k / n; if (navShut(x, y) || (NAV.hOn && navHz(x, y))) return false; }
   return true;
 }
 const NAVQ = { g: null, f: null, from: null, open: null };
@@ -187,7 +188,7 @@ function navPath(u0, v0, u1, v1) { // A* over open cells; the cell centres from 
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue;
       const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= NAV.ny) continue;
-      const q = b * nx + a; if (NAV.b[q] && q !== t) continue;
+      const q = b * nx + a; if ((NAV.b[q] || (NAV.hOn && NAV.h[q] && !NAV.h[s])) && q !== t) continue; // v3.08 (b7b): lava and deep water too while planning around them (not when starting inside)
       if (di && dj && (NAV.b[j * nx + a] || NAV.b[b * nx + i])) continue; // no cutting a closed corner
       const ng = G[k] + (di && dj ? 1.4142 : 1); if (ng < G[q]) { G[q] = ng; FR[q] = k; push(q, ng + h(q)); }
     }
@@ -200,11 +201,13 @@ function moveNav(u, d, tu, tv, dt, mul) {
   if (NAV.g6 && navShut(tu, tv)) [tu, tv] = navOpen(tu, tv); // v2.97 (b6g): a ground unit sent at a closed cell (a wall, the ridge) heads for the nearest open one, so the path search never fails every tick
   if (Math.abs(tu - u.u) < 2 && Math.abs(tv - u.v) < 2) { u.moving = false; return false; }
   let wu = tu, wv = tv;
+  NAV.hOn = !!NAV.x7 && navDry7b(u); // v3.08 (b7b): plan around lava and deep water (an AI's unit; a player's on Retreat)
   if (!navClear(u.u, u.v, tu, tv)) {
     let N = u.nav;
-    if (!N || Math.abs(N.tu - tu) + Math.abs(N.tv - tv) > NAV.re || NAV.now - N.t > NAV.age || !N.p || !N.p.length) N = u.nav = { tu, tv, t: NAV.now, p: navPath(u.u, u.v, tu, tv) };
+    if (!N || Math.abs(N.tu - tu) + Math.abs(N.tv - tv) > NAV.re || NAV.now - N.t > NAV.age || !N.p || !N.p.length) { N = u.nav = { tu, tv, t: NAV.now, p: navPath(u.u, u.v, tu, tv) }; if (!N.p && NAV.hOn) { NAV.hOn = false; N.p = navPath(u.u, u.v, tu, tv); } } // no dry way: the way there
     if (N.p) { while (N.p.length > 1 && navClear(u.u, u.v, N.p[1][0], N.p[1][1])) N.p.shift(); [wu, wv] = N.p[0]; if (Math.hypot(wu - u.u, wv - u.v) < 4 && N.p.length > 1) { N.p.shift(); [wu, wv] = N.p[0]; } }
   } else if (u.nav) u.nav = undefined;
+  NAV.hOn = false;
   if (!MAP_2D) { const k = u.lane; u.lane = null; NAV.on = false; const r = moveToward(u, d, wu, wv, dt, mul); NAV.on = true; u.lane = k; return r; }
   const du = wu - u.u, dv = wv - u.v, dd = Math.hypot(du, dv), st = d.speed * mul * dt;
   if (dd < 2) { u.moving = false; return false; }
@@ -258,7 +261,7 @@ function updateUnit(g, u, foes, dt) {
   const cs = po && po.o !== 'hold' && (po.o !== 'attack' || po.ju != null) ? ctlStep(g, u, d) : null; // v2.76: heading somewhere (go, target), or retreating
   if (po) st = cs && cs.go ? 'adv' : cs && cs.run ? 'retreat' : (u.po || HOLD_PO).o; // 'adv': on the way, stopping to fight what it meets (a Titan plants for it)
   if (d.pounce && rwB6h(g)) pounce6h(g, u, d, st, cs, A); // v2.98 (b6h): a lunge into contact (src/sim/rework-6h.js)
-  const sp = u.bur ? (d.bore ? BORE.speed / d.speed : 1) : (d.fac === 'bloomhost' && !d.air && onCreep(g, u.side, u.u, u.v) ? CREEP.speed : 1) * (frz ? ABIL.frenzy.speed : 1) * (u.slowT > g.t ? 1 - u.slow : 1) * (u.snT > g.t ? 0 : 1) * (u.ltT > g.t ? 1 - LATCH.slow : 1) * (pin ? 0 : 1) * (u.sgN ? surgeMul(u) : 1) * (u.pcT > g.t ? B6H.pounce.mul : 1) * (u.bb6 === g.t ? B6H.brood.move : 1) * (u.fl6N ? 1 + Math.min(B6I.razor.max, u.fl6N * B6I.razor.per) : 1); // v2.99 (b6i): a Razorwing flock's speed // v2.98 (b6h): Pounce, a Bile Bloom // v2.88: batch 5b swarm surge (sgN never set with b5b off) // v2.86: pinned; v2.84: Leapers latched on it // creep (v2.18), Frenzy Bloom (v2.20), a Gravemantle's slow (v2.27), a Rootheart's snare (v2.33)
+  const sp = u.bur ? (d.bore ? BORE.speed / d.speed : 1) : (d.fac === 'bloomhost' && !d.air && onCreep(g, u.side, u.u, u.v) ? CREEP.speed : 1) * (frz ? ABIL.frenzy.speed : 1) * (u.slowT > g.t ? 1 - u.slow : 1) * (u.snT > g.t ? 0 : 1) * (u.ltT > g.t ? 1 - LATCH.slow : 1) * (pin ? 0 : 1) * (u.sgN ? surgeMul(u) : 1) * (u.pcT > g.t ? B6H.pounce.mul : 1) * (u.bb6 === g.t ? B6H.brood.move : 1) * (u.fl6N ? 1 + Math.min(B6I.razor.max, u.fl6N * B6I.razor.per) : 1) * (u.wt7 && u.wt7 < 3 ? 1 - EV7B.flood.slow : 1); // v2.99 (b6i): a Razorwing flock's speed // v2.98 (b6h): Pounce, a Bile Bloom // v2.88: batch 5b swarm surge (sgN never set with b5b off) // v2.86: pinned; v2.84: Leapers latched on it // creep (v2.18), Frenzy Bloom (v2.20), a Gravemantle's slow (v2.27), a Rootheart's snare (v2.33)
   if (d.latch && (u.ltH || u.lt) && latchRide(g, u, d, side, dt)) return; // v2.84: a batch 3a Leaper in flight onto its host, or riding it
   if (u.leaping) { // mid-leap (v2.19): fly to the landing spot, nothing else
     const du = u.lu - u.u, dv = u.lv - u.v, dd = Math.hypot(du, dv), st = d.leap.speed * dt;
@@ -277,6 +280,7 @@ function updateUnit(g, u, foes, dt) {
     const tb = cs && cs.want ? cs.want : cs && cs.go && best && best.side === NEUTRAL ? null : best;
     if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t, st === 'hold')) return;
   }
+  if (u.ex7 && ex7b(g, u, d, dt, sp)) return; // v3.08 (b7b): an AI's group move off a meteor marker or out of lava or deep water (src/sim/rework-7b.js)
   if (g.meteor && g.meteor.at && side.persona && !g.sides[u.side].bot && !d.air && !u.siege && !u.dep && !u.bur) { const p = meteorDodge(g, u); if (p) { u.tgt = 0; u.chT = 0; moveToward(u, d, p[0], p[1], dt, sp); return; } } // v2.72: an AI's unit steps out of a meteor's circle
   if (u.aiBack > g.t && !u.siege) { u.tgt = 0; u.chT = 0; { const bu = side.backU != null ? side.backU : home; moveToward(u, d, bu, laneTv(u, bu), dt, sp); } return; } // v2.38: a Default AI pulls it back for a moment (unit timing)
   if (d.siege && titanSiege(g, u, d, st, foes, cs && cs.chase)) return; // P8 (v2.37): planting, planted or unplanting

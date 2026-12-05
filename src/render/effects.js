@@ -91,7 +91,7 @@ function vfxStep(g) {
   for (let i = VFX.decals.length - 1; i >= 0; i--) if ((VFX.decals[i].t += dt) > VFX.decals[i].life) VFX.decals.splice(i, 1);
   for (let i = VFX.wrecks.length - 1; i >= 0; i--) if ((VFX.wrecks[i].t += dt) > 1.2) VFX.wrecks.splice(i, 1);
   if (dt > 0) vfxFlames(g, dt);
-  if (dt > 0 && g.t >= EXT.start && !g.over) vfxMeteors(g, dt);
+  if (dt > 0 && stormOn(g) && !g.over) vfxMeteors(g, dt); // v3.08 (b7b): the storm's sky meteors only with the storm
   for (let i = VFX.smokers.length - 1; i >= 0; i--) {
     const s = VFX.smokers[i];
     s.t += dt; s.acc += dt;
@@ -928,7 +928,7 @@ function render0(c, g, time, sel, selPad) {
   SPR.budget = 16; BCACHE.budget = 6;
   const hy = (HORIZON - YB()) * S + A;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawSky(c, time, hy, g && g.t >= EXT.warn ? Math.round(12 * clamp((g.t - EXT.warn) / (EXT.start + 60 - EXT.warn), 0, 1)) : 0); // the sky reddens for the Extinction Event
+  drawSky(c, time, hy, g && !g.x7b && g.t >= EXT.warn ? Math.round(12 * clamp((g.t - EXT.warn) / (EXT.start + 60 - EXT.warn), 0, 1)) : 0); // the sky reddens for the Extinction Event
   let sx = 0, sy = 0;
   if (g) vfxStep(g);
   const shake = g && VFX.q > 0 ? g.shake + VFX.shake : 0; // no shake at the lowest quality level
@@ -970,6 +970,7 @@ function render0(c, g, time, sel, selPad) {
     if (!cellsLit(F.seen, Q.at[0], PAD_H, Q.at[1]) && !(b && b.side === myS())) continue;
     drawFwdPad(c, k, owner, !(b && seen(b)), time, selPad === FWD_SLOT + k || (sel && sel === b));
   }
+  if (g.x7b) { drawHaz7b(c, g, time); drawDormant7b(c, g); } // v3.08 (b7b): lava, water, meteor markers, dormant nodes (src/render/events-7b.js)
   for (const n of g.nodes) drawNodeZone(c, n, time, lit(n.u, n.v));
   if (g.n7) drawZones7(c, g, time, lit); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
   for (const b of g.ents) if (b.type === 'bunker' && b.hp > 0 && b.tier >= 2 && seen(b)) drawHealRing(c, b, time); // v2.32: Depot T2

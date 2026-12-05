@@ -25,7 +25,7 @@ function drawMinimap(c, g, w, h) {
     for (let i = 0; i < FOG_N; i++) if (a[i] > 0.02) { c.fillStyle = `rgba(${FOG_RGB},${a[i] * 0.9})`; c.fillRect(mx(i * FOG_CELL), 1, k * FOG_CELL + 0.6, h - 2); }
   }
   if (g) for (const n of g.nodes) {
-    c.fillStyle = n.owner === null ? '#ddd2ff' : TEAM[n.owner].main;
+    c.fillStyle = n.dm7 ? '#7b8494' : n.owner === null ? '#ddd2ff' : TEAM[n.owner].main; // v3.08 (b7b): a dormant node grey
     const x = mx(n.u), y = mmDeep() ? my(n.v) : h / 2 + (n.x7 ? Math.sign(n.v) * 5 : 0), r = mmDeep() ? 3 : 4; if (n.t7 && n.t7 !== 'ref') { mmNode7(c, n, x, y, r + 1); continue; } /* v3.07 (b7a) */ c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.9, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.9, y); c.closePath(); c.fill();
   }
   if (g) for (const gh of Object.values(F.ghosts)) { // remembered enemy buildings: hollow
@@ -65,7 +65,8 @@ function drawMinimap(c, g, w, h) {
   c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1.2;
   if (mmDeep()) { const t = clamp(my((V.ft - V.A) / V.S / DY + YB() / DY), 1, h - 1), b = clamp(my((V.fb - V.A) / V.S / DY + YB() / DY), 1, h - 1); rr(c, x0, t, Math.max(4, x1 - x0), Math.max(4, b - t), 3); c.stroke(); } // v2.65: the view's depth too
   else { rr(c, x0, 2, Math.max(4, x1 - x0), h - 4, 4); c.stroke(); }
-  if (g && g.t >= EXT.show && !g.over) { // the Extinction Event countdown, inside the minimap frame (the top bar has no room)
+  if (g && g.x7b) drawMinimap7b(c, g, w, h, mx, my); // v3.08 (b7b): the map's event and the countdown to its next stage (src/render/events-7b.js)
+  else if (g && g.t >= EXT.show && !g.over) { // the Extinction Event countdown, inside the minimap frame (the top bar has no room)
     const left = EXT.start - g.t, time = left > 0 ? fmtTime(Math.ceil(left)) : '+' + fmtTime(-left);
     c.font = '800 9.5px -apple-system,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     const txt = [`EXTINCTION ${time}`, `STORM ${time}`, time].find(t => c.measureText(t).width + 10 <= w - 6) || time; // shorter where the minimap is narrow

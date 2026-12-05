@@ -267,7 +267,7 @@ function aiNode6g(g, s, D, mine, theirs, threat, myV) {
   const busy = new Set([side.scoutId, ...(side.raid ? side.raid.ids : []), ...(side.capT ? side.capT.ids : []), ...(side.capT2 ? side.capT2.ids : []), ...(side.relicG ? side.relicG.ids : [])]);
   const pool = mine.filter(u => !busy.has(u.id) && !UDEF[u.type].air && !UDEF[u.type].support && !UDEF[u.type].noCap && !u.noCap && !u.temp && u.hp >= u.maxHp * 0.6)
     .sort((a, b) => bldMul6g(g, b.type) - bldMul6g(g, a.type) || armyValue([b]) - armyValue([a]) || a.id - b.id);
-  const cand = g.nodes.map((n, i) => i).filter(i => g.nodes[i].owner === 1 - s && g.nodes[i].type !== 'relic')
+  const cand = g.nodes.map((n, i) => i).filter(i => g.nodes[i].owner === 1 - s && g.nodes[i].type !== 'relic' && !(g.x7b && doom7b(g, g.nodes[i])))
     .sort((a, b) => ((g.t - (N.lost[b] ?? -1e9) < B6G4.lost) - (g.t - (N.lost[a] ?? -1e9) < B6G4.lost)) || Math.abs(g.nodes[a].u - hqU(s)) - Math.abs(g.nodes[b].u - hqU(s)) || a - b);
   for (const i of cand) {
     const n = g.nodes[i], df = defense6g(g, s, n, theirs), need = Math.max(B6G4.floor, df.v * B6G4.edge + 100);

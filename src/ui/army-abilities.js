@@ -156,6 +156,7 @@ function refreshOd() { // Overdrive (v2.32): shown while your Salvage Yard's pro
 }
 function refreshExt() {
   const t = game.t, el = $('ext');
+  if (game.x7b) return refreshExt7b(el); // v3.08 (b7b): the map's event (src/ui/events-7b.js)
   const txt = game.over ? '' : t >= EXT.warn && t < EXT.start ? `Extinction event in ${fmtTime(Math.ceil(EXT.start - t))}` : t >= EXT.start && t < EXT.start + 4 ? 'THE EXTINCTION EVENT HAS BEGUN' : '';
   if (el.textContent !== txt) el.textContent = txt;
   el.classList.toggle('hide', !txt); document.body.classList.toggle('ext-on', !!txt);

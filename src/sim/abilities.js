@@ -210,7 +210,7 @@ function updateRoots(g) {
 // How many of side s's units and buildings a Repair Pulse at (u, v) would heal now (the same rules as updateAbilities)
 function repairHealable(g, s, u, v) {
   let n = 0;
-  for (const e of g.ents) if (e.side === s && e.hp > 0 && e.hp < e.maxHp && !(e.kind === 'b' && (!e.built || g.t >= EXT.start || e.repair > 0)) && inAbil(e, u, v, ABIL.repair.r)) n++;
+  for (const e of g.ents) if (e.side === s && e.hp > 0 && e.hp < e.maxHp && !(e.kind === 'b' && (!e.built || stormOn(g) || e.repair > 0)) && inAbil(e, u, v, ABIL.repair.r)) n++;
   return n;
 }
 function updateAbilities(g, dt) {
@@ -218,7 +218,7 @@ function updateAbilities(g, dt) {
     if (a.k === 'repair' && g.t <= a.end) {
       const A = ABIL.repair;
       for (const e of g.ents) {
-        if (e.side !== a.side || e.hp <= 0 || e.hp >= e.maxHp || (e.kind === 'b' && (!e.built || g.t >= EXT.start)) || !inAbil(e, a.u, a.v, A.r)) continue; // in the storm it heals units only
+        if (e.side !== a.side || e.hp <= 0 || e.hp >= e.maxHp || (e.kind === 'b' && (!e.built || stormOn(g))) || !inAbil(e, a.u, a.v, A.r)) continue; // in the storm it heals units only
         const paid = e.kind === 'b' && e.repair > 0 ? 0.06 : e.kind === 'u' ? Math.max(e.medAt === g.t ? UDEF.medic.heal : 0, e.creepAt === g.t ? creepRegen(g, e.side) : 0) : 0; // paid Repair (6%/s), a Medevac or creep regen: the fastest one applies
         const rate = Math.max(0, A.rate - paid);
         if (rate > 0) { const h0 = e.hp; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * rate * dt); logEffect(g, a.side, 'repair', e.hp - h0); }

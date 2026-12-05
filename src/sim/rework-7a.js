@@ -149,8 +149,10 @@ const relay7 = (g, s, i) => { const n = g.nodes[i]; return n && n.t7 === 'relay'
 function pod7(g, b, ut, vet) {
   const sd = g.sides[b.side]; if (sd.rl7 === undefined || sd.rl7 === null || facOf(b.fac) !== 'lastfist') return false;
   const n = relay7(g, b.side, sd.rl7); if (!n) return false;
-  const k = (sd.n7s.pods++) % 12, a = k * 2.39996, r = 14 + (k % 4) * 9;
-  (g.pods7 || (g.pods7 = [])).push({ side: b.side, type: ut, u: clamp(n.u + Math.cos(a) * r, 0, L), v: n.v + Math.sin(a) * r * 0.7, at: g.t + N7.relay.pod, t0: g.t, ...(vet ? { vet: 1 } : {}) });
+  const k = sd.n7s.pods % 12, a = k * 2.39996, r = 14 + (k % 4) * 9, pu = clamp(n.u + Math.cos(a) * r, 0, L), pv = n.v + Math.sin(a) * r * 0.7;
+  if (g.x7b && !dry7b(g, pu, pv)) return false; // v3.08 (b7b): a pod never lands in lava or deep water (the unit comes out at the base)
+  sd.n7s.pods++;
+  (g.pods7 || (g.pods7 = [])).push({ side: b.side, type: ut, u: pu, v: pv, at: g.t + N7.relay.pod, t0: g.t, ...(vet ? { vet: 1 } : {}) });
   return true;
 }
 function pods7(g) {
@@ -179,6 +181,7 @@ function warp7(g, s, type, extra) {
 }
 function warp7Ok(g, s, u, v) {
   if (u < 0 || u > L || (MAP_2D ? Math.abs(v) > MAP.size.h / 2 - 12 || (NAV.on && navShut(u, v)) : Math.abs(v) > LANE_V)) return false;
+  if (g.x7b && !dry7b(g, u, v)) return false; // v3.08 (b7b): never in lava or deep water
   for (const e of g.ents) { if (e.hp <= 0) continue; if (e.kind === 'b') { if (Math.hypot(e.u - u, e.v - v) < e.half + 12) return false; } else if (e.side !== s && Math.hypot(e.u - u, e.v - v) < WARP.clear) return false; }
   for (const w of g.warps) if (Math.hypot(w.u - u, w.v - v) < WARP.step) return false;
   return true;
@@ -209,7 +212,7 @@ function tunnel7(g, s, us) {
 }
 function tunnelOut7(g, e) {
   const T = e.tn7, n = g.nodes[T.n]; e.tn7 = undefined; e.gone = 0;
-  if (n && n.owner === e.side) { const k = e.id % 9, a = k * 2.39996, r = 10 + (k % 3) * 10; e.u = clamp(n.u + Math.cos(a) * r, 0, L); e.v = n.v + Math.sin(a) * r * 0.7; }
+  if (n && n.owner === e.side && !(g.x7b && !dry7b(g, n.u, n.v))) { const k = e.id % 9, a = k * 2.39996, r = 10 + (k % 3) * 10; e.u = clamp(n.u + Math.cos(a) * r, 0, L); e.v = n.v + Math.sin(a) * r * 0.7; } // v3.08 (b7b): never out into lava or deep water
   else { e.u = T.eu; e.v = T.ev; } // the Relay was lost on the way: back up where it went down
   if (NAV.on && navShut(e.u, e.v)) [e.u, e.v] = navOpen(e.u, e.v);
   if (MAP_LANED && !UDEF[e.type].air) e.lane = laneAt(e.u, e.v);
@@ -289,7 +292,7 @@ function ai7a(g, s, D, P, mine, theirs, threat, myV) {
   }
   let best = null, bs = 0;
   for (const n of g.nodes) {
-    if (!n.t7 || n.dp7 || n.owner === s || taken.has(n.id) || (n.type === 'relic')) continue;
+    if (!n.t7 || n.dp7 || n.owner === s || taken.has(n.id) || (n.type === 'relic') || (g.x7b && doom7b(g, n))) continue; // v3.08 (b7b): a node that will flood
     const nv = near(n); if (nv > myV * AI7.odds) continue;
     const dh = Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7(P, n.t7) / (1 + dh / AI7.far) / (1 + nv / 400);
     if (sc > bs + 1e-9) { bs = sc; best = n; }

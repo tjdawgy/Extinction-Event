@@ -122,7 +122,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #info.hide{display:none}
 /* Extinction Event warning: under the top bar, takes no taps; toasts move down while it shows */
 #ext{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 50px);left:50%;transform:translateX(-50%);padding:5px 14px;border-radius:10px;background:rgba(120,14,8,.9);border:1px solid #ff6a4d;color:#fff;font-weight:800;font-size:13px;letter-spacing:.3px;white-space:nowrap;pointer-events:none}
-#ext.hide{display:none}
+#ext.hide{display:none} #ext.x7{white-space:normal;max-width:min(92vw,560px);text-align:center;font-size:12.5px;line-height:1.25} /* v3.08 (b7b): a stage banner */
 /* Overdrive (v2.32, Salvage Yard T3): an amber pill with a timer, top left under the top bar; taps pass through */
 #od{position:fixed;z-index:2;top:calc(env(safe-area-inset-top,0px) + 50px);left:calc(env(safe-area-inset-left,0px) + 6px);display:flex;align-items:center;gap:5px;padding:3px 9px 3px 5px;border-radius:12px;background:rgba(40,22,6,.88);border:1px solid #ffaa3c;color:#ffd59a;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none}
 #od.hide{display:none} #od svg{width:16px;height:16px;flex:none} #od span{font-variant-numeric:tabular-nums;color:#fff;min-width:22px}
@@ -399,6 +399,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #lpick small{color:#ffd6d6;font-size:11px;font-weight:700;text-align:center;line-height:1.2} #lpick .lpbox.tight{gap:3px;padding:4px} #lpick .lpbox.tight small{display:none} /* short screens: no title, so the lanes fit between the top bar and the command bar */
 #lpick button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(30,46,76,.85);color:var(--text);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px}
 #lpick button i{font-style:normal;font-size:10px;font-weight:700;color:var(--muted)}
+#lpick button.warn7{border-color:#ff9a3d} #lpick button i.warn7{color:#ffb36b} #lpick button.shut7{opacity:.45;background:rgba(40,44,54,.85);border-style:dashed;color:#9aa3b5} #lpick button i.shut7{color:#c7ccd8} /* v3.08 (b7b): a lane being consumed, a closed one */
 #lpick button.near{background:#3a1616;border-color:#ff6b6b;box-shadow:inset 0 0 0 1.5px #ff6b6b;color:#ffd6d6} #lpick button.near i{color:#ffb0b0}
 #cmdbar>button{flex:0 1 96px;min-width:64px;border-radius:10px;border:1px solid var(--line);background:rgba(30,46,76,.85);color:var(--text);font-weight:800;font-size:14px}
 #cmdbar>button[data-c="attack"]{background:#3a1616;border-color:rgba(255,77,77,.7);color:#ffd6d6}

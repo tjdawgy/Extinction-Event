@@ -3,7 +3,7 @@
 // Usage: node audit/sim/b7a-ring.js [unit=skitterling] [n=60] [seeds=10]
 const { loadSim } = require('../../tests/load-sim.js');
 const type = process.argv[2] || 'skitterling', N = +(process.argv[3] || 60), SEEDS = +(process.argv[4] || 10), SECS = 25;
-const SETS = { 'before 6k (b6k off)': { b6k: false, b7ring: false }, 'after 6k (b6k on, b7ring off)': { b6k: true, b7ring: false }, 'now (b6k on, b7ring on)': { b6k: true, b7ring: true } };
+const SETS = { 'before 6k (b6k off)': { b6k: false, b7ring: false, b7b: false }, 'after 6k (b6k on, b7ring off)': { b6k: true, b7ring: false, b7b: false }, 'now (b6k on, b7ring on)': { b6k: true, b7ring: true } };
 const out = [];
 for (const [name, rw] of Object.entries(SETS)) {
   const dmg = [], hit = [];

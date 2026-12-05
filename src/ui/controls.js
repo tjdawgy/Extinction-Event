@@ -81,8 +81,10 @@ function openPick() {
   for (const b of box.querySelectorAll('button')) b.remove();
   MAP.lanes.forEach((ln, k) => {
     const b = document.createElement('button'); b.dataset.k = k; b.setAttribute('aria-label', `Attack down the ${ln.id} lane`);
-    b.innerHTML = `<b>${laneName(k)}</b>${k === near ? '<i>nearest</i>' : ''}`; b.classList.toggle('near', k === near);
-    b.addEventListener('click', ev => { ev.stopPropagation(); closePick(); if (!paused) issue('attack', k); });
+    const n7 = pickNote7b(k); // v3.08 (b7b): a lane being consumed: a warning; closed: greyed out (src/ui/events-7b.js)
+    b.innerHTML = `<b>${laneName(k)}</b>${n7 ? `<i class="${n7.cls}">${n7.txt}</i>` : k === near ? '<i>nearest</i>' : ''}`; b.classList.toggle('near', k === near && !(n7 && n7.cls === 'shut7')); if (n7) b.classList.add(n7.cls);
+    if (n7 && n7.cls === 'shut7') { b.disabled = true; b.setAttribute('aria-label', `The ${ln.id} lane is closed`); }
+    b.addEventListener('click', ev => { ev.stopPropagation(); if (b.disabled) return; closePick(); if (!paused) issue('attack', k); });
     box.appendChild(b);
   });
   $('lpick').classList.remove('hide');

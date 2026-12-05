@@ -543,7 +543,7 @@ function aiNode6h(g, s, D, mine, theirs, N) {
   const busy = new Set([side.scoutId, ...(side.raid ? side.raid.ids : []), ...(side.relicG ? side.relicG.ids : [])]);
   const pool = mine.filter(u => !busy.has(u.id) && (!UDEF[u.type].air || u.type === 'skywyrm') && /* v2.99 (b6i): the Skywyrm joins the assault (its building rate sorts it first) */ !UDEF[u.type].support && !u.temp && UDEF[u.type].weapon && (u.hp >= u.maxHp * 0.5 || wyrm6j(g, u)) && !u.tn)
     .sort((a, b) => bldMul6g(g, b.type) - bldMul6g(g, a.type) || armyValue([b]) - armyValue([a]) || a.id - b.id).slice(0, NODE6.maxN);
-  const cand = g.nodes.map((n, i) => i).filter(i => g.nodes[i].owner === 1 - s && g.nodes[i].type !== 'relic')
+  const cand = g.nodes.map((n, i) => i).filter(i => g.nodes[i].owner === 1 - s && g.nodes[i].type !== 'relic' && !(g.x7b && doom7b(g, g.nodes[i])))
     .sort((a, b) => ((g.t - (N.lost[b] ?? -1e9) < B6G4.lost) - (g.t - (N.lost[a] ?? -1e9) < B6G4.lost)) || Math.abs(g.nodes[a].u - hqU(s)) - Math.abs(g.nodes[b].u - hqU(s)) || a - b);
   for (const i of cand) {
     const n = g.nodes[i], { pow, df, gunShare } = defPow6h(g, s, n, theirs), armed = df.guns.length + df.guess > 0, myPow = myPow6h(g, pool, gunShare);

@@ -95,6 +95,7 @@ function update(g, dt) {
     statsIncome(g, s, inc.c * dt, inc.e * dt); // v2.51
     side.buff = g.ents.some(b => b.side === s && b.type === 'techlab' && b.hp > 0 && pathMod(b, 'nanoweave')); // v2.15: Support T3 only
   }
+  NAV.x7 = null; if (g.x7b && !g.noStorm) update7b(g, dt); // v3.08 (b7b): the map's extinction event: stages, hazards, dormant nodes (src/sim/rework-7b.js)
   updateNodes(g, dt);
   updateBunkers(g); // v2.32: right after node ownership changes
   logTick(g, dt);
@@ -157,6 +158,7 @@ function updateNodes(g, dt) {
   for (const n of g.nodes) {
     if (n.type === 'relic' && (!SPECIAL.on || !SPECIAL.relic || n.spent || relicGuarded(g, n))) { n.c = [0, 0]; n.prog = 0; continue; } // v2.71: guarded or spent: nothing to capture
     if (n.dp7) { n.c = [0, 0]; n.prog = 0; continue; } // v3.07 (b7a): a Supply Cache that paid out
+    if (n.dm7) { n.c = [0, 0]; continue; } // v3.08 (b7b): under lava or deep water: dormant, its capture frozen
     let c0 = 0, c1 = 0;
     let w0 = 0, w1 = 0; // capture weight: a Drilled Marine counts 1.5
     for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (MAP_2D || n.x7 ? Math.hypot(e.u - n.u, e.v - n.v) : Math.abs(e.u - n.u)) <= (n.r || NODE_R)) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
@@ -247,11 +249,11 @@ function updateBuilding(g, b, foes, dt) {
   }
   // Paid repair is fast; after a quiet spell every building also slowly patches itself up
   if (b.repair > 0) {
-    const h = Math.min(b.repair, b.maxHp * 0.06 * (g.t >= EXT.start ? EXT.repairMul : 1) * dt, b.maxHp - b.hp); // half rate in the storm
+    const h = Math.min(b.repair, b.maxHp * 0.06 * (stormOn(g) ? EXT.repairMul : 1) * dt, b.maxHp - b.hp); // half rate in the storm
     b.hp += h; b.repair -= h;
     if (b.hp >= b.maxHp - 0.01) b.repair = 0;
     if (fxRnd() < dt * 6) { const w = P(b.u + fxRand(-b.half, b.half) * 0.6, b.v + fxRand(-b.half, b.half) * 0.6, b.h * fxRand(0.2, 0.9)); addPart(g, { x: w.x, y: w.y, vx: fxRand(-8, 8), vy: fxRand(-30, -10), life: 0.5, size: 1.6, color: '#7dffb0', grav: 0 }); }
-  } else if (!b.maxShp && g.t < EXT.start && g.t - (b.lastHit ?? -99) > REGEN_DELAY && b.hp < b.maxHp) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.01 * dt);
+  } else if (!b.maxShp && !stormOn(g) && g.t - (b.lastHit ?? -99) > REGEN_DELAY && b.hp < b.maxHp) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.01 * dt);
   if (b.upgrading) {
     const up = d.up[b.tier + 1];
     b.upProg = Math.min(1, b.upProg + dt / up.time);

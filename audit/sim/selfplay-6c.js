@@ -5,7 +5,7 @@
 // equally often, against every personality of the other faction, on every map, against every opponent faction, from both
 // sides: 3 maps × 6 ordered faction pairings × 3 × 3 personality pairs = 162 matches. A match and its mirror (the same two
 // factions with the same personalities, sides swapped) share a seed. Every REWORK switch at its default unless --rw says.
-//   node audit/sim/selfplay-6c.js [--out dir] [--rw b6hq=0,b6c=0] [--jobs 4] [--maxT 1700] [--maps classic,twolane,threelane]
+//   node audit/sim/selfplay-6c.js [--out dir] [--rw b6hq=0,b6c=0] [--jobs 4] [--maxT 1810] (v3.08: 30:00 plus a margin; the default) [--maps classic,twolane,threelane]
 // Each match runs through audit/sim/audit6a.js --one (the 6a instrumentation: tiers, paths, units, damage, kills).
 // Writes <out>/matches.jsonl (resumable); audit/sim/selfplay-6c-report.js makes the tables.
 const { fork } = require('child_process'), fs = require('fs'), path = require('path');
@@ -13,7 +13,7 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ?
 const F = ['lastfist', 'bloomhost', 'axiarchs'], P = ['boomer', 'economist', 'turtle'];
 const MAPS = arg('maps', 'classic,twolane,threelane').split(','), ALLMAPS = ['classic', 'twolane', 'threelane'];
 const only = arg('only', '') ? new Set(arg('only').split(',')) : null; // v2.94 (batch 6d): --only boomer:turtle,turtle:boomer keeps those personality pairs (p0:p1)
-const out = arg('out', path.join(__dirname, '..', 'logs-p1', 'selfplay6c-a1')), maxT = arg('maxT', '1700'), J = +arg('jobs', '4'), rw = arg('rw', '');
+const out = arg('out', path.join(__dirname, '..', 'logs-p1', 'selfplay6c-a1')), maxT = arg('maxT', '1810'), J = +arg('jobs', '4'), rw = arg('rw', '');
 fs.mkdirSync(out, { recursive: true });
 const jobs = [];
 for (const map of MAPS) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== b) for (let pa = 0; pa < 3; pa++) for (let pb = 0; pb < 3; pb++) {
