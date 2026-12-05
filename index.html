@@ -20574,7 +20574,7 @@ const TUT_CH = [
       { act: true, txt: () => 'Construction takes a few seconds. Wait for it to finish.', hi: () => tB(tMy('refinery')), done: () => hasBuilt(game, 0, 'refinery') },
       { txt: () => 'Field nodes sit along the lane. Ground troops standing on one capture it for extra income.', hi: () => tNode(game.nodes[0]) },
       { act: true, txt: () => 'Capture this node: tap All on the left to select your troops, then tap the node.', hi: () => SELN.size ? tNode(game.nodes[0]) : tEl('#lanes [data-k="all"]'), done: () => game.nodes[0].owner === 0 },
-      { txt: () => game.n7 ? `Captured! This is a Refinery node: it pays +${txN(NODE_INC.c)} credits and +${txN(NODE_INC.e)} energy per second. Other nodes have other effects and pay half that (the icon above each one; tap a node to read it).` : `Captured! Every node you hold pays +${txN(NODE_INC.c)} credits and +${txN(NODE_INC.e)} energy per second. Hold more than the enemy and you out-earn them.`, hi: () => tNode(game.nodes[0]) },
+      { txt: () => game.n7 ? `Captured! This is a Refinery node: it pays +${txN(NODE_INC.c)} credits and +${txN(NODE_INC.e)} energy per second. Other nodes have other effects and pay ${Math.round(N7.forge.inc * 100)}% of that (the icon above each one; tap a node to read it).` : `Captured! Every node you hold pays +${txN(NODE_INC.c)} credits and +${txN(NODE_INC.e)} energy per second. Hold more than the enemy and you out-earn them.`, hi: () => tNode(game.nodes[0]) },
     ] },
   { key: 'building', name: 'Building', blurb: 'The pads, the signature pad and the Build tab',
     setup: () => { tMe().res.c += BDEF.barracks.cost.c; },
