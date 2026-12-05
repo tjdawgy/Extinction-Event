@@ -647,13 +647,18 @@ function aiLanes(g, s, D, mine, theirs, threat, myV = 0, thV = 0) {
   const army = mine.filter(u => !UDEF[u.type].support && !busy(u));
   const mv = [0, 1].map(k => armyValue(army.filter(u => u.lane === k)));
   const inLane = e => e.v !== undefined && Math.abs(e.u - L / 2) < L / 2 - 320; // out in the lanes, not at a base
-  const en = [0, 1].map(k => armyValue(theirs.filter(e => inLane(e) && (e.v < 0 ? 0 : 1) === k)));
+  const rk = rock7c(g); // v3.10 (b7c): Rift Canyon (src/sim/rework-7c.js): its lanes split at no line of depth 0, so an enemy belongs to the nearest lane
+  const en = [0, 1].map(k => armyValue(theirs.filter(e => inLane(e) && (rk ? laneOfPt(e.u, e.v) : e.v < 0 ? 0 : 1) === k)));
+  if (rk) ai7c(g, s, D, army);
   const need = [0, 1].map(k => en[k] * 1.1 - mv[k]);
   if (side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege')) { // win one lane hard: a base attack goes down one lane, all of it: where the enemy army is (it attacks when stronger, so it beats that army first instead of passing it in the other lane)
-    const k = side.atkLane != null && side.atkAt === side.stanceAt ? side.atkLane : en[0] !== en[1] ? (en[0] > en[1] ? 0 : 1) : mv[0] >= mv[1] ? 0 : 1;
+    let k = side.atkLane != null && side.atkAt === side.stanceAt ? side.atkLane : rk ? pick7c(g, s, army, en) : en[0] !== en[1] ? (en[0] > en[1] ? 0 : 1) : mv[0] >= mv[1] ? 0 : 1; // v3.10 (b7c): on Rift Canyon the Rim against the Floor (pick7c)
+    if (rk && k === FLOOR7C && Object.values(g.x7b.aiR[s]).includes('go')) k = RIM7C; // its rubble is gone around: the Rim
+    if (rk && !(side.atkLane != null && side.atkAt === side.stanceAt && side.atkLane === k)) g.x7b.pick[s][k]++;
     side.atkLane = k; side.atkAt = side.stanceAt; side.laneNew = k;
     for (const u of army) if (u.lane !== k) u.lane = k;
     if (lane6eOn(g, s)) { side.la.fc = k; side.la.fcT = g.t; lane6eGo(g, s, army, k, false); side.end6e = side.pushTo === null ? lane6eEnd(g, s) : null; } // v2.95 (b6elane): the warp point onto the attack lane; the focus follows it
+    if (rk) flank7c(g, s, D, army, k); // v3.10 (b7c): a flank group through a passage
     if (!easy) aiForward(g, s, D, threat);
     return;
   }

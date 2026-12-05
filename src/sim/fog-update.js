@@ -95,7 +95,7 @@ function update(g, dt) {
     statsIncome(g, s, inc.c * dt, inc.e * dt); // v2.51
     side.buff = g.ents.some(b => b.side === s && b.type === 'techlab' && b.hp > 0 && pathMod(b, 'nanoweave')); // v2.15: Support T3 only
   }
-  NAV.x7 = null; if (g.x7b && !g.noStorm) update7b(g, dt); // v3.08 (b7b): the map's extinction event: stages, hazards, dormant nodes (src/sim/rework-7b.js)
+  NAV.x7 = null; R7C.on = rock7c(g) && !g.noStorm; /* v3.10 (b7c) */ if (g.x7b && !g.noStorm) update7b(g, dt); // v3.08 (b7b): the map's extinction event: stages, hazards, dormant nodes (src/sim/rework-7b.js)
   updateNodes(g, dt);
   updateBunkers(g); // v2.32: right after node ownership changes
   logTick(g, dt);

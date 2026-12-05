@@ -12,4 +12,4 @@ const rwB7b2 = g => !!(g && g.rw && g.rw.b7b2);
 const B7B2 = { meteor: { flat: 50, pct: 0.08 }, unit: { lancer: { dmg: 12 } } };
 const B7B2_J = {}; // B6J's unit values with B7B2's on top, made once per type
 const rw7b2Unit = (g, t, j) => { if (!rwB7b2(g) || !B7B2.unit[t]) return j; return B7B2_J[t] || (B7B2_J[t] = Object.assign({}, j || {}, B7B2.unit[t])); };
-const meteorHit7b2 = (g, e) => { const M = rwB7b2(g) ? B7B2.meteor : EV7B.meteor; return M.flat + M.pct * e.maxHp; };
+const meteorHit7b2 = (g, e) => { const M = rwB7c(g) ? B7C.meteor : rwB7b2(g) ? B7B2.meteor : EV7B.meteor; /* v3.10 (b7c): 40 + 12% (src/sim/rework-7c.js) */ return M.flat + M.pct * e.maxHp; };

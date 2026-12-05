@@ -67,6 +67,7 @@ function setup7b(g, opts) {
     X.mid = MAP.size.w / 2;
     let hw = 1e9; for (let s = 0; s < 2; s++) { const n = homeRef7b(g, s); if (n) hw = Math.min(hw, Math.abs(X.mid - n.u) - (n.r || NODE_R) - EV7B.keep); }
     X.hw = Math.max(0, Math.round(hw)); // the half-width a hazard never passes (each side's closest Refinery and everything behind it stay dry)
+    if (T.kind === 'rock') setup7c(g); // v3.10 (b7c): Rift Canyon's rockslides (src/sim/rework-7c.js)
   }
 }
 // The lanes the event takes, and how far (half-width about the middle) at event time t: [{ k: lane, s: shallow, d: deep or lava }]
@@ -110,6 +111,7 @@ function shut7b(g) {
 function doom7b(g, n) {
   const X = g.x7b; if (!X || !n) return false;
   if (n.dm7) return true;
+  if (X.m === 'rock') return doom7c(g, n); // v3.10 (b7c): buried, or announced to be
   if (X.st < 1 || !X.zEnd) return false;
   return hazZ7b(g, X.zEnd, n.u, n.v || 0) >= 2;
 }
@@ -126,7 +128,8 @@ function update7b(g, dt) {
     if (st >= 1) X.zEnd = zones7b(g, EV7B.limit + 60);
     if (st >= 4) ev(g, { type: 'ev7bHq' });
   }
-  if (X.m === 'meteor') { if (st >= 2) meteors7b(g, T, t); }
+  if (X.m === 'rock') rock7cTick(g, T, t, st, dt); // v3.10 (b7c): rockfalls, slides and rubble (src/sim/rework-7c.js)
+  else if (X.m === 'meteor') { if (st >= 2) meteors7b(g, T, t); }
   else if (st >= 2 || X.z.length) { // (the clock can only go back in a preview; then the water leaves and the nodes come back)
     const had = X.z.length; X.z = st >= 2 ? zones7b(g, t) : []; X.za = st >= 2 ? zones7b(g, t + (X.m === 'lava' ? EV7B.lava.ahead : EV7B.flood.ahead)) : [];
     if (Math.floor(t / EV7B.tick) !== Math.floor((t - dt) / EV7B.tick) || (had && !X.z.length)) { nodes7b(g); units7b(g, EV7B.tick); }
@@ -290,7 +293,8 @@ function ai7b(g, s, D, mine, theirs, threat, myV, thV) {
 const dry7b = (g, u, v) => !g.x7b || haz7b(g, u, v) < 2;
 // The player's Attack lane picker: 0 dry, 1 being consumed (announced), 2 closed (deep water or lava across it)
 function laneState7b(g, k) {
-  const X = g.x7b; if (!X || X.st < 1) return 0;
+  const X = g.x7b; if (X && X.m === 'rock') return laneState7c(g, k); // v3.10 (b7c): rubble on Rift Canyon
+  if (!X || X.st < 1) return 0;
   if (!shut7b(g).includes(k)) return 0;
   const Z = X.z.find(z => z.k === k), H = X.hw;
   return Z && Z.d > 0 && Z.d >= Math.min(H, 120) ? 2 : 1;
@@ -300,6 +304,7 @@ function ev7bText(g, st) {
   const X = g.x7b, T = EV7B.T[MAP.id]; if (!X || !T) return '';
   const ln = X.lane >= 0 && MAP.lanes[X.lane] ? MAP.lanes[X.lane].id : '', lead = T.s1 - T.warn, gap = Math.round((T.s2 - T.s1) / 60);
   const hq = 'Both HQs now take 25% more damage';
+  if (X.m === 'rock') return ev7cText(g, st); // v3.10 (b7c)
   if (X.m === 'meteor') return ['', `Meteor storm in ${lead} s: meteors will fall across the battlefield. Keep moving`, 'Meteor storm: a meteor every 6 s. Watch the ground markers', 'The meteor storm grows: a meteor every 3 s', `Final stage: meteors every 1.5 s, a giant one every 20 s. ${hq}`][st] || '';
   if (X.m === 'lava') return ['', `Lava will flood the ${ln} lane in ${lead} s`, `Lava flows: the ${ln} lane is burning from the middle`, `The lava spreads faster along the ${ln} lane`, `Final stage: the ${ln} lane is lava up to the Refineries. ${hq}`][st] || '';
   if (X.m === 'flood') return ['', `The sea rises in ${lead} s: the north and south lanes will flood`, 'Rising flood: shallow water slows the north and south lanes', 'Deep water in the north and south lanes; the shallows spread', `Final stage: the outer lanes are under deep water, the centre floods. ${hq}`][st] || '';

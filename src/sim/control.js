@@ -183,10 +183,11 @@ function command(g, s, ids, o, a, b) {
   if (g.countdown > 0) return WAIT_GO;
   const side = g.sides[s];
   if (!side.direct) return { ok: false, msg: 'Not under direct control' };
-  if (!['go', 'target', 'attack', 'hold', 'retreat', 'tunnel'].includes(o)) return { ok: false, msg: 'Unknown order' };
+  if (!['go', 'target', 'attack', 'hold', 'retreat', 'tunnel', 'clear'].includes(o)) return { ok: false, msg: 'Unknown order' };
   const want = new Set(ids), us = g.ents.filter(e => e.kind === 'u' && e.side === s && e.hp > 0 && want.has(e.id) && !(e.tn && e.tn.ph === 1)); // v2.83: not a unit inside a tunnel
   if (!us.length) return { ok: false, msg: 'No units selected' };
   if (o === 'tunnel') return ctlTunnel(g, s, us);
+  if (o === 'clear') { const r = clear7c(g, s, us, a); if (r.ok) { for (const e of us) e.tn = undefined; lg(g, s, 'O', 'sel', us.length, 'clear'); } return r; } // v3.10 (b7c): a tap on rubble (src/sim/rework-7c.js)
   for (const e of us) e.tn = undefined; // v2.83: any other order calls a unit on its way to a tunnel back
   let T = null;
   if (o === 'go') {

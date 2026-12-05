@@ -103,6 +103,7 @@ function setStance(g, s, v) {
 
 function moveToward(u, d, tu, tv, dt, mul = 1) { // mul: speed multiplier (creep, v2.18)
   if (d.blink) return hopMove(u, d, tu, tv); // v2.86: a batch 4a Wraithwing hops instead of flying
+  if (R7C.on && !d.air && !u.bur && pass7c(u.u, u.v) >= 0) mul *= B7C.pass.slow; // v3.10 (b7c): single file through a Rift Canyon passage at half speed (a burrower at full speed)
   if (RDG.list && !RDG.busy && !d.air && !u.bur) return ridgeMove(u, d, tu, tv, dt, mul); // v2.83: a Worldbreaker's ridge in the way (only while one stands)
   return moveToward0(u, d, tu, tv, dt, mul);
 }
@@ -281,7 +282,10 @@ function updateUnit(g, u, foes, dt) {
     const tb = cs && cs.want ? cs.want : cs && cs.go && best && best.side === NEUTRAL ? null : best;
     if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t, st === 'hold')) return;
   }
-  if (u.ex7 && ex7b(g, u, d, dt, sp)) return; // v3.08 (b7b): an AI's group move off a meteor marker or out of lava or deep water (src/sim/rework-7b.js)
+  if (u.ex7 && ex7b(g, u, d, dt, sp)) return;
+  if (R7C.on && g.x7b.rb.length && rub7c(g, u, d, st, best, side, dt, sp)) return; // v3.10 (b7c): clearing rubble (src/sim/rework-7c.js)
+  if (R7C.on && u.rb7) u.rb7 = 0;
+  // v3.08 (b7b): an AI's group move off a meteor marker or out of lava or deep water (src/sim/rework-7b.js)
   if (g.meteor && g.meteor.at && side.persona && !g.sides[u.side].bot && !d.air && !u.siege && !u.dep && !u.bur) { const p = meteorDodge(g, u); if (p) { u.tgt = 0; u.chT = 0; moveToward(u, d, p[0], p[1], dt, sp); return; } } // v2.72: an AI's unit steps out of a meteor's circle
   if (u.aiBack > g.t && !u.siege) { u.tgt = 0; u.chT = 0; { const bu = side.backU != null ? side.backU : home; moveToward(u, d, bu, laneTv(u, bu), dt, sp); } return; } // v2.38: a Default AI pulls it back for a moment (unit timing)
   if (d.siege && titanSiege(g, u, d, st, foes, cs && cs.chase)) return; // P8 (v2.37): planting, planted or unplanting
