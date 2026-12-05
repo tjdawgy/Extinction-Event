@@ -4127,8 +4127,9 @@ function damage1(g, e, amt, weapon, fromSide, src) {
   let hit = dmg;
   const sh0 = (e.shp || 0) + (e.osh || 0); // v2.51: shields before the hit
   if (e.shT > g.t) { hit = dmg * (1 - ABIL.shield.cut); logEffect(g, e.side, 'shield', dmg * ABIL.shield.cut); } // Emergency Shield
-  if (e.oshT > g.t && e.osh > 0) { const a = Math.min(e.osh, hit); e.osh -= a; hit -= a; e.shpHit = g.t; } // an Echo Reliquary T3 overshield (v2.34): first, never regenerates
-  if (e.maxShp) { // Axiarch shields (v2.25), not the HQ shield or the Emergency Shield: they take the hit first, any overflow goes to HP
+  const pass7 = weapon === 'meteor7' && rwB7b2(g); // v3.09 (b7b2): a meteor skips shields (src/sim/rework-7b2.js)
+  if (!pass7 && e.oshT > g.t && e.osh > 0) { const a = Math.min(e.osh, hit); e.osh -= a; hit -= a; e.shpHit = g.t; } // an Echo Reliquary T3 overshield (v2.34): first, never regenerates
+  if (e.maxShp && !pass7) { // Axiarch shields (v2.25), not the HQ shield or the Emergency Shield: they take the hit first, any overflow goes to HP
     e.shpT = g.t;
     if (e.shp > 0 && e.kind === 'u' && UDEF[e.type].link) hit -= shieldLink(g, e, Math.min(e.shp, hit)); // a Prismwing's shield link (v2.29)
     if (e.shp > 0) { const a = Math.min(e.shp, hit); e.shp -= a; hit -= a; e.shpHit = g.t; }
@@ -4658,7 +4659,7 @@ function rwD(g, t) { // the definition a unit of type t plays by in game g
 // Ruinmaw's bite counts as its weapon there
 function rwShow(g, t) { // v2.94: with batch 6d's values on top (B6D.unit)
   const d = rwShow0(g, t), o = B6D.unit[t], c = !(B6F.undo(t)) ? B6E.cost[t] : null, /* v2.96 (b6f): v2.94's Axiarch prices */ u6 = B6E.unit[t]; // v2.95: batch 6e's Axiarch costs (B6E.cost) and the Riftstalker's shields (B6E.unit)
-  const j6 = B6J.unit[t]; // v3.00: batch 6j's values
+  const j6 = rw6jUnit(g || { rw: REWORK }, t); // v3.00: batch 6j's values
   return o || c || u6 || j6 ? Object.assign({}, d, o || {}, u6 || {}, c ? { cost: c } : {}, j6 || {}) : d;
 }
 function rwShow0(g, t) {
@@ -8068,7 +8069,7 @@ function aiRework6j(g, s, mine) {
 }
 
 /* ---- Part D: the balance pass (b6j) ---- */
-const rw6jUnit = (g, t) => B6J.unit[t] ? B6J.unit[t] : null;
+const rw6jUnit = (g, t) => rw7b2Unit(g, t, B6J.unit[t] ? B6J.unit[t] : null); // v3.09 (b7b2): the Lancer's damage on top
 function rw6jSpawn(g, u) {
   const o = B6J.unit[u.type]; if (!o) return;
   if (o.hp !== undefined) { u.hp = u.maxHp = o.hp; }
@@ -8837,7 +8838,7 @@ function impact7b(g, m) {
   for (const e of g.ents.slice()) {
     if (e.kind !== 'u' || e.hp <= 0 || e.side > 1 || e.gone) continue;
     if (Math.hypot(e.u - m.u, e.v - m.v) > m.r) continue;
-    hurt7b(g, e, M.flat + M.pct * e.maxHp, 'meteor7');
+    hurt7b(g, e, meteorHit7b2(g, e), 'meteor7'); // v3.09 (b7b2): 50 + 8%, past shields (src/sim/rework-7b2.js)
   }
   ev(g, { type: 'ev7bImpact', u: m.u, v: m.v, r: m.r, big: !!m.big });
 }
@@ -8941,6 +8942,21 @@ function next7b(g) {
   for (const [n, at] of list) if (t < at) return { name: n, left: at - t };
   return null;
 }
+/* ---------- Batch 7b2 (v3.09, docs/BALANCE_AUDIT.md section 22): meteors hit every faction fairly, one Axiarch number ----------
+   One switch, REWORK.b7b2 (rwB7b2), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7b2 fixes"). Off: v3.08
+   exactly (FP_V308). On:
+   - B1, meteors (Classic's extinction event, impact7b): a meteor skips shields (an Axiarch unit's shields and an Echo Reliquary
+     overshield; damage1) and deals B7B2.meteor.flat + B7B2.meteor.pct of the unit's max health (v3.08: 70 + 3%, shields first).
+     The giant meteor uses the same formula over its bigger radius.
+   - B2, the Lancer's damage per bolt 14 → 12 (−14%; B7B2.unit through rw6jUnit, so rwD, the Codex and the tips read it). The 7b
+     self-play logs (audit/sim/b7b2-diag.js) put it first in damage per credit spent among the Axiarchs' volume units (297 per 100,
+     next the Bastion 233, the Marksman 153), and twice as efficient in their Classic and Three-Lane wins (424) as in their losses. */
+REWORK.b7b2 = true; RW_KEYS.push('b7b2');
+const rwB7b2 = g => !!(g && g.rw && g.rw.b7b2);
+const B7B2 = { meteor: { flat: 50, pct: 0.08 }, unit: { lancer: { dmg: 12 } } };
+const B7B2_J = {}; // B6J's unit values with B7B2's on top, made once per type
+const rw7b2Unit = (g, t, j) => { if (!rwB7b2(g) || !B7B2.unit[t]) return j; return B7B2_J[t] || (B7B2_J[t] = Object.assign({}, j || {}, B7B2.unit[t])); };
+const meteorHit7b2 = (g, e) => { const M = rwB7b2(g) ? B7B2.meteor : EV7B.meteor; return M.flat + M.pct * e.maxHp; };
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
 const HQ_VAL = 400, TURRET_VAL = 300;
@@ -20524,7 +20540,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = []; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
+const TR_RW = [['b7b2', 'Batch 7b2 fixes']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
@@ -21167,7 +21183,7 @@ CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>H
   (`<h3 id="cx-nodes7">Node types</h3><p>Field nodes come in types, each with its own icon: ${N7_KEYS.map(t => `<b>${N7[t].name}</b> (${capS7(t)} s)`).join(', ')}. Your closest node is always a Refinery, which pays full income; every other type pays half of it (a Supply Cache pays once). Tap any node to see what it gives. ${cxLink('tab:nodes', 'Node Types')}</p>`) +
   `<h3 id="cx-special">Repair depots and relics (Three-Lane)</h3><p>A <b>repair depot</b> is captured like a node: your units near it heal ${REPAIR.heal}% of their health a second once unhurt for ${REPAIR.calm} s: move damaged units there (or to the rally point) to save them. A <b>relic</b> is a neutral camp off the lanes: its gold guards never move and fire at anyone who comes close. Destroy them and stand on the relic to take it, once, for ${RELIC.reward.c} credits.</p>` +
   `<h3 id="cx-cond">Battlefield conditions</h3><p>On the map screen you can add conditions to a match (or let <b>Random</b> pick one): ${COND_KEYS.map(k => `<b>${COND_UI[k].name}</b>: ${COND_UI[k].line()}`).join(' ')} Each map lists the ones it allows; a match shows its conditions as small icons on the minimap's right edge.</p>` +
-  (`<h3 id="cx-events7">Extinction events</h3><p>Every map ends in its own disaster, in a warning and three stages, and at <b>${mmss(EV7B.limit)}</b> the match is a <b>Draw</b> for both sides. A banner says what comes and where, and the countdown to the next stage sits in the minimap. ${EV7B_MAPS.map(m => `<b>${MAPS[m].display.name}</b>: ${EV7B.T[m].name.toLowerCase()} from ${mmss(EV7B.T[m].s1)}`).join('; ')}. Meteors hit any unit under their marker; lava burns ground units ${Math.round(EV7B.lava.dps * 100)}% of their health a second; shallow water slows, deep water slows and hurts. Buildings and HQs are never hurt, and your closest Refinery always stays clear. A node under lava or deep water goes dormant (no income, no capture) until it is uncovered. Your units only move when you tell them; Retreat finds a dry way home when there is one. In the final stage both HQs take ${Math.round((EV7B.hqMul - 1) * 100)}% more damage.</p>`) +
+  (`<h3 id="cx-events7">Extinction events</h3><p>Every map ends in its own disaster, in a warning and three stages, and at <b>${mmss(EV7B.limit)}</b> the match is a <b>Draw</b> for both sides. A banner says what comes and where, and the countdown to the next stage sits in the minimap. ${EV7B_MAPS.map(m => `<b>${MAPS[m].display.name}</b>: ${EV7B.T[m].name.toLowerCase()} from ${mmss(EV7B.T[m].s1)}`).join('; ')}. Meteors hit any unit under their marker${REWORK.b7b2 ? ', straight past shields' : ''}; lava burns ground units ${Math.round(EV7B.lava.dps * 100)}% of their health a second; shallow water slows, deep water slows and hurts. Buildings and HQs are never hurt, and your closest Refinery always stays clear. A node under lava or deep water goes dormant (no income, no capture) until it is uncovered. Your units only move when you tell them; Retreat finds a dry way home when there is one. In the final stage both HQs take ${Math.round((EV7B.hqMul - 1) * 100)}% more damage.</p>`) +
   `<h3 id="cx-break">Breaking a base</h3><p>${`Your HQ is shielded while any other finished building stands in your base (node bunkers and forward pads don't count; one still being built doesn't either): destroy them all and the HQ is open. The number on the shield shows how many hold it up.`} A destroyed building leaves <b>rubble</b>: nothing can be built on its pad for ${BREAK.rubble.t} s. From ${mmss(BREAK.power.from)} the base guns (HQ, turrets, bunkers) lose ${Math.round(BREAK.power.step * 100)}% of their power every minute as the Extinction Event nears, the same for both sides: <b>Power failing</b>.</p>`; }; // v2.66; v2.69: base-breaking; v2.74: the army controls (docs/CONTROLS.md)
 // First launch: offer the tutorial once (the answer is remembered; without storage, once per page load)
 function tutFirstPrompt() {

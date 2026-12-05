@@ -208,7 +208,7 @@ function impact7b(g, m) {
   for (const e of g.ents.slice()) {
     if (e.kind !== 'u' || e.hp <= 0 || e.side > 1 || e.gone) continue;
     if (Math.hypot(e.u - m.u, e.v - m.v) > m.r) continue;
-    hurt7b(g, e, M.flat + M.pct * e.maxHp, 'meteor7');
+    hurt7b(g, e, meteorHit7b2(g, e), 'meteor7'); // v3.09 (b7b2): 50 + 8%, past shields (src/sim/rework-7b2.js)
   }
   ev(g, { type: 'ev7bImpact', u: m.u, v: m.v, r: m.r, big: !!m.big });
 }

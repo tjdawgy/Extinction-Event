@@ -52,7 +52,12 @@ function modern(rw, rwLabel) {
 // Two modern matches (Classic, Last Fist vs Bloomhost; Two-Lane, Axiarchs vs Last Fist), Hard vs Hard, seed 7, to the end.
 const RW308_LABEL = Object.fromEntries(['b2a', 'artDeploy', 'artTelegraph', 'b2b', 'b3a', 'b3b', 'b4a', 'b4b', 'b5b', 'b5c', 'b6side', 'b6art', 'b6hq', 'b6c', 'b6ai', 'b6d', 'b6elane', 'b6e', 'b6fai', 'b6f', 'b6g', 'b6h', 'b6hbody', 'b6hnode', 'b6i', 'b6iresp', 'b6jfix', 'b6j', 'b6k', 'b7a', 'b7ring', 'b7b'].map(k => [k, true]));
 const FP_V308 = ['7612cc41a7000f78cb25c34b75e921567c43c6c18b24bdff9de29ff42e5a037d', 'db5f67ad5b6e9bc179d1a1cc363209e8b8b8674faa240d6e2b0743fd85acf173']; // recorded on v3.08 (every switch on)
-test('v3.08 baseline: the two modern matches reproduce FP_V308 exactly', () => {
-  assert.deepStrictEqual(modern({}, RW308_LABEL), FP_V308);
+test('v3.08 baseline: with batch 7b2 off the two modern matches reproduce FP_V308 exactly', () => {
+  assert.deepStrictEqual(modern({ b7b2: false }, RW308_LABEL), FP_V308);
+});
+// v3.09 (batch 7b2): every switch on (b7b2 too), hashed as recorded
+const FP_V309 = ['97d0f876ffea40cfe834a5d52de8e91bec3bb487ae96c95b0a576f65d6d57b93', 'cdab1fef77be2f4d45e78a5ea1844b989b3a19c4aa64c39538243a95fa64d24d']; // recorded on v3.09 (every switch on)
+test('v3.09: every switch on reproduces FP_V309', () => {
+  assert.deepStrictEqual(modern({}), FP_V309);
 });
 if (require.main === module && process.argv[2] === '--print') console.log(JSON.stringify(modern({})));

@@ -100,7 +100,7 @@ function aiRework6j(g, s, mine) {
 }
 
 /* ---- Part D: the balance pass (b6j) ---- */
-const rw6jUnit = (g, t) => B6J.unit[t] ? B6J.unit[t] : null;
+const rw6jUnit = (g, t) => rw7b2Unit(g, t, B6J.unit[t] ? B6J.unit[t] : null); // v3.09 (b7b2): the Lancer's damage on top
 function rw6jSpawn(g, u) {
   const o = B6J.unit[u.type]; if (!o) return;
   if (o.hp !== undefined) { u.hp = u.maxHp = o.hp; }
