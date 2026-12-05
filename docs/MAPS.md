@@ -258,7 +258,7 @@ mouth. No glow, blur or filters. The map select card draws its preview from the 
   gets a normal pile.
 - **Stage 3**: the other passage is buried (announced 30 s ahead), and a big pile lands on the Floor's middle, burying the Cache.
   A pile cleared in Stage 3 slides again 60 s later.
-- The lane picker warns about the Floor ("rockslide warning") before a slide on it or a passage. It greys out the Floor while a
+- The lane picker warns about the Floor ("rockslide warning") 30 s before a slide on it. It greys out the Floor while a
   pile blocks it.
 
 ### The AI

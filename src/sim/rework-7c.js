@@ -233,12 +233,12 @@ function clear7c(g, s, us, id) {
 }
 // The pile at a point (the UI's tap), or null
 const pileAt7c = (g, u, v, pad = 0) => rock7c(g) ? g.x7b.rb.find(p => Math.hypot(u - p.u, v - p.v) <= p.r + pad) || null : null;
-// The lane picker (laneState7b): 0 clear, 1 a warning (a pile coming on it, or a passage into it buried), 2 closed (a pile across the Floor)
+// The lane picker (laneState7b; the UI only): 0 clear, 1 a warning (a slide announced on the Floor), 2 closed (a pile across the
+// Floor). The Rim never gets rubble; a buried passage closes neither lane
 function laneState7c(g, k) {
-  const X = g.x7b;
-  if (k === FLOOR7C && X.rb.some(p => p.kind !== 'pass')) return 2;
-  if (k === FLOOR7C && X.ann.some(a => a.ks.some(q => q[0] !== 'p'))) return 1;
-  if (X.rb.some(p => p.kind === 'pass') || X.ann.some(a => a.ks.some(q => q[0] === 'p'))) return 1;
+  const X = g.x7b; if (k !== FLOOR7C) return 0;
+  if (X.rb.some(p => p.kind !== 'pass')) return 2;
+  if (X.ann.some(a => a.ks.some(q => q[0] !== 'p'))) return 1;
   return 0;
 }
 // What the banners say
