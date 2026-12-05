@@ -13,11 +13,11 @@ test('two AIs play the two-lane test map to a finish', () => {
     const g = sim.newGame('hard', { seed: 100 + m, autoPlayer: true, autoDiff: 'hard', factions: [F[m], F[(m + 1) % 3]] });
     g.countdown = 0;
     const lanes = [new Set(), new Set()];
-    for (let i = 0; i < 60 * ((sim.REWORK.b7b ? sim.EV7B.limit : sim.EXT.limit) + 5) && !g.over; i++) {
+    for (let i = 0; i < 60 * (sim.EV7B.limit + 5) && !g.over; i++) {
       sim.update(g, sim.TICK); g.events.length = 0;
       if (i % 600 === 0) for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && e.u > 600 && e.u < 1100) lanes[e.side].add(e.lane);
     }
-    assert.ok(g.over && g.t <= (sim.REWORK.b7b ? sim.EV7B.limit : sim.EXT.limit) + 0.1, `match ${m}: over ${g.over} at ${g.t.toFixed(0)} s`);
+    assert.ok(g.over && g.t <= sim.EV7B.limit + 0.1, `match ${m}: over ${g.over} at ${g.t.toFixed(0)} s`);
     assert.ok(lanes.every(L => L.size === 2), `match ${m}: both sides fought on both lanes`);
     if (g.winner >= 0 && g.result && g.result.how === 'hq') hqWins++;
   }

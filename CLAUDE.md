@@ -29,7 +29,7 @@ A mobile real-time strategy game (formerly Colony Mobile) in a single self-conta
 ## Batch rules
 Every batch prompt may say "follow the batch rules in CLAUDE.md"; these apply to every batch, together with the rules above.
 - Work from the latest origin/main on a branch. Commit and push after each step. Fast-forward main when done.
-- Every gameplay change sits behind a REWORK switch, ON by default, with a Test Range toggle. With the switch OFF, every existing fingerprint set must match exactly (the newest FP_V* set included).
+- Each new gameplay change sits behind a REWORK switch, ON by default, with a Test Range toggle. With it OFF, the game must match the previous version's fingerprints. A later consolidation batch makes switches permanent.
 - Failing-test triage: when a test fails, run that scenario over 20 matches and classify it as seed variance (move to a new seed), intended effect (hold the switch off in that test and add a switches-on counterpart), or regression (fix it). Say which in the report.
 - Run npm test and the full npm run test:slow on a clean tree before merging. Both must pass.
 - Screenshots at 667x375 in docs/screenshots/, named after the batch (for example map7b-*.png).
