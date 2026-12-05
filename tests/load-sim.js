@@ -32,19 +32,15 @@ function loadSim(opts = {}) {
   return sim;
 }
 
-// v2.98 (batch 6h): pin6h(keys, fn) holds REWORK switches off for one test (an intended change of batch 6h; its switches-on
-// counterpart is in tests/switches-on-6h.test.js): every SIM already loaded in the file and any the test loads itself
+// v2.98 (batch 6h): pin(keys, fn) holds REWORK switches off for one test (an intended change of a batch; its switches-on counterpart
+// sits in that batch's tests): every SIM already loaded in the file and any the test loads itself. v3.09 (batch 7b2): every switch
+// up to 7b is permanent, so no test pins one today; the helper stays for the next batch's switches (it was pin6h .. pin7b).
 const LIVE = [], PIN = { keys: null };
-function pin6h(keys, fn) {
+function pin(keys, fn) {
   return async function (...a) {
     const saved = LIVE.map(s => keys.map(k => s.REWORK && s.REWORK[k])); PIN.keys = keys;
     for (const s of LIVE) if (s.REWORK) for (const k of keys) s.REWORK[k] = false;
     try { return await fn.apply(this, a); } finally { PIN.keys = null; LIVE.forEach((s, i) => { if (s.REWORK) keys.forEach((k, j) => { s.REWORK[k] = saved[i] && saved[i][j] !== undefined ? saved[i][j] : true; }); }); }
   };
 }
-const pin6i = pin6h; // v2.99 (batch 6i): the same helper (an intended change of batch 6i; its counterpart in tests/switches-on-6i.test.js)
-const pin6j = pin6h; // v3.00 (batch 6j): the same helper (an intended change of batch 6j; its counterpart in tests/switches-on-6j.test.js)
-const pin6k = pin6h; // v3.05 (batch 6k): the same helper (an intended change of batch 6k; its counterpart in tests/switches-on-6k.test.js)
-const pin7a = pin6h; // v3.07 (batch 7a): the same helper (an intended change of batch 7a; its counterpart in tests/switches-on-7a.test.js)
-const pin7b = pin6h; // v3.08 (batch 7b): the same helper (an intended change of batch 7b; its counterpart in tests/switches-on-7b.test.js)
-module.exports = { loadSim, readHtml, HTML_PATH, pin6h, pin6i, pin6j, pin6k, pin7a, pin7b, PIN };
+module.exports = { loadSim, readHtml, HTML_PATH, pin, PIN };
