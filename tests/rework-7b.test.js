@@ -207,7 +207,7 @@ test(`7b on${nm}: Classic meteors: markers before impact by stage; the AI moves 
   assert.ok(g.x7b.dg.some(d => d.s === 1), 'the Hard AI decides to move');
   steps(g, 3);
   assert.ok(ai.every(e => e.hp > 0), 'the AI group moved off');
-  assert.ok(mine.every(e => o7b2.b7b2 ? e.hp < e.maxHp - 50 : e.hp <= 0), 'the player\'s units took the hit ' + mine.map(e => e.hp)); // v3.08: a Marine dies; b7b2: 55.6 of its 70 (and the AI's Marines beside them shoot)
+  assert.ok(mine.every(e => g.rw.b7b2 ? e.hp < e.maxHp - 50 : e.hp <= 0), 'the player\'s units took the hit ' + mine.map(e => e.hp)); // v3.08: a Marine dies; b7b2: 55.6 of its 70 (and the AI's Marines beside them shoot)
 });
 }
 
