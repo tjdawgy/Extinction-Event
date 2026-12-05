@@ -10,11 +10,13 @@ const { loadSim } = require('./load-sim');
 
 const sim = loadSim();
 sim.BREAK.prod.on = false; // v2.69: these tests shield an HQ with any finished building (the rule before v2.69); tests/base-break.test.js covers the production rule
-const U = sim.UDEF;
+const U = sim.UDEF, A = sim.ABIL;
 const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
 const quiet = (f0 = 'axiarchs', f1 = 'lastfist') => { const g = sim.newGame('normal', { factions: [f0, f1] }); g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); return g; };
 const finish = (g, s, k) => { assert.ok(sim.tryBuild(g, s, k).ok, k); const b = g.ents.filter(e => e.side === s && e.type === k).at(-1); b.built = true; b.progress = 1; b.hp = b.maxHp; b.shp = b.maxShp; return b; };
 const seeAll = g => { for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); } };
+const ready = (g, s = 0) => { for (const k in g.sides[s].ab) g.sides[s].ab[k] = 0; };
+const moved = (e, p) => Math.hypot(e.u - p.u, e.v - p.v);
 
 // Non-combat units: no weapon by design; they follow the army (supportSpot) and never walk off on their own
 const NON_COMBAT = ['medic', 'drone'];
@@ -77,3 +79,17 @@ test('every unit of all three factions has a weapon its targeting can use, or is
   }
 });
 
+// v3.09 (batch 7b2): the Emergency Brood part of the v2.31 test (its Cloudwing half went with batch 6i's roster; at v3.08 the test held
+// batch 6g and 6h off: with 6g an enemy Tank shot by a Cloudwing pulls back and the offspring follow it)
+test('Emergency Brood Skitterlings on Hold stay where they appear (spread by their bodies); on Attack the next brood advances', () => {
+  const g = quiet('bloomhost', 'lastfist'); seeAll(g); ready(g);
+  assert.ok(sim.useAbility(g, 0, 'brood', 700, 0).ok); step(g, A.brood.delay + 0.1);
+  const brood = g.ents.filter(e => e.side === 0 && e.tSrc === 'brood'); assert.strictEqual(brood.length, A.brood.n);
+  // with unit bodies (6h) a clump spreads to its own spots (up to about 30 px), then stands; the rally point is hundreds of px away
+  const at = brood.map(e => ({ u: e.u, v: e.v })); step(g, 6); const mid = brood.map(e => ({ u: e.u, v: e.v })); step(g, 4);
+  brood.forEach((e, i) => assert.ok(moved(e, at[i]) < 40, `brood ${i} moved ${moved(e, at[i]).toFixed(1)} (v2.30 walked to the rally flag)`));
+  brood.forEach((e, i) => assert.ok(moved(e, mid[i]) < 2, `brood ${i} still moving after 6 s (${moved(e, mid[i]).toFixed(1)})`));
+  sim.setStance(g, 0, 'attack'); ready(g); assert.ok(sim.useAbility(g, 0, 'brood', 600, 0).ok); step(g, A.brood.delay + 0.1);
+  const b2 = g.ents.filter(e => e.side === 0 && e.tSrc === 'brood' && e.hp > 0 && e.holdU === undefined); assert.ok(b2.length > 0);
+  const u0 = b2.map(e => e.u); step(g, 3); assert.ok(b2.every((e, i) => e.u > u0[i] + 20), 'on Attack they advance');
+});

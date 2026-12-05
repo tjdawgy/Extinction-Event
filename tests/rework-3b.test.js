@@ -143,3 +143,29 @@ test('texts: descriptions, path step and unit tips, numbers read live', () => {
   assert.match(s.UDEF.dreadthorn.desc, /charg/); assert.match(s.UDEF.bastion.desc, /wall/); assert.match(s.UDEF.shardling.desc, /parr/); assert.match(s.UDEF.bulwark.desc, /creep/);
   assert.match(s.TREES_BH.factory.B.steps[3].txt, /trample/);
 });
+
+test('Bastion: its barrier takes enemy shots (shields and units behind untouched); friendly shots, lobbed shells and melee pass; its health (batch 6c), 30/s after 3 s, 8 s down when broken', () => {
+  const s = loadSim(), BH = s.B6C.barHp; // v3.09 (batch 7b2): batch 6c's barrier health (300; 600 before 6c)
+  const g = s.rangeGame({ factions: ['axiarchs', 'lastfist'] });
+  const B = s.rangeUnit(g, 0, 'bastion', 500, 0), L = s.rangeUnit(g, 0, 'lancer', 470, 0), r = s.rangeUnit(g, 1, 'rifle', 595, 0);
+  B.cd = L.cd = 1e6; g.sides[0].hush = true; L.hp = L.maxHp = 1e5;
+  step(s, g, 3);
+  assert.ok(B.bwHp < BH, 'the wall takes the bullets'); assert.strictEqual(B.shp, B.maxShp, 'the Bastion\'s shields untouched'); assert.strictEqual(L.hp, L.maxHp);
+  assert.strictEqual(B.bwF, 1, 'facing the enemy');
+  // friendly shots pass out through it
+  g.sides[0].hush = false; B.cd = 0; const r0 = r.hp; r.hp = r.maxHp = 1e5; step(s, g, 2); assert.ok(r.hp < r.maxHp, 'the Bastion\'s pulse goes out');
+  g.sides[0].hush = true;
+  // a lobbed shell arcs over it; a melee blow is not blocked
+  const sh = s.rangeGame({ factions: ['axiarchs', 'lastfist'] }), B2 = s.rangeUnit(sh, 0, 'bastion', 500, 0), A = s.rangeUnit(sh, 1, 'artillery', 760, 0); sh.sides[0].hush = true; B2.hp = B2.maxHp = 1e5;
+  assert.ok(until(s, sh, () => B2.shp < B2.maxShp || B2.hp < B2.maxHp, 20), 'shells hit it behind its wall'); assert.strictEqual(B2.bwHp, BH);
+  const m = s.rangeGame({ factions: ['axiarchs', 'bloomhost'] }), B3 = s.rangeUnit(m, 0, 'bastion', 500, 0), k = s.rangeUnit(m, 1, 'skitterling', 600, 0); m.sides[0].hush = true;
+  assert.ok(until(s, m, () => B3.shp < B3.maxShp, 10), 'melee gets through'); assert.strictEqual(B3.bwHp, BH);
+  // health, regeneration, breaking
+  const q = s.rangeGame({ factions: ['axiarchs', 'lastfist'] }), B4 = s.rangeUnit(q, 0, 'bastion', 500, 0); q.sides[1].hush = q.sides[0].hush = true; s.rangeStep(q);
+  assert.strictEqual(B4.bwHp, BH);
+  B4.bwHp = BH / 2; B4.bwHit = q.t; step(s, q, 2.5); assert.ok(Math.abs(B4.bwHp - BH / 2) < 1e-9, 'no regen inside 3 s');
+  step(s, q, 1.5); assert.ok(B4.bwHp > BH / 2 && B4.bwHp < BH / 2 + 30 * 1.0 + 1, `30/s after 3 s (${B4.bwHp.toFixed(1)})`);
+  const T = s.rangeUnit(q, 1, 'heavy', 600, 0); q.sides[1].hush = false; B4.bwHp = 1; T.hp = T.maxHp = 1e5;
+  assert.ok(until(s, q, () => B4.bwDn > 0, 10), 'broken'); const t0 = q.t;
+  assert.ok(until(s, q, () => !B4.bwDn, 10)); assert.ok(Math.abs(q.t - t0 - s.BAR.down) < 0.05, 'down 8 s'); assert.ok(B4.bwHp >= BH - 30, 'back at full health');
+});

@@ -3,7 +3,11 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
-const sim = loadSim(); sim.setBalance7b(false); // v2.42: these tests pin the mechanics at v2.41's numbers (the phase 7b layer off; tests/strategy.test.js covers it)
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// v2.45: the SIM's Math.random goes through rnd, so one test can pin it (seeded) while the rest keep real randomness
+let rnd = Math.random;
+const seeded = (seed, fn) => { rnd = mulberry(seed); try { return fn(); } finally { rnd = Math.random; } };
+const sim = loadSim({ random: () => rnd() }); sim.setBalance7b(false); // v2.42: these tests pin the mechanics at v2.41's numbers (the phase 7b layer off; tests/strategy.test.js covers it)
 const STEP = 1 / 30;
 const run = (g, sec, each) => { for (let i = Math.round(sec / STEP); i > 0; i--) { sim.update(g, STEP); if (each && each(g) === false) return; } };
 const quiet = (diff = 'normal') => { const g = sim.newGame(diff); g.sides[0].aiT = g.sides[1].aiT = 1e9; return g; };
@@ -230,3 +234,28 @@ test('a maxed-out AI with money banked is not held back by a failed-attack bar i
   sim.aiUpdate(g2, 1, STEP);
   assert.ok(!(g2.sides[1].stance === 'attack' && g2.sides[1].pushTo !== sim.L / 2 - 20), 'full but poor: still waits');
 });
+
+// v3.09 (batch 7b2): today's Artillery (deploy, telegraphed shells, batch 6b and 6d salvos) on the v2.45 seeded case; the bar is the one
+// the every-switch-on variant used (5% of the base's health; the 80% bar was for v2.81's Artillery, retired with the switches)
+test('AI siege under fog: a spotter walks up and Artillery hits the player\'s buildings', () => seeded(7, () => {
+  const setup = withSpotter => {
+    const g = quiet(); give(g, 0);
+    ['barracks', 'refinery', 'reactor', 'habitat'].forEach((t, i) => assert.ok(sim.tryBuild(g, 0, t, [4, 1, 6, 3][i]).ok)); // the front pads
+    run(g, 16);
+    for (let i = 0; i < 3; i++) sim.spawnUnit(g, 1, 'artillery', 1180 - i * 15, 0);
+    if (withSpotter) { sim.spawnUnit(g, 1, 'aircraft', 1190, 0); sim.spawnUnit(g, 1, 'heavy', 1195, 0); sim.spawnUnit(g, 1, 'heavy', 1200, 0); }
+    const side = g.sides[1];
+    side.stance = 'attack'; side.pushMode = 'siege'; side.pushTo = sim.hqU(0) + (sim.BDEF.hq.gun[1].range + 25); // the AI's siege line vs a T1 HQ (u 635)
+    return g;
+  };
+  const hpOf = g => g.ents.filter(e => e.kind === 'b' && e.side === 0 && e.type !== 'hq').reduce((a, b) => a + b.hp, 0);
+  const g = setup(true), hp0 = hpOf(g); const spotters = new Set();
+  run(g, 70, () => { const sp = g.ents.find(e => e.id === g.sides[1].spotter); if (sp) spotters.add(sp.type + sp.id); });
+  assert.ok(spotters.size >= 1, `spotters sent forward: ${[...spotters].join(', ')}`);
+  assert.ok(g.ents.filter(e => e.side === 1 && e.type === 'artillery').length === 3, 'no Artillery wandered into the HQ\'s range');
+  assert.ok(Math.abs(g.sides[1].pushTo - 635) < 1);
+  assert.ok(hpOf(g) < hp0 * 0.95, `siege damaged the base (${Math.round(hpOf(g))} of ${Math.round(hp0)} HP left)`);
+  const lone = setup(false), hpL = hpOf(lone);
+  run(lone, 70);
+  assert.strictEqual(hpOf(lone), hpL, 'without a spotter the Artillery cannot see the base and does not fire');
+}));
