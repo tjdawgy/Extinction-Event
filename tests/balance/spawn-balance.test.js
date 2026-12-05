@@ -17,7 +17,7 @@ const MAP = process.env.EE_MAP || 'classic';
 const N = 100, MAX = 0.6, DEC = [0, 0]; // DEC: decided matches over all three factions, by side
 const ahead = r => r.winner >= 0 ? r.winner : r.score && r.score[0] !== r.score[1] ? (r.score[0] > r.score[1] ? 0 : 1) : r.loser === 0 || r.loser === 1 ? 1 - r.loser : -1;
 for (const f of ['lastfist', 'bloomhost', 'axiarchs']) {
-  test(`${MAP}: ${f} Hard mirror: neither spawn side comes out ahead in more than 60% of ${N} seeded matches`, { timeout: 2400000 }, async () => {
+  test(`${MAP}: ${f} Hard mirror: neither spawn side comes out ahead in more than 60% of ${N} seeded matches`, { timeout: MAP === 'classic' ? 2400000 : 5400000 } /* v3.10: lane maps' matches run longer (Rift Canyon's median 14:56, Classic's 9:39) */, async () => {
     const side = { faction: f, ai: 'hard', persona: 'random' }, specs = [];
     for (let i = 0; i < N; i++) specs.push({ seed: 101 + i, diff: 'hard', maxT: 1620, sides: [side, side], ...(MAP !== 'classic' ? { mapId: MAP } : {}) });
     const res = await runSpecs(specs, 4);

@@ -12,6 +12,8 @@
  "axiarchs-sig.test.js": 1.3,
  "axiarchs-ui.test.js": 35.9,
  "axiarchs.test.js": 0.2,
+ "balance/ai-stats.test.js@riftcanyon": 5405.8,
+ "balance/spawn-balance.test.js@riftcanyon": 6382.4,
  "base-break-ui.test.js": 5.5,
  "base-break.test.js": 0.2,
  "bh-abilities.test.js": 0.7,
