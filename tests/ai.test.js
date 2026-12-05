@@ -65,7 +65,7 @@ test('Hard holds upgrades while threatened; Easy keeps spending on them', () => 
   for (const [d, expectUpgrade] of [['hard', false], ['easy', true]]) {
     let upgraded = false;
     for (let attempt = 0; attempt < 3 && upgraded !== expectUpgrade; attempt++) { // Easy skips upgrades at random half the time
-      const g = sim.newGame(d); g.sides[0].aiT = 1e9;
+      const g = sim.newGame(d, { seed: 900 + attempt }); g.sides[0].aiT = 1e9; // v3.09: seeded (seed variance: Easy's coin failed 3 tries in a row about 1 run in 20)
       base(g, 1, ['barracks', 'refinery', 'refinery', 'reactor', 'reactor', 'habitat', 'factory']);
       const side = g.sides[1]; g.t = Math.max(g.t, 300);
       rushAt(g, 10, 1000);
