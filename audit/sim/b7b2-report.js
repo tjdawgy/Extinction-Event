@@ -67,7 +67,7 @@ say('By hazard (value; Classic meteors, Two-Lane lava, Three-Lane flood):'); say
 const HZ = { classic: 'Classic meteors', twolane: 'Two-Lane lava', threelane: 'Three-Lane flood' };
 table(['hazard', ...F.map(f => FN[f])], MAPS.map(mp => [HZ[mp], ...F.map(f => { let v = 0; for (const m of M.filter(m => m.map === mp)) m.sides.forEach(s => { if (s.fac === f && s.loss7) v += s.loss7.v; }); return String(Math.round(v)); })]));
 const byT = {}; for (const m of M) m.sides.forEach(s => { if (s.loss7) for (const [t, v] of Object.entries(s.loss7.by || {})) byT[s.fac + ' ' + t] = (byT[s.fac + ' ' + t] || 0) + v; });
-const top = Object.entries(byT).sort((a, b) => b[1] - a[1]).slice(0, 8); if (top.length) { say('The unit types losing the most value to hazards:'); say(''); table(['faction and unit', 'value'], top.map(([k, v]) => [k, String(Math.round(v))])); }
+const top = Object.entries(byT).sort((a, b) => b[1] - a[1]).slice(0, 8); if (top.length) { say('The causes (meteor7 a meteor, haz7 lava or deep water) losing the most value:'); say(''); table(['faction and cause', 'value'], top.map(([k, v]) => [k, String(Math.round(v))])); }
 const ax = { dodge: 0, out: 0, push: 0 }; for (const m of M) m.sides.forEach(s => { if (s.x7) for (const k in ax) ax[k] += s.x7[k] || 0; });
 say(`The AI's event moves (all sides): meteor dodges ${ax.dodge}, walks out of lava or deep water ${ax.out}, Stage 3 final pushes ${ax.push}.`); say('');
 

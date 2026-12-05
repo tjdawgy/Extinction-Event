@@ -1463,3 +1463,72 @@ The biggest fight of the existing check (85 units) in a real match, in the middl
 3 runs each: frame median 16.7 ms everywhere (the display's refresh); mean frame Classic 17.0 → 17.3 ms (+2%), Two-Lane 19.4 → 17.7 ms,
 Three-Lane 20.2 → 19.1 ms (the fight thins under the hazard). render() median +0.1 ms (Classic), +0.2 ms (Two-Lane), +0.45 ms
 (Three-Lane, the water bands). No map is more than 10% slower. Measured while the self-play ran on three cores.
+
+## 22. After batch 7b2 (v3.09): consolidation, meteors past shields, the Lancer
+
+Part A made every REWORK switch from batch 2a to 7b permanent (no gameplay change: the two modern matches reproduce FP_V308 exactly,
+and audit/sim/identity7b2.js finds 31 of 31 self-play matches and 3 of 3 Test Range skirmishes identical to v3.08's build; a v3.08
+save and its settings still load). Retired tests: audit/logs-p1/b7b2/retired-tests.md.
+
+Part B is one switch, `REWORK.b7b2` (src/sim/rework-7b2.js), on by default, Test Range switch "Batch 7b2 fixes". Off = v3.08 exactly
+(FP_V308); FP_V309 is the switch-on set.
+
+- **B1 (meteors):** a Classic meteor skips shields (and an overshield) and takes 50 + 8% of max health straight off health (v3.08: 70 +
+  3%, shields first). The giant meteor uses the same formula over its 3× radius. A Marine (70) now takes 55.6, a Skitterling (50) 54,
+  a Lancer (150 + 110 shields) 62 off its health (v3.08: 74.5 off its shields, none off health).
+- **B2 (the Axiarchs):** the Lancer's damage 14 → 12 (−14.3%), one number; nothing for Last Fist or Bloomhost.
+
+### 22.1 B2 diagnosis (7b's self-play logs only; audit/sim/b7b2-diag.js, audit/logs-p1/b7b2/b2-diag.md)
+
+The Axiarchs won 61% overall at v3.08, 72% on Classic and 64% on Three-Lane (Two-Lane 47%), so the diagnosis reads their 72 sides on
+Classic and Three-Lane (49 won, 22 lost, 1 draw).
+
+| unit | share of unit spend, wins / losses | damage per 100 spent, wins / losses |
+|---|---|---|
+| Shardling | 27% / 45% | 128 / 72 |
+| Bastion | 19% / 7% | 264 / 179 |
+| **Lancer** | **17% / 17%** | **424 / 193** |
+| Marksman | 9% / 3% | 190 / 256 |
+
+The Lancer is the Axiarchs' best-value volume unit: 297 damage per 100 spent overall, against the Bastion's 233, the Marksman's 153
+and the Shardling's 101; bought equally in wins and losses, it does more than twice as much in the wins. Economy, tech timing and
+spending are near equal between wins and losses (credits 18,142 / 18,289); what differs is how hard the army hits. The Shardling
+loses value (its share rises in losses); the Bastion's share is a sign of a win more than a cause. So the one number is the Lancer's
+damage, cut by 14.3% (inside the 15% limit). Also seen: Turtle 20-3, Economist 17-7, Boomer 12-12; against Bloomhost 28-8, against
+Last Fist 21-14.
+
+### 22.2 Self-play (162 Hard vs Hard, every switch on, seeds 600+, `--maxT 1810`)
+
+0 errors; `--rw` respected (`b7b2=0` records the switch off). Tables: audit/logs-p1/selfplay7b2-final/report7b2.md
+(audit/sim/b7b2-report.js). One run, no tuning.
+
+| bar | result | |
+|---|---|---|
+| Axiarchs at most 57% overall | 54% | met |
+| **Axiarchs at most 65% on Classic** | **67%** | **missed** |
+| no faction under 30% or over 65% | 44 / 47 / 54% | met |
+| **no faction over 45% of hazard losses (value)** | **Last Fist 56%** | **missed** |
+| at most 14 draws | 6 | met |
+
+| run | Last Fist | Bloomhost | Axiarchs | Boomer / Economist / Turtle | draws | median |
+|---|---|---|---|---|---|---|
+| 7b final (v3.08) | 44% (35-54) | 42% (33-51) | 61% (52-70) | 49 / 54 / 44% | 3 | 15:09 |
+| **7b2 final (v3.09)** | **44% (35-53)** | **47% (38-57)** | **54% (44-63)** | **48 / 55 / 42%** | **6** | **14:54** |
+
+By map (Classic / Two-Lane / Three-Lane): Last Fist 33 / 56 / 42%, Bloomhost 44 / 50 / 47%, the Axiarchs 67 / 36 / 58%. Pairings:
+Last Fist vs Bloomhost 43%, Last Fist vs the Axiarchs 44%, Bloomhost vs the Axiarchs 43%. Medians: Classic 9:39, Two-Lane 17:19,
+Three-Lane 19:15. Draws 2 / 3 / 1.
+
+Hazard losses (value): Last Fist 7,670 (56%; v3.08 19,063), Bloomhost 5,798 (42%; 4,770), the Axiarchs 330 (2%; 80). Meteors
+13,363 of it (v3.08 23,478), lava 435 (Bloomhost), the flood nothing.
+
+### 22.3 The missed bars (best guesses; no more matches run)
+
+- **Axiarchs 67% on Classic (bar 65%):** down from 72%, the interval 50-80% covers the bar. The rest is Last Fist on Classic (33%, as at
+  v3.07 and v3.08): Classic is the short map where the Axiarchs' tougher units trade best. Suggested: the Bastion next (19% of the
+  spend in wins), or a Last Fist-on-Classic look before another Axiarch cut.
+- **Last Fist 56% of hazard losses (bar 45%):** meteors are the only hazard that kills anything (the AI walks out of lava and water), and
+  Last Fist fields the most cheap infantry under them. Meteor losses fell by 43% and Last Fist's by 60%, but the Axiarchs still lose
+  almost nothing: their big units take 50 + 8% from at least 100 health and dodge by group. Suggested: move weight from the flat part
+  to the percentage (40 + 12% of max health: a Marine 48, a Lancer 58, a Gravemantle-class unit far more), so big units pay more and
+  cheap ones less.

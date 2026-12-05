@@ -2,6 +2,14 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## Consolidation, meteors past shields, the Lancer (v3.09, batch 7b2): docs/BALANCE_AUDIT.md section 22
+- **What:** every REWORK switch from 2a to 7b permanent (no gameplay change; FP_V308 reproduced; retired tests in audit/logs-p1/b7b2/retired-tests.md). One new switch `REWORK.b7b2` (src/sim/rework-7b2.js), on by default, Test Range "Batch 7b2 fixes": meteors skip shields, 50 + 8% of max health; the Lancer 14 → 12 damage.
+- **Self-play (162, every switch on):** Last Fist 44%, Bloomhost 47%, the Axiarchs 54%; 6 draws.
+- **Open (flags):** the Axiarchs 67% on Classic (bar 65%; Last Fist 33% there); Last Fist 56% of hazard losses by value (bar 45%; meteors are the only hazard that kills). Suggested next: meteors 40 + 12% of max health; the Bastion or a Last Fist-on-Classic look.
+- **Test times missed the goals:** see CLAUDE.md Testing (the fast suite is about 55 core-minutes, the tutorial test alone 6-12 minutes; the slow suite is mostly spawn-balance's 300 full matches and ai-stats).
+- The Test Range's setup panel prints the "Rework switches" label below its single switch row (layout of a one-switch list); cosmetic.
+- Not verified on a real iPhone: nothing new on screen besides the Test Range row.
+
 ## Per-map extinction events and the 30-minute limit (v3.08, batch 7b): docs/MAPS.md "7b", docs/BALANCE_AUDIT.md section 21
 - **What:** one switch, `REWORK.b7b` (src/sim/rework-7b.js), per game, on by default, Test Range switch "Batch 7b events" and an "Extinction events" preview row (map, start at Warning / Stage 1 / 2 / 3). Off = v3.07 exactly (every fingerprint set through FP_V307 matches; FP_V308 is the every-switch-on set). On: no building storm; Classic a meteor storm, Two-Lane lava down one lane, Three-Lane a rising flood, each on a Warning and three stages (`EV7B.T`); 30:00 is a Draw for both sides; Stage 3: both HQs take 25% more damage; hazards hurt units only; each side's closest Refinery stays clear; nodes under lava or deep water go dormant; Retreat plans a dry path; the lane picker warns and greys out; the AI reads the warnings, walks out of hazards, moves groups off meteor markers by difficulty.
 - **Self-play (162, every switch on):** Last Fist 44%, Bloomhost 42%, the Axiarchs 61%; 3 draws (21 at v3.07); medians unchanged per map; 6 matches past 27:00.
