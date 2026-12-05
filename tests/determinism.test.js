@@ -36,9 +36,10 @@ test('v2.50: the same seed plays the same match (state hash every 100 ticks), ev
 });
 
 
-function modern(rw, rwLabel) {
+const MATCHES2 = [['classic', ['lastfist', 'bloomhost']], ['twolane', ['axiarchs', 'lastfist']]], RIFT = ['riftcanyon', ['bloomhost', 'axiarchs']]; // v3.10: Rift Canyon in FP_V310
+function modern(rw, rwLabel, matches = MATCHES2) {
   const out = [];
-  for (const [map, fac] of [['classic', ['lastfist', 'bloomhost']], ['twolane', ['axiarchs', 'lastfist']]]) {
+  for (const [map, fac] of matches) {
     const sim = loadSim({ random: mulberry(2024) }); Object.assign(sim.REWORK, rw); // the live switches of the set
     const g = sim.newGame('hard', { seed: 7, map, autoPlayer: true, autoDiff: 'hard', factions: fac }); g.countdown = 0;
     for (let i = 0; i < 60 * 1700 && !g.over; i++) { sim.update(g, sim.TICK); g.events.length = 0; }
@@ -61,8 +62,8 @@ const FP_V309 = ['97d0f876ffea40cfe834a5d52de8e91bec3bb487ae96c95b0a576f65d6d57b
 test('v3.09 baseline: with batch 7c off the two modern matches reproduce FP_V309 exactly', () => {
   assert.deepStrictEqual(modern({ b7c: false }, { b7b2: true }), FP_V309);
 });
-const FP_V310 = null; // recorded on v3.10 (every switch on)
-test('v3.10: every switch on reproduces FP_V310', () => {
-  assert.deepStrictEqual(modern({}), FP_V310);
+const FP_V310 = ['cdc5264fc55d5b0807bebb81b1e204eeecbae6b4eb6e49e2f114c1c860bf492f', '3dda15cc5fb0872a98e1393b86ee78118d21c6ac64d290e883fc61049fd19fbc', '67972100276c364fad6df9a04fc9bdf2995f27a96b258b66b24930e34179f2ec']; // recorded on v3.10 (every switch on): Classic, Two-Lane, Rift Canyon
+test('v3.10: every switch on reproduces FP_V310 (Classic, Two-Lane and a Rift Canyon match)', () => {
+  assert.deepStrictEqual(modern({}, null, [...MATCHES2, RIFT]), FP_V310);
 });
-if (require.main === module && process.argv[2] === '--print') console.log(JSON.stringify(modern({})));
+if (require.main === module && process.argv[2] === '--print') console.log(JSON.stringify(modern({}, null, [...MATCHES2, RIFT])));

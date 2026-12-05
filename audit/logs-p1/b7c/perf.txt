@@ -1,0 +1,2 @@
+riftcanyon event off: 82 units; frame median 16.7 ms, 95th 16.8 ms, mean 17.42 ms; render() median 0.70 ms, 95th 1.40 ms
+riftcanyon event on (Stage 3): 82 units, stage 4, 4 piles, 1 rockfall markers; frame median 16.7 ms, 95th 16.8 ms, mean 17.29 ms; render() median 0.90 ms, 95th 1.30 ms

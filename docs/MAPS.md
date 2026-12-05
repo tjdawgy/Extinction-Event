@@ -133,6 +133,7 @@ minutes later, Stage 3 four minutes after that, the Warning 45 s before Stage 1.
 | Classic | Meteor storm | 9:00 | 9:45 | 13:45 | 17:45 | 30:00 |
 | Two-Lane | Lava flows | 17:15 | 18:00 | 22:00 | 26:00 | 30:00 |
 | Three-Lane | Rising flood | 18:15 | 19:00 | 23:00 | 27:00 | 30:00 |
+| Rift Canyon (7c) | Rockslides | 14:15 | 15:00 | 19:00 | 23:00 | 30:00 |
 
 At the Warning and at each stage a banner says what comes and where (for example "Lava will flood the north lane in 45 s"), with a
 short cue from the existing sounds (the siren at the Warning, the rumble at each stage). A countdown to the next stage sits inside
@@ -207,9 +208,76 @@ Stage 2, Stage 3) and starts an AI-vs-AI match you watch, with the event's clock
 Rockslides (Three-Lane's original plan became the flood), events on new maps, unit or faction balance changes, event tuning after
 the self-play, the ice age (cut).
 
-## 7c-7e: new lane maps (planned)
+## 7c: Rift Canyon and rockslides (built, v3.10)
 
-- **7c Rift Canyon**: narrow lanes with chokes, burrow routes for the Bloomhost tunnels and the Ruinmaw, rockslides as its event.
+One switch, `REWORK.b7c` (src/sim/rework-7c.js), stored per game in `g.rw`, on by default, Test Range switch "Batch 7c canyon".
+Off: v3.09 exactly (FP_V309) and Rift Canyon is not listed (newGame refuses it). The map's data is src/sim/maps-riftcanyon.js.
+
+### The map
+
+2300 × 800, army cap 100, mirrored across the middle, Classic's bases number for number.
+
+- **The Rim** (north, lane 0): the long way round, 240 wide, no chokes (about 8% longer than the Floor).
+- **The Floor** (south, lane 1): short and 120 wide, pinched at two **chokes** (x 920 and 1380) and narrowest in the **middle** (x 1150).
+  The existing choke and crowding rules (6h bodies, 6k settling) apply.
+- **The canyon wall** between them, open only at two **burrow passages** at x 770 and 1530 (a third and two thirds across).
+  A passage is one navigation cell wide: ground units cross single file at **half speed** (`B7C.pass.slow`). A burrowed unit
+  (the Gorebore, a moving Ruinmaw) crosses at full speed. Aircraft fly over the wall.
+- A player's tap in the other lane plans its path through the nearest open passage (the navigation grid). Nothing picks a lane for
+  the player, and nothing overrides a move order. The lane picker works as on the other lane maps.
+
+| Node (per side) | Type | Where |
+|---|---|---|
+| Refinery | Refinery | closest to the base (always a Refinery, never buried) |
+| Spring | Spring | on the Floor, the home side of its first choke |
+| Relay | Relay | on the Rim, at its passage's north mouth |
+| Watchtower | Watchtower | on the Rim, overlooking the Floor's middle |
+| Supply Cache (shared) | Supply Cache | the middle of the Floor |
+
+Shuffle nodes works as on every map: mirrored types, each side's closest node a Refinery. Relays work as on other maps: Last Fist
+pods, Axiarch warp-ins, the Bloomhost tunnel exit.
+
+Look: flat cliffs (a lit top, a dark face, hard strata lines), a flat darker Floor band, dark passage slots with a chevron at each
+mouth. No glow, blur or filters. The map select card draws its preview from the data, with the passages marked.
+
+### Rockslides (the event)
+
+7b's framework: banners, the minimap countdown, the Stage 3 HQ bonus (+25%), the 30:00 Draw.
+
+- **Rockfalls** land only at the five spots: the two chokes, the middle and the two passages, a little off centre. Each has a
+  2.5 s marker (a flat disc that fills, a dashed ring). One every 8 s in Stage 1, 5 s in Stage 2 and 3 s in Stage 3.
+  Each hit deals the meteor formula (40 + 12% of max health, straight past shields), to units only (aircraft too).
+- **Rubble piles** close the ground under them for movement (the navigation grid). Any unit with a ground weapon can hit a pile.
+  A normal pile (675) takes about 15 s for ten Marines, a big one twice that. Units clear a pile when:
+  - a player taps it with units selected (a new order, 'clear');
+  - they are on Attack and the pile blocks their lane ahead (an AI's units only where their side chose to clear it).
+
+  Units on Hold never clear. A node under a pile is dormant (no income, no capture) until the pile is cleared; then it goes back to
+  its holder. Rubble never lands on an HQ, a building, a pad, inside a base or on a side's closest Refinery.
+- **Stage 2**: one passage, rolled from the match's seed and announced 30 s ahead, is buried under a big pile. One Floor choke
+  gets a normal pile.
+- **Stage 3**: the other passage is buried (announced 30 s ahead), and a big pile lands on the Floor's middle, burying the Cache.
+  A pile cleared in Stage 3 slides again 60 s later.
+- The lane picker warns about the Floor ("rockslide warning") before a slide on it or a passage. It greys out the Floor while a
+  pile blocks it.
+
+### The AI
+
+- **Attack lane**: where the enemy army clearly is; else by personality and army. A Boomer or a small army takes the Floor (fast,
+  chokes). A Turtle, an Economist, a big or siege-heavy army takes the Rim (safe, slow).
+- **Flanks**: once its army has passed its own passage, a Hard (25%) or Normal (15%) AI sends a share through a passage into the
+  other lane. Bloomhost adds 10% and sends its burrowers first.
+- **Reinforcements**: the existing reinforcement shift reaches the other lane through the passages.
+- **Rubble**: it clears a pile when going around would cost more than about 20 s (a path around through the passages). Otherwise it
+  goes around by the Rim.
+- **Warnings**: it reads the rockslide warnings. Units in a passage about to be buried walk out; it drops a node about to be
+  buried; it dodges rockfall markers as it does meteors (by difficulty).
+- It knows only what a player could see: the banners, the markers and the piles are public.
+
+Telemetry for self-play (`x7c` in audit6a.js's result): passage crossings per side, burrowed ones apart; piles cleared; damage to
+rubble; Rim and Floor unit-seconds; attack lanes picked; flank groups. The report is audit/sim/b7c-report.js.
+
+## 7d-7e: new lane maps (planned)
 - **7d Shattered Isles**: islands joined by bridges, gaps only aircraft cross, a rising sea as its event.
 - **7e The Citadel**: a central fortress holding a Gun Emplacement and rich income; a meteor storm as its event.
 

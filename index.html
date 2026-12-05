@@ -843,7 +843,7 @@ MAPS.riftcanyon = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.09'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.10'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -9059,7 +9059,7 @@ const B7C = {
   pass: { slow: 0.5, half: 22, pad: 12 },
   ai: { detour: 20, flank: { Hard: 0.25, Normal: 0.15, Easy: 0 }, flankBh: 0.1, flankMin: 1200, out: 12 },
 };
-EV7B.T.riftcanyon = { kind: 'rock', name: 'Rockslides', warn: 855, s1: 900, s2: 1140, s3: 1380 }; // Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00 (provisional)
+EV7B.T.riftcanyon = { kind: 'rock', name: 'Rockslides', warn: 855, s1: 900, s2: 1140, s3: 1380 }; // Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00
 LAYOUT7A.riftcanyon = { wr: 'ref', er: 'ref', c: 'cache', ws: 'spring', es: 'spring', wy: 'relay', ey: 'relay', wt: 'tower', et: 'tower' };
 DMG.rock7 = { light: 1, heavy: 1, vehicle: 1, air: 1, building: 0 }; // a rockfall or a slide: units only (aircraft too), past shields (damage1)
 const R7C = { on: false }; // this tick's game is a rockslide map (update; moveToward reads it)
@@ -9270,8 +9270,8 @@ const spotName7c = k => k === 'm' ? 'the middle of the Floor' : k[0] === 'p' ? `
 function ann7cText(e) { return `Rockslide in ${Math.round(e.left)} s: ${e.ks.map(spotName7c).join(' and ')} will be buried`; }
 /* ---- The AI on Rift Canyon (aiLanes calls these; nothing runs on any other map) ---- */
 // The lane a base attack takes: where the enemy army is when it is clearly in one lane; else the Floor (fast, chokes) for a Boomer
-// or a small army, the Rim (safe, slow) for a Turtle or Economist, a big army or a siege-heavy one; never the Floor while the side
-// chose to go around its rubble
+// or a small army, the Rim (safe, slow) for a Turtle or Economist, a big army or a siege-heavy one; the Rim while the side
+// chose to go around its rubble, the Floor while it chose to clear it
 function pick7c(g, s, army, en) {
   const X = g.x7b, side = g.sides[s];
   let k;
@@ -9284,7 +9284,8 @@ function pick7c(g, s, army, en) {
     if (myV > 0 && sg / myV > 0.25) f -= 0.5;
     k = f > 0 ? FLOOR7C : RIM7C;
   }
-  if (k === FLOOR7C && Object.values(X.aiR[s]).includes('go')) k = RIM7C;
+  const R = Object.values(X.aiR[s]);
+  if (R.includes('go')) k = RIM7C; else if (R.includes('clear')) k = FLOOR7C; // going around: the Rim; clearing: the Floor, where the rubble is
   return k;
 }
 // A flank group: once the army has passed its own passage, a share of it (Bloomhost burrowers first, then the fastest) takes the
@@ -9314,7 +9315,7 @@ function ai7c(g, s, D, army) {
   for (const p of X.rb) {
     if (p.kind === 'pass' || R[p.i]) continue;
     const grp = army.filter(u => !UDEF[u.type].air && u.lane === FLOOR7C && (p.u - u.u) * dir > 0 && (p.u - u.u) * dir < 700);
-    if (grp.length < 3) continue;
+    if (grp.length < 2) continue;
     let cu = 0, cv = 0; for (const u of grp) { cu += u.u; cv += u.v; } cu /= grp.length; cv /= grp.length;
     const tu = p.u + dir * (p.r + 80), tv = p.v, path = NAV.on ? navPath(cu, cv, tu, tv) : null;
     const spd = grp.map(u => rwD(g, u.type).speed).sort((a, b) => a - b)[grp.length >> 1] || 30;
