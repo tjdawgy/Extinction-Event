@@ -8682,7 +8682,7 @@ function relayAi7(g, s, side, mine, theirs) {
 // the first one, sigA), from its own seeded stream
 const SIG7 = {
   lastfist: { base: 0.5, boomer: 0.65, economist: 0.6, turtle: 0.25, aggressor: 0.7, trickster: 0.5, lanes: -0.15 }, // Salvage Yard / Fortification Depot (bunkers on nodes: more nodes on lane maps)
-  bloomhost: { base: 0.5, boomer: 0.55, economist: 0.35, turtle: 0.3, aggressor: 0.65, trickster: 0.6, lanes: 0.1 }, // Brood Mound / Rootheart
+  bloomhost: { base: 0.45, boomer: 0.5, economist: 0.3, turtle: 0.25, aggressor: 0.6, trickster: 0.55, lanes: -0.3 }, // Brood Mound / Rootheart (lanes: the AI's Brood Mound did worse there; always the Rootheart on the lane maps: Bloomhost 28% → 36%, audit/logs-p1/b7a/abl/sigB)
   axiarchs: { base: 0.5, boomer: 0.45, economist: 0.35, turtle: 0.3, aggressor: 0.65, trickster: 0.6, lanes: 0.15 }, // Phase Beacon (a forward bubble) / Echo Reliquary
 };
 function sig7a(g, s, P) {
