@@ -331,7 +331,7 @@ function drawField(c, g, F) {
 }
 // The player's warp point: a glyph on the ground, brighter when the player placed it (the default sits at the field's front)
 function drawWarpMark(c, g) {
-  const wp = rwB6g(g) ? warpMark6g(g, myS()) : warpAt(g, myS()), w = P(wp.u, wp.v), /* v2.97 (b6g): the safe spot its next unit takes */ /* v2.96: warpAt (b6f: the default beside the base rally point) */ set = !!g.sides[myS()].warp, k = 0.6 + 0.4 * Math.sin(VFX.lastT * 3);
+  const wp = warpMark6g(g, myS()), w = P(wp.u, wp.v), /* v2.97 (b6g): the safe spot its next unit takes */ /* v2.96: warpAt (b6f: the default beside the base rally point) */ set = !!g.sides[myS()].warp, k = 0.6 + 0.4 * Math.sin(VFX.lastT * 3);
   c.strokeStyle = `rgba(159,232,255,${(set ? 0.8 : 0.45) * k})`; c.lineWidth = set ? 1.8 : 1.2;
   c.beginPath(); c.moveTo(w.x - 12, w.y); c.lineTo(w.x, w.y - 6); c.lineTo(w.x + 12, w.y); c.lineTo(w.x, w.y + 6); c.closePath(); c.stroke();
   c.beginPath(); c.moveTo(w.x - 6, w.y); c.lineTo(w.x, w.y - 3); c.lineTo(w.x + 6, w.y); c.lineTo(w.x, w.y + 3); c.closePath(); c.stroke();
@@ -472,7 +472,7 @@ function drawBuilding(c, b, time) {
     c.beginPath(); c.ellipse(0, 12, 96, 158, 0, Math.PI, Math.PI * 2); c.stroke();
     c.strokeStyle = `rgba(${T.glow},${a * 0.5})`; c.lineWidth = 1;
     c.beginPath(); c.ellipse(0, 12, 96, 40, 0, 0, Math.PI); c.stroke();
-    if (b.type === 'hq' && typeof game !== 'undefined' && game && rwB6hq(game)) drawHolders(c, hqHoldersShown(game, b.side), T, b.side); // v2.94 (6d, C1): the enemy's count from what the player has seen; v2.93 (batch 6c, b6hq): how many buildings hold the shield up
+    if (b.type === 'hq' && typeof game !== 'undefined' && game) drawHolders(c, hqHoldersShown(game, b.side), T, b.side); // v2.94 (6d, C1): the enemy's count from what the player has seen; v2.93 (batch 6c, b6hq): how many buildings hold the shield up
   }
   c.restore();
 }
@@ -649,7 +649,7 @@ function drawUnit(c, u) {
   if (u.gone === 3) return; // v2.83: inside a Ruinmaw's tunnel: off the field
   if (u.sn6) return; // v2.99 (b6i): in a Talonmaw's talons (drawn there, drawUnit6i)
   if (u.bur) { if (VFX.g) noteBurrow(VFX.g, u); (u.type === 'ruinmaw' ? drawBurrowedBig : drawBurrowed)(c, u, w, VFX.lastT); return; } // v2.82: a burrowed Gorebore is only a moving hump of earth (v2.83: a Ruinmaw a wider one)
-  const b2b = VFX.g && rwB2b(VFX.g);
+  const b2b = !!VFX.g;
   if (b2b && u.type === 'titan') drawCoverRing(c, u, w, VFX.lastT); // v2.83: the reach of its cover
   const ex = u.exT > VFX.lastT; // v2.82: exiled: faded, washed out, a violet shimmer and a ring for the time left
   c.fillStyle = d.air ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.32)';
@@ -658,13 +658,13 @@ function drawUnit(c, u) {
   if (!lift) { c.beginPath(); c.ellipse(w.x, w.y, (d.air ? 16 * big : UVIS[u.type] ? UVIS[u.type].w * rk : Math.max(8, d.h * 0.7)) * US, (d.air ? 3.5 * big : 2.6) * US, 0, 0, 7); c.fill(); }
   if (u.sgN) drawSurge5(c, u, w, VFX.lastT); // v2.88: a batch 5b swarm's motion streak at high surge
   if (u.crg) drawChargeDust(c, u, VFX.lastT); // v2.85: a Dreadthorn's charge kicks up dust behind it
-  if (u.type === 'voidcarrier' && VFX.g && rwB4b(VFX.g)) drawVcRing(c, u, w, VFX.lastT); // v2.87: its power field's reach on the ground
+  if (u.type === 'voidcarrier' && VFX.g) drawVcRing(c, u, w, VFX.lastT); // v2.87: its power field's reach on the ground
   if (u.lnd) drawLandedDust(c, u, w, VFX.lastT); // v2.87: a landed Worldrender feeding
   if (u.hopS !== undefined && VFX.lastT - u.hopS < 0.35) drawHopTrail(c, u, VFX.lastT); // v2.86: a Wraithwing's afterimages just after a hop
   if (u.type === 'medic' && VFX.g) drawHealBeams(c, VFX.g, u, w);
   if (u.siege) drawSiegeLock(c, u, w); // P8 (v2.37): a Titan's stabilisers, under it
-  if (VFX.g && rwB6i(VFX.g)) drawUnit6i(c, VFX.g, u, w, VFX.lastT); // v2.99 (batch 6i): prey in the talons, tendrils, Blight, Rend, a Gnatcloud's haze
-  const b6h = VFX.g && rwB6h(VFX.g); if (b6h) drawUnit6h(c, u, w, VFX.lastT); // v2.98 (batch 6h): Pounce's streak, the Warden's aura shimmer
+  if (VFX.g) drawUnit6i(c, VFX.g, u, w, VFX.lastT); // v2.99 (batch 6i): prey in the talons, tendrils, Blight, Rend, a Gnatcloud's haze
+  if (VFX.g) drawUnit6h(c, u, w, VFX.lastT); // v2.98 (batch 6h): Pounce's streak, the Warden's aura shimmer
   c.save(); c.translate(w.x + (lift ? (RIDE.get(u) || 0) * 8 * US : 0), w.y - u.z + bob - lift + (lift ? Math.abs(RIDE.get(u) || 0) * 2 * US : 0)); c.scale(u.face * US * (u.kid ? 0.75 : 1), US * (u.kid ? 0.75 : 1)); // a Cloudwing's offspring is smaller (v2.21)
   if (b6h && u.pcT > VFX.lastT) { const k = pounceSquash6h(u, VFX.lastT); c.scale(1 + 0.2 * k, 1 - 0.16 * k); } // v2.98 (b6h): crouched and stretched in its lunge
   const ph = u.phT > VFX.lastT; // P13 (v2.37): a phased Wraithwing is a faint violet ghost

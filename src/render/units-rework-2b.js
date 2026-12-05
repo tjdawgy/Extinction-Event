@@ -147,10 +147,10 @@ Object.assign(UVIS, { titan: { h: 52, w: 19 }, ruinmaw: { h: 50, w: 28 }, worldb
 function titanK(u, t) {
   if (!u.siege) return 0;
   if (u.siege === 2) return 1;
-  const S = VFX.g && rwB2b(VFX.g) ? TITAN : (UDEF.titan.siege || TITAN);
+  const S = VFX.g ? TITAN : (UDEF.titan.siege || TITAN);
   return u.siege === 1 ? clamp(1 - (u.sgT - t) / S.plant, 0, 1) : clamp((u.sgT - t) / S.unplant, 0, 1);
 }
-const ruinGk = (u, t) => VFX.g && rwB2b(VFX.g) && u.type === 'ruinmaw' && !u.bur && !u.moving ? clamp((t - (u.gateT || 0)) / 0.5, 0, 1) : 0; // its maw opening as a gate
+const ruinGk = (u, t) => VFX.g && u.type === 'ruinmaw' && !u.bur && !u.moving ? clamp((t - (u.gateT || 0)) / 0.5, 0, 1) : 0; // its maw opening as a gate
 
 /* ---- effects ---- */
 // Titan cover: a faint ring of its reach under each Titan, and a shimmer over each covered unit (subtle in a crowd)
@@ -206,7 +206,7 @@ function rupSeen(g) {
 }
 const jag = (id, i) => (((id * 97 + i * 131) % 17) / 17 - 0.5) * 2; // a fixed wobble per crack and point
 function drawRuptures(c, g, lit) {
-  if (!VFX.g || !rwB2b(g)) return;
+  if (!VFX.g) return;
   drawRidgeBase(c, g, lit);
   const a = rupSeen(g); if (!a.length) return;
   for (const { r } of a) {
@@ -239,7 +239,7 @@ function drawRidgeBase(c, g, lit) {
 }
 // a ridge as slabs for the back-to-front list (each slab is drawn in its place among the units)
 function ridgeSlabs(g, list, lit) {
-  if (!rwB2b(g) || !g.rdg) return;
+  if (!g.rdg) return;
   for (const R of g.rdg) {
     const lu = R.bu - R.au, lv = R.bv - R.av, ll = Math.hypot(lu, lv), n = Math.max(2, Math.round(ll / 12));
     for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, u = R.au + lu * k, v = R.av + lv * k; if (R.side === myS() || g.spectate || lit(u, v)) list.push({ kind: 'slab', u, v, R, i }); }

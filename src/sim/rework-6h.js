@@ -67,7 +67,7 @@ UNIT_PATH.queen = UNIT_PATH.spitter; UNIT_PATH.broodback = UNIT_PATH.thornback;
 AI_TWIN.queen = 'heavy'; AI_TWIN.broodback = 'tank';
 
 // The names and texts the player sees follow the new-game default (REWORK.b6h): the Chitin Warden, Behemoth Evolution, the Queen's step
-const rw6hText = (o, k, on) => { const d = Object.getOwnPropertyDescriptor(o, k), off = d.get ? d.get() : d.value; Object.defineProperty(o, k, { get: () => REWORK.b6h ? on : (d.get ? d.get() : off), enumerable: true, configurable: true }); };
+const rw6hText = (o, k, on) => { const d = Object.getOwnPropertyDescriptor(o, k), off = d.get ? d.get() : d.value; Object.defineProperty(o, k, { get: () => on, enumerable: true, configurable: true }); };
 rw6hText(UDEF.bulwark, 'name', 'Chitin Warden');
 rw6hText(UDEF.bulwark, 'desc', 'Armoured chitin guardian that braces when hit, regenerates on its creep and lunges at enemies close by. Bloomhost units near it take much less area damage: bring one wherever shells, flames and blasts land.');
 rw6hText(PLURAL, 'bulwark', 'Chitin Wardens');
@@ -82,9 +82,9 @@ rw6hText(UDEF.leaper, 'desc', 'Parasite that leaps far over the fight onto Artil
 
 /* ---- per-game values (rwD's overlay through rwOver6) ---- */
 function rw6hUnit(g, t) {
-  if (!rwB6h(g)) return null;
+  
   switch (t) {
-    case 'mite': return { hp: B6H.mite.hp, dmg: B6H.mite.dmg, cd: B6H.mite.cd, speed: B6H.mite.speed, corrode: (rwB5b(g) ? RW5B_D.spitter(g) : UDEF.spitter).corrode, biteCorr: true };
+    case 'mite': return { hp: B6H.mite.hp, dmg: B6H.mite.dmg, cd: B6H.mite.cd, speed: B6H.mite.speed, corrode: (RW5B_D.spitter(g)).corrode, biteCorr: true };
     case 'leaper': return { leap: Object.assign({}, UDEF.leaper.leap, { range: B6H.leaper.range, cd: B6H.leaper.cd, speed: B6H.leaper.speed }), latch: true, chase: 170 };
     case 'bulwark': return { pounce: true, ward: true };
     case 'ravager': case 'gorebore': case 'dreadthorn': return { pounce: true };
@@ -145,13 +145,13 @@ function update6h(g, dt) {
     if (!mites) mites = [miteCount6h(g, 0), miteCount6h(g, 1)];
     const own = g.ents.filter(e => e.kind === 'u' && e.hp > 0 && e.qm === q.id).length;
     if (own >= B6H.queen.own || mites[q.side] >= B6H.mite.cap) continue; // waits (the timer is not reset)
-    const a = (q.id * 7 + (q.qn || 0) * 2.39996), du = Math.cos(a) * 12 + q.face * 6, dv = Math.sin(a) * 10, J = rwB6jfix(g) ? queenSpot6j(g, q) : null; // v3.00 (b6jfix): in front of her, clear of her body
+    const a = (q.id * 7 + (q.qn || 0) * 2.39996), du = Math.cos(a) * 12 + q.face * 6, dv = Math.sin(a) * 10, J = queenSpot6j(g, q); // v3.00 (b6jfix): in front of her, clear of her body
     const k = J ? spawnMite6h(g, q.side, J.u, J.v, 'queen') : spawnMite6h(g, q.side, q.u + du, q.v + dv, 'queen'); k.qm = q.id; k.face = q.face;
     q.qn = (q.qn || 0) + 1; q.qsT = g.t + B6H.queen.every; q.qbT = g.t; mites[q.side]++;
     sw6h(g, q.side).qMites++;
     const w = P(q.u, q.v, 10); g.fx.push({ k: 'qbirth6', side: q.side, u: q.u, x: w.x, y: w.y, x2: P(k.u, k.v, 0).x, y2: P(k.u, k.v, 0).y, t: 0, life: 0.7 });
   }
-  if (!rwB3b(g)) updateKnocks(g, dt); // the eruption's knock (batch 3b runs it otherwise)
+   // the eruption's knock (batch 3b runs it otherwise)
   for (let s = 0; s < 2; s++) if (cnt[s]) { const T = sw6h(g, s); if (cnt[s] > T.peak) T.peak = cnt[s]; } // the peak of Bloomhost units alive
 }
 const miteCount6h = (g, s) => { let n = 0; for (const e of g.ents) if (e.kind === 'u' && e.side === s && e.type === 'mite' && e.hp > 0) n++; return n; };
@@ -312,7 +312,7 @@ function ctlTunnel6h(g, s, us) {
 // A production building's rally on a surfaced Ruinmaw (b.rm6): set with on, cleared without
 function setRally6h(g, s, bid, rid) {
   const b = ctlEnt(g, bid);
-  if (!rwB6h(g) || !b || b.kind !== 'b' || b.side !== s || !['barracks', 'factory'].includes(b.type) || facOf(b.fac) !== 'bloomhost') return { ok: false, msg: 'Only a Larva Pit or Evolution Chamber can rally to a Ruinmaw' };
+  if (!b || b.kind !== 'b' || b.side !== s || !['barracks', 'factory'].includes(b.type) || facOf(b.fac) !== 'bloomhost') return { ok: false, msg: 'Only a Larva Pit or Evolution Chamber can rally to a Ruinmaw' };
   if (!rid) { b.rm6 = 0; return { ok: true, msg: `${bdOf(b).name}: rally back to base` }; }
   const R = ctlEnt(g, rid); if (!R || R.type !== 'ruinmaw' || R.side !== s || R.hp <= 0) return { ok: false, msg: 'No such Ruinmaw' };
   b.rm6 = R.id; return { ok: true, msg: `${bdOf(b).name}: new units tunnel to the Ruinmaw` };
@@ -348,18 +348,18 @@ function bodyNear6h(g, u, po) {
 const BODY6 = { near: 3, stall: 1.5, yieldK: 0.5, cell: 40, allow: 2, k: 0.5, kAir: 0.15, max: 70, hold: 3 };
 const B6GRID = new Map();
 function body6h(g, dt) {
-  const on = rwB6hbody(g), loose = rwB6h(g), k6 = rwB6k(g); if (!on && !loose) return; // k6 (v3.05, batch 6k): settled pairs' deadband, damped pushes (src/sim/rework-6k.js)
+    // k6 (v3.05, batch 6k): settled pairs' deadband, damped pushes (src/sim/rework-6k.js)
   const C = BODY6.cell, G = B6GRID; G.clear();
   const list = [];
   for (const e of g.ents) {
     if (e.kind !== 'u' || e.hp <= 0 || e.gone || e.leaping || e.lt || e.ltH || e.crg || e.side === NEUTRAL) continue;
     const air = !!UDEF[e.type].air && !(e.lnd >= 2);
-    if (!on && (air || !LOOSE6H[e.type])) continue;
+    
     const cl = bodyClass6h(e.type), atk = !!(e.tgt && !e.moving);
-    let r = on ? (air ? BODY6H_AIR[cl] : BODY6H_R[cl]) : 4;
-    if (loose && !air && LOOSE6H[e.type] && !atk) r += B6H.loose / 2;
-    const m = (air ? 1 : BODY6H_M[cl]) * (atk ? (k6 ? B6K.hold : BODY6.hold) : e.moving ? 1 : BODY6.yieldK); // fighting units hold their line; standing ones make way for units on the move
-    const it = { e, air, r, m, cm: air ? 1 : BODY6H_M[cl], pu: 0, pv: 0, st: !e.moving, n: 0, tg: k6 && atk && UDEF[e.type].melee ? e.tgt : 0 }, gx = Math.floor(e.u / C), gy = Math.floor(e.v * DY / C) + (air ? 100000 : 0), key = gx * 400003 + gy;
+    let r = (air ? BODY6H_AIR[cl] : BODY6H_R[cl]);
+    if (!air && LOOSE6H[e.type] && !atk) r += B6H.loose / 2;
+    const m = (air ? 1 : BODY6H_M[cl]) * (atk ? (B6K.hold) : e.moving ? 1 : BODY6.yieldK); // fighting units hold their line; standing ones make way for units on the move
+    const it = { e, air, r, m, cm: air ? 1 : BODY6H_M[cl], pu: 0, pv: 0, st: !e.moving, n: 0, tg: atk && UDEF[e.type].melee ? e.tgt : 0 }, gx = Math.floor(e.u / C), gy = Math.floor(e.v * DY / C) + (air ? 100000 : 0), key = gx * 400003 + gy;
     it.gx = gx; it.gy = gy;
     let cell = G.get(key); if (!cell) G.set(key, cell = []); cell.push(it); list.push(it);
   }
@@ -371,29 +371,29 @@ function body6h(g, dt) {
       for (const b of cell) {
         if (b === a || (dx === 0 && dy === 0 && b.e.id <= a.e.id && cell.indexOf(b) <= cell.indexOf(a))) continue;
         if (a.air !== b.air) continue;
-        if (!on && a.e.side !== b.e.side) continue; // the loose swarm alone spaces only its own side
+         // the loose swarm alone spaces only its own side
         const A = a.e, B = b.e;
         if ((A.tgt === B.id && UDEF[A.type].melee) || (B.tgt === A.id && UDEF[B.type].melee)) continue;
         if (A.qm === B.id || B.qm === A.id) continue; // a Queen and her own Mites swarm through each other // a melee unit stops at its target's edge: no push between them
         let min = a.r + b.r - BODY6.allow;
         if (A.side !== B.side) { const ma = UDEF[A.type].melee ? rwD(g, A.type).range * 0.8 : 1e9, mb = UDEF[B.type].melee ? rwD(g, B.type).range * 0.8 : 1e9; min = Math.min(min, ma, mb); } // a melee unit can always close to its reach on an enemy
         const du = B.u - A.u, dy2 = (B.v - A.v) * DY, d = Math.hypot(du, dy2);
-        if (k6 && a.st && b.st && A.side === B.side) min = a.tg && a.tg === b.tg ? Math.min(min, (a.r + b.r) * B6K.crowd) : min - B6K.dead; // v3.05 (b6k): two settled units leave a small overlap alone; two melee attackers of one target stand as a crowd (B6K.crowd)
+        if (a.st && b.st && A.side === B.side) min = a.tg && a.tg === b.tg ? Math.min(min, (a.r + b.r) * B6K.crowd) : min - B6K.dead; // v3.05 (b6k): two settled units leave a small overlap alone; two melee attackers of one target stand as a crowd (B6K.crowd)
         if (d >= min) continue;
         let nx, ny;
         if (d > 1e-6) { nx = du / d; ny = dy2 / d; } else { const an = (A.id * 7 + B.id * 13) % 628 / 100; nx = Math.cos(an); ny = Math.sin(an); }
-        const mp = mitePush6j(g, A, B), o = (min - d) * (a.air ? BODY6.kAir : k6 ? B6K.k : BODY6.k), wa = mp ? (mp === 1 ? 1 : 0) : b.m / (a.m + b.m), wb = mp ? (mp === 2 ? 1 : 0) : a.m / (a.m + b.m); // v3.00 (b6jfix): a Mite takes the whole push from its own side
+        const mp = mitePush6j(g, A, B), o = (min - d) * (a.air ? BODY6.kAir : B6K.k), wa = mp ? (mp === 1 ? 1 : 0) : b.m / (a.m + b.m), wb = mp ? (mp === 2 ? 1 : 0) : a.m / (a.m + b.m); // v3.00 (b6jfix): a Mite takes the whole push from its own side
         a.pu -= nx * o * wa; a.pv -= ny * o * wa; b.pu += nx * o * wb; b.pv += ny * o * wb;
-        if (k6) { if (wa) a.n++; if (wb) b.n++; }
+        if (wa) a.n++; if (wb) b.n++;
         if (!mp) { if (B.moving) a.pm = 1; if (A.moving) b.pm = 1; } // pushed by a unit on the move (a standing one makes way for it)
       }
     }
   }
   // Each list built the same way in every tick of every copy of a match (g.ents' order, b6side's seeded shuffle), so this stays deterministic
-  const cap = (k6 ? B6K.max : BODY6.max) * dt;
+  const cap = (B6K.max) * dt;
   for (const it of list) {
     if (!it.pu && !it.pv) continue;
-    let pu = it.pu, pv = it.pv; if (k6 && it.n > 1) { pu /= it.n; pv /= it.n; } // v3.05 (b6k): the mean of its contacts' pushes, not their sum
+    let pu = it.pu, pv = it.pv; if (it.n > 1) { pu /= it.n; pv /= it.n; } // v3.05 (b6k): the mean of its contacts' pushes, not their sum
     const l = Math.hypot(pu, pv); if (l > cap) { pu *= cap / l; pv *= cap / l; }
     const e = it.e, nu = clamp(e.u + pu, 0, L); let nv = e.v + pv / DY;
     if (it.air) { e.u = nu; e.v = nv; continue; }
@@ -401,7 +401,7 @@ function body6h(g, dt) {
     else nv = clamp(nv, -LANE_V, LANE_V);
     if (g.rdg && g.rdg.length && g.rdg.some(R => R.side !== e.side && R.t1 > g.t && rdgCross(R, e.u, e.v, nu, nv, 2))) continue; // never pushed through an enemy Worldbreaker ridge
     if (it.pm && !e.moving && !e.tgt && e.holdU !== undefined) { e.holdU += nu - e.u; e.holdV += nv - e.v; } // v3.05 (b6k): and its settled anchor (below)
-    if (k6 && it.pm && !e.moving && !e.tgt && e.k6) { const du = nu - e.u, dv = nv - e.v; e.k6[0] += du; e.k6[1] += dv; e.k6[2] += du; e.k6[3] += dv; if (e.k6o) { e.k6o[2] += du; e.k6o[3] += dv; } } // v3.05 (b6k): any settled unit pushed aside by one on the move keeps its new place (src/sim/rework-6k.js) // a standing unit pushed aside by one on the move makes way: its spot moves with it (it doesn't shove back)
+    if (it.pm && !e.moving && !e.tgt && e.k6) { const du = nu - e.u, dv = nv - e.v; e.k6[0] += du; e.k6[1] += dv; e.k6[2] += du; e.k6[3] += dv; if (e.k6o) { e.k6o[2] += du; e.k6o[3] += dv; } } // v3.05 (b6k): any settled unit pushed aside by one on the move keeps its new place (src/sim/rework-6k.js) // a standing unit pushed aside by one on the move makes way: its spot moves with it (it doesn't shove back)
     e.u = nu; e.v = nv;
   }
 }
@@ -430,10 +430,10 @@ function aiScores6h(g, s, sc, c) {
   const sup = popUsed(g, s), wantW = Math.max(1, Math.round(sup / WARD6H.per));
   sc.queen = 1.1 + comp.light * 0.6 + air * 1.2 + comp.heavy * 0.3 - (nQ >= Math.max(1, nG / 8) ? 0.7 : 0);
   sc.broodback = 1.2 + comp.light * 0.8 + comp.heavy * 0.5 + spl * 0.4 - comp.air * 0.8;
-  if (rwB6i(g) && B6I.wardFix) ward6i(g, s, sc, spl); // v2.99 (b6i, Part D): the quota counted right (src/sim/rework-6i.js)
+  if (B6I.wardFix) ward6i(g, s, sc, spl); // v2.99 (b6i, Part D): the quota counted right (src/sim/rework-6i.js)
   else if (sc.bulwark !== undefined && spl > 0) sc.bulwark = Math.max(sc.bulwark, nW < wantW ? 1.6 + spl * 1.5 : 0.9);
   if (sc.leaper !== undefined) sc.leaper += aiRangedShare(theirs) * 0.5 + aiFarShare(theirs) * 0.8;
-  if (rwB6hnode(g) && fortGuns6h(g, s) >= NODE6.fort) for (const [t, k] of [['gorebore', 0.6], ['ruinmaw', 0.4], ['bilecaster', 0.3], ['broodback', 0.2]]) if (sc[t] !== undefined) sc[t] += k; // b6hnode: fortified enemy nodes call for building-breakers
+  if (fortGuns6h(g, s) >= NODE6.fort) for (const [t, k] of [['gorebore', 0.6], ['ruinmaw', 0.4], ['bilecaster', 0.3], ['broodback', 0.2]]) if (sc[t] !== undefined) sc[t] += k; // b6hnode: fortified enemy nodes call for building-breakers
   if (g.t < OPEN6H.until) {
     const op = aiOpen6h(g, s);
     if (op === 'spit') { if (sc.spitter !== undefined) sc.spitter *= 1.8; if (sc.skitterling !== undefined) sc.skitterling *= 0.7; }
@@ -558,7 +558,7 @@ function aiNode6h(g, s, D, mine, theirs, N) {
     if (MAP_2D && NAV.on && navShut(su, sv)) [su, sv] = navOpen(su, sv);
     side.capN = { node: i, ids, u: armed ? su : n.u, v: armed ? sv : n.v, end: g.t + NODE6.dur, ph: armed ? 'gather' : 'go', t0: g.t, h6: 1, hp0: grp.reduce((a, u) => a + u.hp, 0), need: Math.round(Math.sqrt(pow)) };
     const R = mine.find(u => u.type === 'ruinmaw' && !u.rmHome); // its Ruinmaw surfaces beside the node (aiRework2b sends the army on its creep through, aiRuin6h rallies production there)
-    if (R && rwB6h(g)) { let ru = clamp(n.u - dir * 40, 0, L), rv = n.v + (R.id % 2 ? 30 : -30); if (MAP_2D && NAV.on && navShut(ru, rv)) [ru, rv] = navOpen(ru, rv); R.rmGo = [ru, rv]; R.rmSince = g.t; R.rmAt = 0; }
+    if (R) { let ru = clamp(n.u - dir * 40, 0, L), rv = n.v + (R.id % 2 ? 30 : -30); if (MAP_2D && NAV.on && navShut(ru, rv)) [ru, rv] = navOpen(ru, rv); R.rmGo = [ru, rv]; R.rmSince = g.t; R.rmAt = 0; }
     lg(g, s, 'G', 'node6h', i);
     if (NODE6H.log) NODE6H.log(g, { k: 'go', s, node: i, ids: ids.slice(), types: grp.map(u => u.type), v: Math.round(armyValue(grp)), need: Math.round(Math.sqrt(pow)) });
     return;

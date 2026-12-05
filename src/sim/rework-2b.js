@@ -20,7 +20,6 @@
      WB.ridgeCd s the crack ends in a ridge (g.rdg) of WB.len across it for WB.life s: enemy ground units can't cross it and
      walk around an end (ridgeMove); its own side's units pass. It never spans the whole lane (one end always has WB.gap of
      open ground), and enemy units standing where it rises are pushed to the nearer side. The AI aims its ridges (wbAim). */
-const rwB2b = g => !!(g && g.rw && g.rw.b2b);
 const TITAN = { cover: 0.3, coverR: 70, range: 160, breach: 100, bmul: 2.5, plant: 2, unplant: 1.5, idle: 2, escort: 60 };
 const RUIN = { hp: 1500, armor: 'heavy', speed: 30, bite: 40, biteCd: 1.6, biteR: 26, chew: 60, chewCd: 2, chewR: 30, transit: 3, every: 0.5, mouth: 36, fan: 44, enter: 30, edge: 40, stay: 20, send: 8, maxIn: 10, back: 0.35 };
 const WB = { cd: 3.2, range: 210, speed: 220, w: 20, dmg: 90, bmul: 2.5, ridgeCd: 12, len: 140, life: 5, thick: 14, gap: 50, rise: 0.4, end: 18 };
@@ -37,25 +36,25 @@ const RW2B_D = {
 };
 const RWD_C = { g: null, t: -1, m: {} };
 function rwD(g, t) { // the definition a unit of type t plays by in game g
-  const f = (rwB2b(g) && RW2B_D[t]) || (rwB3a(g) && RW3A_D[t]) || (rwB3b(g) && RW3B_D[t]) || (rwB4a(g) && RW4A_D[t]) || (rwB4b(g) && RW4B_D[t]) || (rwB5b(g) && RW5B_D[t]) || (rwB6art(g) && RW6A_D[t]), o6 = rwOver6(g, t); if (!f && !o6) return UDEF[t]; // v2.95: and batch 6e's Axiarch costs (rwOver6) // v2.94: batch 6d's values on top (rw6dUnit) // v2.92: batch 6b's Artillery; // v2.87: batch 4b's five; // v2.84: batch 3a's four too; v2.85: 3b's
+  const f = (RW2B_D[t]) || (RW3A_D[t]) || (RW3B_D[t]) || (RW4A_D[t]) || (RW4B_D[t]) || (RW5B_D[t]) || (RW6A_D[t]), o6 = rwOver6(g, t); if (!f && !o6) return UDEF[t]; // v2.95: and batch 6e's Axiarch costs (rwOver6) // v2.94: batch 6d's values on top (rw6dUnit) // v2.92: batch 6b's Artillery; // v2.87: batch 4b's five; // v2.84: batch 3a's four too; v2.85: 3b's
   if (RWD_C.g !== g || RWD_C.t !== g.t) { RWD_C.g = g; RWD_C.t = g.t; RWD_C.m = {}; }
   return RWD_C.m[t] || (RWD_C.m[t] = o6 ? Object.assign({}, f ? f(g) : UDEF[t], o6) : f(g)); // v2.93: the game, for batch 6c's per-game numbers
 }
 // What the UI shows for a type (Codex, the info card): game g's definition, or the new-game default without a game; the
 // Ruinmaw's bite counts as its weapon there
 function rwShow(g, t) { // v2.94: with batch 6d's values on top (B6D.unit)
-  const d = rwShow0(g, t), o = (g ? rwB6d(g) : REWORK.b6d) ? B6D.unit[t] : null, e6 = (g ? rwB6e(g) : REWORK.b6e), c = e6 && !((g ? rwB6f(g) : REWORK.b6f) && B6F.undo(t)) ? B6E.cost[t] : null, /* v2.96 (b6f): v2.94's Axiarch prices */ u6 = e6 ? B6E.unit[t] : null; // v2.95: batch 6e's Axiarch costs (B6E.cost) and the Riftstalker's shields (B6E.unit)
-  const j6 = (g ? rwB6j(g) : REWORK.b6j) ? B6J.unit[t] : null; // v3.00: batch 6j's values
+  const d = rwShow0(g, t), o = B6D.unit[t], c = !(B6F.undo(t)) ? B6E.cost[t] : null, /* v2.96 (b6f): v2.94's Axiarch prices */ u6 = B6E.unit[t]; // v2.95: batch 6e's Axiarch costs (B6E.cost) and the Riftstalker's shields (B6E.unit)
+  const j6 = B6J.unit[t]; // v3.00: batch 6j's values
   return o || c || u6 || j6 ? Object.assign({}, d, o || {}, u6 || {}, c ? { cost: c } : {}, j6 || {}) : d;
 }
 function rwShow0(g, t) {
-  if (RW3A_D[t]) return (g ? rwB3a(g) : REWORK.b3a) ? RW3A_D[t](g || { rw: REWORK }) : UDEF[t]; // v2.84: batch 3a's four
-  if (RW3B_D[t]) return (g ? rwB3b(g) : REWORK.b3b) ? RW3B_D[t](g || { rw: REWORK }) : UDEF[t]; // v2.85: batch 3b's four
-  if (RW4A_D[t]) return (g ? rwB4a(g) : REWORK.b4a) ? RW4A_D[t](g || { rw: REWORK }) : UDEF[t]; // v2.86: batch 4a's five
-  if (RW4B_D[t]) return (g ? rwB4b(g) : REWORK.b4b) ? RW4B_D[t](g || { rw: REWORK }) : UDEF[t]; // v2.87: batch 4b's five
-  if (RW5B_D[t]) return (g ? rwB5b(g) : REWORK.b5b) ? RW5B_D[t](g || { rw: REWORK }) : UDEF[t]; // v2.88: batch 5b's three
-  if (RW6A_D[t]) return (g ? rwB6art(g) : REWORK.b6art) ? RW6A_D[t](g || { rw: REWORK }) : UDEF[t]; // v2.92: batch 6b's Artillery
-  if (!(g ? rwB2b(g) : REWORK.b2b) || !RW2B_D[t]) return UDEF[t];
+  if (RW3A_D[t]) return RW3A_D[t](g || { rw: REWORK }); // v2.84: batch 3a's four
+  if (RW3B_D[t]) return RW3B_D[t](g || { rw: REWORK }); // v2.85: batch 3b's four
+  if (RW4A_D[t]) return RW4A_D[t](g || { rw: REWORK }); // v2.86: batch 4a's five
+  if (RW4B_D[t]) return RW4B_D[t](g || { rw: REWORK }); // v2.87: batch 4b's five
+  if (RW5B_D[t]) return RW5B_D[t](g || { rw: REWORK }); // v2.88: batch 5b's three
+  if (RW6A_D[t]) return RW6A_D[t](g || { rw: REWORK }); // v2.92: batch 6b's Artillery
+  if (!RW2B_D[t]) return UDEF[t];
   const d = RW2B_D[t](); if (t === 'ruinmaw') Object.assign(d, { weapon: 'ruinbite', dmg: RUIN.bite, cd: RUIN.biteCd, melee: true }); return d;
 }
 function rw2bSpawn(g, e) { if (e.type === 'ruinmaw') { e.hp = e.maxHp = RUIN.hp; e.arm = RUIN.armor; } } // spawnUnit, b2b on
@@ -64,10 +63,10 @@ function rw2bSpawn(g, e) { if (e.type === 'ruinmaw') { e.hp = e.maxHp = RUIN.hp;
 for (const [t, on] of [['titan', 'Huge walker that covers nearby infantry from ranged fire and plants beside enemy buildings to breach them. Rooted while planted; Heavies and aircraft wear it down.'],
   ['ruinmaw', 'Colossal worm that tunnels unseen (its trail shows) and surfaces where you send it. Surfaced, it is a gate: Bloomhost ground units sent into the tunnel pour out of its mouth. It bites and chews what is beside it.'],
   ['worldbreaker', 'Orb strider that slams a crack along the ground to its target, hitting everything in the line, and every so often raises a ridge enemy ground units must walk around. Slow, and it can\'t hit aircraft.']]) {
-  const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => REWORK.b2b ? on : d0, enumerable: true, configurable: true });
+  const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => on, enumerable: true, configurable: true });
 }
 // (rwText reads REWORK.b2a for its switch; these follow b2b)
-function rw2bText(o, k, on, off) { Object.defineProperty(o, k, { get: () => REWORK.b2b ? on : off, enumerable: true, configurable: true }); }
+function rw2bText(o, k, on, off) { Object.defineProperty(o, k, { get: () => on, enumerable: true, configurable: true }); }
 rw2bText(TREES.factory.A.steps[3], 'txt', 'Unlocks Titans: walkers whose cover shields nearby infantry and that plant to breach buildings', 'Unlocks Titans: walkers that plant for siege range');
 { const s = TREES_BH.factory.A.steps[3], o = Object.getOwnPropertyDescriptor(s, 'txt'), off = o.get ? o.get() : o.value; rw2bText(s, 'txt', 'Unlocks Ruinmaws: living tunnels that surface behind the enemy and pour your army out', off); }
 { const s = TREES_AX.factory.A.steps[3], o = Object.getOwnPropertyDescriptor(s, 'txt'), off = o.get ? o.get() : o.value; rw2bText(s, 'txt', 'Unlocks Worldbreakers: fault lines that crack the ground and raise ridges across the lane', off); }
@@ -136,14 +135,11 @@ const inTunnel = (g, R) => g.ents.filter(e => e.kind === 'u' && e.hp > 0 && e.tn
 function ruinDig(g, u) { // it moves: underground, and the gate closes (whoever is inside comes back out at the entrance)
   if (u.bur) return;
   u.bur = 1; u.gone = 1; u.tgt = 0;
-  if (rwB6h(g)) { for (const e of inTunnel(g, u)) resurface6h(g, e); const V = u.swV && ctlEnt(g, u.swV); if (V && V.sw6) spit6h(g, V, u); ev(g, { type: 'burrow', u: u.u, v: u.v, side: u.side }); return; } // v2.98 (b6h): up where they went down; a swallowed unit spat out
-  const E = tunnelEntrance(g, u.side); let k = 0;
-  for (const e of inTunnel(g, u)) { e.tn = undefined; e.gone = 0; e.u = E.u + ((k % 3) - 1) * 10; e.v = E.v + (Math.floor(k / 3) % 3 - 1) * 10; k++; tunnelOut(g, e, E.u, E.v); }
-  ev(g, { type: 'burrow', u: u.u, v: u.v, side: u.side });
+  { for (const e of inTunnel(g, u)) resurface6h(g, e); const V = u.swV && ctlEnt(g, u.swV); if (V && V.sw6) spit6h(g, V, u); ev(g, { type: 'burrow', u: u.u, v: u.v, side: u.side }); return; }
 }
 function ruinUp(g, u) { // it stops: up it comes, and the gate opens
   u.bur = 0; u.gone = 0; u.gateT = g.t; u.outT = g.t;
-  if (rwB6h(g)) erupt6h(g, u); // v2.98 (b6h): the eruption; it can dive again B6H.ruin.dive s later
+  erupt6h(g, u); // v2.98 (b6h): the eruption; it can dive again B6H.ruin.dive s later
   const w = P(u.u, u.v, 0); g.fx.push({ k: 'erupt', side: u.side, u: u.u, x: w.x, y: w.y, t: 0, life: 0.9, r: 36 });
   ev(g, { type: 'surface', u: u.u, v: u.v, side: u.side });
 }
@@ -168,12 +164,11 @@ function ruinEmit(g, R) { // the gate: the next unit whose transit is done comes
   const w = P(u, v, 0); g.fx.push({ k: 'emerge', side: e.side, u, x: w.x, y: w.y, t: 0, life: 0.6 });
 }
 function ruinCollapse(g, R, by) { // killed: the tunnel collapses on whoever is inside
-  if (rwB6h(g)) { for (const e of inTunnel(g, R)) resurface6h(g, e); for (const e of g.ents) if (e.sw6 && e.sw6.r === R.id && e.hp > 0) spit6h(g, e, R); return; } // v2.98 (b6h): they come up where they went down
-  for (const e of inTunnel(g, R)) { e.tn = undefined; e.gone = 0; e.u = R.u; e.v = R.v; e.hp = 0; kill(g, e, by, 'tunnel'); }
+  for (const e of inTunnel(g, R)) resurface6h(g, e); for (const e of g.ents) if (e.sw6 && e.sw6.r === R.id && e.hp > 0) spit6h(g, e, R); return;
 }
 // Surfaced: a bite at a unit beside it, a chew at a building beside it
 function ruinFight(g, u) {
-  if (rwB6h(g)) swallow6h(g, u); // v2.98 (b6h)
+  swallow6h(g, u); // v2.98 (b6h)
   const mul = (sideBuff(g, u.side) ? NANO.dmg : 1) * outMul(g, u);
   if (g.t >= (u.bcd || 0)) {
     let T = null, bd = 1e9;
@@ -194,7 +189,7 @@ function ruinFight(g, u) {
 const ruinReach = e => e.kind === 'b' ? RUIN.chewR : RUIN.biteR - 2; // close enough to bite (a unit) or chew (a building)
 const ruinFoe = (g, u) => g.ents.some(e => e.side !== u.side && e.side !== NEUTRAL && e.hp > 0 && !e.gone && !e.shielded && !(e.kind === 'u' && UDEF[e.type].air) && effDist(u, e) <= ruinReach(e) && visibleTo(g, u.side, e));
 function ruinStep(g, u, d, side, dt, st, cs) {
-  if (!u.bur && u.dvCd > g.t && rwB6h(g)) { u.moving = false; ruinFight(g, u); ruinEmit(g, u); if (!side.direct && u.rmGo) u.rmAt = Math.hypot(u.rmGo[0] - u.u, u.rmGo[1] - u.v) <= 4 ? 1 : u.rmAt; return true; } // v2.98 (b6h): it can't dive again yet: it stays up and fights
+  if (!u.bur && u.dvCd > g.t) { u.moving = false; ruinFight(g, u); ruinEmit(g, u); if (!side.direct && u.rmGo) u.rmAt = Math.hypot(u.rmGo[0] - u.u, u.rmGo[1] - u.v) <= 4 ? 1 : u.rmAt; return true; } // v2.98 (b6h): it can't dive again yet: it stays up and fights
   if (!side.direct && u.rmGo) {
     const [tu, tv] = u.rmGo;
     if (Math.hypot(tu - u.u, tv - u.v) > 4) { ruinDig(g, u); u.tgt = 0; if (!moveToward(u, d, tu, tv, dt, 1)) { u.u = tu; u.v = tv; } u.moving = true; return true; }
@@ -216,7 +211,7 @@ function tunnelStep(g, u, d, side, dt, sp) {
   if (T.ph === 1) { u.moving = false; u.tgt = 0; u.chT = 0; return true; } // inside: off the field
   const R = ctlEnt(g, T.r);
   if (!R || R.hp <= 0 || R.dead || R.type !== 'ruinmaw') { u.tn = undefined; if (side.direct && u.po && u.po.o === 'tunnel') ctlHere(g, u); return false; }
-  if (rwB6h(g) && ruinGate(R) && onCreep(g, u.side, u.u, u.v)) { burrow6h(g, u, R); return true; } // v2.98 (b6h): down where it stands, on its creep
+  if (ruinGate(R) && onCreep(g, u.side, u.u, u.v)) { burrow6h(g, u, R); return true; } // v2.98 (b6h): down where it stands, on its creep
   const E = tunnelEntrance(g, u.side);
   u.tgt = 0; u.chT = 0;
   if (Math.hypot(E.u - u.u, E.v - u.v) > RUIN.enter) { moveToward(u, d, E.u, E.v, dt, sp); return true; }
@@ -365,7 +360,7 @@ function aiRework2b(g, s, mine) {
     if (R.rmGo && R.hp < R.maxHp * RUIN.back && !R.rmHome) { R.rmGo = [rallyU(s), MAP.bases[s].rally[1]]; R.rmHome = 1; continue; } // badly hurt: home, underground
     if (R.rmHome) { if (R.rmAt && R.hp >= R.maxHp * 0.8) { R.rmGo = null; R.rmHome = 0; } continue; }
     let spot = R.rmGo ? null : ruinSpot(g, s, R);
-    if (!R.rmGo && rwB6h(g)) { const n6 = ruinSpot6h(g, s, R); if (n6 && (!spot || n6.score < 250)) spot = n6.spot; } // v2.98 (b6h): or beside an enemy-held node its guns cover least
+    if (!R.rmGo) { const n6 = ruinSpot6h(g, s, R); if (n6 && (!spot || n6.score < 250)) spot = n6.spot; } // v2.98 (b6h): or beside an enemy-held node its guns cover least
     if (spot) { R.rmGo = spot; R.rmSince = g.t; continue; }
     if (R.rmGo && R.rmAt) {
       const busy = g.ents.some(b => b.kind === 'b' && b.side === opp && b.hp > 0 && effDist(R, b) <= 150) || g.ents.some(e => e.tn && e.tn.r === R.id);
@@ -407,6 +402,6 @@ function ruinSpot(g, s, R) {
 }
 // The AI's reads for its scores (v2.83)
 const aiMeleeShare = th => th.length ? th.filter(u => UDEF[u.type].melee && !UDEF[u.type].air).length / th.length : 0;
-const aiSiegeT = (g, t) => AI_SIEGE.includes(t) && !(t === 'ruinmaw' && rwB2b(g)); // a Ruinmaw is no siege gun in batch 2b
+const aiSiegeT = (g, t) => AI_SIEGE.includes(t) && !(t === 'ruinmaw'); // a Ruinmaw is no siege gun in batch 2b
 // Persona tastes for the two units with no Last Fist counterpart in batch 2b (AI_TWIN maps them to the Titan otherwise)
 const RW2B_TASTE = { ruinmaw: { aggressor: 1.2, trickster: 1.3, turtle: 0.8, economist: 1.0 }, worldbreaker: { turtle: 1.3, economist: 1.1, aggressor: 0.9, trickster: 1.0 } };

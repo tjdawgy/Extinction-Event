@@ -19,7 +19,6 @@
      PARRY.mul × the Shardling's damage at once. Ready again PARRY.cd s later.
    - Bulwark (Bloomhost): its brace unchanged. On its own creep it regenerates BULK.fight health a second even in combat,
      and BULK.calm × the usual creep regeneration out of combat (bulkRegen, in place of updateCreep's for the Bulwark). */
-const rwB3b = g => !!(g && g.rw && g.rw.b3b);
 const TRAMPLE = { min: 80, max: 200, tmin: 40, speed: 140, len: 220, dmg: 50, knock: 30, kT: 0.25, w: 18, daze: 2, cd: 14, aiMin: 3, every: 0.25, bld: 8, step: 6 };
 const BAR = { off: 70, half: 45, bow: 10, hp: 600, regen: 30, calm: 3, down: 8, h: 44, face: 260, lead: 40, wait: 20 };
 const PARRY = { cd: 4, mul: 2, skip: ['acidpool'] };
@@ -39,9 +38,9 @@ for (const [t, on] of [['dreadthorn', 'Massive charging beast. With enemies a sh
   ['bastion', 'Heavy walker that projects a curved shield wall in front of it: enemy shots that would pass through hit the wall instead. Shells lobbed over it, melee and flanking get past; broken, the wall drops for a while.'],
   ['shardling', 'Shielded duelist with a light blade. Every few seconds it parries the next hit completely, and strikes back hard if the attacker is in reach. Pricey, and it can\'t hit aircraft.'],
   ['bulwark', 'Hulking melee frontliner that braces to take less damage when hit. On its own creep it regenerates even in combat, and much faster out of it. Slow, and it can\'t hit aircraft.']]) {
-  const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => REWORK.b3b ? on : d0, enumerable: true, configurable: true });
+  const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => on, enumerable: true, configurable: true });
 }
-function rw3bText(o, k, on) { const x = Object.getOwnPropertyDescriptor(o, k), off = x.get ? x.get() : x.value; Object.defineProperty(o, k, { get: () => REWORK.b3b ? on : off, enumerable: true, configurable: true }); }
+function rw3bText(o, k, on) { const x = Object.getOwnPropertyDescriptor(o, k), off = x.get ? x.get() : x.value; Object.defineProperty(o, k, { get: () => on, enumerable: true, configurable: true }); }
 rw3bText(TREES_BH.factory.B.steps[3], 'txt', 'Unlocks Dreadthorns: chargers that trample through the enemy line');
 
 /* ---- Dreadthorn: the charge ---- */

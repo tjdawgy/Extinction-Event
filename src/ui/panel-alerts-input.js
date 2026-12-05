@@ -67,7 +67,7 @@ function refreshPanel() {
   const tierTxt = (t, named) => P && t >= 2 ? (named ? `${P.name}: ` : '') + P.steps[t].short : d.tiers[t];
   $('bp').classList.toggle('wide', !!pick);
   $('bpPick').classList.toggle('hide', !pick);
-  $('bpNow').textContent = pick ? '' : `T${b.tier}: ${tierTxt(b.tier, true)}` + (b.type === 'hq' ? (b.shielded ? `. ${hqShieldTxt(game.rw)}${rwB6hq(game) ? `: ${hqHoldersShown(game, b.side)} holding it up` : ''}.` : '. Shield is down!') : '') 
+  $('bpNow').textContent = pick ? '' : `T${b.tier}: ${tierTxt(b.tier, true)}` + (b.type === 'hq' ? (b.shielded ? `. ${hqShieldTxt(game.rw)}${`: ${hqHoldersShown(game, b.side)} holding it up`}.` : '. Shield is down!') : '') 
   if (b.tier >= 3) { setHTML($('bpNext'), '<span>Fully upgraded</span>'); up.disabled = true; up.textContent = 'Max tier'; up.classList.remove('poor'); return; }
   const nx = d.up[b.tier + 1];
   if (pick) { // the path picker: tap a path, then the Upgrade button confirms it
@@ -193,7 +193,7 @@ function handleEvents() {
     else if (e.type === 'spotted' && e.side === myS()) { toast('Enemy units spotted', 'warn'); sndPlay('ping'); }
     else if (e.type === 'beaconDown' && (e.side === myS() || e.seen)) toast(e.side === myS() ? `Phase Beacon bubble collapsed: back in ${BEACON.down} s` : 'Enemy field bubble collapsed', e.side === myS() ? 'warn' : 'ok'); // v2.34
     else if (e.type === 'overdrive' && e.side === myS()) toast(`Overdrive: production +${Math.round(YARD.od * 100)}% for ${YARD.odDur} s`, 'ok'); // v2.32
-    else if (e.type === 'warpSnap' && e.side === myS()) { toast(rwB6f(game) ? 'Warp point lost with the field: back beside your base' : 'Warp point lost with the field: back to the front edge', 'warn'); /* v2.96 (b6f) */ refreshWarpCard(); } // v2.26
+    else if (e.type === 'warpSnap' && e.side === myS()) { toast('Warp point lost with the field: back beside your base', 'warn'); /* v2.96 (b6f) */ refreshWarpCard(); } // v2.26
     else if (e.type === 'relic') { toast(e.side === myS() ? `Relic taken: +${e.c} credits` : 'The enemy took a relic', e.side === myS() ? 'ok' : 'warn'); if (e.side === myS()) sndPlay('node'); } // v2.71
     else if (e.type === 'node' && e.t7) { if (e.side === myS() && !e.lost) sndPlay('node'); nodeToast7(e); } // v3.07 (b7a)
     else if (e.type === 'cache7') { toast(e.side === myS() ? `Supply Cache: +${e.c} credits, +${e.e} energy` : 'The enemy emptied a Supply Cache', e.side === myS() ? 'ok' : 'warn'); if (e.side === myS()) sndPlay('node'); } // v3.07 (b7a)

@@ -16,7 +16,6 @@
      range first (preferAir; like the Hydra, it then also tracks a hopping Wraithwing).
    - Needlewing: hits aircraft too (weapon 'needle5': the Needlewing's table with air 1.0), swarm bonus kept. A Cloudwing's
      offspring are Needlewings and play the same way. */
-const rwB5b = g => !!(g && g.rw && g.rw.b5b);
 const BROOD = { n: 4, cost: 120, time: 6, hp: 50 };
 const SURGE = { per: 0.05, max: 0.4, r: 80, streak: 0.25 }; // streak: the share of the bonus from which the art draws a motion streak
 const KFRENZY = { r: 120, rate: 1.3, dur: 4 };
@@ -38,9 +37,9 @@ const rw5bCount = (g, s, k, n) => { const side = g.sides[s]; if (!side) return; 
 
 /* ---- Broods ---- */
 // What one order of a type costs and takes in game g (the UI's cards and the AI read it; a brood in a b5b game)
-const trainCost = (g, t) => t === 'skitterling' && rwB5b(g) ? { c: broodCost(g), e: 0 } : t === 'razor6' ? Object.assign({}, B6I.razor.cost) : unitCost6(g, t); // v2.99 (b6i): a Razorwing flock // v2.95: batch 6e's Axiarch costs (unitCost6)
-const trainPop = (g, t) => t === 'skitterling' && rwB5b(g) ? UDEF.skitterling.pop * BROOD.n : UDEF[t].pop * flockN6i(t); // v2.99 (b6i): a flock's birds
-const trainTime = (g, t) => t === 'skitterling' && rwB5b(g) ? BROOD.time : UDEF[t].time;
+const trainCost = (g, t) => (t === 'skitterling') ? { c: broodCost(g), e: 0 } : t === 'razor6' ? Object.assign({}, B6I.razor.cost) : unitCost6(g, t); // v2.99 (b6i): a Razorwing flock // v2.95: batch 6e's Axiarch costs (unitCost6)
+const trainPop = (g, t) => (t === 'skitterling') ? UDEF.skitterling.pop * BROOD.n : UDEF[t].pop * flockN6i(t); // v2.99 (b6i): a flock's birds
+const trainTime = (g, t) => (t === 'skitterling') ? BROOD.time : UDEF[t].time;
 function broodTrain(g, s, d, prods) {
   const side = g.sides[s], cost = broodCost(g), pop = d.pop * BROOD.n;
   if (d.max && unitCount(g, s, 'skitterling') >= d.max) return { ok: false, msg: `At most ${d.max} ${PLURAL.skitterling} at a time` };
@@ -142,7 +141,7 @@ const aiAirSignal5b = (g, s, type, theirs) => aiAirShare(theirs) >= AI5B.air || 
 function aiPath5b(g, s, b, theirs) {
   if (facOf(g.sides[s].faction) !== 'bloomhost') return null;
   if (!aiAirSignal5b(g, s, b.type, theirs)) return null; // the Bloomspire also reads what it has seen of the enemy's air production
-  const want = b.type === 'barracks' ? (rwB6h(g) ? null : 'B') : b.type === 'techlab' && !rwB6i(g) ? 'A' : null; // v2.99 (b6i): every Bloomspire path has anti-air // v2.98 (b6h): Spitters come from the start; no path needed for anti-air
+  const want = b.type === 'barracks' ? (null) : null; // v2.99 (b6i): every Bloomspire path has anti-air // v2.98 (b6h): Spitters come from the start; no path needed for anti-air
   if (!want) return null;
   const have = g.ents.some(e => e !== b && e.side === s && e.type === b.type && e.hp > 0 && (e.path || e.upPath) === want);
   return have ? null : want;
@@ -161,13 +160,13 @@ const aiSplashShare = theirs => { let a = 0, t = 0; for (const u of theirs) { co
 for (const [t, on] of [['skitterling', 'Small, fast biter that hatches in broods. It bites harder when several attack one target, and the swarm runs faster in numbers. Dies quickly to splash and can\'t hit aircraft.'],
   ['spitter', 'Hunched gunner that fires volleys of acid quills at air and ground, aircraft first: quills hit aircraft harder and corrode what they hit. Fragile once enemies close in.'],
   ['needlewing', 'Cheap, fast dart of a flyer that stings ground units and aircraft, harder in a pack. Dies quickly to anti-air and splash.']]) {
-  const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => REWORK.b5b ? on : d0, enumerable: true, configurable: true });
+  const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => on, enumerable: true, configurable: true });
 }
-function rw5bText(o, k, on) { const x = Object.getOwnPropertyDescriptor(o, k), off = x.get ? x.get() : x.value; Object.defineProperty(o, k, { get: () => REWORK.b5b ? on : off, enumerable: true, configurable: true }); }
+function rw5bText(o, k, on) { const x = Object.getOwnPropertyDescriptor(o, k), off = x.get ? x.get() : x.value; Object.defineProperty(o, k, { get: () => on, enumerable: true, configurable: true }); }
 rw5bText(TREES_BH.barracks.B.steps[2], 'txt', 'Unlocks Spitters: volleys of acid quills at air and ground, aircraft first');
 rw5bText(TREES_BH.techlab.A.steps[2], 'txt', 'Unlocks Needlewings: cheap flyers that sting ground units and aircraft, harder in a pack');
 { const B = BDEFS && BDEFS.bloomhost && BDEFS.bloomhost.barracks; if (B && B.tiers) rw5bText(B.tiers, 1, 'Spawns Skitterlings in broods'); }
 // The faction's mechanic, as the Codex, the faction picker and the tutorial explain it (numbers in the Codex's live line)
 { const m0 = FACTIONS.bloomhost.mech, m5 = { name: 'Creep and the swarm', txt: 'Creep from your buildings and held nodes speeds and heals Bloomhost ground units. The swarm hatches in broods, runs faster in numbers and attacks faster when enemies die nearby.' };
-  Object.defineProperty(FACTIONS.bloomhost, 'mech', { get: () => REWORK.b5b ? m5 : m0, enumerable: true, configurable: true }); }
+  Object.defineProperty(FACTIONS.bloomhost, 'mech', { get: () => m5, enumerable: true, configurable: true }); }
 const swarmFacts = () => `Broods of ${BROOD.n} for ${broodCost({ rw: REWORK })} credits (${txN(BROOD.time)} s, ${BROOD.hp} health each); swarm surge +${txP(SURGE.per)} speed for every other Bloomhost ground unit within ${SURGE.r}, up to +${txP(SURGE.max)}; kill frenzy: an enemy unit dying within ${KFRENZY.r} makes your organisms attack ${txP(KFRENZY.rate - 1)} faster for ${txN(KFRENZY.dur)} s (refreshed, never stacked).`;

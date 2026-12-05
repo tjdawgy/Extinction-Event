@@ -17,9 +17,8 @@
      (aiMassWarp6e, an existing ability, no new one): up to 8 units warp across; the rest walk.
    - Base attacks ('all', 'siege') keep v2.94's rule (one lane, the whole army), the focus and warp point following them;
      capture groups are one at a time (Three-Lane's second group is off). */
-const rwB6elane = g => !!(g && g.rw && g.rw.b6elane);
 const LANE6E = { screen: 1, screenMax: 150, hold: 25, danger: 1.5, win: 1.15, ahead: 60, base: 250, past: 60 };
-const lane6eOn = (g, s) => rwB6elane(g) && facOf(g.sides[s].faction) === 'axiarchs';
+const lane6eOn = (g, s) => (facOf(g.sides[s].faction) === 'axiarchs');
 
 /* ---------- Batch 6e, Parts B and C (v2.95): the Axiarch energy squeeze, then Last Fist's early edge (REWORK.b6e) ----------
    Stored per game in g.rw (rwB6e). Off: v2.94's costs. On: every Axiarch unit's energy is at most B6E.share of its total
@@ -28,7 +27,6 @@ const lane6eOn = (g, s) => rwB6elane(g) && facOf(g.sides[s].faction) === 'axiarc
    of what they spend on units falls from 26.0% to 20.0% (Last Fist 18.5%, Bloomhost 19.0%). UDEF untouched: the price is
    played through trainCost, rwD and rwShow (Codex and info cards), echoCost (the Echo Reliquary's half price) and the
    refund of a sold building's queue. The AI's army-value estimates (armyValue) keep UDEF's numbers. */
-const rwB6e = g => !!(g && g.rw && g.rw.b6e);
 const B6E = {
   share: 0.2,
   cost: { // v2.94's cost in the comment (credits/energy)
@@ -52,13 +50,13 @@ const B6E = {
     rifle: { c: 48, e: 0 },          // 45/0
   },
 };
-const rw6eCost = (g, t) => rwB6e(g) && B6E.cost[t] && !(rwB6f(g) && B6F.undo(t)) ? B6E.cost[t] : null; // v2.96 (b6f): the Axiarch conversion undone (src/sim/rework-6f.js)
+const rw6eCost = (g, t) => B6E.cost[t] && !(B6F.undo(t)) ? B6E.cost[t] : null; // v2.96 (b6f): the Axiarch conversion undone (src/sim/rework-6f.js)
 // B2's one further change (audit/logs-p1/selfplay6e-b2/B2.md): with the costs converted the Axiarchs fell to 34%; energy was no
 // longer what held them back (it piled up unspent from 10:00), so not the Singularity Well. The unit failing its role with the
 // most spent on it: the Riftstalker (98 damage and 39 killed value per 100 spent, 3% of the damage in Axiarch wins; its blink
 // home when its shields break pulled it out before it killed). Its shields 110 → 160; health, damage and the rest unchanged.
 B6E.unit = { riftstalker: { shp: 160 } };
-const rw6eUnit = (g, t) => rwB6e(g) && B6E.unit[t] ? B6E.unit[t] : null;
+const rw6eUnit = (g, t) => B6E.unit[t] ? B6E.unit[t] : null;
 function rw6eSpawn(g, u) { const o = B6E.unit[u.type]; if (o && o.shp !== undefined) { u.shp = u.maxShp = o.shp; } }
 // Batch 6d's and 6e's per-game values for type t together (rwD's overlay), or null
 function rwOver6(g, t) { const a = rw6dUnit(g, t), c = rw6eCost(g, t), o = rw6eUnit(g, t), h = rw6hUnit(g, t), j = rw6jUnit(g, t); /* v2.98: batch 6h's (src/sim/rework-6h.js); v3.00: batch 6j's (src/sim/rework-6j.js) */ return c || o || h || j ? Object.assign({}, a || {}, o || {}, c ? { cost: c } : {}, h || {}, j || {}) : a; }

@@ -14,7 +14,6 @@
      (B6AI.eco.lead); the Turtle attacks once its army passes B6AI.turtle.army or the time B6AI.turtle.at with an even
      army, and counterattacks right after a defence it won (enemies were in its base within B6AI.turtle.won s, none now,
      its army at least B6AI.turtle.counter of theirs). The Boomer is unchanged. */
-const rwB6ai = g => !!(g && g.rw && g.rw.b6ai);
 const B6AI = {
   pool: ['boomer', 'economist', 'turtle'], calmUp: true,
   // the Economist: the Boomer's greedy opening (three Refineries first, a small army until 2:30), then its own tech paths and
@@ -38,11 +37,11 @@ function b6aiPersona(P) {
 }
 // The credit level above which the AI buys what it can now (v2.38's flush at 900; the batch 6d Economist at B6AI.eco.cap)
 // v2.94: the batch 6d Turtle and Economist keep upgrading while merely threatened (B6AI.calmUp; v2.93 held every upgrade)
-const b6aiCalmUp = (g, P) => !!(B6AI.calmUp && rwB6ai(g) && P && P.b6);
-const b6aiFlush = (g, P) => rwB6ai(g) && P && P.b6 && P.kind === 'economist' ? B6AI.eco.cap : 900;
+const b6aiCalmUp = (g, P) => !!(B6AI.calmUp && P && P.b6);
+const b6aiFlush = (g, P) => P && P.b6 && P.kind === 'economist' ? B6AI.eco.cap : 900;
 // A batch 6d push this decision, or null: [pushTo, mode] with pushTo null for the enemy base. c: the decision's numbers
 function aiB6ai(g, s, P, c) {
-  if (!rwB6ai(g) || !P || !P.b6) return null;
+  if (!P || !P.b6) return null;
   const side = g.sides[s], base = c.nSiege >= 2 ? [c.siegeLine, 'siege'] : [null, 'all'];
   if (P.kind === 'economist') {
     const E = B6AI.eco;
@@ -62,7 +61,6 @@ function aiB6ai(g, s, P, c) {
    - yard: Salvage Yard values (YARD's keys) read through b6Yard;
    - unit: per-unit values played through the per-game definition (rwD) and, for health and shields, set when a unit appears
      (rw6dSpawn); UDEF untouched. */
-const rwB6d = g => !!(g && g.rw && g.rw.b6d);
 // Each value names the B1 cause it answers (audit/logs-p1/selfplay6d-a3/B1.md); v2.93's value in the comment
 const B6D = {
   yard: { pct: 0.07 },        // 1. Last Fist's income edge: the Salvage Yard's share of a kill's price (YARD.pct 0.14 with BALANCE; base Salvage 0.07)
@@ -72,8 +70,8 @@ const B6D = {
     artillery: { dmg: 34 },   // 4. Artillery, the most efficient unit massed, unanswered at range (45 a salvo with b6art; deploy and telegraph unchanged)
   },
 };
-const b6Yard = (g, k) => rwB6d(g) && B6D.yard[k] !== undefined ? B6D.yard[k] : YARD[k];
-const rw6dUnit = (g, t) => rwB6d(g) ? B6D.unit[t] || null : null;
+const b6Yard = (g, k) => (B6D.yard[k] !== undefined) ? B6D.yard[k] : YARD[k];
+const rw6dUnit = (g, t) => (B6D.unit[t] || null);
 function rw6dSpawn(g, u) {
   const o = B6D.unit[u.type]; if (!o) return;
   if (o.hp !== undefined) { u.hp = u.maxHp = o.hp; }

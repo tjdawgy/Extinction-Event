@@ -37,9 +37,9 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b2a', 'Batch 2a'], ['artDeploy', 'Deploy'], ['artTelegraph', 'Telegraph'], ['b2b', 'Batch 2b'], ['b3a', 'Batch 3a'], ['b3b', 'Batch 3b'], ['b4a', 'Batch 4a'], ['b4b', 'Batch 4b'], ['b5b', 'Batch 5b'], ['b5c', 'Batch 5c'], ['b6side', 'Batch 6b side'], ['b6art', 'Batch 6b Artillery'], ['b6hq', 'Batch 6c HQ shield'], ['b6c', 'Batch 6c tuning'], ['b6ai', 'Batch 6d AI'], ['b6d', 'Batch 6d balance'], ['b6elane', 'Batch 6e lanes'], ['b6e', 'Batch 6e costs'], ['b6fai', 'Batch 6f AI'], ['b6f', 'Batch 6f prices'], ['b6g', 'Batch 6g fixes'], ['b6h', 'Batch 6h Bloomhost'], ['b6hbody', 'Batch 6h bodies'], ['b6hnode', 'Batch 6h nodes'], ['b6i', 'Batch 6i air'], ['b6iresp', 'Batch 6i response'], ['b6jfix', 'Batch 6j fixes'], ['b6j', 'Batch 6j balance'], ['b6k', 'Batch 6k settling'], ['b7a', 'Batch 7a nodes'], ['b7ring', 'Batch 7a swarm ring'], ['b7b', 'Batch 7b events']]; // b7b (v3.08); // b6k (v3.05); // b6jfix, b6j (v3.00); // b6i, b6iresp (v2.99); // b6h, b6hbody, b6hnode (v2.98); // b6g (v2.97); // b6fai, b6f (v2.96); // b6elane, b6e (v2.95); // b6ai, b6d (v2.94); // b6hq, b6c (v2.93); // b5c (v2.90); b5b (v2.88); b4b (v2.87); b2b (v2.83), b3a (v2.84), b3b (v2.85), b4a (v2.86)
+const TR_RW = []; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
-const trRwTag = k => { const r = trRw(k), a = !r.b2a ? 'pre-2a' : r.artDeploy && r.artTelegraph ? '2a' : `2a${r.artDeploy ? ' deploy' : ''}${r.artTelegraph ? ' telegraph' : ''}${!r.artDeploy && !r.artTelegraph ? ' (no Artillery switches)' : ''}`; return `${a}, ${r.b2b ? '2b' : 'pre-2b'}, ${r.b3a ? '3a' : 'pre-3a'}, ${r.b3b ? '3b' : 'pre-3b'}, ${r.b4a ? '4a' : 'pre-4a'}, ${r.b4b ? '4b' : 'pre-4b'}, ${r.b5b ? '5b' : 'pre-5b'}, ${r.b5c ? '5c' : 'pre-5c'}, ${r.b6side ? '6b side' : 'pre-6b side'}, ${r.b6art ? '6b Artillery' : 'pre-6b Artillery'}, ${r.b6hq ? '6c HQ shield' : 'pre-6c HQ shield'}, ${r.b6c ? '6c tuning' : 'pre-6c tuning'}, ${r.b6ai ? '6d AI' : 'pre-6d AI'}, ${r.b6d ? '6d balance' : 'pre-6d balance'}, ${r.b6elane ? '6e lanes' : 'pre-6e lanes'}, ${r.b6e ? '6e costs' : 'pre-6e costs'}, ${r.b6fai ? '6f AI' : 'pre-6f AI'}, ${r.b6f ? '6f prices' : 'pre-6f prices'}, ${r.b6g ? '6g fixes' : 'pre-6g fixes'}, ${r.b6h ? '6h Bloomhost' : 'pre-6h Bloomhost'}, ${r.b6hbody ? '6h bodies' : 'pre-6h bodies'}, ${r.b6hnode ? '6h nodes' : 'pre-6h nodes'}, ${r.b6i ? '6i air' : 'pre-6i air'}, ${r.b6iresp ? '6i response' : 'pre-6i response'}, ${r.b6jfix ? '6j fixes' : 'pre-6j fixes'}, ${r.b6j ? '6j balance' : 'pre-6j balance'}, ${r.b6k ? '6k settling' : 'pre-6k settling'}, ${r.b7a ? '7a nodes' : 'pre-7a nodes'}, ${r.b7ring ? '7a ring' : 'pre-7a ring'}, ${r.b7b ? '7b events' : 'pre-7b events'}`; }; // v3.08: and 7b // v3.07: and 7a // v3.05: and 6k // v3.00: and 6j // v2.98: and 6h // v2.97: and 6g // v2.96: and 6f // v2.95: and 6e // v2.90: and 5c; v2.88: and 5b; v2.87: and 4b; // v2.86: and 4a; v2.83: and batch 2b; v2.84: and 3a; v2.85: and 3b
+const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
 // sides were named Blue and Red in the Test Range's texts until v2.94 (now Left and Right, TR_SIDE); Random rolls from the UI's own dice each time the rows are built
 function trTc(k) { const S = TR.set; if (!Array.isArray(S.tc)) S.tc = []; return S.tc[k] || (S.tc[k] = ['blue', 'red']); }
@@ -161,39 +161,36 @@ function trState(g, e) {
   if (tg) out.push(`firing at ${tg.kind === 'u' ? UDEF[tg.type].name : bdOf(tg).name}`); else if (e.moving) out.push('on the move');
   if (e.siege) out.push(['', 'planting', 'planted', 'unplanting'][e.siege]);
   if (e.dep) out.push(['', 'deploying', 'deployed', 'packing up'][e.dep]); // v2.82
-  if (e.bur) out.push('burrowed (can\'t be hit)'); else if (e.surfT > g.t) out.push('surfaced, exposed'); else if (d && d.bore && rwB2a(g)) out.push(g.t >= (e.burCd || 0) ? 'burrow ready' : `burrow in ${Math.ceil(e.burCd - g.t)} s`);
+  if (e.bur) out.push('burrowed (can\'t be hit)'); else if (e.surfT > g.t) out.push('surfaced, exposed'); else if (d && d.bore) out.push(g.t >= (e.burCd || 0) ? 'burrow ready' : `burrow in ${Math.ceil(e.burCd - g.t)} s`);
   if (e.tn) out.push(e.tn.ph === 1 ? 'in the tunnel' : 'walking to the tunnel'); // v2.83
-  if (e.type === 'ruinmaw' && rwB2b(g) && !e.bur) out.push(e.moving ? 'surfacing' : 'surfaced: the tunnel is open');
-  if (e.cov && rwB2b(g)) out.push('in a Titan\'s cover');
+  if ((e.type === 'ruinmaw') && !e.bur) out.push(e.moving ? 'surfacing' : 'surfaced: the tunnel is open');
+  if (e.cov) out.push('in a Titan\'s cover');
   if (e.exT > g.t) out.push(`exiled (${Math.ceil(e.exT - g.t)} s)`); else if (e.exImm > g.t) out.push('immune to exile');
-  if (d && d.exile && rwB2a(g)) out.push(g.t >= (e.exCd || 0) ? 'exile ready' : `exile in ${Math.ceil(e.exCd - g.t)} s`);
+  if (d && d.exile) out.push(g.t >= (e.exCd || 0) ? 'exile ready' : `exile in ${Math.ceil(e.exCd - g.t)} s`);
   if (e.leaping) out.push('leaping');
   if (e.phT > g.t) out.push('phased');
   if (e.slowT > g.t) out.push('slowed');
   if (e.snT > g.t) out.push('snared');
   if (e.frzT > g.t) out.push('frenzied');
   if (e.braceT > g.t) out.push('braced');
-  if (rwB3b(g)) { // v2.85 (batch 3b)
+  // v2.85 (batch 3b)
     if (e.crg) out.push('charging'); else if (e.dzT > g.t) out.push('dazed'); else if (e.type === 'dreadthorn') out.push(g.t >= (e.crCd || 0) ? 'charge ready' : `charge in ${Math.ceil(e.crCd - g.t)} s`);
     if (e.type === 'bastion' && e.bwHp !== undefined) out.push(e.bwDn ? `barrier down (${Math.ceil(e.bwDn - g.t)} s)` : `barrier ${Math.round(e.bwHp)}/${barHp(g)}`);
     if (e.type === 'shardling') out.push(g.t >= (e.prT || 0) ? 'parry ready' : `parry in ${Math.ceil(e.prT - g.t)} s`);
     if (e.type === 'bulwark' && g.t - (e.bkRg ?? -9) < 0.3) out.push('regenerating on creep');
-  }
-  if (rwB4a(g)) { // v2.86 (batch 4a)
+  // v2.86 (batch 4a)
     if (e.pinT > g.t) out.push(`pinned (${(e.pinT - g.t).toFixed(1)} s)`);
     if (e.mkT > g.t) out.push(`marked (${Math.ceil(e.mkT - g.t)} s)`);
     if (e.type === 'aircraft') out.push(e.msl ? `salvo: ${SALVO.n - e.msl} missiles left` : e.cd > 0 ? `reloading (${e.cd.toFixed(1)} s)` : 'salvo ready');
     if (e.type === 'wraithwing') out.push(g.t >= (e.hopT || 0) ? 'hop ready' : `next hop in ${(e.hopT - g.t).toFixed(1)} s`);
     if (e.type === 'bilecaster') out.push(`${g.acid.filter(a => a.kind === 'bile' && a.own === e.id).length}/${BILE.max} pools`);
     if (g.acid.some(a => a.kind === 'bile' && a.side !== e.side && Math.hypot(e.u - a.u, (e.v - a.v) * 0.6) <= BILE.r) && !UDEF[e.type].air) out.push('in an acid pool');
-  }
-  if (rwB4b(g)) { // v2.87 (batch 4b)
+  // v2.87 (batch 4b)
     if (e.type === 'leviathan') out.push(e.lvR ? (e.lvR.ph ? 'turning' : e.lvB ? 'bombing run: bay open' : 'bombing run') : 'no run');
     if (e.type === 'worldrender') out.push(['airborne', 'landing', 'landed: feeding (a ground target)', 'taking off (a ground target)'][e.lnd || 0]);
     if (e.type === 'sovereign' && e.chT > g.t) out.push(`charging (${(e.chT - g.t).toFixed(1)} s)`);
     if (e.kind === 'b' && e.pus) out.push(`${e.pus} pustule${e.pus > 1 ? 's' : ''} (${PUS.dps * e.pus}/s)`);
-  }
-  if (rwB5b(g) && e.kind === 'u') { // v2.88 (batch 5b)
+  if (e.kind === 'u') { // v2.88 (batch 5b)
     if (e.sgN && !UDEF[e.type].air) out.push(`swarm surge +${Math.round(Math.min(SURGE.max, e.sgN * SURGE.per) * 100)}% (${e.sgN} near)`);
     if (e.kfT > g.t) out.push(`kill frenzy (${(e.kfT - g.t).toFixed(1)} s)`);
     if (e.type === 'spitter') out.push(e.qn ? `volley: ${QUILL.n - e.qn} quills left` : e.cd > 0 ? `next volley in ${e.cd.toFixed(1)} s` : 'volley ready');
@@ -259,8 +256,8 @@ function trSetup() {
       <span class="lbl">Enemies fight back</span><div class="trrow">${trSeg('trFb', [[1, 'On'], [0, 'Off']], set.fight ? 1 : 0)}<small class="trn">Off: the right side neither moves nor fires, so the left side's attack can be studied alone</small></div>
       <span class="lbl">Control the left side myself</span><div class="trrow">${trSeg('trCb', [[0, 'Off'], [1, 'On']], set.ctl && !cmp ? 1 : 0)}<small class="trn">${cmp ? 'Not in Compare mode' : 'On: the left side takes the game\'s own controls (tap, double-tap, box, All, groups, tap the ground or an enemy, Attack, Hold, Retreat)'}</small></div>
       <span class="lbl">Compare</span><div class="trrow">${trSeg('trCr', [[1, '1 row'], [2, '2 rows'], [3, '3 rows']], n)}${cmp ? '<button class="trq" id="trCp">Copy the right side to every row</button>' : ''}<small class="trn">Rows that can't touch: the same enemy, a different attacker in each</small></div>
-      <span class="lbl">Rework switches</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${TR_RW.map(([key, nm]) => trSeg(`trRw${k}${key}`, [[1, nm + ' on'], [0, 'off']], trRw(k)[key] ? 1 : 0)).join('')}</div>`).join('')}<small class="trn">Batch 2a off: the Artillery, Bile Lobber and Rift Mortar as before the rework; on: Gorebore and Severance, and the Artillery's Deploy and Telegraph if those are on</small></div>
-      <span class="lbl">Extinction events</span><div class="trrow" id="trEv">${trSeg('trEm', EV7B_MAPS.map(k => [k, MAPS[k].display.name]), TR7B.map)}${trSeg('trEs', EV7B_AT, TR7B.at)}<button class="trq" id="trEgo">Watch the event</button><small class="trn">An AI match on that map (the factions placed for left and right), starting just before the stage picked, with row 1's switches (Batch 7b on)</small></div>
+      ${TR_RW.length ? `<span class="lbl">Rework switches</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${TR_RW.map(([key, nm]) => trSeg(`trRw${k}${key}`, [[1, nm + ' on'], [0, 'off']], trRw(k)[key] ? 1 : 0)).join('')}</div>`).join('')}<small class="trn">Each row's switches for this batch's changes (off: the previous version)</small></div>` : ''}
+      <span class="lbl">Extinction events</span><div class="trrow" id="trEv">${trSeg('trEm', EV7B_MAPS.map(k => [k, MAPS[k].display.name]), TR7B.map)}${trSeg('trEs', EV7B_AT, TR7B.at)}<button class="trq" id="trEgo">Watch the event</button><small class="trn">An AI match on that map (the factions placed for left and right), starting just before the stage picked, with row 1's switches</small></div>
       <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Pairs too alike (and Red with Green) are never used together: the other side is rolled again</small></div>
       <span class="lbl">Setups</span><div class="trrow trsv"><input id="trNm" maxlength="24" placeholder="Name this setup" aria-label="Setup name"><button class="trq" id="trSv">Save</button>
         ${saved.map((x, i) => `<span class="trit"><button class="trq" data-load="${i}">${cxEsc(x.name)}</button><button class="trq trdel" data-del="${i}" aria-label="Delete ${cxEsc(x.name)}">×</button></span>`).join('')}<small class="trn">${saved.length}/${TR_MAX} saved on this device</small></div>
@@ -350,7 +347,7 @@ function trUI() { // every UI refresh: the readouts, the clock, the info card, t
     const R = rangeRead(g), T = trView(k), el = box.children[k];
     const who = s => { const c = {}; for (const e of g.ents) if (e.side === s && e.hp > 0) { const nm = e.kind === 'u' ? UDEF[e.type].name : bdOf(e).name; c[nm] = (c[nm] || 0) + 1; } const a = Object.entries(c).sort((x, y) => y[1] - x[1]); return a.length ? a.slice(0, 2).map(([nm, m]) => `${cxEsc(nm)} ×${m}`).join(', ') + (a.length > 2 ? ' …' : '') : 'none'; };
     const w = R.wipe ? ` · <b class="w">${TR_SIDE[R.wipe.side]} wiped out at ${fmtTime(R.wipe.t)}</b>` : '';
-    setHTML(el, `${n > 1 ? `<b>Row ${k + 1}</b> <i class="rw">${cxEsc(trRwTag(k))}</i> ` : trRw(0).b2a && trRw(0).artDeploy && trRw(0).artTelegraph && trRw(0).b2b && trRw(0).b3a && trRw(0).b3b && trRw(0).b4a && trRw(0).b4b && trRw(0).b5b && trRw(0).b5c && trRw(0).b6side && trRw(0).b6art && trRw(0).b6hq && trRw(0).b6c && trRw(0).b6ai && trRw(0).b6d && trRw(0).b6elane && trRw(0).b6e && trRw(0).b6fai && trRw(0).b6f && trRw(0).b6g && trRw(0).b6h && trRw(0).b6hbody && trRw(0).b6hnode && trRw(0).b6i && trRw(0).b6iresp && trRw(0).b6jfix && trRw(0).b6j && trRw(0).b6k && trRw(0).b7a && trRw(0).b7ring ? '' : `<i class="rw">${cxEsc(trRwTag(0))}</i> `}<span class="b">${who(0)}</span> vs <span class="r">${who(1)}</span> · damage <span class="b">${txN(Math.round(R.dmg[0]))}</span> / <span class="r">${txN(Math.round(R.dmg[1]))}</span> · kills <span class="b">${R.kills[0]}</span> / <span class="r">${R.kills[1]}</span>${w}`);
+    setHTML(el, `${n > 1 ? `<b>Row ${k + 1}</b> <i class="rw">${cxEsc(trRwTag(k))}</i> ` : TR_RW.every(([key]) => trRw(0)[key]) ? '' : `<i class="rw">${cxEsc(trRwTag(0))}</i> `}<span class="b">${who(0)}</span> vs <span class="r">${who(1)}</span> · damage <span class="b">${txN(Math.round(R.dmg[0]))}</span> / <span class="r">${txN(Math.round(R.dmg[1]))}</span> · kills <span class="b">${R.kills[0]}</span> / <span class="r">${R.kills[1]}</span>${w}`);
     el.style.left = (T.F.l + 6) + 'px'; el.style.top = (n > 1 ? T.y0 + 2 : T.y1 - 20) + 'px'; // one row: the bottom (toasts show at the top); Compare: each strip's top, above its units el.style.maxWidth = (T.F.r - T.F.l - 12) + 'px';
   });
 }

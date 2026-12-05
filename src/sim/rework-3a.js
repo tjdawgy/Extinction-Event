@@ -21,7 +21,6 @@
      leaves remains for RAV.life s (g.rem). A Ravager within RAV.r of remains, out of combat (nothing in reach or chase
      range, unhurt RAV.calm s) or under RAV.low health, devours them over RAV.eat s without attacking: then RAV.heal of its
      max health back and a stack (u.rvS, up to RAV.max): +RAV.dmg damage and +RAV.hp max health each, kept until it dies. */
-const rwB3a = g => !!(g && g.rw && g.rw.b3a);
 const LATCH = { dps: 10, tick: 0.5, slow: 0.3, max: 3, big: 4, hatch: 2, hatchMax: 6, life: 20, land: 40, aim: 320 };
 const RS = { chain: 2, r: 130, aim: 320, guard: 70, idle: 0.5, aiShp: 0.5 }; // idle, aiShp (v2.85): see rsOut; an AI's strike needs half its shields (the v2.37 timing rule asks 75%)
 const SWAP = { r: 160, low: 0.3, self: 0.4, cd: 10, every: 0.25, back: 3, guard: 40 };
@@ -31,7 +30,7 @@ Object.assign(DMG, { latch: { light: 1.0, heavy: 1.0, vehicle: 1.0, air: 0, buil
 // The batch's own definitions (built from the current UDEF entry, so setBalance / setRedesign still apply underneath)
 const RW3A_D = {
   leaper: () => Object.assign({}, UDEF.leaper, { latch: true }),
-  riftstalker: g => Object.assign({}, UDEF.riftstalker, { chain: undefined, rsChain: true }, rwB6c(g) ? { dmg: B6C.rsDmg, weapon: 'riftblade6' } : {}), // v2.93: b6c's blade
+  riftstalker: g => Object.assign({}, UDEF.riftstalker, { chain: undefined, rsChain: true }, { dmg: B6C.rsDmg, weapon: 'riftblade6' }), // v2.93: b6c's blade
   parallax: () => { const d = Object.assign({}, UDEF.parallax, { swap: true }); delete d.leap; return d; },
   ravager: () => { const d = Object.assign({}, UDEF.ravager, { devour3: true }); delete d.bloodfrenzy; return d; },
 };
@@ -42,9 +41,9 @@ for (const [t, on] of [['leaper', 'Parasite that leaps onto vehicles, walkers an
   ['riftstalker', 'Backline assassin that phase-steps onto ranged units and stays to fight. A kill chains it to the next ranged target; breaking its shields, or running out of targets, blinks it straight home.'],
   ['parallax', 'Armored guardian that swaps places with a badly wounded ally nearby, taking its place in the fight. Its blows weaken enemy fire. Spread your damage or kill it first.'],
   ['ravager', 'Hulking devourer that eats the remains of fallen units to heal and grow bigger and stronger, up to three times. Kill it early, before it feeds.']]) {
-  const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => REWORK.b3a ? on : d0, enumerable: true, configurable: true });
+  const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => on, enumerable: true, configurable: true });
 }
-function rw3aText(o, k, on) { const x = Object.getOwnPropertyDescriptor(o, k), off = x.get ? x.get() : x.value; Object.defineProperty(o, k, { get: () => REWORK.b3a ? on : off, enumerable: true, configurable: true }); }
+function rw3aText(o, k, on) { const x = Object.getOwnPropertyDescriptor(o, k), off = x.get ? x.get() : x.value; Object.defineProperty(o, k, { get: () => on, enumerable: true, configurable: true }); }
 rw3aText(TREES_BH.barracks.A.steps[2], 'txt', 'Unlocks Leapers: parasites that latch onto big ground units and eat them');
 rw3aText(TREES_BH.barracks.A.steps[3], 'txt', 'Unlocks Ravagers: devourers that eat the fallen to heal and grow');
 rw3aText(TREES_AX.barracks.A.steps[2], 'txt', 'Unlocks Riftstalkers: backline assassins that stay to fight, chain kills and blink home');
@@ -58,7 +57,7 @@ const latchN = (g, H) => { let n = 0; for (const e of g.ents) if (e.kind === 'u'
 function latchRank(g, u, H, R) { // [tier, -weight, distance] or null (not a host in reach)
   if (!hostOk(g, u, H)) return null;
   const k = effDist(u, H); if (k > R) return null;
-  return [rwB6h(g) ? latchTier6h(g, H) : latchBig(H) ? 0 : 1, -latchW(H), k]; // v2.98 (b6h): Artillery and siege, then ranged, then big, then the rest
+  return [latchTier6h(g, H), -latchW(H), k]; // v2.98 (b6h): Artillery and siege, then ranged, then big, then the rest
 }
 const rankLess = (a, b, ea, eb) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || ea.id - eb.id;
 function latchPick(g, u, foes, R, only) {
@@ -97,7 +96,7 @@ function latchRide(g, u, d, side, dt) {
     const du = u.lu - u.u, dv = u.lv - u.v, dd = Math.hypot(du, dv), st = d.leap.speed * dt;
     if (dd <= st) {
       u.u = u.lu; u.v = u.lv; u.z = 0; u.leaping = 0; u.leapCd = g.t + d.leap.cd; u.ltH = 0;
-      if (rwB6h(g)) stun6h(g, u); // v2.98 (b6h): the landing stuns
+      stun6h(g, u); // v2.98 (b6h): the landing stuns
       if (ok && latchN(g, H) < LATCH.max) {
         u.lt = H.id; u.ltN = g.t + LATCH.tick; u.ltF = 0; H.ltT = g.t + 0.1;
         const w = P(u.u, u.v, UDEF[H.type].h * 0.6 * US); g.fx.push({ k: 'latch', side: u.side, u: u.u, x: w.x, y: w.y, t: 0, life: 0.5 });
@@ -113,7 +112,7 @@ function latchRide(g, u, d, side, dt) {
   H.ltT = g.t + 0.1;
   if (g.t >= u.ltN) {
     u.ltN += LATCH.tick;
-    if (!side.hush) { damage(g, H, (rwB6h(g) ? latchDps6h(g, H) : latchDps(g)) * LATCH.tick * (sideBuff(g, u.side) ? NANO.dmg : 1) * outMul(g, u), 'latch', u.side, u); u.lastAct = g.t; u.ltF = Math.min(8, (u.ltF || 0) + 1); }
+    if (!side.hush) { damage(g, H, (latchDps6h(g, H)) * LATCH.tick * (sideBuff(g, u.side) ? NANO.dmg : 1) * outMul(g, u), 'latch', u.side, u); u.lastAct = g.t; u.ltF = Math.min(8, (u.ltF || 0) + 1); }
   }
   return true;
 }
@@ -309,7 +308,7 @@ function aiRework3a(g, s, mine) {
   for (const u of mine) {
     if (u.type === 'leaper' && !u.lt && !u.ltH) {
       let best = null, br = null;
-      for (const H of foes) { const r = latchRank(g, u, H, LATCH.aim); if (r && r[0] <= (rwB6h(g) ? 1 : 0) && latchN(g, H) < LATCH.max && (!best || rankLess(r, br, H, best) < 0)) { best = H; br = r; } }
+      for (const H of foes) { const r = latchRank(g, u, H, LATCH.aim); if (r && r[0] <= (1) && latchN(g, H) < LATCH.max && (!best || rankLess(r, br, H, best) < 0)) { best = H; br = r; } }
       const A6 = art6Pick(g, u, foes, u.u, u.v, LATCH.aim, H => !!latchRank(g, u, H, LATCH.aim) && latchN(g, H) < LATCH.max); if (A6) best = A6; // v2.92 (batch 6b): a deployed Artillery first
       u.ltAim = best ? best.id : 0;
     } else if (u.type === 'riftstalker' && !u.rsH) {

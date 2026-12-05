@@ -170,7 +170,7 @@ const SHUF7_KEY = 'extinctionEvent.shuffle';
 let shuf7 = false; try { shuf7 = localStorage.getItem(SHUF7_KEY) === '1'; } catch (e) {}
 function shufRow7() {
   const box = $('shuf7'); if (!box) return;
-  if (!REWORK.b7a) { box.innerHTML = ''; return; }
+  
   // one small toggle beside the condition line (the screen has no room for another row at 667×375); the layout is listed when the match starts
   const L = LAYOUT7A[mapPick], names = L ? [...new Set(Object.values(L))].map(k => N7[k].name).join(', ') : '';
   box.innerHTML = `<button data-c="shuf7" class="${shuf7 ? 'on' : ''}" title="${shuf7 ? 'Node types rolled each match, mirrored; your nearest node stays a Refinery' : `This map's nodes: ${names}`}">Shuffle nodes</button>`;
@@ -248,7 +248,7 @@ function startGame() {
   clearTimeout(endTimer); endTimer = null;
   const me = pickFaction(facPick.me), foe = pickFaction(facPick.foe); // the opponent's pick is never shown during the match
   const side = pickStart(); // v2.93: the start side (0 Left, 1 Right); the AI takes the other
-  game = newGame(diffKey, { countdown: INTRO_T + COUNTDOWN, factions: side ? [foe, me] : [me, foe], ...(side ? { me: 1 } : {}), map: MAPS[mapPick] ? mapPick : 'classic', cond: condsForMatch(), ...(REWORK.b7a && shuf7 ? { shuffle7: true } : {}) }); // v3.07 (b7a): Shuffle nodes // v2.65: the chosen map; v2.72: its conditions
+  game = newGame(diffKey, { countdown: INTRO_T + COUNTDOWN, factions: side ? [foe, me] : [me, foe], ...(side ? { me: 1 } : {}), map: MAPS[mapPick] ? mapPick : 'classic', cond: condsForMatch(), ...(shuf7 ? { shuffle7: true } : {}) }); // v3.07 (b7a): Shuffle nodes // v2.65: the chosen map; v2.72: its conditions
   game.tc = pickColors(side); // v2.93: the team colours, from the UI's own dice (never the SIM's)
   buildAbil(); ctlStart(); // v2.74: the player's side under direct control (docs/CONTROLS.md)
   hideCountdown(); camTouched = false;

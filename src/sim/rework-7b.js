@@ -41,7 +41,6 @@ const EV7B = {
 };
 DMG.meteor7 = { light: 1, heavy: 1, vehicle: 1, air: 1, building: 0 }; // a meteor: units only (aircraft too)
 DMG.haz7 = { light: 1, heavy: 1, vehicle: 1, air: 0, building: 0 };    // lava and deep water: ground units only
-const rwB7b = g => !!(g && g.rw && g.rw.b7b);
 const STAGE7B = ['', 'Warning', 'Stage 1', 'Stage 2', 'Stage 3'];
 const te7b = g => g.t + (g.x7b.sh || 0); // the event's clock (the Test Range's "Start at" shifts it; 0 in a match)
 // The stage at event time t: 0 none yet, 1 Warning, 2 Stage 1, 3 Stage 2, 4 Stage 3
@@ -60,7 +59,7 @@ function homeRef7b(g, s) {
 const rnd7b = (X, k = 'rs') => { let a = X[k] = (X[k] + 0x6D2B79F5) | 0, t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // At newGame (after the node types): the event for this map. opts.ev7b ('warn' | 's1' | 's2' | 's3'): the Test Range's preview
 function setup7b(g, opts) {
-  if (!rwB7b(g) || g.noStorm) return;
+  if (g.noStorm) return;
   const T = EV7B.T[MAP.id] || null, X = g.x7b = { m: T ? T.kind : '', st: 0, reach: 0, lane: -1, rs: ((g.seed >>> 0) ^ 0x7B7B0001) | 0, ra: ((g.seed >>> 0) ^ 0x7B7B0002) | 0, mt: [], z: [], za: [], loss: [0, 0], lossN: [0, 0], lossK: [{}, {}], dg: [], hz: 0 };
   const at = opts && opts.ev7b; if (T && at && T[at] !== undefined) X.sh = T[at] - 1; // the preview: one second before the stage
   if (T) {

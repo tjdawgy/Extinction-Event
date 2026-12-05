@@ -143,7 +143,7 @@ function newGame(diffKey, opts = {}) {
   seedGame(g, opts.seed); // v2.50: the match's random streams (opts.seed, else a fresh one)
   for (let s = 0; s < 2; s++) {
     g.sides.push({ faction: (opts.factions && opts.factions[s]) || DEFAULT_FACTION, res: { c: START_RES.c, e: START_RES.e }, stance: s === (opts.me === 1 ? 1 : 0) && !(opts.autoPlayer && AUTO_STANCE.retreat) ? 'hold' : 'retreat', stanceAt: 0, pushTo: null, slots: new Array(SLOT_COUNT).fill(null),
-      hq: null, aiT: rwB6side(g) ? SIDE6.aiT0 : 1 + s * 0.5, /* v2.92 (batch 6b): both AIs start together */ stats: { built: 0, kills: 0, lost: 0, earned: 0 }, lastAlert: -99, buff: false, ab: newAb(0, (opts.factions && opts.factions[s]) || DEFAULT_FACTION), abK: null, abEnd: 0, orders: newOrders(), sel: null, warp: null, salv: newSalv(), od: 0 }); // od: Overdrive's end time (v2.32) // salv: Salvage (v2.30); warp: the player's chosen warp point (Axiarchs, v2.26); null = the default
+      hq: null, aiT: SIDE6.aiT0, /* v2.92 (batch 6b): both AIs start together */ stats: { built: 0, kills: 0, lost: 0, earned: 0 }, lastAlert: -99, buff: false, ab: newAb(0, (opts.factions && opts.factions[s]) || DEFAULT_FACTION), abK: null, abEnd: 0, orders: newOrders(), sel: null, warp: null, salv: newSalv(), od: 0 }); // od: Overdrive's end time (v2.32) // salv: Salvage (v2.30); warp: the player's chosen warp point (Axiarchs, v2.26); null = the default
     const hq = mkBuilding(g, s, 'hq', -1);
     hq.built = true; hq.progress = 1; hq.hp = hq.maxHp; hq.shp = hq.maxShp;
     g.sides[s].hq = hq;
@@ -151,14 +151,10 @@ function newGame(diffKey, opts = {}) {
   // secret: never shown until the match is over; opts.ai: its preset (v2.38). v2.40: with none given, Hard plays the Hard preset
   const presetFor = (ai, dk) => ai || (dk === 'hard' ? 'hard' : undefined);
   const me = g.me | 0, foe = 1 - me; // v2.93: the opponent's AI (opts.persona, opts.ai, the difficulty) plays the side the player doesn't
-  if (rwB6side(g)) { // v2.92 (batch 6b): each AI rolls its personality from its own stream (seeded by the match and its faction)
+  // v2.92 (batch 6b): each AI rolls its personality from its own stream (seeded by the match and its faction)
     side6Init(g);
     g.sides[foe].persona = side6Persona(g, foe, () => rollPersona(opts.persona, presetFor(opts.ai, g.diffKey), g.sides[foe].faction, g.diffKey, g));
     if (g.auto) g.sides[me].persona = side6Persona(g, me, () => rollPersona(opts.autoPersona, presetFor(opts.autoAi, g.autoDiff), g.sides[me].faction, g.autoDiff, g));
-  } else {
-  g.sides[foe].persona = rollPersona(opts.persona, presetFor(opts.ai, g.diffKey), g.sides[foe].faction, g.diffKey, g);
-  if (g.auto) g.sides[me].persona = rollPersona(opts.autoPersona, presetFor(opts.autoAi, g.autoDiff), g.sides[me].faction, g.autoDiff, g);
-  }
   g.log = newLog(0); // the match log (never read by the SIM)
   g.stats = newStats(0); // v2.51: the stats tracker (never read by the SIM)
   setupConds(g, opts.cond); // v2.72: battlefield conditions (none unless asked for)
@@ -198,7 +194,7 @@ function popUsed(g, s) {
   for (const e of g.ents) {
     if (e.side !== s || e.hp <= 0) continue;
     if (e.kind === 'u') { if (!e.temp) p += UDEF[e.type].pop; } // temporary units use no supply (v2.20)
-    else for (const q of e.queue) p += q === 'skitterling' && rwB5b(g) ? UDEF[q].pop * BROOD.n : UDEF[q].pop * flockN6i(q); // v2.99 (b6i): a queued Razorwing flock // v2.88: a queued brood (batch 5b)
+    else for (const q of e.queue) p += (q === 'skitterling') ? UDEF[q].pop * BROOD.n : UDEF[q].pop * flockN6i(q); // v2.99 (b6i): a queued Razorwing flock // v2.88: a queued brood (batch 5b)
   }
   for (const w of g.warps) if (w.side === s) p += UDEF[w.type].pop; // paid for, still warping in (v2.26)
   if (g.pods7) for (const w of g.pods7) if (w.side === s) p += UDEF[w.type].pop; // v3.07 (b7a): a Last Fist drop pod on its way
@@ -256,7 +252,7 @@ function trySell(g, s, b) {
   if (b.hp <= 0) return { ok: false, msg: 'That building is gone' };
   const r = sellValue(b);
   side.res.c += r.c; side.res.e += r.e;
-  for (const q of b.queue) { const k = q === 'razor6' || (q === 'skitterling' && rwB6jfix(g)) ? trainCost(g, q) : unitCost6(g, q); /* v3.00 (b6jfix, A5): a queued brood too */ /* v2.99 (b6i): a queued Razorwing flock is refunded whole */ side.res.c += k.c; side.res.e += k.e; logSpend(g, s, 'u', -k.c, -k.e); } // queued units are refunded: never spent (v2.95: at batch 6e's price, unitCost6)
+  for (const q of b.queue) { const k = q === 'razor6' || (q === 'skitterling') ? trainCost(g, q) : unitCost6(g, q); /* v3.00 (b6jfix, A5): a queued brood too */ /* v2.99 (b6i): a queued Razorwing flock is refunded whole */ side.res.c += k.c; side.res.e += k.e; logSpend(g, s, 'u', -k.c, -k.e); } // queued units are refunded: never spent (v2.95: at batch 6e's price, unitCost6)
   if (g.log) { const T = g.log.tot[s]; T.sold[0] += r.c; T.sold[1] += r.e; T.bSold++; lg(g, s, 'S', b.type, b.tier); }
   b.queue.length = 0; b.hp = 0; b.dead = true; b.sold = true;
   if (b.slot >= 0 && side.slots[b.slot] === b) side.slots[b.slot] = null;
@@ -290,14 +286,14 @@ function tryUpgrade(g, s, b, path) { // path: 'A' or 'B' when a building with a 
 }
 
 // How many of a unit type side s has: alive (temporary ones included) plus queued in its buildings (the d.max limit)
-const unitCount = (g, s, type) => g.ents.reduce((a, e) => a + (e.side !== s ? 0 : e.kind === 'u' ? (e.type === type && e.hp > 0 ? 1 : 0) : e.queue ? e.queue.filter(q => q === type).length * (type === 'skitterling' && rwB5b(g) ? BROOD.n : flockN6i(type)) : 0), 0); // v2.99: a queued flock its three // v2.88: a queued brood counts its four (batch 5b)
+const unitCount = (g, s, type) => g.ents.reduce((a, e) => a + (e.side !== s ? 0 : e.kind === 'u' ? (e.type === type && e.hp > 0 ? 1 : 0) : e.queue ? e.queue.filter(q => q === type).length * ((type === 'skitterling') ? BROOD.n : flockN6i(type)) : 0), 0); // v2.99: a queued flock its three // v2.88: a queued brood counts its four (batch 5b)
 function tryTrain(g, s, type) {
   const d = UDEF[type], side = g.sides[s];
   if (g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;
   const prods = g.ents.filter(e => e.side === s && canMake(e, type, g));
   if (!prods.length) return { ok: false, msg: unitLockMsg(d) };
-  if (type === 'skitterling' && rwB5b(g)) return broodTrain(g, s, d, prods); // v2.88 (batch 5b): one order is a brood of four
+  if (type === 'skitterling') return broodTrain(g, s, d, prods); // v2.88 (batch 5b): one order is a brood of four
   if (type === 'razor6') return flockTrain6i(g, s, d, prods); // v2.99 (batch 6i): one order is a flock of three Razorwings
   if (d.max && unitCount(g, s, type) >= d.max)
     return { ok: false, msg: `At most ${d.max} ${PLURAL[type]} at a time` }; // the Recon Drone (v2.15), counting those in training; Skitterlings (S1, v2.37)
@@ -322,12 +318,12 @@ function spawnUnit(g, s, type, u, v) {
   const unit = { id: g.nid++, kind: 'u', type, side: s, u, v, z: d.air ? (type === 'interceptor' ? rand(100, 124) : type === 'leviathan' ? rand(88, 98) : type === 'drone' ? rand(104, 114) : type === 'razorwing' ? rand(56, 72) : type === 'needlewing' ? rand(50, 64) : type === 'cloudwing' ? rand(62, 76) : type === 'broodtyrant' ? rand(78, 88) : type === 'worldrender' ? rand(84, 94) : type === 'wraithwing' ? rand(64, 80) : type === 'prismwing' ? rand(56, 70) : type === 'shardstorm' ? rand(66, 80) : type === 'voidcarrier' ? rand(78, 88) : type === 'sovereign' ? rand(84, 94) : rand(70, 94)) : 0,
     laneV: rand(-LANE_V, LANE_V), hp: d.hp, maxHp: d.hp, cd: simRnd() * 0.5, face: dirOf(s), anim: fxRnd() * 10,
     moving: false, rallyOff: -simRnd() * 100, recoil: 0, hitT: 0, shT: 0, vet: 0, aimAir: 0, medAt: -1, tgt: 0, braceT: 0, braceCd: 0, lastHurt: -99, lastAct: -99, creepAt: -1, temp: 0, tLife: 0, tSrc: null, kid: 0, spawnT: 0, dis: 0, disT: 0, slow: 0, slowT: 0, chT: 0, chTgt: 0, pulseCd: 0, shp: d.shp || 0, maxShp: d.shp || 0, shpT: -99, shpHit: -99, ovT: 0, frzT: 0, leapCd: 0, leaping: 0, lu: 0, lv: 0, ld: 0, corr: 0, corrT: 0, burstCd: 0 }; // tgt: what it last attacked; braceT/braceCd: the Bulwark's brace (v2.17); lastHurt/lastAct: last damage taken/dealt, creepAt: last creep regen (v2.18); leap*: the Leaper's jump, corr/corrT: corrosion, burstCd: the Dreadthorn's spines (v2.19) // vet: a Drilled Marine (v2.13); aimAir: where a Hydra's guns point (v2.14); medAt: last healed by a Medevac (v2.15) // shT (shield until) set from the start keeps every unit the same shape for the JS engine
-  if (rwB5b(g)) rw5bSpawn(g, unit); // v2.88: a batch 5b Skitterling's health
-  if (rwB6d(g)) rw6dSpawn(g, unit); // v2.94: batch 6d's health and shields
-  if (rwB6e(g)) rw6eSpawn(g, unit); // v2.95: batch 6e's Riftstalker shields
-  if (rwB6h(g)) rw6hSpawn(g, unit); // v2.98: a batch 6h Mite's health
-  if (rwB6j(g)) rw6jSpawn(g, unit); // v3.00: batch 6j's health and shields
-  if (rwB2b(g)) rw2bSpawn(g, unit); // v2.83: a batch 2b Ruinmaw's health and armour
+  rw5bSpawn(g, unit); // v2.88: a batch 5b Skitterling's health
+  rw6dSpawn(g, unit); // v2.94: batch 6d's health and shields
+  rw6eSpawn(g, unit); // v2.95: batch 6e's Riftstalker shields
+  rw6hSpawn(g, unit); // v2.98: a batch 6h Mite's health
+  rw6jSpawn(g, unit); // v3.00: batch 6j's health and shields
+  rw2bSpawn(g, unit); // v2.83: a batch 2b Ruinmaw's health and armour
   if (MAP_LANED) unit.lane = laneNew(g.sides[s]); // v2.63: the lane it walks (Classic: no lane key at all)
   if (NAV.on && !d.air && navShut(unit.u, unit.v)) [unit.u, unit.v] = navOpen(unit.u, unit.v); // v2.66: a ground unit never appears on closed ground (a warp-in or brood on the ridge)
   if (g.sides[s].direct) ctlSpawn(g, unit); // v2.73: under direct control a new unit holds where it appears
@@ -356,8 +352,7 @@ function setLane(g, s, scope, key, lane) {
 // The HQ is shielded while any other building on that side still stands
 function refreshShields(g) {
   for (let s = 0; s < 2; s++) {
-    const hq = g.sides[s].hq, sh = g.ents.some(b => b.kind === 'b' && b.side === s && b.type !== 'hq' && b.type !== 'bunker' && !(b.slot >= FWD_SLOT) && b.hp > 0 && b.built) // v2.32: node bunkers don't hold the shield up; v2.67: nor buildings out on forward pads (only the base's) // v2.11: finished buildings only (no shield from construction starts)
-      && (rwB6hq(g) || !BREAK.prod.on || g.ents.some(b => b.kind === 'b' && b.side === s && BREAK.prod.roles.includes(b.type) && !(b.slot >= FWD_SLOT) && b.hp > 0 && b.built)); // v2.69 (d): and only while a production building of its base stands (v2.93, b6hq: not any more; src/sim/rework-6c.js)
+    const hq = g.sides[s].hq, sh = g.ents.some(b => b.kind === 'b' && b.side === s && b.type !== 'hq' && b.type !== 'bunker' && !(b.slot >= FWD_SLOT) && b.hp > 0 && b.built); // v2.32: node bunkers don't hold the shield up; v2.67: nor buildings out on forward pads (only the base's) // v2.11: finished buildings only (no shield from construction starts) // v2.69 (d)'s production-building rule ended with b6hq (v2.93, permanent since v3.09; src/sim/rework-6c.js)
     if (hq.shielded && !sh) { ev(g, { type: 'shieldDown', side: s, seen: !!g.fog && visibleTo(g, 1 - s, hq) }); lg(g, s, 'H'); }
     hq.shielded = sh;
   }

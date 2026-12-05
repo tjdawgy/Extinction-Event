@@ -80,7 +80,7 @@ function adj6k(g, u, tu, tv) {
   const air = !!UDEF[u.type].air, nb = [], R = B6K.look;
   for (const e of g.ents) if (e !== u && e.kind === 'u' && e.side === u.side && e.hp > 0 && !e.gone && !e.moving && !UDEF[e.type].air === !air && Math.abs(e.u - tu) < R && Math.abs((e.v - tv) * DY) < R) nb.push(e.u, e.v * DY, body6hR(e.type));
   const T = { clash: (pu, pv, a, rr) => { const y = pv * DY; for (let k = 0; k < nb.length; k += 3) { const lim = nb[k + 2] + rr + CTRL.pad; if ((nb[k] - pu) ** 2 + (nb[k + 1] - y) ** 2 < lim * lim) return true; } return false; } };
-  const p = nb.length ? ctlFree(T, air, r, tu, tv, undefined, rwB6side(g) ? dirOf(u.side) : 1) : [tu, tv];
+  const p = nb.length ? ctlFree(T, air, r, tu, tv, undefined, dirOf(u.side)) : [tu, tv];
   u.k6o = [tu, tv, p[0] - tu, p[1] - tv];
   return p;
 }
@@ -118,7 +118,7 @@ function melee6k(g, u, d, T, dt, sp) {
   if (Math.hypot(wu - u.u, (wv - u.v) * DY) < (wu === su && !u.moving ? B6K.go + 2 : 2)) { u.k6n = undefined; u.k6x = 0; return stand(); }
   const N = u.k6n; // no closer to its spot for B6K.stall s (the crowd in the way): it waits as long, then tries again
   if (!N || Math.abs(N[1] - su) + Math.abs(N[2] - sv) > 4 || ds < N[0] - 2) u.k6n = [ds, su, sv, g.t];
-  else if (g.t - N[3] >= B6K.stall) { u.k6n = undefined; if (S[2] > 0 && !(S[2] === 1 && rwB7ring(g) && ring7ok(u, T)) && ds < 3 * rOut6k(g, u.type) + 2) { u.k6p = [T.id, S[1], S[2]]; return stand(); } /* an outer ring (out of reach anyway): close enough, it parks there */ u.k6x = Math.min((u.k6x || 0) + 1, 3); u.k6w = g.t + B6K.stall * 2 ** u.k6x; return stand(); } // each try in a row waits twice as long (up to 8× B6K.stall)
+  else if (g.t - N[3] >= B6K.stall) { u.k6n = undefined; if (S[2] > 0 && !((S[2] === 1) && ring7ok(u, T)) && ds < 3 * rOut6k(g, u.type) + 2) { u.k6p = [T.id, S[1], S[2]]; return stand(); } /* an outer ring (out of reach anyway): close enough, it parks there */ u.k6x = Math.min((u.k6x || 0) + 1, 3); u.k6w = g.t + B6K.stall * 2 ** u.k6x; return stand(); } // each try in a row waits twice as long (up to 8× B6K.stall)
   const f = u.face; moveToward(u, d, wu, wv, dt, sp);
   if (Math.hypot(T.u - u.u, (T.v - u.v) * DY) < slotR6k(g, u, d, T, S[2]) + 3 * rOut6k(g, u.type) + 8) u.face = Math.abs(T.u - u.u) > B6K.faceT + rOut6k(g, u.type) ? (T.u >= u.u ? 1 : -1) : f; // shuffling into its spot by its target: it keeps facing the target (steps back, never turns round)
   return true;
@@ -126,7 +126,7 @@ function melee6k(g, u, d, T, dt, sp) {
 const TAU6K = 2 * Math.PI, angD6k = (a, b) => { const x = a - b; return x - TAU6K * Math.round(x / TAU6K); }; // a - b, wrapped into [-pi, pi]
 // The radius of ring k around T for attacker u (screen metric): the edge ring inside its reach whatever the depth weighting,
 // then one body further out each (a unit waiting out there has the loose swarm's spacing in the body pass, b6h)
-const rIn6k = t => BODY6H_R[bodyClass6h(t)], rOut6k = (g, t) => BODY6H_R[bodyClass6h(t)] + (rwB6h(g) && LOOSE6H[t] ? B6H.loose / 2 : 0);
+const rIn6k = t => BODY6H_R[bodyClass6h(t)], rOut6k = (g, t) => BODY6H_R[bodyClass6h(t)] + (LOOSE6H[t] ? B6H.loose / 2 : 0);
 function slotR6k(g, u, d, T, k) {
   const ra = rIn6k(u.type), rt = BODY6H_R[bodyClass6h(T.type)] || 10, ro = rOut6k(g, u.type);
   return Math.max(4, Math.min(ra + rt - BODY6.allow, d.range * 0.8) - 1) + (k ? ra + ro + 2 + (k - 1) * (2 * ro + 2) : 0);
@@ -169,7 +169,7 @@ function slots6k(g) {
     const free = (a, k, h) => { const C = claims[k]; if (C) for (let i = 0; i < C.length; i += 2) if (Math.abs(angD6k(a, C[i])) < h + C[i + 1]) return false; return true; };
     const take = (e, a, k) => { const h = rings(e).H[k]; (claims[k] || (claims[k] = [])).push(a, h); used[k] = (used[k] || 0) + 2 * h; e.k6s = [id, a, k]; };
     const inR = us.filter(e => e.tgt === id && !e.moving).sort((x, y) => x.id - y.id), rest = us.filter(e => !(e.tgt === id && !e.moving));
-    const r7 = rwB7ring(g); for (const e of inR) take(e, bear(e), r7 ? ring7k(g, e, T) : 0); // in reach: where it stands (v3.07, b7ring: a swarm unit striking from ring 1 claims ring 1)
+     for (const e of inR) take(e, bear(e), ring7k(g, e, T)); // in reach: where it stands (v3.07, b7ring: a swarm unit striking from ring 1 claims ring 1)
     const had = rest.filter(e => e.k6s && e.k6s[0] === id && e.k6s[2] < B6K.rings).sort((x, y) => x.k6s[2] - y.k6s[2] || x.id - y.id), want = [];
     const ti = Math.round(g.t / TICK), up = new Map(); // up: a unit on an outer ring looking for a spot nearer in (every B6K.retry ticks), its old spot kept if none
     for (const e of had) { const [, a, k] = e.k6s, X = rings(e); if (!(free(a, k, X.H[k]) && spotOk6k(T, X.R[k], a))) want.push(e); else { take(e, a, k); if (k > 0 && (ti + e.id) % B6K.retry === 0) { up.set(e, [a, k]); want.push(e); } } } // keeps its spot while it stays free

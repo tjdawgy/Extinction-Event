@@ -38,7 +38,7 @@ function pickNote7b(k) {
 const EV7B_MAPS = ['classic', 'twolane', 'threelane'], EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
 const TR7B = { map: 'classic', at: 'warn' };
 function startEvent7b() {
-  const rw = Object.assign({}, trRw(0)); if (!rw.b7b) { toast('Turn Batch 7b events on (row 1) to watch an event', 'bad'); return; }
+  const rw = Object.assign({}, trRw(0));
   const g0 = TR.games[0], f = g0 ? [g0.sides[0].faction, g0.sides[1].faction] : ['lastfist', 'bloomhost'];
   tutOff(); trOff();
   clearTimeout(endTimer); endTimer = null;

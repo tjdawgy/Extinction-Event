@@ -98,7 +98,7 @@ function refreshUI(force) {
     const st = hqStatus(game, myS(), myS()), el = $('hq' + k), fill = el.querySelector('.hb i'); // v2.93: the player's side
     el.className = 'hqr ' + st.state + (st.stale ? ' stale' : '');
     fill.style.width = (st.frac * 100).toFixed(1) + '%'; fill.style.background = hpColor(st.frac);
-    const hn = st.state === 'shielded' && rwB6hq(game) ? hqHolders(game, myS()) : null; // v2.93 (b6hq): how many buildings hold it up
+    const hn = (st.state === 'shielded') ? hqHolders(game, myS()) : null; // v2.93 (b6hq): how many buildings hold it up
     el.querySelector('small').textContent = st.stale ? 'Last seen' : HQ_STATE[st.state] + (hn != null ? ` · ${hn}` : '');
     { const b = el.querySelector('.hn'); if (b) b.textContent = hn != null ? String(hn) : ''; }
     el.setAttribute('aria-label', `${k ? 'Enemy' : 'Your'} HQ: ${st.stale ? 'last seen with ' : ''}${Math.ceil(st.hp)} of ${Math.round(st.maxHp)} HP, ${HQ_STATE[st.state].toLowerCase()}`);
@@ -123,7 +123,7 @@ function refreshUI(force) {
       const d = UDEF[type];
       const prods = alive(game, myS(), d.from).filter(b => canMake(b, type, game));
       if (type === 'rifle') setHTML(el.querySelector('.pr'), prods.some(b => pathMod(b, 'pairs')) ? 'MASS ×2' : '');
-      if (type === 'skitterling') setHTML(el.querySelector('.pr'), rwB5b(game) ? `BROOD ×${BROOD.n}` : ''); // v2.88: a brood (batch 5b)
+      if (type === 'skitterling') setHTML(el.querySelector('.pr'), `BROOD ×${BROOD.n}`); // v2.88: a brood (batch 5b)
       if (type === 'razor6') setHTML(el.querySelector('.pr'), `FLOCK ×${B6I.razor.n}`); // v2.99: a Razorwing flock (batch 6i)
       const mx = el.querySelector('.mx'); if (mx) { const n = unitCount(game, myS(), type); setHTML(mx, `${n}/${d.max}`); mx.classList.toggle('full', n >= d.max); }
       locked = !prods.length;

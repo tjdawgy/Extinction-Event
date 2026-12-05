@@ -10,7 +10,7 @@
    eruption (a heaving ring of earth and chunks), its swallow and spit, the tunnel (a dirt line from where a unit went down to the
    Ruinmaw while it travels, and a burst where it comes up), the Queen's births (a bile arc from her hand to the new Mite), the
    Warden's aura (a faint chitin-plate shimmer on units inside it) and the Queen's bile bolt. */
-const art6h = () => VFX.g ? rwB6h(VFX.g) : REWORK.b6h;
+const art6h = () => true;
 const Q6_RAG = ['#6b5a4a', '#4a3c31', '#2b221c'], Q6_SKIN = ['#b9a58f', '#8f7a66', '#5c4c40'];
 
 /* ---- the Queen ---- */

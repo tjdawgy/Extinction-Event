@@ -1,7 +1,6 @@
 /* ---------- Batch 6g (v2.97, docs/FACTION_REWORK.md "Batch 6g"): playtest fixes (REWORK.b6g) ----------
    Stored per game in g.rw (rwB6g). Off: v2.96 exactly; nothing below runs or is saved. On: the seven fixes from the
    owner's iPhone playtest against Hard (8 matches, every faction and map), each described where it is defined below. */
-const rwB6g = g => !!(g && g.rw && g.rw.b6g);
 
 /* ---- 1. Smart warp-in (Axiarchs, the AI and the player) ----
    What was wrong (audit/logs-p1/b6g/warp.md): every new Axiarch unit warped in at its side's warp point (startWarp): for the AI
@@ -101,7 +100,7 @@ function end6g(g, u) {
   for (const b of k.list) { const d = Math.hypot(b.u - u.u, b.v - u.v); if (d < bd) { bd = d; best = b; } }
   return best ? { u: best.u, v: best.v } : k.hq;
 }
-const bbf6g = (g, src) => rwB6g(g) && src.kind === 'u' && !!src.po && src.po.o === 'attack' && !!g.sides[src.side] && g.sides[src.side].direct;
+const bbf6g = (g, src) => (src.kind === 'u') && !!src.po && src.po.o === 'attack' && !!g.sides[src.side] && g.sides[src.side].direct;
 
 /* ---- 3. Units under fire respond (every faction, the AI and the player) ----
    What was wrong: a unit standing (holding, on the AI's Retreat at home) or attack-moving with nothing in reach did nothing
@@ -165,7 +164,7 @@ function fire6g(g, u, d, side, st, cs, po, best, home, dt, sp) {
    the limit: it may be aimed at any explored ground. With b6g on, on a lane map the strip may be centred anywhere within a
    lane's width (+25) of any lane's centre line, and stays where it was aimed; the same strip, damage and sweep; the AI scores
    and aims it on every lane. Classic is unchanged. */
-const beamLane6g = (g, u, v) => rwB6g(g) && MAP_LANED;
+const beamLane6g = (g, u, v) => MAP_LANED;
 const onLane6g = (u, v) => MAP.lanes.some(ln => Math.abs(v - laneY(ln, clamp(u, 0, L))) <= ln.width / 2 + 25);
 const beamV6g = (g, u, v) => beamLane6g(g) ? v : clamp(v, -LANE_V, LANE_V);
 
@@ -260,31 +259,7 @@ function aiNode6g(g, s, D, mine, theirs, threat, myV) {
     }
     return;
   }
-  if (rwB6hnode(g)) { aiNode6h(g, s, D, mine, theirs, N); return; } // v2.98 (b6hnode): batch 6h's node contest (src/sim/rework-6h.js)
-  if (facOf(side.faction) !== 'bloomhost' || D.label === 'Easy') return;
-  if (g.t - N.t < B6G4.every || threat || (side.stance === 'attack' && side.pushMode === 'all') || myV < B6G4.minArmy) return;
-  N.t = g.t;
-  const busy = new Set([side.scoutId, ...(side.raid ? side.raid.ids : []), ...(side.capT ? side.capT.ids : []), ...(side.capT2 ? side.capT2.ids : []), ...(side.relicG ? side.relicG.ids : [])]);
-  const pool = mine.filter(u => !busy.has(u.id) && !UDEF[u.type].air && !UDEF[u.type].support && !UDEF[u.type].noCap && !u.noCap && !u.temp && u.hp >= u.maxHp * 0.6)
-    .sort((a, b) => bldMul6g(g, b.type) - bldMul6g(g, a.type) || armyValue([b]) - armyValue([a]) || a.id - b.id);
-  const cand = g.nodes.map((n, i) => i).filter(i => g.nodes[i].owner === 1 - s && g.nodes[i].type !== 'relic' && !(g.x7b && doom7b(g, g.nodes[i])))
-    .sort((a, b) => ((g.t - (N.lost[b] ?? -1e9) < B6G4.lost) - (g.t - (N.lost[a] ?? -1e9) < B6G4.lost)) || Math.abs(g.nodes[a].u - hqU(s)) - Math.abs(g.nodes[b].u - hqU(s)) || a - b);
-  for (const i of cand) {
-    const n = g.nodes[i], df = defense6g(g, s, n, theirs), need = Math.max(B6G4.floor, df.v * B6G4.edge + 100);
-    if (!(df.guns.length + df.guess) && !(MAP_LANED && i !== 1 && g.t - (N.lost[i] ?? -1e9) < B6G4.lost)) continue; // an unguarded node: the capture groups and raids take those (v2.96's rules), except an outer node it lost on a lane map
-    const ids = []; let v = 0;
-    for (const u of pool) { if (ids.length >= B6G4.n || (v >= need && ids.length >= B6G4.minN)) break; ids.push(u.id); v += armyValue([u]); }
-    if (NODE6H.log) NODE6H.log(g, { k: 'eval', s, node: i, guns: df.guns.length, guess: df.guess, def: Math.round(df.v), need: Math.round(need), have: Math.round(v), poolV: Math.round(armyValue(pool)), myV: Math.round(myV), n: ids.length, go: v >= need && ids.length >= B6G4.minN });
-    if (v < need || ids.length < B6G4.minN) continue;
-    let su = clamp(n.u - dir * (df.reach + B6G4.gap), 0, L), sv = n.v;
-    if (MAP_2D && NAV.on && navShut(su, sv)) [su, sv] = navOpen(su, sv);
-    const armed = df.guns.length + df.guess > 0;
-    side.capN = { node: i, ids, u: su, v: sv, end: g.t + B6G4.dur, ph: armed ? 'gather' : 'go', t0: g.t, need: Math.round(need) };
-    if (!armed) { side.capN.u = n.u; side.capN.v = n.v; }
-    lg(g, s, 'G', 'node6g', i);
-    if (NODE6H.log) NODE6H.log(g, { k: 'go', s, node: i, ids: ids.slice(), types: ids.map(id => ctlEnt(g, id).type), v: Math.round(v), need: Math.round(need) });
-    return;
-  }
+  aiNode6h(g, s, D, mine, theirs, N); return;
 }
 function aiFort6g(g, s, D, threat) {
   const side = g.sides[s], LA = side.la, F = LANE_AI.fwd, cap0 = (MAP.lanes.length > 2 ? F.max3 : F.max)[D.label] || 0, dir = dirOf(s), N = side.n6;

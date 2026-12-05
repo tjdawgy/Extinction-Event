@@ -23,7 +23,7 @@ const ctlBase = s => ({ u: rallyU0(s), v: MAP.bases[s].rally[1] }); // v2.76: th
 const ctlHold = (e, u, v) => { e.po = { o: 'hold' }; e.holdU = u; e.holdV = v; };
 // Spacing (v2.76). A unit's footprint (its body's half width, from its type's height) and the spots a side's units hold or
 // are heading for, in cells of the screen's metric (x = u, y = v * DY), aircraft and ground apart.
-const ctlFoot = (t, g) => g && rwB6hbody(g) ? Math.max(clamp(UDEF[t].h * CTRL.foot, CTRL.footMin, CTRL.footMax), body6hR(t)) : clamp(UDEF[t].h * CTRL.foot, CTRL.footMin, CTRL.footMax); // v2.98 (b6hbody): at least its body
+const ctlFoot = (t, g) => g ? Math.max(clamp(UDEF[t].h * CTRL.foot, CTRL.footMin, CTRL.footMax), body6hR(t)) : clamp(UDEF[t].h * CTRL.foot, CTRL.footMin, CTRL.footMax); // v2.98 (b6hbody): at least its body
 const ctlSpot = e => !e.po ? null : e.po.o === 'hold' ? (e.holdU !== undefined ? [e.holdU, e.holdV] : null) : (e.po.o === 'go' || e.po.o === 'retreat') && e.po.u != null ? [e.po.u, e.po.v] : null;
 function ctlTaken(g, s, skip) {
   const C = 48, M = [new Map(), new Map()], key = (x, y) => Math.floor(x / C) * 100003 + Math.floor(y / C);
@@ -58,7 +58,7 @@ function ctlPack(g, s, us, cu, cv, own) {
   if (!own && NAV.on && navShut(cu, cv)) [cu, cv] = navOpen(cu, cv);
   for (const e of list) {
     const air = !!UDEF[e.type].air, r = ctlFoot(e.type, g);
-    const p = ctlFree(T, air, r, own ? e.u : cu, own ? e.v : cv, undefined, rwB6side(g) ? dirOf(s) : 1); // v2.92: mirrored per side (batch 6b)
+    const p = ctlFree(T, air, r, own ? e.u : cu, own ? e.v : cv, undefined, dirOf(s)); // v2.92: mirrored per side (batch 6b)
     T.add(p[0], p[1], air, r); out.set(e.id, p);
   }
   return out;
@@ -102,7 +102,7 @@ function ctlFollow(g, s, id) {
       if ((u - B.u) * back >= 0) break; // reached the base without getting clear
     }
     if (!p0) p0 = [B.u, B.v];
-    const p = ctlFree(T, air, r, p0[0], p0[1], ok, rwB6side(g) ? dirOf(s) : 1);
+    const p = ctlFree(T, air, r, p0[0], p0[1], ok, dirOf(s));
     T.add(p[0], p[1], air, r);
     if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlHold(e, p[0], p[1]);
     else { e.po = { o: 'go', u: p[0], v: p[1], back: 1 }; e.holdU = undefined; e.holdV = undefined; } // back: holding fire on the way, like Retreat
@@ -220,13 +220,8 @@ function command(g, s, ids, o, a, b) {
 // through the surfaced Ruinmaw nearest the enemy (tunnelGate); the rest of the selection is left as it was
 function ctlTunnel(g, s, us) {
   if (g.n7) { const r = tunnel7(g, s, us); if (r) return r; } // v3.07 (b7a): a Bloomhost tunnel to a held Relay (src/sim/rework-7a.js)
-  if (!rwB2b(g)) return { ok: false, msg: 'Unknown order' };
-  if (rwB6h(g)) return ctlTunnel6h(g, s, us); // v2.98 (b6h): on creep, down where they stand (src/sim/rework-6h.js)
-  const R = tunnelGate(g, s); if (!R) return { ok: false, msg: 'No Ruinmaw is surfaced' };
-  const go = us.filter(tunnelOk); if (!go.length) return { ok: false, msg: 'Only Bloomhost ground units can use the tunnel' };
-  for (const e of go) { e.po = { o: 'tunnel', r: R.id }; e.tn = { r: R.id, ph: 0 }; e.holdU = undefined; e.holdV = undefined; }
-  lg(g, s, 'O', 'sel', go.length, 'tunnel');
-  return { ok: true, n: go.length, msg: `${go.length} unit${go.length === 1 ? '' : 's'}: into the tunnel` };
+  
+  return ctlTunnel6h(g, s, us);
 }
 // Control groups (v2.76): slot k holds the ids of side s's units saved into it; dead units drop out, nothing is added
 function setGroup(g, s, k, ids) {
@@ -262,8 +257,8 @@ function ctlStep(g, u, d) {
   const po = u.po, settle = () => { ctlHere(g, u); return u.po.o === 'go' ? { go: [u.po.u, u.po.v] } : null; };
   if (po.o === 'retreat') {
     if (po.u == null) { const B = ctlBase(u.side); po.u = B.u; po.v = B.v; }
-    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive && !(rwB6hbody(g) && bodyNear6h(g, u, po))) return { run: [po.u, po.v] };
-    if (rwB6hbody(g) && Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
+    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive && !(bodyNear6h(g, u, po))) return { run: [po.u, po.v] };
+    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
     ctlHold(u, po.u, po.v); return null;
   }
   if (po.o === 'attack') { // v2.76: crossing over to the lane picked, fighting what it meets; then down it
@@ -272,8 +267,8 @@ function ctlStep(g, u, d) {
   }
   if (po.o === 'tunnel') { if (!u.tn) ctlHere(g, u); return null; } // v2.83: tunnelStep moves it; without a tunnel left, it holds
   if (po.o === 'go') {
-    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive && !(rwB6hbody(g) && bodyNear6h(g, u, po))) return po.back ? { run: [po.u, po.v] } : { go: [po.u, po.v] }; // v2.98 (b6hbody): or close and blocked by bodies
-    if (rwB6hbody(g) && Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
+    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive && !(bodyNear6h(g, u, po))) return po.back ? { run: [po.u, po.v] } : { go: [po.u, po.v] }; // v2.98 (b6hbody): or close and blocked by bodies
+    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
     ctlHold(u, po.u, po.v); return null;
   }
   if (po.o === 'target') {

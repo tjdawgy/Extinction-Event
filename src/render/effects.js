@@ -542,7 +542,7 @@ function drawAxFx(c, g, u, w) {
     c.strokeStyle = `rgba(${RIFTA},${0.18 + 0.08 * Math.sin(VFX.lastT * 2 + u.id)})`; c.lineWidth = 1.2; c.setLineDash([4, 6]);
     c.beginPath(); c.ellipse(w.x, w.y, d.aura.r, d.aura.r * DY, 0, 0, 7); c.stroke(); c.setLineDash([]);
   }
-  if (u.type === 'sovereign' && u.chT > g.t && rwB4b(g)) drawLockOn(c, g, u, rwD(g, u.type)); // v2.87: a batch 4b Sovereign's lock-on line
+  if (u.type === 'sovereign' && u.chT > g.t) drawLockOn(c, g, u, rwD(g, u.type)); // v2.87: a batch 4b Sovereign's lock-on line
   else if (d.charge && u.chT > g.t) { // the Astral Marksman charging: a thin line to its target and a growing light at the lens
     const t = g.ents.find(e => e.id === u.chTgt), k = 1 - (u.chT - g.t) / d.charge;
     if (t) { const m = muzzle(u), a = P(m.u, m.v, m.z), b = P(t.u, t.v, aimZ(t)); c.strokeStyle = `rgba(200,235,255,${0.15 + 0.45 * k})`; c.lineWidth = 0.8 + k; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
@@ -975,12 +975,12 @@ function render0(c, g, time, sel, selPad) {
   if (g.n7) drawZones7(c, g, time, lit); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
   for (const b of g.ents) if (b.type === 'bunker' && b.hp > 0 && b.tier >= 2 && seen(b)) drawHealRing(c, b, time); // v2.32: Depot T2
   for (const a of g.acid) if (lit(a.u, a.v)) drawAcidPool(c, a, g.t);
-  if (rwB6h(g)) drawGround6h(c, g, lit, time); // v2.98 (batch 6h): Bile Blooms, tunnel trails
+  drawGround6h(c, g, lit, time); // v2.98 (batch 6h): Bile Blooms, tunnel trails
   drawDecals(c);
   drawMeteor(c, g, time); // v2.72: a meteor's warning circle, then its fall
   drawMarks(c, g, lit); drawTrails(c, g, lit); // v2.82: telegraphed shells' markers, Gorebore burrow trails
-  if (rwB2b(g)) { drawRuptures(c, g, lit); drawTunnelMouths(c, g, time); } // v2.83: Worldbreaker cracks, tunnel entrances
-  if (rwB3a(g)) drawRemains(c, g, lit); // v2.84: remains of the fallen
+  drawRuptures(c, g, lit); drawTunnelMouths(c, g, time); // v2.83: Worldbreaker cracks, tunnel entrances
+  drawRemains(c, g, lit); // v2.84: remains of the fallen
   if (g.sides[myS()].direct && !g.over && !g.range) { const B = ctlBase(myS()), w = P(B.u, B.v); c.save(); c.globalAlpha = 0.22; c.strokeStyle = TEAM[myS()].main; c.lineWidth = 1.5; c.setLineDash([6, 6]); c.beginPath(); c.ellipse(w.x, w.y, CTRL.healR, CTRL.healR, 0, 0, 7); c.stroke(); c.restore(); } // v2.76: where the base rally point heals
   if (g) { drawSelection(c, g, time); drawBuildingSel(c, g, time, false); }
   drawWrecks(c, time);
@@ -1095,8 +1095,8 @@ function render0(c, g, time, sel, selPad) {
     } else { c.globalAlpha = k; c.fillStyle = p.color; c.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
   }
   c.globalAlpha = 1;
-  if (rwB3b(g)) drawBarriers(c, g, lit, time); // v2.85: Bastion barriers, over the units they screen
-  if (rwB4a(g)) for (const e of g.ents) if (e.mkT > g.t && e.hp > 0 && seen(e) && !e.gone) drawMarked(c, e, P(e.u, e.v), g.t); // v2.86: marked targets' sigils
+  drawBarriers(c, g, lit, time); // v2.85: Bastion barriers, over the units they screen
+  for (const e of g.ents) if (e.mkT > g.t && e.hp > 0 && seen(e) && !e.gone) drawMarked(c, e, P(e.u, e.v), g.t); // v2.86: marked targets' sigils
   for (const f of g.fx) { // the SIM's blasts (its muzzle flashes are replaced by the per-weapon ones in drawVfx)
     if (FX6H[f.k]) { if (lit(f.u, f.y / DY) || (f.side === myS() && f.k === 'qbirth6')) FX6H[f.k](c, f); continue; } // v2.98 (batch 6h)
     if (f.k === 'beam') { if (lit(f.x, f.y / DY) || lit(f.x2, (f.y2 ?? f.y) / DY)) drawBeam(c, f); continue; } // Null Lance beams (v2.25), only where the player can see

@@ -210,7 +210,7 @@ function damage1(g, e, amt, weapon, fromSide, src) {
   const armor = e.kind === 'b' ? 'building' : e.arm || (e.type === 'gnatcloud' ? gnArm6i(weapon) : UDEF[e.type].armor); // v2.99 (b6i): a Gnatcloud is light to ground splash and flame // e.arm (v2.83): a unit's own armour (a batch 2b Ruinmaw's)
   const mult = DMG[weapon][armor];
   if (!mult) return;
-  const b3 = e.kind === 'u' && rwB3b(g), ud3 = b3 ? rwD(g, e.type) : null; // v2.85: a batch 3b unit plays by its own definition
+  const b3 = (e.kind === 'u'), ud3 = b3 ? rwD(g, e.type) : null; // v2.85: a batch 3b unit plays by its own definition
   if (b3 && ud3.parry && amt > 0 && parryHit(g, e, weapon, src)) return; // v2.85: a Shardling's parry negates the hit
   let dmg = amt * mult * (sideBuff(g, e.side) ? NANO.cut : 1) * (1 + corrNow(e, g.t)); // corroded: takes more (v2.19; v2.37 the second slot)
   if (e.mkT > g.t) dmg *= markBonus(g, e, fromSide); // v2.86: marked by a batch 4a Astral Marksman
@@ -239,14 +239,14 @@ function damage1(g, e, amt, weapon, fromSide, src) {
     if (e.shp > 0 && e.kind === 'u' && UDEF[e.type].link) hit -= shieldLink(g, e, Math.min(e.shp, hit)); // a Prismwing's shield link (v2.29)
     if (e.shp > 0) { const a = Math.min(e.shp, hit); e.shp -= a; hit -= a; e.shpHit = g.t; }
     if (e.rsH && e.shp <= 0 && sh0 > 0) e.rsBrk = 1;
-    if (e.chT && e.shp <= 0 && sh0 > 0 && e.kind === 'u' && e.type === 'sovereign' && rwB4b(g)) sovFail(g, e); // v2.87: a batch 4b Sovereign's shields broke mid-charge: the shot fails // v2.84: a batch 3a Riftstalker out on a strike: its shields broke, home it goes
+    if (e.chT && e.shp <= 0 && sh0 > 0 && e.kind === 'u' && e.type === 'sovereign') sovFail(g, e); // v2.87: a batch 4b Sovereign's shields broke mid-charge: the shot fails // v2.84: a batch 3a Riftstalker out on a strike: its shields broke, home it goes
   }
   statsDamage(g, e, sh0 - (e.shp || 0) - (e.osh || 0) + Math.min(hit, Math.max(0, e.hp)), fromSide); // v2.51: what came off shields and HP
   e.hp -= hit;
   e.hitT = 0.12;
   if (e.kind === 'u') {
     e.lastHurt = g.t;
-    if (rwB6g(g)) hurt6g(g, e, src); // v2.97 (b6g): who hurt it (src/sim/rework-6g.js)
+    hurt6g(g, e, src); // v2.97 (b6g): who hurt it (src/sim/rework-6g.js)
     const ud = b3 ? ud3 : UDEF[e.type]; // v2.85: a batch 3b Dreadthorn has no spine burst
     if (ud.thorns && src && src.kind === 'u' && src.hp > 0 && effDist(src, e) <= ud.thorns.range) damage(g, src, dmg * ud.thorns.frac, 'thorns', e.side); // Thornback: no src, so no loop
     if (ud.burst && dmg >= ud.burst.trigger && weapon !== 'spines' && g.t >= e.burstCd && e.hp > 0) { // Dreadthorn: a spine burst on a big hit
@@ -259,10 +259,10 @@ function damage1(g, e, amt, weapon, fromSide, src) {
     const side = g.sides[e.side];
     if (g.t - side.lastAlert > 10) { side.lastAlert = g.t; ev(g, { type: 'alert', side: e.side, hq: e.type === 'hq' }); }
   }
-  if (e.kind === 'u' && e.hp > 0 && UDEF[e.type].phase && g.t >= (e.phCd || 0) && !(e.type === 'wraithwing' && rwB4a(g))) /* v2.86: a batch 4a Wraithwing hops instead */ { const F = UDEF[e.type].phase; e.phT = g.t + F.dur; e.phCd = g.t + F.dur + F.cd; } // P13: phase out after the hit
+  if (e.kind === 'u' && e.hp > 0 && UDEF[e.type].phase && g.t >= (e.phCd || 0) && !(e.type === 'wraithwing')) /* v2.86: a batch 4a Wraithwing hops instead */ { const F = UDEF[e.type].phase; e.phT = g.t + F.dur; e.phCd = g.t + F.dur + F.cd; } // P13: phase out after the hit
   if (e.hp <= 0) {
     kill(g, e, fromSide, weapon);
-    if (src && src.kind === 'u' && src.hp > 0 && UDEF[src.type].bloodfrenzy && !rwB3a(g)) src.frzT = Math.max(src.frzT || 0, g.t + UDEF[src.type].bloodfrenzy.dur); // P15: refreshed, never stacked
+     // P15: refreshed, never stacked
   }
 }
 
@@ -285,16 +285,16 @@ function kill(g, e, by, weapon) {
     salvage(g, e, w);
     if (e.tSrc === 'mite') miteBurst(g, e); // v2.33: killed, never expired (expiry doesn't come through kill)
     echoStore(g, e); // v2.34: an Axiarch T2/T3 unit's echo
-    if (e.type === 'ruinmaw' && rwB2b(g)) ruinCollapse(g, e, by); // v2.83
-    if (rwB6i(g)) kill6i(g, e); // v2.99 (b6i): a blighted unit's Mites, a Talonmaw's prey dropped, a tendril let go
-    if (d.brood6 && rwB6h(g)) brood6hDie(g, e); // v2.98 (b6h): a Broodback bursts: its tunnel collapses on whoever is inside
-    if (rwB5b(g)) kfKill(g, e); // v2.88: Bloomhost units nearby go into a kill frenzy
-    if (rwB3a(g)) kill3a(g, e); // v2.84: Leapers on it hatch Skitterlings; it leaves remains
+    if (e.type === 'ruinmaw') ruinCollapse(g, e, by); // v2.83
+    kill6i(g, e); // v2.99 (b6i): a blighted unit's Mites, a Talonmaw's prey dropped, a tendril let go
+    if (d.brood6) brood6hDie(g, e); // v2.98 (b6h): a Broodback bursts: its tunnel collapses on whoever is inside
+    kfKill(g, e); // v2.88: Bloomhost units nearby go into a kill frenzy
+    kill3a(g, e); // v2.84: Leapers on it hatch Skitterlings; it leaves remains
     fxBoom(g, w.x, w.y, e.type === 'sovereign' ? 44 : e.type === 'voidcarrier' ? 28 : e.type === 'prismwing' ? 10 : e.type === 'shardstorm' ? 14 : e.type === 'riftstalker' || e.type === 'lancer' || e.type === 'marksman' ? 10 : e.type === 'parallax' ? 12 : e.type === 'shardling' ? 8 : e.type === 'bastion' ? 20 : e.type === 'wraithwing' ? 14 : e.type === 'skitterling' ? 6 : e.type === 'bulwark' || e.type === 'ruinmaw' || e.type === 'dreadthorn' || e.type === 'thornback' ? 18 : d.fac === 'bloomhost' && !d.air ? 10 : d.air ? (e.type === 'razorwing' || e.type === 'cloudwing' ? 12 : e.type === 'needlewing' ? 8 : e.type === 'worldrender' ? 44 : 28) : e.type === 'rifle' || e.type === 'sniper' ? 9 : e.type === 'heavy' ? 15 : e.type === 'titan' ? 46 : 30);
     return;
   }
   if (e.slot >= 0 && side.slots[e.slot] === e) side.slots[e.slot] = null;
-  if (e.pus && rwB4b(g)) pusBurst(g, e); // v2.87: a batch 4b Brood Tyrant's pustules burst into Mites
+  if (e.pus) pusBurst(g, e); // v2.87: a batch 4b Brood Tyrant's pustules burst into Mites
   if (BREAK.rubble.on && e.type !== 'hq' && e.type !== 'bunker' && e.slot >= 0) (side.rubble || (side.rubble = {}))[e.slot] = g.t + BREAK.rubble.t; // v2.69 (c): its pad is rubble for a while (sold buildings leave none)
   if (e.type === 'bunker') { const dep = depotOf(g, e.side), n = g.nodes[e.node]; if (dep && n && n.owner === e.side) (dep.bk || (dep.bk = {}))[e.node] = g.t + BUNKER.rebuild; } // v2.32: back in 45 s if the node is still held
   for (let i = 0; i < 3; i++) { const w = P(e.u + fxRand(-e.half, e.half) * 0.6, e.v + fxRand(-e.half, e.half) * 0.6, fxRand(10, e.h * 0.7)); fxBoom(g, w.x, w.y, fxRand(36, 56)); }

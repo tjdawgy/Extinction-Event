@@ -6,7 +6,6 @@
    - Every AI-played side (never the player's: side.direct), every faction and map: the attack ends at the enemy HQ and
      B6FAI.past beyond it (end6f), so the army stands in the base it is breaking, where its targeting (bbFocus) takes the
      HQ and the buildings holding its shield. b6elane's own end point, where it is set, comes first (the same spot). */
-const rwB6fai = g => !!(g && g.rw && g.rw.b6fai);
 const B6FAI = { past: 60 };
 const end6f = (g, s) => clamp(hqU(1 - s) + dirOf(s) * B6FAI.past, 0, L);
 
@@ -16,7 +15,6 @@ const end6f = (g, s) => clamp(hqU(1 - s) + dirOf(s) * B6FAI.past, 0, L);
    rwD, rwShow, echoCost and a sold queue's refund alike). Kept: the Riftstalker's shields (B6E.unit, 160) and the Marine's
    48 credits (B6E.cost.rifle), both still behind b6e. Why (audit/logs-p1/selfplay6e-b2/B2.md): the conversion alone took the
    Axiarchs from 45% to 34%; they ran short of credits from 8:00 with 400-1,400 energy unspent. */
-const rwB6f = g => !!(g && g.rw && g.rw.b6f);
 const B6F = { undo: t => !!UDEF[t] && UDEF[t].fac === 'axiarchs' };
 
 /* ---- b6f, Part C: the player's default warp point (docs/FACTION_REWORK.md "Batch 6f", Part C) ----
@@ -44,7 +42,7 @@ function warp6f(g, s, b) {
 }
 const warpAt = (g, s, b) => (warp6fOn(g, s) && warp6f(g, s, b)) || warpPoint(g, s);
 // Not while a Phase Beacon's bubble stands: the beacon exists to warp units in at the front (its bubble is then the front edge)
-const warp6fOn = (g, s) => { const sd = g.sides[s], bp = rwB6f(g) && sd.direct ? beaconPatch(g, s) : null; return rwB6f(g) && !!sd.direct && !(sd.warp && onField(g, s, sd.warp.u, sd.warp.v)) && !(bp && bp.r > 0); };
+const warp6fOn = (g, s) => { const sd = g.sides[s], bp = sd.direct ? beaconPatch(g, s) : null; return !!sd.direct && !(sd.warp && onField(g, s, sd.warp.u, sd.warp.v)) && !(bp && bp.r > 0); };
 
 
 /* ---- b6fai, Part D2: a press attack counts the base's defences ----
@@ -56,4 +54,4 @@ const warp6fOn = (g, s) => { const sd = g.sides[s], bp = rwB6f(g) && sd.direct ?
    9,500-10,400 by 10:00 against 6,600-6,700, and the Turtle out-grew it. With b6fai on, every AI's press base attack also
    needs its army to be at least B6FAI.press × (the enemy army it knows of + the base's known defences, knownDefense). */
 B6FAI.press = 1;
-const press6f = (g, myV, thV, hqVal) => !rwB6fai(g) || myV >= (thV + hqVal) * B6FAI.press;
+const press6f = (g, myV, thV, hqVal) => (myV >= (thV + hqVal) * B6FAI.press);

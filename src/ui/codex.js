@@ -8,7 +8,7 @@
    'tree:<role>', 'unit:<type>', 'stats' or 'mech' (short forms b:, t:, u:). It returns false when the item isn't there. */
 const CODEX_HOWTO = { title: 'How to Play', html: () => '' }; // v2.46: html() is the tutorial's chapter list (set in the Tutorial block)
 const CX = { open: false, tab: 'how', sort: {} };
-const CX_TABS = () => [['how', CODEX_HOWTO.title], ...(REWORK.b7a ? [['nodes', 'Node Types']] : []), ...FACTION_KEYS.map(k => [k, factionName(k)])]; // v3.07: Node Types with b7a
+const CX_TABS = () => [['how', CODEX_HOWTO.title], ...([['nodes', 'Node Types']]), ...FACTION_KEYS.map(k => [k, factionName(k)])]; // v3.07: Node Types with b7a
 const CX_PROD = ['barracks', 'factory', 'techlab'];
 const cxN = v => typeof v !== 'number' ? v : Number.isInteger(v) ? v.toLocaleString('en') : String(+v.toFixed(2));
 const cxPct = v => +(v * 100).toFixed(1) + '%';
@@ -28,7 +28,7 @@ function cxUnits(fac) {
     .sort((a, b) => bi(a) - bi(b) || pi(a).localeCompare(pi(b)) || cxTier(a) - cxTier(b) || UNIT_ORDER.indexOf(a) - UNIT_ORDER.indexOf(b));
 }
 // v2.98 (batch 6h): with b6h the Spitter is a Larva Pit unit from the start (no path, T1)
-const cxPath = t => t === 'spitter' && REWORK.b6h ? null : UNIT_PATH[t], cxTier = t => t === 'spitter' && REWORK.b6h ? 1 : UDEF[t].tier;
+const cxPath = t => (t === 'spitter') ? null : UNIT_PATH[t], cxTier = t => (t === 'spitter') ? 1 : UDEF[t].tier;
 // The units a building tier opens without a path (T1 units, or a building without a tree)
 const cxTierUnits = (fac, type, t) => cxUnits(fac).filter(u => UDEF[u].from === type && cxTier(u) === t && !cxPath(u) && !UDEF[u].noTrain);
 const cxUnitLinks = list => list.length ? `<span class="cxco">Troops: ${list.map(u => cxLink('u:' + u, UDEF[u].name)).join(', ')}</span>` : '';
@@ -40,7 +40,7 @@ function cxUnlock(fac, t) {
 }
 const cxMechFacts = {
   lastfist: () => SALVAGE.pct > 0 ? `Now: ${cxPct(SALVAGE.pct)} of the credit cost, for kills within ${SALVAGE.r} of your units or buildings, at most ${SALVAGE.cap} credits a minute.` : 'Salvage is switched off.',
-  bloomhost: () => `Now: ${cxPct(CREEP.speed - 1)} faster on creep, and ${cxPct(CREEP.regen)} of max HP healed per second after ${CREEP.calm} s out of combat.${REWORK.b5b ? ' ' + swarmFacts() : ''}`, // v2.88: the swarm (batch 5b)
+  bloomhost: () => `Now: ${cxPct(CREEP.speed - 1)} faster on creep, and ${cxPct(CREEP.regen)} of max HP healed per second after ${CREEP.calm} s out of combat.${(' ' + swarmFacts())}`, // v2.88: the swarm (batch 5b)
   axiarchs: () => `Now: shields recharge ${cxPct(SHIELD.rate)} of max per second after ${SHIELD.delay} s without damage, and ${cxPct(FIELD.regen)} per second inside the power field.`,
 };
 function cxOverview(fac) {
@@ -155,7 +155,7 @@ function openCodex(tabKey, item) {
   hideInfo();
   if (!$('cxTabs').children.length) $('cxTabs').innerHTML = CX_TABS().map(([k, n]) => `<button role="tab" data-t="${k}">${cxEsc(n)}</button>`).join('');
   CX.open = true; $('codex').classList.remove('hide');
-  const tk = tabKey === 'how' || (tabKey === 'nodes' && REWORK.b7a) || FACTIONS[tabKey] ? tabKey : tabKey ? facOf(game ? game.sides[myS()].faction : tabKey) : CX.tab;
+  const tk = tabKey === 'how' || (tabKey === 'nodes') || FACTIONS[tabKey] ? tabKey : tabKey ? facOf(game ? game.sides[myS()].faction : tabKey) : CX.tab;
   cxShow(tk);
   return item ? cxGo(item) : true;
 }

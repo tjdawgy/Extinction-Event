@@ -39,13 +39,13 @@ function queenSpot6j(g, q) {
   return NAV.on && navShut(u, v) ? { u: q.u, v: q.v } : { u, v };
 }
 // A2: in the body pass, a Mite against a unit of its own side takes the whole push itself (wa/wb), and pushes nobody aside
-const mitePush6j = (g, A, B) => rwB6jfix(g) && A.side === B.side && (A.type === 'mite') !== (B.type === 'mite') ? (A.type === 'mite' ? 1 : 2) : 0;
+const mitePush6j = (g, A, B) => (A.side === B.side) && (A.type === 'mite') !== (B.type === 'mite') ? (A.type === 'mite' ? 1 : 2) : 0;
 // A3: what the player's aiming tap may reach (the UI's aimTap): Classic ±240 as before; with b6jfix on a deep map its whole depth.
 // v2.99 clamped every map to ±240, so on Three-Lane a tap on the north or south lane (about ±400) landed off the lane: "needs a
 // spot on the lane", the aim stuck, and the next taps fell through to the field (a forward pad). Emergency Brood had the old
 // lane check (±LANE_V + 25, the middle of the map) on the lane maps too.
-const aimV6j = g => rwB6jfix(g) && MAP_2D ? MAP.size.h / 2 : 240;
-const brood6j = g => rwB6jfix(g) && MAP_LANED;
+const aimV6j = g => MAP_2D ? MAP.size.h / 2 : 240;
+const brood6j = g => MAP_LANED;
 
 /* ---- Part B: the AI fixes (b6j) ---- */
 // B1: the AI's "siege" attack stops the whole army just outside the enemy HQ gun's reach (siegeLine) so its siege guns can
@@ -55,7 +55,7 @@ const brood6j = g => rwB6jfix(g) && MAP_LANED;
 // guns (AI_ART) and a known enemy building (the fog's memory, not the HQ) within their reach of the line; otherwise 0 (the
 // attack goes in).
 function siegeN6j(g, s, mine, line, n0) {
-  if (!rwB6j(g)) return n0;
+  
   const art = mine.filter(u => AI_ART.includes(u.type) && rwHas(g, u.type)); if (art.length < 2) return 0;
   const R = Math.min(...art.map(u => rwD(g, u.type).range)) - B6J.siege.reach;
   const ok = Object.values(g.fog[s].ghosts).some(b => b.side !== s && b.type !== 'hq' && Math.abs(b.u - line) - (b.half || 0) <= R);
@@ -64,20 +64,20 @@ function siegeN6j(g, s, mine, line, n0) {
 // B1: the Last Fist Turtle's plan (batch 6d) has no Tech Lab (no air at all: "air superiority" is Last Fist's), so with b6j it
 // grows one late exactly as 6i's Bloomhost Turtle grows its Bloomspire (plan6i, turtle6i: from 8:00, every pad taken, 300 energy
 // spare, no enemy near its HQ, its lowest Reactor sold for it).
-const turtleFac6j = (g, s) => rwB6j(g) && B6J.turtle.includes(facOf(g.sides[s].faction));
+const turtleFac6j = (g, s) => B6J.turtle.includes(facOf(g.sides[s].faction));
 // B2: tier-3 air. The AI upgrades in a fixed order (AI_UPG): the air building's T3 is 16th of 20, after every Refinery,
 // Habitat and production building reaches T3, so with matches of about 14 minutes it rarely gets there. With b6j, from
 // B6J.air.at, with its air building built, B6J.air.ref Refineries built and the credits for most of the step banked, the
 // air building's T2 and T3 go first.
 function air6j(g, s) {
-  if (!rwB6j(g) || g.t < B6J.air.at) return [];
+  if (g.t < B6J.air.at) return [];
   const side = g.sides[s], T = alive(g, s, 'techlab').find(b => b.built && b.tier < 3 && !b.upgrading); if (!T) return [];
   if (alive(g, s, 'refinery').filter(b => b.built).length < B6J.air.ref) return [];
   const up = bdOf(T).up[T.tier + 1]; if (!up || side.res.c < up.c * B6J.air.c) return [];
   return [['techlab', 2], ['techlab', 3]];
 }
 // B3: the Bloomhost node assault (aiNode6h) takes a Skywyrm from B6J.wyrm.hp of its health (the pool's 50% kept others out)
-const wyrm6j = (g, u) => rwB6j(g) && u.type === 'skywyrm' && u.hp >= u.maxHp * B6J.wyrm.hp;
+const wyrm6j = (g, u) => (u.type === 'skywyrm') && u.hp >= u.maxHp * B6J.wyrm.hp;
 // B2: an air building at all. Most Last Fist and Axiarch sides never built one in v2.99 (their plan's last item; the pads fill with
 // Refineries and Habitats first: Last Fist Economist 11 of 36 sides, the Axiarch Turtle 0 of 36). With b6j every personality of
 // those factions grows one late as 6i's Bloomhost Turtle does (TURTLE6I: from 8:00, every pad taken, 300 energy spare beyond its
@@ -99,13 +99,13 @@ function aiRework6j(g, s, mine) {
 }
 
 /* ---- Part D: the balance pass (b6j) ---- */
-const rw6jUnit = (g, t) => rwB6j(g) && B6J.unit[t] ? B6J.unit[t] : null;
+const rw6jUnit = (g, t) => B6J.unit[t] ? B6J.unit[t] : null;
 function rw6jSpawn(g, u) {
   const o = B6J.unit[u.type]; if (!o) return;
   if (o.hp !== undefined) { u.hp = u.maxHp = o.hp; }
   if (o.shp !== undefined) { u.shp = u.maxShp = o.shp; }
 }
-const gnat6j = (g, k) => rwB6j(g) && B6J.gnat[k] !== undefined ? B6J.gnat[k] : B6I.gnat[k]; // the Gnatcloud's dps and cut in game g
+const gnat6j = (g, k) => (B6J.gnat[k] !== undefined) ? B6J.gnat[k] : B6I.gnat[k]; // the Gnatcloud's dps and cut in game g
 // B2 (round 3): Last Fist's tier-3 aircraft. With b6j 41 of 108 Last Fist sides took Air Power and 8 trained a Leviathan: its score
 // falls with the enemy's anti-air (every Bloomspire unit and the Spitter hit aircraft), so it was rarely the pick. A side with the
 // Leviathan unlocked and none alive scores it at least B6J.lev (one at a time; the counter rule decides the rest).

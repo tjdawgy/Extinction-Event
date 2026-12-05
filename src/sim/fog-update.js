@@ -87,7 +87,7 @@ function update(g, dt) {
   }
   const t0 = g.t;
   g.t += dt;
-  if (rwB6side(g)) side6Order(g); // v2.92 (batch 6b): the entity list in a fresh seeded random order each tick, so no side (and no spot in the list) acts or is picked first
+  side6Order(g); // v2.92 (batch 6b): the entity list in a fresh seeded random order each tick, so no side (and no spot in the list) acts or is picked first
   for (let s = 0; s < 2; s++) {
     const inc = income(g, s), side = g.sides[s];
     side.res.c += inc.c * dt; side.res.e += inc.e * dt; side.stats.earned = (side.stats.earned || 0) + inc.c * dt;
@@ -112,18 +112,18 @@ function update(g, dt) {
   }
   updateGuards(g, foes, dt); // v2.71: the relic guards fire, and both sides may target them
   indexFoes(foes[0], dt); indexFoes(foes[1], dt); // v2.37: lane-sorted, so target searches look only near the searcher
-  RDG.list = null; if (rwB2b(g)) update2b(g); if (rwB3a(g)) update3a(g); /* v2.84: remains */ if (rwB3b(g)) update3b(g, dt); /* v2.85: barriers, knocks, Bulwark regen */ if (rwB4a(g)) update4a(g); /* v2.86: marked targets */ if (rwB4b(g)) update4b(g, dt); if (rwB5b(g)) update5b(g); /* v2.88: swarm surge */ /* v2.87: pustules */ // v2.83: Titan cover, Worldbreaker cracks and ridges (RDG.list: this game's ridges, while its units move)
-  if (rwB6i(g)) update6i(g, dt); // v2.99 (batch 6i): flocks, Gnatclouds, snatched and dragged units, Skywyrms (src/sim/rework-6i.js)
-  if (rwB6h(g)) update6h(g, dt); // v2.98 (batch 6h): Warden auras, Bile Blooms, swallowed units, Queens' Mites (src/sim/rework-6h.js)
-  const n = g.ents.length, k6 = rwB6k(g); NAV.now = g.t; NAV.g6 = rwB6g(g); // v2.97 (b6g): moveNav's guard below // v2.65: the clock the navigation paths age by
+  RDG.list = null; update2b(g); update3a(g); /* v2.84: remains */ update3b(g, dt); /* v2.85: barriers, knocks, Bulwark regen */ update4a(g); /* v2.86: marked targets */ update4b(g, dt); update5b(g); /* v2.88: swarm surge */ /* v2.87: pustules */ // v2.83: Titan cover, Worldbreaker cracks and ridges (RDG.list: this game's ridges, while its units move)
+  update6i(g, dt); // v2.99 (batch 6i): flocks, Gnatclouds, snatched and dragged units, Skywyrms (src/sim/rework-6i.js)
+  update6h(g, dt); // v2.98 (batch 6h): Warden auras, Bile Blooms, swallowed units, Queens' Mites (src/sim/rework-6h.js)
+  const n = g.ents.length; NAV.now = g.t; NAV.g6 = true; // v2.97 (b6g): moveNav's guard below // v2.65: the clock the navigation paths age by
   for (let i = 0; i < n; i++) {
     const e = g.ents[i];
     if (e.hp <= 0) continue;
-    if (e.kind === 'b') updateBuilding(g, e, foes[e.side], dt); else { const f0 = e.face, u0 = e.u; updateUnit(g, e, foes[e.side], dt); if (k6) face6k(g, e, f0, u0); /* v3.05 (b6k): the sprite turns only for real movement or a target */ if (NAV.on && e.hp > 0 && !UDEF[e.type].air && !e.leaping && navShut(e.u, e.v)) navEject(e); } // v2.65: never inside a wall
+    if (e.kind === 'b') updateBuilding(g, e, foes[e.side], dt); else { const f0 = e.face, u0 = e.u; updateUnit(g, e, foes[e.side], dt); face6k(g, e, f0, u0); /* v3.05 (b6k): the sprite turns only for real movement or a target */ if (NAV.on && e.hp > 0 && !UDEF[e.type].air && !e.leaping && navShut(e.u, e.v)) navEject(e); } // v2.65: never inside a wall
   }
   RDG.list = null;
-  if (rwB6hbody(g) || rwB6h(g)) body6h(g, dt); // v2.98 (batch 6h): unit bodies and the loose swarm (src/sim/rework-6h.js)
-  if (k6) slots6k(g); // v3.05 (batch 6k): melee contact spots (src/sim/rework-6k.js)
+  body6h(g, dt); // v2.98 (batch 6h): unit bodies and the loose swarm (src/sim/rework-6h.js)
+  slots6k(g); // v3.05 (batch 6k): melee contact spots (src/sim/rework-6k.js)
   updateProjs(g, dt);
   if (g.mk) updateMarks(g); // v2.82: telegraphed shells' markers
   updateMedics(g, dt);
@@ -145,11 +145,7 @@ function update(g, dt) {
   updateAbilities(g, dt);
   if (Math.floor(g.t * 2) !== Math.floor(t0 * 2)) { updateOrders(g); if (MECH7C.on) updateRallyWait(g); }
   updateStorm(g, dt, t0);
-  if (rwB6side(g)) side6Ai(g, dt); else { // v2.92 (batch 6b): a seeded coin for which AI decides first, each rolling its own dice
-  const foe = 1 - (g.me | 0); // v2.93: the opponent's AI first, then the player's side when AI-played
-  aiUpdate(g, foe, dt); aiSpotter(g, foe);
-  if (g.auto) { aiUpdate(g, 1 - foe, dt); aiSpotter(g, 1 - foe); }
-  }
+  side6Ai(g, dt);
   if (g.ents.some(e => e.hp <= 0)) g.ents = g.ents.filter(e => e.hp > 0);
   resolveEnd(g);
 }
@@ -269,18 +265,18 @@ function updateBuilding(g, b, foes, dt) {
   }
   if (b.queue.length) {
     { const pd = g.sides[b.side].od > g.t && overdrive(g, b.side) ? dt * (1 + b6Yard(g, 'od')) : dt; b.prodT += g.n7 ? pd * forge7(g, b.side) : pd; } // Overdrive (v2.32): Last Fist only; v3.07 (b7a): a held Forge
-    const ut = b.queue[0], pair = ut === 'rifle' && b.queue[1] === 'rifle' && pathMod(b, 'pairs'), br = ut === 'skitterling' && rwB5b(g); // br (v2.88): a batch 5b brood
+    const ut = b.queue[0], pair = ut === 'rifle' && b.queue[1] === 'rifle' && pathMod(b, 'pairs'), br = (ut === 'skitterling'); // br (v2.88): a batch 5b brood
     if (b.prodT >= (br ? BROOD.time : UDEF[ut].time) * (pair ? PAIR_TIME : 1)) {
       b.prodT = 0; b.queue.shift();
       const n = pair ? 2 : br ? broodHatch(g, b) : ut === 'razor6' ? B6I.razor.n : 1; // v2.99 (b6i): a Razorwing flock // Mass Deployment: two Marines at a time; a brood: what fits under the limit
       if (n === 2) b.queue.shift();
       for (let i = 0; i < n; i++) {
         const fr = fwdRally(g, b.side, b); // v2.68: a forward Barracks sends its units to its lane's Forward flag
-        if (facOf(b.fac) === 'axiarchs') { if (fr && !rwB6g(g)) g.warps.push({ side: b.side, type: ut, u: fr.u + rand(-12, 12), v: fr.v + rand(-20, 20), t0: g.t, end: g.t + WARP.ch, fwd: fr }); else startWarp(g, b.side, ut, undefined, b); continue; } // Axiarchs (v2.26): the unit warps in at the warp point instead (v2.97, b6g: a forward Gate's too, at a safe spot)
+        if (facOf(b.fac) === 'axiarchs') { startWarp(g, b.side, ut, undefined, b); continue; } // Axiarchs (v2.26): the unit warps in at the warp point instead (v2.97, b6g: a forward Gate's too, at a safe spot)
         if (g.n7 && !fr && pod7(g, b, ut, ut === 'rifle' && pathMod(b, 'drill'))) continue; // v3.07 (b7a): Last Fist production drops by pod at a held Relay
         const nu = fr ? spawnUnit(g, b.side, ut, fr.u + rand(-12, 12), fr.v + rand(-20, 20)) : spawnUnit(g, b.side, ut, b.u + dirOf(b.side) * (b.half + 10), b.v + rand(-12, 12) + (br ? (i - 1.5) * 9 : ut === 'razor6' ? (i - 1) * 14 : i * 16));
         if (fr) { nu.lane = fr.lane; nu.fwdHome = { u: fr.u, n: fr.n }; nu.laneV = clamp(nu.v - fr.v, -LANE_V, LANE_V); }
-        if (b.rm6 && rwB6h(g)) rally6h(g, b, nu); // v2.98 (b6h): its rally is on a surfaced Ruinmaw: the unit tunnels there
+        if (b.rm6) rally6h(g, b, nu); // v2.98 (b6h): its rally is on a surfaced Ruinmaw: the unit tunnels there
         if (g.sides[b.side].direct && !nu.tn) ctlTrained(g, nu, fr); // v2.73: to the base rally point (or beside a forward Barracks), each in its own space (v2.76), then Hold
         if (ut === 'rifle' && pathMod(b, 'drill')) { nu.vet = 1; nu.maxHp = nu.hp = UDEF.rifle.hp * DRILL.hp; } // Drilled Marines
         if (g.log) { logAdd(g.log.tot[b.side].trained, ut); lgUnit(g, b.side, 'T', ut); }
@@ -354,7 +350,7 @@ function effDist(a, b) { return Math.max(0, Math.hypot(a.u - b.u, (a.v - b.v) * 
 // today) is scanned in full.
 // v2.69 (a): the target-score bonus an AI base attack gives a building: the HQ once its shield is down, then what holds the
 // shield up (the base's buildings; with BREAK.prod, production buildings most)
-const bbFocus = (e, g) => e.type === 'hq' ? BREAK.ai.hqFocus : e.type === 'bunker' || e.slot >= FWD_SLOT ? 0 : rwB6hq(g) ? BREAK.ai.focus + (e.built ? 40 : 0) : BREAK.ai.focus + (BREAK.prod.on && BREAK.prod.roles.includes(e.type) ? 40 : 0); // v2.93 (b6hq): every finished building holds the shield, so each gets the extra focus the production buildings had
+const bbFocus = (e, g) => e.type === 'hq' ? BREAK.ai.hqFocus : e.type === 'bunker' || e.slot >= FWD_SLOT ? 0 : (BREAK.ai.focus + (e.built ? 40 : 0)); // v2.93 (b6hq): every finished building holds the shield, so each gets the extra focus the production buildings had
 const IX_SPEED = 600;
 function indexFoes(list, dt) {
   const ord = [], bs = [];

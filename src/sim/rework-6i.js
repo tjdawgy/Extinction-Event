@@ -70,7 +70,7 @@ Object.assign(BODY6H_A, { razor6: 'small', gnatcloud: 'medium', blightwing: 'med
 
 // The Bloomspire's texts follow the new-game default (REWORK.b6i); the unlock lists keep the old ids (rwType maps them) but the
 // Codex reads the new ones
-const rw6iText = (o, k, on) => { const d = Object.getOwnPropertyDescriptor(o, k), off = d.get ? null : d.value; Object.defineProperty(o, k, { get: () => REWORK.b6i ? on : (d.get ? d.get() : off), enumerable: true, configurable: true }); };
+const rw6iText = (o, k, on) => { const d = Object.getOwnPropertyDescriptor(o, k), off = d.get ? null : d.value; Object.defineProperty(o, k, { get: () => on, enumerable: true, configurable: true }); };
 { const A = TREES_BH.techlab.A.steps, B = TREES_BH.techlab.B.steps;
   rw6iText(A[2], 'short', 'Gnatclouds'); rw6iText(A[2], 'txt', 'Unlocks Gnatclouds: insect clouds that eat everything inside them, air and ground'); rw6iText(A[2], 'unlock', ['gnatcloud']);
   rw6iText(A[3], 'short', 'Blightwings'); rw6iText(A[3], 'txt', 'Unlocks Blightwings: spore moths whose blighted victims burst into Mites'); rw6iText(A[3], 'unlock', ['blightwing']);
@@ -306,7 +306,7 @@ function aiScores6i(g, s, sc, c) {
   if (canTrain(g, s, 'blightwing')) sc.blightwing = 1.3 + comp.light * 0.5 + comp.heavy * 0.4 + air * 0.4 + pack * 0.4 - antiAir * 0.3;
   if (canTrain(g, s, 'talonmaw')) sc.talonmaw = 1.2 + comp.light * 0.8 + comp.vehicle * 0.6 + comp.heavy * 0.3 - antiAir * 0.3;
   if (canTrain(g, s, 'skywyrm')) sc.skywyrm = 1.4 + (turtle ? 0.8 : 0.2) + Math.min(4, fort) * 0.2 + air * 0.5 - antiAir * 0.4 - (n('skywyrm') >= 3 ? 0.8 : 0);
-  if (rwB6hnode(g) && fort >= NODE6.fort && sc.skywyrm !== undefined) sc.skywyrm += 0.6; // fortified enemy nodes: the Skywyrm first among the building-breakers
+  if ((fort >= NODE6.fort) && sc.skywyrm !== undefined) sc.skywyrm += 0.6; // fortified enemy nodes: the Skywyrm first among the building-breakers
 }
 // Part D: the Chitin Warden quota (aiScores6h's rule, counted right): the Wardens alive and queued against one per WARD6H.per supply
 function ward6i(g, s, sc, spl) {

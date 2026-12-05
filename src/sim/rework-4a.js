@@ -24,7 +24,6 @@
      HOP.every s (hopMove, hopTo; u.hopT the next), and fires one bolt (HOP.dmg, range HOP.range, air, ground, buildings)
      each time it lands. In a fight it hops around its target. Shots already flying at it when it hops lose it and miss;
      enemies can't target it for HOP.reacq s after each hop (u.wwT). */
-const rwB4a = g => !!(g && g.rw && g.rw.b4a);
 const PATHROLL = { keep: 0.6 };
 const PIN = { dur: 1.5 };
 const MARK = { dur: 5, mul: 0.25, every: 0.25 };
@@ -48,9 +47,9 @@ for (const [t, on] of [['sniper', 'Long-range marksman whose rail rounds pierce 
   ['bilecaster', 'Mid-range spitter that lobs globs of bile which leave lasting acid pools: enemies standing in them burn and take more damage. Area denial, not precision; it can\'t hit aircraft.'],
   ['aircraft', 'Rotor gunship that fires its two rocket pods in salvos of missiles, then reloads. Hits ground and air, good at bursting vehicles. Anti-air and Turrets shoot it down.'],
   ['wraithwing', 'Shielded crescent flyer that moves in short teleport hops instead of flying, firing a bolt each time it lands. Shots in flight lose it when it hops; dedicated anti-air and defences track it through its hops.']]) {
-  const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => REWORK.b4a ? on : d0, enumerable: true, configurable: true });
+  const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => on, enumerable: true, configurable: true });
 }
-function rw4aText(o, k, on) { const x = Object.getOwnPropertyDescriptor(o, k), off = x.get ? x.get() : x.value; Object.defineProperty(o, k, { get: () => REWORK.b4a ? on : off, enumerable: true, configurable: true }); }
+function rw4aText(o, k, on) { const x = Object.getOwnPropertyDescriptor(o, k), off = x.get ? x.get() : x.value; Object.defineProperty(o, k, { get: () => on, enumerable: true, configurable: true }); }
 rw4aText(TREES.barracks.A.steps[3], 'txt', 'Unlocks Snipers: rounds that pierce a line and pin infantry in place');
 rw4aText(TREES_BH.barracks.B.steps[3], 'txt', 'Unlocks Bilecasters: globs that leave lasting acid pools');
 rw4aText(TREES_AX.barracks.B.steps[3], 'txt', 'Unlocks Astral Marksmen: charged shots that mark a target for every Axiarch unit');
@@ -137,7 +136,7 @@ function hopTo(g, u, d, nu, nv) {
   g.fx.push({ k: 'hop', side: u.side, u: nu, x: a.x, y: a.y, x2: b.x, y2: b.y, t: 0, life: 0.45, face: u.face });
   rw4Ev(g, u.side, 'hop', { u: nu, miss });
   // landing: one bolt at the best target in reach
-  const T0 = HOPG.foes ? acquire(g, u, d, HOPG.foes).best : null, T = rwB6g(g) ? ww6g(g, u, d, T0) : T0; // v2.97 (b6g): its kept target first (src/sim/rework-6g.js)
+  const T0 = HOPG.foes ? acquire(g, u, d, HOPG.foes).best : null, T = ww6g(g, u, d, T0); // v2.97 (b6g): its kept target first (src/sim/rework-6g.js)
   if (T) { u.tgt = T.id; if (Math.abs(T.u - u.u) > 1) u.face = T.u >= u.u ? 1 : -1; fire(g, u, T, d); u.cd = HOP.every; }
 }
 // In a fight: hop to a spot around its target (seeded), firing on landing

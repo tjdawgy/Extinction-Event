@@ -19,8 +19,8 @@ function aiPickPath(g, s, b, P, theirs) {
   const D = aiDiff(g, s); let def = (P.paths && P.paths[b.type]) || 'A';
   if (D.label === 'Easy') return to(def);
   if (aiBloom5c(g, s, b)) def = aiBloomRoll5c(g, s, def, theirs); // v2.90 (batch 5c): a Bloomhost Bloomspire's roll leans to Swarm Bloom (75%) when enemy air is expected
-  else if (rwB4a(g)) def = aiPathRoll(g, s, b.type, def);
-  if (rwB5b(g) && !aiBloom5c(g, s, b)) { const p5 = aiPath5b(g, s, b, theirs); if (p5) return p5; } // v2.88 (batch 5b): enemy aircraft: the anti-air paths // v2.86 (batch 4a, Part 0): its path rolled once per match, the persona's 60% of the time
+  else def = aiPathRoll(g, s, b.type, def);
+  if (!aiBloom5c(g, s, b)) { const p5 = aiPath5b(g, s, b, theirs); if (p5) return p5; } // v2.88 (batch 5b): enemy aircraft: the anti-air paths // v2.86 (batch 4a, Part 0): its path rolled once per match, the persona's 60% of the time
   const have = g.ents.filter(e => e !== b && e.side === s && e.type === b.type && e.hp > 0).map(e => aiPathFrom(fac, b.type, e.path || e.upPath)).filter(Boolean);
   if (b.type === 'barracks' && aiArmorShare(theirs) > 0.35 && !have.includes('A')) return to('A');
   if (b.type === 'factory' && aiFix(P, 'counter') && theirs.length >= 5 && aiLightShare(theirs) >= (aiDials(P).flood || 0.55) && !have.includes('B')) return to('B'); // v2.41 (counter): an infantry flood, the Assault path (Flame Tanks)
@@ -43,7 +43,7 @@ function aiUpdate(g, s, dt) {
   for (const e of g.ents) if (e.hp > 0 && e.kind === 'u' && e.side === s) mine.push(e);
   // The enemy army as this side knows it: units it has seen, fading out over INTEL_TTL seconds
   const theirs = Object.values(fog.intel).map(m => ({ type: m.type, u: m.u, v: m.v, w: Math.max(0, 1 - (g.t - m.t) / INTEL_TTL), fresh: g.t - m.t <= THREAT_MEMORY })); // v: depth (a grid map's intel keeps it, v2.63)
-  if (rwB5c(g)) aiNote5c(g, s, theirs); // v2.90 (batch 5c): an enemy aircraft seen is remembered for the Bloomspire's pick
+  aiNote5c(g, s, theirs); // v2.90 (batch 5c): an enemy aircraft seen is remembered for the Bloomspire's pick
   const myV = armyValue(mine);
   let thV = armyValue(theirs);
   // v2.41 (est): the enemy army it hasn't seen still exists: at least what the economy it has scouted could have paid for
@@ -90,8 +90,8 @@ function aiUpdate(g, s, dt) {
   const defend = P.kind === 'economist' && threat && myV < thV * 0.6;
   // Under real pressure every personality drops its style and plays the standard defense (the safety floor)
   const pressed = threat && (infantryRush || myV < thV * 0.8);
-  const sig = SIG.on && bdS(g, s, 'sigA') ? (rwB7a(g) ? sig7a(g, s, P) /* v3.07 (b7a): rolled per personality, map and match */ : dl.sig || (P.kind === 'aggressor' || P.kind === 'trickster' ? 'sigA' : 'sigB')) : null; // v2.43: a preset can name its signature building (dial sig)
-  const sigLate = aiFix(P, 'sig'), planBase = pressed ? AI_PLAN : rwB6i(g) || turtleFac6j(g, s) ? plan6i(g, s, P) : P.plan; // v2.99 (b6i): a Bloomhost Turtle grows a Bloomspire too (plan6i) // v2.40 (sig): the plan keeps its economy; the signature building comes later
+  const sig = SIG.on && bdS(g, s, 'sigA') ? (sig7a(g, s, P)) : null; // v2.43: a preset can name its signature building (dial sig)
+  const sigLate = aiFix(P, 'sig'), planBase = pressed ? AI_PLAN : plan6i(g, s, P); // v2.99 (b6i): a Bloomhost Turtle grows a Bloomspire too (plan6i) // v2.40 (sig): the plan keeps its economy; the signature building comes later
   const sigPad = sigPadOn(); // v2.43: the signature building has its own pad: no plan pad given up for it
   const plan = sigLate || sigPad ? planBase : aiPlanWith(planBase, sig);
   const sigDup = sigLate && sig ? planBase[aiPlanWith(planBase, '#').indexOf('#')] : null; // the duplicate it trades for the signature building once that pays
@@ -291,27 +291,27 @@ function aiUpdate(g, s, dt) {
       voidcarrier: 1.5 + comp.vehicle * 0.6 + (turtle ? 0.8 : 0) - antiAir * 1.0 - comp.air * 0.5,
       sovereign: 1.7 + comp.vehicle * 0.5 + (turtle ? 0.8 : 0) - antiAir * 1.2 - comp.air * 0.5,
     };
-    if (rwB2b(g)) { // v2.83 (rework batch 2b): the Titan is cover for infantry, the Ruinmaw a tunnel for ground units, the Worldbreaker answers charges and clumps
+    { // v2.83 (rework batch 2b): the Titan is cover for infantry, the Ruinmaw a tunnel for ground units, the Worldbreaker answers charges and clumps
       const nGround = mine.filter(u => tunnelOk(u)).length, nR = mine.filter(u => u.type === 'ruinmaw').length;
       sc.titan = 1.0 + nInf / Math.max(1, mine.length) * 1.2 + comp.light * 0.3 + comp.heavy * 0.3 + (turtle ? 0.4 : 0) + (oppTier - 1) * 0.2 - comp.air * 1.2;
       sc.ruinmaw = nR >= 2 ? 0.1 : 1.0 + Math.min(1, nGround / 12) * 0.8 + (turtle ? 0.5 : 0) + comp.light * 0.2 - comp.air * 1.0;
       sc.worldbreaker = 1.1 + aiMeleeShare(theirs) * 1.0 + comp.light * 0.5 + comp.heavy * 0.4 + (turtle ? 0.4 : 0) - comp.air * 1.2;
     }
-    if (rwB3a(g)) { // v2.84 (rework batch 3a): the Leaper hunts big ground units, the Riftstalker ranged backlines, the Parallax guards expensive units, the Ravager feeds on fights
+    { // v2.84 (rework batch 3a): the Leaper hunts big ground units, the Riftstalker ranged backlines, the Parallax guards expensive units, the Ravager feeds on fights
       const nVal = mine.filter(u => UDEF[u.type].cost.c + UDEF[u.type].cost.e >= 250 && u.type !== 'parallax').length, nPx = mine.filter(u => u.type === 'parallax').length;
       sc.leaper = 1.0 + aiBigShare(theirs) * 1.4 + comp.vehicle * 0.6 - comp.air * 0.6;
       sc.riftstalker = 1.0 + aiRangedShare(theirs) * 1.2 + aiFarShare(theirs) * 0.8 - comp.air * 0.5;
       sc.parallax = nPx >= Math.max(1, nVal / 2) ? 0.3 : 1.0 + Math.min(1, nVal / 4) * 0.8 + comp.heavy * 0.3 - comp.air * 0.5;
       sc.ravager = 1.2 + comp.light * 0.8 + comp.heavy * 0.3 - comp.vehicle * 0.4 - comp.air * 0.5;
     }
-    if (rwB3b(g)) { // v2.85 (rework batch 3b): the Dreadthorn tramples packed armies, the Bastion screens ranged fire (shells and melee get past), the Shardling duels melee, the Bulwark holds the creep
+    { // v2.85 (rework batch 3b): the Dreadthorn tramples packed armies, the Bastion screens ranged fire (shells and melee get past), the Shardling duels melee, the Bulwark holds the creep
       const myR = mine.length ? mine.filter(u => bwRanged(u.type)).length / mine.length : 0;
       sc.dreadthorn = 1.2 + comp.light * 1.0 + comp.heavy * 0.6 + aiPack(theirs) * 0.6 - comp.air * 0.9;
       sc.bastion = 1.0 + aiRangedShare(theirs) * 1.4 + myR * 0.6 - aiMeleeShare(theirs) * 0.6 - aiLobShare(theirs) * 0.8 - comp.air * 0.9;
       sc.shardling = 0.9 + aiMeleeShare(theirs) * 0.8 + comp.light * 0.3 - comp.vehicle * 0.5 - comp.air * 0.4 - (types.length > 2 ? 0.3 : 0);
       sc.bulwark = 1.3 + comp.light * 1.0 + comp.heavy * 0.7 + (turtle ? 0.3 : 0) - comp.air * 0.9;
     }
-    if (rwB4a(g)) { // v2.86 (rework batch 4a): the Sniper pins infantry lines, the Marksman marks for its army, the Bilecaster pools on packed fights, the Gunship bursts vehicles, the Wraithwing raids (v2.87: dedicated anti-air and defences track it)
+    { // v2.86 (rework batch 4a): the Sniper pins infantry lines, the Marksman marks for its army, the Bilecaster pools on packed fights, the Gunship bursts vehicles, the Wraithwing raids (v2.87: dedicated anti-air and defences track it)
       const nAx = mine.filter(u => UDEF[u.type].fac === 'axiarchs' && UDEF[u.type].weapon).length;
       sc.sniper = 0.8 + comp.light * 1.8 + aiPack(theirs) * 0.4 - comp.vehicle * 1.0 - comp.air * 0.6;
       sc.marksman = 0.9 + comp.light * 0.8 + comp.heavy * 0.8 + comp.vehicle * 0.2 + Math.min(1, nAx / 8) * 0.6 - comp.air * 0.6;
@@ -319,7 +319,7 @@ function aiUpdate(g, s, dt) {
       sc.aircraft = 1.2 + comp.vehicle * 1.5 + comp.heavy * 0.3 - comp.air * 0.3 + (antiAir < 0.45 ? 0.9 : 0);
       sc.wraithwing = 1.3 + comp.vehicle * 0.5 + comp.light * 0.4 + (antiAir < 0.45 ? 0.6 : 0) - aiSplashAA(theirs) * 1.2;
     }
-    if (rwB4b(g)) { // v2.87 (rework batch 4b): Leviathans make bombing runs with Interceptor escorts, Brood Tyrants infest buildings, Worldrenders land on them (then any ground gun hits them), Voidcarriers support, the Sovereign judges one target
+    { // v2.87 (rework batch 4b): Leviathans make bombing runs with Interceptor escorts, Brood Tyrants infest buildings, Worldrenders land on them (then any ground gun hits them), Voidcarriers support, the Sovereign judges one target
       const nLv = mine.filter(u => u.type === 'leviathan').length, nIc = mine.filter(u => u.type === 'interceptor').length, nVc = mine.filter(u => u.type === 'voidcarrier').length, gAA = theirs.length ? theirs.filter(u => UDEF[u.type].hitsGround !== false && !UDEF[u.type].air && UDEF[u.type].weapon).length / theirs.length : 0.5;
       sc.leviathan = 1.5 + comp.vehicle * 0.4 + (turtle ? 0.9 : 0.2) - antiAir * 1.2 - (nIc < nLv * 2 ? 0.4 : 0);
       if (nLv) sc.interceptor = Math.max(sc.interceptor || 0, 1.0 + (nIc < nLv * 2 ? 1.0 : 0) + comp.air * 1.2);
@@ -328,11 +328,11 @@ function aiUpdate(g, s, dt) {
       sc.voidcarrier = 1.0 + (nVc ? -0.7 : 0.6) + Math.min(1, mine.filter(u => UDEF[u.type].fac === 'axiarchs').length / 10) * 0.5 - antiAir * 0.6;
       sc.sovereign = 1.4 + comp.vehicle * 0.6 + comp.heavy * 0.3 + (turtle ? 0.8 : 0.2) - antiAir * 1.0 - comp.air * 0.6;
     }
-    if (rwB5b(g)) aiScores5b(g, s, sc, { comp, theirs, mine });
-    if (rwB6h(g)) aiScores6h(g, s, sc, { comp, theirs, mine });
-    if (rwB6j(g)) aiScores6j(g, s, sc, mine); // v3.00 (batch 6j): a first Leviathan (src/sim/rework-6j.js)
-    if (rwB6i(g)) aiScores6i(g, s, sc, { comp, theirs, mine }); // v2.99 (batch 6i): the Bloomspire's five (src/sim/rework-6i.js) // v2.98 (batch 6h): openers, Queens, Broodbacks, Wardens against area damage (src/sim/rework-6h.js) // v2.88 (rework batch 5b): broods are the swarm's backbone; Spitters and Needlewings answer aircraft
-    if (!threat) for (const t of types) { const b = P.bias[t] || (rwB6i(g) && RW6I_TASTE[t] ? RW6I_TASTE[t][P.kind] : rwB6h(g) && RW6H_TASTE[t] ? RW6H_TASTE[t][P.kind] : rwB4b(g) && RW4B_TASTE[t] ? RW4B_TASTE[t][P.kind] : rwB4a(g) && RW4A_TASTE[t] ? RW4A_TASTE[t][P.kind] : rwB3b(g) && RW3B_TASTE[t] ? RW3B_TASTE[t][P.kind] : rwB3a(g) && RW3A_TASTE[t] ? RW3A_TASTE[t][P.kind] : rwB2b(g) && RW2B_TASTE[t] ? RW2B_TASTE[t][P.kind] : P.bias[AI_TWIN[t]]); if (b && sc[t] > 0) sc[t] *= b; } // v2.84: batch 3a's four have tastes of their own; // v2.83: the Ruinmaw and Worldbreaker have tastes of their own in batch 2b // the personality's taste in units (threats are answered on merit)
+    aiScores5b(g, s, sc, { comp, theirs, mine });
+    aiScores6h(g, s, sc, { comp, theirs, mine });
+    aiScores6j(g, s, sc, mine); // v3.00 (batch 6j): a first Leviathan (src/sim/rework-6j.js)
+    aiScores6i(g, s, sc, { comp, theirs, mine }); // v2.99 (batch 6i): the Bloomspire's five (src/sim/rework-6i.js) // v2.98 (batch 6h): openers, Queens, Broodbacks, Wardens against area damage (src/sim/rework-6h.js) // v2.88 (rework batch 5b): broods are the swarm's backbone; Spitters and Needlewings answer aircraft
+    if (!threat) for (const t of types) { const b = P.bias[t] || (RW6I_TASTE[t] ? RW6I_TASTE[t][P.kind] : RW6H_TASTE[t] ? RW6H_TASTE[t][P.kind] : RW4B_TASTE[t] ? RW4B_TASTE[t][P.kind] : RW4A_TASTE[t] ? RW4A_TASTE[t][P.kind] : RW3B_TASTE[t] ? RW3B_TASTE[t][P.kind] : RW3A_TASTE[t] ? RW3A_TASTE[t][P.kind] : RW2B_TASTE[t] ? RW2B_TASTE[t][P.kind] : P.bias[AI_TWIN[t]]); if (b && sc[t] > 0) sc[t] *= b; } // v2.84: batch 3a's four have tastes of their own; // v2.83: the Ruinmaw and Worldbreaker have tastes of their own in batch 2b // the personality's taste in units (threats are answered on merit)
     for (const t of types) if (dl.comp[t] !== undefined) sc[t] *= dl.comp[t]; // the composition dial (v2.38; legacy has none)
     if (smart) aiSmartScores(g, s, sc, types, { comp, antiAir, theirs, mine, nFront, turtle, log, threat, P }); // v2.38: the Default AI values v2.37 roles
     if (holdEarly) for (const t of types) { if (t === 'tank' || t === 'bulwark' || t === 'bastion') sc[t] *= 1.6; if (t === 'shardling' || t === 'skitterling') sc[t] *= 0.6; } // v2.40 (hold)
@@ -379,7 +379,7 @@ function aiUpdate(g, s, dt) {
       }
       if (!tryTrain(g, s, pick).ok) break;
       log.trained[pick] = (log.trained[pick] || 0) + 1;
-      if (pick === 'skitterling' && rwB5b(g) && side.res.c - broodCost(g) >= reserve.c && fits(pick) && tryTrain(g, s, pick).ok) log.trained[pick]++; // v2.88 (batch 5b): broods in bulk, two at a time
+      if ((pick === 'skitterling') && side.res.c - broodCost(g) >= reserve.c && fits(pick) && tryTrain(g, s, pick).ok) log.trained[pick]++; // v2.88 (batch 5b): broods in bulk, two at a time
       used = popUsed(g, s);
     }
   }
@@ -389,7 +389,7 @@ function aiUpdate(g, s, dt) {
   const rich = side.res.c > dl.bank;
   const nSiege = siegeN6j(g, s, mine, hqU(opp) - dir * (hqGun.range + 25), mine.filter(u => aiSiegeT(g, u.type)).length); // v2.83: not a batch 2b Ruinmaw; v3.00 (b6j): Artillery that reach a known building from the siege line (siegeN6j)
   const ae = P.attackEdge * (ecoMood ? 1.2 : 1); // how much of an edge this personality wants before a base attack
-  const wave = Math.min(3600, 400 + g.t * 4) * D.wave * P.wave * (ecoMood ? 1.3 : 1) * (hasCond(g, 'scarce') ? COND.scarce.army : 1) * (rwB5b(g) && facOf(side.faction) === 'bloomhost' ? AI5B.wave : 1); // v2.88: a batch 5b swarm waits for a bigger wave; v2.72: scarce: smaller armies
+  const wave = Math.min(3600, 400 + g.t * 4) * D.wave * P.wave * (ecoMood ? 1.3 : 1) * (hasCond(g, 'scarce') ? COND.scarce.army : 1) * ((facOf(side.faction) === 'bloomhost') ? AI5B.wave : 1); // v2.88: a batch 5b swarm waits for a bigger wave; v2.72: scarce: smaller armies
   const full = used >= cap * fill - 2, since = g.t - side.stanceAt; // full by its own army limit
   // A failed base attack raises the bar for the next one, unless the army is maxed out with money banked to refill it
   const late = g.t > dl.late; // after 18 minutes (the late dial, v2.38), stop waiting for a perfect edge
@@ -498,22 +498,22 @@ function aiUpdate(g, s, dt) {
   }
   if (aiFix(P, 'raid') && D.raid) aiRaid(g, s, mine, myV, D.raid); // v2.60; v2.61: per difficulty (DIFF.raid)
   if (MAP_LANED) aiLanes(g, s, D, mine, theirs, threat, myV, thV); // v2.67: a lane map (never on Classic)
-  if (rwB6g(g)) aiNode6g(g, s, D, mine, theirs, threat, myV); // v2.97 (b6g): node memory; the Bloomhost AI's node assaults (src/sim/rework-6g.js)
+  aiNode6g(g, s, D, mine, theirs, threat, myV); // v2.97 (b6g): node memory; the Bloomhost AI's node assaults (src/sim/rework-6g.js)
   if (g.x7b && !g.noStorm) ai7b(g, s, D, mine, theirs, threat, myV, thV); // v3.08 (b7b): the map's event: consumed lanes, flooded nodes, out of lava and water, the Stage 3 push (src/sim/rework-7b.js)
   if (g.n7) ai7a(g, s, D, P, mine, theirs, threat, myV); // v3.07 (b7a): node types: capture groups by personality, Relays, defend and punish (src/sim/rework-7a.js)
   if (BREAK.ai.on) aiBreak(g, s, mine); // v2.69 (a)
   aiAbility(g, s, P, { mine, theirs, threat, myV, thV });
   aiMicro(g, s, D, mine);
   if (smart) aiSmartArmy(g, s, mine, dl, P); // v2.38: the Default AI's unit handling
-  if (rwB2b(g)) aiRework2b(g, s, mine); // v2.83: Titan escorts, Ruinmaw spots and tunnels (every difficulty)
-  if (rwB3a(g)) aiRework3a(g, s, mine); // v2.84: Leaper and Riftstalker aims, Parallax guards (every difficulty)
-  if (rwB3b(g)) aiRework3b(g, s, mine); // v2.85: Bastions screen ranged units, Bulwarks hold the creep when defending
-  if (rwB4a(g)) aiRework4a(g, s, mine); // v2.86: Wraithwings raid economy buildings
-  if (rwB4b(g)) aiRework4b(g, s, mine); // v2.87: Voidcarriers over the army near its front
-  if (rwB5b(g)) aiRework5b(g, s, mine); // v2.88: the swarm attacks as a pack, Spitters with it
-  if (rwB6j(g)) aiRework6j(g, s, mine); // v3.00 (batch 6j): the Last Fist Turtle's late Tech Lab (src/sim/rework-6j.js)
-  if (rwB6i(g)) aiRework6i(g, s, mine); // v2.99 (batch 6i): Blightwings behind, Razorwing raids (src/sim/rework-6i.js)
-  if (rwB6h(g)) aiRework6h(g, s, mine); // v2.98 (batch 6h): Queens behind, Broodbacks lead, the Ruinmaw's rally (src/sim/rework-6h.js)
+  aiRework2b(g, s, mine); // v2.83: Titan escorts, Ruinmaw spots and tunnels (every difficulty)
+  aiRework3a(g, s, mine); // v2.84: Leaper and Riftstalker aims, Parallax guards (every difficulty)
+  aiRework3b(g, s, mine); // v2.85: Bastions screen ranged units, Bulwarks hold the creep when defending
+  aiRework4a(g, s, mine); // v2.86: Wraithwings raid economy buildings
+  aiRework4b(g, s, mine); // v2.87: Voidcarriers over the army near its front
+  aiRework5b(g, s, mine); // v2.88: the swarm attacks as a pack, Spitters with it
+  aiRework6j(g, s, mine); // v3.00 (batch 6j): the Last Fist Turtle's late Tech Lab (src/sim/rework-6j.js)
+  aiRework6i(g, s, mine); // v2.99 (batch 6i): Blightwings behind, Razorwing raids (src/sim/rework-6i.js)
+  aiRework6h(g, s, mine); // v2.98 (batch 6h): Queens behind, Broodbacks lead, the Ruinmaw's rally (src/sim/rework-6h.js)
 }
 // Spotters: siege guns can't fire at what their side can't see, so while sieging, one unit walks up until
 // its sight reaches the front of the enemy base (as far as this side knows where that is). Seeing the base
@@ -550,17 +550,12 @@ function aiSmartScores(g, s, sc, types, c) {
   set('artillery', nFront >= 3 && n('artillery') < Math.max(2, nFront / 3) ? 1.1 + comp.light * 0.8 + comp.heavy * 0.3 + (turtle ? 0.8 : 0) : 0.1); // salvo: clumps and bases
   set('riftmortar', nFront >= 3 && n('riftmortar') < Math.max(2, nFront / 3) ? 1.1 + comp.vehicle * 0.9 + comp.heavy * 0.5 - comp.light * 0.4 + (turtle ? 0.6 : 0) : 0.1); // precision: single high-value targets
   set('bilelobber', nFront >= 4 && n('bilelobber') < Math.max(2, nFront / 4) ? 1.0 + comp.heavy * 0.6 + comp.vehicle * 0.5 + (turtle ? 0.5 : 0) : 0.1); // softening: with a front to exploit it
-  if (!rwB4a(g)) set('bilecaster', 0.9 + comp.heavy * 1.0 + comp.vehicle * 0.8 + (nFront >= 4 ? 0.3 : 0) - comp.air * 0.6 - comp.light * 0.3); // a single-target marker: tough targets
-  if (!rwB4a(g)) set('sniper', 0.8 + comp.light * 1.6 + comp.heavy * 0.9 - comp.vehicle * 1.0 - comp.air * 0.6); // pierce: infantry in lines
+   // a single-target marker: tough targets
+   // pierce: infantry in lines
   set('lancer', 1.0 + comp.air * 1.8 + comp.vehicle * 0.9 + comp.heavy * 0.7 - comp.light * 0.3); // focus: tough single targets and air
-  if (!rwB4a(g)) set('wraithwing', 1.2 + comp.vehicle * 1.0 + comp.light * 0.4 + (1 - aaRapid) * 0.6 + (antiAir < 0.45 ? 0.6 : 0)); // phase: strong against slow anti-air
-  if (!rwB3a(g)) set('ravager', 1.2 + comp.light * 1.6 + comp.heavy * 0.2 - comp.vehicle * 0.7 - comp.air * 0.5); // frenzy on kills: light swarms
-  if (has('voidcarrier') && !rwB4b(g)) sc.voidcarrier = 1.5 + (n('voidcarrier') ? -0.8 : 0.4) + (turtle ? 0.4 : 0) - antiAir * 0.8; // one field carrier for the push
-  if (has('sovereign') && !rwB4b(g)) sc.sovereign = 1.6 + (turtle ? 1.0 : 0.3) - antiAir * 1.0; // judgement: one building at a time
-  if (has('leviathan') && !rwB4b(g)) sc.leviathan = 1.6 + (turtle ? 1.0 : 0.3) - antiAir * 1.0; // carpet: buildings in a row
-  if (has('worldrender') && !rwB4b(g)) sc.worldrender = 1.6 + (turtle ? 1.0 : 0.3) - antiAir * 1.0; // devour: sustained base attack
+   // phase: strong against slow anti-air
+   // frenzy on kills: light swarms
   // Skitterlings: plan around the limit of 60; Razorwings, its early flyer, always in the mix (anti-air and raids)
-  if (has('skitterling') && UDEF.skitterling.max && !rwB5b(g)) sc.skitterling *= clamp(1 - unitCount(g, s, 'skitterling') / UDEF.skitterling.max, 0.05, 1);
   if (has('razorwing')) sc.razorwing = Math.max(sc.razorwing, 1.1 + comp.air * 1.2 + (n('razorwing') < 2 + Math.floor(g.t / 180) ? 0.6 : 0));
   if (aiFix(P, 'pathUnits')) aiPathUnitsFirst(sc, types, log, c.threat);
 }
@@ -754,7 +749,7 @@ function aiCapture(g, s, mine, theirs, easy, key = 'capT', atKey = 'capAt', othe
   if (g.t < (hasCond(g, 'richCenter') ? COND.richCenter.capFrom : C.from) || g.t - (side[atKey] ?? -99) < C.gap || (side.stance === 'attack' && side.pushMode === 'all')) return;
   const myV = armyValue(mine); if (myV < C.minArmy) return;
   const near = n => armyValue(theirs.filter(e => e.fresh && e.v !== undefined && Math.hypot(e.u - n.u, e.v - n.v) < 260));
-  const g6 = rwB6hnode(g) && !NODE6.groups && facOf(side.faction) === 'bloomhost' && !easy; // v2.98 (b6hnode): never a capture group at a node an enemy gun covers (the assault's)
+  const g6 = !NODE6.groups && facOf(side.faction) === 'bloomhost' && !easy; // v2.98 (b6hnode): never a capture group at a node an enemy gun covers (the assault's)
   const cand = g.nodes.map((n, i) => i).filter(i => !(g6 && nodeGuarded6h(g, s, g.nodes[i])) && g.nodes[i].owner !== s && !(g.x7b && doom7b(g, g.nodes[i])) && (i === 1 || (!easy && (g.nodes[i].type === 'watchtower' || g.nodes[i].type === 'repair' || (g.nodes[i].type === 'relic' && SPECIAL.on && SPECIAL.relic && !g.nodes[i].spent && !relicGuarded(g, g.nodes[i]))))) && near(g.nodes[i]) < myV * C.odds && !(other && other.node === i));
   if (!cand.length) return;
   cand.sort((a, b) => near(g.nodes[a]) - near(g.nodes[b]) || a - b);
@@ -803,17 +798,7 @@ function aiRelic(g, s, mine, theirs, threat, easy) {
   }
 } // in a capture group (v2.70: either)
 function aiForward(g, s, D, threat) {
-  if (rwB6g(g)) return aiFort6g(g, s, D, threat); // v2.97 (b6g): every AI fortifies the nodes it holds (src/sim/rework-6g.js)
-  const side = g.sides[s], LA = side.la, F = LANE_AI.fwd, max = (MAP.lanes.length > 2 ? F.max3 : F.max)[D.label] || 0, dir = dirOf(s);
-  if (!max || threat || g.t - LA.fw < F.every || side.res.c < F.bank || !hasBuilt(g, s, 'barracks')) return;
-  const have = g.ents.filter(e => e.kind === 'b' && e.side === s && e.hp > 0 && e.slot >= FWD_SLOT);
-  if (have.length >= max) return;
-  LA.fw = g.t;
-  const type = have.some(b => b.type === 'turret') ? 'barracks' : 'turret';
-  for (let k = 0; k < FWD_PADS.length; k++) {
-    const Fp = FWD_PADS[k]; if (dir * (Fp.at[0] - L / 2) > 0 || g.nodes[Fp.node].owner !== s || fwdAt(g, FWD_SLOT + k)) continue; // its own half
-    if (tryBuild(g, s, type, FWD_SLOT + k).ok) return;
-  }
+  return aiFort6g(g, s, D, threat);
 }
 // v2.69 (a, BREAK.ai): breaking a base. An all-in base attack gathers at the stage (just outside the enemy HQ gun's range as
 // last seen) until gather of its ground army is there (or wait seconds after the first arrive), goes in with its siege units
@@ -848,7 +833,7 @@ function aiRaid(g, s, mine, myV, dr) {
   if (side.stance === 'attack' || g.t < R.at || g.t - (side.raidT ?? -1e9) < R.every) return;
   const theirNode = g.nodes[s === 0 ? 2 : 0], tgt = theirNode.owner === s ? g.nodes[1] : theirNode;
   if (tgt.owner === s) return;
-  if (rwB6hnode(g) && !NODE6.groups && facOf(side.faction) === 'bloomhost' && nodeGuarded6h(g, s, tgt)) { side.raidT = g.t; return; } // v2.98 (b6hnode): no raid into guns
+  if (!NODE6.groups && facOf(side.faction) === 'bloomhost' && nodeGuarded6h(g, s, tgt)) { side.raidT = g.t; return; } // v2.98 (b6hnode): no raid into guns
   const fast = mine.filter(u => { const d = UDEF[u.type]; return !d.air && !d.support && !d.siege && !d.noCap && !u.temp && u.id !== side.scoutId; }).sort((a, b) => UDEF[b.type].speed - UDEF[a.type].speed);
   const ids = []; let v = 0, hp0 = 0;
   for (const u of fast) { const c = UDEF[u.type].cost.c + UDEF[u.type].cost.e; if (ids.length >= R.n || v + c > myV * R.share) continue; ids.push(u.id); v += c; hp0 += u.hp; }
@@ -900,7 +885,7 @@ function aiSmartArmy(g, s, mine, dl, P) {
   // v2.40 (axf): an Axiarch unit with its shields gone and its health low steps back into the power field (the warp point,
   // the field's front edge) to recharge at the field's rate instead of dying outside it
   if (aiFix(P, 'axf') && facOf(side.faction) === 'axiarchs') {
-    const wp = rwB6g(g) ? warp6g(g, s) : warpPoint(g, s); side.backU = wp.u; // v2.97 (b6g): its safe warp point (src/sim/rework-6g.js)
+    const wp = warp6g(g, s); side.backU = wp.u; // v2.97 (b6g): its safe warp point (src/sim/rework-6g.js)
     for (const u of mine) if (u.maxShp && !UDEF[u.type].air && !u.siege && u.shp < u.maxShp * 0.1 && u.hp < u.maxHp * 0.55 && !onField(g, s, u.u, u.v) && Math.abs(u.u - wp.u) < 400 && !(u.aiBack > g.t)) u.aiBack = g.t + 2.5;
   }
   // v2.40 (mass): an attacking army moves as one. Ground fighters more than 120 ahead of the army's median hold (they fight
@@ -937,7 +922,7 @@ function aiSmartArmy(g, s, mine, dl, P) {
   // a Sovereign under anti-air with its shields down backs off until they recharge
   if (aiFix(P, 'timing')) for (const u of mine) {
     const d = UDEF[u.type];
-    if (d.fade && u.maxShp && u.shp < u.maxShp * (u.type === 'riftstalker' && rwB3a(g) ? RS.aiShp : 0.75)) u.aiHold = g.t + 1.5; // v2.85: half its shields with batch 3a on
+    if (d.fade && u.maxShp && u.shp < u.maxShp * ((u.type === 'riftstalker') ? RS.aiShp : 0.75)) u.aiHold = g.t + 1.5; // v2.85: half its shields with batch 3a on
     if (d.phase && u.phCd > g.t && u.hp + u.shp < (u.maxHp + u.maxShp) * 0.45) u.aiBack = g.t + 2.5;
     if (u.type === 'sovereign' && u.maxShp && u.shp < u.maxShp * 0.25) {
       const aa = g.ents.some(e => e.side === opp && e.hp > 0 && e.kind === 'u' && UDEF[e.type].hitsAir && Math.abs(e.u - u.u) < 240 && visibleTo(g, s, e));

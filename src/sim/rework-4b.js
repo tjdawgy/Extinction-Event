@@ -25,7 +25,6 @@
    - Astral Sovereign (Axiarchs): the judgement beam (P12's 260) from SOV.range after a SOV.charge s charge on one target
      (ground units and buildings, never aircraft); its shields breaking during the charge fails the shot and starts its
      cooldown over (sovFail). The AI aims it at the most valuable target in reach, at buildings when sieging. */
-const rwB4b = g => !!(g && g.rw && g.rw.b4b);
 const aaTrack = (src, d) => src.kind === 'b' || d.hitsGround === false || !!d.preferAir; // Part 0 (v2.87, read only while a b4a Wraithwing's wwT runs)
 const LEV = { reach: 160, over: 120, turn: 2.0, n: 4, gap: 26, edge: 40, fall: 55 }; // fall: its run's bombs drop slower than P10's (a line you can see coming)
 const TYR = { dmg: 40, splash: 24, range: 150, cd: 2.4, bdmg: 30 };
@@ -42,7 +41,7 @@ Object.assign(DMG, {
 });
 PSPEED.vbolt = 900;
 const RW4B_D = {
-  leviathan: g => { const C = UDEF.leviathan.carpet || { n: LEV.n, gap: LEV.gap }; return Object.assign({}, UDEF.leviathan, { range: LEV.reach, carpet: { n: C.n, gap: C.gap }, bombRun: true }, rwB6c(g) ? { dmg: B6C.levDmg } : {}); }, // v2.93: b6c's run bombs
+  leviathan: g => { const C = UDEF.leviathan.carpet || { n: LEV.n, gap: LEV.gap }; return Object.assign({}, UDEF.leviathan, { range: LEV.reach, carpet: { n: C.n, gap: C.gap }, bombRun: true }, { dmg: B6C.levDmg }); }, // v2.93: b6c's run bombs
   broodtyrant: () => Object.assign({}, UDEF.broodtyrant, { dmg: TYR.dmg, splash: TYR.splash, range: TYR.range, cd: TYR.cd, infest: true }),
   worldrender: () => Object.assign({}, UDEF.worldrender, { devour: { frac: LAND.frac, cap: LAND.cap }, lands: true }),
   voidcarrier: () => Object.assign({}, UDEF.voidcarrier, { weapon: 'vbolt', dmg: VC.dmg, cd: VC.cd, range: VC.range, hitsAir: true, splash: 0, preferB: undefined, node: UDEF.voidcarrier.node || { r: 120 }, vcSup: true }),
@@ -56,9 +55,9 @@ for (const [t, on] of [['leviathan', 'Huge bomber that makes bombing runs: it fl
   ['worldrender', 'Colossal flyer that lands on a building and devours it, healing as it feeds. Landed it is a ground target: every unit that hits ground units can hit it. It takes off when the building falls or it is badly hurt.'],
   ['voidcarrier', 'Floating power node: Axiarch shields recharge fast and units warp in beneath it. Pure support, with a light defensive bolt at air and ground; losing it collapses the field.'],
   ['sovereign', 'Huge crescent ship that locks a judgement beam onto one ground unit or building from long range, charges, then fires for massive damage. Break its shields during the charge and the shot fails. It can\'t hit aircraft.']]) {
-  const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => REWORK.b4b ? on : d0, enumerable: true, configurable: true });
+  const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => on, enumerable: true, configurable: true });
 }
-function rw4bText(o, k, on) { const x = Object.getOwnPropertyDescriptor(o, k), off = x.get ? x.get() : x.value; Object.defineProperty(o, k, { get: () => REWORK.b4b ? on : off, enumerable: true, configurable: true }); }
+function rw4bText(o, k, on) { const x = Object.getOwnPropertyDescriptor(o, k), off = x.get ? x.get() : x.value; Object.defineProperty(o, k, { get: () => on, enumerable: true, configurable: true }); }
 rw4bText(TREES.techlab.A.steps[3], 'txt', 'Unlocks Leviathans: bombers that make runs across their target, dropping a line of bombs');
 rw4bText(TREES_BH.techlab.B.steps[2], 'txt', 'Unlocks Brood Tyrants: flyers whose globs infest buildings with pustules that burst into Mites');
 rw4bText(TREES_BH.techlab.B.steps[3], 'txt', 'Unlocks Worldrenders: colossal flyers that land on buildings and devour them');
@@ -152,11 +151,11 @@ function pusClear(g, b) {
   rw4bEv(g, b.side, 'pusclear', { u: b.u, n: b.pus }); b.pus = 0; b.puS = undefined;
 }
 function pusBurst(g, b) { // the building fell with pustules on it: each bursts into Mites for their side
-  const s = b.puS, n = Math.min(PUS.cap, b.pus * PUS.mites, rwB6h(g) && s >= 0 && s < 2 ? Math.max(0, B6H.mite.cap - miteCount6h(g, s)) : 99); // v2.98 (b6h): within the side's cap of Mites
+  const s = b.puS, n = Math.min(PUS.cap, b.pus * PUS.mites, (s >= 0) && s < 2 ? Math.max(0, B6H.mite.cap - miteCount6h(g, s)) : 99); // v2.98 (b6h): within the side's cap of Mites
   if (!(s >= 0 && s < 2) || !n) return;
   for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2 + 0.4, r = b.half + 8;
-    if (rwB6h(g)) { spawnMite6h(g, s, b.u + Math.cos(a) * r, b.v + Math.sin(a) * r * 0.6, 'pus'); continue; } // v2.98 (b6h): the one Mite (B6H.mite)
+    spawnMite6h(g, s, b.u + Math.cos(a) * r, b.v + Math.sin(a) * r * 0.6, 'pus'); continue; // v2.98 (b6h): the one Mite (B6H.mite)
     const k = spawnUnit(g, s, 'mite', clamp(b.u + Math.cos(a) * r, 0, L), b.v + Math.sin(a) * r * 0.6);
     Object.assign(k, { temp: g.t + MOUND.life, tLife: MOUND.life, tSrc: 'pus' }); k.laneV = clamp(k.v, -LANE_V, LANE_V); arriveOrders(g, k);
   }

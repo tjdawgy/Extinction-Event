@@ -65,7 +65,7 @@ function home7(g) { const out = []; for (let s = 0; s < 2; s++) { const [hx, hy]
 const centre7 = n => Math.abs(n.u - MAP.size.w / 2) < 1 && Math.abs(n.v || 0) < 1; // the map's centre node (richCenter keeps it a Refinery)
 // At newGame (after the conditions): types for this match's nodes
 function setup7a(g, opts) {
-  if (!rwB7a(g)) return;
+  
   if (MAP.id === 'classic') X7_CLASSIC.forEach((x, k) => g.nodes.push({ id: g.nodes.length, u: x.at[0], v: x.at[1], prog: 0, owner: null, c: [0, 0], r: x.r, x7: k + 1 }));
   for (const n of g.nodes) if (!n.type) n.t7 = 'ref'; else if (n.type === 'watchtower') n.t7 = 'tower';
   const sh = !!(opts && opts.shuffle7), L7 = LAYOUT7A[MAP.id];
@@ -190,7 +190,7 @@ function warp7Ok(g, s, u, v) {
 function tunnelRelay7(g, s) {
   const sd = g.sides[s]; if (facOf(sd.faction) !== 'bloomhost') return null;
   if (sd.tr7 !== undefined && sd.tr7 !== null) { const n = relay7(g, s, sd.tr7); if (n) return n; }
-  if (rwB2b(g) && tunnelGate(g, s)) return null; // a surfaced Ruinmaw: the Tunnel order uses it, as before
+  if (tunnelGate(g, s)) return null; // a surfaced Ruinmaw: the Tunnel order uses it, as before
   let best = null; for (const n of g.nodes) if (n.t7 === 'relay' && n.owner === s && (!best || Math.abs(n.u - hqU(1 - s)) < Math.abs(best.u - hqU(1 - s)))) best = n;
   return best;
 }

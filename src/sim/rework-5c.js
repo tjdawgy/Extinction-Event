@@ -14,7 +14,6 @@
    also the enemy's air tech), or the enemy is Last Fist (the air-superiority faction). The roll replaces batch 5b's Bloomspire rule
    (which always took Swarm Bloom once it knew of aircraft); 5b's Larva Pit rule (Acidic Evolution for Spitters), its scores and the
    second-copy rule are unchanged. Easy keeps its persona's taste, as in batch 4a. */
-const rwB5c = g => !!(g && g.rw && g.rw.b5c);
 const AI5C = { lean: 0.75 };
 const rw5cCount = (g, s, k) => { const side = g.sides[s]; if (!side) return; const c = side.sw5c || (side.sw5c = {}); c[k] = (c[k] || 0) + 1; }; // per-side counters (self-play; saved with the side)
 // Each AI decision: remember that an enemy aircraft has been seen (intel fades after INTEL_TTL; this doesn't)
@@ -30,10 +29,10 @@ function aiAirExpected5c(g, s, theirs) {
 function aiBloomRoll5c(g, s, def, theirs) {
   const side = g.sides[s], R = side.pRoll || (side.pRoll = {});
   if (!R.techlab) {
-    const exp = !rwB6i(g) && aiAirExpected5c(g, s, theirs) /* v2.99 (b6i): every Bloomspire unit hits aircraft: no lean to Swarm Bloom for anti-air */, pSwarm = exp ? AI5C.lean : def === 'B' ? PATHROLL.keep : 1 - PATHROLL.keep;
+    const pSwarm = (def === 'B' ? PATHROLL.keep : 1 - PATHROLL.keep);
     R.techlab = simRnd() < pSwarm ? 'B' : 'A';
-    rw5cCount(g, s, R.techlab === 'B' ? 'swarm' : 'apex'); if (exp) rw5cCount(g, s, 'airExp');
+    rw5cCount(g, s, R.techlab === 'B' ? 'swarm' : 'apex'); 
   }
   return R.techlab;
 }
-const aiBloom5c = (g, s, b) => rwB5c(g) && b.type === 'techlab' && facOf(g.sides[s].faction) === 'bloomhost';
+const aiBloom5c = (g, s, b) => (b.type === 'techlab') && facOf(g.sides[s].faction) === 'bloomhost';
