@@ -28,6 +28,7 @@ test('Hard vs Hard on Three-Lane: decided matches, all three lanes, the crossing
           if (e.kind === 'b' && e.slot >= sim.FWD_SLOT) fwd++;
         }
         if (g.nodes[1].owner !== null) centre.add(g.nodes[1].owner);
+        if (g.nodes[1].dp7) centre.add('taken'); // v3.07 (b7a): Three-Lane's centre is a Supply Cache: taken once, then depleted with no owner
         for (const n of g.nodes) if (n.type === 'watchtower' && n.owner !== null) towers.add(n.owner);
         if (g.sides.some(s => s.capT && s.capT2)) two++;
       }
