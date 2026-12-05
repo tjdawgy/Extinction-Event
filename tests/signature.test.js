@@ -4,7 +4,7 @@
 // minimal AI, and saves v28. SIM only (Node).
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin7a } = require('./load-sim');
+const { loadSim } = require('./load-sim');
 
 const sim = loadSim(); sim.REWORK.b7a = false; sim.REWORK.b7ring = false; sim.REWORK.b7b = false; /* v3.07: batch 7a off for the whole file (intended: node types change Classic's nodes, a Spring heals, the signature roll varies; counterparts in tests/switches-on-7a.test.js) */ sim.REWORK.b6d = false; sim.REWORK.b6elane = false; sim.REWORK.b6e = false; sim.REWORK.b6fai = false; sim.REWORK.b6f = false; sim.REWORK.b6g = false; sim.REWORK.b6h = false; sim.REWORK.b6hbody = false; sim.REWORK.b6hnode = false; /* v2.96 */ /* v2.95 */ /* v2.94: batch 6d's Yard share off (tests/rework-6d.test.js) */ sim.setMech7c(false); // v2.43: these tests pin the v2.32-v2.34 signature rules (regular pads, both at once) and v2.42 nodes; tests/polish.test.js covers the signature pad (MECH7C)
 sim.BREAK.prod.on = false; // v2.69: these tests shield an HQ with any finished building (the rule before v2.69); tests/base-break.test.js covers the production rule
@@ -180,7 +180,7 @@ test('the minimal AI (Last Fist): the Aggressor and Trickster build the Salvage 
     assert.ok(!g.ents.some(e => e.side === 1 && (e.type === 'sigA' || e.type === 'sigB')), 'SIG.on false: none'); } finally { sim.SIG.on = true; }
 });
 
-test('every personality and difficulty, all three factions (v2.33 Bloomhost, v2.34 Axiarchs): the build plan with its signature building keeps every building type it had without it', pin7a(['b7a', 'b7ring'], () => { // v3.07 (batch 7a): held b7a off (intended: the signature building is rolled per personality, map and match); counterpart in tests/switches-on-7a.test.js
+test('every personality and difficulty, all three factions (v2.33 Bloomhost, v2.34 Axiarchs): the build plan with its signature building keeps every building type it had without it', () => { // v3.07 (batch 7a): held b7a off (intended: the signature building is rolled per personality, map and match); counterpart in tests/switches-on-7a.test.js
   const S2 = loadSim({ random: (() => { let a = 11; return () => (a = (a * 16807) % 2147483647) / 2147483647; })() });
   const plans = new Map(); // every plan variant each personality can roll, plus the shared plan used under pressure
   for (let i = 0; i < 200; i++) for (const k of S2.PERSONAS) { const P = S2.rollPersona(k); plans.set(k + ':' + P.plan.join(','), { k, plan: P.plan }); }
@@ -203,7 +203,7 @@ test('every personality and difficulty, all three factions (v2.33 Bloomhost, v2.
     const want = persona === 'aggressor' || persona === 'trickster' ? 'sigA' : 'sigB';
     assert.ok(S3.countB(g, 1, want) === 1, `${fac} ${persona} built its ${want} by 4:00`);
   }
-}));
+});
 
 test('saves v28 keep Overdrive, bunkers and rebuild timers; a v27 save loads with none of them and plays on', () => {
   assert.ok(sim.SAVE_VER >= 28); assert.ok(sim.SAVE_OK.includes(27) && sim.SAVE_OK.includes(28)); // v29 (v2.33) loads the same way

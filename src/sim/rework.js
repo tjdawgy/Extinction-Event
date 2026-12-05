@@ -1,4 +1,5 @@
 /* ---------- Faction rework, batch 2a (v2.82, docs/FACTION_REWORK.md "Batch 2"): Artillery, Gorebore, Severance ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    One switch block, stored per game (g.rw), so Test Range rows can run old and new side by side. REWORK holds the values a
    new game takes; newGame(…, { rework: { … } }) overrides them for that game. With b2a off a game plays exactly as v2.81:
    the Bile Lobber and Rift Mortar are trained, the Artillery fires as before, and nothing below runs or is saved.

@@ -1,4 +1,5 @@
 /* ---------- Batch 6g (v2.97, docs/FACTION_REWORK.md "Batch 6g"): playtest fixes (REWORK.b6g) ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Stored per game in g.rw (rwB6g). Off: v2.96 exactly; nothing below runs or is saved. On: the seven fixes from the
    owner's iPhone playtest against Hard (8 matches, every faction and map), each described where it is defined below. */
 

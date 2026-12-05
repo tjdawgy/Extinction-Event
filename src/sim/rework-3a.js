@@ -1,4 +1,5 @@
 /* ---------- Faction rework, batch 3a (v2.84, docs/FACTION_REWORK.md "Batch 3"): Leaper, Riftstalker, Parallax, Ravager ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    REWORK.b3a, stored per game in g.rw like b2a and b2b (rwB3a). Off: the four units play exactly as in v2.83 and nothing below
    runs or is saved. On (the new-game default) each keeps its internal id and plays through its own definition for that game
    (rwD, RW3A_D: a copy of its UDEF entry; UDEF itself never changes).

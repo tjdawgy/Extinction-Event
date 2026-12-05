@@ -3,7 +3,7 @@
 // the nodes it holds, the Purification Beam on any lane, the Wraithwing keeping its target. FP_V297 is in tests/determinism.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin6h, pin6i } = require('./load-sim');
+const { loadSim } = require('./load-sim');
 const sim = loadSim();
 const off = { b6g: false, b6h: false, b6hbody: false, b6hnode: false };
 const quiet = g => { g.countdown = 0; for (const sd of g.sides) sd.aiT = 1e9; return g; }; // both AIs idle
@@ -108,20 +108,20 @@ function rangeRun(rework, place, secs, seed = 77) {
   return Object.assign(U, { g, seen });
 }
 const alive = (g, us) => us.filter(e => e.hp > 0 && g.ents.includes(e)).length;
-test('b6g: Bloomhost melee on Hold under fire from Marines out of their reach charge them (b6g off: they stand)', pin6i(['b6iresp'], () => { // v2.99 (batch 6i): held b6iresp off: 6g's rule (beyond reach + 80 they now stand; counterpart: tests/rework-6i.test.js and switches-on-6i)
+test('b6g: Bloomhost melee on Hold under fire from Marines out of their reach charge them (b6g off: they stand)', () => { // v2.99 (batch 6i): held b6iresp off: 6g's rule (beyond reach + 80 they now stand; counterpart: tests/rework-6i.test.js and switches-on-6i)
   const place = g => ({ a: sim.rangeUnits(g, 0, 'skitterling', 600, 0, 6).concat(sim.rangeUnits(g, 0, 'bulwark', 600, 0, 2)), b: sim.rangeUnits(g, 1, 'rifle', 715, 0, 6) });
   const on = rangeRun(undefined, place, 30, 6), o = rangeRun(off, place, 30, 6); // v3.05: seed 6 (seed variance: over seeds 1-20 the charge is never worse than standing and kills more in 9 with b6k off, 5 with it on: which Marine dies first decides whether the last Bulwark is shot and charges; 77 was one of the rest)
   assert.ok(on.seen.c > 0 && o.seen.c === 0 && o.seen.p === 0);
   assert.ok(alive(on.g, on.b) < alive(o.g, o.b), `Marines left: ${alive(on.g, on.b)} with b6g, ${alive(o.g, o.b)} without`);
-}));
-test('b6g: under Artillery fire from beyond the leash (behind a screen) they pull back out of its reach, then return to their spot', pin6i(['b6iresp'], () => { // v2.99 (batch 6i): held b6iresp off: 6g's pull-back, removed by b6iresp (counterpart: tests/rework-6i.test.js)
+});
+test('b6g: under Artillery fire from beyond the leash (behind a screen) they pull back out of its reach, then return to their spot', () => { // v2.99 (batch 6i): held b6iresp off: 6g's pull-back, removed by b6iresp (counterpart: tests/rework-6i.test.js)
   const place = g => ({ a: sim.rangeUnits(g, 0, 'skitterling', 600, 0, 6), b: sim.rangeUnits(g, 1, 'artillery', 1000, 0, 2).concat(sim.rangeUnits(g, 1, 'rifle', 880, 0, 4)) });
   const g = sim.rangeGame({ seed: 77, factions: ['bloomhost', 'lastfist'] }), U = place(g);
   let backed = false, min = 1e9, back = false; const was = new Set();
   for (let i = 0; i < 60 * 25; i++) { sim.rangeStep(g); for (const e of U.a) if (e.hp > 0) { if (e.r6 && e.r6.m === 'p') { backed = true; was.add(e.id); } min = Math.min(min, e.u); if (was.has(e.id) && !e.r6 && Math.abs(e.u - 600) < 40) back = true; } }
   assert.ok(backed, 'a pull back'); assert.ok(min <= 1000 - 440 - 20, `out of the Artillery's 440 (${Math.round(1000 - min)} from it)`);
   assert.ok(back, 'back at its spot afterwards');
-}));
+});
 test('b6g: the response never overrides a move order', () => {
   const g = sim.rangeGame({ seed: 5, factions: ['bloomhost', 'lastfist'] });
   const a = sim.rangeUnits(g, 0, 'skitterling', 600, 0, 4); sim.rangeUnits(g, 1, 'artillery', 1000, 0, 2);
@@ -187,7 +187,7 @@ test('b6g: every AI fortifies a safe forward pad it holds with its turret; per p
   sim.useMap('classic');
 });
 
-test('b6g: the Bloomhost AI sends a group worth more than a turreted node\'s defence, building-breakers first, and aims at the guns', pin6h(['b6hnode'], () => { // v2.98 (batch 6h): held b6hnode off (intended); counterpart in tests/switches-on-6h.test.js
+test('b6g: the Bloomhost AI sends a group worth more than a turreted node\'s defence, building-breakers first, and aims at the guns', () => { // v2.98 (batch 6h): held b6hnode off (intended); counterpart in tests/switches-on-6h.test.js
   sim.useMap('twolane');
   const g = quiet(sim.newGame('hard', { seed: 13, map: 'twolane', factions: ['bloomhost', 'lastfist'] }));
   const P = sim.cur().FWD_PADS, k = P.findIndex(p => sim.cur().MAP.nodes[p.node].id === 'fwn'), n = g.nodes[P[k].node];
@@ -209,7 +209,7 @@ test('b6g: the Bloomhost AI sends a group worth more than a turreted node\'s def
   assert.ok(us.length >= 4 && us.every(e => e.type === 'gorebore'), 'the building-breakers (Gorebores) go first');
   assert.strictEqual(T.ph, 'gather');
   sim.useMap('classic');
-}));
+});
 
 // Counterparts of tests pinned to b6g off (tests/axiarchs-field.test.js, tests/controls.test.js), the same intent with it on
 test('b6g (counterpart of axiarchs-field): a trained unit warps in at the safe point after a visible channel, paid once, counted in supply, never onto enemies', () => {
@@ -236,7 +236,7 @@ test('b6g (counterpart of controls "a target"): they attack the target first, ki
   assert.strictEqual(first, t.id, 'the target first'); assert.ok(t.hp <= 0, 'killed');
   run(g, 8); for (const u of us) { assert.strictEqual(u.po.o, 'hold', 'then Hold'); assert.ok(u.u < 820, 'where they are, not on past it'); }
 });
-test('b6g (counterpart of orders-weapons "Emergency Brood ... on Hold"): Brood Skitterlings and Cloudwing offspring on Hold stay where they appear', pin6h(['b6hbody'], () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
+test('b6g (counterpart of orders-weapons "Emergency Brood ... on Hold"): Brood Skitterlings and Cloudwing offspring on Hold stay where they appear', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
   const g = quiet(sim.newGame('normal', { factions: ['bloomhost', 'lastfist'] })); for (const sd of g.sides) sd.res.c = sd.res.e = 9000;
   sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold');
   const see = () => { for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); } }; see();
@@ -251,7 +251,7 @@ test('b6g (counterpart of orders-weapons "Emergency Brood ... on Hold"): Brood S
   const kids = g.ents.filter(e => e.tSrc === 'cloud'); assert.ok(kids.length > 0, 'offspring released');
   const kAt = kids.map(k => ({ u: k.u, v: k.v })); for (let i = 0; i < 30 * 6; i++) { sim.update(g, 1 / 30); see(); }
   kids.forEach((k, i) => assert.ok(k.hp <= 0 || Math.hypot(k.u - kAt[i].u, k.v - kAt[i].v) < 2, `offspring ${i} stayed`));
-}));
+});
 test('b6g (counterpart of the forward-pad tests in twolane-ai and threelane): Easy builds none, Normal stays within aiForward\'s cap, Hard by personality; one forward production building on its own half', () => {
   for (const [map, cap] of [['twolane', { normal: 1 }], ['threelane', { normal: 2 }]]) {
     sim.useMap(map);

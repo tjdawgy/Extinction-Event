@@ -1,4 +1,5 @@
 /* ---------- Faction rework, batch 2b (v2.83, docs/FACTION_REWORK.md "Batch 2"): Titan, Ruinmaw, Worldbreaker ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    REWORK.b2b, stored per game in g.rw like b2a (rwB2b). Off: the three units play exactly as in v2.82 and nothing below
    runs or is saved. On (the new-game default), each keeps its internal id and is played through its own definition for
    that game (rwD: a copy of its UDEF entry with the batch's values; UDEF itself is never changed, so a b2b-off game in the

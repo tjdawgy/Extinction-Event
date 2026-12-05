@@ -2,11 +2,11 @@
 // Worldbreaker (the crack, the ridge), behind REWORK.b2b (per game, g.rw.b2b). Played on Test Range games (the real SIM).
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin6h, pin6j } = require('./load-sim');
+const { loadSim } = require('./load-sim');
 
 const step = (s, g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) s.rangeStep(g); };
 
-test('switch: per game; b2b off plays the v2.82 units (UDEF untouched), on plays the batch\'s definitions', pin6j(['b6j'], () => { // v3.00 (batch 6j): held b6j off (intended: its Titan reach); counterpart in tests/switches-on-6j.test.js
+test('switch: per game; b2b off plays the v2.82 units (UDEF untouched), on plays the batch\'s definitions', () => { // v3.00 (batch 6j): held b6j off (intended: its Titan reach); counterpart in tests/switches-on-6j.test.js
   const s = loadSim();
   const on = s.rangeGame({ factions: ['lastfist', 'bloomhost'] }), off = s.rangeGame({ factions: ['lastfist', 'bloomhost'], rework: { b2b: false } });
   assert.ok(s.rwB2b(on) && !s.rwB2b(off));
@@ -19,7 +19,7 @@ test('switch: per game; b2b off plays the v2.82 units (UDEF untouched), on plays
   const g = s.newGame('normal', { seed: 5 }); for (let i = 0; i < 120; i++) s.update(g, s.TICK);
   assert.strictEqual(s.deserialize(s.serialize(g, {})).rw.b2b, true);
   const o = JSON.parse(s.serialize(g, {})); delete o.rw.b2b; assert.strictEqual(s.deserialize(JSON.stringify(o)).rw.b2b, false);
-}));
+});
 
 test('Titan cover: Last Fist infantry within reach take 30% less from ranged attacks, not from melee; Titans don\'t stack', () => {
   const s = loadSim();
@@ -56,7 +56,7 @@ test('Titan breaching: it walks up to an enemy building, plants (2 s), hits it 2
   assert.ok(!t2.siege && e.hp < e.maxHp, 'no plant against units: it just fires');
 });
 
-test('Ruinmaw: burrows on the move (untouchable), surfaces where it stops; the Tunnel pours units out of its mouth', pin6h(['b6h'], () => { // v2.98 (batch 6h): held b6h off (intended); counterpart in tests/switches-on-6h.test.js
+test('Ruinmaw: burrows on the move (untouchable), surfaces where it stops; the Tunnel pours units out of its mouth', () => { // v2.98 (batch 6h): held b6h off (intended); counterpart in tests/switches-on-6h.test.js
   const s = loadSim();
   const g = s.rangeGame({ factions: ['bloomhost', 'lastfist'] });
   const R = s.rangeUnit(g, 0, 'ruinmaw', 300, 0), army = s.rangeUnits(g, 0, 'skitterling', 160, 0, 5);
@@ -76,9 +76,9 @@ test('Ruinmaw: burrows on the move (untouchable), surfaces where it stops; the T
   for (let i = 1; i < out.length; i++) assert.ok(out[i].t - out[i - 1].t >= s.RUIN.every - 1e-6, 'one every 0.5 s');
   // the Tunnel on a unit that can't use it
   const tk = s.rangeUnit(g, 0, 'bulwark', 200, 0); assert.ok(s.command(g, 0, [tk.id], 'tunnel').ok, 'a Bulwark is a ground unit');
-}));
+});
 
-test('Ruinmaw: moving sends units inside back to the entrance; its death kills them; surfaced it bites and chews', pin6h(['b6h'], () => { // v2.98 (batch 6h): held b6h off (intended); counterpart in tests/switches-on-6h.test.js
+test('Ruinmaw: moving sends units inside back to the entrance; its death kills them; surfaced it bites and chews', () => { // v2.98 (batch 6h): held b6h off (intended); counterpart in tests/switches-on-6h.test.js
   const s = loadSim();
   const g = s.rangeGame({ factions: ['bloomhost', 'lastfist'] });
   const R = s.rangeUnit(g, 0, 'ruinmaw', 900, 0), us = s.rangeUnits(g, 0, 'skitterling', 60, 0, 4);
@@ -96,7 +96,7 @@ test('Ruinmaw: moving sends units inside back to the entrance; its death kills t
   const M = s.rangeUnit(h, 0, 'ruinmaw', 700, 0), b = s.rangeBuilding(h, 1, 'lastfist', 'refinery', 700 + 20 + 30, 0), f = s.rangeUnit(h, 1, 'rifle', 718, 0);
   h.sides[1].hush = true; const bh = b.hp, fh = f.hp; step(s, h, 0.1);
   assert.ok(fh - f.hp >= s.RUIN.bite * 0.99, 'bite'); assert.ok(bh - b.hp >= s.RUIN.chew * 0.99, 'chew');
-}));
+});
 
 test('Worldbreaker: a crack through its target to full range hits everything on the line (buildings 2.5x), not aircraft; every 12 s a ridge', () => {
   const s = loadSim();

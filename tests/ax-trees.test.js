@@ -5,7 +5,7 @@
 // or off the lane, never aircraft, on cooldown between pulses); warp-in for path units; saves v24; the AI. SIM only (Node).
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin7a } = require('./load-sim');
+const { loadSim } = require('./load-sim');
 
 const sim = loadSim(); sim.REWORK.b3b = false; // v2.85: these tests pin the v2.84 Shardling, Bastion, Bulwark and Dreadthorn (rework batch 3b off; tests/rework-3b.test.js covers it on)
 const U = sim.UDEF;
@@ -147,7 +147,7 @@ test('saves v24 keep disrupt, slow, charge and pulse timers and distortion zones
   const g3 = sim.deserialize(JSON.stringify(o)); assert.ok(g3 && g3.ents.filter(x => x.kind === 'u').every(x => x.disT === 0 && x.pulseCd === 0)); step(g3, 1);
 });
 
-test('the AI maps its Last Fist paths onto the Axiarchs and trains path units (seeded Hard)', pin7a(['b7a', 'b7ring'], () => { // v3.07 (batch 7a): held b7a off (intended: node types change the economy, so on these two seeds the Axiarch AI skips Factory A; all four paths in 14 of 20 seed pairs with b7a on, 19 of 20 off); counterpart in tests/switches-on-7a.test.js
+test('the AI maps its Last Fist paths onto the Axiarchs and trains path units (seeded Hard)', () => { // v3.07 (batch 7a): held b7a off (intended: node types change the economy, so on these two seeds the Axiarch AI skips Factory A; all four paths in 14 of 20 seed pairs with b7a on, 19 of 20 off); counterpart in tests/switches-on-7a.test.js
   // Specialists → Lattice, Mass Deployment → Riftwalk; Siege → Rupture, Assault → Dominion
   assert.strictEqual(sim.aiPathTo('axiarchs', 'barracks', 'A'), 'B'); assert.strictEqual(sim.aiPathTo('axiarchs', 'barracks', 'B'), 'A');
   assert.strictEqual(sim.aiPathTo('axiarchs', 'factory', 'A'), 'A'); assert.strictEqual(sim.aiPathTo('axiarchs', 'factory', 'B'), 'B');
@@ -163,4 +163,4 @@ test('the AI maps its Last Fist paths onto the Axiarchs and trains path units (s
   assert.ok(['barracksA', 'barracksB'].every(p => paths.has(p)) && paths.has('factoryA') && paths.has('factoryB'), `paths taken: ${[...paths]}`);
   assert.ok(units.size >= 3, `path units trained: ${[...units]}`);
   for (const t of ['riftmortar', 'worldbreaker']) assert.ok(sim.AI_SIEGE.includes(t), `${t} counts as siege`); assert.ok(sim.AI_ART.includes('riftmortar'), 'and the Rift Mortar as artillery');
-}));
+});

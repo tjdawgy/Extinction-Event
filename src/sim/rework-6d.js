@@ -1,4 +1,5 @@
 /* ---------- Batch 6d, Part A (v2.94, docs/FACTION_REWORK.md "Batch 6d"): the AI personality fix (REWORK.b6ai) ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Stored per game in g.rw (rwB6ai). Off: v2.93's AI exactly; nothing below runs or is saved. On, for the Hard preset only
    (Easy and Normal keep their pools and their personalities' play):
    - Hard's personality pool is Boomer, Economist and Turtle in equal thirds for every faction (B6AI.pool; v2.93: Last Fist

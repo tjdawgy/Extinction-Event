@@ -1,4 +1,5 @@
 /* ---------- Batch 6e, Part A (v2.95, docs/FACTION_REWORK.md "Batch 6e"): Axiarch lane play (REWORK.b6elane) ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Stored per game in g.rw (rwB6elane). Off: v2.94's lane AI exactly; nothing below runs or is saved. On, for an Axiarch AI
    on a lane map only (every difficulty; Classic has no lanes and plays as before):
    - Why (audit/logs-p1/lanes6e-base/A1.md): the army was not split much (every faction keeps about 90% of its ground army

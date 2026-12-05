@@ -1,4 +1,5 @@
 /* ---------- Faction rework, batch 4b (v2.87, docs/FACTION_REWORK.md "Batch 4", last five): Leviathan, Brood Tyrant,
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Worldrender, Voidcarrier, Astral Sovereign; and Part 0 (batch 4a's Wraithwing counter) ----------
    REWORK.b4b, stored per game in g.rw like the earlier batches (rwB4b). Off: everything plays exactly as in v2.86 and
    nothing below runs or is saved (every field here is set only by this code). On (the new-game default) each unit keeps its

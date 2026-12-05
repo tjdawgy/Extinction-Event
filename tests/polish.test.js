@@ -4,7 +4,7 @@
 // BALANCE7C switch and the AI's use of the pad. SIM only (Node); the browser check is in tests/polish-ui.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin7a } = require('./load-sim');
+const { loadSim } = require('./load-sim');
 
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // v2.45: the SIM's Math.random goes through rnd, so one test can pin it (seeded) while the rest keep real randomness
@@ -16,7 +16,7 @@ const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.
 const quiet = (f0 = 'lastfist', f1 = 'bloomhost') => { const g = sim.newGame('normal', { factions: [f0, f1] }); g.countdown = 0; g.t = 30; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); return g; };
 const fin = (g, s, type) => { const r = sim.tryBuild(g, s, type); assert.ok(r.ok, r.msg); const b = g.ents.filter(e => e.side === s && e.type === type).at(-1); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
 
-test('MECH7C: on by default; off restores the v2.42 rally point (300 out) and node positions (600, 850, 1100)', pin7a(['b7a', 'b7ring'], () => { // v3.07 (batch 7a): held b7a off (intended: Classic gains four flank nodes with b7a); counterpart in tests/switches-on-7a.test.js
+test('MECH7C: on by default; off restores the v2.42 rally point (300 out) and node positions (600, 850, 1100)', () => { // v3.07 (batch 7a): held b7a off (intended: Classic gains four flank nodes with b7a); counterpart in tests/switches-on-7a.test.js
   assert.strictEqual(M.on, true);
   assert.deepStrictEqual([...sim.NODE_U], [sim.hqU(0) + M.node, L / 2, L - sim.hqU(0) - M.node]);
   assert.strictEqual(sim.rallyU(0), sim.hqU(0) + M.rally); assert.strictEqual(sim.rallyU(1), sim.hqU(1) - M.rally);
@@ -27,7 +27,7 @@ test('MECH7C: on by default; off restores the v2.42 rally point (300 out) and no
     assert.deepStrictEqual([...sim.newGame('normal').nodes.map(n => n.u)], [600, L / 2, L - 600]);
   } finally { sim.setMech7c(true); }
   assert.deepStrictEqual([...sim.newGame('normal').nodes.map(n => n.u)], [...sim.NODE_U]);
-}));
+});
 
 test('rally point inside the HQ gun\'s T1 reach; every node outside the T1 gun, the third (enemy\'s) node inside its T2/T3 reach', () => {
   const gun = sim.BDEF.hq.gun;

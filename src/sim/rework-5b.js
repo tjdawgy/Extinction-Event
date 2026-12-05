@@ -1,4 +1,5 @@
 /* ---------- Faction rework, batch 5b (v2.88): the Bloomhost swarm pass ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    REWORK.b5b, stored per game in g.rw like the earlier batches (rwB5b). Off: everything plays exactly as in v2.87 and
    nothing below runs or is saved (every field here is set only by this code). On (the new-game default):
    - Broods (Skitterling): one Skitterling order at the Larva Pit is a brood: BROOD.cost credits, BROOD.time s, and it

@@ -1,4 +1,5 @@
 /* ---------- Batch 6k (v3.05, docs/FACTION_REWORK.md "Batch 6k"): unit bodies settle instead of jittering ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    One switch, REWORK.b6k, stored per game in g.rw, on by default, with a Test Range switch ("Batch 6k settling"). Off: v3.04
    exactly (nothing below runs, no new field is written, nothing new is saved). rwB6k is defined in src/sim/rework.js.
    Measured first (audit/sim/b6k-jitter.js, audit/logs-p1/b6k/): settled units shoved back and forth because

@@ -5,7 +5,7 @@
 // overshield, cleared with the Reliquary, saved and loaded, Salvage on the 50% paid), the minimal AI, and saves v30. SIM only.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin7a } = require('./load-sim');
+const { loadSim } = require('./load-sim');
 
 const sim = loadSim(); sim.setMech7c(false); // v2.43: these tests pin the v2.32-v2.34 signature rules (regular pads, both at once) and v2.42 nodes; tests/polish.test.js covers the signature pad (MECH7C)
 
@@ -143,7 +143,7 @@ test('losing the Reliquary loses every echo; echoes and warping echoes survive s
   assert.strictEqual(full, Math.round(U.riftstalker.cost.c * sim.SALVAGE.pct)); assert.strictEqual(h.sides[0].salv.tot - full, Math.round(rcv.paid * sim.SALVAGE.pct), 'on the 50% paid');
 });
 
-test('the minimal AI (Axiarchs): the Aggressor builds the Beacon, the Turtle the Reliquary, and spends an echo when it can afford one and has room', pin7a(['b7a', 'b7ring'], () => { // v3.07 (batch 7a): held b7a off (intended: the signature building is rolled per personality, map and match); counterpart in tests/switches-on-7a.test.js
+test('the minimal AI (Axiarchs): the Aggressor builds the Beacon, the Turtle the Reliquary, and spends an echo when it can afford one and has room', () => { // v3.07 (batch 7a): held b7a off (intended: the signature building is rolled per personality, map and match); counterpart in tests/switches-on-7a.test.js
   for (const [persona, want] of [['aggressor', 'sigA'], ['turtle', 'sigB']]) {
     const S = loadSim({ random: (() => { let a = 3; return () => (a = (a * 16807) % 2147483647) / 2147483647; })() }); S.setMech7c(false); // v2.43: the v2.42 mechanics
     const g = S.newGame('hard', { factions: ['lastfist', 'axiarchs'], persona, ai: 'v239' }); /* v2.40: v2.39's minimal signature AI (the Default builds it after 5:00, tests/tactics.test.js) */ g.countdown = 0; g.sides[0].aiT = 1e9;
@@ -156,7 +156,7 @@ test('the minimal AI (Axiarchs): the Aggressor builds the Beacon, the Turtle the
   f1('habitat'); f1('habitat'); const rel = f1('sigB'); rel.ech = ['lancer', 'parallax'];
   side.aiT = 0; sim.aiUpdate(g, 1, 1 / 30);
   assert.ok(rel.ech.length < 2 && g.warps.some(w => w.side === 1 && w.echo), `spent an echo: ${rel.ech}`);
-}));
+});
 
 test('saves v30 or later; an older save with a stray Axiarch signature building drops it and frees its pad', () => {
   assert.ok(sim.SAVE_VER >= 30); // v2.63: v31 assert.ok(sim.SAVE_OK.includes(29) && sim.SAVE_OK.includes(30));

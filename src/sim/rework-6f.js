@@ -1,4 +1,5 @@
 /* ---------- Batch 6f, Part A (v2.96, docs/FACTION_REWORK.md "Batch 6f"): base attacks for every AI (REWORK.b6fai) ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Stored per game in g.rw (rwB6fai). Off: v2.95 exactly; nothing below runs or is saved. On:
    - Why (audit/logs-p1/selfplay6f-a0/A0.md): an all-in base attack (stance attack, no push line) walked every unit to the
      map's edge behind the enemy HQ (units.js: L or 0) and stood there, out of reach of what the enemy rebuilt in its base.

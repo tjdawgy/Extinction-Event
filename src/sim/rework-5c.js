@@ -1,4 +1,5 @@
 /* ---------- Faction rework, batch 5c (v2.90): the Needlewing AI fix ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    REWORK.b5c, stored per game in g.rw like the earlier batches (rwB5c). Off: everything plays exactly as in v2.89 and nothing below
    runs or is saved (every field here is set only by this code). Batch 5c's art (src/render/units-rework-5c.js) and the Medevac
    rename are not behind it.

@@ -1,4 +1,5 @@
 /* ---------- Batch 6j (v3.00, docs/FACTION_REWORK.md "Batch 6j"): the playtest fixes, the AI fixes, the balance pass ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Two switches, stored per game in g.rw, on by default, each with a Test Range switch. Both off: v2.99 exactly (nothing below
    runs, nothing new is saved). rwB6jfix and rwB6j are defined in src/sim/rework.js.
    - REWORK.b6jfix: the playtest fixes that change the SIM (Part A).

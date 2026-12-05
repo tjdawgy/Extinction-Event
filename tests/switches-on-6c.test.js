@@ -13,10 +13,10 @@ const assert = require('node:assert');
 const crypto = require('crypto');
 const path = require('path');
 const Module = require('module');
-const LS = require('./load-sim'), { pin6h } = LS;
+const LS = require('./load-sim'), { } = LS;
 const loadSim = LS.loadSim; // the real one (the re-runs below get a wrapped one)
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const allOn = s => Object.entries(s.REWORK).every(([k, v]) => v === true || (LS.PIN.keys && LS.PIN.keys.includes(k))); // v2.98: a switch a test holds off (pin6h, batch 6h) aside
+const allOn = s => Object.entries(s.REWORK).every(([k, v]) => v === true || (LS.PIN.keys && LS.PIN.keys.includes(k))); // v2.98: a switch a test holds off (, batch 6h) aside
 
 // ---------- 1. Re-runs with every switch held on ----------
 // The SIM a re-run file loads keeps REWORK at its defaults: each key reads true and assignments to it are ignored, so a
@@ -167,7 +167,7 @@ const NO_PARRY = Infinity; // u.prT: a batch 3b Shardling's next parry (rework-3
 
 // tests/abilities.test.js:108. b4b on: a Leviathan with a target within 160 flies a bombing run off the strike's centre
 // (tests/rework-4b.test.js:69), so the own Titan leaves the circle before the Leviathan is placed there.
-test('on: Orbital Strike: 3 s warning, 280 at the centre to 140 at the edge, every enemy unit (aircraft too), enemies only, shielded HQ immune', pin6h(['b6hbody'], () => { // v2.98 (batch 6h): held b6hbody off (units on one spot are pushed apart); counterpart in tests/switches-on-6h.test.js
+test('on: Orbital Strike: 3 s warning, 280 at the centre to 140 at the edge, every enemy unit (aircraft too), enemies only, shielded HQ immune', () => { // v2.98 (batch 6h): held b6hbody off (units on one spot are pushed apart); counterpart in tests/switches-on-6h.test.js
   const sim = loadSim(); sim.BREAK.prod.on = false; assert.ok(allOn(sim)); const step = stepper(sim);
   const g = sim.newGame('normal'); for (const s of [0, 1]) { g.sides[s].aiT = 1e9; g.sides[s].stance = 'hold'; } g.t = 130; seeAll(g);
   const hold = (e, u, v) => { e.holdU = u; e.holdV = v; e.cd = 1e6; return e; }, ready = () => { for (const k of ['shield', 'strike', 'repair']) g.sides[0].ab[k] = 0; };
@@ -191,7 +191,7 @@ test('on: Orbital Strike: 3 s warning, 280 at the centre to 140 at the edge, eve
   const hq = g.sides[1].hq, hqHp = hq.hp; assert.ok(hq.shielded);
   assert.ok(sim.useAbility(g, 0, 'strike', hq.u, hq.v).ok); step(g, 3.2);
   assert.strictEqual(hq.hp, hqHp, 'a shielded HQ takes nothing');
-}));
+});
 
 // The Axiarch ability tests' setup (tests/ax-abilities.test.js:11-21), switches on
 function axAbil() {
@@ -205,7 +205,7 @@ function axAbil() {
 
 // tests/ax-abilities.test.js:47. b4a on: a Wraithwing hops around enemies in reach (tests/rework-4a.test.js:148), so the
 // most damaged unit is a Shardling here, which stays put until the channel ends.
-test('on: Mass Warp: up to 8 units (the most damaged first) channel 2 s, then arrive at the warp point; the total unit count never changes', pin6h(['b6hbody'], () => { // v2.98 (batch 6h): held b6hbody off (units on one spot are pushed apart); counterpart in tests/switches-on-6h.test.js
+test('on: Mass Warp: up to 8 units (the most damaged first) channel 2 s, then arrive at the warp point; the total unit count never changes', () => { // v2.98 (batch 6h): held b6hbody off (units on one spot are pushed apart); counterpart in tests/switches-on-6h.test.js
   const { sim, put, grown, units } = axAbil(), A = sim.ABIL;
   const g = grown(), wp = sim.warpPoint(g, 0), home = sim.hqU(0);
   assert.ok(sim.onField(g, 0, wp.u, wp.v) && wp.u > home + 150, `the warp point is at the front of a grown field (${JSON.stringify(wp)})`);
@@ -230,7 +230,7 @@ test('on: Mass Warp: up to 8 units (the most damaged first) channel 2 s, then ar
   assert.strictEqual(new Set(g.ents.map(e => e.id)).size, g.ents.length, 'no duplicates');
   sim.finish(g, 0, 'hq');
   assert.match(sim.logText(g, { version: sim.VERSION, diff: 'Normal', persona: 'x', result: 'x' }), /Mass Warp: 7 units warped/);
-}));
+});
 
 // tests/ax-abilities.test.js:107. b3b on: a Shardling parries the next hit every 4 s (tests/rework-3b.test.js:162), so its
 // parry is spent here; and no Axiarch unit braces any more (the Bastion has its barrier instead), so the brace cap has

@@ -1,4 +1,5 @@
 /* ---------- Batch 6b, Part A (v2.92, docs/FACTION_REWORK.md "Batch 6b"): the side-bias fix ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    REWORK.b6side, stored per game in g.rw like the rework batches (rwB6side). Off: everything plays exactly as in v2.91 and
    nothing below runs or is saved. A bug fix: no unit, cost, AI strategy or balance value changes. The causes the batch 6b
    diagnosis found (audit/sim/mirror6b.js, audit/sim/sidebias6b.js; docs/FACTION_REWORK.md "Batch 6b" has the evidence),

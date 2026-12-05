@@ -3,13 +3,13 @@
 // each check catches the fault it is for.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin7a } = require('./load-sim');
+const { loadSim } = require('./load-sim');
 
 const sim = loadSim();
 const copy = m => JSON.parse(JSON.stringify(m));
 const has = (P, re) => P.some(p => re.test(p));
 
-test('Classic holds the exact numbers the v2.58 formulas gave', pin7a(['b7a', 'b7ring'], () => { // v3.07 (batch 7a): held b7a off (intended: Classic gains four flank nodes with b7a); counterpart in tests/switches-on-7a.test.js
+test('Classic holds the exact numbers the v2.58 formulas gave', () => { // v3.07 (batch 7a): held b7a off (intended: Classic gains four flank nodes with b7a); counterpart in tests/switches-on-7a.test.js
   const M = sim.MAPS.classic;
   assert.strictEqual(sim.MAP, M);
   for (const s of [0, 1]) {
@@ -26,7 +26,7 @@ test('Classic holds the exact numbers the v2.58 formulas gave', pin7a(['b7a', 'b
   assert.strictEqual(JSON.stringify(g.nodes.map(n => [n.u, n.v])), '[[680,0],[850,0],[1020,0]]');
   assert.strictEqual(g.map.id, 'classic');
   sim.setMech7c(false); try { assert.strictEqual(JSON.stringify(sim.newGame('normal').nodes.map(n => n.u)), '[600,850,1100]', 'v2.42 node spots'); } finally { sim.setMech7c(true); }
-}));
+});
 
 test('every map passes validation', () => {
   for (const [id, m] of Object.entries(sim.MAPS)) assert.deepStrictEqual([...sim.validateMap(m)], [], id);

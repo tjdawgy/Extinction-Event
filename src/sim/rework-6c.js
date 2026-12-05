@@ -1,4 +1,5 @@
 /* ---------- Batch 6c, Part B0 (v2.93, docs/FACTION_REWORK.md "Batch 6c"): the HQ shield rule (REWORK.b6hq) ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Stored per game in g.rw (rwB6hq). Off: v2.92's rule exactly (refreshShields: another finished base building, AND, with
    BREAK.prod, a finished production building (Barracks, War Factory or Tech Lab role) in the base); nothing below runs or is
    saved. On: a side's HQ is shielded while at least one other finished building of that side stands (hqHolds): not the HQ, not

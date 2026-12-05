@@ -1,4 +1,5 @@
 /* ---------- Batch 7b (v3.08, docs/MAPS.md "7b", docs/BALANCE_AUDIT.md section 21): per-map extinction events and the 30-minute limit ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    One switch, REWORK.b7b (rwB7b), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7b events"). Off: v3.07
    exactly (the storm of src/sim/storm-combat.js at 20:00 and the 27:00 limit on every map; nothing below runs, no key is written
    or saved: g.x7b exists only with b7b on).

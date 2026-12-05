@@ -1,4 +1,5 @@
 /* ---------- Batch 6h (v2.98, docs/FACTION_REWORK.md "Batch 6h"): the Bloomhost ground rework, unit bodies, the Bloomhost node fix ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Three switches, stored per game in g.rw, on by default, each with a Test Range switch. All three off: v2.97 exactly (nothing
    below runs, nothing new is saved). rwB6h, rwB6hbody, rwB6hnode are defined in src/sim/rework.js (rwType reads b6h).
    - REWORK.b6h: the Bloomhost ground rework.

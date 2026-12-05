@@ -1,4 +1,5 @@
 /* ---------- Batch 7a (v3.07, docs/MAPS.md, docs/FACTION_REWORK.md "Batch 7a"): node types, the shuffle option, the swarm's second ring ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Two switches, stored per game in g.rw, on by default, with Test Range switches ("Batch 7a nodes", "Batch 7a swarm ring"). Both off:
    v3.06 exactly (nothing below runs, no new key is written or saved: g.n7 and every node's t7 exist only with b7a on).
    REWORK.b7a (rwB7a): every field node that paid income (and Classic's four new flank nodes, b7a only) is one of seven types (N7),

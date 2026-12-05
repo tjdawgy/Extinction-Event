@@ -1,4 +1,5 @@
 /* ---------- Faction rework, batch 4a (v2.86, docs/FACTION_REWORK.md "Batch 4", first five): Sniper, Astral Marksman,
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Bilecaster, Gunship, Wraithwing; and Part 0, the AI's path variety ----------
    REWORK.b4a, stored per game in g.rw like the earlier batches (rwB4a). Off: everything plays exactly as in v2.85 and
    nothing below runs or is saved (every unit field here is set only by this code). On (the new-game default) each unit

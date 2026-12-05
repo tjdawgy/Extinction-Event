@@ -1,4 +1,5 @@
 /* ---------- Batch 6i (v2.99, docs/FACTION_REWORK.md "Batch 6i"): the Bloomhost air rework, the under-fire response rework ----------
+   v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Two switches, stored per game in g.rw, on by default, each with a Test Range switch. Both off: v2.98 exactly (nothing below
    runs, nothing new is saved). rwB6i and rwB6iresp are defined in src/sim/rework.js (rwType reads b6i).
    - REWORK.b6i: the Bloomspire roster. The Needlewing, Cloudwing, Brood Tyrant and Worldrender are gone (rwType maps their slots;

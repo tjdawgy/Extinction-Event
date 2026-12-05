@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+// v3.09 (batch 7b2, Step A3): the test runner behind `npm test` and `npm run test:slow`. Each test file runs in its own
+// `node --test` process, as many at once as the machine has cores (EE_JOBS to change it), the longest files first (their last
+// times are kept in tests/durations.json, so a slow file never starts last and holds up the end). Nothing about what a test
+// checks changes; a file's output is printed whole when it ends, and any failure fails the run.
+//   node tests/run.js            the fast suite (tests/*.test.js)
+//   node tests/run.js slow       the slow suite (tests/slow/*.test.js)
+//   node tests/run.js a.test.js  only these files
+const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
+const DIR = __dirname, DUR = path.join(DIR, 'durations.json');
+const args = process.argv.slice(2), slow = args[0] === 'slow';
+const files = (slow ? fs.readdirSync(path.join(DIR, 'slow')).filter(f => f.endsWith('.test.js')).map(f => path.join(DIR, 'slow', f))
+  : args.length ? args.map(f => path.resolve(f)) : fs.readdirSync(DIR).filter(f => f.endsWith('.test.js')).map(f => path.join(DIR, f)));
+let known = {}; try { known = JSON.parse(fs.readFileSync(DUR, 'utf8')); } catch (e) { /* first run */ }
+const key = f => path.relative(DIR, f).split(path.sep).join('/');
+files.sort((a, b) => (known[key(b)] || 60) - (known[key(a)] || 60));
+const J = Math.max(1, +process.env.EE_JOBS || os.availableParallelism?.() || os.cpus().length);
+const t0 = Date.now(), times = {}, failed = [];
+let next = 0, live = 0, tests = 0, pass = 0, fail = 0;
+function run(f) {
+  return new Promise(res => {
+    const s = Date.now(), c = spawn(process.execPath, ['--test', '--test-reporter=tap', f], { env: process.env });
+    let out = ''; c.stdout.on('data', d => { out += d; }); c.stderr.on('data', d => { out += d; });
+    c.on('close', code => {
+      times[key(f)] = Math.round((Date.now() - s) / 100) / 10;
+      const n = k => { const m = out.match(new RegExp('^# ' + k + ' (\\d+)', 'm')); return m ? +m[1] : 0; };
+      tests += n('tests'); pass += n('pass'); fail += n('fail');
+      if (code !== 0) { failed.push(key(f)); process.stdout.write(out); }
+      console.log(`${code === 0 ? 'ok  ' : 'FAIL'} ${key(f)} (${times[key(f)]} s; ${n('pass')}/${n('tests')})`);
+      res();
+    });
+  });
+}
+async function worker() { while (next < files.length) { const f = files[next++]; live++; await run(f); live--; } }
+Promise.all(Array.from({ length: Math.min(J, files.length) }, worker)).then(() => {
+  const all = Object.assign({}, known, times); fs.writeFileSync(DUR, JSON.stringify(Object.fromEntries(Object.entries(all).sort()), null, 1) + '\n');
+  const wall = (Date.now() - t0) / 1000;
+  console.log(`\n# files ${files.length}, ${J} at a time\n# tests ${tests}\n# pass ${pass}\n# fail ${fail}\n# wall ${Math.floor(wall / 60)}m${Math.round(wall % 60)}s`);
+  if (failed.length) { console.log('# failed files: ' + failed.join(', ')); process.exit(1); }
+});

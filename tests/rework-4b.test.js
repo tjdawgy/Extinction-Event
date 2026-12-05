@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('crypto');
-const { loadSim, pin6h, pin6i } = require('./load-sim');
+const { loadSim } = require('./load-sim');
 
 const step = (s, g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) s.rangeStep(g); };
 const until = (s, g, f, sec = 20) => { for (let i = 0; i < sec * 60; i++) { if (f()) return true; s.rangeStep(g); } return f(); };
@@ -66,7 +66,7 @@ test('Part 0: Hydras, Interceptors and building guns track a hopping Wraithwing 
   assert.strictEqual(s.acquire(g, H, s.rwD(g, 'hydra'), foes).best, W, 'the Hydra keeps it'); assert.strictEqual(s.acquire(g, V, s.rwD(g, 'heavy'), foes).best, null, 'a Heavy waits');
 });
 
-test('Leviathan: a bombing run straight across its target, its carpet centred on it, on 120 beyond, a turn without bombs, back again', pin6h(['b6hbody'], () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
+test('Leviathan: a bombing run straight across its target, its carpet centred on it, on 120 beyond, a turn without bombs, back again', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
   const s = loadSim();
   const g = s.rangeGame({ factions: ['lastfist', 'bloomhost'] });
   const L = s.rangeUnit(g, 0, 'leviathan', 500, 0), B = s.rangeBuilding(g, 1, 'bloomhost', 'refinery', 680, 0); tough(L); B.hp = B.maxHp = 1e5; B.built = true;
@@ -90,9 +90,9 @@ test('Leviathan: a bombing run straight across its target, its carpet centred on
   const h = s.rangeGame({ factions: ['lastfist', 'lastfist'] }); h.sides[1].direct = false; h.sides[1].stance = 'hold';
   const L2 = s.rangeUnit(h, 1, 'leviathan', 900, 40), I2 = s.rangeUnit(h, 1, 'interceptor', 1300, -60); L2.po = I2.po = undefined;
   step(s, h, 8); assert.ok(Math.hypot(I2.u - L2.u, I2.v - L2.v) < 40, `the Interceptor flies with it (${Math.hypot(I2.u - L2.u, I2.v - L2.v).toFixed(0)})`);
-}));
+});
 
-test('Brood Tyrant: 40 to units (splash 24); 30 to a building and a pustule (up to 3, 6/s each); Repair clears them; a fall bursts them into Mites (2 each, up to 6)', pin6i(['b6i'], () => { // v2.99 (batch 6i): held b6i off: the Brood Tyrant is gone with it (counterpart: tests/switches-on-6i.test.js)
+test('Brood Tyrant: 40 to units (splash 24); 30 to a building and a pustule (up to 3, 6/s each); Repair clears them; a fall bursts them into Mites (2 each, up to 6)', () => { // v2.99 (batch 6i): held b6i off: the Brood Tyrant is gone with it (counterpart: tests/switches-on-6i.test.js)
   const s = loadSim();
   const g = s.rangeGame({ factions: ['bloomhost', 'lastfist'] });
   const T = s.rangeUnit(g, 0, 'broodtyrant', 500, 0), B = s.rangeBuilding(g, 1, 'lastfist', 'barracks', 640, 0); tough(T); B.built = true; B.hp = B.maxHp = 1e5;
@@ -111,9 +111,9 @@ test('Brood Tyrant: 40 to units (splash 24); 30 to a building and a pustule (up 
   s.rangeMode(g3, 0, 'attack'); assert.ok(until(s, g3, () => B3.pus === 3, 15)); B3.hp = 5; T3.cd = 1e9;
   assert.ok(until(s, g3, () => B3.hp <= 0, 5));
   const M = g3.ents.filter(e => e.type === 'mite' && e.side === 0 && e.hp > 0); assert.strictEqual(M.length, 6); assert.ok(M.every(m => m.temp && m.tSrc === 'pus'));
-}));
+});
 
-test('Worldrender: lands on the building it attacks (1.5 s), bites 120 every 2 s healing 30% (at most 40/s), a heavy ground target while down; takes off below 35%', pin6i(['b6i'], () => { // v2.99 (batch 6i): held b6i off: the Worldrender is gone with it (counterpart: tests/switches-on-6i.test.js)
+test('Worldrender: lands on the building it attacks (1.5 s), bites 120 every 2 s healing 30% (at most 40/s), a heavy ground target while down; takes off below 35%', () => { // v2.99 (batch 6i): held b6i off: the Worldrender is gone with it (counterpart: tests/switches-on-6i.test.js)
   const s = loadSim();
   const g = s.rangeGame({ factions: ['bloomhost', 'lastfist'] });
   const W = s.rangeUnit(g, 0, 'worldrender', 560, 0), B = s.rangeBuilding(g, 1, 'lastfist', 'barracks', 620, 0); B.built = true; B.hp = B.maxHp = 1e5;
@@ -130,7 +130,7 @@ test('Worldrender: lands on the building it attacks (1.5 s), bites 120 every 2 s
   assert.ok(bit >= 358 && bit <= 362, `a bite at touchdown, then one every 2 s: three of 120 in 4 s (${bit.toFixed(0)})`); assert.ok(W.hp > 1000 && W.hp <= 1000 + 40 * 4.1, `healed ${(W.hp - 1000).toFixed(0)}`);
   W.hp = W.maxHp * 0.3; s.rangeStep(g); assert.strictEqual(W.lnd, 3, 'takes off below 35%');
   assert.ok(until(s, g, () => !W.lnd, 2)); assert.ok(!W.arm && W.z > 50, 'airborne again');
-}));
+});
 
 test('Voidcarrier: power node kept; a light bolt (18, 1.4 s, range 140) at air and ground; no splash, no building preference', () => {
   const s = loadSim();
