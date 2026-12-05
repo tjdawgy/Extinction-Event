@@ -6,14 +6,21 @@
 //   node tests/run.js            the fast suite (tests/*.test.js)
 //   node tests/run.js slow       the slow suite (tests/slow/*.test.js)
 //   node tests/run.js a.test.js  only these files
+//   node tests/run.js balance [map]  v3.10 (batch 7c): the balance tier (tests/balance/*.test.js: spawn-balance, ai-stats) on one map
+//                                (EE_MAP for each file), or on every map one after another when none is named
+//                                (npm run test:balance -- riftcanyon). Runs in batches that add or change a map (that map), balance
+//                                batches and before an App Store release (every map); see CLAUDE.md "Batch rules".
 // SOLO files measure real time (music-ui's 2 s crossfade) and run alone once every other file is done.
 const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const DIR = __dirname, DUR = path.join(DIR, 'durations.json');
-const args = process.argv.slice(2), slow = args[0] === 'slow';
-const files = (slow ? fs.readdirSync(path.join(DIR, 'slow')).filter(f => f.endsWith('.test.js')).map(f => path.join(DIR, 'slow', f))
-  : args.length ? args.map(f => path.resolve(f)) : fs.readdirSync(DIR).filter(f => f.endsWith('.test.js')).map(f => path.join(DIR, f)));
+const args = process.argv.slice(2), slow = args[0] === 'slow', bal = args[0] === 'balance';
+const BAL_MAPS = ['classic', 'twolane', 'threelane', 'riftcanyon'];
+if (bal && args[1] && !BAL_MAPS.includes(args[1])) { console.error(`Unknown map ${args[1]} (one of ${BAL_MAPS.join(', ')})`); process.exit(1); }
+const tier = d => fs.readdirSync(path.join(DIR, d)).filter(f => f.endsWith('.test.js')).map(f => path.join(DIR, d, f));
+const files = slow ? tier('slow') : bal ? (args[1] ? [args[1]] : BAL_MAPS).flatMap(m => tier('balance').map(f => f + '@' + m))
+  : args.length ? args.map(f => path.resolve(f)) : fs.readdirSync(DIR).filter(f => f.endsWith('.test.js')).map(f => path.join(DIR, f));
 let known = {}; try { known = JSON.parse(fs.readFileSync(DUR, 'utf8')); } catch (e) { /* first run */ }
-const key = f => path.relative(DIR, f).split(path.sep).join('/');
+const key = f => path.relative(DIR, f).split(path.sep).join('/'); // (balance: file@map)
 files.sort((a, b) => (known[key(b)] || 60) - (known[key(a)] || 60));
 const J = Math.max(1, +process.env.EE_JOBS || os.availableParallelism?.() || os.cpus().length);
 const SOLO = new Set(['music-ui.test.js']);
@@ -22,7 +29,8 @@ const t0 = Date.now(), times = {}, failed = [];
 let next = 0, live = 0, tests = 0, pass = 0, fail = 0;
 function run(f) {
   return new Promise(res => {
-    const s = Date.now(), c = spawn(process.execPath, ['--test', '--test-reporter=tap', f], { env: process.env });
+    const [file, map] = f.split('@'), env = map ? Object.assign({}, process.env, { EE_MAP: map }) : process.env; // balance: file@map
+    const s = Date.now(), c = spawn(process.execPath, ['--test', '--test-reporter=tap', file], { env });
     let out = ''; c.stdout.on('data', d => { out += d; }); c.stderr.on('data', d => { out += d; });
     c.on('close', code => {
       times[key(f)] = Math.round((Date.now() - s) / 100) / 10;

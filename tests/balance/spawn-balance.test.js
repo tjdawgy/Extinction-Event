@@ -9,20 +9,22 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { runSpecs } = require('../../audit/sim/run');
+// v3.10 (batch 7c): the balance tier (npm run test:balance [map]); EE_MAP picks the map (tests/run.js sets it), Classic when unset
+const MAP = process.env.EE_MAP || 'classic';
 
 // v3.08 (batch 7b): seeds 101-200 (seed variance: on seeds 1-100 the Last Fist mirror went 52-33 left and the Axiarch 33-61 with b7b on,
 // 57-43 and 40-60 with it off; seeds 101-200 with b7b on: 42-47 and 52-45; triage runs in audit/logs-p1/b7b/mirror.txt)
 const N = 100, MAX = 0.6, DEC = [0, 0]; // DEC: decided matches over all three factions, by side
 const ahead = r => r.winner >= 0 ? r.winner : r.score && r.score[0] !== r.score[1] ? (r.score[0] > r.score[1] ? 0 : 1) : r.loser === 0 || r.loser === 1 ? 1 - r.loser : -1;
 for (const f of ['lastfist', 'bloomhost', 'axiarchs']) {
-  test(`${f} Hard mirror: neither spawn side comes out ahead in more than 60% of ${N} seeded matches`, { timeout: 2400000 }, async () => {
+  test(`${MAP}: ${f} Hard mirror: neither spawn side comes out ahead in more than 60% of ${N} seeded matches`, { timeout: 2400000 }, async () => {
     const side = { faction: f, ai: 'hard', persona: 'random' }, specs = [];
-    for (let i = 0; i < N; i++) specs.push({ seed: 101 + i, diff: 'hard', maxT: 1620, sides: [side, side] });
+    for (let i = 0; i < N; i++) specs.push({ seed: 101 + i, diff: 'hard', maxT: 1620, sides: [side, side], ...(MAP !== 'classic' ? { mapId: MAP } : {}) });
     const res = await runSpecs(specs, 4);
     const w = [0, 0], a = [0, 0];
     for (const r of res) { if (r.winner >= 0) { w[r.winner]++; DEC[r.winner]++; } const k = ahead(r); if (k >= 0) a[k]++; }
     const n = a[0] + a[1];
-    console.log(`# ${f}: decided left ${w[0]} – right ${w[1]}; ahead at the end (decided or draw) left ${a[0]} – right ${a[1]} of ${N}`);
+    console.log(`# ${MAP} ${f}: decided left ${w[0]} – right ${w[1]}; ahead at the end (decided or draw) left ${a[0]} – right ${a[1]} of ${N}`);
     assert.ok(n >= N * 0.8, `${n} of ${N} matches have a side ahead`);
     for (const s of [0, 1]) assert.ok(a[s] / n <= MAX, `${f}: side ${s} ahead in ${a[s]} of ${n} (${(100 * a[s] / n).toFixed(1)}%)`);
   });

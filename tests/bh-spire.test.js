@@ -115,4 +115,4 @@ test('the AI maps its Tech Lab taste onto the Bloomspire: Air Power → Apex Blo
 });
 
 // v2.38 (audit phase 4): "in a seeded Hard match the Bloomhost AI picks a Bloomspire path through its Tech Lab taste and trains its units" was one seeded match, re-seeded whenever a rule change moved it.
-// It is now a statistical test over N seeded matches on the current rules: tests/slow/ai-stats.test.js.
+// It is now a statistical test over N seeded matches on the current rules: tests/balance/ai-stats.test.js (v3.10: the balance tier).

@@ -150,7 +150,7 @@ test('save and resume mid-cooldown and mid-effect; a v7 save starts each ability
 });
 
 // v2.38 (audit phase 4): "the AI uses abilities under the same rules (one shared cooldown), each personality in its own way" was one seeded match, re-seeded whenever a rule change moved it.
-// It is now a statistical test over N seeded matches on the current rules: tests/slow/ai-stats.test.js.
+// It is now a statistical test over N seeded matches on the current rules: tests/balance/ai-stats.test.js (v3.10: the balance tier).
 
 // v3.09 (batch 7b2): restored on today's rules (unit bodies are permanent, so units stand apart instead of on one spot; a
 // Leviathan with a target in reach flies a bombing run, so the own Titan leaves first).

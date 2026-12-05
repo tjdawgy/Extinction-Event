@@ -31,7 +31,8 @@ Every batch prompt may say "follow the batch rules in CLAUDE.md"; these apply to
 - Work from the latest origin/main on a branch. Commit and push after each step. Fast-forward main when done.
 - Each new gameplay change sits behind a REWORK switch, ON by default, with a Test Range toggle. With it OFF, the game must match the previous version's fingerprints. A later consolidation batch makes switches permanent.
 - Failing-test triage: when a test fails, run that scenario over 20 matches and classify it as seed variance (move to a new seed), intended effect (hold the switch off in that test and add a switches-on counterpart), or regression (fix it). Say which in the report.
-- Run npm test and the full npm run test:slow on a clean tree before merging. Both must pass.
+- Run npm test and the full npm run test:slow on a clean tree before merging, every batch. Both must pass.
+- Test tiers (v3.10): `npm test` (fast), `npm run test:slow` (slow: the long match tests and the tutorial test) and `npm run test:balance [map]` (tests/balance: spawn-balance and ai-stats, unchanged; one map, or every map one after another when none is named, e.g. `npm run test:balance -- riftcanyon`). test:balance runs only in batches that add or change a map (on that map only), in balance batches (all maps) and before an App Store release (all maps).
 - Screenshots at 667x375 in docs/screenshots/, named after the batch (for example map7b-*.png).
 - Self-play: the 162-match persona-balanced Hard-vs-Hard harness (audit/sim/selfplay-6c.js), every switch on, with 95% intervals. Confirm --rw is respected (the fix from 7a). Its --maxT must allow the longest match (30:00 since v3.08: pass --maxT 1810).
 - Don't touch music files or faction symbols. The owner changes those in other sessions.

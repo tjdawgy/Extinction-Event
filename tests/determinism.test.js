@@ -57,7 +57,12 @@ test('v3.08 baseline: with batch 7b2 off the two modern matches reproduce FP_V30
 });
 // v3.09 (batch 7b2): every switch on (b7b2 too), hashed as recorded
 const FP_V309 = ['97d0f876ffea40cfe834a5d52de8e91bec3bb487ae96c95b0a576f65d6d57b93', 'cdab1fef77be2f4d45e78a5ea1844b989b3a19c4aa64c39538243a95fa64d24d']; // recorded on v3.09 (every switch on)
-test('v3.09: every switch on reproduces FP_V309', () => {
-  assert.deepStrictEqual(modern({}), FP_V309);
+// v3.10 (batch 7c): with b7c off the two matches reproduce FP_V309 (the save's switch record as v3.09 wrote it: b7b2 only)
+test('v3.09 baseline: with batch 7c off the two modern matches reproduce FP_V309 exactly', () => {
+  assert.deepStrictEqual(modern({ b7c: false }, { b7b2: true }), FP_V309);
+});
+const FP_V310 = null; // recorded on v3.10 (every switch on)
+test('v3.10: every switch on reproduces FP_V310', () => {
+  assert.deepStrictEqual(modern({}), FP_V310);
 });
 if (require.main === module && process.argv[2] === '--print') console.log(JSON.stringify(modern({})));

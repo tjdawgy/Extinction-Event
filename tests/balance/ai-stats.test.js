@@ -4,17 +4,18 @@
 // the unit redesign on, retreating units holding fire) through the real SIM (audit/sim/load.js) and asserts a rate: the
 // behaviour must show up in at least that share of matches. The thresholds sit well below the rates measured over 20
 // matches (in the comments), so a rule change that merely reshuffles matches doesn't fail them, but losing a behaviour
-// does. AISTATS_N=20 node tests/slow/ai-stats.test.js --print prints the measured rates instead.
+// does. AISTATS_N=20 [EE_MAP=twolane] node tests/balance/ai-stats.test.js --print prints the measured rates instead.
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('../../audit/sim/load');
 
 const N = +(process.env.AISTATS_N || 10), PRINT = process.argv.includes('--print');
+const MAP = process.env.EE_MAP || 'classic'; // v3.10 (batch 7c): the balance tier's map (tests/run.js sets EE_MAP), Classic when unset
 // Plays n seeded matches; per tick, look(g, S) can record what it needs; done(g, S) returns the match's facts
 function playN(n, seed0, opts, maxT, look, done) {
   const out = [];
   for (let i = 0; i < n; i++) {
-    const o = Object.assign({ autoPlayer: true, autoDiff: 'hard', ai: 'default', autoAi: 'default' }, opts) /* v2.40: the Default AI (Hard games get the Hard preset otherwise) */, S = loadSim(seed0 + i), g = S.newGame(o.autoDiff, o); g.countdown = 0;
+    const o = Object.assign({ autoPlayer: true, autoDiff: 'hard', ai: 'default', autoAi: 'default' }, MAP !== 'classic' ? { map: MAP } : {}, opts) /* v2.40: the Default AI (Hard games get the Hard preset otherwise) */, S = loadSim(seed0 + i), g = S.newGame(o.autoDiff, o); g.countdown = 0;
     const st = {};
     while (!g.over && g.t < maxT) { S.update(g, 1 / 30); if (look) look(g, S, st); g.events.length = 0; }
     out.push(done(g, S, st));

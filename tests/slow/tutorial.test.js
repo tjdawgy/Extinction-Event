@@ -8,13 +8,13 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { findPlaywright, PHONE, NARROW, openPage } = require('./browser-kit');
+const { findPlaywright, PHONE, NARROW, openPage } = require('../browser-kit');
 
 const pw = findPlaywright(), skip = !pw && 'Playwright not installed';
 let browser;
 test.before(async () => { if (pw) browser = await pw.chromium.launch(); });
 test.after(async () => { if (browser) await browser.close(); });
-const OUT = path.join(__dirname, 'screenshots');
+const OUT = path.join(__dirname, '..', 'screenshots'); // v3.10 (batch 7c): moved to the slow suite
 const CHAPTERS = ['controls', 'economy', 'building', 'army', 'upgrades', 'combat', 'factions'];
 
 const state = page => page.evaluate(() => {
