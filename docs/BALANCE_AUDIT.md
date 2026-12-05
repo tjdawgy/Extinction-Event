@@ -1400,3 +1400,9 @@ the choice depending on personality (the Last Fist Turtle 7 / 29, Boomer 23 / 13
 Last Fist on Classic 28% (v3.06 36%), Bloomhost on Three-Lane 28% (44%) and 2-15-1 against the Axiarchs there; the Axiarch Economist
 72%; the Turtle against the Economist 19%. Draws 21 against 14. `audit/sim/audit6a.js` had applied no `--rw` switch since v3.00 (the
 call sat inside a comment): every `--rw` run from then on played with its default switches; fixed in 7a.
+
+Tests classified (20 matches a side): the Three-Lane slow test's HQ endings 13 of 20 with 7a on against 18 of 20 off (intended: more
+Three-Lane draws, as in the self-play; held off, counterpart tests/slow/switches-on-7a.test.js); its centre check reads a depleted Supply
+Cache as taken; the ax-trees path test 14 of 20 on against 19 of 20 off (intended; held off, counterpart moved to seeds 409/404 after the
+income change); the Titan counterpart 16 of 20 on against 12 of 20 off and the Bloomhost air AI test 9 of 12 against 7 of 11 (seed
+variance; new seeds). audit/logs-p1/b7a/classify/.
