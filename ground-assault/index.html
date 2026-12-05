@@ -246,13 +246,19 @@ function reload(){if(P.rel>0||P.ammo===30||state!=='play')return;P.rel=1.4}
 const ray=new THREE.Raycaster(),fwd=new THREE.Vector3(),tmp=new THREE.Vector3();
 function hurtEnemy(e,d,pt){e.hp-=d;e.flash=.08;hitT=.12;burst(pt.x,pt.y,pt.z,e.T.col,3,4);
  if(e.hp<=0){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);burst(e.x,e.y+e.T.size,e.z,e.T.col,12,7);burst(e.x,e.y+e.T.size,e.z,0x9dff4a,4,5);P.kills++;snd('kill')}}
-function fire(){if(P.rel>0||P.fcd>0)return;if(P.ammo<=0){reload();return}
- P.ammo--;P.fcd=1/9;flashT=.05;P.kick=1;snd('shot');
- ray.setFromCamera({x:0,y:0},cam);ray.far=80;
+// what the crosshair is on: the first enemy or cover along the centre ray, and on touch
+// the aim assist (an enemy within a small angle, nearer than any cover in the way)
+function aimTarget(){cam.updateMatrixWorld();ray.setFromCamera({x:0,y:0},cam);ray.far=80;
  const hits=ray.intersectObjects(E.flatMap(e=>e.hits).concat(obMeshes),false);
  let h=hits[0],target=h&&h.object.userData.e,pt=h?h.point:null;
  if(!target&&touch){cam.getWorldDirection(fwd);let bestA=.075;
   for(const e of E){tmp.set(e.x-cam.position.x,e.y+e.T.size-cam.position.y,e.z-cam.position.z);const L=tmp.length();if(L>45||(h&&L>h.distance+1))continue;const a=fwd.angleTo(tmp);if(a<bestA){bestA=a;target=e;pt=new THREE.Vector3(e.x,e.y+e.T.size,e.z)}}}
+ return {target,pt}}
+// auto-fire: shoot while the crosshair is on an enemy and nothing blocks the shot
+function autoFire(){if(!SET.auto||firing||P.rel>0||P.fcd>0)return;const a=aimTarget();if(a.target&&a.target.rise>=1)fire(a)}
+function fire(a){if(P.rel>0||P.fcd>0)return;if(P.ammo<=0){reload();return}
+ P.ammo--;P.fcd=1/9;flashT=.05;P.kick=1;snd('shot');
+ const {target,pt}=a||aimTarget();
  if(target)hurtEnemy(target,14,pt);else if(pt)burst(pt.x,pt.y,pt.z,0xbbb3aa,3,3);
  if(P.ammo===0)reload()}
 function spit(e){const s=e.T.size,m=new THREE.Mesh(geo.eye,poolM.clone());m.material.color.setHex(0x9dff4a);m.scale.setScalar(1.8);m.position.set(e.x,e.y+s*1.5,e.z);scene.add(m);
@@ -305,7 +311,7 @@ function update(dt){
  cam.position.set(P.x,P.y+1.6+Math.sin(P.walk)*.045*Math.min(1,m)*(P.ground?1:0),P.z);cam.rotation.set(P.pitch,P.yaw,0);
  // weapon
  P.fcd-=dt;if(P.rel>0){P.rel-=dt;if(P.rel<=0){P.rel=0;P.ammo=30}}
- if(firing)fire();
+ if(firing)fire();else autoFire();
  P.kick=Math.max(0,P.kick-dt*10);flashT-=dt;flash.visible=flashT>0;flash.rotation.z=Math.random()*3;
  gun.position.set(GX+Math.sin(P.walk*.5)*.012,GY+Math.abs(Math.cos(P.walk*.5))*.01-(P.rel>0?.18*Math.sin(Math.PI*(1-P.rel/1.4)):0),GZ+P.kick*.06);
  gun.rotation.x=P.kick*.06+(P.rel>0?.5*Math.sin(Math.PI*(1-P.rel/1.4)):0);
@@ -347,6 +353,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDel
  $('wave').textContent='Wave '+Math.max(1,W.n);$('left').textContent=W.n?(W.q.length+E.length)+' Bloomhost left':'Get ready';
  renderer.render(scene,cam)}
 frame();
+if(/[?&]test\b/.test(location.search))window.GA={P,E,W,SET,makeEnemy,aimTarget,cam,get state(){return state},get firing(){return firing},OB};
 })();
 </script>
 </body>
