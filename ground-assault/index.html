@@ -102,6 +102,13 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
 #autoB{min-width:84px;min-height:44px;font:800 16px Oxanium,sans-serif;border:2px solid rgba(238,243,255,.6);color:var(--ink);background:rgba(0,0,0,.35);cursor:pointer}
 #autoB.on{background:var(--blue);border-color:var(--blue)}
 #set .done{display:block;margin:16px auto 0}
+#pbtn{position:fixed;z-index:3;top:calc(max(12px,env(safe-area-inset-top)) + 58px);right:max(16px,env(safe-area-inset-right));width:52px;height:44px;display:none;place-items:center;gap:0;font:800 11px Oxanium,sans-serif;color:var(--ink);background:rgba(0,0,0,.4);border:2px solid rgba(238,243,255,.55);cursor:pointer;padding:0}
+#pbtn b{display:block;width:12px;height:14px;margin:0 auto;border-left:4px solid var(--ink);border-right:4px solid var(--ink)}
+#pz{position:fixed;inset:0;z-index:6;display:none;place-items:center;padding:20px;background:rgba(18,6,20,.88)}
+#pz .card{text-align:center}
+#pz h2{margin:0 0 10px;font-size:30px;font-weight:800}
+#pz .sbtn{display:block;margin:8px auto;min-width:200px}
+#pz #resume{background:var(--blue);border-color:var(--blue)}
 #pause{position:fixed;left:50%;top:58%;transform:translateX(-50%);z-index:3;font-weight:700;display:none;text-shadow:0 2px 8px #000}
 </style>
 <div id="ov"><div class="card">
@@ -119,6 +126,13 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
   <div class="row"><label for="aim">Aim speed<small>How fast dragging turns your view</small></label><input type="range" id="aim" min="0.5" max="2" step="0.1" value="1"><span id="aimv">1.0×</span></div>
   <div class="row"><label for="autoB">Auto-fire<small>Shoot whenever the crosshair is on an enemy</small></label><button id="autoB" aria-pressed="false">Off</button></div>
   <button class="sbtn done" id="setX">Done</button>
+</div></div>
+<button id="pbtn" aria-label="Pause"><b></b></button>
+<div id="pz"><div class="card">
+  <h2>Paused</h2>
+  <button class="sbtn" id="resume">Resume</button>
+  <button class="sbtn" id="pzSet">Settings</button>
+  <button class="sbtn" id="quit">Quit</button>
 </div></div>
 <div id="pause">Click to resume</div>
 <div id="rot">Turn your phone sideways to play</div>
@@ -143,6 +157,7 @@ $('aim').addEventListener('input',()=>{SET.aim=Math.round(+$('aim').value*10)/10
 $('autoB').addEventListener('click',()=>{SET.auto=!SET.auto;showSet();saveSet()});
 $('setX').addEventListener('click',()=>{$('set').style.display='none';if(setBack)setBack()});
 $('setO').addEventListener('click',()=>openSet(null));
+const DESC=$('desc').textContent;
 let best=0;try{best=+localStorage.getItem('ga-best')||0}catch(e){}
 if(best)$('stats').textContent='Best: wave '+best;
 if(!window.THREE){$('desc').textContent='The 3D engine could not load. Reload the page to try again.';$('go').style.display='none';return}
@@ -267,7 +282,7 @@ function floorAt(o){let f=0;for(const b of OB)if(o.y>=b.h-.3&&Math.hypot(o.x-b.x
 function pushOut(o,r){for(const b of OB){if((o.y||0)>=b.h-.25)continue;const dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),m=b.r+r;if(d<m&&d>0){o.x=b.x+dx/d*m;o.z=b.z+dz/d*m}}
  const d=Math.hypot(o.x,o.z);if(d>41){o.x*=41/d;o.z*=41/d}}
 // input: keyboard and mouse
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='KeyR')reload();if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump()}});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='KeyP'&&!e.repeat){if(state==='play')pauseGame();else if(state==='paused'&&$('set').style.display!=='grid')resumeGame()}if(e.code==='KeyR')reload();if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump()}});
 addEventListener('keyup',e=>{keys[e.code]=0});
 const canvas=renderer.domElement;
 const locked=()=>document.pointerLockElement===canvas;let noLock=false;
@@ -296,6 +311,16 @@ function tend(ev){for(const t of ev.changedTouches){
  if(t.identifier===lookId)lookId=null;
  if(t.identifier===fireId){fireId=null;firing=false;$('fire').classList.remove('on')}}}
 tl.addEventListener('touchend',tend);tl.addEventListener('touchcancel',tend);
+// pause screen: Resume, Settings, Quit (back to the start screen)
+function dropInputs(){firing=false;joyId=lookId=fireId=null;mvx=mvz=0;$('joy').style.display='none';$('fire').classList.remove('on');for(const k in keys)keys[k]=0}
+function pauseGame(){if(state!=='play')return;state='paused';dropInputs();try{document.exitPointerLock()}catch(e){}$('pz').style.display='grid'}
+function resumeGame(){if(state!=='paused')return;$('pz').style.display='none';state='play';clock.getDelta();if(!touch&&!noLock)lock()}
+function quitGame(){$('pz').style.display='none';dropInputs();reset();state='menu';
+ $('desc').textContent=DESC;$('stats').textContent=best?'Best: wave '+best:'';$('go').textContent='Deploy';$('ov').style.display='grid'}
+$('pbtn').addEventListener('click',e=>{e.stopPropagation();pauseGame()});
+$('resume').addEventListener('click',resumeGame);
+$('pzSet').addEventListener('click',()=>{$('pz').style.display='none';openSet(()=>{$('pz').style.display='grid'})});
+$('quit').addEventListener('click',quitGame);
 $('go').addEventListener('click',()=>{initAudio();reset();state='play';$('ov').style.display='none';if(!touch&&!noLock)lock();});
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 // loop
@@ -342,7 +367,8 @@ function update(dt){
 }
 function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDelta());
  const paused=state==='play'&&!touch&&!locked()&&!noLock;$('pause').style.display=paused?'block':'none';
- if(state==='play'&&!paused)update(dt);else if(state!=='play'){P.yaw+=dt*.08;cam.position.set(0,1.6,0);cam.rotation.set(.05,P.yaw,0)}
+ $('pbtn').style.display=state==='play'||state==='paused'?'grid':'none';
+ if(state==='play'&&!paused)update(dt);else if(state!=='play'&&state!=='paused'){P.yaw+=dt*.08;cam.position.set(0,1.6,0);cam.rotation.set(.05,P.yaw,0)}
  for(const p of PT.slice()){p.vy-=15*dt;p.m.position.x+=p.vx*dt;p.m.position.y=Math.max(.08,p.m.position.y+p.vy*dt);p.m.position.z+=p.vz*dt;p.life-=dt;p.m.scale.setScalar(Math.max(.01,p.life/.7));if(p.life<=0){scene.remove(p.m);PT.splice(PT.indexOf(p),1)}}
  halo.scale.setScalar(1+Math.sin(performance.now()/600)*.05);
  hitT-=dt;$('xh').classList.toggle('hit',hitT>0);
