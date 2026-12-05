@@ -113,7 +113,7 @@ function repEnemy(g) {
 }
 function repText(g) {
   const R = g.result || {}, win = g.winner === myS();
-  const res = R.how === 'draw' ? `Draw (${R.by === 'storm' || R.reason === 'storm' ? 'the Extinction Event' : 'mutual extinction'})` : `${win ? 'Victory' : 'Defeat'}, ${R.how === 'score' ? `decided by ${R.by || 'score'} (${R.reason === 'limit' ? 'storm peak' : 'both HQs fell'})` : R.how === 'storm' ? `${win ? 'enemy' : 'your'} HQ fell to the Extinction Event` : `${win ? 'enemy' : 'your'} HQ destroyed`}`;
+  const res = R.how === 'draw' ? `Draw (${R.by === 'extinction' ? 'the 30:00 limit' : R.by === 'storm' || R.reason === 'storm' ? 'the Extinction Event' : 'mutual extinction'})` : `${win ? 'Victory' : 'Defeat'}, ${R.how === 'score' ? `decided by ${R.by || 'score'} (${R.reason === 'limit' ? 'storm peak' : 'both HQs fell'})` : R.how === 'storm' ? `${win ? 'enemy' : 'your'} HQ fell to the Extinction Event` : `${win ? 'enemy' : 'your'} HQ destroyed`}`;
   return logText(g, { version: VERSION, diff: (DIFF[g.diffKey] || DIFF.normal).label, persona: PERSONA_NAME[(g.sides[foeS()].persona || {}).kind] || 'unknown', result: res });
 }
 function repCopy() {

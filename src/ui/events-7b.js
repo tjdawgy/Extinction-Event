@@ -24,6 +24,11 @@ function refreshExt7b(el) {
   el.classList.toggle('x7', !!txt);
   el.classList.toggle('hide', !txt); document.body.classList.toggle('ext-on', !!txt);
 }
+// The end screen's event line (v3.08): how far the map's event got and whether the 30:00 limit decided the match
+function ext7bLine(g) {
+  const X = g.x7b, T = EV7B.T[MAP.id]; if (!T || !X.reach) return `Not reached (the match ended at ${mmss(g.t)})`;
+  return `${T.name}: ${['', 'the Warning', 'Stage 1', 'Stage 2', 'Stage 3'][X.reach]} reached${g.over && g.t >= EV7B.limit - 0.1 ? '; the 30:00 limit decided the match' : ''}`;
+}
 // The lane picker's line for lane k: '' (dry), a warning, or closed
 function pickNote7b(k) {
   const st = game && game.x7b ? laneState7b(game, k) : 0;

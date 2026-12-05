@@ -347,7 +347,7 @@ function repSummary(g) {
   const att = L.ev.filter(e => e[2] === 'G' && e[1] === op), real = att.filter(e => !e[4]), aiLog = g.sides[op].aiLog || {};
   const behave = [`${real.length} attack${real.length === 1 ? '' : 's'}${real.length ? ` (first at ${mmss(real[0][0])})` : ''}`, `${att.length - real.length} feint${att.length - real.length === 1 ? '' : 's'}`,
     `${T[op].bBuilt.turret || 0} ${logBName(g, op, 'turret')}${T[op].bBuilt.turret === 1 ? '' : 's'} built`, ...(T[op].micro ? [`Artillery pulled back ${T[op].micro} time${T[op].micro === 1 ? '' : 's'}`] : []), aiLog.firstUpgrade != null ? `first upgrade at ${mmss(aiLog.firstUpgrade)}` : 'no upgrades'].join(' · ');
-  const ext = L.ev.some(e => e[2] === 'X') ? `Reached at 20:00${R.how === 'storm' || R.how === 'score' || R.how === 'draw' ? '; it decided the match' : ''}` : `Not reached (the match ended at ${mmss(g.t)})`;
+  const ext = g.x7b ? ext7bLine(g) : L.ev.some(e => e[2] === 'X') ? `Reached at 20:00${R.how === 'storm' || R.how === 'score' || R.how === 'draw' ? '; it decided the match' : ''}` : `Not reached (the match ended at ${mmss(g.t)})`;
   const score = R.score ? `<p class="note">Remaining strength (buildings + army): <b>you ${R.score[me].toLocaleString('en')}</b> · enemy ${R.score[op].toLocaleString('en')}${R.by === 'storm' ? ' (for the record: the Extinction Event makes it a draw)' : R.by !== 'score' ? ` (decided by ${R.by})` : ''}</p>` : '';
   return `${score}<table><tr><th></th><td><b>You</b></td><td class="e"><b>Enemy</b></td></tr>
     ${row('Faction', t => factionName(g.sides[T.indexOf(t)].faction))}
