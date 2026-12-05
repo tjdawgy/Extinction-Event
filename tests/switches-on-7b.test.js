@@ -10,7 +10,7 @@ const sim = loadSim();
 
 test('7b on (counterpart of abilities "Repair Pulse is never wasted"): after 20:00 a damaged building can still be healed; the AI never heals 0 HP', () => {
   const g = sim.newGame('normal'); for (const s of [0, 1]) { g.sides[s].aiT = 1e9; g.sides[s].stance = 'hold'; } g.t = 1250; g.sides[0].res.c = g.sides[0].res.e = 5000;
-  assert.ok(g.x7b && g.rw.b7b);
+  assert.ok(g.x7b);
   sim.tryBuild(g, 0, 'refinery'); const ref = g.ents.find(e => e.type === 'refinery'); ref.built = true; ref.progress = 1; ref.hp = ref.maxHp * 0.3;
   sim.updateVision(g);
   assert.strictEqual(sim.repairHealable(g, 0, ref.u, ref.v), 1, 'no building storm: the building can be healed');

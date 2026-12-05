@@ -2,235 +2,29 @@
 // Many older tests pin one or more REWORK switches (src/sim/rework*.js) to false so their seeded scenarios and recorded
 // fingerprints keep matching. This file checks the same intents with every switch at its default (on). The full inventory
 // (each pinned test, its intent, whether it is a fingerprint, and its counterpart) is audit/logs-p1/pinned6c/pinned-tests.md.
-// Two kinds of counterpart live here:
-//  1. Re-runs: tests whose file pins a switch for the sake of other tests in it, and which pass unchanged with every switch
-//     on. They are run again from their own file with the switches held on (REWORK writes ignored), named "on: <name>".
-//  2. Rewritten tests: where the pinned behaviour changed on purpose (a reworked unit), the intent is checked in the new
-//     rules, each with a comment pointing to the original file:line.
-// Long tests (full AI matches over 20 s) are not re-run here; the report lists them.
+// v3.09: every rework is permanent. The re-runs (tests run again from their own files with every switch held on) are gone:
+// those tests now run with every rework in their own files. What is left: tests rewritten for the reworked rules, each with
+// a comment pointing to the original file:line.
 const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('crypto');
-const path = require('path');
-const Module = require('module');
-const LS = require('./load-sim'), { } = LS;
-const loadSim = LS.loadSim; // the real one (the re-runs below get a wrapped one)
+const { loadSim } = require('./load-sim');
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const allOn = s => Object.entries(s.REWORK).every(([k, v]) => v === true || (LS.PIN.keys && LS.PIN.keys.includes(k))); // v2.98: a switch a test holds off (, batch 6h) aside
 
-// ---------- 1. Re-runs with every switch held on ----------
-// The SIM a re-run file loads keeps REWORK at its defaults: each key reads true and assignments to it are ignored, so a
-// file-level `sim.REWORK.b3b = false` (or a local one) leaves the switch on.
-function heldOn(opts) {
-  const s = loadSim(opts), R = s.REWORK;
-  for (const k of Object.keys(R)) Object.defineProperty(R, k, { get: () => true, set: () => {}, enumerable: true, configurable: true });
-  return s;
-}
-// Loads tests/<file> with node:test replaced by a filter: only the tests whose names start with one of `names` are
-// registered (as "on: <name>"), on a SIM whose switches stay on. Every listed name must be found.
-function rerun(file, names) {
-  const found = new Set(), real = Module._load;
-  const pick = name => names.find(n => name.startsWith(n));
-  const fake = (name, opts, fn) => {
-    if (typeof opts === 'function') { fn = opts; opts = {}; }
-    const n = pick(name); if (!n) return;
-    found.add(n);
-    test(`on: ${name}`, opts, (...a) => fn(...a));
-  };
-  LS.loadSim = heldOn;
-  Module._load = function (req) { return req === 'node:test' ? fake : real.apply(this, arguments); };
-  try { require(path.join(__dirname, file)); } finally { Module._load = real; LS.loadSim = loadSim; }
-  test(`on: ${file}: every listed test found for the re-run`, () => assert.deepStrictEqual(names.filter(n => !found.has(n)), []));
-}
-test('on: the re-run SIM keeps every switch on whatever a test writes', () => {
-  const s = heldOn(); s.REWORK.b3b = false; s.REWORK.b6side = false;
-  assert.ok(allOn(s)); const g = s.newGame('normal', { seed: 1 }); assert.ok(Object.values(g.rw).every(v => v === true));
-});
-
-rerun('abilities.test.js', [ // file pins b4b off (tests/abilities.test.js:6)
-  'cost, cooldown, unlock, countdown', // :21
-  'targeting: Shield and Repair only', // :44
-  'Emergency Shield: 40% less damage', // :56
-  'one shared cooldown: any ability locks', // :73
-  'a v9 save (separate cooldowns) migrates', // :92
-  'Repair Pulse: 6%/s for 6 s', // :134
-  'save and resume mid-cooldown', // :155
-]);
-rerun('ax-abilities.test.js', [ // file pins b3b and b4a off (tests/ax-abilities.test.js:12)
-  'costs, cooldowns and unlocks mirror Last Fist', // :24
-  'Mass Warp never changes the total unit count', // :75
-  'Shield Overcharge expires on game time', // :136
-  'Purification Beam: a warning', // :152
-  'Purification Beam on buildings', // :169
-  'saves v25 keep the Axiarch cooldowns', // :182
-  'the AI trains a Gravemantle and an Eventide', // :235
-]);
-rerun('ax-trees.test.js', [ // file pins b3b off (tests/ax-trees.test.js:10)
-  'Genesis Gate and Architectum: a path at T2', // :19
-  'the Lancer hits aircraft, ground and buildings', // :64
-  'Rift Mortar: Artillery mechanics', // :77
-  'Worldbreaker distortion zones', // :87
-  'Gravemantle: an aura that slows', // :99
-  'Eventide: a visible pulse', // :113
-  'path units warp in like the base units', // :130
-  'saves v24 keep disrupt', // :137
-]);
-rerun('axiarchs.test.js', [ // file pins b3b off (tests/axiarchs.test.js:9)
-  'the Axiarchs: a third faction', // :18
-  'damage hits shields first', // :28
-  // 'buildings: shields charge once built' (:55) tests the building storm, held with b7b off since v3.08; its counterpart: tests/switches-on-7b.test.js
-  'Null Lance: T1 one beam', // :67
-  'base units: the Wraithwing hits aircraft', // :90
-  'all three production buildings pick paths', // :104
-  'saves v22 keep shields', // :114
-]);
-rerun('bh-trees.test.js', [ // file pins b3b off (tests/bh-trees.test.js:9)
-  // 'Larva Pit and Evolution Chamber: a path at T2', // :17 (v2.98: batch 6h changes this on purpose; its counterpart is in tests/switches-on-6h.test.js)
-  'Leaper: leaps onto a target 45', // :35
-  'Ravager: its maul does extra damage', // :51
-  'Ruinmaw acid pools', // :86
-  'Bile Lobber: Artillery mechanics', // :100
-  'Spitters and Razorwings hit aircraft', // :115
-  'every unit is in the Army tab tables', // :129
-]);
-rerun('bloomhost-sig.test.js', [ // file pins b3b off (tests/bloomhost-sig.test.js:11)
-  'the Brood Mound and Rootheart: Larva Pit cost', // :21
-  // 'Mites: 2 at T1 and 3 at T2', // :34 (v2.98: batch 6h changes this on purpose; its counterpart is in tests/switches-on-6h.test.js)
-  'Mites follow the army', // :51
-  'the T3 acid burst', // :69
-  'Rootheart T1: creep spreads', // :86
-  // 'Rootheart T3: every 15 s roots snare', // :118 (v2.98: batch 6h changes this on purpose; its counterpart is in tests/switches-on-6h.test.js)
-  // 'the minimal AI (Bloomhost)', // :144 (v3.07: batch 7a changes this on purpose; its counterpart is in tests/switches-on-7a.test.js)
-  // 'saves v29 keep Mites', // :154 (v2.98: batch 6h changes this on purpose; its counterpart is in tests/switches-on-6h.test.js)
-]);
-rerun('creep.test.js', [ // file pins b3b off (tests/creep.test.js:8)
-  'creep grows gradually from the Hive', // :15
-  'a held node grows creep faster', // :31
-  '+20% speed on own creep', // :49
-  'enemy creep: hidden in the fog', // :83
-  'saves keep creep and the remembered enemy creep', // :101
-]);
-rerun('factory.test.js', [ // file pins b4a off (tests/factory.test.js:7)
-  'the War Factory picks Siege or Assault at T2', // :29
-  'Flame Tank: no projectile', // :48
-  'Flame Tank: it burns buildings in reach', // :68
-  'Hydra: hits air out to 240', // :86
-  'Hydra: switching between ground and air', // :101
-  'saves keep War Factory paths', // :134
-  'the match log counts what killed your units', // :151
-]);
-rerun('orders-weapons.test.js', [ // file pins b3b, b4a and b4b off (tests/orders-weapons.test.js:12)
-  // 'a unit that warps in while the army is on Hold', // :28 (v2.98: batch 6h changes this on purpose; its counterpart is in tests/switches-on-6h.test.js)
-  // 'Mass Warp arrivals on Hold', // :46 (v3.05: batch 6k changes this on purpose; its counterpart is in tests/switches-on-6k.test.js)
-  'Emergency Brood Skitterlings and Cloudwing offspring', // :62
-  'the Gravemantle and the Eventide attack', // :95
-  'the Shardstorm stops at buildings', // :111
-  'every unit of all three factions has a weapon', // :121
-]);
-rerun('redesign.test.js', [ // file pins b3b, b4a and b4b off (tests/redesign.test.js:7)
-  'setRedesign(false) restores every v2.36 value', // :16
-  'corrosion: the strongest running effect', // :27
-  'P1 Artillery: a salvo of 3 shells', // :39
-  'P3 Rift Mortar: lands exactly', // :59
-  'P4 Sniper: the round pierces', // :65
-  'P7 Worldbreaker: its distortion zone', // :101
-  'P11 Worldrender: heals 30%', // :149
-  'P14 Lancer: +15% per consecutive hit', // :169
-  'P9 Voidcarrier: carries a power field', // :186
-  'S1 Skitterlings: half supply each', // :198
-]);
-rerun('stats.test.js', [ // file pins b3b off (tests/stats.test.js:7)
-  'the tracker changes nothing', // :63
-]);
-rerun('techlab.test.js', [ // file pins b4a and b4b off (tests/techlab.test.js:8)
-  'the Tech Lab picks Air Power or Support', // :29
-  'Nanoweave only on Support T3', // :43
-  // 'Interceptor rework', // :52 (v2.98: batch 6h changes this on purpose; its counterpart is in tests/switches-on-6h.test.js)
-  'Medevac: heals your infantry', // :81
-  'Medevac follows your biggest infantry group', // :97
-  'Recon Drone: sight 420', // :108
-  'saves keep Tech Lab paths', // :131
-]);
-rerun('trees.test.js', [ // file pins b4a off (tests/trees.test.js:7)
-  'a Barracks picks its path at T2', // :21
-  'what each path unlocks', // :35
-  'Mass Deployment: a Marine order is a pair', // :50
-  'Drilled Marines (Mass Deployment T3)', // :69
-  'saves keep paths; a v12 save migrates', // :98
-  'ghosts remember the path; the match log names it', // :112
-]);
-
-// ---------- 2. Rewritten for the reworked rules ----------
+// ---------- Rewritten for the reworked rules ----------
 const stepper = s => (g, secs, dt = 1 / 30) => { for (let i = 0; i < Math.round(secs / dt); i++) s.update(g, dt); };
 const seeAll = g => { for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); } };
 const NO_PARRY = Infinity; // u.prT: a batch 3b Shardling's next parry (rework-3b.js parryHit); Infinity = spent for good
 
-// tests/abilities.test.js:108. b4b on: a Leviathan with a target within 160 flies a bombing run off the strike's centre
-// (tests/rework-4b.test.js:69), so the own Titan leaves the circle before the Leviathan is placed there.
-test('on: Orbital Strike: 3 s warning, 280 at the centre to 140 at the edge, every enemy unit (aircraft too), enemies only, shielded HQ immune', () => { // v2.98 (batch 6h): held b6hbody off (units on one spot are pushed apart); counterpart in tests/switches-on-6h.test.js
-  const sim = loadSim(); sim.BREAK.prod.on = false; assert.ok(allOn(sim)); const step = stepper(sim);
-  const g = sim.newGame('normal'); for (const s of [0, 1]) { g.sides[s].aiT = 1e9; g.sides[s].stance = 'hold'; } g.t = 130; seeAll(g);
-  const hold = (e, u, v) => { e.holdU = u; e.holdV = v; e.cd = 1e6; return e; }, ready = () => { for (const k of ['shield', 'strike', 'repair']) g.sides[0].ab[k] = 0; };
-  g.sides[0].hq.tier = 2; g.sides[0].res.c = g.sides[0].res.e = 5000;
-  const c = hold(sim.spawnUnit(g, 1, 'titan', 1000, 0), 1000, 0), e = hold(sim.spawnUnit(g, 1, 'titan', 1060, 0), 1060, 0);
-  const air = hold(sim.spawnUnit(g, 1, 'aircraft', 1000, 0), 1000, 0); air.hp = air.maxHp = 1000; const mine = hold(sim.spawnUnit(g, 0, 'titan', 1000, 20), 1000, 20);
-  const hp = [c.hp, e.hp, air.hp, mine.hp];
-  assert.ok(sim.useAbility(g, 0, 'strike', 1000, 0).ok);
-  step(g, 2.9); assert.strictEqual(c.hp, hp[0], 'nothing before the delay');
-  step(g, 0.2);
-  const dc = hp[0] - c.hp, de = hp[1] - e.hp;
-  assert.ok(Math.abs(dc - 280) < 1, `centre ${dc}`);
-  assert.ok(de > 140 && de < 190, `near the edge ${de}`);
-  assert.ok(Math.abs(hp[2] - air.hp - 280) < 1, `aircraft are hit too: ${hp[2] - air.hp}`);
-  assert.strictEqual(mine.hp, hp[3], 'own units are not hit');
-  mine.u = mine.holdU = 400; // out of the Leviathan's reach: nothing to start a run on
-  const inf = hold(sim.spawnUnit(g, 1, 'heavy', 1000, 0), 1000, 0); inf.hp = inf.maxHp = 1000; const lev = hold(sim.spawnUnit(g, 1, 'leviathan', 1000, 0), 1000, 0), ih = [inf.hp, lev.hp];
-  ready(); assert.ok(sim.useAbility(g, 0, 'strike', 1000, 0).ok); step(g, 3.1);
-  assert.ok(Math.abs(ih[0] - inf.hp - 280) < 1 && Math.abs(ih[1] - lev.hp - 280) < 1, `infantry ${ih[0] - inf.hp}, Leviathan ${ih[1] - lev.hp}`);
-  ready(); g.sides[1].res.c = 1e4; sim.tryBuild(g, 1, 'refinery'); for (const b of g.ents) if (b.type === 'refinery') { b.built = true; b.progress = 1; } step(g, 0.1);
-  const hq = g.sides[1].hq, hqHp = hq.hp; assert.ok(hq.shielded);
-  assert.ok(sim.useAbility(g, 0, 'strike', hq.u, hq.v).ok); step(g, 3.2);
-  assert.strictEqual(hq.hp, hqHp, 'a shielded HQ takes nothing');
-});
-
 // The Axiarch ability tests' setup (tests/ax-abilities.test.js:11-21), switches on
 function axAbil() {
-  const sim = loadSim(); sim.setMech7c(false); sim.setBalance7b(false); sim.BREAK.prod.on = false; assert.ok(allOn(sim));
+  const sim = loadSim(); sim.setMech7c(false); sim.setBalance7b(false); sim.BREAK.prod.on = false;
   const step = stepper(sim);
   const quiet = () => { const g = sim.newGame('normal', { factions: ['axiarchs', 'lastfist'] }); g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); return g; };
   const put = (g, s, t, u, v = 0) => { const e = sim.spawnUnit(g, s, t, u, v); e.holdU = u; e.holdV = v; return e; };
   const grown = () => { const g = quiet(); step(g, 40); g.t = Math.max(g.t, 200); seeAll(g); for (const k in g.sides[0].ab) g.sides[0].ab[k] = 0; return g; };
   return { sim, step, put, grown, units: g => g.ents.filter(e => e.kind === 'u').length };
 }
-
-// tests/ax-abilities.test.js:47. b4a on: a Wraithwing hops around enemies in reach (tests/rework-4a.test.js:148), so the
-// most damaged unit is a Shardling here, which stays put until the channel ends.
-test('on: Mass Warp: up to 8 units (the most damaged first) channel 2 s, then arrive at the warp point; the total unit count never changes', () => { // v2.98 (batch 6h): held b6hbody off (units on one spot are pushed apart); counterpart in tests/switches-on-6h.test.js
-  const { sim, put, grown, units } = axAbil(), A = sim.ABIL;
-  const g = grown(), wp = sim.warpPoint(g, 0), home = sim.hqU(0);
-  assert.ok(sim.onField(g, 0, wp.u, wp.v) && wp.u > home + 150, `the warp point is at the front of a grown field (${JSON.stringify(wp)})`);
-  const mine = []; for (let i = 0; i < 11; i++) { const e = put(g, 0, i % 3 ? 'shardling' : 'bastion', 800 + (i % 4) * 14, -40 + Math.floor(i / 4) * 30); e.cd = 1e6; e.hp = e.maxHp * (0.2 + i * 0.07); mine.push(e); }
-  const low = put(g, 0, 'shardling', 810, 0); low.hp = 1; low.cd = 1e6;
-  const foe = put(g, 1, 'tank', 860, 60); foe.cd = 1e6; foe.hp = foe.maxHp = 1e6;
-  assert.match(sim.abilityCheck(g, 0, 'mwarp', 1150, 0).msg, /needs your units inside the circle/);
-  const n0 = units(g), pick = sim.mwarpPick(g, 0, 820, 0);
-  assert.strictEqual(pick.length, 8, 'at most 8'); assert.strictEqual(pick[0], low, 'the most damaged first');
-  assert.ok(sim.useAbility(g, 0, 'mwarp', 820, 0).ok); assert.strictEqual(units(g), n0, 'the cast creates nothing');
-  pick[3].hp = 0; // one of them dies during the channel
-  const at = new Map(g.ents.filter(e => e.kind === 'u').map(e => [e.id, [e.u, e.v]]));
-  for (let i = 0; i < Math.round(A.mwarp.ch * 30) - 2; i++) { sim.update(g, 1 / 30); assert.ok(units(g) <= n0); }
-  assert.ok(pick.every(e => e.hp <= 0 || Math.abs(e.u - at.get(e.id)[0]) < 30), 'nothing moves before the channel ends');
-  for (let i = 0; i < 6; i++) sim.update(g, 1 / 30);
-  assert.strictEqual(units(g), n0 - 1, 'only the unit killed during the channel is gone');
-  const moved = pick.filter(e => e.hp > 0);
-  for (const e of moved) assert.ok(Math.hypot(e.u - wp.u, e.v - wp.v) < 80 && sim.onField(g, 0, e.u, e.v), `${e.type} arrived at the warp point (${e.u.toFixed(0)}, ${e.v.toFixed(0)})`);
-  for (let i = 0; i < moved.length; i++) for (let j = i + 1; j < moved.length; j++) assert.ok(Math.hypot(moved[i].u - moved[j].u, moved[i].v - moved[j].v) >= sim.WARP.step - 1e-6, 'never on top of each other');
-  for (const e of mine) if (!pick.includes(e)) assert.ok(Math.abs(e.u - at.get(e.id)[0]) < 30, 'units left out stay where they were');
-  assert.ok(Math.abs(foe.u - at.get(foe.id)[0]) < 1, 'enemies never move');
-  assert.strictEqual(new Set(g.ents.map(e => e.id)).size, g.ents.length, 'no duplicates');
-  sim.finish(g, 0, 'hq');
-  assert.match(sim.logText(g, { version: sim.VERSION, diff: 'Normal', persona: 'x', result: 'x' }), /Mass Warp: 7 units warped/);
-});
 
 // tests/ax-abilities.test.js:107. b3b on: a Shardling parries the next hit every 4 s (tests/rework-3b.test.js:162), so its
 // parry is spent here; and no Axiarch unit braces any more (the Bastion has its barrier instead), so the brace cap has
@@ -262,7 +56,7 @@ test('on: Shield Overcharge: faster shield regen even under fire, less damage (c
 
 // tests/axiarchs.test.js:41. b3b on: the Shardling's parry would negate the test hits; it is spent here.
 test('on: shields recharge only after the delay without damage, and never restore HP; HP never regenerates on its own', () => {
-  const sim = loadSim(); assert.ok(allOn(sim)); const step = stepper(sim);
+  const sim = loadSim(); const step = stepper(sim);
   const g = sim.newGame('normal', { factions: ['axiarchs', 'lastfist'] }); g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); seeAll(g);
   const finish = (s, k) => { assert.ok(sim.tryBuild(g, s, k).ok, k); const b = g.ents.filter(e => e.side === s && e.type === k).at(-1); b.built = true; b.progress = 1; b.hp = b.maxHp; b.shp = b.maxShp; return b; };
   const s = sim.spawnUnit(g, 0, 'shardling', 760, 0); s.holdU = 760; s.holdV = 0; s.cd = 1e6; s.prT = NO_PARRY; // v3.07: 760 (was 800): with b7a on, 800 stands on Classic's centre Spring, which it captures and heals on (tests/switches-on-7a.test.js)
@@ -280,7 +74,7 @@ test('on: shields recharge only after the delay without damage, and never restor
 // tests/bh-trees.test.js:68. b3b on: the Dreadthorn's spine burst is gone (it charges: tests/rework-3b.test.js:85); the
 // Thornback's retaliation is unchanged.
 test('on: Thornback: melee attackers take 20% back; retaliation never sets off more retaliation; Dreadthorn: a 60+ hit releases a spine burst, every 15 s', () => {
-  const sim = loadSim(); assert.ok(allOn(sim)); const U = sim.UDEF;
+  const sim = loadSim(); const U = sim.UDEF;
   const g = sim.newGame('normal', { factions: ['bloomhost', 'bloomhost'] }); g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold');
   const put = (s, t, u, v = 0) => { const e = sim.spawnUnit(g, s, t, u, v); e.holdU = u; e.holdV = v; return e; };
   const a = put(0, 'thornback', 600, 0), b = put(1, 'thornback', 620, 0); a.cd = b.cd = 1e6;
@@ -297,7 +91,7 @@ test('on: Thornback: melee attackers take 20% back; retaliation never sets off m
 // tests/bloomhost-sig.test.js:97. b3b on: the Bulwark heals by its own rule (bulkRegen: 3x the creep regeneration out of
 // combat, tests/rework-3b.test.js:180), so the T2 x1.5 is checked on a Thornback and through the Bulwark's 3x.
 test('on: Rootheart: the 15% slow hits only enemy ground units standing on its creep; T2 regen is 1.5× the existing rate', () => {
-  const sim = loadSim(); sim.setMech7c(false); sim.setBalance7b(false); assert.ok(allOn(sim)); const step = stepper(sim);
+  const sim = loadSim(); sim.setMech7c(false); sim.setBalance7b(false); const step = stepper(sim);
   const U = sim.UDEF, R = sim.ROOT, C = sim.CREEP;
   const quiet = () => { const g = sim.newGame('normal', { factions: ['bloomhost', 'lastfist'] }); g.countdown = 0; g.t = 30; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); return g; };
   const put = (g, s, t, u, v = 0) => { const e = sim.spawnUnit(g, s, t, u, v); e.holdU = u; e.holdV = v; return e; };
@@ -325,7 +119,7 @@ test('on: Rootheart: the 15% slow hits only enemy ground units standing on its c
 // tests/creep.test.js:61. b3b on: the Bulwark has its own creep regeneration (tests/rework-3b.test.js:180); the shared rule
 // is checked on a Thornback.
 test('on: regeneration: on creep, out of combat (no damage taken or dealt for 5 s), Bloomhost only; the highest heal applies', () => {
-  const sim = loadSim(); assert.ok(allOn(sim)); const step = stepper(sim); const C = sim.CREEP;
+  const sim = loadSim(); const step = stepper(sim); const C = sim.CREEP;
   const g = sim.newGame('normal', { factions: ['bloomhost', 'lastfist'] }); for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold');
   g.nodes[1].owner = 0; g.nodes[1].prog = 100; step(g, 60);
   const hq = g.sides[0].hq, at = (s, type, du) => { const u = sim.spawnUnit(g, s, type, hq.u + du, hq.v + 40); u.holdU = u.u; u.holdV = u.v; u.cd = 1e6; return u; };
@@ -349,7 +143,7 @@ test('on: regeneration: on creep, out of combat (no damage taken or dealt for 5 
 
 // tests/stats.test.js:49. b3b on: a Shardling parries; a parried hit credits nothing, then (parry spent) the rest as before.
 test('on: damage dealt: HP and shields actually taken off, credited to the attacker only', () => {
-  const sim = loadSim(); assert.ok(allOn(sim));
+  const sim = loadSim();
   const g = sim.newGame('normal', { seed: 3, factions: ['lastfist', 'axiarchs'] }); for (const s of [0, 1]) g.sides[s].aiT = 1e9; g.countdown = 0;
   const z = sim.spawnUnit(g, 1, 'shardling', 800, 0); z.shp = 20; z.maxShp = Math.max(z.maxShp, 20); const hp0 = z.hp;
   sim.damage(g, z, 30, 'rifle', 0); assert.ok(z.shp === 20 && z.hp === hp0 && g.stats.sides[0].dmg === 0, 'a parried hit: nothing taken, nothing credited');
@@ -365,7 +159,7 @@ test('on: damage dealt: HP and shields actually taken off, credited to the attac
 // tests/factory.test.js:116. b4a on: a Normal or Hard AI keeps its persona's path in about 60% of matches (Part 0,
 // tests/rework-4a.test.js:59); Easy keeps it always. Two seeded aggressor matches (both go Assault) train Flame Tanks.
 test('on: the AI: Aggressor and Trickster default to Assault, Turtle and Economist to Siege; Assault AIs train Flame Tanks', () => {
-  const sim = loadSim(); assert.ok(allOn(sim));
+  const sim = loadSim();
   const b = { type: 'factory', side: 1, kind: 'b', hp: 1 };
   for (const kind of ['aggressor', 'trickster', 'turtle', 'economist']) {
     const P = sim.rollPersona(kind), want = kind === 'aggressor' || kind === 'trickster' ? 'B' : 'A';
@@ -390,7 +184,7 @@ test('on: the AI: Aggressor and Trickster default to Assault, Turtle and Economi
 // tests/trees.test.js:83. b4a on: Hard rolls the Barracks path per match (Part 0); armour still calls for Specialists,
 // a second copy still takes the other path, Easy still follows the persona.
 test('on: the AI: Easy follows its personality; Normal and Hard switch to Specialists against armor; a second copy takes the other path', () => {
-  const sim = loadSim(); assert.ok(allOn(sim));
+  const sim = loadSim();
   const P = kind => ({ kind, paths: { barracks: kind === 'aggressor' || kind === 'trickster' ? 'B' : 'A' } });
   const b = { type: 'barracks', side: 1, kind: 'b', hp: 1 }, tanks = [{ type: 'tank', w: 1 }, { type: 'tank', w: 1 }, { type: 'rifle', w: 1 }];
   for (let seed = 1; seed <= 10; seed++) {
@@ -412,7 +206,7 @@ test('on: the AI: Easy follows its personality; Normal and Hard switch to Specia
 
 // tests/techlab.test.js:123. b4a on: as above, for the Tech Lab.
 test('on: the AI: Economist and Trickster default to Air Power, Aggressor and Turtle to Support', () => {
-  const sim = loadSim(); assert.ok(allOn(sim));
+  const sim = loadSim();
   const b = { type: 'techlab', side: 1, kind: 'b', hp: 1 };
   for (const kind of ['aggressor', 'trickster', 'turtle', 'economist']) {
     const want = kind === 'economist' || kind === 'trickster' ? 'A' : 'B';
@@ -425,7 +219,7 @@ test('on: the AI: Economist and Trickster default to Air Power, Aggressor and Tu
 // tests/hardhuman.test.js:77. b4a on: without the rule the War Factory takes its rolled path (Part 0); with it an infantry
 // flood still sends it down Assault (counters come first).
 test('on: counter: an infantry flood sends the War Factory down the Assault path (Flame Tanks); without the rule it keeps its plan', () => {
-  const s = loadSim(); assert.ok(allOn(s));
+  const s = loadSim();
   let kept = 0;
   for (let seed = 1; seed <= 20; seed++) {
     const g = s.newGame('hard', { seed, factions: ['lastfist', 'lastfist'] }); g.countdown = 0;
@@ -442,7 +236,7 @@ test('on: counter: an infantry flood sends the War Factory down the Assault path
 // tests/ax-trees.test.js:49. b3b on: the Bastion's barrier would take the Heavy's rocket (tests/rework-3b.test.js:125);
 // it is down here, so the rocket reaches the Bastion.
 test('on: disrupt: a Parallax blow makes the target deal less damage for a while; it never stacks past the cap', () => {
-  const sim = loadSim(); assert.ok(allOn(sim)); const step = stepper(sim); const U = sim.UDEF;
+  const sim = loadSim(); const step = stepper(sim); const U = sim.UDEF;
   const g = sim.newGame('normal', { factions: ['axiarchs', 'lastfist'] }); g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); seeAll(g);
   const put = (s, t, u, v = 0) => { const e = sim.spawnUnit(g, s, t, u, v); e.holdU = u; e.holdV = v; return e; };
   const p = put(0, 'parallax', 600, 0), r = put(1, 'heavy', 620, 0); r.cd = p.cd = 1e6; r.hp = r.maxHp = 1e5;
@@ -462,7 +256,7 @@ test('on: disrupt: a Parallax blow makes the target deal less damage for a while
 // switch on, two units move past their target by design: a batch 3b Dreadthorn charges through what it hits (TRAMPLE)
 // and a batch 4a Wraithwing hops around it (HOP); for them "not walking past" means staying in the fight, within reach.
 test('on: every combat unit stops to fight an enemy it can hit instead of walking past it; non-combat units stay with the army', () => {
-  const sim = loadSim(); sim.BREAK.prod.on = false; assert.ok(allOn(sim)); const step = stepper(sim); const U = sim.UDEF;
+  const sim = loadSim(); sim.BREAK.prod.on = false; const step = stepper(sim); const U = sim.UDEF;
   const NON_COMBAT = ['medic', 'drone'], AIR_ONLY = ['interceptor'];
   const slack = { dreadthorn: sim.TRAMPLE.knock * 2, wraithwing: sim.HOP.len };
   const finish = (g, s, k) => { assert.ok(sim.tryBuild(g, s, k).ok, k); const b = g.ents.filter(e => e.side === s && e.type === k).at(-1); b.built = true; b.progress = 1; b.hp = b.maxHp; b.shp = b.maxShp; return b; };
@@ -514,7 +308,7 @@ test('on: P8 Titan in AI play: the AI\'s Titans plant and unplant on their own',
   // v2.94: seed 4 (was 3): with batch 6d on (every switch on) the seed-3 Titans die in the field before they reach a building to
   // plant beside (seed 5 the same); on seed 4 they plant, stay planted and unplant, as on seed 3 with b6d off
   // v3.07: seed 3 (was 4): seed variance with batch 7a on (all four Titan states in 16 of seeds 1-20 with b7a on, 12 of 20 off; seed 4 fails on, seed 3 passes; audit/logs-p1/b7a/classify.md)
-  const S = loadSim({ random: mulberry(3) }); assert.ok(allOn(S));
+  const S = loadSim({ random: mulberry(3) });
   const g = S.newGame('hard', { seed: 3, autoPlayer: true, autoDiff: 'hard', persona: 'aggressor', autoPersona: 'turtle', factions: ['lastfist', 'lastfist'], ai: 'default', autoAi: 'default' });
   g.countdown = 0; for (const s of [0, 1]) for (let i = 0; i < 3; i++) S.spawnUnit(g, s, 'titan', S.rallyU(s) + (i - 1) * 20, (i - 1) * 30);
   const seen = new Set(); let fired = 0;
@@ -526,7 +320,7 @@ test('on: P8 Titan in AI play: the AI\'s Titans plant and unplant on their own',
 // tests/techlab.test.js:62 (b4b pinned off). b4b on: the Leviathan flies bombing runs across its target
 // (tests/rework-4b.test.js:69); it still prefers buildings, hits them 2x, never hits aircraft and obeys the HQ shield.
 test('on: Leviathan: bombs what is right below it (40 range), four bombs in a line (v2.37), 2× on buildings, prefers buildings, cannot hit air, obeys the HQ shield', () => {
-  const sim = loadSim(); assert.ok(allOn(sim)); const step = stepper(sim);
+  const sim = loadSim(); const step = stepper(sim);
   const g = sim.newGame('normal'); for (const s of [0, 1]) { g.sides[s].aiT = 1e9; g.fog[s].exp.fill(1); g.fog[s].vis.fill(1); } g.t = 300;
   const d = sim.rwD(g, 'leviathan');
   assert.ok(d.hitsAir === false && sim.DMG.bomb.air === 0 && sim.DMG.bomb.building === 2, 'bombs: 2x on buildings, nothing on aircraft');
@@ -550,7 +344,7 @@ test('on: Leviathan: bombs what is right below it (40 range), four bombs in a li
 test('on: AI decisions use only its own vision (identical choices whatever is hidden from it)', () => {
   let seed = 0;
   const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const det = loadSim({ random: () => rnd() }); assert.ok(allOn(det)); const STEP = 1 / 30;
+  const det = loadSim({ random: () => rnd() }); const STEP = 1 / 30;
   const make = x => {
     seed = 42; const g = det.newGame('hard');
     for (let i = 0; i < x.n; i++) { const t = det.spawnUnit(g, 0, x.type, x.u + i * 8, x.v || 0); t.holdU = t.u; t.holdV = t.v; }
@@ -576,8 +370,8 @@ test('on: AI decisions use only its own vision (identical choices whatever is hi
 });
 
 // tests/rework-2a.test.js:26 (artTelegraph pinned off). Telegraph on: deploy and pack-up the same, the shells marked.
-test('on: Artillery deploy: it deploys before it fires and packs up before it moves; off: it fires at once', () => {
-  const s = loadSim(); assert.ok(allOn(s)); const step = (g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) s.rangeStep(g); };
+test('on: Artillery deploy: it deploys before it fires and packs up before it moves', () => {
+  const s = loadSim(); const step = (g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) s.rangeStep(g); };
   const g = s.rangeGame({ factions: ['lastfist', 'lastfist'] });
   const a = s.rangeUnit(g, 0, 'artillery', 640, 0); s.rangeUnits(g, 1, 'rifle', 1000, 0, 4);
   g.sides[1].hush = true; s.rangeMode(g, 0, 'attack');
@@ -592,7 +386,7 @@ test('on: Artillery deploy: it deploys before it fires and packs up before it mo
 
 // tests/rework-2a.test.js:44 (artDeploy pinned off). Deploy on: the first shell comes after the deploy; the marker rules hold.
 test('on: Telegraphed shells: a marker from firing to impact, at least ART.fly s; a unit that steps out takes nothing', () => {
-  const s = loadSim(); assert.ok(allOn(s)); const step = (g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) s.rangeStep(g); };
+  const s = loadSim(); const step = (g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) s.rangeStep(g); };
   const g = s.rangeGame({ factions: ['lastfist', 'lastfist'] });
   const a = s.rangeUnit(g, 0, 'artillery', 640, 0), r = s.rangeUnit(g, 1, 'heavy', 1000, 0);
   g.sides[1].hush = true; s.rangeMode(g, 0, 'attack');
@@ -613,8 +407,7 @@ test('on: Telegraphed shells: a marker from firing to impact, at least ART.fly s
 
 // tests/rework-3b.test.js:56, rework-4a.test.js:51, rework-4b.test.js:48 and rework-5b.test.js:154: seeded Test Range
 // skirmishes hashed with b5c, b6side and b6art off (and later batches off). With every switch on: each of the eight plays
-// the same every time (two runs, two SIMs, same hash), is a real fight (both sides lose health), and the batch 6b side fix
-// is in it (the hash differs from the same skirmish with b6side off).
+// the same every time (two runs, two SIMs, same hash) and is a real fight (both sides lose health).
 const SKIRM = {
   a: { seed: 11, f: ['axiarchs', 'lastfist'], u: [['riftstalker', 600, -20, 3], ['lancer', 560, 10, 3]], v: [['sniper', 820, -20, 3], ['artillery', 900, 20, 2], ['heavy', 780, 30, 3], ['rifle', 760, -40, 4]] },
   b: { seed: 11, f: ['bloomhost', 'axiarchs'], b: [[0, 'bloomhost', 'refinery', 520, 0]], u: [['dreadthorn', 560, 0, 2], ['bulwark', 600, -30, 3], ['skitterling', 580, 30, 6]], v: [['bastion', 800, -10, 2], ['shardling', 760, 20, 5], ['lancer', 860, 0, 4], ['marksman', 900, -30, 2]] },
@@ -625,9 +418,9 @@ const SKIRM = {
   g: { seed: 17, f: ['bloomhost', 'lastfist'], grid: [4, 12, 14], u: [['skitterling', 560, -20, 12], ['spitter', 520, 30, 4], ['needlewing', 540, 60, 4]], v: [['rifle', 820, -10, 6], ['aircraft', 860, 20, 2], ['interceptor', 880, 40, 1], ['tank', 860, -40, 1]] },
   h: { seed: 17, f: ['axiarchs', 'bloomhost'], grid: [4, 12, 14], u: [['shardling', 600, -20, 3], ['lancer', 580, 20, 3], ['wraithwing', 560, 50, 2]], v: [['skitterling', 820, 0, 10], ['thornback', 860, -30, 1], ['dreadthorn', 880, 20, 1], ['razorwing', 840, 50, 2], ['cloudwing', 860, 60, 1]] },
 };
-function skirmOn(s, kind, rw) { // as the original helpers, with `rw` on top of the defaults (nothing: every switch on)
+function skirmOn(s, kind) { // as the original helpers
   const S = SKIRM[kind], [k, du, dv] = S.grid || [3, 14, 16];
-  const g = s.rangeGame({ seed: S.seed, factions: S.f, rework: rw });
+  const g = s.rangeGame({ seed: S.seed, factions: S.f });
   for (const [sd, f, r, u, v] of S.b || []) s.rangeBuilding(g, sd, f, r, u, v);
   for (const [t, u, v, n] of S.u) for (let i = 0; i < n; i++) s.rangeUnit(g, 0, t, u + (i % k) * du, v + Math.floor(i / k) * dv);
   for (const [t, u, v, n] of S.v) for (let i = 0; i < n; i++) s.rangeUnit(g, 1, t, u + (i % k) * du, v + Math.floor(i / k) * dv);
@@ -635,19 +428,17 @@ function skirmOn(s, kind, rw) { // as the original helpers, with `rw` on top of 
   s.rangeMode(g, 0, 'attack'); s.rangeMode(g, 1, 'attack');
   const h = crypto.createHash('sha256');
   for (let i = 1; i <= 60 * 40; i++) { s.rangeStep(g); g.events.length = 0; if (i % 60 === 0) h.update(s.serialize(g, {})); }
-  return { hash: h.digest('hex'), lost: [hp0[0] - hp(0), hp0[1] - hp(1)], rw: g.rw };
+  return { hash: h.digest('hex'), lost: [hp0[0] - hp(0), hp0[1] - hp(1)] };
 }
-test('on: seeded skirmishes: b3a and b3b off hash as on v2.84; on, as recorded at v2.85 (Part 0 and batch 3b); all with batch 4a off (v2.86)', () => skirmCheck(['a', 'b']));
-test('on: seeded skirmishes: b4a off hashes as on v2.85; on, as recorded at v2.86 (d re-recorded at v2.87, Part 0); all with batch 4b off', () => skirmCheck(['c', 'd']));
-test('on: seeded skirmishes: b4b off hashes as on v2.86; on, as recorded at v2.87', () => skirmCheck(['e', 'f']));
-test('on: seeded skirmishes: b5b off hashes as on v2.87; on, as recorded at v2.88', () => skirmCheck(['g', 'h']));
+test('on: seeded skirmishes a and b (batches 3a, 3b): the same every time, a real fight', () => skirmCheck(['a', 'b']));
+test('on: seeded skirmishes c and d (batch 4a): the same every time, a real fight', () => skirmCheck(['c', 'd']));
+test('on: seeded skirmishes e and f (batch 4b): the same every time, a real fight', () => skirmCheck(['e', 'f']));
+test('on: seeded skirmishes g and h (batch 5b): the same every time, a real fight', () => skirmCheck(['g', 'h']));
 function skirmCheck(kinds) {
-  const s1 = loadSim(), s2 = loadSim(); assert.ok(allOn(s1));
+  const s1 = loadSim(), s2 = loadSim();
   for (const kind of kinds) {
     const a = skirmOn(s1, kind), b = skirmOn(s2, kind), c = skirmOn(s1, kind);
-    assert.ok(Object.values(a.rw).every(v => v === true), `${kind}: every switch on`);
     assert.ok(a.hash === b.hash && a.hash === c.hash, `${kind}: the same skirmish every time`);
     assert.ok(a.lost[0] > 0 && a.lost[1] > 0, `${kind}: both sides take losses (${a.lost.map(x => x.toFixed(0))})`);
-    assert.notStrictEqual(skirmOn(s1, kind, { b6side: false }).hash, a.hash, `${kind}: b6side is part of it`);
   }
 }

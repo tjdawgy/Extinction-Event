@@ -1,6 +1,6 @@
 // v2.84 (docs/FACTION_REWORK.md batch 3a): the Leaper (latching, hatching), the Riftstalker (backline strike, chain
-// blinks, blinking home), the Parallax (the guardian swap), the Ravager (remains, devouring, stacks), behind REWORK.b3a
-// (per game, g.rw.b3a). Played on Test Range games (the real SIM).
+// blinks, blinking home), the Parallax (the guardian swap), the Ravager (remains, devouring, stacks); permanent since
+// v3.09. Played on Test Range games (the real SIM).
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
@@ -8,27 +8,16 @@ const { loadSim } = require('./load-sim');
 const step = (s, g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) s.rangeStep(g); };
 const until = (s, g, f, sec = 20) => { for (let i = 0; i < sec * 60; i++) { if (f()) return true; s.rangeStep(g); } return f(); };
 
-test('switch: per game; b3a off plays the v2.83 units (UDEF untouched), on plays the batch\'s definitions; saves', () => { // v2.98 (batch 6h): held b6h off (intended); counterpart in tests/switches-on-6h.test.js
+test('the batch\'s definitions (UDEF untouched): no Parallax leap, no Ravager kill frenzy, the Leaper latches', () => {
   const s = loadSim();
-  const on = s.rangeGame({ factions: ['axiarchs', 'bloomhost'] }), off = s.rangeGame({ factions: ['axiarchs', 'bloomhost'], rework: { b3a: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false } }); // v2.95: b6e off too (its Riftstalker price and shields sit on top of any batch; tests/rework-6e.test.js)
-  assert.ok(s.rwB3a(on) && !s.rwB3a(off));
-  for (const t of ['leaper', 'riftstalker', 'parallax', 'ravager']) assert.strictEqual(s.rwD(off, t), s.UDEF[t], `off: the plain UDEF entry (${t})`);
+  const on = s.rangeGame({ factions: ['axiarchs', 'bloomhost'] });
   assert.ok(!s.rwD(on, 'parallax').leap && s.UDEF.parallax.leap, 'the Parallax has no leap in b3a; UDEF keeps it');
   assert.ok(!s.rwD(on, 'ravager').bloodfrenzy && s.UDEF.ravager.bloodfrenzy, 'no kill frenzy in b3a; UDEF keeps it');
-  assert.ok(s.rwD(on, 'leaper').latch && s.rwD(on, 'leaper').leap.range === s.UDEF.leaper.leap.range);
-  // a save keeps the switch; a v2.83 save (rw without b3a) resumes with it off, and a b3a-off save has no b3a key
-  const g = s.newGame('normal', { seed: 5 }); for (let i = 0; i < 120; i++) s.update(g, s.TICK);
-  assert.strictEqual(s.deserialize(s.serialize(g, {})).rw.b3a, true);
-  const o = JSON.parse(s.serialize(g, {})); delete o.rw.b3a; assert.strictEqual(s.deserialize(JSON.stringify(o)).rw.b3a, false);
-  const g0 = s.newGame('normal', { seed: 5, rework: { b3a: false } }); assert.ok(!('b3a' in JSON.parse(s.serialize(g0, {})).rw));
-  // off: the old Ravager frenzies on a kill
-  const h = s.rangeGame({ factions: ['bloomhost', 'lastfist'], rework: { b3a: false } });
-  const r = s.rangeUnit(h, 0, 'ravager', 600, 0), v = s.rangeUnit(h, 1, 'rifle', 610, 0); s.damage(h, v, 1e4, 'maul', 0, r);
-  assert.ok(r.frzT > h.t && !h.rem, 'b3a off: the v2.37 frenzy, no remains');
+  assert.ok(s.rwD(on, 'leaper').latch, 'the Leaper latches (its leap is batch 6h\'s: tests/rework-6h.test.js)');
 });
 
-test('Leaper: leaps onto the big unit in reach (never aircraft or buildings), rides it, eats 10/s, slows it 30% (not stacking); 3 per host', () => {
-  const s = loadSim(); s.REWORK.b6c = false; s.REWORK.b6ai = false; s.REWORK.b6d = false; s.REWORK.b6elane = false; s.REWORK.b6e = false; s.REWORK.b6fai = false; s.REWORK.b6f = false; s.REWORK.b6g = false; s.REWORK.b6h = false; s.REWORK.b6hbody = false; s.REWORK.b6hnode = false; /* v2.96 */ /* v2.95 */ /* v2.94 */ /* v2.93: v2.92's numbers (batch 6c's tuning, on by default, is tested in tests/rework-6c.test.js) */
+test('Leaper: leaps onto the big unit in reach (never aircraft or buildings), rides it, slows it 30% (not stacking); 3 per host', () => {
+  const s = loadSim();
   const g = s.rangeGame({ factions: ['bloomhost', 'lastfist'] });
   const L = [0, 1, 2, 3].map(i => s.rangeUnit(g, 0, 'leaper', 650, -15 + i * 10));
   const tank = s.rangeUnit(g, 1, 'tank', 760, 0), rifle = s.rangeUnit(g, 1, 'rifle', 720, 30), heli = s.rangeUnit(g, 1, 'aircraft', 700, 0);
@@ -40,9 +29,7 @@ test('Leaper: leaps onto the big unit in reach (never aircraft or buildings), ri
   assert.ok(!L.some(e => e.lt === heli.id), 'never aircraft');
   const four = L.find(e => e.lt !== tank.id); assert.ok(four.lt !== tank.id, 'the fourth finds another host or bites');
   for (const e of L.filter(e => e.lt === tank.id)) assert.ok(e.u === tank.u && e.v === tank.v, 'rides on the host');
-  // eats: 3 Leapers x 10/s
-  const h0 = tank.hp; step(s, g, 2); const lost = h0 - tank.hp;
-  assert.ok(Math.abs(lost - 3 * s.LATCH.dps * 2 * s.DMG.latch.vehicle) <= 3 * s.LATCH.dps * s.LATCH.tick + 1e-6, `eats ${lost.toFixed(1)} in 2 s`);
+  step(s, g, 2); // (its eat rate is batch 6c's: tests/rework-6c.test.js)
   assert.ok(tank.ltT > g.t, 'slowed');
   // the slow: 30%, however many ride it
   g.sides[1].hush = false; tank.po = { o: 'retreat' }; tank.holdU = undefined; // retreating: it walks on, holding fire
@@ -150,14 +137,13 @@ test('Ravager: ground units leave remains for 6 s (not Mites or temporary Skitte
   step(s, g2, 3); assert.ok(!r2.rvS && !r2.dvT, 'busy fighting at full health: it keeps fighting');
 });
 
-test('AI: aims Leapers at big units, Riftstalkers at exposed ranged units, keeps Parallaxes beside its most expensive units; scores and tastes', () => { // v2.98 (batch 6h): held b6h off (intended); counterpart in tests/switches-on-6h.test.js
+test('AI: aims Riftstalkers at exposed ranged units, keeps Parallaxes beside its most expensive units; scores and tastes', () => { // v3.09: the Leaper's aim is batch 6h's (tests/switches-on-6h.test.js)
   const s = loadSim();
   const g = s.newGame('hard', { seed: 9, factions: ['bloomhost', 'axiarchs'] }); g.countdown = 0;
   for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); }
   const lp = s.spawnUnit(g, 1, 'leaper', 900, 0);
   g.sides[1].faction = 'bloomhost';
-  const tank = s.spawnUnit(g, 0, 'bulwark', 1100, 0), sk = s.spawnUnit(g, 0, 'skitterling', 950, 0);
-  s.aiRework3a(g, 1, [lp]); assert.strictEqual(lp.ltAim, tank.id, 'the big unit (a Bulwark), not the nearer Skitterling');
+  s.spawnUnit(g, 0, 'bulwark', 1100, 0); s.spawnUnit(g, 0, 'skitterling', 950, 0);
   const rs = s.spawnUnit(g, 1, 'riftstalker', 900, 60), sp1 = s.spawnUnit(g, 0, 'spitter', 1050, 60), sp2 = s.spawnUnit(g, 0, 'spitter', 1100, -60);
   for (let i = 0; i < 3; i++) s.spawnUnit(g, 0, 'bulwark', 1050 + i * 10, 70);
   s.aiRework3a(g, 1, [rs]); assert.strictEqual(rs.ltAim, undefined); assert.strictEqual(rs.rsAim, sp2.id, 'the unguarded Spitter');

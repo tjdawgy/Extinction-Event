@@ -1,49 +1,41 @@
-// v2.82 (docs/FACTION_REWORK.md batch 2a): Artillery deploy and telegraphed shells, the Gorebore, the Severance, and the
-// per-game switch block (REWORK → g.rw). Played on Test Range games (the real SIM, no HQs, no fog).
+// v2.82 (docs/FACTION_REWORK.md batch 2a): Artillery deploy and telegraphed shells, the Gorebore and the Severance
+// (permanent since v3.09). Played on Test Range games (the real SIM, no HQs, no fog).
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
 const step = (s, g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) s.rangeStep(g); };
 
-test('switches: per game; b2a off keeps the Bile Lobber and Rift Mortar, on gives the Gorebore and Severance', () => {
+test('the Gorebore and Severance replace the Bile Lobber and Rift Mortar', () => {
   const s = loadSim();
-  assert.strictEqual(JSON.stringify(s.rwInit()), JSON.stringify({ b2a: true, artDeploy: true, artTelegraph: true, b2b: true, b3a: true, b3b: true, b4a: true, b4b: true, b5b: true, b5c: true, b6side: true, b6art: true, b6hq: true, b6c: true, b6ai: true, b6d: true, b6elane: true, b6e: true, b6fai: true, b6f: true, b6g: true, b6h: true, b6hbody: true, b6hnode: true, b6i: true, b6iresp: true, b6jfix: true, b6j: true, b6k: true, b7a: true, b7ring: true, b7b: true }), 'the new default is on (v2.83: b2b too; v2.84: b3a; v2.85: b3b)');
-  const on = s.rangeGame({ factions: ['bloomhost', 'axiarchs'] }), off = s.rangeGame({ factions: ['bloomhost', 'axiarchs'], rework: { b2a: false } });
+  const on = s.rangeGame({ factions: ['bloomhost', 'axiarchs'] });
   assert.strictEqual(s.rangeUnit(on, 0, 'bilelobber', 600, 0).type, 'gorebore');
-  assert.strictEqual(s.rangeUnit(off, 0, 'gorebore', 600, 0).type, 'bilelobber');
   assert.strictEqual(s.rangeUnit(on, 1, 'riftmortar', 900, 0).type, 'severance');
-  assert.strictEqual(s.rangeUnit(off, 1, 'severance', 900, 0).type, 'riftmortar');
-  assert.ok(s.rwHas(on, 'gorebore') && !s.rwHas(on, 'bilelobber') && s.rwHas(off, 'bilelobber') && !s.rwHas(off, 'severance'));
+  assert.ok(s.rwHas(on, 'gorebore') && !s.rwHas(on, 'bilelobber'));
   assert.strictEqual(s.UNIT_PATH.gorebore.path.name, 'Burrowing Evolution');
   // trained from the same Evolution Chamber path: only the one this game has
-  const g = s.newGame('normal', { factions: ['bloomhost', 'axiarchs'], seed: 3 }), g0 = s.newGame('normal', { factions: ['bloomhost', 'axiarchs'], seed: 3, rework: { b2a: false } });
-  for (const G of [g, g0]) { const b = s.spawnUnit(G, 0, 'skitterling', 0, 0); b.kind = 'b'; b.type = 'factory'; b.fac = 'bloomhost'; b.built = true; b.tier = 2; b.path = 'A'; b.queue = []; }
+  const g = s.newGame('normal', { factions: ['bloomhost', 'axiarchs'], seed: 3 });
+  const b = s.spawnUnit(g, 0, 'skitterling', 0, 0); b.kind = 'b'; b.type = 'factory'; b.fac = 'bloomhost'; b.built = true; b.tier = 2; b.path = 'A'; b.queue = [];
   assert.ok(s.canTrain(g, 0, 'gorebore') && !s.canTrain(g, 0, 'bilelobber'));
-  assert.ok(s.canTrain(g0, 0, 'bilelobber') && !s.canTrain(g0, 0, 'gorebore'));
 });
 
-test('Artillery deploy: it deploys before it fires and packs up before it moves; off: it fires at once', () => {
+test('Artillery deploy: it deploys before it fires and packs up before it moves', () => {
   const s = loadSim();
-  for (const dep of [true, false]) {
-    const g = s.rangeGame({ factions: ['lastfist', 'lastfist'], rework: { artDeploy: dep, artTelegraph: false } });
-    const a = s.rangeUnit(g, 0, 'artillery', 640, 0); s.rangeUnits(g, 1, 'rifle', 1000, 0, 4);
-    g.sides[1].hush = true; s.rangeMode(g, 0, 'attack');
-    step(s, g, 0.5);
-    if (dep) {
-      assert.strictEqual(a.dep, 1, 'deploying'); assert.strictEqual(g.projs.length, 0, 'no shot while deploying');
-      step(s, g, s.ART.deploy); assert.strictEqual(a.dep, 2, 'deployed');
-      step(s, g, 0.4); assert.ok(g.projs.length > 0, 'fires once deployed');
-      const u0 = a.u; g.sides[0].mode = 'hold'; s.command(g, 0, [a.id], 'retreat'); // (Hold: the range's Attack would re-target it)
-      step(s, g, 0.5); assert.strictEqual(a.dep, 3, 'packing up'); assert.strictEqual(a.u, u0, 'does not move while packing');
-      step(s, g, s.ART.pack + 0.1); assert.ok(!a.dep, 'packed'); step(s, g, 0.5); assert.ok(a.u < u0, 'then moves');
-    } else { assert.ok(!a.dep); assert.ok(g.projs.length > 0, 'fires at once'); }
-  }
+  const g = s.rangeGame({ factions: ['lastfist', 'lastfist'] });
+  const a = s.rangeUnit(g, 0, 'artillery', 640, 0); s.rangeUnits(g, 1, 'rifle', 1000, 0, 4);
+  g.sides[1].hush = true; s.rangeMode(g, 0, 'attack');
+  step(s, g, 0.5);
+  assert.strictEqual(a.dep, 1, 'deploying'); assert.strictEqual(g.projs.length, 0, 'no shot while deploying');
+  step(s, g, s.ART.deploy); assert.strictEqual(a.dep, 2, 'deployed');
+  step(s, g, 0.4); assert.ok(g.projs.length > 0, 'fires once deployed');
+  const u0 = a.u; g.sides[0].mode = 'hold'; s.command(g, 0, [a.id], 'retreat'); // (Hold: the range's Attack would re-target it)
+  step(s, g, 0.5); assert.strictEqual(a.dep, 3, 'packing up'); assert.strictEqual(a.u, u0, 'does not move while packing');
+  step(s, g, s.ART.pack + 0.1); assert.ok(!a.dep, 'packed'); step(s, g, 0.5); assert.ok(a.u < u0, 'then moves');
 });
 
 test('Telegraphed shells: a marker from firing to impact, at least ART.fly s; a unit that steps out takes nothing', () => {
   const s = loadSim();
-  const g = s.rangeGame({ factions: ['lastfist', 'lastfist'], rework: { artDeploy: false } });
+  const g = s.rangeGame({ factions: ['lastfist', 'lastfist'] });
   const a = s.rangeUnit(g, 0, 'artillery', 640, 0), r = s.rangeUnit(g, 1, 'heavy', 1000, 0);
   g.sides[1].hush = true; s.rangeMode(g, 0, 'attack');
   let n = 0; while (!g.projs.length && n++ < 600) s.rangeStep(g);
@@ -100,12 +92,3 @@ test('Severance: a slow orb; enemy units hit take its damage, then are frozen, u
   if (us[0].exS !== undefined) assert.ok(Math.abs(us[0].corrT - (c0 + s.SEVER.dur)) < 1e-6, 'corrosion paused for the exile');
 });
 
-test('saves: the switches are saved only with b2a (or b2b, v2.83) on; a save without them plays as before the rework', () => {
-  const s = loadSim();
-  const g = s.newGame('normal', { seed: 5 }), o = JSON.parse(s.serialize(g, {}));
-  assert.strictEqual(JSON.stringify(o.rw), JSON.stringify({ b2a: true, artDeploy: true, artTelegraph: true, b2b: true, b3a: true, b3b: true, b4a: true, b4b: true, b5b: true, b5c: true, b6side: true, b6art: true, b6hq: true, b6c: true, b6ai: true, b6d: true, b6elane: true, b6e: true, b6fai: true, b6f: true, b6g: true, b6h: true, b6hbody: true, b6hnode: true, b6i: true, b6iresp: true, b6jfix: true, b6j: true, b6k: true, b7a: true, b7ring: true, b7b: true }));
-  const g0 = s.newGame('normal', { seed: 5, rework: { b2a: false, b2b: false, b3a: false, b3b: false, b4a: false, b4b: false, b5b: false, b5c: false, b6side: false, b6art: false, b6hq: false, b6c: false, b6ai: false, b6d: false, b6elane: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false, b6i: false, b6iresp: false, b6jfix: false, b6j: false, b6k: false, b7a: false, b7ring: false, b7b: false } }), o0 = JSON.parse(s.serialize(g0, {}));
-  assert.ok(!('rw' in o0) && !('mk' in o0));
-  assert.strictEqual(s.deserialize(s.serialize(g0, {})).rw.b2a, false);
-  assert.strictEqual(s.deserialize(s.serialize(g, {})).rw.b2a, true);
-});

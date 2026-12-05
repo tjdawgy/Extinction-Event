@@ -161,28 +161,6 @@ test('healing: at the base rally point and a held depot after being moved there,
   await page.close();
 });
 
-test('new units: gathering at the base rally point on Hold, each in its own space; a forward Barracks\' units wait beside it', { skip }, async () => {
-  const { page, errors } = await openPage(browser, PHONE);
-  await start(page, 'twolane'); await page.evaluate(HELPERS); await page.evaluate(() => { game.rw.b6hbody = false; }); // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
-  await page.evaluate(() => { const s = game.sides[0]; s.res.c = 1e5; s.res.e = 1e5; tryBuild(game, 0, 'barracks', 0); for (const b of game.ents) if (b.kind === 'b' && b.side === 0) { b.built = true; b.progress = 1; b.hp = b.maxHp; } refreshUI(true); });
-  assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#lanes .act').length), 0, 'no active lane');
-  await page.click('.tabs [data-tab="train"]'); assert.strictEqual(await page.$('#trto'), null, 'no "Training to"');
-  for (let i = 0; i < 4; i++) await page.click('#cards .card[data-type="rifle"]');
-  await page.evaluate(() => __run(50));
-  const R = await page.evaluate(() => { const F = ctlBase(0), us = myUnits(); let md = 1e9; for (const a of us) for (const b of us) if (a !== b) md = Math.min(md, Math.hypot(a.u - b.u, (a.v - b.v) * DY)); return { n: us.length, md, at: us.map(e => [e.po.o, Math.round(Math.hypot(e.u - F.u, e.v - F.v))]) }; });
-  assert.strictEqual(R.n, 4); for (const [o, d] of R.at) { assert.strictEqual(o, 'hold'); assert.ok(d < 70, `at the base rally point (${d})`); }
-  assert.ok(R.md >= 14, `never on the same spot (closest ${R.md.toFixed(1)})`);
-  await page.evaluate(() => __run(15));
-  assert.ok(await page.evaluate(() => { const F = ctlBase(0); return myUnits().every(e => Math.hypot(e.u - F.u, e.v - F.v) < 70); }), 'still waiting: nothing moves on its own');
-  // a forward Barracks on the north-west forward pad
-  const fb = await page.evaluate(() => { const k = FWD_PADS.findIndex(p => p.at[0] < 1100 && p.at[1] < 0); game.nodes[FWD_PADS[k].node].owner = 0; const r = tryBuild(game, 0, 'barracks', FWD_SLOT + k); const b = game.ents.find(e => e.kind === 'b' && e.slot === FWD_SLOT + k); b.built = true; b.progress = 1; b.hp = b.maxHp; for (const x of game.ents) if (x.kind === 'b' && x.side === 0 && x.slot === 0) x.queue.length = 0; b.queue.push('rifle'); __run(15); return { ok: r.ok, u: b.u, v: b.v, units: myUnits().filter(e => Math.abs(e.u - b.u) < 120 && Math.abs(e.v - b.v) < 80).map(e => [e.po.o, e.lane]) }; });
-  assert.ok(fb.ok); assert.deepStrictEqual(fb.units, [['hold', 0]], 'beside the forward Barracks, holding, in the north lane');
-  await page.evaluate(() => __run(15));
-  assert.ok(await page.evaluate(b => myUnits().filter(e => Math.abs(e.u - b.u) < 120 && Math.abs(e.v - b.v) < 80).length === 1, fb), 'still there');
-  assert.deepStrictEqual(errors, []);
-  await page.close();
-});
-
 test('Classic: the All button only; the base rally point is a marker, not a control (no flags to move)', { skip }, async () => {
   const { page, errors } = await openPage(browser, PHONE);
   await start(page, 'classic'); await page.evaluate(HELPERS);

@@ -1,12 +1,11 @@
-// Batch 7a (v3.07, docs/MAPS.md, docs/FACTION_REWORK.md "Batch 7a"): node types (REWORK.b7a), the shuffle option, the swarm's
-// second ring (REWORK.b7ring). Scripted checks: every effect, each faction's Relay, a Supply Cache capture interrupted, a Gun
-// Emplacement switching sides, Shuffle mirrored over 20 seeds with the Refinery rule, both switches off = no trace.
+// Batch 7a (v3.07, docs/MAPS.md, docs/FACTION_REWORK.md "Batch 7a"; permanent since v3.09): node types and the shuffle option.
+// Scripted checks: every effect, each faction's Relay, a Supply Cache capture interrupted, a Gun Emplacement switching sides,
+// Shuffle mirrored over 20 seeds with the Refinery rule.
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim.js');
 
 const sim = loadSim();
-const OFF = { b7a: false, b7ring: false, b7b: false };
 // A quiet game: no AI, no countdown, only the units a test places (each HQ stays)
 function quiet(map, fac, o) {
   const g = sim.newGame('normal', Object.assign({ seed: 5, map, factions: fac || ['lastfist', 'bloomhost'] }, o || {}));
@@ -22,15 +21,6 @@ function captureTime(g, n, s, type) {
   for (let t = 0; t < 120; t += sim.TICK) { sim.update(g, sim.TICK); if (n.owner === s || n.dp7) return g.t; }
   return Infinity;
 }
-
-test('7a: both switches off: no node types, no new keys (v3.06)', () => {
-  for (const map of ['classic', 'twolane', 'threelane']) {
-    const g = sim.newGame('normal', { seed: 3, map, rework: OFF });
-    assert.ok(!g.n7 && !g.pods7); assert.ok(g.nodes.every(n => n.t7 === undefined && !n.x7));
-    assert.ok(!('b7a' in JSON.parse(sim.serialize(g)).rw || {}) || !JSON.parse(sim.serialize(g)).rw.b7a);
-  }
-  const g = sim.newGame('normal', { seed: 3, map: 'classic', rework: OFF }); assert.strictEqual(g.nodes.length, 3);
-});
 
 test('7a: hand-made layouts: mirrored, each side\'s closest node a Refinery, 4-6 types, all different mixes', () => {
   const mixes = [];
@@ -186,16 +176,4 @@ test('7a: the AI captures node types and picks signature buildings beyond the ol
     for (const s of [0, 1]) picks.add(f + sim.sig7a(g, s, g.sides[s].persona));
   }
   for (const k of ['lastfistsigA', 'lastfistsigB', 'bloomhostsigA', 'bloomhostsigB', 'axiarchssigA', 'axiarchssigB']) assert.ok(picks.has(k), `${k} picked`);
-});
-
-test('7ring: Skitterlings strike a Tank from the second ring; off: the first ring only', () => {
-  const run = rw => {
-    const s = loadSim(), g = s.rangeGame({ seed: 4, factions: ['bloomhost', 'lastfist'], rework: rw });
-    s.rangeUnits(g, 0, 'skitterling', 560, 0, 60); const T = s.rangeUnits(g, 1, 'tank', 820, 0, 1)[0];
-    T.hp = T.maxHp = 1e9; g.sides[0].mode = 'attack'; g.sides[1].hush = true;
-    for (let i = 0; i < 60 * 25; i++) s.rangeStep(g);
-    return 1e9 - T.hp;
-  };
-  const on = run({}), off = run({ b7ring: false, b7b: false });
-  assert.ok(on > off * 1.25, `ring on ${Math.round(on)} vs off ${Math.round(off)}`);
 });

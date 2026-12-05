@@ -11,7 +11,7 @@ const { loadSim } = require('./load-sim');
 
 const sim = loadSim();
 test.afterEach(() => sim.useMap('classic'));
-const mk = (map = 'classic', fac = 'lastfist', rework, seed = 7) => { const g = sim.newGame('normal', { map, seed, factions: [fac, 'lastfist'], rework }); g.countdown = 0; for (const s of g.sides) s.aiT = 1e9; return g; };
+const mk = (map = 'classic', fac = 'lastfist', seed = 7) => { const g = sim.newGame('normal', { map, seed, factions: [fac, 'lastfist'] }); g.countdown = 0; for (const s of g.sides) s.aiT = 1e9; return g; };
 const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 60); i++) sim.update(g, sim.TICK); };
 const ids = us => us.map(u => u.id);
 const near = (u, x, y, r) => Math.hypot(u.u - x, u.v - y) <= r;
@@ -38,30 +38,6 @@ test('direct control: the state is created then (control groups, no lane flags o
     assert.deepStrictEqual([B.u, B.v], [...m.bases[0].rally], `${map}: the base rally point is the map's rally point`);
     assert.deepStrictEqual([sim.ctlBase(1).u, sim.ctlBase(1).v], [...m.bases[1].rally]); void h;
   }
-});
-
-test('new units gather at the base rally point, each in its own space, and wait on Hold; a forward Barracks\' units beside it', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
-  for (const map of ['classic', 'threelane']) {
-    const g = mk(map); sim.directControl(g, 0); g.sides[0].res.c = 1e5; g.sides[0].res.e = 1e5;
-    assert.ok(sim.tryBuild(g, 0, 'barracks', 0).ok); assert.ok(sim.tryBuild(g, 0, 'barracks', 1).ok);
-    for (const B of g.ents.filter(e => e.kind === 'b' && e.side === 0 && e.type === 'barracks')) { B.built = true; B.progress = 1; B.hp = B.maxHp; }
-    for (let i = 0; i < 10; i++) { const r = sim.tryTrain(g, 0, 'rifle'); assert.ok(r.ok, r.msg); }
-    step(g, 60);
-    const us = g.ents.filter(e => e.kind === 'u' && e.side === 0), R = sim.ctlBase(0);
-    assert.ok(us.length >= 8, `${map}: trained ${us.length}`);
-    for (const u of us) { assert.strictEqual(u.po.o, 'hold', `${map}: waiting on Hold`); assert.ok(near(u, R.u, R.v, 110), `${map}: at the base rally point (${u.u | 0},${u.v | 0})`); }
-    spacedOut(us, `${map} rally point`);
-    const at = us.map(u => [u.u, u.v]); step(g, 20); us.forEach((u, i) => assert.ok(Math.hypot(u.u - at[i][0], u.v - at[i][1]) < 1, 'nothing moves on its own'));
-  }
-  const g = mk('threelane'); sim.directControl(g, 0); g.sides[0].res.c = 1e5; g.sides[0].res.e = 1e5;
-  const k = sim.cur().FWD_PADS.findIndex(p => p.at[0] < 1150 && p.at[1] < -300), node = g.nodes[sim.cur().FWD_PADS[k].node]; node.owner = 0;
-  const slot = sim.FWD_SLOT + k; assert.ok(sim.tryBuild(g, 0, 'barracks', slot).ok);
-  const FB = g.ents.find(e => e.kind === 'b' && e.side === 0 && e.slot === slot); FB.built = true; FB.progress = 1; FB.hp = FB.maxHp;
-  FB.queue.push('rifle', 'rifle', 'rifle'); step(g, 30);
-  const fu = g.ents.filter(e => e.kind === 'u' && e.side === 0);
-  assert.strictEqual(fu.length, 3);
-  for (const u of fu) { assert.ok(u.po.o === 'hold' && near(u, FB.u, FB.v, 110), `beside the forward Barracks (${u.u | 0},${u.v | 0} vs ${FB.u},${FB.v})`); assert.strictEqual(u.lane, 0); assert.strictEqual(u.fwdHome, undefined); }
-  spacedOut(fu, 'beside a forward Barracks');
 });
 
 test('a tapped spot: they spread into their own spaces there, stop to fight enemies they meet on the way, then hold', () => {
@@ -93,18 +69,6 @@ test('melee units close on an enemy they meet on the way; Hold spreads stacked u
   spacedOut(st, 'Hold');
 });
 
-test('Retreat: back to the base rally point holding fire and ignoring enemies, each in its own space, then Hold', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
-  const g = mk('threelane'); sim.directControl(g, 0);
-  const us = [sim.spawnUnit(g, 0, 'rifle', 900, -400), sim.spawnUnit(g, 0, 'rifle', 900, 0), sim.spawnUnit(g, 0, 'tank', 900, 380), sim.spawnUnit(g, 0, 'ravager', 920, 0)];
-  const foe = tough(sim.spawnUnit(g, 1, 'rifle', 860, -400)); g.sides[1].stance = 'hold'; foe.holdU = 860; foe.holdV = -400; void foe;
-  sim.command(g, 0, ids(us), 'retreat');
-  let shot = false; for (let i = 0; i < 60 * 40 && us.some(u => u.po.o === 'retreat'); i++) { sim.update(g, sim.TICK); if (us.some(u => u.tgt)) shot = true; }
-  assert.ok(!shot, 'retreating units hold their fire');
-  const R = sim.ctlBase(0);
-  for (const u of us) { assert.strictEqual(u.po.o, 'hold'); assert.ok(near(u, R.u, R.v, 80), `at the base rally point (${u.u | 0},${u.v | 0})`); assert.ok(!sim.navShut(u.u, u.v)); }
-  spacedOut(us, 'retreated');
-});
-
 test('Attack: down the lane picked (or each unit\'s own); on Classic down the single lane', () => {
   const g = mk('threelane'); sim.directControl(g, 0);
   const n = sim.spawnUnit(g, 0, 'rifle', 900, -400), c = sim.spawnUnit(g, 0, 'rifle', 900, 0), s = sim.spawnUnit(g, 0, 'tank', 900, 380);
@@ -127,7 +91,7 @@ test('Attack: down the lane picked (or each unit\'s own); on Classic down the si
 });
 
 test('a target: they go and attack it (fighting what they meet), then hold where they are; only enemies you can see', () => {
-  const g = mk('classic', 'lastfist', { b6g: false, b6h: false, b6hbody: false, b6hnode: false }); sim.directControl(g, 0); // v2.97: b6g off (with it the other Marine, shot at, charges in and the Tanks re-space a little longer; tests/rework-6g.test.js checks the same with it on)
+  const g = mk('classic', 'lastfist'); sim.directControl(g, 0);
   const us = [0, 1, 2].map(i => sim.spawnUnit(g, 0, 'tank', 600 + i * 8, 0));
   const t = sim.spawnUnit(g, 1, 'rifle', 820, 40); g.sides[1].stance = 'hold'; t.holdU = 900; t.holdV = 40; t.dmg = 0;
   const other = sim.spawnUnit(g, 1, 'rifle', 900, -40); other.holdU = 900; other.holdV = -40;
@@ -160,7 +124,7 @@ test('a target: they go and attack it (fighting what they meet), then hold where
 // the reach of every enemy defence, spaced out, holding fire on the way, and holds there.
 for (const map of ['classic', 'twolane', 'threelane']) test(`${map}: after the target dies under an enemy defence the group falls back just outside its reach, spaced out, and holds`, () => {
   sim.useMap(map);
-  const g = mk(map, 'lastfist', undefined, 5); sim.directControl(g, 0); g.sides[1].res.c = 1e5; // v3.00 (batch 6j): seed 5 (seed variance: over seeds 1-20 the Two-Lane and Three-Lane cases pass 30 of 40 with every switch on, 32 of 40 with b6jfix and b6j off; seed 7 failed with them on; every check unchanged; audit/logs-p1/b6j/tests.md)
+  const g = mk(map, 'lastfist', 5); sim.directControl(g, 0); g.sides[1].res.c = 1e5; // v3.00 (batch 6j): seed 5 (seed variance: over seeds 1-20 the Two-Lane and Three-Lane cases pass 30 of 40 with every switch on, 32 of 40 with b6jfix and b6j off; seed 7 failed with them on; every check unchanged; audit/logs-p1/b6j/tests.md)
   let ok = false; for (let k = 0; k < 8 && !ok; k++) ok = sim.tryBuild(g, 1, 'turret', k).ok;
   assert.ok(ok, 'an enemy Turret');
   const tur = g.ents.find(e => e.kind === 'b' && e.side === 1 && e.type === 'turret'); tur.built = true; tur.progress = 1; tur.hp = tur.maxHp = 1e6;

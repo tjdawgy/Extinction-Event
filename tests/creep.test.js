@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
-const sim = loadSim(); sim.REWORK.b3b = false; // v2.85: these tests pin the v2.84 Shardling, Bastion, Bulwark and Dreadthorn (rework batch 3b off; tests/rework-3b.test.js covers it on)
+const sim = loadSim();
 const C = sim.CREEP;
 const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
 const quiet = (f0 = 'bloomhost', f1 = 'lastfist') => { const g = sim.newGame('normal', { factions: [f0, f1] }); for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); return g; };
@@ -56,28 +56,6 @@ test('+20% speed on own creep, for Bloomhost ground units only (not off creep, n
   assert.ok(Math.abs(speedAt(0, 'razorwing', on) - sim.UDEF.razorwing.speed) < 0.5, 'aircraft: no bonus');
   assert.ok(sim.onCreep(g, 0, mid.u, mid.v));
   assert.ok(Math.abs(speedAt(1, 'rifle', mid) - sim.UDEF.rifle.speed) < 0.5, 'an enemy on Bloomhost creep: no change');
-});
-
-test('regeneration: on creep, out of combat (no damage taken or dealt for 5 s), Bloomhost only; the highest heal applies', () => {
-  const g = quiet(); g.nodes[1].owner = 0; g.nodes[1].prog = 100; step(g, 60);
-  const hq = g.sides[0].hq, at = (s, type, du) => { const u = sim.spawnUnit(g, s, type, hq.u + du, hq.v + 40); u.holdU = u.u; u.holdV = u.v; u.cd = 1e6; return u; };
-  const a = at(0, 'bulwark', 60), b = at(0, 'bulwark', C.hiveR + 120);
-  const r = sim.spawnUnit(g, 1, 'rifle', g.nodes[1].u - 60, 0); r.holdU = r.u; r.holdV = 0; r.cd = 1e6; // on the node's creep, away from the Hive's gun
-  assert.ok(sim.onCreep(g, 0, r.u, r.v) && !sim.onCreep(g, 0, b.u, b.v));
-  for (const u of [a, b, r]) { u.hp = u.maxHp * 0.5; u.lastHurt = g.t; }
-  const h0 = [a.hp, b.hp, r.hp];
-  step(g, C.calm - 0.5); assert.strictEqual(a.hp, h0[0], 'nothing while still in combat');
-  step(g, 4.5);
-  const gained = a.hp - h0[0];
-  assert.ok(Math.abs(gained - a.maxHp * C.regen * 4) < a.maxHp * C.regen * 0.6, `on creep, out of combat: +${gained.toFixed(1)}`);
-  assert.strictEqual(b.hp, h0[1], 'off creep: none'); assert.strictEqual(r.hp, h0[2], 'Last Fist on the creep: none');
-  a.lastAct = g.t; const h1 = a.hp; step(g, 2); assert.strictEqual(a.hp, h1, 'attacking counts as combat');
-  // never stacks: a Medevac's faster heal replaces creep regen instead of adding to it
-  const sk = at(0, 'skitterling', 40); sk.hp = sk.maxHp * 0.3; sk.lastHurt = sk.lastAct = -99;
-  const med = sim.spawnUnit(g, 0, 'medic', sk.u, sk.v); med.holdU = med.u; med.holdV = med.v;
-  const s0 = sk.hp; step(g, 2);
-  const rate = (sk.hp - s0) / 2 / sk.maxHp;
-  assert.ok(Math.abs(rate - Math.max(C.regen, sim.UDEF.medic.heal)) < 0.002, `heal rate ${rate.toFixed(4)}/s`);
 });
 
 test('enemy creep: hidden in the fog, remembered only as last seen, forgotten when seen gone; creep grants no vision', () => {

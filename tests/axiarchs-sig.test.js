@@ -143,21 +143,6 @@ test('losing the Reliquary loses every echo; echoes and warping echoes survive s
   assert.strictEqual(full, Math.round(U.riftstalker.cost.c * sim.SALVAGE.pct)); assert.strictEqual(h.sides[0].salv.tot - full, Math.round(rcv.paid * sim.SALVAGE.pct), 'on the 50% paid');
 });
 
-test('the minimal AI (Axiarchs): the Aggressor builds the Beacon, the Turtle the Reliquary, and spends an echo when it can afford one and has room', () => { // v3.07 (batch 7a): held b7a off (intended: the signature building is rolled per personality, map and match); counterpart in tests/switches-on-7a.test.js
-  for (const [persona, want] of [['aggressor', 'sigA'], ['turtle', 'sigB']]) {
-    const S = loadSim({ random: (() => { let a = 3; return () => (a = (a * 16807) % 2147483647) / 2147483647; })() }); S.setMech7c(false); // v2.43: the v2.42 mechanics
-    const g = S.newGame('hard', { factions: ['lastfist', 'axiarchs'], persona, ai: 'v239' }); /* v2.40: v2.39's minimal signature AI (the Default builds it after 5:00, tests/tactics.test.js) */ g.countdown = 0; g.sides[0].aiT = 1e9;
-    let at = null; for (let i = 0; i < 30 * 300 && at === null; i++) { S.update(g, 1 / 30); if (S.countB(g, 1, want)) at = g.t; }
-    assert.ok(at !== null, `${persona}: ${want}`);
-  }
-  const g = sim.newGame('hard', { factions: ['lastfist', 'axiarchs'], persona: 'turtle', ai: 'v239' }); g.countdown = 0; g.sides[0].aiT = 1e9; g.t = 300;
-  const side = g.sides[1]; side.res.c = side.res.e = 3000;
-  const f1 = k => { const r = sim.tryBuild(g, 1, k); assert.ok(r.ok, r.msg); const b = g.ents.filter(e => e.side === 1 && e.type === k).at(-1); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
-  f1('habitat'); f1('habitat'); const rel = f1('sigB'); rel.ech = ['lancer', 'parallax'];
-  side.aiT = 0; sim.aiUpdate(g, 1, 1 / 30);
-  assert.ok(rel.ech.length < 2 && g.warps.some(w => w.side === 1 && w.echo), `spent an echo: ${rel.ech}`);
-});
-
 test('saves v30 or later; an older save with a stray Axiarch signature building drops it and frees its pad', () => {
   assert.ok(sim.SAVE_VER >= 30); // v2.63: v31 assert.ok(sim.SAVE_OK.includes(29) && sim.SAVE_OK.includes(30));
   const g = quiet(); fin(g, 0, 'sigA'); fin(g, 0, 'sigB'); put(g, 0, 'bastion', 900); step(g, 5);

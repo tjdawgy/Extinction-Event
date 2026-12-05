@@ -18,7 +18,7 @@ const step2 = (g, secs) => { for (let i = 0; i < Math.round(secs * 60); i++) sim
 // point. The intent with every switch on: both arrive at the warp point, hold there (a unit that had no hold spot too), never
 // on top of each other, and once settled they stay put.
 test('Mass Warp counterpart (orders-weapons): arrivals on Hold take their own spots at the warp point and stay put', () => {
-  const g = quiet(); assert.ok(sim.rwB6k(g)); step(g, 40); g.t = Math.max(g.t, 200); seeAll(g); ready(g);
+  const g = quiet(); step(g, 40); g.t = Math.max(g.t, 200); seeAll(g); ready(g);
   const wp = sim.warpPoint(g, 0);
   const a = sim.spawnUnit(g, 0, 'bastion', 600, 0); // no hold spot (like a unit trained after Hold was set)
   const b = sim.spawnUnit(g, 0, 'lancer', 610, 20); b.holdU = 610; b.holdV = 20; // an old hold spot
@@ -38,7 +38,7 @@ test('Mass Warp counterpart (orders-weapons): arrivals on Hold take their own sp
 // switch on: North attacks along its lane while South holds: it only spreads to its own spots near where it stood, then stays put.
 test('split-army counterpart: North attacks along its lane while South holds at its own spots by the start', () => {
   const g = sim.newGame('normal', { map: 'twolane', seed: 7, factions: ['lastfist', 'lastfist'] }); g.countdown = 0; for (const s of g.sides) s.aiT = 1e9;
-  g.ents = g.ents.filter(e => e.kind !== 'u'); assert.ok(sim.rwB6k(g));
+  g.ents = g.ents.filter(e => e.kind !== 'u');
   try {
     const us = [0, 1, 2, 3].map(() => sim.spawnUnit(g, 0, 'rifle', 470, 0));
     assert.deepStrictEqual(us.map(u => u.lane), [0, 1, 0, 1]);
@@ -61,7 +61,7 @@ test('split-army counterpart: North attacks along its lane while South holds at 
 test('regression counterpart: Attack advances, Hold stays by the spot and then still, Retreat returns to the rally flag', () => {
   const S = loadSim(); S.setBalance7b(false); S.BREAK.prod.on = false; const run = (g, s) => { for (let i = 0; i < s * 30; i++) S.update(g, 1 / 30); };
   for (const seed of [1, 2, 3, 4, 5]) {
-    const g = S.newGame('normal', { seed }); g.sides[1].aiT = 1e9; assert.ok(S.rwB6k(g));
+    const g = S.newGame('normal', { seed }); g.sides[1].aiT = 1e9;
     const us = [0, 1, 2].map(i => S.spawnUnit(g, 0, 'rifle', 560 + i * 10, 0));
     S.setStance(g, 0, 'attack'); run(g, 3);
     assert.ok(us.every((u, i) => u.u > 560 + i * 10 + 90), `seed ${seed}: moved forward ~38/s`);

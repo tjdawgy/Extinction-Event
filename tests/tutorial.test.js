@@ -201,20 +201,18 @@ test('first launch: the tutorial prompt (Skip remembered across a reload; Play s
   assert.deepStrictEqual(errors, []);
 });
 
-test('a normal match after the tutorial plays as before: no tutorial state, enemy AI on, storm on, saved', { skip }, async () => {
+test('a normal match after the tutorial plays as before: no tutorial state, enemy AI on, saved', { skip }, async () => {
   const { page, errors } = await openPage(browser, PHONE);
   await page.evaluate(() => tutStart(5, true));
   await page.click('#tutNext'); await page.waitForTimeout(300);
   await page.click('#bPause'); await page.click('#bEndTut'); await page.click('#cxX');
-  await page.evaluate(() => { REWORK.b7b = false; }); // v3.08: the building storm is v3.07's (b7b off); the 7b event in a new match: tests/rework-7b-ui.test.js
   await page.click('#bPlay'); await page.click('#bMapGo'); await page.waitForTimeout(200); // v2.65: through map select (Classic, the default)
   const r = await page.evaluate(() => { game.countdown = 0; const ai = game.sides[1].aiT; for (let i = 0; i < 300; i++) update(game, 1 / 30); saveGame();
     return { tut: game.tut, noStorm: game.noStorm, on: TUT.on, hold: TUT.hold, bubble: $('tutB').classList.contains('hide'), ring: $('tutHi').classList.contains('hide'), aiOn: ai < 1e6, saved: !!localStorage.getItem('colonyMobile.save'),
       enemyBuilt: game.ents.filter(e => e.kind === 'b' && e.side === 1).length, factions: game.sides.map(s => s.faction) }; });
   assert.deepStrictEqual({ ...r, enemyBuilt: r.enemyBuilt > 1, factions: undefined }, { tut: undefined, noStorm: undefined, on: false, hold: false, bubble: true, ring: true, aiOn: true, saved: true, enemyBuilt: true, factions: undefined });
-  // the match runs in the frame loop (not held), and the storm is on in a normal match
+  // the match runs in the frame loop (not held)
   const t0 = await page.evaluate(() => game.t); await page.waitForTimeout(500);
   assert.ok(await page.evaluate(t => game.t > t, t0));
-  assert.ok(await page.evaluate(() => { game.t = EXT.start + 1; const b = game.sides[1].hq, hp = b.hp; update(game, 1); return b.hp < hp; }), 'the storm hurts buildings again');
   assert.deepStrictEqual(errors, []);
 });

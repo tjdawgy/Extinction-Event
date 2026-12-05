@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
-const sim = loadSim(); sim.REWORK.b3b = false; // v2.85: these tests pin the v2.84 Shardling, Bastion, Bulwark and Dreadthorn (rework batch 3b off; tests/rework-3b.test.js covers it on)
+const sim = loadSim();
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 function play(seed, factions, maxT = 1700) {
   const g = sim.newGame('hard', { seed, autoPlayer: true, autoDiff: 'hard', factions });
@@ -51,6 +51,7 @@ test('damage dealt: HP and shields actually taken off, credited to the attacker 
   for (const s of [0, 1]) g.sides[s].aiT = 1e9;
   g.countdown = 0;
   const z = sim.spawnUnit(g, 1, 'shardling', 800, 0); z.shp = 20; z.maxShp = Math.max(z.maxShp, 20); const hp0 = z.hp;
+  z.prT = 1e9; // the Shardling's parry (batch 3b) not ready: the hit lands
   sim.damage(g, z, 30, 'rifle', 0);
   const taken = 20 - z.shp + hp0 - z.hp;
   assert.ok(taken > 0);

@@ -1,7 +1,6 @@
 // v3.07 (batch 7a) in a real browser at 667×375: node types on every map (badges, props, the minimap), the info card a tap on a
 // node opens, the Relay's button per faction and a Relay arrival per faction, the Shuffle nodes option on the battlefield screen,
-// the Codex's Node Types page (absent with b7a off), the Test Range's two switches, and the draw screen on every map from both
-// sides (Part F). Screenshots: tests/screenshots/map7a-*.png (docs/screenshots with EE_DOC_SHOTS=1).
+// and the Codex's Node Types page. Screenshots: tests/screenshots/map7a-*.png (docs/screenshots with EE_DOC_SHOTS=1).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -29,10 +28,10 @@ const lit = `() => { for (const f of game.fog) { f.vis.fill(1); f.exp.fill(1); }
 const STEP = `secs => { for (let i = 0; i < secs * 60; i++) { for (const s of game.sides) s.aiT = 1e9; update(game, TICK); game.events.length = 0; } }`;
 const view = `(u, v) => { for (const f of game.fog) { f.vis.fill(1); f.exp.fill(1); } $('toasts').innerHTML = ''; camJump(u, v); render(ctx, game, game.t, null, -1); }`;
 
-test('b7a and b7ring are on in a new match; the Test Range lists both switches', { skip }, async () => {
+test('a new match has node types', { skip }, async () => {
   const { page, errors } = await match('lastfist', 'bloomhost');
-  const r = await page.evaluate(() => ({ a: !!game.rw.b7a, r: !!game.rw.b7ring, n7: !!game.n7, tr: ['b7a', 'b7ring'].every(k => TR_RW.some(x => x[0] === k)), ver: VERSION >= '3.07' }));
-  assert.deepStrictEqual(r, { a: true, r: true, n7: true, tr: true, ver: true });
+  const r = await page.evaluate(() => ({ n7: !!game.n7, ver: VERSION >= '3.07' }));
+  assert.deepStrictEqual(r, { n7: true, ver: true });
   assert.deepStrictEqual(errors, []);
   await page.close();
 });
@@ -144,38 +143,6 @@ test('the Codex has a Node Types page (icon, effect, capture time, each faction\
   assert.strictEqual(r.tab, 'nodes'); assert.strictEqual(r.cards, 7); assert.strictEqual(r.icons, 7);
   for (const s of ['Supply Cache · capture 37.5 s', 'Gun Emplacement · capture 25 s', 'Last Fist:', 'Axiarchs:', 'Bloomhost:']) assert.ok(r.txt.includes(s), s);
   await snap(page, 'codex');
-  assert.deepStrictEqual(errors, []);
-  await page.close();
-});
-
-test('with b7a off: no node types, no Node Types page, the battlefield screen has no shuffle', { skip }, async () => {
-  const { page, errors } = await openPage(browser, NARROW);
-  await page.evaluate(() => { REWORK.b7a = false; REWORK.b7ring = false; $('cxTabs').innerHTML = ''; openCodex('how'); });
-  const r = await page.evaluate(() => ({ tabs: CX_TABS().map(t => t[0]), how: !!document.getElementById('cx-nodes7') }));
-  assert.ok(!r.tabs.includes('nodes') && !r.how, JSON.stringify(r));
-  await page.evaluate(() => closeCodex());
-  await page.click('#bPlay'); await page.click('.mapc[data-m="classic"]');
-  assert.ok(!(await page.isVisible('#shuf7 button')));
-  await page.click('#bMapGo'); await page.waitForTimeout(300);
-  assert.deepStrictEqual(await page.evaluate(() => [!!game.n7, game.nodes.length]), [false, 3]);
-  assert.deepStrictEqual(errors, []);
-  await page.close();
-});
-
-test('Part F: a storm or time-limit ending is a Draw on every map, from either side', { skip }, async () => {
-  const { page, errors } = await openPage(browser, NARROW);
-  for (const map of ['classic', 'twolane', 'threelane']) for (const me of [0, 1]) for (const kind of ['limit', 'storm', 'both']) {
-    const r = await page.evaluate(([m, me, kind]) => {
-      useMap(m); game = newGame('normal', { map: m, ...(me ? { me: 1 } : {}), factions: ['lastfist', 'axiarchs'], rework: Object.assign({}, REWORK, { b7b: false }) }); game.countdown = 0; // v3.08: the storm ending, held with b7b off (its counterpart: the 30:00 Draw in tests/rework-7b-ui.test.js)
-      if (kind === 'limit') game.t = EXT.limit;
-      else { game.t = EXT.start + 30; if (kind === 'both') { for (const s of game.sides) { s.hq.hp = 0; s.hqBy = -1; } } else { const sd = game.sides[1 - me]; sd.hq.hp = 0; sd.hqBy = -1; } }
-      for (let i = 0; i < 60 * 8 && !game.over; i++) update(game, TICK);
-      showEnd(); const h = document.querySelector('#box h1');
-      return { over: game.over, w: game.winner, how: (game.result || {}).how, title: h && h.textContent, hist: statsSummary(game).sides.map(x => x.res).join() };
-    }, [map, me, kind]);
-    assert.ok(r.over && r.w === -1 && r.how === 'draw' && /Draw/.test(r.title) && r.hist === 'draw,draw', `${map} side ${me} ${kind}: ${JSON.stringify(r)}`);
-    if (map === 'twolane' && me === 1 && kind === 'storm') await snap(page, 'draw');
-  }
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

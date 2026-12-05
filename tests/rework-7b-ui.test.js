@@ -1,6 +1,6 @@
 // v3.08 (batch 7b) in a real browser at 667×375: each map's extinction event at the Warning and Stages 1-3 (the banner, the
 // hazards on the field and the minimap, the countdown), a dormant node, the Attack lane picker with a consumed and a closed lane,
-// the 30:00 Draw on every map from both sides, and the Test Range's switch and event preview.
+// the 30:00 Draw on every map from both sides, and the Test Range's event preview.
 // Screenshots: tests/screenshots/map7b-*.png (docs/screenshots with EE_DOC_SHOTS=1).
 const test = require('node:test');
 const assert = require('node:assert');
@@ -30,10 +30,10 @@ const ARMY = `() => { const g = game, W = MAP.size.w, ty = ['rifle', 'tank', 'sk
   const u = W / 2 + (s ? 1 : -1) * (120 + i * 26), v = MAP_LANED ? laneY(MAP.lanes[k], u) + (i % 2 ? 16 : -16) : (i - 1.5) * 24; const e = spawnUnit(g, s, ty[i % 3], u, v); if (MAP_LANED) e.lane = k; e.holdU = u; e.holdV = v; e.moving = false; } }`;
 const STAGES = [['warn', 'warning'], ['s1', 'stage1'], ['s2', 'stage2'], ['s3', 'stage3']];
 
-test('b7b is on in a new match; the Test Range lists its switch and the event preview row', { skip }, async () => {
+test('a new match carries the extinction event', { skip }, async () => {
   const { page, errors } = await match('lastfist', 'bloomhost', 'twolane');
-  const r = await page.evaluate(() => ({ on: !!game.rw.b7b, x7b: !!game.x7b, tr: TR_RW.some(x => x[0] === 'b7b'), ver: VERSION >= '3.08' }));
-  assert.deepStrictEqual(r, { on: true, x7b: true, tr: true, ver: true });
+  const r = await page.evaluate(() => ({ x7b: !!game.x7b, ver: VERSION >= '3.08' }));
+  assert.deepStrictEqual(r, { x7b: true, ver: true });
   assert.deepStrictEqual(errors, []);
   await page.close();
 });
@@ -128,9 +128,9 @@ test('the Test Range: the event preview starts the picked map at the picked stag
   const { page, errors } = await openPage(browser, NARROW);
   const r = await page.evaluate(() => {
     TR7B.map = 'twolane'; TR7B.at = 's2'; startEvent7b(); for (let i = 0; i < 60; i++) update(game, TICK);
-    return { map: MAP.id, st: game.x7b && game.x7b.st, spect: !!game.spectate, b7b: !!game.rw.b7b };
+    return { map: MAP.id, st: game.x7b && game.x7b.st, spect: !!game.spectate };
   });
-  assert.deepStrictEqual(r, { map: 'twolane', st: 3, spect: true, b7b: true });
+  assert.deepStrictEqual(r, { map: 'twolane', st: 3, spect: true });
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

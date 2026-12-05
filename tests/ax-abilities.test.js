@@ -9,7 +9,6 @@ const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
 const sim = loadSim(); sim.setMech7c(false); /* v2.43: the v2.42 mechanics (staged melee units stand on Hold next to enemies; tests/polish.test.js covers MECH7C) */ sim.setBalance7b(false); // v2.42: these tests pin the mechanics at v2.41's numbers (the phase 7b layer off; tests/strategy.test.js covers it)
-sim.REWORK.b3b = false; sim.REWORK.b4a = false; // v2.86: and the v2.85 Wraithwing (batch 4a off; tests/rework-4a.test.js covers it on) // v2.85: these tests pin the v2.84 Shardling and Bastion (rework batch 3b off; tests/rework-3b.test.js covers it on)
 sim.BREAK.prod.on = false; // v2.69: these tests shield an HQ with any finished building (the rule before v2.69); tests/base-break.test.js covers the production rule
 const A = sim.ABIL;
 const step = (g, secs, dt = 1 / 30) => { for (let i = 0; i < Math.round(secs / dt); i++) sim.update(g, dt); };
@@ -44,34 +43,6 @@ test('costs, cooldowns and unlocks mirror Last Fist (Mass Warp ↔ Repair Pulse,
   assert.match(sim.abilityCheck(g, 0, 'strike').msg, /is not a Axiarchs ability/);
 });
 
-test('Mass Warp: up to 8 units (the most damaged first) channel 2 s, then arrive at the warp point; the total unit count never changes', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
-  const g = grown(); ready(g);
-  const wp = sim.warpPoint(g, 0), home = sim.hqU(0);
-  assert.ok(sim.onField(g, 0, wp.u, wp.v) && wp.u > home + 150, `the warp point is at the front of a grown field (${JSON.stringify(wp)})`);
-  const mine = []; for (let i = 0; i < 11; i++) { const e = put(g, 0, i % 3 ? 'shardling' : 'bastion', 800 + (i % 4) * 14, -40 + Math.floor(i / 4) * 30); e.cd = 1e6; e.hp = e.maxHp * (0.2 + i * 0.07); mine.push(e); }
-  const air = put(g, 0, 'wraithwing', 810, 0); air.hp = 5; air.cd = 1e6;
-  const foe = put(g, 1, 'tank', 860, 60); foe.cd = 1e6; foe.hp = foe.maxHp = 1e6;
-  assert.match(sim.abilityCheck(g, 0, 'mwarp', 1150, 0).msg, /needs your units inside the circle/);
-  const n0 = units(g), pick = sim.mwarpPick(g, 0, 820, 0);
-  assert.strictEqual(pick.length, 8, 'at most 8'); assert.strictEqual(pick[0], air, 'the most damaged first');
-  assert.ok(sim.useAbility(g, 0, 'mwarp', 820, 0).ok); assert.strictEqual(units(g), n0, 'the cast creates nothing');
-  const a = g.abil.find(x => x.k === 'mwarp'); assert.strictEqual(JSON.stringify(a.ids), JSON.stringify(pick.map(e => e.id)));
-  pick[3].hp = 0; // one of them dies during the channel
-  const at = new Map(g.ents.filter(e => e.kind === 'u').map(e => [e.id, [e.u, e.v]]));
-  for (let i = 0; i < Math.round(A.mwarp.ch * 30) - 2; i++) { sim.update(g, 1 / 30); assert.ok(units(g) <= n0); }
-  assert.ok(pick.every(e => e.hp <= 0 || Math.abs(e.u - at.get(e.id)[0]) < 30), 'nothing moves before the channel ends');
-  step(g, 0.2);
-  assert.strictEqual(units(g), n0 - 1, 'only the unit killed during the channel is gone');
-  const moved = pick.filter(e => e.hp > 0);
-  for (const e of moved) assert.ok(Math.hypot(e.u - wp.u, e.v - wp.v) < 80 && sim.onField(g, 0, e.u, e.v), `${e.type} arrived at the warp point (${e.u.toFixed(0)}, ${e.v.toFixed(0)})`);
-  for (let i = 0; i < moved.length; i++) for (let j = i + 1; j < moved.length; j++) assert.ok(Math.hypot(moved[i].u - moved[j].u, moved[i].v - moved[j].v) >= sim.WARP.step - 1e-6, 'never on top of each other');
-  for (const e of mine) if (!pick.includes(e)) assert.ok(Math.abs(e.u - at.get(e.id)[0]) < 30, 'units left out stay where they were');
-  assert.ok(Math.abs(foe.u - at.get(foe.id)[0]) < 1, 'enemies never move');
-  assert.strictEqual(new Set(g.ents.map(e => e.id)).size, g.ents.length, 'no duplicates');
-  sim.finish(g, 0, 'hq'); // the log fills in a cast's effect at the side's next cast or the end of the match, as for the other factions
-  assert.match(sim.logText(g, { version: sim.VERSION, diff: 'Normal', persona: 'x', result: 'x' }), /Mass Warp: 7 units warped/);
-});
-
 test('Mass Warp never changes the total unit count (random casts, deaths, a field too small to land in, saves mid-channel)', () => {
   const S = loadSim({ random: mul(11) }), rnd = mul(5);
   for (let r = 0; r < 12; r++) {
@@ -102,35 +73,6 @@ test('Mass Warp never changes the total unit count (random casts, deaths, a fiel
     }
     assert.ok(casts > 0);
   }
-});
-
-test('Shield Overcharge: faster shield regen even under fire, less damage (capped with the brace), never health; expires after 7 s', () => {
-  const g = grown(); ready(g);
-  const b = put(g, 0, 'bastion', 800, 0), far = put(g, 0, 'bastion', 1000, 0), s = put(g, 0, 'shardling', 810, 20); b.cd = far.cd = s.cd = 1e6;
-  const r = put(g, 1, 'rifle', 820, 0); r.cd = 1e6; // an enemy in the circle: never overcharged
-  for (const e of [b, s, far]) { e.hp = e.maxHp * 0.5; e.shp = 0; e.shpT = g.t; } // just hit: normal regen waits 4 s
-  const hp0 = [b.hp, s.hp, far.hp];
-  assert.ok(sim.useAbility(g, 0, 'overcharge', 800, 0).ok);
-  assert.ok(b.ovT > g.t && s.ovT > g.t && !(far.ovT > g.t) && !(r.ovT > g.t));
-  step(g, 1);
-  assert.ok(Math.abs(b.shp - b.maxShp * A.overcharge.regen) < b.maxShp * 0.02, `30% of its shields in 1 s while just hit: ${b.shp.toFixed(0)}/${b.maxShp}`);
-  assert.strictEqual(far.shp, 0, 'outside the circle: the normal delay');
-  assert.deepStrictEqual([b.hp, s.hp, far.hp], hp0, 'no health restored');
-  // damage: 25% less; with the Bastion's brace (40%) together never more than 50%
-  s.shp = 0; let h = s.hp; sim.damage(g, s, 20, 'rifle', 1); const fullS = 20 * sim.DMG.rifle.light;
-  assert.ok(Math.abs((h - s.hp) - fullS * (1 - A.overcharge.cut)) < 1e-6, `25% less: ${(h - s.hp).toFixed(2)} of ${fullS}`);
-  sim.setRedesign(false); // v2.37: no Axiarch unit braces any more (the Bastion surges, P6); the cap rule is checked on the v2.36 Bastion
-  b.shp = 0; b.braceT = 0; b.braceCd = 0; h = b.hp; sim.damage(g, b, 100, 'cannon', 1); const fullB = 100 * sim.DMG.cannon.vehicle;
-  sim.setRedesign(true);
-  assert.ok(Math.abs((h - b.hp) - fullB * (1 - A.overcharge.cap)) < 1e-6, `braced and overcharged: 50% less, not ${((1 - 0.6 * 0.75) * 100).toFixed(0)}% (${(h - b.hp).toFixed(2)} of ${fullB})`);
-  assert.ok(s.hp > 0 && b.hp > 0, 'no invulnerability, but both still standing');
-  step(g, A.overcharge.dur - 1 + 0.1);
-  assert.ok(!(b.ovT > g.t) && !(s.ovT > g.t), 'over after 7 s');
-  b.shp = 0; b.shpT = g.t; step(g, 1); assert.strictEqual(b.shp, 0, 'back to the normal delay once it has expired');
-  h = s.hp; s.shp = 0; sim.damage(g, s, 20, 'rifle', 1); assert.ok(Math.abs((h - s.hp) - fullS) < 1e-6, 'full damage again');
-  sim.finish(g, 0, 'hq');
-  const m = sim.logText(g, { version: sim.VERSION, diff: 'Normal', persona: 'x', result: 'x' }).match(/Shield Overcharge: (\d+) damage blocked, (\d+) shields restored/);
-  assert.ok(m && +m[1] > 0 && +m[2] > 0, `logged: ${m && m[0]}`);
 });
 
 test('Shield Overcharge expires on game time: paused (no updates) it waits; at 3× speed it ends at the same game time; through save and load', () => {

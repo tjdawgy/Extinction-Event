@@ -16,7 +16,7 @@ const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.
 const quiet = (f0 = 'lastfist', f1 = 'bloomhost') => { const g = sim.newGame('normal', { factions: [f0, f1] }); g.countdown = 0; g.t = 30; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); return g; };
 const fin = (g, s, type) => { const r = sim.tryBuild(g, s, type); assert.ok(r.ok, r.msg); const b = g.ents.filter(e => e.side === s && e.type === type).at(-1); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
 
-test('MECH7C: on by default; off restores the v2.42 rally point (300 out) and node positions (600, 850, 1100)', () => { // v3.07 (batch 7a): held b7a off (intended: Classic gains four flank nodes with b7a); counterpart in tests/switches-on-7a.test.js
+test('MECH7C: on by default; off restores the v2.42 rally point (300 out) and node positions (600, 850, 1100)', () => { // v3.09: batch 7a's four Classic flank nodes (n.x7) are permanent; the checks below read the three lane nodes
   assert.strictEqual(M.on, true);
   assert.deepStrictEqual([...sim.NODE_U], [sim.hqU(0) + M.node, L / 2, L - sim.hqU(0) - M.node]);
   assert.strictEqual(sim.rallyU(0), sim.hqU(0) + M.rally); assert.strictEqual(sim.rallyU(1), sim.hqU(1) - M.rally);
@@ -24,9 +24,9 @@ test('MECH7C: on by default; off restores the v2.42 rally point (300 out) and no
   try {
     assert.deepStrictEqual([...sim.NODE_U], [600, L / 2, L - 600]);
     assert.strictEqual(sim.rallyU(0), sim.hqU(0) + 300);
-    assert.deepStrictEqual([...sim.newGame('normal').nodes.map(n => n.u)], [600, L / 2, L - 600]);
+    assert.deepStrictEqual([...sim.newGame('normal').nodes.filter(n => !n.x7).map(n => n.u)], [600, L / 2, L - 600]);
   } finally { sim.setMech7c(true); }
-  assert.deepStrictEqual([...sim.newGame('normal').nodes.map(n => n.u)], [...sim.NODE_U]);
+  assert.deepStrictEqual([...sim.newGame('normal').nodes.filter(n => !n.x7).map(n => n.u)], [...sim.NODE_U]);
 });
 
 test('rally point inside the HQ gun\'s T1 reach; every node outside the T1 gun, the third (enemy\'s) node inside its T2/T3 reach', () => {

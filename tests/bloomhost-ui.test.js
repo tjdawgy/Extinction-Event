@@ -32,7 +32,6 @@ test('a match as Bloomhost: names and cards, Train after a Larva Pit, Larva Pit 
   const { page, errors } = await openPage(browser, NARROW);
   await page.click('#meSeg [data-f="bloomhost"]'); await page.click('#foeSeg [data-f="lastfist"]');
   await page.click('#bPlay'); await page.click('#bMapGo'); await page.waitForTimeout(300); // v2.65: through map select (Classic, the default)
-  await page.evaluate(() => { REWORK.b6h = false; game.rw.b6h = false; REWORK.b6i = false; game.rw.b6i = false; refreshUI(true); }); // v2.99 (batch 6i): b6i held off too (the Bloomspire picker names the old units); counterpart in tests/rework-6i-ui.test.js and tests/switches-on-6i.test.js // v2.98 (batch 6h): held b6h off (intended: the Spitter trains from T1, the Bulwark is the Chitin Warden); counterpart in tests/rework-6h-ui.test.js and tests/switches-on-6h.test.js
   const toasts = () => page.evaluate(() => [...$('toasts').children].map(t => t.textContent));
   assert.ok((await toasts()).some(t => /You command Bloomhost: start with a Larva Pit and a Goremound/.test(t)));
   const r = await page.evaluate(() => {
@@ -47,19 +46,15 @@ test('a match as Bloomhost: names and cards, Train after a Larva Pit, Larva Pit 
   await page.click('.tabs [data-tab="train"]');
   assert.match(await page.textContent('#cards .trainHint'), /Build a Larva Pit to train units/);
   await page.evaluate(() => { tryBuild(game, 0, 'barracks'); for (const b of game.ents) if (b.type === 'barracks') { b.built = true; b.progress = 1; } refreshUI(false); });
-  assert.deepStrictEqual(await page.$$eval('#cards .card', c => c.map(x => x.dataset.type)), ['skitterling']);
-  await page.click('#cards .card[data-type="skitterling"]');
+  await page.click('#cards .card[data-type="skitterling"]'); // v3.09: the Train cards (Skitterling and Spitter) and the path pickers' unit names: tests/rework-6h-ui.test.js, tests/rework-6i-ui.test.js
   assert.ok(await page.evaluate(() => game.ents.some(e => e.type === 'barracks' && e.queue.includes('skitterling'))));
   await page.evaluate(() => openPanel(game.ents.find(e => e.type === 'barracks')));
   const up = await page.evaluate(() => ({ name: $('bpName').textContent, txt: $('bpUp').textContent, dis: $('bpUp').disabled, pick: $('bpPick').classList.contains('hide') }));
   assert.deepStrictEqual({ name: up.name, pick: up.pick }, { name: 'Larva Pit', pick: false }, 'v2.19: the Larva Pit picks a path');
   assert.match(await page.textContent('#bpPick [data-p="A"]'), /Predatory Evolution.*Leapers.*Ravagers/);
-  assert.match(await page.textContent('#bpPick [data-p="B"]'), /Acidic Evolution.*Spitters.*Bilecasters/);
   await page.evaluate(() => { tryBuild(game, 0, 'techlab'); for (const b of game.ents) if (b.type === 'techlab') { b.built = true; b.progress = 1; } openPanel(game.ents.find(e => e.type === 'techlab')); });
   const sp = await page.evaluate(() => ({ name: $('bpName').textContent, txt: $('bpUp').textContent, dis: $('bpUp').disabled, pick: $('bpPick').classList.contains('hide') }));
   assert.deepStrictEqual({ name: sp.name, pick: sp.pick }, { name: 'Bloomspire', pick: false }, 'v2.21: the Bloomspire picks a path');
-  assert.match(await page.textContent('#bpPick [data-p="A"]'), /Swarm Bloom.*Needlewings.*Cloudwings/);
-  assert.match(await page.textContent('#bpPick [data-p="B"]'), /Apex Bloom.*Brood Tyrants.*Worldrenders/);
   await page.evaluate(() => openPanel(game.ents.find(e => e.type === 'barracks')));
   await page.evaluate(() => { for (let i = 0; i < 30 * 20; i++) update(game, 1 / 30); render(ctx, game, game.t, sel, selPad); refreshUI(true); });
   assert.ok(await page.evaluate(() => game.ents.some(e => e.type === 'skitterling' && e.side === 0)), 'a Skitterling hatched');

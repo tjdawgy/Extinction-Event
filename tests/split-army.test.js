@@ -11,17 +11,6 @@ const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 60); i++) sim.
 const laneY = (k, x) => sim.laneY(sim.cur().MAP.lanes[k], x);
 test.afterEach(() => sim.useMap('classic'));
 
-test('a squad order moves only that squad: North attacks along its lane while South holds', () => { // v3.05 (batch 6k): held b6k off (intended: four units spawned on one spot each take their own arrival spot, up to 25 px aside); counterpart in tests/switches-on-6k.test.js
-  const g = quiet();
-  const us = [0, 1, 2, 3].map(() => sim.spawnUnit(g, 0, 'rifle', 470, 0)); // alternate: N, S, N, S
-  assert.deepStrictEqual(us.map(u => u.lane), [0, 1, 0, 1]);
-  assert.ok(sim.giveOrder(g, 0, 'lane', 1, 'hold').ok); assert.ok(sim.giveOrder(g, 0, 'lane', 0, 'attack').ok);
-  const s0 = us.map(u => u.u); step(g, 15);
-  assert.ok(us[0].u > s0[0] + 250 && us[2].u > s0[2] + 250, `North pushes (${us[0].u.toFixed(0)})`);
-  assert.ok(Math.abs(us[1].u - s0[1]) < 10 && Math.abs(us[3].u - s0[3]) < 10, 'South holds');
-  for (const u of [us[0], us[2]]) assert.ok(Math.abs(u.v - laneY(0, u.u)) < 120, 'on the north lane');
-});
-
 test('moving a squad to the other lane: it walks round (never through the ridge) and takes the other lane\'s orders', () => {
   const g = quiet(), us = [0, 1, 2, 3].map(() => sim.spawnUnit(g, 0, 'rifle', 470, 0));
   sim.giveOrder(g, 0, 'lane', 0, 'attack'); step(g, 6); // North walks out along its lane

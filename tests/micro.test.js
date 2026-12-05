@@ -17,23 +17,6 @@ function quiet() { // AI off, a small army of each group near home, holding
   sim.setStance(g, 0, 'hold');
   return { g, army, u0 };
 }
-const moved = (list, from) => list.every(u => Math.abs(u.u - from.get(u)) > 30);
-const still = (list, from) => list.every(u => Math.abs(u.u - from.get(u)) < 3);
-const snapshot = g => new Map(g.ents.filter(e => e.kind === 'u').map(e => [e, e.u]));
-
-test('a type order moves only that type; a group order only that group; the rest keep the global stance', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
-  const { g, army } = quiet();
-  let at = snapshot(g);
-  assert.ok(sim.giveOrder(g, 0, 'type', 'tank', 'attack').ok);
-  step(g, 4);
-  assert.ok(moved(army.tank, at), 'tanks advance');
-  assert.ok(still([...army.rifle, ...army.heavy, ...army.artillery], at), 'everyone else holds');
-  at = snapshot(g);
-  assert.ok(sim.giveOrder(g, 0, 'group', 'inf', 'attack').ok);
-  step(g, 4);
-  assert.ok(moved([...army.rifle, ...army.heavy], at), 'infantry advance');
-  assert.ok(still(army.artillery, at), 'artillery (Armor group, no order of its own) holds');
-});
 
 test('the most recent order wins where a group and a type order both cover a unit; a global stance clears them all', () => {
   const { g } = quiet(), S = g.sides[0];
@@ -66,28 +49,6 @@ test('newly trained units follow their type order, else their group order, else 
   assert.ok(Math.abs(r.u - sim.rallyU(0)) < 115, `the new Marine goes to the rally flag (retreat): ${(r.u - sim.rallyU(0)).toFixed(0)}`); // each unit has its own spot up to 100 behind the flag
 });
 
-test('Regroup: units walk to the flag and hold there; the flag is done when all have arrived; a new order replaces it', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
-  const { g, army, u0 } = quiet(), S = g.sides[0];
-  assert.ok(sim.giveOrder(g, 0, 'group', 'arm', 'move', u0 + 400, 60).ok);
-  const ord = S.orders.groups.arm;
-  step(g, 2);
-  assert.strictEqual(ord.done, false, 'still on the way');
-  step(g, 30);
-  assert.strictEqual(ord.done, true, 'all arrived: the flag goes');
-  for (const u of [...army.tank, ...army.artillery]) assert.ok(Math.abs(u.u - (u0 + 400)) < 50 && Math.abs(u.v - 60) < 50, `${u.type} at the flag`);
-  const at = snapshot(g); step(g, 5);
-  assert.ok(still([...army.tank, ...army.artillery], at), 'they hold there');
-  assert.ok(still(army.rifle, at), 'the infantry never moved');
-  // replaced: a new Regroup for the same group takes over, the old flag is gone
-  sim.giveOrder(g, 0, 'group', 'arm', 'move', u0 + 100, -40);
-  assert.notStrictEqual(S.orders.groups.arm, ord);
-  assert.strictEqual(S.orders.groups.arm.done, false);
-  // a whole-army Regroup: everyone, the newest order
-  sim.giveOrder(g, 0, 'all', null, 'move', u0 + 250, 0); step(g, 40);
-  assert.strictEqual(S.orders.all.done, true);
-  for (const u of g.ents.filter(e => e.kind === 'u' && e.side === 0)) assert.ok(Math.abs(u.u - (u0 + 250)) < 50, `${u.type} regrouped`);
-});
-
 test('no orders during GET READY or after the match; Regroup must target the battlefield', () => {
   const g = sim.newGame('normal', { countdown: 3 });
   assert.strictEqual(sim.giveOrder(g, 0, 'type', 'rifle', 'attack').msg, 'Wait for GO');
@@ -97,23 +58,6 @@ test('no orders during GET READY or after the match; Regroup must target the bat
   assert.match(sim.giveOrder(h, 0, 'group', 'navy', 'hold').msg, /Unknown/);
   h.over = true;
   assert.match(sim.giveOrder(h, 0, 'type', 'rifle', 'hold').msg, /over/);
-});
-
-test('save and resume mid-Regroup keep orders, the selection and the flag; a v11 save starts with no group orders', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
-  const { g, u0 } = quiet(), S = g.sides[0];
-  S.sel = 'g:arm';
-  sim.giveOrder(g, 0, 'group', 'arm', 'move', u0 + 400, 0); sim.giveOrder(g, 0, 'type', 'rifle', 'attack');
-  step(g, 2);
-  const g2 = sim.deserialize(sim.serialize(g, {})), S2 = g2.sides[0];
-  assert.strictEqual(S2.sel, 'g:arm');
-  assert.strictEqual(S2.orders.groups.arm.o, 'move'); assert.strictEqual(S2.orders.groups.arm.done, false);
-  assert.strictEqual(sim.unitOrder(S2, 'rifle').o, 'attack');
-  step(g2, 30);
-  assert.strictEqual(S2.orders.groups.arm.done, true, 'the Regroup finishes after loading');
-  const o = JSON.parse(sim.serialize(g, {})); o.v = 11; for (const sd of o.sides) { delete sd.orders; delete sd.sel; }
-  const g3 = sim.deserialize(JSON.stringify(o));
-  assert.ok(g3 && g3.sides.every(sd => sd.sel === null && !sd.orders.all && !Object.keys(sd.orders.groups).length && !Object.keys(sd.orders.types).length));
-  step(g3, 1); // and it plays on
 });
 
 test('orders are in the match log; the AI pulls its Artillery back when enemies it can see come close, then lets it go', () => {

@@ -9,7 +9,7 @@ const sim = loadSim();
 const copy = m => JSON.parse(JSON.stringify(m));
 const has = (P, re) => P.some(p => re.test(p));
 
-test('Classic holds the exact numbers the v2.58 formulas gave', () => { // v3.07 (batch 7a): held b7a off (intended: Classic gains four flank nodes with b7a); counterpart in tests/switches-on-7a.test.js
+test('Classic holds the exact numbers the v2.58 formulas gave', () => { // v3.09 (batch 7b2): a new game's nodes (with 7a's four Classic flank nodes) are checked in tests/rework-7a.test.js
   const M = sim.MAPS.classic;
   assert.strictEqual(sim.MAP, M);
   for (const s of [0, 1]) {
@@ -23,9 +23,7 @@ test('Classic holds the exact numbers the v2.58 formulas gave', () => { // v3.07
   assert.deepStrictEqual([sim.L, sim.HQ_U, sim.POP_MAX, sim.LANE_V, sim.NODE_R], [1700, 220, 80, 115, 70]);
   assert.strictEqual(JSON.stringify(M.nodes.map(n => n.at)), JSON.stringify([[680, 0], [850, 0], [1020, 0]])); // v2.43: 460 out from each HQ
   const g = sim.newGame('normal');
-  assert.strictEqual(JSON.stringify(g.nodes.map(n => [n.u, n.v])), '[[680,0],[850,0],[1020,0]]');
   assert.strictEqual(g.map.id, 'classic');
-  sim.setMech7c(false); try { assert.strictEqual(JSON.stringify(sim.newGame('normal').nodes.map(n => n.u)), '[600,850,1100]', 'v2.42 node spots'); } finally { sim.setMech7c(true); }
 });
 
 test('every map passes validation', () => {

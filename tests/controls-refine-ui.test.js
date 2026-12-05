@@ -33,26 +33,6 @@ const tapGround = async (page, u, v) => { const [x, y] = await page.evaluate(([a
 const selIds = page => page.evaluate(() => [...SELN].sort((a, b) => a - b));
 const clearToasts = page => page.evaluate(() => { for (const t of document.querySelectorAll('#toasts > *')) t.remove(); });
 
-for (const map of ['threelane', 'classic']) test(`${map}: new units gather at the base rally point, each in its own space; a moved group spreads out too`, { skip }, async () => {
-  const { page, errors } = await openPage(browser, map === 'classic' ? NARROW : PHONE);
-  await start(page, map); await page.evaluate(HELPERS); await page.evaluate(() => { game.rw.b6hbody = false; }); // v2.98 (batch 6h): held b6hbody off (intended: bodies shift spots); counterpart in tests/switches-on-6h.test.js
-  await page.evaluate(() => { const s = game.sides[0]; s.res.c = 1e5; s.res.e = 1e5; tryBuild(game, 0, 'barracks', 0); tryBuild(game, 0, 'barracks', 1); for (const b of game.ents) if (b.kind === 'b' && b.side === 0) { b.built = true; b.progress = 1; b.hp = b.maxHp; } refreshUI(true); });
-  await page.click('.tabs [data-tab="train"]');
-  for (let i = 0; i < 10; i++) await page.click('#cards .card[data-type="rifle"]');
-  await page.evaluate(() => __run(60));
-  const R = await page.evaluate(() => { const B = ctlBase(0), us = myUnits(); return { n: us.length, ids: us.map(e => e.id), hold: us.every(e => e.po.o === 'hold'), far: Math.max(...us.map(e => Math.hypot(e.u - B.u, e.v - B.v))), worst: __spaced(us.map(e => e.id)), walls: us.some(e => NAV.on && navShut(e.u, e.v)) }; });
-  assert.ok(R.n >= 8, `trained ${R.n}`); assert.ok(R.hold, 'waiting on Hold');
-  assert.ok(R.far < 110, `gathered at the base rally point (farthest ${R.far.toFixed(0)})`);
-  assert.ok(R.worst >= -2, `no two on one spot: each its own space (worst overlap ${R.worst.toFixed(1)})`); assert.ok(!R.walls, 'none inside a wall');
-  // all of them moved to one tapped spot: they spread out there too
-  await page.click('#lanes [data-k="all"]'); await page.evaluate(() => __look(760, 0));
-  await tapGround(page, 760, 0); await page.evaluate(() => __run(25));
-  const M = await page.evaluate(ids => ({ worst: __spaced(ids), hold: myUnits().every(e => e.po.o === 'hold') }), R.ids);
-  assert.ok(M.hold, 'arrived and holding'); assert.ok(M.worst >= -2, `spread at the tapped spot (worst overlap ${M.worst.toFixed(1)})`);
-  assert.deepStrictEqual(errors, []);
-  await page.close();
-});
-
 test('moving units stop to engage enemies they meet; Retreat ignores them and holds fire', { skip }, async () => {
   const { page, errors } = await openPage(browser, PHONE);
   await start(page, 'classic'); await page.evaluate(HELPERS);

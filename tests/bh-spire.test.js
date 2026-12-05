@@ -1,5 +1,5 @@
-// Bloomspire tree (v2.21): Swarm Bloom (Needlewing, Cloudwing) and Apex Bloom (Brood Tyrant, Worldrender); path lock and
-// sell reset; the Needlewing pack bonus; Cloudwing offspring (their own cap, half damage, no supply, expiry, cleanup at
+// Bloomspire tree (v2.21): Swarm Bloom (Needlewing, Cloudwing) and Apex Bloom (Brood Tyrant, Worldrender) (path lock and
+// sell reset, and the AI training each path: tests/switches-on-6i.test.js); the Needlewing pack bonus; Cloudwing offspring (their own cap, half damage, no supply, expiry, cleanup at
 // match end and through save and load); none of the four hits aircraft; the Brood Tyrant and Worldrender prefer buildings
 // and skip a shielded Hive or HQ; saves v21 with the v20 migration; the AI's path mapping. SIM only (Node).
 const test = require('node:test');
@@ -12,27 +12,9 @@ const U = sim.UDEF;
 const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
 const quiet = (f0 = 'bloomhost', f1 = 'lastfist') => { const g = sim.newGame('normal', { factions: [f0, f1] }); g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); return g; };
 const finish = (g, s, k) => { assert.ok(sim.tryBuild(g, s, k).ok); const b = g.ents.filter(e => e.side === s && e.type === k).at(-1); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
-const upTo = (g, b, path, tier) => { while (b.tier < tier) { assert.ok(sim.tryUpgrade(g, 0, b, path).ok); b.upProg = 0.9999; step(g, 0.2); } };
 const put = (g, s, t, u, v = 0) => { const e = sim.spawnUnit(g, s, t, u, v); e.holdU = u; e.holdV = v; return e; };
 const seeAll = g => { for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); } };
 const kids = (g, s = 0) => g.ents.filter(e => e.side === s && e.tSrc === 'cloud' && e.hp > 0);
-
-test('Bloomspire: Swarm Bloom or Apex Bloom at T2 locks the building; T3 deepens it; Razorwings on both; selling resets', () => { // v2.99 (batch 6i): held b6i off: it trains the Needlewing and the Brood Tyrant (counterpart: tests/switches-on-6i.test.js)
-  const g = quiet();
-  finish(g, 0, 'barracks'); const spire = finish(g, 0, 'techlab'); finish(g, 0, 'habitat'); finish(g, 0, 'habitat');
-  assert.strictEqual(sim.TREES_BH.techlab.A.name, 'Swarm Bloom'); assert.strictEqual(sim.TREES_BH.techlab.B.name, 'Apex Bloom');
-  assert.match(sim.tryUpgrade(g, 0, spire).msg, /Choose a path/);
-  assert.ok(!sim.tryTrain(g, 0, 'needlewing').ok, 'nothing new at T1');
-  upTo(g, spire, 'A', 2); assert.strictEqual(spire.path, 'A');
-  assert.ok(sim.tryTrain(g, 0, 'needlewing').ok); assert.ok(sim.tryTrain(g, 0, 'razorwing').ok, 'Razorwings on both paths');
-  assert.ok(!sim.tryTrain(g, 0, 'broodtyrant').ok, 'not the other path'); assert.ok(!sim.tryTrain(g, 0, 'cloudwing').ok, 'Cloudwings need T3');
-  upTo(g, spire, 'B', 3); assert.strictEqual(spire.path, 'A', 'the path never switches'); assert.ok(sim.tryTrain(g, 0, 'cloudwing').ok);
-  assert.ok(!sim.tryTrain(g, 0, 'worldrender').ok);
-  sim.trySell(g, 0, spire); step(g, 0.1); const s2 = finish(g, 0, 'techlab');
-  assert.ok(s2.path === null && s2.tier === 1, 'a rebuilt Bloomspire is undecided again');
-  upTo(g, s2, 'B', 3); assert.ok(sim.tryTrain(g, 0, 'broodtyrant').ok && sim.tryTrain(g, 0, 'worldrender').ok && sim.tryTrain(g, 0, 'razorwing').ok);
-  assert.ok(!sim.tryTrain(g, 0, 'needlewing').ok);
-});
 
 test('none of the four hits aircraft (Brood Tyrant and Worldrender included); all four hit ground units', () => {
   const g = quiet(); seeAll(g);
@@ -130,21 +112,6 @@ test('saves v21; a v20 save loads (its Brood Skitterlings keep their lifetime; C
 test('the AI maps its Tech Lab taste onto the Bloomspire: Air Power → Apex Bloom, Support → Swarm Bloom', () => {
   assert.strictEqual(sim.aiPathTo('bloomhost', 'techlab', 'A'), 'B'); assert.strictEqual(sim.aiPathTo('bloomhost', 'techlab', 'B'), 'A');
   assert.strictEqual(sim.aiPathTo('lastfist', 'techlab', 'A'), 'A');
-});
-
-test('the AI trains every unit on its Bloomspire path (a prepared T3 Bloomspire on each path)', () => { // v2.99 (batch 6i): held b6i off: the old four (counterpart: tests/switches-on-6i.test.js)
-  const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  for (const [path, want] of [['A', ['needlewing', 'cloudwing']], ['B', ['broodtyrant', 'worldrender']]]) {
-    const sim = loadSim({ random: mul(7) }); // seeded (v2.22): unseeded, Skitterlings sometimes filled the supply first
-    const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
-    const g = sim.newGame('hard', { factions: ['lastfist', 'bloomhost'], ai: 'default' }); g.countdown = 0; g.sides[0].aiT = 1e9; // v2.41: the general AI (Hard games play the Hard preset)
-    const side = g.sides[1]; side.res.c = side.res.e = 6000;
-    const fin = k => { assert.ok(sim.tryBuild(g, 1, k).ok, k); const b = g.ents.filter(e => e.side === 1 && e.type === k).at(-1); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
-    fin('barracks'); fin('habitat'); fin('habitat'); fin('habitat'); const sp = fin('techlab');
-    sp.tier = 3; sp.path = path; sp.maxHp = sp.hp = sp.maxHp * 2;
-    step(g, 90);
-    for (const t of want) assert.ok(side.aiLog.trained[t] > 0, `path ${path}: trained ${JSON.stringify(side.aiLog.trained)}`);
-  }
 });
 
 // v2.38 (audit phase 4): "in a seeded Hard match the Bloomhost AI picks a Bloomspire path through its Tech Lab taste and trains its units" was one seeded match, re-seeded whenever a rule change moved it.

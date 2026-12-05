@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
-const sim = loadSim(); sim.REWORK.b7a = false; sim.REWORK.b7ring = false; sim.REWORK.b7b = false; /* v3.07: batch 7a off for the whole file (intended: node types change Classic's nodes, a Spring heals, the signature roll varies; counterparts in tests/switches-on-7a.test.js) */ sim.REWORK.b6d = false; sim.REWORK.b6elane = false; sim.REWORK.b6e = false; sim.REWORK.b6fai = false; sim.REWORK.b6f = false; sim.REWORK.b6g = false; sim.REWORK.b6h = false; sim.REWORK.b6hbody = false; sim.REWORK.b6hnode = false; /* v2.96 */ /* v2.95 */ /* v2.94: batch 6d's Yard share off (tests/rework-6d.test.js) */ sim.setMech7c(false); // v2.43: these tests pin the v2.32-v2.34 signature rules (regular pads, both at once) and v2.42 nodes; tests/polish.test.js covers the signature pad (MECH7C)
+const sim = loadSim(); sim.setMech7c(false); // v2.43: these tests pin the v2.32-v2.34 signature rules (regular pads, both at once) and v2.42 nodes; tests/polish.test.js covers the signature pad (MECH7C)
 sim.BREAK.prod.on = false; // v2.69: these tests shield an HQ with any finished building (the rule before v2.69); tests/base-break.test.js covers the production rule
  sim.setBalance(false); // v2.39: these tests pin the mechanic at its own numbers (v2.30 Salvage, v2.32 Yard and unit costs); the balance pass values are pinned in tests/salvage.test.js
 const U = sim.UDEF, B = sim.BDEF, S = sim.SALVAGE, Y = sim.YARD, MID = sim.L / 2;
@@ -49,22 +49,6 @@ test('only one of each at a time ("already built"), both at once is fine; a dest
   assert.strictEqual(sim.popUsed(g, 0), 0, 'no supply');
 });
 
-test('Salvage Yard T1: Salvage rises from 10% to 20%; T2 doubles the per-minute cap and returns half as much energy; lost, back to base', () => {
-  const g = quiet(); seeAll(g); put(g, 0, 'rifle', MID);
-  const kill = t => { const f = put(g, 1, t, MID + 60); const c0 = g.sides[0].res.c, e0 = g.sides[0].res.e; sim.kill(g, f, 0); return [g.sides[0].res.c - c0, g.sides[0].res.e - e0]; };
-  assert.deepStrictEqual(kill('bulwark'), [Math.round(190 * 0.1), 0], 'no Yard: 10%');
-  const y = fin(g, 0, 'sigA');
-  assert.strictEqual(Y.pct, 0.2);
-  assert.deepStrictEqual(kill('bulwark'), [38, 0], 'T1: 20%');
-  g.sides[0].salv.n = S.cap - 10; assert.deepStrictEqual(kill('bulwark'), [10, 0], 'T1: the base cap of 200 still binds');
-  tier(y, 2); assert.deepStrictEqual(kill('bulwark'), [38, 19], 'T2: cap 400, and energy worth half the credits');
-  g.sides[0].salv.n = S.cap * Y.cap - 5; assert.deepStrictEqual(kill('bulwark'), [5, 2.5], 'T2: the doubled cap binds at 400');
-  sim.kill(g, y, 1); g.sides[0].salv.n = 0;
-  assert.deepStrictEqual(kill('bulwark'), [19, 0], 'the Yard destroyed: 10% again');
-  const y2 = fin(g, 0, 'sigA'); tier(y2, 2); assert.ok(sim.trySell(g, 0, y2).ok);
-  g.sides[0].salv.n = S.cap - 1; assert.deepStrictEqual(kill('bulwark'), [1, 0], 'sold: the base cap again');
-});
-
 test('Salvage counts only what was paid: temporary units, units carrying a paid price of 0 and bunkers give nothing, Yard or not', () => {
   const g = quiet(); seeAll(g); put(g, 0, 'rifle', MID); const y = fin(g, 0, 'sigA'); tier(y, 3);
   const brood = put(g, 1, 'skitterling', MID + 50); brood.temp = g.t + 20; brood.tSrc = 'brood'; sim.kill(g, brood, 0);
@@ -76,7 +60,6 @@ test('Salvage counts only what was paid: temporary units, units carrying a paid 
   fin(g, 0, 'sigB'); hold(g, 1); step(g, 0.1); const bk = bunkers(g)[0]; assert.ok(bk); sim.kill(g, bk, 1);
   assert.strictEqual(g.sides[0].salv.tot, 0, 'nothing salvaged from any of them'); assert.strictEqual(g.fx.filter(f => f.k === 'scrap').length, 0, 'no pop-ups');
   assert.strictEqual(g.sides[0].od, 0, 'and no Overdrive from them');
-  sim.kill(g, put(g, 1, 'bulwark', MID + 50), 0); assert.strictEqual(g.sides[0].salv.tot, 38, 'a paid unit still gives its 20%');
 });
 
 test('Overdrive (Yard T3): overflow starts +25% production for 20 s; new overflow restarts the timer, never stacks above +25%; it expires', () => {
@@ -133,7 +116,7 @@ test('a destroyed bunker is rebuilt after 45 s only while the node is still held
 test('bunkers: half a T1 Turret, ground only; Depot T3 doubles damage and hits aircraft; T2 heals Barracks units 2%/s in range; no HQ shield, no selling', () => {
   const G = B.bunker.gun;
   assert.deepStrictEqual([G[1].dmg, G[1].hitsAir, G[2].dmg, G[3].dmg, G[3].hitsAir, G[1].range], [B.turret.gun[1].dmg / 2, false, B.turret.gun[1].dmg / 2, B.turret.gun[1].dmg, true, B.turret.gun[1].range]);
-  const g = quiet(); seeAll(g); hold(g, 1); const d = fin(g, 0, 'sigB'); step(g, 0.1);
+  const g = quiet(); seeAll(g); hold(g, 2); const d = fin(g, 0, 'sigB'); step(g, 0.1); // node 2 is a Refinery node out of the HQ gun's reach (node 1 is a Spring since batch 7a, which heals every unit near it)
   const bk = bunkers(g)[0];
   const air = put(g, 1, 'razorwing', bk.u + 60); air.hp = air.maxHp = 1e5;
   step(g, 3); assert.strictEqual(air.hp, 1e5, 'T1: aircraft untouched');
@@ -154,16 +137,7 @@ test('bunkers: half a T1 Turret, ground only; Depot T3 doubles damage and hits a
   for (const f of [sim.trySell, sim.tryUpgrade, sim.tryRepair]) { bk.hp = bk.maxHp / 2; assert.strictEqual(f(g, 0, bk).ok, false, f.name); }
 });
 
-test('the minimal AI (Last Fist): the Aggressor and Trickster build the Salvage Yard, the Turtle and Economist the Depot, then upgrade it', () => {
-  for (const [persona, want, other] of [['aggressor', 'sigA', 'sigB'], ['trickster', 'sigA', 'sigB'], ['turtle', 'sigB', 'sigA'], ['economist', 'sigB', 'sigA']]) {
-    const g = sim.newGame('hard', { factions: ['lastfist', 'lastfist'], persona, ai: 'v239' }); g.countdown = 0; g.sides[0].aiT = 1e9; // v2.40: v2.39's minimal signature AI
-    let firstAt = null;
-    for (let i = 0; i < 30 * 600 && !g.over; i++) { sim.update(g, 1 / 30); if (firstAt === null && sim.countB(g, 1, want)) firstAt = g.t; }
-    assert.ok(firstAt !== null, `${persona} built its ${want}`);
-    assert.ok(sim.hasBuilt(g, 1, 'barracks') && sim.hasBuilt(g, 1, 'refinery'));
-    assert.strictEqual(sim.countB(g, 1, other), 0, `${persona} never builds the other one`);
-    assert.ok(g.ents.filter(e => e.side === 1 && e.type === want).length <= 1);
-  }
+test('the minimal AI (Last Fist) upgrades its signature building to T3; with SIG.on false it builds none', () => { // which one it builds (rolled since batch 7a): tests/switches-on-7a.test.js
   assert.ok(sim.AI_UPG.some(([t, n]) => t === 'sigA' && n === 3) && sim.AI_UPG.some(([t, n]) => t === 'sigB' && n === 3), 'upgraded through the normal order');
   // upgrades: an AI with its building finished and money to spare takes it to T3 like any other
   for (const persona of ['trickster', 'turtle']) {
@@ -180,7 +154,7 @@ test('the minimal AI (Last Fist): the Aggressor and Trickster build the Salvage 
     assert.ok(!g.ents.some(e => e.side === 1 && (e.type === 'sigA' || e.type === 'sigB')), 'SIG.on false: none'); } finally { sim.SIG.on = true; }
 });
 
-test('every personality and difficulty, all three factions (v2.33 Bloomhost, v2.34 Axiarchs): the build plan with its signature building keeps every building type it had without it', () => { // v3.07 (batch 7a): held b7a off (intended: the signature building is rolled per personality, map and match); counterpart in tests/switches-on-7a.test.js
+test('every personality and difficulty, all three factions (v2.33 Bloomhost, v2.34 Axiarchs): the build plan with its signature building keeps every building type it had without it', () => { // the AI's rolled signature building in a match: tests/switches-on-7a.test.js
   const S2 = loadSim({ random: (() => { let a = 11; return () => (a = (a * 16807) % 2147483647) / 2147483647; })() });
   const plans = new Map(); // every plan variant each personality can roll, plus the shared plan used under pressure
   for (let i = 0; i < 200; i++) for (const k of S2.PERSONAS) { const P = S2.rollPersona(k); plans.set(k + ':' + P.plan.join(','), { k, plan: P.plan }); }
@@ -195,14 +169,6 @@ test('every personality and difficulty, all three factions (v2.33 Bloomhost, v2.
     assert.strictEqual(withSig.filter(t => t === sig).length, 1);
   }
   assert.strictEqual(S2.aiPlanWith(S2.AI_PLAN, null), S2.AI_PLAN, 'no signature building (SIG.on false): the plan is unchanged');
-  // and the plan the AI actually follows, per faction: a seeded Hard match each, the building types it built are the plan's
-  for (const fac of ['lastfist', 'bloomhost', 'axiarchs']) for (const persona of S2.PERSONAS) {
-    const S3 = loadSim({ random: (() => { let a = 5; return () => (a = (a * 16807) % 2147483647) / 2147483647; })() }); S3.RNG.legacy = true; // v2.50: seeded on this Math.random stream
-    const g = S3.newGame('hard', { factions: ['lastfist', fac], persona, ai: 'v239' }); /* v2.40: v2.39's minimal signature AI */ g.countdown = 0; g.sides[0].aiT = 1e9;
-    for (let i = 0; i < 30 * 240; i++) S3.update(g, 1 / 30);
-    const want = persona === 'aggressor' || persona === 'trickster' ? 'sigA' : 'sigB';
-    assert.ok(S3.countB(g, 1, want) === 1, `${fac} ${persona} built its ${want} by 4:00`);
-  }
 });
 
 test('saves v28 keep Overdrive, bunkers and rebuild timers; a v27 save loads with none of them and plays on', () => {

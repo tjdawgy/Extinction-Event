@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
-const sim = loadSim(); sim.REWORK.b4b = false; // v2.87: a batch 4b Leviathan flies its bombing runs (tests/rework-4b.test.js); the strike tests here want it to stay put
+const sim = loadSim();
 sim.BREAK.prod.on = false; // v2.69: these tests shield an HQ with any finished building (the rule before v2.69); tests/base-break.test.js covers the production rule
 const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
 // A quiet match: AI off, plenty of money, the given game time already played
@@ -105,32 +105,6 @@ test('a v9 save (separate cooldowns) migrates: the longest cooldown still runnin
   assert.deepStrictEqual(['shield', 'strike', 'repair'].map(k => g3.sides[0].ab[k]), [60, 120, 60]);
 });
 
-test('Orbital Strike: 3 s warning, 280 at the centre to 140 at the edge, every enemy unit (aircraft too), enemies only, shielded HQ immune', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
-  const g = quiet(); seeAll(g);
-  hqT2(g); g.sides[0].res.c = g.sides[0].res.e = 5000;
-  const c = hold(sim.spawnUnit(g, 1, 'titan', 1000, 0), 1000, 0), e = hold(sim.spawnUnit(g, 1, 'titan', 1060, 0), 1060, 0);
-  const air = hold(sim.spawnUnit(g, 1, 'aircraft', 1000, 0), 1000, 0); air.hp = air.maxHp = 1000; const mine = hold(sim.spawnUnit(g, 0, 'titan', 1000, 20), 1000, 20);
-  const hp = [c.hp, e.hp, air.hp, mine.hp];
-  assert.ok(sim.useAbility(g, 0, 'strike', 1000, 0).ok);
-  step(g, 2.9);
-  assert.strictEqual(c.hp, hp[0], 'nothing before the delay');
-  step(g, 0.2);
-  const dc = hp[0] - c.hp, de = hp[1] - e.hp;
-  assert.ok(Math.abs(dc - 280) < 1, `centre ${dc}`);
-  assert.ok(de > 140 && de < 190, `near the edge ${de}`);
-  assert.ok(Math.abs(hp[2] - air.hp - 280) < 1, `aircraft are hit too (v2.16): ${hp[2] - air.hp}`);
-  const inf = hold(sim.spawnUnit(g, 1, 'heavy', 1000, 0), 1000, 0); inf.hp = inf.maxHp = 1000; const lev = hold(sim.spawnUnit(g, 1, 'leviathan', 1000, 0), 1000, 0), ih = [inf.hp, lev.hp];
-  ready(g); assert.ok(sim.useAbility(g, 0, 'strike', 1000, 0).ok); step(g, 3.1);
-  assert.ok(Math.abs(ih[0] - inf.hp - 280) < 1 && Math.abs(ih[1] - lev.hp - 280) < 1, `infantry ${ih[0] - inf.hp}, Leviathan ${ih[1] - lev.hp}`);
-  assert.strictEqual(mine.hp, hp[3], 'own units are not hit');
-  // the enemy HQ is shielded while its other buildings stand
-  ready(g); g.sides[1].res.c = 1e4; sim.tryBuild(g, 1, 'refinery'); for (const b of g.ents) if (b.type === 'refinery') { b.built = true; b.progress = 1; } step(g, 0.1);
-  const hq = g.sides[1].hq, hqHp = hq.hp;
-  assert.ok(hq.shielded);
-  assert.ok(sim.useAbility(g, 0, 'strike', hq.u, hq.v).ok); step(g, 3.2);
-  assert.strictEqual(hq.hp, hqHp);
-});
-
 test('Repair Pulse: 6%/s for 6 s on units and finished buildings; paid Repair is not doubled; capped at full HP', () => {
   const g = quiet();
   const t = hold(sim.spawnUnit(g, 0, 'tank', 400, 0), 400, 0); t.hp = 100;
@@ -177,21 +151,3 @@ test('save and resume mid-cooldown and mid-effect; a v7 save starts each ability
 
 // v2.38 (audit phase 4): "the AI uses abilities under the same rules (one shared cooldown), each personality in its own way" was one seeded match, re-seeded whenever a rule change moved it.
 // It is now a statistical test over N seeded matches on the current rules: tests/slow/ai-stats.test.js.
-
-test('v2.11: Repair Pulse is never wasted by the AI; repairHealable tells the player when nothing in range can be healed', () => { // v3.08: the building storm, held off with b7b (counterpart in tests/switches-on-7b.test.js)
-  // in the storm buildings can't be healed: a base full of damaged buildings and no hurt units gives nothing to heal
-  const g = quiet(1250); g.sides[0].res.c = g.sides[0].res.e = 5000;
-  sim.tryBuild(g, 0, 'refinery'); const ref = g.ents.find(e => e.type === 'refinery'); ref.built = true; ref.progress = 1; ref.hp = ref.maxHp * 0.3;
-  sim.updateVision(g);
-  assert.strictEqual(sim.repairHealable(g, 0, ref.u, ref.v), 0, 'buildings don\'t heal in the storm');
-  const u = sim.spawnUnit(g, 0, 'tank', ref.u, ref.v); u.hp = 100;
-  assert.strictEqual(sim.repairHealable(g, 0, ref.u, ref.v), 1);
-  const g2 = quiet(130); sim.tryBuild(g2, 0, 'refinery'); const r2 = g2.ents.find(e => e.type === 'refinery'); r2.built = true; r2.progress = 1; r2.hp = 100;
-  assert.strictEqual(sim.repairHealable(g2, 0, r2.u, r2.v), 1, 'before the storm a damaged building can be healed');
-  // AI matches into the storm: no Repair Pulse heals 0 HP
-  for (const d of ['normal', 'hard']) for (let m = 0; m < 2; m++) {
-    const h = sim.newGame(d, { autoPlayer: true, autoDiff: d, persona: 'turtle', autoPersona: 'economist' });
-    for (let i = 0; i < 30 * 1800 && !h.over; i++) sim.update(h, 1 / 30);
-    for (const e of h.log.ev) if (e[2] === 'A' && e[3] === 'repair') assert.ok(e[4] > 0, `${d}: Repair Pulse at ${e[0]} healed ${e[4]}`);
-  }
-});

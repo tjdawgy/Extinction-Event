@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
 const sim = loadSim();
-const setup = (diff = 'hard', rework) => { const g = sim.newGame(diff, { map: 'twolane', seed: 9, factions: ['lastfist', 'lastfist'], rework }); g.countdown = 0; g.t = 300; for (const s of g.sides) s.aiT = 1e9; g.ents = g.ents.filter(e => e.kind !== 'u'); return g; };
+const setup = (diff = 'hard') => { const g = sim.newGame(diff, { map: 'twolane', seed: 9, factions: ['lastfist', 'lastfist'] }); g.countdown = 0; g.t = 300; for (const s of g.sides) s.aiT = 1e9; g.ents = g.ents.filter(e => e.kind !== 'u'); return g; };
 const D = (g, s) => sim.aiDiff(g, s);
 const army = (g, s) => g.ents.filter(e => e.kind === 'u' && e.side === s && e.hp > 0);
 const intel = (g, s, list) => { for (const [i, e] of list.entries()) g.fog[s].intel[90000 + i] = { type: e[0], u: e[1], v: e[2], t: g.t }; };
@@ -52,21 +52,6 @@ test('a capture group takes the centre node (off both lanes), then the watchtowe
   sim.aiCapture(e, 1, army(e, 1), [], true); assert.strictEqual(e.sides[1].capT, undefined, 'Easy goes for the centre only');
 });
 
-test('forward pads: Hard builds a Turret, then a Barracks, on pads it holds on its own half; Easy never', () => { // v2.97: b6g off (aiFort6g: tests/rework-6g.test.js)
-  for (const diff of ['hard', 'normal', 'easy']) {
-    const g = setup(diff, { b6g: false, b6h: false, b6hbody: false, b6hnode: false }), side = g.sides[1];
-    side.res.c = 5000; side.res.e = 5000;
-    const bar = sim.tryBuild(g, 1, 'barracks'); assert.ok(bar.ok); const b = g.ents.find(x => x.side === 1 && x.type === 'barracks'); b.built = true; b.hp = b.maxHp;
-    for (const n of g.nodes) if (n.type === 'forwardPad') { n.owner = 1; n.prog = -100; }
-    for (let k = 0; k < 3; k++) { side.la = Object.assign(side.la || {}, { fw: -99, t: -99 }); sim.aiLanes(g, 1, D(g, 1), [], [], false); }
-    const fw = g.ents.filter(x => x.side === 1 && x.slot >= sim.FWD_SLOT);
-    const want = { hard: 2, normal: 1, easy: 0 }[diff];
-    assert.strictEqual(fw.length, want, `${diff}: ${fw.map(x => x.type)}`);
-    if (want) { assert.strictEqual(fw[0].type, 'turret'); for (const x of fw) assert.ok(x.u > 1100, 'on its own (east) half'); }
-    if (want === 2) assert.strictEqual(fw[1].type, 'barracks');
-  }
-});
-
 test('a base attack goes down one lane, all of it: the lane where the enemy army is', () => {
   const g = setup(), side = g.sides[1];
   for (let i = 0; i < 8; i++) sim.spawnUnit(g, 1, 'tank', 1650, 0);
@@ -96,16 +81,16 @@ test('Classic: the lane layer never runs', () => {
 });
 
 // v2.68 (Two-Lane draw fix)
-test('a: units trained at a forward Barracks (each faction\'s) start at that lane\'s Forward flag and gather there while the post is held', () => {
-  for (const fac of ['lastfist', 'bloomhost', 'axiarchs']) {
-    const g = setup('hard', fac === 'axiarchs' ? { b6g: false, b6h: false, b6hbody: false, b6hnode: false } : undefined); g.sides[0].faction = fac; // v2.97: with b6g an Axiarch forward Gate's unit warps in at a safe spot (tests/rework-6g.test.js) g.ents = g.ents.filter(e => e.kind !== 'b' || e.type === 'hq');
+test('a: units trained at a forward Barracks (Last Fist\'s, Bloomhost\'s) start at that lane\'s Forward flag and gather there while the post is held', () => {
+  for (const fac of ['lastfist', 'bloomhost']) { // an Axiarch forward Gate's unit warps in at a safe spot (tests/rework-6g.test.js)
+    const g = setup('hard'); g.sides[0].faction = fac;
     const side = g.sides[0]; side.res.c = side.res.e = 9000;
     const F = sim.cur().FWD_PADS, k = F.findIndex(f => f.at[0] === 820 && f.at[1] === 280), post = g.nodes[F[k].node]; post.owner = 0; post.prog = 100;
     for (const n of g.nodes) if (n !== post) { n.owner = null; n.prog = 0; }
     assert.ok(sim.tryBuild(g, 0, 'barracks', sim.FWD_SLOT + k).ok, fac);
     const bar = sim.fwdAt(g, sim.FWD_SLOT + k); bar.built = true; bar.hp = bar.maxHp; bar.progress = 1;
     const fr = sim.fwdRally(g, 0, bar); assert.ok(fr && fr.lane === 1 && Math.abs(fr.v - 280) < 1, JSON.stringify(fr));
-    const ut = { lastfist: 'rifle', bloomhost: 'skitterling', axiarchs: 'shardling' }[fac];
+    const ut = { lastfist: 'rifle', bloomhost: 'skitterling' }[fac];
     bar.queue.push(ut); bar.prodT = 1e9;
     for (let i = 0; i < 4 * 60 && !g.ents.some(e => e.kind === 'u' && e.side === 0); i++) sim.update(g, sim.TICK);
     const u = g.ents.find(e => e.kind === 'u' && e.side === 0);

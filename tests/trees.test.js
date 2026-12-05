@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
-const sim = loadSim(); sim.REWORK.b4a = false; /* v2.86: v2.85's path choice and units (rework batch 4a off; tests/rework-4a.test.js covers it on) */ sim.setBalance7b(false); // v2.42: these tests pin the mechanics at v2.41's numbers (the phase 7b layer off; tests/strategy.test.js covers it)
+const sim = loadSim(); sim.setBalance7b(false); // v2.42: these tests pin the mechanics at v2.41's numbers (the phase 7b layer off; tests/strategy.test.js covers it)
 const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
 function base(nBarracks = 2) {
   const g = sim.newGame('normal');
@@ -87,7 +87,6 @@ test('the AI: Easy follows its personality; Normal and Hard switch to Specialist
   assert.strictEqual(sim.aiPickPath(g, 1, b, P('turtle'), []), 'A');
   const tanks = [{ type: 'tank', w: 1 }, { type: 'tank', w: 1 }, { type: 'rifle', w: 1 }];
   const h = sim.newGame('hard');
-  assert.strictEqual(sim.aiPickPath(h, 1, b, P('aggressor'), []), 'B');
   assert.strictEqual(sim.aiPickPath(h, 1, b, P('aggressor'), tanks), 'A', 'armor: Specialists for Heavies');
   h.sides[1].res.c = h.sides[1].res.e = 1e5; sim.tryBuild(h, 1, 'barracks'); const first = h.ents.find(e => e.side === 1 && e.type === 'barracks'); first.path = 'A';
   assert.strictEqual(sim.aiPickPath(h, 1, b, P('turtle'), []), 'B', 'the second Barracks takes the other path');

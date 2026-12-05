@@ -1,6 +1,6 @@
 // v2.69 (Phase 1, base-breaking): the rules that let a winning army finish a base (BREAK in src/sim/game.js, aiBreak in
 // src/sim/ai.js): the AI's base attack (mass at the edge of the HQ gun, siege first, aim at what holds the shield up),
-// defences failing as the storm nears, rubble on a destroyed building's pad, and the HQ shield tied to production.
+// defences failing as the storm nears, rubble on a destroyed building's pad. (The HQ shield rule today, batch 6c's: tests/rework-6c.test.js.)
 // Each part switches off on its own; the tests switch each one on or off themselves and put it back.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -55,19 +55,6 @@ test('rubble: a destroyed building\'s pad can\'t be built on until it clears; ot
   set({ rubble: false }); const h = setup(); const c = built(h, 0, 'refinery', 3); sim.kill(h, c, 1); assert.ok(sim.tryBuild(h, 0, 'reactor', 3).ok, 'off: rebuilt at once');
 });
 
-test('the HQ shield drops once no production building stands in the base, and comes back with a new one', () => {
-  sim.REWORK.b6hq = false; // v2.93: v2.69's rule (b6hq off); batch 6c's rule: tests/rework-6c.test.js
-  set({ prod: true });
-  const g = setup();
-  built(g, 0, 'refinery'); sim.refreshShields(g);
-  assert.ok(!g.sides[0].hq.shielded, 'a Refinery alone holds no shield up');
-  const bar = built(g, 0, 'barracks'); sim.refreshShields(g); assert.ok(g.sides[0].hq.shielded);
-  sim.kill(g, bar, 1); sim.refreshShields(g); assert.ok(!g.sides[0].hq.shielded, 'its last production building gone');
-  for (const t of ['factory', 'techlab']) { const g2 = setup(); built(g2, 0, 'refinery'); const b0 = built(g2, 0, 'barracks'); built(g2, 0, t); sim.kill(g2, b0, 1); sim.refreshShields(g2); assert.ok(g2.sides[0].hq.shielded, t); }
-  set({ prod: false }); const h = setup(); built(h, 0, 'refinery'); sim.refreshShields(h); assert.ok(h.sides[0].hq.shielded, 'off: any building holds it up');
-  sim.REWORK.b6hq = true;
-});
-
 test('the AI base attack gathers just outside the enemy HQ gun, goes in together (siege units first), and gathers again for the next wave', () => {
   set({ ai: true });
   const g = setup(); g.t = 700;
@@ -92,7 +79,7 @@ test('the AI base attack gathers just outside the enemy HQ gun, goes in together
   side.stance = 'retreat'; sim.aiBreak(g, 1, wave); assert.ok(!side.bbOn && side.bbStage === null, 'no base attack, no stage');
 });
 
-test('an AI base attack aims at the buildings that hold the shield up (production first with the shield rule), then the bare HQ', () => {
+test('an AI base attack aims at the buildings that hold the shield up, then the bare HQ', () => {
   const g = setup();
   const ref = built(g, 0, 'refinery', 4), foe = sim.spawnUnit(g, 0, 'rifle', ref.u + 20, ref.v + 10);
   const me = sim.spawnUnit(g, 1, 'tank', ref.u + 120, ref.v);
@@ -101,6 +88,5 @@ test('an AI base attack aims at the buildings that hold the shield up (productio
   const pick = on => { set({ ai: on }); g.sides[1].bbOn = on; return sim.acquire(g, me, sim.UDEF.tank, foes).best; };
   assert.strictEqual(pick(false), foe, 'normally a unit before a building');
   assert.strictEqual(pick(true), ref, 'breaking a base: the shield first');
-  set({ prod: true }); assert.ok(sim.bbFocus({ type: 'barracks', slot: 0 }) > sim.bbFocus({ type: 'refinery', slot: 0 }));
   assert.strictEqual(sim.bbFocus({ type: 'turret', slot: sim.FWD_SLOT }), 0, 'a forward building holds no shield');
 });

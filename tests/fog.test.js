@@ -3,11 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
-function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-// v2.45: the SIM's Math.random goes through rnd, so one test can pin it (seeded) while the rest keep real randomness
-let rnd = Math.random;
-const seeded = (seed, fn) => { rnd = mulberry(seed); try { return fn(); } finally { rnd = Math.random; } };
-const sim = loadSim({ random: () => rnd() }); sim.setBalance7b(false); // v2.42: these tests pin the mechanics at v2.41's numbers (the phase 7b layer off; tests/strategy.test.js covers it)
+const sim = loadSim(); sim.setBalance7b(false); // v2.42: these tests pin the mechanics at v2.41's numbers (the phase 7b layer off; tests/strategy.test.js covers it)
 const STEP = 1 / 30;
 const run = (g, sec, each) => { for (let i = Math.round(sec / STEP); i > 0; i--) { sim.update(g, STEP); if (each && each(g) === false) return; } };
 const quiet = (diff = 'normal') => { const g = sim.newGame(diff); g.sides[0].aiT = g.sides[1].aiT = 1e9; return g; };
@@ -133,69 +129,6 @@ test('AI memory: it remembers units it saw, fading over 45 s, and forgets them w
   unit(g, 1, 'rifle', 780); run(g, STEP); // it looks at that spot again: empty
   assert.ok(!f.intel[r.id], 'spot in view and empty: forgotten');
 });
-
-test('AI decisions use only its own vision (identical choices whatever is hidden from it)', () => {
-  // Each game gets its own seeded random stream, so both see exactly the same random numbers
-  let seed = 0;
-  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const det = loadSim({ random: () => rnd() }); det.REWORK.b6side = false; // v2.92: batch 6b shuffles the entity list each tick from a stream whose draws depend on how many entities there are, so a hidden army changes the order (not what the AI knows)
-  const make = extra => {
-    seed = 42; const g = det.newGame('hard');
-    if (extra) for (let i = 0; i < extra.n; i++) { const t = det.spawnUnit(g, 0, 'tank', extra.u + i * 8, 0); t.holdU = t.u; t.holdV = t.v; }
-    g.sides[0].stance = 'hold'; g.sides[0].aiT = 1e9;
-    det.seedGame(g, 7); g.seed = 7; return g; // v2.50: the game's own streams restart too, after the setup spawns
-  };
-  const step = g => { seed = g.seed; det.update(g, STEP); g.seed = seed; };
-  const aiState = g => JSON.stringify({ res: g.sides[1].res, stance: g.sides[1].stance, push: g.sides[1].pushTo,
-    ents: g.ents.filter(e => e.side === 1).sort((x, y) => x.id - y.id).map(e => [e.kind, e.type, e.tier, Math.round(e.u * 100), e.queue ? e.queue.join() : '']) });
-  const A = make(null), B = make({ n: 12, u: 280 }); // B: a big army hidden inside the player's base
-  let steps = 0;
-  for (; steps < 90 * 30; steps++) {
-    step(A); step(B);
-    if (B.ents.some(e => e.side === 0 && e.kind === 'u' && det.visibleTo(B, 1, e))) break;
-    assert.strictEqual(aiState(B), aiState(A), `AI diverged at ${steps * STEP}s while the army was hidden`);
-  }
-  assert.ok(steps * STEP >= 30, `compared for ${(steps * STEP).toFixed(1)} s of hidden army`);
-  // Control: the same army where the AI can see it changes its decisions
-  const C = make({ n: 12, u: 1000 }), A2 = make(null);
-  let differs = false;
-  for (let i = 0; i < 60 * 30 && !differs; i++) { step(C); step(A2); differs = aiState(C) !== aiState(A2); }
-  assert.ok(differs, 'a visible army does change what the AI does');
-});
-
-// v2.45: was flaky (about 1 run in 4 failed). On the first free pads the nearest building (the Refinery, u 281) sat right at the
-// edge of what the spotter could see from where the HQ gun stops it, so tiny random differences (rallyOff spread, salvo
-// scatter, the HQ gun's timing) decided whether the Artillery ever got a target. The four buildings now stand on the front
-// pads (4, 1, 6, 3: the nearest at u 341), which the spotter reveals with margin (0 failures in 300 seeds, at most 69% of the
-// HP left against the 80% bar; the spotterless control still never fires), and the run is seeded so it is the same every time.
-test('AI siege under fog: a spotter walks up and Artillery hits the player\'s buildings', () => seeded(7, () => {
-  const setup = (withSpotter, rw, art) => {
-    sim.REWORK.b2a = !!rw; sim.REWORK.b2b = !!rw; sim.REWORK.b3a = !!rw; sim.REWORK.b6art = !!art; sim.REWORK.b6d = false; sim.REWORK.b6elane = false; sim.REWORK.b6e = false; sim.REWORK.b6fai = false; sim.REWORK.b6f = false; sim.REWORK.b6g = false; sim.REWORK.b6h = false; sim.REWORK.b6hbody = false; sim.REWORK.b6hnode = false; /* v2.96 */ /* v2.95 */ /* v2.94: the seeded case pinned before batch 6d's Artillery salvo */ const g = quiet(); sim.REWORK.b6d = true; sim.REWORK.b2a = true; sim.REWORK.b2b = true; sim.REWORK.b3a = true; sim.REWORK.b6art = true; /* v2.92: art: batch 6b's Artillery (45 a salvo) */ give(g, 0); // v2.82: the 80% bar is for the Artillery before rework batch 2a (no deploy time)
-    ['barracks', 'refinery', 'reactor', 'habitat'].forEach((t, i) => assert.ok(sim.tryBuild(g, 0, t, [4, 1, 6, 3][i]).ok)); // the front pads
-    run(g, 16);
-    for (let i = 0; i < 3; i++) sim.spawnUnit(g, 1, 'artillery', 1180 - i * 15, 0);
-    if (withSpotter) { sim.spawnUnit(g, 1, 'aircraft', 1190, 0); sim.spawnUnit(g, 1, 'heavy', 1195, 0); sim.spawnUnit(g, 1, 'heavy', 1200, 0); }
-    const side = g.sides[1];
-    side.stance = 'attack'; side.pushMode = 'siege'; side.pushTo = sim.hqU(0) + (sim.BDEF.hq.gun[1].range + 25); // the AI's siege line vs a T1 HQ (u 635)
-    return g;
-  };
-  const hpOf = g => g.ents.filter(e => e.kind === 'b' && e.side === 0 && e.type !== 'hq').reduce((a, b) => a + b.hp, 0);
-  const g = setup(true), hp0 = hpOf(g); const spotters = new Set();
-  run(g, 70, () => { const sp = g.ents.find(e => e.id === g.sides[1].spotter); if (sp) spotters.add(sp.type + sp.id); });
-  assert.ok(spotters.size >= 1, `spotters sent forward: ${[...spotters].join(', ')}`);
-  assert.ok(g.ents.filter(e => e.side === 1 && e.type === 'artillery').length === 3, 'no Artillery wandered into the HQ\'s range');
-  assert.ok(Math.abs(g.sides[1].pushTo - 635) < 1);
-  assert.ok(hpOf(g) < hp0 * 0.8, `siege damaged the base (${Math.round(hpOf(g))} of ${Math.round(hp0)} HP left)`);
-  const lone = setup(false), hpL = hpOf(lone);
-  run(lone, 70);
-  assert.strictEqual(hpOf(lone), hpL, 'without a spotter the Artillery cannot see the base and does not fire');
-  // v2.82 (rework batch 2a on): the same siege still hits the base; the deploy time costs it some volleys
-  const g2 = setup(true, true), h2 = hpOf(g2); run(g2, 70);
-  assert.ok(hpOf(g2) < h2 * 0.9, `with deploy and telegraphed shells the siege still damages the base (${Math.round(hpOf(g2))} of ${Math.round(h2)} HP left)`);
-  // v2.92 (batch 6b, b6art): with 45 a salvo instead of 60 the same siege still hurts the base
-  const g3 = setup(true, true, true), h3 = hpOf(g3); run(g3, 70);
-  assert.ok(hpOf(g3) < h3 * 0.95, `with b6art the siege still damages the base (${Math.round(hpOf(g3))} of ${Math.round(h3)} HP left)`);
-}));
 
 test('saves: v6 keeps fog, ghosts and AI memory; v5 saves load with fog from current vision only', () => {
   const g = quiet(); give(g, 1);

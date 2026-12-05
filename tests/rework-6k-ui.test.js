@@ -3,7 +3,7 @@
 // test checks the settled units hardly move over the last second and draws the field. Screenshots: tests/screenshots/rework6k-*.png
 // (docs/screenshots with EE_DOC_SHOTS=1): marines (40 Marines after one move order, 20 s idle), skitterlings (60 Skitterlings
 // round a Tank: each its own contact spot, the rest queued), hold-twolane and hold-threelane (30 mixed units holding the
-// crossing and the north wall's gap). Also: the Test Range lists the "Batch 6k settling" switch.
+// crossing and the north wall's gap).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -30,14 +30,6 @@ const RUN = `(ids, secs) => { const g = game, us = g.ents.filter(e => ids.includ
     if (i >= (secs - 1) * 60) us.forEach((e, k) => { if (e.hp <= 0) return; n++; dist += Math.hypot(e.u - pre[k][0], (e.v - pre[k][1]) * DY); if (e.face !== pre[k][2]) flips++; }); }
   return { speed: n ? dist / n * 60 : 0, flips, alive: us.filter(e => e.hp > 0).length }; }`;
 const show = `(u, v) => { for (const f of game.fog) { f.vis.fill(1); f.exp.fill(1); } camJump(u, v); render(ctx, game, game.t, null, -1); }`;
-
-test('b6k is on in a new match, and the Test Range lists its switch', { skip }, async () => {
-  const { page, errors } = await match('lastfist', 'bloomhost');
-  const r = await page.evaluate(() => ({ on: !!game.rw.b6k, def: REWORK.b6k, tr: TR_RW.some(x => x[0] === 'b6k' && /6k/.test(x[1])), ver: VERSION >= '3.05' }));
-  assert.deepStrictEqual(r, { on: true, def: true, tr: true, ver: true }); // v3.06: any version from 3.05 on
-  assert.deepStrictEqual(errors, []);
-  await page.close();
-});
 
 test('40 Marines given one move order settle at the point and stand still', { skip }, async () => {
   const { page, errors } = await match('lastfist', 'bloomhost');

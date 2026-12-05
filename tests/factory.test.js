@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
-const sim = loadSim(); sim.REWORK.b4a = false; /* v2.86: v2.85's path choice and units (rework batch 4a off; tests/rework-4a.test.js covers it on) */ 
+const sim = loadSim();
 const same = (a, b, m) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b), m);
 const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
 function base(nFactory = 2) {
@@ -111,24 +111,6 @@ test('Hydra: switching between ground and air targets costs 0.4 s before the nex
   assert.ok(h.cd >= d.swing - 1e-9, `cooldown ${h.cd} includes the 0.4 s swing`);
   const cd0 = h.cd; sim.updateUnit(g, h, foes, 1 / 30);
   assert.ok(h.cd < cd0, 'no second swing while it keeps the same target type');
-});
-
-test('the AI: Aggressor and Trickster default to Assault, Turtle and Economist to Siege; Assault AIs train Flame Tanks', () => {
-  const g = sim.newGame('hard'), b = { type: 'factory', side: 1, kind: 'b', hp: 1 };
-  for (const kind of ['aggressor', 'trickster', 'turtle', 'economist']) {
-    const P = sim.rollPersona(kind), want = kind === 'aggressor' || kind === 'trickster' ? 'B' : 'A';
-    assert.strictEqual(P.paths.factory, want, kind);
-    assert.strictEqual(sim.aiPickPath(g, 1, b, P, []), want, kind + ' picks its default');
-  }
-  let flames = 0, hydras = 0, assault = 0;
-  for (let m = 0; m < 3; m++) {
-    const g2 = sim.newGame('hard', { seed: 903 + m, autoPlayer: true, autoDiff: 'hard', persona: 'aggressor', autoPersona: 'aggressor' }); // v3.05: seeds 903-905 (seed variance: 900-902 trained none with b6k on; over seeds 900-919 Flame Tanks came in 13 of 20 matches with b6k off, 14 with it on) // v2.92: seeded (unseeded, the matches changed with every test run before it, and failed now and then)
-    for (let i = 0; i < 30 * 900 && !g2.over; i++) sim.update(g2, 1 / 30);
-    for (const s of [0, 1]) { const T = g2.log.tot[s].trained; flames += T.flame || 0; hydras += T.hydra || 0; }
-    assault += g2.log.ev.filter(e => e[2] === 'U' && e[3] === 'factory' && e[6] === 'B').length;
-  }
-  assert.ok(assault > 0, 'Assault upgrades happen');
-  assert.ok(flames > 0, `Flame Tanks trained (${flames}; Hydras ${hydras})`);
 });
 
 test('saves keep War Factory paths and Hydra aim; a v13 save migrates (T2+ War Factory → Siege, upgrade in progress → Siege)', () => {

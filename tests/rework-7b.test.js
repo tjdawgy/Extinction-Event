@@ -1,6 +1,5 @@
-// Batch 7b (v3.08, docs/MAPS.md "7b"): per-map extinction events and the 30-minute limit (REWORK.b7b, src/sim/rework-7b.js).
-// Scripted checks: the stages fire on time on every map (from the data table), the 30:00 end is a draw for both sides, the
-// switch off keeps the old storm and the 27:00 limit, dormant nodes pay nothing and come back, hazards never touch buildings or
+// Batch 7b (v3.08, docs/MAPS.md "7b"): per-map extinction events and the 30-minute limit (src/sim/rework-7b.js, permanent since v3.09).
+// Scripted checks: the stages fire on time on every map (from the data table), the 30:00 end is a draw for both sides, dormant nodes pay nothing and come back, hazards never touch buildings or
 // HQs, each side's closest Refinery stays dry and free of meteors, the Stage 3 HQ bonus, the AI's moves (consumed lanes, out of
 // lava, off meteor markers), the player's units stay put and Retreat plans a dry path, warp-ins never in lava.
 const test = require('node:test');
@@ -54,16 +53,6 @@ test('7b on: 30:00 ends the match in a Draw for both sides (and 27:00 no longer 
   }
   const g = quiet('classic'); at(g, 1500); g.sides[1].hq.hp = 0; steps(g, 0.1);
   assert.ok(g.over); assert.strictEqual(g.winner, 0); assert.strictEqual(g.result.how, 'hq');
-});
-
-test('7b off: v3.07 exactly: no event, the building storm from 20:00 and the 27:00 draw on every map', () => {
-  for (const m of MAPS3) {
-    const g = quiet(m, { rework: { b7b: false } }); assert.ok(!g.x7b, m);
-    const o = JSON.parse(sim.serialize(g, {})); assert.ok(!('x7b' in o) && !(o.rw && 'b7b' in o.rw));
-    const hq = g.sides[0].hq, h0 = hq.hp + (hq.shp || 0);
-    at(g, sim.EXT.start + 1); steps(g, 2); assert.ok(hq.hp + (hq.shp || 0) < h0, `${m}: the storm burns`);
-    at(g, sim.EXT.limit - 0.1); steps(g, 0.3); assert.ok(g.over, m); assert.strictEqual(g.result.how, 'draw'); assert.strictEqual(g.result.by, 'storm');
-  }
 });
 
 test('7b on: no building storm: buildings keep their health after 20:00 and still self-repair', () => {
@@ -213,8 +202,8 @@ test('7b on: Classic meteors: markers before impact by stage; the AI moves its g
   assert.ok(mine.every(e => e.hp <= 0), 'the player\'s units took the hit');
 });
 
-test('7b on: save and resume carries the event; a save from before 7b resumes with it off', () => {
+test('7b on: save and resume carries the event; a save from before 7b resumes without it', () => {
   const g = quiet('twolane'); at(g, T('twolane').s1 + 30); steps(g, 0.5);
-  const h = sim.deserialize(sim.serialize(g, {})); assert.deepStrictEqual(h.x7b, JSON.parse(JSON.stringify(g.x7b))); assert.ok(h.rw.b7b);
-  const o = JSON.parse(sim.serialize(g, {})); delete o.rw.b7b; delete o.x7b; const k = sim.deserialize(JSON.stringify(o)); assert.ok(!k.rw.b7b && !k.x7b);
+  const h = sim.deserialize(sim.serialize(g, {})); assert.deepStrictEqual(h.x7b, JSON.parse(JSON.stringify(g.x7b)));
+  const o = JSON.parse(sim.serialize(g, {})); delete o.x7b; const k = sim.deserialize(JSON.stringify(o)); assert.ok(!k.x7b);
 });

@@ -27,16 +27,6 @@ test('Two-Lane is valid (symmetry included) and laid out as docs/TWO_LANE.md say
   const m2 = JSON.parse(JSON.stringify(T)); m2.blockers[1].poly[0][0] += 30; assert.ok(sim.validateMap(m2).some(p => /blocker 1 has no image/.test(p)));
 });
 
-test('the map is per match: newGame({ map }) switches every derived value, and back again', () => { // v3.07 (batch 7a): held b7a off (intended: Classic gains four flank nodes with b7a); counterpart in tests/switches-on-7a.test.js
-  const g = quiet(); let c = sim.cur();
-  assert.deepStrictEqual([c.MAP.id, c.L, c.POP_MAX, c.MAP_2D, c.MAP_LANED, g.nodes.length, c.FWD_PADS.length], ['twolane', 2200, 100, true, true, 11, 8]);
-  assert.strictEqual(sim.popCap(g, 0) <= 100, true);
-  const k = sim.newGame('normal', { map: 'classic' }); c = sim.cur();
-  assert.deepStrictEqual([c.MAP.id, c.L, c.POP_MAX, c.MAP_2D, c.MAP_LANED, k.nodes.length, c.FWD_PADS.length], ['classic', 1700, 80, false, false, 3, 0]);
-  assert.strictEqual(JSON.stringify(c.NODE_U), '[680,850,1020]', 'Classic\'s MECH7C node spots come back');
-  assert.throws(() => sim.newGame('normal', { map: 'nowhere' }));
-});
-
 test('ground units never stand inside the ridge, and cross only at the crossing or past the bases', () => {
   const g = quiet(); clear(g);
   const u = sim.spawnUnit(g, 0, 'heavy', 820, -280); u.lane = 0;
@@ -56,13 +46,6 @@ test('a watchtower: no income, and its holder sees 600 around it', () => {
   const inc0 = sim.income(g, 0).c; tw.owner = 0; assert.strictEqual(sim.income(g, 0).c, inc0, 'no income');
   sim.updateVision(g); assert.ok(g.fog[0].vis[sim.cur().cellOf(tw.u + 550, tw.v)], 'sees 550 away');
   tw.owner = null; sim.updateVision(g); assert.ok(!g.fog[0].vis[sim.cur().cellOf(tw.u + 550, tw.v)]);
-});
-
-test('the rich centre node pays 1.5 times a normal node', () => { // v3.07 (batch 7a): held b7a off (intended: Two-Lane's centre is a Gun Emplacement; only Refineries pay); counterpart in tests/switches-on-7a.test.js
-  const g = quiet(), base = sim.income(g, 0).c;
-  g.nodes[0].owner = 0; const one = sim.income(g, 0).c - base; g.nodes[0].owner = null;
-  g.nodes[1].owner = 0; assert.ok(Math.abs(sim.income(g, 0).c - base - one * 1.5) < 1e-9);
-  assert.strictEqual(sim.nodeInc(g.nodes[1]), 1.5); assert.strictEqual(sim.nodeInc(g.nodes[5]), 0);
 });
 
 test('forward pads: build there only while holding the post, only the Turret and Barracks roles (each faction\'s own)', () => {
@@ -97,10 +80,4 @@ test('a save carries its map: resuming a Two-Lane match switches to Two-Lane; Cl
   const o = JSON.parse(s); o.map.v = 99; assert.strictEqual(sim.deserialize(JSON.stringify(o)), null, 'another version of the map: refused');
   const k = sim.newGame('normal', { map: 'classic' }), ks = sim.serialize(k, {}); sim.useMap('twolane');
   assert.ok(sim.deserialize(ks)); assert.strictEqual(sim.cur().MAP.id, 'classic');
-});
-
-test('Classic is untouched: its nodes keep their old keys and no forward pads exist', () => { // v3.07 (batch 7a): held b7a off (intended: Classic gains four flank nodes with b7a); counterpart in tests/switches-on-7a.test.js
-  const g = sim.newGame('normal', { map: 'classic' });
-  for (const n of g.nodes) assert.deepStrictEqual(Object.keys(n).sort(), ['c', 'id', 'owner', 'prog', 'u', 'v']);
-  assert.strictEqual(sim.cur().FWD_PADS.length, 0); assert.strictEqual(sim.cur().NAV.on, false);
 });

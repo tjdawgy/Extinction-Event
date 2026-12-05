@@ -1,11 +1,11 @@
 // Tech Lab tree (v2.15): Air Power (Interceptor, Leviathan) or Support (Medevac, Recon Drone, Nanoweave); the
 // reworked Interceptor and its escort, the Leviathan's bombs and building preference, Medevac healing (never stacking
-// with itself or a Repair Pulse), the Recon Drone's sight, cap and spotting, the AI's default paths, saves and v14 migration.
+// with itself or a Repair Pulse), the Recon Drone's sight, cap and spotting, saves and v14 migration.
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
-const sim = loadSim(); sim.REWORK.b4a = false; sim.REWORK.b4b = false; /* v2.87: the v2.86 Leviathan (tests/rework-4b.test.js covers its runs) */ /* v2.86: v2.85's path choice and units (rework batch 4a off; tests/rework-4a.test.js covers it on) */ 
+const sim = loadSim();
 const same = (a, b, m) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b), m);
 const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
 function base(nLab = 2) {
@@ -49,7 +49,7 @@ test('Nanoweave only on Support T3: Air Power T3 gives no buff', () => {
   b.hp = 0; step(g, 0.1); assert.strictEqual(g.sides[0].buff, false, 'lost with the building');
 });
 
-test('Interceptor rework: 150/60, 190 HP, speed 100, still air-only; with no air target it escorts your Leviathan', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
+test('Interceptor rework: 150/60, 190 HP, speed 100, still air-only; with no air target it escorts your Leviathan', () => {
   const d = sim.UDEF.interceptor;
   same([d.cost.c, d.cost.e, d.hp, d.speed, d.hitsGround, sim.DMG.flak.air], [150, 60, 190, 100, false, 1.8]);
   const g = field(); sim.setStance(g, 0, 'attack');
@@ -118,14 +118,6 @@ test('Recon Drone: sight 420, at most 3 (counting those in training), the first 
   const t = sim.spawnUnit(f, 0, 'tank', 1000, 0); t.holdU = 1000; t.holdV = 0; f.sides[0].orders.types.tank = { o: 'hold', n: 99, t: 0 };
   const dr = sim.spawnUnit(f, 0, 'drone', 400, 0); step(f, 10);
   assert.ok(Math.abs(dr.u - 970) < 8, `just behind the front: ${dr.u.toFixed(0)}`);
-});
-
-test('the AI: Economist and Trickster default to Air Power, Aggressor and Turtle to Support', () => {
-  const g = sim.newGame('hard'), b = { type: 'techlab', side: 1, kind: 'b', hp: 1 };
-  for (const kind of ['aggressor', 'trickster', 'turtle', 'economist']) {
-    const want = kind === 'economist' || kind === 'trickster' ? 'A' : 'B';
-    assert.strictEqual(sim.aiPickPath(g, 1, b, sim.rollPersona(kind), []), want, kind);
-  }
 });
 
 test('saves keep Tech Lab paths; a v14 save migrates (T2 → Air Power, T3 → Support, an upgrade from T1 → Air Power)', () => {

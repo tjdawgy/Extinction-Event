@@ -58,23 +58,6 @@ test('self-repair starts 8s after the last hit at 1%/s', () => {
   assert.ok(healed > 0.015 && healed < 0.025, `about 2 s × 1% (${healed})`);
 });
 
-test('field node: one ground unit captures in 12.5s and adds +3 credits / +1 energy per second', () => { // v3.07 (batch 7a): held b7a off (intended: only Refinery nodes pay income; Classic's centre is a Spring); counterpart in tests/switches-on-7a.test.js
-  const g = sim.newGame('normal'); g.sides[1].aiT = 1e9;
-  const n = g.nodes[1], inc0 = sim.income(g, 0);
-  sim.spawnUnit(g, 0, 'rifle', n.u, 0); sim.setStance(g, 0, 'hold');
-  run(g, 12);
-  assert.strictEqual(n.owner, null, 'not yet');
-  run(g, 1);
-  assert.strictEqual(n.owner, 0);
-  const inc1 = sim.income(g, 0);
-  assert.deepStrictEqual([inc1.c - inc0.c, inc1.e - inc0.e], [sim.NODE_INC.c, sim.NODE_INC.e]);
-  // contested: an enemy in the zone stops progress either way
-  n.prog = 50; n.owner = null;
-  sim.spawnUnit(g, 1, 'rifle', n.u + 10, 0);
-  run(g, 1);
-  assert.strictEqual(n.prog, 50);
-});
-
 test('HQ shield: no damage while another building stands, normal damage once they are gone', () => {
   const g = base(['refinery']), hq = g.sides[0].hq;
   assert.strictEqual(hq.shielded, true);
@@ -85,18 +68,6 @@ test('HQ shield: no damage while another building stands, normal damage once the
   assert.ok(g.events.some(e => e.type === 'shieldDown' && e.side === 0));
   sim.damage(g, hq, 500, 'cannon', 1);
   assert.strictEqual(hq.hp, hq.maxHp - 650, '500 × 1.3 cannon vs building');
-});
-
-test('stances: Attack advances, Hold stays put, Retreat returns to the rally flag', () => { // v3.05 (batch 6k): held b6k off (intended: on Hold an AI-side unit overlapping another steps to its own arrival spot, up to 21 px, in 12 of seeds 1-20); counterpart in tests/switches-on-6k.test.js
-  const g = sim.newGame('normal'); g.sides[1].aiT = 1e9;
-  const us = [0, 1, 2].map(i => sim.spawnUnit(g, 0, 'rifle', 560 + i * 10, 0));
-  sim.setStance(g, 0, 'attack'); run(g, 3);
-  assert.ok(us.every((u, i) => u.u > 560 + i * 10 + 90), 'moved forward ~38/s');
-  sim.setStance(g, 0, 'hold'); const held = us.map(u => u.u); run(g, 3);
-  assert.deepStrictEqual(us.map(u => u.u), held);
-  sim.setStance(g, 0, 'retreat'); run(g, 6);
-  assert.ok(us.every(u => Math.abs(u.u - sim.rallyU(0)) < 110), 'back at the rally flag');
-  assert.ok(us.every((u, i) => u.u < held[i]));
 });
 
 test('acquire() skips targets the weapon cannot damage: a Turret never locks onto a building', () => {

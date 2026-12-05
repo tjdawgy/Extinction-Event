@@ -1,13 +1,12 @@
 // Axiarch trees (v2.27): Genesis Gate (Riftwalk / Lattice) and Architectum (Rupture / Dominion); path lock and sell reset;
-// phase-step and its cooldown (the Leaper's leap code), the Parallax landing behind its target; disrupt capped, never
-// stacking; the Lancer hits aircraft; the Marksman's charge-up; the Rift Mortar's minimum range; distortion zones under the
+// the Lancer hits aircraft; the Marksman's charge-up; the Rift Mortar's minimum range; distortion zones under the
 // acid-pool cap and expiry; the Gravemantle slow never stacking with other slows; the Eventide pull (never into buildings
-// or off the lane, never aircraft, on cooldown between pulses); warp-in for path units; saves v24; the AI. SIM only (Node).
+// or off the lane, never aircraft, on cooldown between pulses); warp-in for path units; saves v24. SIM only (Node). (Disrupt: tests/switches-on-6c.test.js; the AI's path mapping: tests/switches-on-7a.test.js.)
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
-const sim = loadSim(); sim.REWORK.b3b = false; // v2.85: these tests pin the v2.84 Shardling, Bastion, Bulwark and Dreadthorn (rework batch 3b off; tests/rework-3b.test.js covers it on)
+const sim = loadSim();
 const U = sim.UDEF;
 const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
 const quiet = (f0 = 'axiarchs', f1 = 'lastfist') => { const g = sim.newGame('normal', { factions: [f0, f1] }); g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); return g; };
@@ -29,36 +28,6 @@ test('Genesis Gate and Architectum: a path at T2 locks the building; T3 deepens 
   sim.trySell(g, 0, gate); step(g, 0.1); const g2 = finish(g, 0, 'barracks');
   assert.ok(g2.path === null && g2.tier === 1, 'a rebuilt Genesis Gate is undecided again');
   upTo(g, g2, 'B', 3); assert.ok(sim.tryTrain(g, 0, 'lancer').ok && sim.tryTrain(g, 0, 'marksman').ok);
-});
-
-test('phase-step: the Riftstalker steps onto a target 45-130 away, never further, then waits out its cooldown; the Parallax lands behind it', () => {
-  sim.REWORK.b3a = false; const g = quiet(); sim.REWORK.b3a = true; seeAll(g); sim.setStance(g, 0, 'attack'); // v2.84: the v2.27 phase-step, as it plays with rework batch 3a off (tests/rework-3a.test.js has the new one)
-  const rs = put(g, 0, 'riftstalker', 600, 0); rs.holdU = undefined; rs.laneV = 0;
-  const far = put(g, 1, 'sniper', 900, 0); far.cd = 1e6; far.hp = far.maxHp = 1e5;
-  step(g, 0.1); assert.ok(!rs.leaping, 'too far (300): it walks');
-  for (let i = 0; i < 30 * 8 && !rs.leaping; i++) sim.update(g, 1 / 30);
-  assert.ok(rs.leaping, 'a phase-step once in range'); assert.ok(Math.hypot(rs.lu - rs.u, rs.lv - rs.v) <= U.riftstalker.leap.range + 1);
-  for (let i = 0; i < 30 && rs.leaping; i++) sim.update(g, 1 / 30);
-  assert.ok(!rs.leaping && rs.leapCd > g.t + U.riftstalker.leap.cd - 1, 'then on cooldown');
-  far.u = rs.u + 100; far.v = 0; far.holdU = far.u; step(g, 1); assert.ok(!rs.leaping, 'no second step during the cooldown');
-  const p = put(g, 0, 'parallax', 300, 0), t = put(g, 1, 'heavy', 400, 0); p.holdU = undefined; p.laneV = 0; t.cd = 1e6; t.hp = t.maxHp = 1e5;
-  for (let i = 0; i < 30 * 4 && !p.leaping; i++) sim.update(g, 1 / 30);
-  assert.ok(p.leaping && p.lu > t.u, 'the Parallax lands just behind its target (beyond it, away from where it started)');
-});
-
-test('disrupt: a Parallax blow makes the target deal less damage for a while; it never stacks past the cap', () => {
-  const g = quiet(); seeAll(g);
-  const p = put(g, 0, 'parallax', 600, 0), r = put(g, 1, 'heavy', 620, 0); r.cd = p.cd = 1e6; r.hp = r.maxHp = 1e5;
-  sim.fire(g, p, r, U.parallax);
-  assert.ok(Math.abs(r.dis - U.parallax.disrupt.amt) < 1e-9 && r.disT > g.t, 'disrupted');
-  for (let i = 0; i < 5; i++) sim.fire(g, p, r, U.parallax); assert.ok(r.dis <= sim.DISRUPT.cap + 1e-9, 'never past the cap');
-  sim.disrupt(g, r, { amt: 0.9, dur: 1 }); assert.strictEqual(r.dis, sim.DISRUPT.cap, 'even a stronger one is capped');
-  sim.disrupt(g, r, { amt: 0.1, dur: 10 }); assert.strictEqual(r.dis, sim.DISRUPT.cap, 'a weaker one never lowers it'); assert.ok(r.disT >= g.t + 9, 'the later end is kept');
-  const b = put(g, 0, 'bastion', 760, 0); b.braceCd = 1e9; b.surgeCd = 1e9; const h0 = b.shp + b.hp;
-  sim.fire(g, r, b, U.heavy); for (let i = 0; i < 60 && g.projs.length; i++) sim.update(g, 1 / 30);
-  const dealt = h0 - (b.shp + b.hp), full = U.heavy.dmg * sim.DMG.rocket.vehicle;
-  assert.ok(Math.abs(dealt - full * (1 - sim.DISRUPT.cap)) < 1, `a disrupted Heavy's rocket: ${dealt.toFixed(1)} of ${full}`);
-  step(g, 11); assert.ok(!(r.disT > g.t), 'it wears off');
 });
 
 test('the Lancer hits aircraft, ground and buildings; the Astral Marksman charges visibly on one target before each shot and cannot hit aircraft', () => {
@@ -145,22 +114,4 @@ test('saves v24 keep disrupt, slow, charge and pulse timers and distortion zones
   const o = JSON.parse(sim.serialize(quiet('bloomhost', 'lastfist'), {})); o.v = 23;
   for (const x of o.ents) { delete x.dis; delete x.disT; delete x.slow; delete x.slowT; delete x.chT; delete x.chTgt; delete x.pulseCd; }
   const g3 = sim.deserialize(JSON.stringify(o)); assert.ok(g3 && g3.ents.filter(x => x.kind === 'u').every(x => x.disT === 0 && x.pulseCd === 0)); step(g3, 1);
-});
-
-test('the AI maps its Last Fist paths onto the Axiarchs and trains path units (seeded Hard)', () => { // v3.07 (batch 7a): held b7a off (intended: node types change the economy, so on these two seeds the Axiarch AI skips Factory A; all four paths in 14 of 20 seed pairs with b7a on, 19 of 20 off); counterpart in tests/switches-on-7a.test.js
-  // Specialists → Lattice, Mass Deployment → Riftwalk; Siege → Rupture, Assault → Dominion
-  assert.strictEqual(sim.aiPathTo('axiarchs', 'barracks', 'A'), 'B'); assert.strictEqual(sim.aiPathTo('axiarchs', 'barracks', 'B'), 'A');
-  assert.strictEqual(sim.aiPathTo('axiarchs', 'factory', 'A'), 'A'); assert.strictEqual(sim.aiPathTo('axiarchs', 'factory', 'B'), 'B');
-  const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const paths = new Set(), units = new Set(), pathUnits = new Set(['riftstalker', 'parallax', 'lancer', 'marksman', 'riftmortar', 'worldbreaker', 'gravemantle', 'eventide']);
-  for (const [seed, persona] of [[9, 'economist'], [4, 'trickster']]) {
-    const S = loadSim({ random: mul(seed) }); S.REWORK.b4a = false; S.REWORK.b6side = false; S.REWORK.b6art = false; S.REWORK.b6hq = false; S.REWORK.b6c = false; S.REWORK.b6ai = false; S.REWORK.b6d = false; S.REWORK.b6elane = false; S.REWORK.b6e = false; S.REWORK.b6fai = false; S.REWORK.b6f = false; S.REWORK.b6g = false; S.REWORK.b6h = false; S.REWORK.b6hbody = false; S.REWORK.b6hnode = false; /* v2.96 */ /* v2.95 */ /* v2.94: batch 6d off: its Hard Turtle beats the Axiarch AI here before it reaches its T2 paths (audit/logs-p1/slow6d/report.md); the switches-on counterpart is in tests/slow/switches-on-6d.test.js */ /* v2.92: v2.91's AI dice and Artillery */ /* v2.86: v2.85's path choice (batch 4a's Part 0 rolls paths; tests/rework-4a.test.js) */ S.AUTO_STANCE.retreat = false; /* v2.55: these seeds were found with side 0 on Hold */ S.setMech7c(false); S.setBalance7c(false); // v2.43: these seeded matches are v2.42's (the path mapping is unchanged)
-    const g = S.newGame('hard', { autoPlayer: true, autoDiff: 'hard', persona, autoPersona: 'turtle', factions: ['lastfist', 'axiarchs'] });
-    for (let i = 0; i < 30 * 1700 && !g.over; i++) { S.update(g, 1 / 30); for (const e of g.ents) if (e.side === 1 && e.kind === 'b' && e.path) paths.add(e.type + e.path); g.events.length = 0; }
-    assert.ok(g.over, 'the match ends');
-    for (const t in g.sides[1].aiLog.trained) if (pathUnits.has(t)) units.add(t);
-  }
-  assert.ok(['barracksA', 'barracksB'].every(p => paths.has(p)) && paths.has('factoryA') && paths.has('factoryB'), `paths taken: ${[...paths]}`);
-  assert.ok(units.size >= 3, `path units trained: ${[...units]}`);
-  for (const t of ['riftmortar', 'worldbreaker']) assert.ok(sim.AI_SIEGE.includes(t), `${t} counts as siege`); assert.ok(sim.AI_ART.includes('riftmortar'), 'and the Rift Mortar as artillery');
 });

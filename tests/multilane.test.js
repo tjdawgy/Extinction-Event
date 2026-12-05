@@ -57,24 +57,6 @@ test('new units alternate between the lanes; each walks along its own lane to th
   for (const u of us) assert.ok(u.u >= 1050, 'made it past the split');
 });
 
-test('lane orders: setLane moves units and new ones; giveOrder can hold one lane while the other attacks', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
-  const g = quiet(); clear(g);
-  const us = [0, 1, 2, 3].map(() => sim.spawnUnit(g, 0, 'rifle', 600, 0));
-  let r = sim.setLane(g, 0, 'lane', 'south', 'north');
-  assert.ok(r.ok && r.n === 2 && us.every(u => u.lane === 0));
-  r = sim.setLane(g, 0, 'type', 'rifle', 1); assert.ok(r.ok && us.every(u => u.lane === 1));
-  r = sim.setLane(g, 0, 'all', null, 'north'); assert.ok(r.ok && g.sides[0].laneNew === 0 && sim.spawnUnit(g, 0, 'rifle', 300, 0).lane === 0);
-  assert.ok(!sim.setLane(g, 0, 'all', null, 'west').ok, 'an unknown lane is refused');
-  assert.ok(!classic.setLane(quiet(classic), 0, 'all', null, 0).ok, 'Classic has one lane');
-  us[0].lane = 0; us[1].lane = 1; us[2].lane = 0; us[3].lane = 1; // two on each lane
-  assert.ok(sim.giveOrder(g, 0, 'lane', 'north', 'hold').ok);
-  assert.ok(sim.giveOrder(g, 0, 'lane', 1, 'attack').ok);
-  assert.ok(!classic.giveOrder(quiet(classic), 0, 'lane', 0, 'hold').ok, 'no lane orders on Classic');
-  const x0 = us.map(u => u.u); step(g, 4);
-  assert.ok(Math.abs(us[0].u - x0[0]) < 5 && Math.abs(us[2].u - x0[2]) < 5, 'north holds');
-  assert.ok(us[1].u > x0[1] + 100 && us[3].u > x0[3] + 100, 'south attacks');
-});
-
 test('node capture uses true distance: troops on the other lane at the node\'s x do not take it', () => {
   const g = quiet(); clear(g);
   const n = g.nodes[1]; assert.deepStrictEqual([n.u, n.v], sim.MAP.nodes[1].at);

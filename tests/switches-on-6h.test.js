@@ -16,14 +16,11 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 const sim = loadSim();
-const allOn = () => ['b6h', 'b6hbody', 'b6hnode'].every(k => sim.REWORK[k]);
 const range = (f = ['bloomhost', 'lastfist'], seed = 41) => sim.rangeGame({ seed, factions: f });
 const step = (g, s) => { for (let i = 0; i < Math.round(s * 60); i++) sim.rangeStep(g); };
 const gap = (a, b) => Math.hypot(a.u - b.u, (a.v - b.v) * sim.DY);
 const minGap = us => { let m = 1e9; for (const a of us) for (const b of us) if (a !== b && a.hp > 0 && b.hp > 0) m = Math.min(m, gap(a, b)); return m; };
 const allowed = (a, b) => sim.body6hR(a.type) + sim.body6hR(b.type) - 10; // bodies: never closer than their radii less the allowance (and the loose spacing)
-
-test('every switch is on here', () => assert.ok(allOn()));
 
 // controls "new units gather" (:43), controls-ui (:164) and controls-refine-ui (:36): each in its own space, holding near the rally point
 test('bodies: new units gather at the base rally point, each in its own space, and hold there', () => {

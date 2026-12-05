@@ -1,14 +1,13 @@
 // Signature buildings, batch 2 (v2.33, docs/SIGNATURE_BUILDINGS.md section 3): the Bloomhost Brood Mound (Mites through the
 // temporary-unit system: 2 at T1 and 3 at T2 every 20 s, 30 s life, at most 10, no node capture, no Salvage, the T3 acid
-// burst on a kill only and never on buildings) and the Rootheart (creep 1.5× faster and farther, the 15% slow on enemy ground
-// units on creep only, T2 regen ×1.5, the T3 edge snare: 1 s, at most 5, 10 s immunity; lost, creep returns to normal), the
-// minimal AI, and saves v29. SIM only (Node).
+// burst on a kill only and never on buildings) and the Rootheart (creep 1.5× faster and farther; lost, creep returns to normal).
+// The Mite clutches, the Rootheart's slow, regen and snare, and saves: tests/switches-on-6c.test.js, tests/switches-on-6h.test.js;
+// the minimal AI: tests/switches-on-7a.test.js. SIM only (Node).
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
 const sim = loadSim(); sim.setMech7c(false); // v2.43: these tests pin the v2.32-v2.34 signature rules (regular pads, both at once) and v2.42 nodes; tests/polish.test.js covers the signature pad (MECH7C)
-sim.REWORK.b3b = false; // v2.85: these tests pin the v2.84 Bulwark's creep regeneration (rework batch 3b off; tests/rework-3b.test.js covers it on)
  sim.setBalance7b(false); // v2.42: these tests pin the mechanics at v2.41's numbers (the phase 7b layer off; tests/strategy.test.js covers it)
 const U = sim.UDEF, M = sim.MOUND, R = sim.ROOT, C = sim.CREEP, MID = sim.L / 2;
 const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
@@ -29,23 +28,6 @@ test('the Brood Mound and Rootheart: Larva Pit cost, time, HP and upgrades; the 
   assert.ok(sim.UNIT_ORDER.includes('mite') && sim.PLURAL.mite === 'Mites' && sim.GROUP_OF.mite === 'inf' && sim.SIGHT.mite > 0);
   const g = quiet(); const mo = fin(g, 0, 'sigA'); mo.tier = 3;
   assert.ok(!sim.canTrain(g, 0, 'mite'), 'never trained'); assert.strictEqual(sim.tryTrain(g, 0, 'mite').ok, false);
-});
-
-test('Mites: 2 at T1 and 3 at T2 every 20 s, they expire after 30 s, and living Mites never exceed 10', () => { // v2.98 (batch 6h): held b6h off (intended); counterpart in tests/switches-on-6h.test.js
-  const g = quiet(); const mo = fin(g, 0, 'sigA');
-  step(g, M.every - 0.5); assert.strictEqual(mites(g).length, 0, 'the first clutch 20 s after it finishes');
-  step(g, 0.6); assert.strictEqual(mites(g).length, 2, 'T1: 2');
-  const first = mites(g); assert.ok(first.every(e => e.temp && e.tSrc === 'mite' && Math.abs(e.temp - g.t - M.life) < 0.6));
-  assert.strictEqual(sim.popUsed(g, 0), 0, 'no supply');
-  mo.tier = 2; step(g, M.every); assert.strictEqual(mites(g).length, 5, 'T2: 3 more');
-  step(g, M.life - M.every + 0.1); assert.ok(first.every(e => e.hp <= 0 && e.expired), 'expired after 30 s'); assert.strictEqual(mites(g).length, 3);
-  // the cap: with fast clutches and long lives, never more than 10
-  M.life = 1e4; let most = 0;
-  try { for (let i = 0; i < 6; i++) { step(g, M.every); most = Math.max(most, mites(g).length); } } finally { M.life = 30; }
-  assert.strictEqual(most, M.max, `at most ${M.max}`);
-  const n0 = mites(g).length; step(g, M.every); assert.strictEqual(mites(g).length, n0, 'at the cap the clutch is skipped');
-  // the Mound lost: no more Mites (the living ones live out their time)
-  sim.kill(g, mo, 1); for (const e of mites(g)) e.hp = 0; step(g, M.every + 1); assert.strictEqual(mites(g).length, 0);
 });
 
 test('Mites follow the army\'s orders, can\'t capture nodes and give no Salvage, Salvage Yard or not; Emergency Brood keeps its own cap', () => {
@@ -92,79 +74,4 @@ test('Rootheart T1: creep spreads 1.5× faster and reaches 1.5× farther; lost, 
   sim.kill(g, g.ents.find(e => e.type === 'sigB'), 1); step(g, 1);
   assert.strictEqual(hq(g).R, C.hiveR, 'normal reach again'); assert.ok(Math.abs(hq(g).r - (C.hiveR * R.reach - C.recede)) < 0.5, 'receding at the usual rate');
   step(g, 30); assert.strictEqual(hq(g).r, C.hiveR, 'back to normal');
-});
-
-test('Rootheart: the 15% slow hits only enemy ground units standing on its creep; T2 regen is 1.5× the existing rate', () => {
-  const g = quiet(); seeAll(g); fin(g, 0, 'sigB'); g.creep[0] = [{ k: 'x', u: 900, v: 0, r: 100, R: 100, node: false }]; // a fixed patch
-  const on = put(g, 1, 'tank', 900), off = put(g, 1, 'tank', 1100), air = put(g, 1, 'aircraft', 900), own = put(g, 0, 'bulwark', 900);
-  for (const e of [on, off, air, own]) e.cd = 1e6;
-  sim.updateRoots(g);
-  assert.ok(on.slowT > g.t && Math.abs(on.slow - R.slow) < 1e-9 && on.slowK === 'creep', 'enemy ground unit on creep: 15%');
-  assert.ok(!(off.slowT > g.t), 'off the creep: none'); assert.ok(!(air.slowT > g.t), 'aircraft: none'); assert.ok(!(own.slowT > g.t), 'own units: none');
-  // the slow follows the usual rule: a stronger slow (a Gravemantle's 30%) wins; nothing adds up
-  sim.slowU(g, on, 0.3, 1); sim.updateRoots(g); assert.ok(Math.abs(on.slow - 0.3) < 1e-9);
-  // a unit walking: 15% less ground covered on creep
-  const h = quiet(); fin(h, 0, 'sigB'); h.creep[0] = [{ k: 'x', u: 900, v: 0, r: 300, R: 300, node: false }]; sim.setStance(h, 1, 'attack');
-  const w = put(h, 1, 'tank', 1000); w.holdU = undefined; w.cd = 1e6; const u0 = w.u; step(h, 1);
-  assert.ok(Math.abs((u0 - w.u) - U.tank.speed * (1 - R.slow)) < 1.5, `moved ${u0 - w.u}`);
-  // regen: T1 the existing rate, T2 × 1.5
-  const r = quiet(); const rh = fin(r, 0, 'sigB'); assert.strictEqual(sim.creepRegen(r, 0), C.regen);
-  rh.tier = 2; assert.ok(Math.abs(sim.creepRegen(r, 0) - C.regen * R.regen) < 1e-12);
-  r.creep[0] = [{ k: 'x', u: 600, v: 0, r: 200, R: 200, node: false }]; const b = put(r, 0, 'bulwark', 600); b.cd = 1e6; b.hp = b.maxHp / 2; b.lastHurt = b.lastAct = -99;
-  r.creep[0][0].R = 200; const hp0 = b.hp; sim.updateCreep(r, 1); r.creep[0] = [{ k: 'x', u: 600, v: 0, r: 200, R: 200, node: false }];
-  assert.ok(Math.abs(b.hp - hp0 - b.maxHp * C.regen * R.regen) < 1e-6, `healed ${b.hp - hp0}`);
-});
-
-test('Rootheart T3: every 15 s roots snare at most 5 enemy ground units on the creep\'s edge for 1 s (they still attack), then 10 s immunity', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
-  const g = quiet(); seeAll(g); const rh = fin(g, 0, 'sigB'); rh.tier = 3;
-  const patch = () => { g.creep[0] = [{ k: 'x', u: 900, v: 0, r: 120, R: 120, node: false }]; };
-  patch(); const edge = [], inner = [];
-  for (let i = 0; i < 7; i++) { const e = put(g, 1, 'rifle', 900 + 112 + (i % 2), -30 + i * 10); edge.push(e); } // in the outer 16
-  for (let i = 0; i < 2; i++) inner.push(put(g, 1, 'rifle', 900 + i * 10));
-  for (const e of [...edge, ...inner]) { e.cd = 1e6; e.holdU = undefined; }
-  g.t += 0; sim.updateRoots(g); rh.rt = g.t; patch(); sim.updateRoots(g); // the pulse is due now
-  const sn = [...edge, ...inner].filter(e => e.snT > g.t);
-  assert.strictEqual(sn.length, R.max, 'at most 5'); assert.ok(sn.every(e => edge.includes(e)), 'only on the outer edge');
-  assert.ok(sn.every(e => Math.abs(e.snT - g.t - R.snare) < 1e-9 && Math.abs(e.snImm - g.t - R.imm) < 1e-9));
-  assert.ok(g.fx.some(f => f.k === 'roots'), 'the root eruption');
-  // snared: no movement, still attacks
-  const s0 = sn[0], u0 = s0.u; sim.setStance(g, 1, 'attack'); const target = put(g, 0, 'skitterling', s0.u - 60, s0.v); target.hp = target.maxHp = 1e4; target.cd = 1e6; s0.cd = 0;
-  step(g, 0.5); assert.strictEqual(s0.u, u0, 'can\'t move'); assert.ok(target.hp < 1e4, 'still attacks');
-  // immune for 10 s: the next pulses skip the snared ones
-  for (const e of [...edge, ...inner]) { e.u = edge.includes(e) ? 1012 : e.u; e.v = e.v; }
-  rh.rt = g.t; patch(); sim.updateRoots(g);
-  assert.ok(sn.every(e => !(e.snT > g.t) || e.snT - g.t <= R.snare - 0.4), 'no re-snare inside 10 s');
-  assert.ok(edge.filter(e => !sn.includes(e)).every(e => e.snT > g.t), 'the other two are snared now');
-  g.t += R.imm; rh.rt = g.t; patch(); sim.updateRoots(g); assert.ok(sn.filter(e => e.hp > 0 && e.snT > g.t).length > 0, 'after 10 s they can be snared again');
-  // below T3: no snares
-  const h = quiet(); const r2 = fin(h, 0, 'sigB'); r2.tier = 2; h.creep[0] = [{ k: 'x', u: 900, v: 0, r: 120, R: 120, node: false }]; const e2 = put(h, 1, 'rifle', 1012);
-  step(h, R.every + 1); assert.ok(!(e2.snT > 0), 'T2: none');
-});
-
-test('the minimal AI (Bloomhost): the Aggressor and Trickster build the Brood Mound, the Turtle and Economist the Rootheart; Mites join its army', () => { // v3.07 (batch 7a): held b7a off (intended: the signature building is rolled per personality, map and match); counterpart in tests/switches-on-7a.test.js
-  for (const [persona, want, other] of [['aggressor', 'sigA', 'sigB'], ['turtle', 'sigB', 'sigA']]) {
-    const S = loadSim({ random: (() => { let a = 3; return () => (a = (a * 16807) % 2147483647) / 2147483647; })() }); S.setMech7c(false); // v2.43: the v2.42 mechanics
-    const g = S.newGame('hard', { factions: ['lastfist', 'bloomhost'], persona, ai: 'v239' }); /* v2.40: v2.39's minimal signature AI (the Default builds it after 5:00, tests/tactics.test.js) */ g.countdown = 0; g.sides[0].aiT = 1e9;
-    let at = null, mt = 0; for (let i = 0; i < 30 * 300; i++) { S.update(g, 1 / 30); if (at === null && S.countB(g, 1, want)) at = g.t; mt = Math.max(mt, g.ents.filter(e => e.type === 'mite' && e.side === 1).length); }
-    assert.ok(at !== null, `${persona}: ${want}`); assert.strictEqual(S.countB(g, 1, other), 0);
-    if (want === 'sigA') assert.ok(mt > 0 && mt <= M.max, `Mites in its army: up to ${mt}`);
-  }
-});
-
-test('saves v29 keep Mites, the Mound and Rootheart timers and snares; an older save with a stray Bloomhost signature building drops it', () => { // v2.98 (batch 6h): held b6h off (intended); counterpart in tests/switches-on-6h.test.js
-  assert.ok(sim.SAVE_VER >= 29); assert.ok(sim.SAVE_OK.includes(28) && sim.SAVE_OK.includes(29)); // v30 (v2.34) loads the same way
-  const g = quiet(); seeAll(g); const mo = fin(g, 0, 'sigA'); const rh = fin(g, 0, 'sigB'); rh.tier = 3; step(g, M.every + 0.5);
-  const e = put(g, 1, 'rifle', 900); e.snT = g.t + 0.6; e.snImm = g.t + 9;
-  const g2 = sim.deserialize(sim.serialize(g, {}));
-  assert.strictEqual(g2.ents.filter(x => x.type === 'mite').length, 2); assert.strictEqual(g2.ents.find(x => x.type === 'sigA').mt, mo.mt);
-  const e2 = g2.ents.find(x => x.id === e.id); assert.strictEqual(e2.snT, e.snT); assert.strictEqual(e2.snImm, e.snImm);
-  assert.strictEqual(g2.ents.find(x => x.type === 'sigB').rt, rh.rt);
-  const old = g2.ents.filter(x => x.type === 'mite').map(x => x.id);
-  step(g2, M.life); const now = g2.ents.filter(x => x.type === 'mite' && x.hp > 0);
-  assert.ok(now.length === 2 && now.every(x => !old.includes(x.id)), 'the first two expired on time; the next clutch came on schedule after loading');
-  const o = JSON.parse(sim.serialize(g, {})); o.v = 28;
-  const g3 = sim.deserialize(JSON.stringify(o)); assert.ok(g3);
-  assert.ok(!g3.ents.some(x => x.type === 'sigA' || x.type === 'sigB'), 'a v28 Bloomhost side could not have them: dropped');
-  assert.ok(g3.sides[0].slots.every(b => !b || b.hp > 0), 'their pads are free');
-  assert.strictEqual(sim.tryBuild(g3, 0, 'sigA').ok, true, 'and it can build one now');
 });

@@ -1,12 +1,12 @@
 // Axiarchs framework (v2.25, docs/AXIARCHS.md): the faction and its 8 buildings; shields (damage hits shields first,
-// modifiers before the split, overflow to HP; regen after the delay, never restoring HP; the storm too); no HP
-// self-repair; the Null Lance at T1 (one beam), T2 (Split Lattice, up to 3) and T3 (Event Horizon); base units and their
+// modifiers before the split, overflow to HP; regen after the delay, never restoring HP: tests/switches-on-6c.test.js, switches-on-7a.test.js); no HP
+// self-repair (there too); the Null Lance at T1 (one beam), T2 (Split Lattice, up to 3) and T3 (Event Horizon); base units and their
 // targets (the Wraithwing hits aircraft); production and abilities locked; saves v22; the minimal AI. SIM only (Node).
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
-const sim = loadSim(); sim.REWORK.b3b = false; // v2.85: these tests pin the v2.84 Shardling, Bastion, Bulwark and Dreadthorn (rework batch 3b off; tests/rework-3b.test.js covers it on)
+const sim = loadSim();
 const U = sim.UDEF;
 const step = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) sim.update(g, 1 / 30); };
 const quiet = (f0 = 'axiarchs', f1 = 'lastfist') => { const g = sim.newGame('normal', { factions: [f0, f1] }); g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.res.c = s.res.e = 9000; } sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); return g; };
@@ -38,29 +38,13 @@ test('damage hits shields first: armor and corrosion apply before the split, ove
   assert.ok(r.hp < hr && r.maxShp === 0, 'other factions: straight to HP');
 });
 
-test('shields recharge only after the delay without damage, and never restore HP; HP never regenerates on its own', () => { // v3.07 (batch 7a): held b7a off (intended: the Shardling at 800 captures the Classic centre Spring and is healed by it); counterpart in tests/switches-on-7a.test.js
-  const g = quiet(); seeAll(g);
-  const s = put(g, 0, 'shardling', 800, 0);
-  sim.damage(g, s, 100, 'cannon', 1); // takes the shields and some HP
-  const hp = s.hp; assert.strictEqual(s.shp, 0); assert.ok(hp < s.maxHp);
-  step(g, sim.SHIELD.delay - 0.5); assert.strictEqual(s.shp, 0, 'nothing before the delay');
-  step(g, 1); assert.ok(s.shp > 0, 'recharging after it');
-  step(g, 20); assert.strictEqual(s.shp, s.maxShp, 'full'); assert.strictEqual(s.hp, hp, 'HP untouched');
-  sim.damage(g, s, 5, 'cannon', 1); const sh = s.shp; step(g, 2); assert.strictEqual(s.shp, sh, 'a new hit restarts the delay');
-  const ref = finish(g, 0, 'refinery'); ref.hp -= 100; ref.lastHit = -99; const rh = ref.hp; step(g, 15);
-  assert.strictEqual(ref.hp, rh, 'an Axiarch building does not self-repair (its shields recharge instead)');
-  const lf = finish(g, 1, 'refinery'); lf.hp -= 100; lf.lastHit = -99; const lh = lf.hp; step(g, 15); assert.ok(lf.hp > lh, 'a Last Fist one still does');
-});
-
-test('buildings: shields charge once built, grow with the tier; the storm hits shields first', () => { // v3.08: the building storm, held off with b7b (counterpart in tests/switches-on-7b.test.js)
+test('buildings: shields charge once built, grow with the tier', () => { // v3.09: the building storm is gone (7b; tests/switches-on-7b.test.js)
   const g = quiet(); seeAll(g);
   assert.ok(sim.tryBuild(g, 0, 'refinery').ok); const b = g.ents.filter(e => e.side === 0 && e.type === 'refinery').at(-1);
   assert.strictEqual(b.shp, 0, 'none while it is built');
   b.progress = 0.999; step(g, 1); assert.ok(b.built); step(g, 15); assert.strictEqual(b.shp, b.maxShp);
   const m1 = b.maxShp; assert.ok(sim.tryUpgrade(g, 0, b).ok); b.upProg = 0.9999; step(g, 0.2); assert.strictEqual(b.tier, 2);
   assert.ok(Math.abs(b.maxShp - m1 * 1.25) < 1e-9, 'T2: ×1.25 like HP');
-  b.shp = b.maxShp = 50; const h = b.hp; g.t = sim.EXT.start + 60; sim.updateStorm(g, 1 / 30, g.t - 1 / 30);
-  assert.ok(b.shp < 50 && b.hp === h, 'the storm takes the shields first');
 });
 
 // v2.36: the Axis fires a beam too (f.hq); only the Null Lance's beams are counted here

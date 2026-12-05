@@ -1,24 +1,17 @@
 // v2.83 (docs/FACTION_REWORK.md batch 2b): the Titan (cover, breaching), the Ruinmaw (burrowing, the tunnel gate), the
-// Worldbreaker (the crack, the ridge), behind REWORK.b2b (per game, g.rw.b2b). Played on Test Range games (the real SIM).
+// Worldbreaker (the crack, the ridge); permanent since v3.09. Played on Test Range games (the real SIM).
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 
 const step = (s, g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) s.rangeStep(g); };
 
-test('switch: per game; b2b off plays the v2.82 units (UDEF untouched), on plays the batch\'s definitions', () => { // v3.00 (batch 6j): held b6j off (intended: its Titan reach); counterpart in tests/switches-on-6j.test.js
+test('the batch\'s definitions: the Ruinmaw plays its own (1500, heavy); UDEF untouched', () => {
   const s = loadSim();
-  const on = s.rangeGame({ factions: ['lastfist', 'bloomhost'] }), off = s.rangeGame({ factions: ['lastfist', 'bloomhost'], rework: { b2b: false } });
-  assert.ok(s.rwB2b(on) && !s.rwB2b(off));
-  assert.strictEqual(s.rwD(off, 'titan'), s.UDEF.titan, 'off: the plain UDEF entry');
-  assert.strictEqual(s.rwD(on, 'titan').range, s.TITAN.range); assert.strictEqual(s.UDEF.titan.range, 190, 'UDEF itself unchanged');
-  const r1 = s.rangeUnit(on, 1, 'ruinmaw', 900, 0), r0 = s.rangeUnit(off, 1, 'ruinmaw', 900, 0);
+  const on = s.rangeGame({ factions: ['lastfist', 'bloomhost'] });
+  assert.strictEqual(s.UDEF.titan.range, 190, 'UDEF itself unchanged');
+  const r1 = s.rangeUnit(on, 1, 'ruinmaw', 900, 0);
   assert.strictEqual(r1.maxHp, s.RUIN.hp); assert.strictEqual(r1.arm, 'heavy');
-  assert.strictEqual(r0.maxHp, s.UDEF.ruinmaw.hp); assert.strictEqual(r0.arm, undefined);
-  // a save keeps the switch; a v2.82 save (rw without b2b) resumes with it off
-  const g = s.newGame('normal', { seed: 5 }); for (let i = 0; i < 120; i++) s.update(g, s.TICK);
-  assert.strictEqual(s.deserialize(s.serialize(g, {})).rw.b2b, true);
-  const o = JSON.parse(s.serialize(g, {})); delete o.rw.b2b; assert.strictEqual(s.deserialize(JSON.stringify(o)).rw.b2b, false);
 });
 
 test('Titan cover: Last Fist infantry within reach take 30% less from ranged attacks, not from melee; Titans don\'t stack', () => {
@@ -32,9 +25,6 @@ test('Titan cover: Last Fist infantry within reach take 30% less from ranged att
   assert.ok(Math.abs(hit(inn, 'rifle') - 7) < 1e-9, '30% less from a rifle (two Titans: still 30%)');
   assert.ok(Math.abs(hit(out, 'rifle') - 10) < 1e-9);
   assert.ok(Math.abs(hit(inn, 'claw') - hit(out, 'claw')) < 1e-9, 'melee is not covered');
-  // off: no cover
-  const h = s.rangeGame({ factions: ['lastfist', 'lastfist'], rework: { b2b: false } });
-  s.rangeUnit(h, 0, 'titan', 600, 0); const r = s.rangeUnit(h, 0, 'rifle', 640, 0); step(s, h, 0.05); assert.ok(!r.cov);
 });
 
 test('Titan breaching: it walks up to an enemy building, plants (2 s), hits it 2.5x; it fires on the move at units', () => {
@@ -54,48 +44,6 @@ test('Titan breaching: it walks up to an enemy building, plants (2 s), hits it 2
   const t2 = s.rangeUnit(h, 0, 'titan', 500, 0), e = s.rangeUnit(h, 1, 'heavy', 500 + s.TITAN.range - 5, 0);
   h.sides[1].hush = true; s.rangeMode(h, 0, 'hold'); step(s, h, 1);
   assert.ok(!t2.siege && e.hp < e.maxHp, 'no plant against units: it just fires');
-});
-
-test('Ruinmaw: burrows on the move (untouchable), surfaces where it stops; the Tunnel pours units out of its mouth', () => { // v2.98 (batch 6h): held b6h off (intended); counterpart in tests/switches-on-6h.test.js
-  const s = loadSim();
-  const g = s.rangeGame({ factions: ['bloomhost', 'lastfist'] });
-  const R = s.rangeUnit(g, 0, 'ruinmaw', 300, 0), army = s.rangeUnits(g, 0, 'skitterling', 160, 0, 5);
-  s.command(g, 0, [R.id], 'go', 900, 30);
-  step(s, g, 1);
-  assert.strictEqual(R.bur, 1); assert.strictEqual(R.gone, 1);
-  const hp = R.hp; s.damage(g, R, 500, 'shell', 1); assert.strictEqual(R.hp, hp, 'untouchable underground');
-  assert.strictEqual(s.tunnelGate(g, 0), null, 'no gate while it moves');
-  step(s, g, 25);
-  assert.ok(!R.bur && !R.moving && Math.hypot(R.u - 900, R.v - 30) < 12, 'surfaced where it was sent');
-  assert.strictEqual(s.tunnelGate(g, 0), R);
-  const r = s.command(g, 0, army.map(e => e.id), 'tunnel'); assert.ok(r.ok, r.msg);
-  const E = s.tunnelEntrance(g, 0); assert.strictEqual(E.u, s.RUIN.edge, 'Test Range: the side\'s starting edge');
-  const out = []; let n = 0;
-  while (out.length < army.length && n++ < 60 * 20) { s.rangeStep(g); for (const e of army) if (!e.tn && Math.abs(e.u - R.u) < 60 && !out.some(o => o.id === e.id)) out.push({ id: e.id, t: g.t }); }
-  assert.strictEqual(out.length, army.length, 'all came out at the Ruinmaw');
-  for (let i = 1; i < out.length; i++) assert.ok(out[i].t - out[i - 1].t >= s.RUIN.every - 1e-6, 'one every 0.5 s');
-  // the Tunnel on a unit that can't use it
-  const tk = s.rangeUnit(g, 0, 'bulwark', 200, 0); assert.ok(s.command(g, 0, [tk.id], 'tunnel').ok, 'a Bulwark is a ground unit');
-});
-
-test('Ruinmaw: moving sends units inside back to the entrance; its death kills them; surfaced it bites and chews', () => { // v2.98 (batch 6h): held b6h off (intended); counterpart in tests/switches-on-6h.test.js
-  const s = loadSim();
-  const g = s.rangeGame({ factions: ['bloomhost', 'lastfist'] });
-  const R = s.rangeUnit(g, 0, 'ruinmaw', 900, 0), us = s.rangeUnits(g, 0, 'skitterling', 60, 0, 4);
-  s.command(g, 0, us.map(e => e.id), 'tunnel'); step(s, g, 1.5);
-  assert.ok(us.every(e => e.tn && e.tn.ph === 1 && e.gone === 3), 'inside');
-  s.command(g, 0, [R.id], 'go', 1000, 0); step(s, g, 0.2);
-  assert.ok(us.every(e => !e.tn && !e.gone && Math.abs(e.u - s.RUIN.edge) < 30), 'back out at the entrance');
-  step(s, g, 6);
-  s.command(g, 0, us.map(e => e.id), 'tunnel'); step(s, g, 1.5);
-  assert.ok(us.every(e => e.tn && e.tn.ph === 1));
-  R.hp = 1; s.damage(g, R, 100, 'shell', 1);
-  assert.ok(us.every(e => e.hp <= 0), 'killed with it');
-  // bite and chew
-  const h = s.rangeGame({ factions: ['bloomhost', 'lastfist'] });
-  const M = s.rangeUnit(h, 0, 'ruinmaw', 700, 0), b = s.rangeBuilding(h, 1, 'lastfist', 'refinery', 700 + 20 + 30, 0), f = s.rangeUnit(h, 1, 'rifle', 718, 0);
-  h.sides[1].hush = true; const bh = b.hp, fh = f.hp; step(s, h, 0.1);
-  assert.ok(fh - f.hp >= s.RUIN.bite * 0.99, 'bite'); assert.ok(bh - b.hp >= s.RUIN.chew * 0.99, 'chew');
 });
 
 test('Worldbreaker: a crack through its target to full range hits everything on the line (buildings 2.5x), not aircraft; every 12 s a ridge', () => {
