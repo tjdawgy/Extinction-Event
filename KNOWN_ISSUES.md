@@ -2,12 +2,24 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## Rift Canyon, rockslides, meteors 40 + 12% (v3.10, batch 7c): docs/MAPS.md "7c", docs/BALANCE_AUDIT.md section 23
+- **What:** one switch `REWORK.b7c` (src/sim/rework-7c.js), on by default, Test Range "Batch 7c canyon". It adds the Rift Canyon map (src/sim/maps-riftcanyon.js), its rockslide event and the AI on it. Classic's meteors become 40 + 12% of max health past shields. Off: v3.09 exactly (FP_V309) and Rift Canyon is not listed.
+- **Self-play (108 Rift Canyon + 54 Classic):** Rift Canyon Last Fist 76%, Bloomhost 40%, Axiarchs 31%, 2 draws. Classic 36 / 42 / 69%.
+- **Open (flags):**
+  - Last Fist wins 76% on Rift Canyon (bar 65%).
+  - Last Fist takes 84% of Classic's meteor losses by value (bar 45%; v3.09 57%). The formula reads max health only, so the Axiarchs' shields keep them out of it. Suggested: count shields in the formula, or a pure share.
+  - Bloomhost's AI never cleared rubble.
+  - The "flank groups" counter counts every attack order that started a flank, not distinct groups.
+- **Test tiers (v3.10):** the tutorial test is in test:slow. spawn-balance and ai-stats are in test:balance [map] (tests/balance).
+- Rockslide impacts and slides use the game's existing explosion effect (the same as 7b's meteors). It is a short flash, not a hazard marker.
+- Not verified on a real iPhone: the canyon art, the rubble tap (a pile under a crowd of your own units: the tap selects the units first), the lane picker's rubble lines, frame time on a phone.
+
 ## Consolidation, meteors past shields, the Lancer (v3.09, batch 7b2): docs/BALANCE_AUDIT.md section 22
 - **What:** every REWORK switch from 2a to 7b permanent (no gameplay change; FP_V308 reproduced; retired tests in audit/logs-p1/b7b2/retired-tests.md). One new switch `REWORK.b7b2` (src/sim/rework-7b2.js), on by default, Test Range "Batch 7b2 fixes": meteors skip shields, 50 + 8% of max health; the Lancer 14 → 12 damage.
 - **Self-play (162, every switch on):** Last Fist 44%, Bloomhost 47%, the Axiarchs 54%; 6 draws.
 - **Open (flags):** the Axiarchs 67% on Classic (bar 65%; Last Fist 33% there); Last Fist 56% of hazard losses by value (bar 45%; meteors are the only hazard that kills). Suggested next: meteors 40 + 12% of max health; the Bastion or a Last Fist-on-Classic look.
 - **Test times missed the goals:** see CLAUDE.md Testing (the fast suite is about 55 core-minutes, the tutorial test alone 6-12 minutes; the slow suite is mostly spawn-balance's 300 full matches and ai-stats).
-- The Test Range's setup panel prints the "Rework switches" label below its single switch row (layout of a one-switch list); cosmetic.
+- The Test Range's setup panel prints the "Rework switches" label below its single switch row (layout of a one-switch list); cosmetic. Fixed in v3.10 (the label has its own line above the switches).
 - Not verified on a real iPhone: nothing new on screen besides the Test Range row.
 
 ## Per-map extinction events and the 30-minute limit (v3.08, batch 7b): docs/MAPS.md "7b", docs/BALANCE_AUDIT.md section 21

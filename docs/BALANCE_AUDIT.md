@@ -1532,3 +1532,68 @@ Hazard losses (value): Last Fist 7,670 (56%; v3.08 19,063), Bloomhost 5,798 (42%
   almost nothing: their big units take 50 + 8% from at least 100 health and dodge by group. Suggested: move weight from the flat part
   to the percentage (40 + 12% of max health: a Marine 48, a Lancer 58, a Gravemantle-class unit far more), so big units pay more and
   cheap ones less.
+
+## 23. After batch 7c (v3.10): Rift Canyon, rockslides, meteors 40 + 12%
+
+One switch, `REWORK.b7c` (src/sim/rework-7c.js), on by default, Test Range switch "Batch 7c canyon". Off = v3.09 exactly (FP_V309) and
+Rift Canyon cannot be picked; FP_V310 (every switch on) adds a Rift Canyon match to the Classic and Two-Lane pair. The map, the
+rockslides and the AI are in docs/MAPS.md "7c". The one number change on other maps: a Classic meteor (and the giant one) now deals
+40 + 12% of max health past shields (v3.09: 50 + 8%). A Marine (70 HP) takes 48.4 (v3.09 55.6), a Tank (290 HP) 74.8 (73.2), a
+Lancer (150 HP plus shields) 58 off its health (62).
+
+### 23.1 Self-play (108 Rift Canyon + 54 Classic, Hard vs Hard, persona-balanced, every switch on, `--maxT 1810`)
+
+Rift Canyon: two runs of `--maps riftcanyon`, `--seedBase 600` and `1000`; Classic: `--seedBase 600` (the same seeds as v3.09's
+final). 0 errors; `--rw` respected (b7c on in every match, no switch off). One run, no tuning. Tables:
+audit/logs-p1/b7c/report7c.md (audit/sim/b7c-report.js); logs audit/logs-p1/selfplay7c-rift600/, -rift1000/, -classic/.
+
+| bar | result | |
+|---|---|---|
+| **Rift Canyon: every faction 30-65%** | **Last Fist 76%**, Bloomhost 40%, Axiarchs 31% | **missed** |
+| Rift Canyon: at most 8 draws in 108 | 2 | met |
+| Rift Canyon: every node type captured | Refinery, Spring, Relay, Watchtower, Cache | met |
+| Rift Canyon: all three factions use the passages | 2,486 / 2,157 / 1,335 crossings | met |
+| Rift Canyon: rubble cleared in some matches | 13 of the 35 that reached Stage 2 | met |
+| **Classic: no faction above 45% of hazard losses (value)** | **Last Fist 84%** | **missed** |
+
+| map | Last Fist | Bloomhost | Axiarchs | Boomer / Economist / Turtle | draws | median | longest |
+|---|---|---|---|---|---|---|---|
+| Rift Canyon (108) | 76% (65-85) | 40% (30-52) | 31% (21-42) | 51 / 47 / 49% | 2 | 14:56 | 30:00 |
+| Classic (54) | 36% (22-52) | 42% (27-58) | 69% (53-82) | 53 / 44 / 50% | 1 | 9:39 | 30:00 |
+| Classic v3.09 (54) | 33% (20-50) | 44% (30-60) | 67% (50-80) | | 2 | 9:39 | 30:00 |
+
+Rift Canyon pairings (first named): Last Fist vs Bloomhost 75%, Last Fist vs the Axiarchs 78%, Bloomhost vs the Axiarchs 56%.
+Stages reached on Rift Canyon: the Warning 57, Stage 1 54, Stage 2 35, Stage 3 8, 30:00 2 (of 108).
+
+Canyon use (all sides):
+
+| faction | crossings (burrowed) | piles cleared | Rim share of unit-seconds | attack picks Rim / Floor |
+|---|---|---|---|---|
+| Last Fist | 2,486 (0) | 27 | 58% | 1,824 / 627 |
+| Bloomhost | 2,157 (188) | 0 | 58% | 1,033 / 423 |
+| Axiarchs | 1,335 (0) | 2 | 61% | 1,096 / 452 |
+
+Node hold time on Rift Canyon (seconds per side per match, winner / loser): Refinery 872 / 614, Relay 657 / 353, Spring 678 / 506,
+Watchtower 749 / 274. The Watchtower over the Floor's middle separates winners from losers most (+476 s). The Cache is taken (it
+pays once) and so has no hold time.
+
+Hazard losses (value): rockslides on Rift Canyon Last Fist 5,468 (86%), Bloomhost 213, the Axiarchs 705; meteors on Classic Last
+Fist 12,283 (84%; v3.09 7,670, 57%), Bloomhost 2,373 (16%; 5,363), the Axiarchs 0 (330).
+
+### 23.2 The missed bars (best guesses; no more matches run)
+
+- **Last Fist 76% on Rift Canyon (bar 65%).** Last Fist wins both of its pairings by about three to one, while Bloomhost against the
+  Axiarchs is even (56%). Guess: Rift Canyon is Classic's bases with a long open Rim, and the medians are long (14:56, against
+  Classic's 9:39). Last Fist's volume and Artillery do best on a wide lane with a known approach, and it is the only faction that
+  clears rubble in numbers (27 piles), so Stage 2 and 3 do not close its way. The Axiarchs (69% on Classic) fall to 31% here:
+  their short-map strength does not carry to a long lane.
+  Suggested: a Last Fist look on Rift Canyon first, before any map change, then one map lever: a narrower or longer Rim, so
+  Artillery cannot set up in the open.
+- **Last Fist 84% of Classic's meteor losses (bar 45%; v3.09 57%).** The 40 + 12% formula moved more of the damage to small units.
+  A heavy unit loses about the same as before (a Tank 75, 73 at v3.09). Two meteors still kill a Marine, and one leaves a Skitterling on 4 health. The Axiarchs lose nothing, because the formula reads max
+  health only and their shields are a large part of their toughness, so a meteor never finishes one. A guess, not measured: Last Fist has the
+  most units on the field when Classic's Stage 1 starts at 9:45.
+  Suggested: count shields in the formula's max health (12% of health plus shields), or a pure share (say 25% of max health, no
+  flat part), so every faction loses the same fraction.
+- Also seen: Bloomhost cleared no rubble. Its units can (six Ravagers clear a pile in about 10 s), but its AI rarely chose to.
+  Rubble is cleared mostly by an AI pushing down the Floor, and Bloomhost attacks along the Rim more (1,033 to 423).
