@@ -83,11 +83,12 @@ With `b5b` off everything plays exactly as v2.87 (the pinned determinism fingerp
 ## Batch 7a: node types, the shuffle option, the swarm ring (v3.07)
 
 Details in [docs/MAPS.md](docs/MAPS.md) (with the plan for batches 7b-7g), [docs/FACTION_REWORK.md](docs/FACTION_REWORK.md) "Batch 7a" and [docs/BALANCE_AUDIT.md](docs/BALANCE_AUDIT.md) section 20; code in src/sim/rework-7a.js. Two switches, `REWORK.b7a` and `REWORK.b7ring`, per game, on by default, with Test Range switches; both off plays exactly as v3.06.
-- **Node types:** every field node is a Refinery (income), Watchtower (sight), Forge (production 15% faster), Relay (a forward reinforcement point per faction), Spring (healing), Gun Emplacement (a cannon for its holder) or Supply Cache (a one-time payout). Each shows its icon above it and on the minimap; tap a node to read what it does. Longer captures for stronger types; a contested capture pauses.
+- **Node types:** every field node is a Refinery (income), Watchtower (sight), Forge (production 15% faster), Relay (a forward reinforcement point per faction), Spring (healing), Gun Emplacement (a cannon for its holder) or Supply Cache (a one-time payout). A Refinery pays full income, every other lasting type half of it. Each shows its icon above it and on the minimap; tap a node to read what it does. Longer captures for stronger types; a contested capture pauses.
 - **Relays:** Last Fist new units drop by pod (4 s, a marker shows where), Axiarch units warp in there, the Bloomhost Tunnel order exits there. Choose it on the Relay's card.
 - **Layouts:** each map has its own mirrored mix; your closest node is always a Refinery. **Shuffle nodes** on the battlefield screen deals a random mirrored mix instead.
 - **The AI** values node types by personality, defends its long captures, punishes an enemy standing on a Supply Cache, uses Relays, and picks its signature building by personality, map and match.
 - **Swarm ring:** Skitterlings and Mites swarming a large unit strike from a second ring.
+- **Self-play** (162 Hard vs Hard, every switch on): Last Fist 36%, Bloomhost 40%, the Axiarchs 55%; median 15:09.
 - Tests: `tests/rework-7a.test.js`, `tests/rework-7a-ui.test.js` (screenshots docs/screenshots/map7a-*.png).
 
 ## Batch 6l: team colours without glow (v3.06)

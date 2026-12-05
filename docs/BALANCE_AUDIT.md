@@ -1328,3 +1328,75 @@ Contact spots cap how many melee attackers reach one target at once (60 Skitterl
 measurement, damage dealt): Skitterlings 5,984 → 1,387 (about 25 in reach, stacked, → 8 in a ring), 12 Ravagers 2,052 → 2,016,
 10 Chitin Wardens 2,330 → 1,770. Against an army the attackers spread over many targets; Bloomhost's 46% (v3.00 46%) is the measure
 of what that does in matches.
+
+## 20. After batch 7a (v3.07): node types, the shuffle option, the swarm's second ring
+
+Two switches (docs/MAPS.md "7a", docs/FACTION_REWORK.md "Batch 7a"): `REWORK.b7a` (node types, layouts, shuffle, Relays, the node AI,
+the rolled signature building) and `REWORK.b7ring` (Skitterlings and Mites strike a large or huge unit from 6k's second ring too).
+Both off = v3.06 exactly (every fingerprint set through FP_V305 matches); FP_V307 is the both-on set. No unit value changed.
+
+Persona-balanced self-play (audit/sim/selfplay-6c.js, 162 Hard vs Hard matches, every switch on, seeds 600+, a frozen copy of each
+build through `EE_HTML`, audit/logs-p1/b7a/builds/; 95% Wilson intervals in each run's report6c.md, node tables in report7a.md
+(audit/sim/b7a-report.js)). 0 errors in every run.
+
+| run | Last Fist | Bloomhost | Axiarchs | Boomer / Economist / Turtle | draws | median |
+|---|---|---|---|---|---|---|
+| v3.05/v3.06 (selfplay6k-on) | 41% (32-50) | 46% (37-56) | 50% (41-59) | 43 / 53 / 42% | 14 | 14:42 |
+| 7a first build, only Refineries pay (selfplay7a-on) | 38% (29-47) | **28% (20-37)** | 52% (43-61) | 31 / 45 / 41% | 35 | 17:18 |
+| **7a final (selfplay7a-final)** | **36% (28-46)** | **40% (31-49)** | **55% (45-64)** | **43 / 50 / 38%** | **21** | **15:09** |
+
+By map (Classic / Two-Lane / Three-Lane), final: Last Fist 28 / 44 / 36%, Bloomhost 50 / 42 / 28%, the Axiarchs 67 / 42 / 56%
+(v3.06: 36 / 33 / 53%, 39 / 56 / 44%, 69 / 47 / 33%). Pairings: Last Fist vs Bloomhost 41%, Last Fist vs the Axiarchs 31%, Bloomhost
+vs the Axiarchs 35% (2-15-1 on Three-Lane). Sides: side 1 51% of decided. No faction is below 30% or above 70%.
+
+Match length per map (mean / median / draws; v3.06 in brackets): Classic 11:21 / 9:43 / 2 (12:09 / 10:48 / 2), Two-Lane 16:42 / 18:05 / 8
+(16:00 / 17:19 / 5), Three-Lane 16:55 / 19:09 / 11 (16:07 / 17:13 / 7).
+
+### 20.1 The bug bar: Bloomhost at 28%, and the one node-number change
+
+The first build paid income only from Refineries. That cut the paying nodes on the lane maps from 5.5 income nodes' worth (Two-Lane)
+and 7.5 (Three-Lane) to 2, and Classic's from 3 to 2: matches ran longer (draws 14 → 35) and Bloomhost, whose lane-map edge was taking
+nodes (its income a minute 1,711 on Two-Lane at v3.06 against 1,451 and 1,427), lost it (1,357 against 1,338 and 1,305). Ablations on the
+72 Bloomhost matches of the lane maps (audit/logs-p1/b7a/abl/, each on the income-share build, Bloomhost's win rate):
+
+| lane maps, Bloomhost's 72 matches | Bloomhost |
+|---|---|
+| v3.06 (selfplay6k-on, the same seeds) | 50% |
+| 7a first build | 22% |
+| every lasting type pays half a Refinery's income (`N7[t].inc` 0.5; inc50-bh) | 28% |
+| ... and the Bloomhost AI always builds the Rootheart (abl/sigB) | 36% |
+| ... without the Bloomhost node AI (ai7a off for it; abl/noai7) | 21% |
+| ... without the second ring (b7ring off; abl/noring) | 29% |
+| ... without the opponents' Relays (no pods, no Relay warp-ins; abl/norelayOpp) | 29% |
+
+The one node-number change: every lasting type besides the Refinery pays half a Refinery's income (the Supply Cache only its payout).
+Not a number: the Bloomhost AI's signature roll leans to the Rootheart on the lane maps (`SIG7.bloomhost.lanes` −0.3; its Brood Mound
+did worse there), still rolled per personality, map and match. The node AI, the ring and the Relays did not move Bloomhost.
+
+### 20.2 Nodes in the final run (report7a.md)
+
+Captures (both sides, 162 matches): Refinery 1,138, Watchtower 472, Forge 379, Relay 250, Spring 214, Gun Emplacement 99 (in every
+Two-Lane match), Supply Cache 135 (taken in 99 of the 108 matches that have one; 135 of the 162 caches there were). Every type is captured.
+Relay uses: 3,327 Last Fist pods, 2,711 Axiarch Relay warp-ins, 4,129 Bloomhost tunnel trips. Gun Emplacement damage: 47,160 for Last
+Fist, 48,040 for Bloomhost, 77,520 for the Axiarchs. AI punish moves on an enemy at a Supply Cache: 29.
+
+The side holding more of a type at the end won: Refinery 92%, Spring 100% (52 of 52), Forge 85%, Gun 78%, Relay 69%, Watchtower 61%.
+These are end-of-match holdings: 96% of Classic matches end with an HQ destroyed and the winner's army stands on the lane's centre (the
+Spring) when it does; the Refinery (each side's own) shows the same pattern. They show who held the field at the end, not that a type
+decided the match; no in-match holding series was recorded (flag).
+
+Signature picks (sigA / sigB, 108 sides each): Last Fist 47 / 61, Bloomhost 20 / 88, the Axiarchs 50 / 58; every faction builds both,
+the choice depending on personality (the Last Fist Turtle 7 / 29, Boomer 23 / 13) and map. Before 7a each faction built one only.
+
+### 20.3 The swarm's second ring (audit/sim/b7a-ring.js, audit/logs-p1/b7a/ring.txt; Test Range, Classic, one unkillable Tank, 25 s)
+
+| attackers | before 6k (b6k off) | after 6k (b7ring off) | now (b7ring on) |
+|---|---|---|---|
+| 60 Skitterlings | 5,502 (10 seeds) | 1,507 | 2,783 |
+| 30 Mites | 1,583 (5 seeds) | 620 | 1,080 |
+
+### 20.4 Flags
+
+Last Fist on Classic 28% (v3.06 36%), Bloomhost on Three-Lane 28% (44%) and 2-15-1 against the Axiarchs there; the Axiarch Economist
+72%; the Turtle against the Economist 19%. Draws 21 against 14. `audit/sim/audit6a.js` had applied no `--rw` switch since v3.00 (the
+call sat inside a comment): every `--rw` run from then on played with its default switches; fixed in 7a.

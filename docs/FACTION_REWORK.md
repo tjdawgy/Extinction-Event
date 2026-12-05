@@ -2448,8 +2448,9 @@ FP_V307 is recorded with every switch on. Results: docs/BALANCE_AUDIT.md section
   350, 0.75 × T), Forge (production 15% faster, no stacking, 1.5 × T), Relay (per faction, 1.5 × T), Spring (2% health a second
   within 100, the larger heal applies, 1 × T), Gun Emplacement (range 200, 40 every 2 s, ground only, never destroyed,
   silent while neutral, 2 × T), Supply Cache (300 credits and 100 energy once, then depleted, 3 × T); T = 12.5 s, one unit from
-  neutral; contested captures pause as before. `N7`, `setup7a`, `took7`, `update7a`, `spring7`, `gun7`; income only from
-  Refineries (`income`, `nodeInc`); the Forge in the production tick (`forge7`).
+  neutral; contested captures pause as before. `N7`, `setup7a`, `took7`, `update7a`, `spring7`, `gun7`; a Refinery pays full
+  income, every other lasting type half of it (`N7[t].inc` 0.5, `income`, `nodeInc`; the one node-number change after the self-play
+  found Bloomhost at 28%), a Supply Cache only its payout; the Forge in the production tick (`forge7`).
 - **Relays:** Last Fist pods (`pod7`, `pods7`, `g.pods7`: 4 s, a marker on the ground), Axiarch warp-ins (`warp7`, +2 s, not
   while contested; `w.r7` skips 6g's safe-spot move), the Bloomhost tunnel exit (`tunnel7`, `tunnelOut7`, `u.tn7`; the Tunnel
   order from creep, no eruption; with no Relay chosen and a Ruinmaw surfaced the Ruinmaw as before). The player chooses on the
@@ -2460,7 +2461,8 @@ FP_V307 is recorded with every switch on. Results: docs/BALANCE_AUDIT.md section
 - **Shuffle nodes:** a battlefield-screen option (`extinctionEvent.shuffle`, off by default; newGame's `shuffle7`;
   `shuffle7a`), its own seeded stream (`rng7`), the Refinery rule, one Supply Cache a side, one Gun Emplacement a map.
 - **The AI:** `ai7a` (node values by personality `VAL7`, a capture group `side.cap7`, defending long captures, punishing an
-  enemy on a Supply Cache), `relayAi7`, the signature building rolled per personality, map and match (`SIG7`, `sig7a`).
+  enemy on a Supply Cache), `relayAi7`, the signature building rolled per personality, map and match (`SIG7`, `sig7a`; the Bloomhost AI leans to the Rootheart
+  on the lane maps).
 - **The swarm ring (b7ring):** Skitterlings and Mites on a large or huge ground unit also strike from 6k's second ring of
   contact spots (`RING7`, `ring7k` in `slots6k`, `ring7best` in the unit's tick; 6k's parking skips ring 1 for them).
 - **Art and UI:** src/render/nodes-7a.js (a prop and a badge icon per type, the Gun's and Spring's reach, pods, minimap icons),
@@ -2468,7 +2470,8 @@ FP_V307 is recorded with every switch on. Results: docs/BALANCE_AUDIT.md section
   "Node types", the lane-map tip and the tutorial's Economy line. Part F (the extinction tie check): every storm or time-limit
   ending is a Draw on every map from either side's screen (no change needed; tests/rework-7a-ui.test.js).
 - Tests: tests/rework-7a.test.js, tests/rework-7a-ui.test.js (screenshots map7a-*.png); measured: audit/sim/b7a-ring.js,
-  audit/sim/b7a-report.js; logs audit/logs-p1/b7a/, selfplay7a-on/.
+  audit/sim/b7a-report.js; logs audit/logs-p1/b7a/ (ablations in abl/, frozen builds in builds/), selfplay7a-on/ (first build),
+  selfplay7a-final/ (Last Fist 36%, Bloomhost 40%, the Axiarchs 55%).
 
 ## Unchanged (already distinct)
 
