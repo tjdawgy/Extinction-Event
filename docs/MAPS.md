@@ -94,6 +94,21 @@ Skitterlings and Mites attacking a large or huge ground unit also strike from th
 climbing over the first; 6k's settling and spacing are kept. Measured: audit/sim/b7a-ring.js (results in docs/BALANCE_AUDIT.md
 "Batch 7a").
 
+## The storm ending before 7b (v2.6 to v3.07; what `REWORK.b7b` off still plays)
+
+Every map has the same clock (`EXT` in src/sim/storm-combat.js); nothing differs per map.
+
+| Time | What happens | What the player sees |
+|---|---|---|
+| 18:00 (`EXT.show`) | nothing yet | a countdown "Extinction event 2:00" appears inside the minimap frame |
+| 19:30 (`EXT.warn`) | a warning event; the AIs start their late-game moves (send everything in with 70% of the enemy's army value) | a red toast "The Extinction Event starts in 30 seconds: finish it or lose your base", a siren, the countdown turns red, a text line in the top bar counts down, the sky starts to redden |
+| 20:00 (`EXT.start`) | the storm burns every building on both sides: 0.3% of its max health a second, 0.75% more each minute, through the HQ shield (shields take it first); building self-repair and Repair Pulse on buildings stop; paid Repair runs at half speed (the storm outpaces it at about 23:36) | "THE EXTINCTION EVENT HAS BEGUN" for 4 s, a rumble, meteors fall in the sky (drawing only, no damage), the countdown shows time since the start |
+| after 20:00 | a fallen HQ no longer ends the match at once: the match runs 5 more seconds (`EXT.window`); if the other HQ falls too it is a draw; an HQ lost to the storm is a draw | the end screen reads Draw for a storm ending |
+| 27:00 (`EXT.limit`) | the match ends in a Draw for both sides (`EXT.draw`, v2.48) | the end screen reads Draw |
+
+Before 20:00 a fallen HQ ends the match at once (the HQ shield holds while any other finished building stands). Units take no
+storm damage. The tutorial's practice match has no storm (`g.noStorm`).
+
 ## 7b: per-map extinction events (planned)
 
 The storm at 20:00 becomes a map's own event; reaching the end of the clock is still a draw for both sides.

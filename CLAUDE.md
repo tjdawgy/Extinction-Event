@@ -26,6 +26,19 @@ A mobile real-time strategy game (formerly Colony Mobile) in a single self-conta
 - Keep the game a single self-contained HTML file with no external dependencies.
 - Report exactly what you tested, what passed, and what could not be verified. Never claim a test passed unless you ran it.
 
+## Batch rules
+Every batch prompt may say "follow the batch rules in CLAUDE.md"; these apply to every batch, together with the rules above.
+- Work from the latest origin/main on a branch. Commit and push after each step. Fast-forward main when done.
+- Every gameplay change sits behind a REWORK switch, ON by default, with a Test Range toggle. With the switch OFF, every existing fingerprint set must match exactly (the newest FP_V* set included).
+- Failing-test triage: when a test fails, run that scenario over 20 matches and classify it as seed variance (move to a new seed), intended effect (hold the switch off in that test and add a switches-on counterpart), or regression (fix it). Say which in the report.
+- Run npm test and the full npm run test:slow on a clean tree before merging. Both must pass.
+- Screenshots at 667x375 in docs/screenshots/, named after the batch (for example map7b-*.png).
+- Self-play: the 162-match persona-balanced Hard-vs-Hard harness (audit/sim/selfplay-6c.js), every switch on, with 95% intervals. Confirm --rw is respected (the fix from 7a). Its --maxT must allow the longest match (30:00 since v3.08: pass --maxT 1810).
+- Don't touch music files or faction symbols. The owner changes those in other sessions.
+- Standing design rules (never violate): no auto-dodging of shells or hazard markers; no camera or pinch zoom; select-then-command controls, with Attack, Retreat and Hold the only automated commands; no auto-assigning units to lanes; nothing overrides a direct move order; the Marine rush stays a legit play style; greedy openings carry real risk.
+- Visual rule: hazard visuals are flat, crisp shapes. No glow, blur, shadowBlur, halos or canvas filters. They cost frame rate and the owner dislikes them.
+- Reports: plain language and phone-friendly, short sections numbered by step, anything that missed a bar first, small tables for numbers; end with flags, what isn't verified, and what needs checking on a real iPhone.
+
 ## Features that must keep working (regression checklist)
 - Select and command (v2.74, refined v2.76–v2.80, docs/CONTROLS.md): tap, double-tap a type (on screen), the rectangle box, All, tap a lane; tap the ground to move; tap an enemy to target it (v2.80: then fall back out of enemy defences' reach); Attack (a lane picker on lane maps), Hold and Retreat on the selection; the base rally point and spacing; control groups (hold, tap, double-tap); 1–3× speed; pause; Easy, Normal and Hard difficulty.
 - Overview minimap inside the top bar (tap or drag to jump).
