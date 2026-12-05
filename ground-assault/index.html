@@ -84,20 +84,41 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
 #go:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #back{display:inline-block;margin-top:12px;padding:10px 14px;min-height:44px;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .tag{font-size:13px;color:var(--dim);margin-top:14px}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:12px;margin-top:14px}
+.acts #go,.acts .sbtn{margin:0}
+@media (max-height:440px){#ov h1{font-size:34px}#ov p{margin:4px auto;font-size:14px}#back{margin-top:4px}.tag{margin-top:6px;font-size:12px}#ov .stats{margin:4px 0}}
 .ver{font-size:11px;color:var(--dim);margin-top:8px;opacity:.8}
 #rot{position:fixed;inset:0;z-index:9;display:none;place-items:center;text-align:center;padding:30px;background:#120a16;font-size:20px;font-weight:700}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:grid}}
+.sbtn{font:700 16px Oxanium,sans-serif;color:var(--ink);background:rgba(0,0,0,.35);border:2px solid rgba(238,243,255,.5);padding:10px 22px;min-height:46px;min-width:140px;cursor:pointer;margin:6px}
+.sbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#set{position:fixed;inset:0;z-index:7;display:none;place-items:center;padding:20px max(20px,env(safe-area-inset-right)) 20px max(20px,env(safe-area-inset-left));background:rgba(18,6,20,.96);overflow:auto}
+#set .card{width:min(420px,100%);text-align:left}
+#set h2{margin:0 0 12px;font-size:26px;font-weight:800;text-align:center}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid rgba(238,243,255,.15)}
+.row label{font-weight:700}.row small{display:block;color:var(--dim);font-weight:500;font-size:12px}
+#aim{flex:1;max-width:170px;height:32px;accent-color:var(--blue)}
+#aimv{width:44px;text-align:right;font-weight:800}
+#autoB{min-width:84px;min-height:44px;font:800 16px Oxanium,sans-serif;border:2px solid rgba(238,243,255,.6);color:var(--ink);background:rgba(0,0,0,.35);cursor:pointer}
+#autoB.on{background:var(--blue);border-color:var(--blue)}
+#set .done{display:block;margin:16px auto 0}
 #pause{position:fixed;left:50%;top:58%;transform:translateX(-50%);z-index:3;font-weight:700;display:none;text-shadow:0 2px 8px #000}
 </style>
 <div id="ov"><div class="card">
   <h1><span>Extinction Event</span>Ground Assault</h1>
   <p id="desc">You are a lone Last Fist Marine. The Bloomhost swarm pours out of four hives. Hold the ground as long as you can.</p>
   <div class="stats" id="stats"></div>
-  <button id="go">Deploy</button>
+  <div class="acts"><button id="go">Deploy</button><button class="sbtn" id="setO">Settings</button></div>
   <div><a id="back" href="../">Back to Extinction Event</a></div>
   <div class="tag" id="ctrl"></div>
   <div class="tag">Prototype: placeholder shapes, one arena, three Bloomhost enemy types.</div>
   <div class="ver" id="ver"></div>
+</div></div>
+<div id="set"><div class="card">
+  <h2>Settings</h2>
+  <div class="row"><label for="aim">Aim speed<small>How fast dragging turns your view</small></label><input type="range" id="aim" min="0.5" max="2" step="0.1" value="1"><span id="aimv">1.0×</span></div>
+  <div class="row"><label for="autoB">Auto-fire<small>Shoot whenever the crosshair is on an enemy</small></label><button id="autoB" aria-pressed="false">Off</button></div>
+  <button class="sbtn done" id="setX">Done</button>
 </div></div>
 <div id="pause">Click to resume</div>
 <div id="rot">Turn your phone sideways to play</div>
@@ -111,6 +132,17 @@ $('ver').textContent=GA_VERSION;
 const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 if(!touch)document.body.classList.add('desk');
 $('ctrl').textContent=touch?'Left thumb moves. Drag on the right to aim. Hold Fire (and drag it) to shoot. Tap Jump twice to double jump onto towers.':'WASD to move, mouse to aim, click to shoot, Space to jump (twice for a double jump), R to reload.';
+// settings, saved in localStorage 'ga-settings'
+const SET={aim:1,auto:touch};
+try{const o=JSON.parse(localStorage.getItem('ga-settings')||'null');if(o){if(+o.aim>=.5&&+o.aim<=2)SET.aim=+o.aim;if(typeof o.auto==='boolean')SET.auto=o.auto}}catch(e){}
+function saveSet(){try{localStorage.setItem('ga-settings',JSON.stringify(SET))}catch(e){}}
+function showSet(){$('aim').value=SET.aim;$('aimv').textContent=SET.aim.toFixed(1)+'×';$('autoB').textContent=SET.auto?'On':'Off';$('autoB').classList.toggle('on',SET.auto);$('autoB').setAttribute('aria-pressed',SET.auto)}
+let setBack=null;
+function openSet(back){setBack=back;showSet();$('set').style.display='grid'}
+$('aim').addEventListener('input',()=>{SET.aim=Math.round(+$('aim').value*10)/10;showSet();saveSet()});
+$('autoB').addEventListener('click',()=>{SET.auto=!SET.auto;showSet();saveSet()});
+$('setX').addEventListener('click',()=>{$('set').style.display='none';if(setBack)setBack()});
+$('setO').addEventListener('click',()=>openSet(null));
 let best=0;try{best=+localStorage.getItem('ga-best')||0}catch(e){}
 if(best)$('stats').textContent='Best: wave '+best;
 if(!window.THREE){$('desc').textContent='The 3D engine could not load. Reload the page to try again.';$('go').style.display='none';return}
@@ -237,11 +269,11 @@ document.addEventListener('pointerlockerror',()=>{noLock=true});
 function lock(){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{noLock=true})}catch(err){noLock=true}}
 $('touch').addEventListener('mousedown',e=>{if(touch||state!=='play')return;if(!locked()&&!noLock){lock();return}if(e.button===0)firing=true});
 addEventListener('mouseup',()=>{if(!touch)firing=false});
-addEventListener('mousemove',e=>{if(state!=='play')return;if(locked()){P.yaw-=e.movementX*.0022;P.pitch-=e.movementY*.0022}else if(noLock&&(e.buttons&1)){P.yaw-=e.movementX*.004;P.pitch-=e.movementY*.004}});
+addEventListener('mousemove',e=>{if(state!=='play')return;if(locked()){P.yaw-=e.movementX*.0022*SET.aim;P.pitch-=e.movementY*.0022*SET.aim}else if(noLock&&(e.buttons&1)){P.yaw-=e.movementX*.004*SET.aim;P.pitch-=e.movementY*.004*SET.aim}});
 // input: touch
 const SENS=.0058;let joyId=null,lookId=null,fireId=null,jx=0,jy=0,lx=0,ly=0;
 const tl=$('touch');
-function look(t){P.yaw-=(t.clientX-lx)*SENS;P.pitch-=(t.clientY-ly)*SENS;lx=t.clientX;ly=t.clientY}
+function look(t){const k=SENS*SET.aim;P.yaw-=(t.clientX-lx)*k;P.pitch-=(t.clientY-ly)*k;lx=t.clientX;ly=t.clientY}
 tl.addEventListener('touchstart',ev=>{ev.preventDefault();if(state!=='play')return;$('hint').style.opacity=0;
  for(const t of ev.changedTouches){const tg=t.target;
   if(tg.id==='fire'&&fireId===null){fireId=t.identifier;firing=true;$('fire').classList.add('on');if(lookId===null){lx=t.clientX;ly=t.clientY}}
