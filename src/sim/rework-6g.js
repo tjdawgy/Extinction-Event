@@ -128,33 +128,6 @@ function hits6g(g, d, T) { // could this weapon hurt T at all (range aside): nev
 }
 // moveToward a spot a ground unit can stand on (an aircraft over a wall or ridge: the open point nearest it), so the path search never runs at a closed cell
 const go6g = (u, d, tu, tv, dt, sp) => { if (!UDEF[u.type].air && MAP_2D && NAV.on && navShut(tu, tv)) [tu, tv] = navOpen(tu, tv); return moveToward(u, d, tu, tv, dt, sp); };
-const reach6g = (g, T) => T.kind === 'u' ? (rwD(g, T.type).range || 0) : (((bdOf(T).gun || {})[T.tier] || {}).range || 0) + (T.half || 0);
-function fire6g(g, u, d, side, st, cs, po, best, home, dt, sp) {
-  const R = u.r6;
-  if (R) {
-    const T = ctlEnt(g, R.id), end = () => { u.r6 = undefined; if (R.m === 'p') u.r6cd = g.t + B6G3.cd; return false; };
-    if (!T || T.hp <= 0 || T.gone || (po ? po.o !== R.o || (cs && (cs.go || cs.run)) : side.stance !== R.o)) return end();
-    if (R.m === 'c') {
-      if (g.t - R.t0 > B6G3.charge || Math.hypot(u.u - R.au, u.v - R.av) > B6G3.leash + B6G3.slack || !visibleTo(g, u.side, T)) return end();
-      if (best) return false; // something in reach: it fights (the usual targeting)
-      go6g(u, d, T.u, T.v, dt, sp); return true;
-    }
-    if (g.t - R.t0 > B6G3.back || Math.hypot(u.u - T.u, u.v - T.v) > reach6g(g, T) + B6G3.clear) return end();
-    u.tgt = 0; u.chT = 0; go6g(u, d, R.tu, R.tv, dt, sp); return true;
-  }
-  if (best || !u.hb6 || g.t - u.hbT > B6G3.recent || side.hush || u.siege || u.dep || u.bur || u.leaping || u.lt || u.tn || d.support || !d.weapon) return false;
-  if (po) { if (!(po.o === 'hold' || (po.o === 'attack' && !cs))) return false; }
-  else if (!(st === 'attack' || st === 'hold' || (st === 'retreat' && Math.abs(home - u.u) <= B6G3.home)) || u.aiBack > g.t) return false;
-  const T = ctlEnt(g, u.hb6); if (!T || T.hp <= 0 || T.gone || T.side === u.side) return false;
-  const o = po ? po.o : side.stance;
-  if (o === 'attack' && T.kind === 'b') return false; // an attack and a building: it is going into the base (the HQ gun outranges everything; pulling back from it would undo every base attack, and its targeting takes buildings in reach)
-  if (hits6g(g, d, T) && visibleTo(g, u.side, T) && Math.hypot(T.u - u.u, T.v - u.v) <= B6G3.leash) {
-    u.r6 = { m: 'c', id: T.id, t0: g.t, au: u.u, av: u.v, o }; go6g(u, d, T.u, T.v, dt, sp); return true;
-  }
-  if (u.r6cd > g.t) return false;
-  const B = po ? ctlBase(u.side) : { u: home, v: laneTv(u, home) };
-  u.r6 = { m: 'p', id: T.id, t0: g.t, tu: B.u, tv: B.v, o }; u.tgt = 0; u.chT = 0; go6g(u, d, B.u, B.v, dt, sp); return true;
-}
 
 /* ---- 6. The Purification Beam on any lane ----
    What was wrong: the Beam's strip had to be centred within LANE_V + 25 of the map's middle line (abilityCheck: "needs a spot

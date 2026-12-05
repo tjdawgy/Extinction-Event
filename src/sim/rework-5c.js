@@ -14,16 +14,11 @@
    also the enemy's air tech), or the enemy is Last Fist (the air-superiority faction). The roll replaces batch 5b's Bloomspire rule
    (which always took Swarm Bloom once it knew of aircraft); 5b's Larva Pit rule (Acidic Evolution for Spitters), its scores and the
    second-copy rule are unchanged. Easy keeps its persona's taste, as in batch 4a. */
-const AI5C = { lean: 0.75 };
 const rw5cCount = (g, s, k) => { const side = g.sides[s]; if (!side) return; const c = side.sw5c || (side.sw5c = {}); c[k] = (c[k] || 0) + 1; }; // per-side counters (self-play; saved with the side)
 // Each AI decision: remember that an enemy aircraft has been seen (intel fades after INTEL_TTL; this doesn't)
 function aiNote5c(g, s, theirs) {
   const side = g.sides[s];
   if (!side.air5c && facOf(side.faction) === 'bloomhost' && theirs.some(m => { const d = UDEF[m.type]; return d && d.air && d.weapon; })) side.air5c = 1;
-}
-function aiAirExpected5c(g, s, theirs) {
-  const side = g.sides[s], foe = g.sides[1 - s];
-  return !!(aiAirSignal5b(g, s, 'techlab', theirs) || side.air5c || aiAirGhost5b(g, s, 1) || (foe && facOf(foe.faction) === 'lastfist'));
 }
 // The Bloomspire's path in Last Fist terms (as aiPickPath decides; AI_PATH_MAP: Last Fist 'B' is Swarm Bloom, 'A' Apex Bloom)
 function aiBloomRoll5c(g, s, def, theirs) {
