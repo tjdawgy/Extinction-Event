@@ -1406,3 +1406,60 @@ Three-Lane draws, as in the self-play; held off, counterpart tests/slow/switches
 Cache as taken; the ax-trees path test 14 of 20 on against 19 of 20 off (intended; held off, counterpart moved to seeds 409/404 after the
 income change); the Titan counterpart 16 of 20 on against 12 of 20 off and the Bloomhost air AI test 9 of 12 against 7 of 11 (seed
 variance; new seeds). audit/logs-p1/b7a/classify/.
+
+## 21. After batch 7b (v3.08): per-map extinction events and the 30-minute limit
+
+One switch (docs/MAPS.md "7b"): `REWORK.b7b` (src/sim/rework-7b.js). Off = v3.07 exactly (every fingerprint set through FP_V307
+matches); FP_V308 is the every-switch-on set. On: no building storm; a meteor storm (Classic), lava flows (Two-Lane) or a rising
+flood (Three-Lane) on a Warning and three stages; 30:00 is a draw for both sides; in Stage 3 both HQs take 25% more damage. No unit
+value changed. Report only: no tuning after the run (the batch's rule).
+
+Persona-balanced self-play (audit/sim/selfplay-6c.js, 162 Hard vs Hard matches, every switch on, seeds 600+, `--maxT 1810`, a frozen
+copy of the build through `EE_HTML`; `--rw` checked: `b7b=0` gives a match with no event). 0 errors. Tables: audit/logs-p1/
+selfplay7b-final/report7b.md (audit/sim/b7b-report.js).
+
+| run | Last Fist | Bloomhost | Axiarchs | Boomer / Economist / Turtle | draws | median |
+|---|---|---|---|---|---|---|
+| 7a final (v3.07, selfplay7a-final) | 36% (28-46) | 40% (31-49) | 55% (45-64) | 43 / 50 / 38% | 21 | 15:09 |
+| **7b final (v3.08, selfplay7b-final)** | **44% (35-54)** | **42% (33-51)** | **61% (52-70)** | **49 / 54 / 44%** | **3** | **15:09** |
+
+Bars: every faction 30-65% and within 10 points of v3.07 (+8, +2, +6): met. Draws at most 14: met (3). No faction above 45% of the
+value lost to hazards: **missed** (Last Fist 80%).
+
+By map (Classic / Two-Lane / Three-Lane): Last Fist 33 / 56 / 44%, Bloomhost 42 / 44 / 39%, the Axiarchs 72 / 47 / 64%. Pairings: Last
+Fist vs Bloomhost 44%, Last Fist vs the Axiarchs 44%, Bloomhost vs the Axiarchs 31%.
+
+Match length (median / longest; v3.07 in brackets): Classic 9:37 / 30:00 (9:37 / 21:49), Two-Lane 17:52 / 30:00 (17:56 / 22:28),
+Three-Lane 19:03 / 30:00 (19:07 / 22:18). Past v3.07's 27:00 limit: 3 + 1 + 2 = 6 matches; at 30:00 (Draw): one per map. Endings by
+an HQ: 159 of 162 (v3.07: 141).
+
+Stages reached (Warning / Stage 1 / 2 / 3, of 54 per map): Classic 31 / 26 / 15 / 10, Two-Lane 28 / 26 / 11 / 2, Three-Lane 32 / 28 /
+9 / 2. Lava lane north 16, south 12. 3,757 meteors fell on Classic.
+
+### 21.1 Hazard losses (the missed bar)
+
+| faction | value lost | share | units | per match played |
+|---|---|---|---|---|
+| Last Fist | 19,063 | 80% | 137 | 177 |
+| Bloomhost | 4,770 | 20% | 71 | 44 |
+| Axiarchs | 80 | 0% | 1 | 1 |
+
+All of Last Fist's and the Axiarchs' losses and 4,335 of Bloomhost's are meteors on Classic; lava cost Bloomhost 435 on Two-Lane and
+the flood cost nobody anything (the AI walks out of the water and keeps out of closed lanes: 54 walk-outs, 1,207 meteor dodges, 4
+Stage 3 pushes). **Best-guess cause:** a meteor deals 70 plus 3% of max health. That kills a Marine (70 HP) or a Skitterling (50)
+outright, but no Axiarch unit has fewer than 100 health plus shields (a Shardling 120 + 75, a Lancer 150 + 110), and the hit lands on
+shields first: an Axiarch unit almost never dies to a meteor. Last Fist fields the most cheap infantry, so it loses the most. **One
+suggested change:** let meteors hit health directly, past shields (or count shields at half), so the Axiarchs' armies pay for
+standing under a marker too.
+
+### 21.2 Node hold time (seconds per side per match, decided matches)
+
+The winner held more of every type. The biggest gaps: forward pads +413 s, Refineries +410 s, Forges +230 s, Relays +99 s, the
+Classic Spring +83 s; the smallest: Gun Emplacements +30 s, repair depots +34 s. A dormant node counts for nobody.
+
+### 21.3 Frame time (tests/rework-7b-perf.js, audit/logs-p1/b7b/perf.txt)
+
+The biggest fight of the existing check (85 units) in a real match, in the middle of Stage 3, against the same fight with b7b off,
+3 runs each: frame median 16.7 ms everywhere (the display's refresh); mean frame Classic 17.0 → 17.3 ms (+2%), Two-Lane 19.4 → 17.7 ms,
+Three-Lane 20.2 → 19.1 ms (the fight thins under the hazard). render() median +0.1 ms (Classic), +0.2 ms (Two-Lane), +0.45 ms
+(Three-Lane, the water bands). No map is more than 10% slower. Measured while the self-play ran on three cores.

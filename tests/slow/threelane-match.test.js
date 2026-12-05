@@ -19,7 +19,7 @@ test('Hard vs Hard on Three-Lane: decided matches, all three lanes, the crossing
     const g = sim.newGame('hard', { map: 'threelane', seed: SEED0 + m, autoPlayer: true, autoDiff: 'hard', factions: m % 2 ? fac.reverse() : fac });
     g.countdown = 0;
     const lanes = [new Set(), new Set()], centre = new Set(), towers = new Set(); let fwd = 0, inside = 0, two = 0;
-    for (let i = 0; i < 60 * (sim.EXT.limit + 5) && !g.over; i++) {
+    for (let i = 0; i < 60 * ((sim.REWORK.b7b ? sim.EV7B.limit : sim.EXT.limit) + 5) && !g.over; i++) {
       sim.update(g, sim.TICK); g.events.length = 0;
       if (i % 300 === 0) {
         for (const e of g.ents) {
@@ -33,7 +33,7 @@ test('Hard vs Hard on Three-Lane: decided matches, all three lanes, the crossing
         if (g.sides.some(s => s.capT && s.capT2)) two++;
       }
     }
-    assert.ok(g.over && g.t <= sim.EXT.limit + 0.1, `match ${m}: over by 27:00 (${g.t.toFixed(0)} s)`);
+    assert.ok(g.over && g.t <= (sim.REWORK.b7b ? sim.EV7B.limit : sim.EXT.limit) + 0.1, `match ${m}: over by 27:00 (${g.t.toFixed(0)} s)`);
     assert.ok(lanes.every(L => L.size === 3), `match ${m}: both sides used all three lanes`);
     assert.ok(centre.size >= 1 && towers.size >= 1, `match ${m}: the centre and a watchtower were taken`);
     assert.strictEqual(inside, 0, `match ${m}: nobody inside a wall`);

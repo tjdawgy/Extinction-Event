@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('../load-sim');
 
-const sim = loadSim();
+const sim = loadSim(); sim.REWORK.b7b = false; // v3.08: the v3.07 storm and its 27:00 limit (b7b off); the 30:00 counterpart is in tests/slow/switches-on-7b.test.js
 const E = sim.EXT;
 test('AI vs AI always finishes by 27:00, on every difficulty', () => {
   for (const d of ['easy', 'normal', 'hard']) for (let m = 0; m < 3; m++) {

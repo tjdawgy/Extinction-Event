@@ -21,7 +21,7 @@ test('on (6e): Hard vs Hard on Three-Lane: decided matches; the other factions u
     const g = sim.newGame('hard', { map: 'threelane', seed: 606 + m, autoPlayer: true, autoDiff: 'hard', factions: m % 2 ? fac.reverse() : fac });
     g.countdown = 0;
     const lanes = [new Set(), new Set()], centre = new Set(), towers = new Set(); let fwd = 0, inside = 0, two = 0;
-    for (let i = 0; i < 60 * (sim.EXT.limit + 5) && !g.over; i++) {
+    for (let i = 0; i < 60 * ((sim.REWORK.b7b ? sim.EV7B.limit : sim.EXT.limit) + 5) && !g.over; i++) {
       sim.update(g, sim.TICK); g.events.length = 0;
       if (i % 300 === 0) {
         for (const e of g.ents) {
@@ -35,7 +35,7 @@ test('on (6e): Hard vs Hard on Three-Lane: decided matches; the other factions u
         if (g.sides.some(s => s.capT && s.capT2)) two++;
       }
     }
-    assert.ok(g.over && g.t <= sim.EXT.limit + 0.1, `match ${m}: over by 27:00 (${g.t.toFixed(0)} s)`);
+    assert.ok(g.over && g.t <= (sim.REWORK.b7b ? sim.EV7B.limit : sim.EXT.limit) + 0.1, `match ${m}: over by 27:00 (${g.t.toFixed(0)} s)`);
     g.sides.forEach((sd, s) => {
       if (sd.faction === 'axiarchs') assert.ok(lanes[s].size >= 2, `match ${m}: the Axiarch side moved its army between lanes (${[...lanes[s]]})`);
       else assert.strictEqual(lanes[s].size, 3, `match ${m}: ${sd.faction} used all three lanes (${[...lanes[s]]})`);

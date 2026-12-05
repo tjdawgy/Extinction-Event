@@ -25,7 +25,8 @@ function rerun(file, names) {
   try { require(path.join(__dirname, '..', file)); } finally { Module._load = real; LS.loadSim = loadSim; }
   test(`on: ${file}: every listed test found for the re-run`, () => assert.deepStrictEqual(names.filter(n => !found.has(n)), []));
 }
-rerun('abilities.test.js', ['v2.11: Repair Pulse is never wasted by the AI']); // tests/abilities.test.js:181
+// v3.08: tests/abilities.test.js's "Repair Pulse is never wasted" tests the building storm, held off with b7b (pin7b); its every-switch-on
+// counterpart (no building storm: buildings heal after 20:00; the AI never heals 0 HP to 30:00) is in tests/switches-on-7b.test.js
 rerun('ax-abilities.test.js', ['the AI casts all three under one shared cooldown']); // tests/ax-abilities.test.js:203
 // v2.94: tests/ax-trees.test.js:150 is pinned with batch 6d off (an intended effect: with b6ai on the forced Last Fist Turtle is the
 // batch 6d Hard Turtle and wins before the Axiarch AI reaches its T2 paths); its switches-on counterpart is tests/slow/switches-on-6d.test.js
@@ -45,7 +46,7 @@ test('on: Hard vs Hard on Two-Lane: decided matches, both lanes, the centre and 
     const g = sim.newGame('hard', { map: 'twolane', seed: TWO_ON + m, autoPlayer: true, autoDiff: 'hard', factions: m % 2 ? fac.reverse() : fac });
     g.countdown = 0;
     const lanes = [new Set(), new Set()], centre = new Set(), towers = new Set(); let fwd = 0, inside = 0;
-    for (let i = 0; i < 60 * (sim.EXT.limit + 5) && !g.over; i++) {
+    for (let i = 0; i < 60 * ((sim.REWORK.b7b ? sim.EV7B.limit : sim.EXT.limit) + 5) && !g.over; i++) {
       sim.update(g, sim.TICK); g.events.length = 0;
       if (i % 300 === 0) {
         for (const e of g.ents) {
@@ -57,7 +58,7 @@ test('on: Hard vs Hard on Two-Lane: decided matches, both lanes, the centre and 
         for (const n of g.nodes) if (n.type === 'watchtower' && n.owner !== null) towers.add(n.owner);
       }
     }
-    assert.ok(g.over && g.t <= sim.EXT.limit + 0.1, `match ${m}: over by 27:00 (${g.t.toFixed(0)} s)`);
+    assert.ok(g.over && g.t <= (sim.REWORK.b7b ? sim.EV7B.limit : sim.EXT.limit) + 0.1, `match ${m}: over by 27:00 (${g.t.toFixed(0)} s)`);
     assert.ok(lanes.every(L => L.size === 2), `match ${m}: both sides used both lanes`);
     assert.ok(centre.size >= 1, `match ${m}: the centre node was taken`);
     assert.ok(towers.size >= 1, `match ${m}: a watchtower was taken`);
