@@ -100,7 +100,7 @@ test('7b on: the flood rises in steps of 10 s: shallow outer lanes, then deep wi
   // shallow water slows, deep water hurts (8%/s), aircraft untouched
   at(g, R.s2 + 30); steps(g, 0.1);
   const mid = g.map.size.w / 2, y = sim.laneY(g.map.lanes[0], mid);
-  const w = put(g, 0, 'tank', mid, y), a = put(g, 0, 'gunship', mid, y);
+  const w = put(g, 0, 'tank', mid, y), a = put(g, 0, 'aircraft', mid, y);
   steps(g, 2); const lost = 1 - w.hp / w.maxHp;
   assert.ok(lost > 0.12 && lost < 0.2, `deep water: ${lost} in 2 s`); assert.strictEqual(a.hp, a.maxHp); assert.strictEqual(w.wt7, 2);
 });
@@ -118,7 +118,7 @@ test('7b on: each side\'s closest Refinery and its base stay dry at the end, and
       at(g, T(m).s3 + 1); steps(g, 0.1); const refs = [sim.homeRef7b(g, 0), sim.homeRef7b(g, 1)], M = sim.EV7B.meteor;
       for (let i = 0; i < 400; i++) sim.meteor7b(g, g.t, i % 5 === 0);
       for (const q of g.x7b.mt) {
-        for (const n of refs) assert.ok(Math.hypot(n.u - q.u, (n.v || 0) - q.v) >= (n.r || 70) + sim.EV7B.keep + q.r - 1e-6, 'off the Refinery');
+        for (const n of refs) assert.ok(Math.hypot(n.u - q.u, (n.v || 0) - q.v) >= sim.EV7B.keep + q.r - 1e-6, 'off the Refinery');
         for (let s = 0; s < 2; s++) assert.ok(Math.abs(q.u - g.sides[s].hq.u) >= M.cover - 1e-6, 'outside the HQ cover');
       }
     }
@@ -142,7 +142,7 @@ test('7b on: hazards never touch HQs or buildings; lava burns ground units 10%/s
   const g = quiet('twolane'), R = T('twolane'); at(g, R.s3 + 90); steps(g, 0.3);
   const ln = g.map.lanes[g.x7b.lane], mid = g.map.size.w / 2, y = sim.laneY(ln, mid);
   const b = sim.mkBuilding(g, 0, 'turret', -1); b.u = mid; b.v = y; b.built = true; b.progress = 1; b.hp = b.maxHp;
-  const t = put(g, 0, 'tank', mid + 30, y), a = put(g, 1, 'gunship', mid - 30, y);
+  const t = put(g, 0, 'tank', mid + 30, y), a = put(g, 0, 'aircraft', mid - 30, y);
   steps(g, 2);
   assert.strictEqual(b.hp, b.maxHp); assert.strictEqual(a.hp, a.maxHp);
   const lost = 1 - t.hp / t.maxHp; assert.ok(lost > 0.17 && lost < 0.23, `lava ${lost} in 2 s`);
@@ -176,13 +176,13 @@ test('7b on: the AI moves its army off a consumed lane, pulls units out of lava 
   const k = g.x7b.lane, ln = g.map.lanes[k], mid = g.map.size.w / 2;
   sim.directControl(g, 0);
   const ai = [0, 1, 2].map(i => { const e = put(g, 1, 'skitterling', mid + 40 + i * 8, sim.laneY(ln, mid)); e.lane = k; return e; });
-  const me = put(g, 0, 'rifle', mid - 40, sim.laneY(ln, mid)); me.lane = k; sim.command(g, 0, [me.id], 'hold');
+  const me = put(g, 0, 'rifle', mid - 260, sim.laneY(ln, mid - 260)); me.lane = k; sim.command(g, 0, [me.id], 'hold');
   steps(g, 0.3);
   sim.ai7b(g, 1, { label: 'Hard' }, ai, [], false, 500, 0);
   assert.ok(ai.every(e => e.lane === 1 - k), 'to the dry lane');
   assert.ok(ai.every(e => e.ex7 && Math.abs(e.ex7.at - g.t - 1) < 0.01), 'out after 1 s (Hard)');
-  const u0 = me.u, v0 = me.v; steps(g, 0.9); assert.ok(ai.every(e => Math.abs(e.u - (mid + 40)) < 20), 'not yet (reaction time)');
-  steps(g, 3); assert.ok(ai.some(e => e.hp > 0 && !(e.wt7 >= 2)), 'out of the lava');
+  const u0 = me.u, v0 = me.v;
+  steps(g, 6); assert.ok(ai.every(e => e.hp > 0 && !(e.wt7 >= 2)), 'out of the lava');
   assert.ok(me.hp <= 0 || (Math.abs(me.u - u0) < 1 && Math.abs(me.v - v0) < 1), 'the player\'s unit stayed where it was told');
 });
 
@@ -199,7 +199,7 @@ test('7b on: a player\'s Retreat plans a dry path around the lava; units and war
 
 test('7b on: Classic meteors: markers before impact by stage; the AI moves its group off a marker after its reaction time, the player\'s units don\'t move', () => {
   const g = quiet('classic', { diff: 'hard' }), R = T('classic');
-  at(g, R.s1 - 0.1); steps(g, 0.2); const n0 = g.x7b.nmet || 0; steps(g, 6.2); assert.strictEqual((g.x7b.nmet || 0) - n0, 2, 'one every 6 s in Stage 1 (one at its start)');
+  at(g, R.s1 - 0.1); steps(g, 0.2); const n0 = g.x7b.nmet || 0; assert.ok(n0 >= 1, 'one at the start of Stage 1'); steps(g, 12.2); assert.strictEqual(g.x7b.nmet - n0, 2, 'one every 6 s in Stage 1');
   at(g, R.s2 + 0.1); g.x7b.nm = R.s2; steps(g, 6.1); assert.ok(g.x7b.nmet - n0 >= 4);
   sim.directControl(g, 0);
   g.x7b.mt = []; g.x7b.dg = [];

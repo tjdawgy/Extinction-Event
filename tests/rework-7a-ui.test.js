@@ -166,7 +166,7 @@ test('Part F: a storm or time-limit ending is a Draw on every map, from either s
   const { page, errors } = await openPage(browser, NARROW);
   for (const map of ['classic', 'twolane', 'threelane']) for (const me of [0, 1]) for (const kind of ['limit', 'storm', 'both']) {
     const r = await page.evaluate(([m, me, kind]) => {
-      useMap(m); game = newGame('normal', { map: m, ...(me ? { me: 1 } : {}), factions: ['lastfist', 'axiarchs'] }); game.countdown = 0;
+      useMap(m); game = newGame('normal', { map: m, ...(me ? { me: 1 } : {}), factions: ['lastfist', 'axiarchs'], rework: Object.assign({}, REWORK, { b7b: false }) }); game.countdown = 0; // v3.08: the storm ending, held with b7b off (its counterpart: the 30:00 Draw in tests/rework-7b-ui.test.js)
       if (kind === 'limit') game.t = EXT.limit;
       else { game.t = EXT.start + 30; if (kind === 'both') { for (const s of game.sides) { s.hq.hp = 0; s.hqBy = -1; } } else { const sd = game.sides[1 - me]; sd.hq.hp = 0; sd.hqBy = -1; } }
       for (let i = 0; i < 60 * 8 && !game.over; i++) update(game, TICK);

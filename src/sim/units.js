@@ -150,7 +150,7 @@ const laneTv = (u, x) => !MAP_LANED || u.lane == null ? u.laneV : laneY(MAP.lane
 // the path (u.nav) until its target moves NAV.re or NAV.age seconds pass. On a grid map it moves at full speed in any
 // direction (the straight move below keeps the old depth speed). A unit that ends a step on closed ground (a leap, a
 // shove) is put back on the nearest open cell. Maps without blockers (Classic) never use any of this.
-const NAV = { on: false, cell: 20, pad: 14, re: 40, age: 2, now: 0, nx: 0, ny: 0, y0: 0, b: null, h: null, hOn: false, x7: null, x7d: null }; // h, hOn, x7, x7d (v3.08, b7b): lava and deep water for paths planned around them (src/sim/rework-7b.js)
+const NAV = { on: false, cell: 20, pad: 14, re: 40, age: 2, now: 0, nx: 0, ny: 0, y0: 0, b: null, h: null, hOn: false, hCost: 40, x7: null, x7d: null }; // h, hOn, x7, x7d (v3.08, b7b): lava and deep water for paths planned around them (src/sim/rework-7b.js)
 function mapNav() {
   const bl = MAP.blockers || []; NAV.on = bl.length > 0; NAV.b = null; if (!NAV.on) return;
   const C = NAV.cell; NAV.nx = Math.ceil(MAP.size.w / C); NAV.y0 = -MAP.size.h / 2; NAV.ny = Math.ceil(MAP.size.h / C);
@@ -188,9 +188,10 @@ function navPath(u0, v0, u1, v1) { // A* over open cells; the cell centres from 
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue;
       const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= NAV.ny) continue;
-      const q = b * nx + a; if ((NAV.b[q] || (NAV.hOn && NAV.h[q] && !NAV.h[s])) && q !== t) continue; // v3.08 (b7b): lava and deep water too while planning around them (not when starting inside)
+      const q = b * nx + a; if (NAV.b[q] && q !== t) continue;
       if (di && dj && (NAV.b[j * nx + a] || NAV.b[b * nx + i])) continue; // no cutting a closed corner
-      const ng = G[k] + (di && dj ? 1.4142 : 1); if (ng < G[q]) { G[q] = ng; FR[q] = k; push(q, ng + h(q)); }
+      const ng = G[k] + (di && dj ? 1.4142 : 1) + (NAV.hOn && NAV.h[q] ? NAV.hCost : 0); // v3.08 (b7b): lava and deep water cost a lot while planning around them (the way out when inside, the way through only when nothing is dry)
+      if (ng < G[q]) { G[q] = ng; FR[q] = k; push(q, ng + h(q)); }
     }
   }
   if (!D[t]) return null;
@@ -204,7 +205,7 @@ function moveNav(u, d, tu, tv, dt, mul) {
   NAV.hOn = !!NAV.x7 && navDry7b(u); // v3.08 (b7b): plan around lava and deep water (an AI's unit; a player's on Retreat)
   if (!navClear(u.u, u.v, tu, tv)) {
     let N = u.nav;
-    if (!N || Math.abs(N.tu - tu) + Math.abs(N.tv - tv) > NAV.re || NAV.now - N.t > NAV.age || !N.p || !N.p.length) { N = u.nav = { tu, tv, t: NAV.now, p: navPath(u.u, u.v, tu, tv) }; if (!N.p && NAV.hOn) { NAV.hOn = false; N.p = navPath(u.u, u.v, tu, tv); } } // no dry way: the way there
+    if (!N || Math.abs(N.tu - tu) + Math.abs(N.tv - tv) > NAV.re || NAV.now - N.t > NAV.age || !N.p || !N.p.length) { N = u.nav = { tu, tv, t: NAV.now, p: navPath(u.u, u.v, tu, tv) }; }
     if (N.p) { while (N.p.length > 1 && navClear(u.u, u.v, N.p[1][0], N.p[1][1])) N.p.shift(); [wu, wv] = N.p[0]; if (Math.hypot(wu - u.u, wv - u.v) < 4 && N.p.length > 1) { N.p.shift(); [wu, wv] = N.p[0]; } }
   } else if (u.nav) u.nav = undefined;
   NAV.hOn = false;

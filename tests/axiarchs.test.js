@@ -4,7 +4,7 @@
 // targets (the Wraithwing hits aircraft); production and abilities locked; saves v22; the minimal AI. SIM only (Node).
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin7a } = require('./load-sim');
+const { loadSim, pin7a, pin7b } = require('./load-sim');
 
 const sim = loadSim(); sim.REWORK.b3b = false; // v2.85: these tests pin the v2.84 Shardling, Bastion, Bulwark and Dreadthorn (rework batch 3b off; tests/rework-3b.test.js covers it on)
 const U = sim.UDEF;
@@ -52,7 +52,7 @@ test('shields recharge only after the delay without damage, and never restore HP
   const lf = finish(g, 1, 'refinery'); lf.hp -= 100; lf.lastHit = -99; const lh = lf.hp; step(g, 15); assert.ok(lf.hp > lh, 'a Last Fist one still does');
 }));
 
-test('buildings: shields charge once built, grow with the tier; the storm hits shields first', () => {
+test('buildings: shields charge once built, grow with the tier; the storm hits shields first', pin7b(['b7b'], () => { // v3.08: the building storm, held off with b7b (counterpart in tests/switches-on-7b.test.js)
   const g = quiet(); seeAll(g);
   assert.ok(sim.tryBuild(g, 0, 'refinery').ok); const b = g.ents.filter(e => e.side === 0 && e.type === 'refinery').at(-1);
   assert.strictEqual(b.shp, 0, 'none while it is built');
@@ -61,7 +61,7 @@ test('buildings: shields charge once built, grow with the tier; the storm hits s
   assert.ok(Math.abs(b.maxShp - m1 * 1.25) < 1e-9, 'T2: ×1.25 like HP');
   b.shp = b.maxShp = 50; const h = b.hp; g.t = sim.EXT.start + 60; sim.updateStorm(g, 1 / 30, g.t - 1 / 30);
   assert.ok(b.shp < 50 && b.hp === h, 'the storm takes the shields first');
-});
+}));
 
 // v2.36: the Axis fires a beam too (f.hq); only the Null Lance's beams are counted here
 test('Null Lance: T1 one beam; T2 Split Lattice across up to 3 targets at lower damage each; T3 heavy, longer range, more building damage', () => {

@@ -326,3 +326,11 @@ test('v3.07: modern matches with every switch on (FP_V307)', () => {
   assert.deepStrictEqual(modern(RW_ALL7A), FP_V307);
 });
 if (require.main === module && process.argv[2] === '--print7a') console.log(JSON.stringify(modern(RW_ALL7A)));
+// v3.08 (batch 7b: per-map extinction events and the 30-minute limit, REWORK.b7b; src/sim/rework-7b.js). Every set above holds
+// it off (modern() above) and matches as before (with it off the game is v3.07). The same two modern matches with every switch on: FP_V308.
+const RW_ALL7B = Object.assign({}, RW_ALL7A, { b7b: true });
+const FP_V308 = ['7612cc41a7000f78cb25c34b75e921567c43c6c18b24bdff9de29ff42e5a037d', 'db5f67ad5b6e9bc179d1a1cc363209e8b8b8674faa240d6e2b0743fd85acf173']; // every switch on (the new-game default)
+test('v3.08: modern matches with every switch on (FP_V308)', () => {
+  assert.deepStrictEqual(modern(RW_ALL7B), FP_V308);
+});
+if (require.main === module && process.argv[2] === '--print7b') console.log(JSON.stringify(modern(RW_ALL7B)));

@@ -146,7 +146,7 @@ test('the AI maps its Last Fist path taste onto Bloomhost and trains path units 
   for (const [seed, persona] of [[5, 'turtle'], [9, 'economist']]) {
     const S = loadSim({ random: mul(seed) });
     const g = S.newGame('hard', { autoPlayer: true, autoDiff: 'hard', persona, autoPersona: 'turtle', factions: ['lastfist', 'bloomhost'] });
-    for (let i = 0; i < 30 * 1700 && !g.over; i++) { S.update(g, 1 / 30); for (const e of g.ents) if (e.side === 1 && e.kind === 'b' && e.path && (e.type === 'barracks' || e.type === 'factory')) seen.paths.add(e.type + e.path); g.events.length = 0; }
+    for (let i = 0; i < 30 * 1810 && !g.over; i++) { S.update(g, 1 / 30); for (const e of g.ents) if (e.side === 1 && e.kind === 'b' && e.path && (e.type === 'barracks' || e.type === 'factory')) seen.paths.add(e.type + e.path); g.events.length = 0; }
     assert.ok(g.over, 'the match ends');
     for (const t in g.sides[1].aiLog.trained) if (pathUnits.has(t)) seen.units.add(t);
   }

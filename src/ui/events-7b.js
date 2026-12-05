@@ -19,7 +19,7 @@ function ev7bNodeUi(e) {
 const nodeName7b = n => (n.t7 && N7[n.t7] ? N7[n.t7].name : n.type === 'watchtower' ? 'Watchtower' : n.type === 'forwardPad' ? 'Forward pad' : n.type === 'repair' ? 'Repair depot' : 'Field node');
 // The #ext line while the map's event runs (refreshExt calls it): the stage banner for UI7B.show game seconds
 function refreshExt7b(el) {
-  const txt = game.over || game.t > UI7B.until ? '' : UI7B.txt;
+  const txt = game.over || game.t > UI7B.until || pickOpen() ? '' : UI7B.txt; // (not over the lane picker)
   if (el.textContent !== txt) el.textContent = txt;
   el.classList.toggle('x7', !!txt);
   el.classList.toggle('hide', !txt); document.body.classList.toggle('ext-on', !!txt);

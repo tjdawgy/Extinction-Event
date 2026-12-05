@@ -127,9 +127,9 @@ function update7b(g, dt) {
     if (st >= 4) ev(g, { type: 'ev7bHq' });
   }
   if (X.m === 'meteor') { if (st >= 2) meteors7b(g, T, t); }
-  else if (st >= 2) {
-    X.z = zones7b(g, t); X.za = zones7b(g, t + (X.m === 'lava' ? EV7B.lava.ahead : EV7B.flood.ahead));
-    if (Math.floor(t / EV7B.tick) !== Math.floor((t - dt) / EV7B.tick)) { nodes7b(g); units7b(g, EV7B.tick); }
+  else if (st >= 2 || X.z.length) { // (the clock can only go back in a preview; then the water leaves and the nodes come back)
+    const had = X.z.length; X.z = st >= 2 ? zones7b(g, t) : []; X.za = st >= 2 ? zones7b(g, t + (X.m === 'lava' ? EV7B.lava.ahead : EV7B.flood.ahead)) : [];
+    if (Math.floor(t / EV7B.tick) !== Math.floor((t - dt) / EV7B.tick) || (had && !X.z.length)) { nodes7b(g); units7b(g, EV7B.tick); }
     if (X.z.some(Z => Z.d > 0)) { navHaz7b(g); NAV.x7 = X; NAV.x7d = [!!g.sides[0].direct, !!g.sides[1].direct]; }
   }
   if (X.dg.length) dodge7b(g);
@@ -168,7 +168,8 @@ function navHaz7b(g) {
   X.hk = key; NAV.hm = MAP.id;
   const N = NAV.nx * NAV.ny; if (!NAV.h || NAV.h.length !== N) NAV.h = new Uint8Array(N); else NAV.h.fill(0);
   const C = NAV.cell, dz = X.za.filter(Z => Z.d > 0).map(Z => ({ k: Z.k, s: 0, d: Z.d + C }));
-  for (let j = 0; j < NAV.ny; j++) for (let i = 0; i < NAV.nx; i++) if (hazZ7b(g, dz, (i + 0.5) * C, NAV.y0 + (j + 0.5) * C) >= 2) NAV.h[j * NAV.nx + i] = 1;
+  const H = C * 0.75; // a cell counts when any part of it (and a little beyond) is in lava or deep water, so a dry path keeps clear of the edge
+  for (let j = 0; j < NAV.ny; j++) for (let i = 0; i < NAV.nx; i++) { const x = (i + 0.5) * C, y = NAV.y0 + (j + 0.5) * C; if ([[0, 0], [-H, -H], [H, -H], [-H, H], [H, H]].some(([a, b]) => hazZ7b(g, dz, x + a, y + b) >= 2)) NAV.h[j * NAV.nx + i] = 1; }
 }
 // Does a unit plan its path around lava and deep water (moveNav)? An AI's units always; a player's on Retreat
 const navDry7b = u => !!NAV.x7 && !!NAV.h && (u.po ? u.po.o === 'retreat' : u.side <= 1 && !NAV.x7d[u.side]);
@@ -189,7 +190,8 @@ function meteor7b(g, t, big) {
   let u = 0, v = 0;
   for (let k = 0; k < 12; k++) {
     u = lo + (hi - lo) * rnd7b(X); v = (rnd7b(X) * 2 - 1) * H;
-    if (!refs.some(n => Math.hypot(n.u - u, (n.v || 0) - v) < (n.r || NODE_R) + EV7B.keep + r)) break;
+    if (!refs.some(n => Math.hypot(n.u - u, (n.v || 0) - v) < EV7B.keep + r)) break;
+    if (k === 11) { u = (lo + hi) / 2; v = (rnd7b(X) < 0.5 ? -1 : 1) * H; } // no room found: the middle of the field, at the edge of the band
   }
   X.nmet = (X.nmet || 0) + 1;
   const m = { i: X.nmet, u, v, r, t: t + (big ? M.big.warn : M.warn), w: big ? M.big.warn : M.warn, ...(big ? { big: 1 } : {}) };
@@ -219,10 +221,13 @@ function dodge7b(g) {
     const grp = g.ents.filter(e => e.kind === 'u' && e.side === D.s && e.hp > 0 && !e.gone && !e.siege && !e.dep && !e.bur && Math.hypot(e.u - m.u, e.v - m.v) <= m.r + 12);
     if (!grp.length) continue;
     let cu = 0, cv = 0; for (const e of grp) { cu += e.u; cv += e.v; } cu /= grp.length; cv /= grp.length;
-    let du = cu - m.u, dv = cv - m.v, dd = Math.hypot(du, dv);
+    // the way off: straight away from the marker's centre (on Classic along the field: across it is slow), far enough that every unit of the group clears it
+    let du = cu - m.u, dv = MAP_2D ? cv - m.v : 0, dd = Math.hypot(du, dv);
     if (dd < 1) { du = -dirOf(D.s); dv = 0; dd = 1; }
-    const go = m.r + 24 - dd + 10, H = MAP_2D ? MAP.size.h / 2 - 16 : LANE_V;
-    for (const e of grp) e.ex7 = { u: clamp(e.u + du / dd * go, 0, L), v: clamp(e.v + dv / dd * go, -H, H), t: m.t + 0.6 };
+    du /= dd; dv /= dd;
+    let go = 0; for (const e of grp) go = Math.max(go, m.r + 14 - ((e.u - m.u) * du + (e.v - m.v) * dv));
+    const H = MAP_2D ? MAP.size.h / 2 - 16 : LANE_V;
+    for (const e of grp) e.ex7 = { u: clamp(e.u + du * go, 0, L), v: clamp(e.v + dv * go, -H, H), t: m.t + 0.6 };
     (g.sides[D.s].x7 || (g.sides[D.s].x7 = { dodge: 0, out: 0 })).dodge++;
   }
 }
@@ -241,7 +246,12 @@ function out7b(g, e) {
   for (const Z of X.za) {
     if (Z.d <= 0) continue;
     const ln = MAP.lanes[Z.k]; if (Math.abs(e.v - laneY(ln, e.u)) > ln.width / 2 + EV7B.band) continue;
-    const sg = e.u >= X.mid ? 1 : -1, u = clamp(X.mid + sg * (Z.d + 40), 0, L); best = [u, laneY(ln, u)];
+    // the nearest dry ground: the end of the hazard along the lane, or out of its side (not into a wall or the ridge)
+    const sg = e.u >= X.mid ? 1 : -1, u = clamp(X.mid + sg * (Z.d + 40), 0, L), y = laneY(ln, e.u), w = ln.width / 2 + EV7B.band + 24, H = MAP.size.h / 2 - 16;
+    for (const [cu, cv] of [[u, laneY(ln, u)], [e.u, y - w], [e.u, y + w]]) {
+      if (Math.abs(cv) > H || (NAV.on && navShut(cu, cv)) || hazZ7b(g, X.za, cu, cv) >= 2) continue;
+      if (!best || Math.hypot(cu - e.u, cv - e.v) < Math.hypot(best[0] - e.u, best[1] - e.v)) best = [cu, cv];
+    }
   }
   return best;
 }
