@@ -78,7 +78,7 @@ rerun('ax-trees.test.js', [ // file pins b3b off (tests/ax-trees.test.js:10)
 rerun('axiarchs.test.js', [ // file pins b3b off (tests/axiarchs.test.js:9)
   'the Axiarchs: a third faction', // :18
   'damage hits shields first', // :28
-  'buildings: shields charge once built', // :55
+  // 'buildings: shields charge once built' (:55) tests the building storm, held with b7b off since v3.08; its counterpart: tests/switches-on-7b.test.js
   'Null Lance: T1 one beam', // :67
   'base units: the Wraithwing hits aircraft', // :90
   'all three production buildings pick paths', // :104

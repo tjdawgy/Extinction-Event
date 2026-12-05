@@ -139,7 +139,7 @@ test('save keys stay colonyMobile.save and colonyMobile.diff (plus the separate 
   const o = JSON.parse(sim.serialize(sim.newGame('easy'), {}));
   assert.strictEqual(o.v, 31);
   assert.strictEqual(JSON.stringify(o.map), JSON.stringify({ id: 'classic', v: 1 }));
-  assert.deepStrictEqual(Object.keys(o).sort(), ['abil', 'acid', 'ar', 'creep', 'diffKey', 'endHold', 'ents', 'extra', 'field', 'fog', 'fs', 'log', 'map', 'mk', 'n7', 'nid', 'nodes', 'os', 'pods7', 'projs', 'rs', 'rw', 'seed', 'sides', 'stats', 't', 'v', 'warps']); // v3.07: n7, pods7 (batch 7a's node types; only while b7a is on) // v2.82: rw, mk (faction rework batch 2a; only while it is on); v2.50: seed, rs, fs (the random streams); v2.51: stats
+  assert.deepStrictEqual(Object.keys(o).sort(), ['abil', 'acid', 'ar', 'creep', 'diffKey', 'endHold', 'ents', 'extra', 'field', 'fog', 'fs', 'log', 'map', 'mk', 'n7', 'nid', 'nodes', 'os', 'pods7', 'projs', 'rs', 'rw', 'seed', 'sides', 'stats', 't', 'v', 'warps', 'x7b']); // v3.08: x7b (batch 7b's event; only while b7b is on) // v3.07: n7, pods7 (batch 7a's node types; only while b7a is on) // v2.82: rw, mk (faction rework batch 2a; only while it is on); v2.50: seed, rs, fs (the random streams); v2.51: stats
 });
 
 test('old or broken saves never load into a bad state', () => {

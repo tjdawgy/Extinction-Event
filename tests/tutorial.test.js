@@ -206,6 +206,7 @@ test('a normal match after the tutorial plays as before: no tutorial state, enem
   await page.evaluate(() => tutStart(5, true));
   await page.click('#tutNext'); await page.waitForTimeout(300);
   await page.click('#bPause'); await page.click('#bEndTut'); await page.click('#cxX');
+  await page.evaluate(() => { REWORK.b7b = false; }); // v3.08: the building storm is v3.07's (b7b off); the 7b event in a new match: tests/rework-7b-ui.test.js
   await page.click('#bPlay'); await page.click('#bMapGo'); await page.waitForTimeout(200); // v2.65: through map select (Classic, the default)
   const r = await page.evaluate(() => { game.countdown = 0; const ai = game.sides[1].aiT; for (let i = 0; i < 300; i++) update(game, 1 / 30); saveGame();
     return { tut: game.tut, noStorm: game.noStorm, on: TUT.on, hold: TUT.hold, bubble: $('tutB').classList.contains('hide'), ring: $('tutHi').classList.contains('hide'), aiOn: ai < 1e6, saved: !!localStorage.getItem('colonyMobile.save'),

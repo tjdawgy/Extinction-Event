@@ -124,7 +124,8 @@ test('full matches: every recorded number matches the game (AI personalities, ru
 });
 
 test('endings: HQ kill, the Extinction Event, a score decision and a draw are each recorded', () => {
-  const quiet = t => { const g = sim.newGame('normal'); for (const s of [0, 1]) { g.sides[s].aiT = 1e9; g.sides[s].stance = 'hold'; } g.t = t; g.log.next = Math.ceil(t / 15) * 15; return g; };
+  const quiet = t => { const g = sim.newGame('normal', { rework: Object.assign({}, sim.REWORK, { b7b: false }) }); // v3.08: the storm's log, b7b off (the 30:00 draw's log line: tests/rework-7b.test.js)
+   for (const s of [0, 1]) { g.sides[s].aiT = 1e9; g.sides[s].stance = 'hold'; } g.t = t; g.log.next = Math.ceil(t / 15) * 15; return g; };
   let g = quiet(600); sim.kill(g, g.sides[1].hq, 0); sim.update(g, 1 / 30);
   same(g.log.ev.slice(-2).map(e => e[2]), ['D', 'E']); assert.strictEqual(g.log.ev.at(-1)[3], 'hq');
   g = quiet(1165); step(g, 40); sim.kill(g, g.sides[1].hq, -1); step(g, 5.5);

@@ -541,6 +541,7 @@ test('abilities and the fog: an enemy strike on ground the player cannot see sho
 
 test('Extinction Event: warning banner (no taps), meteors only on ground the player can see, end-screen wording and flavor lines', { skip }, async () => {
   const { page, errors } = await openPage(browser, PHONE);
+  await page.evaluate(() => { REWORK.b7b = false; }); // v3.08: v3.07's storm (b7b off); the 7b banners and Draw: tests/rework-7b-ui.test.js
   await page.click('#bPlay'); await page.click('#bMapGo'); await page.waitForTimeout(300); // v2.65: through map select (Classic, the default)
   const r = await page.evaluate(() => {
     game.countdown = 0; hideCountdown(); updateIntro(); for (const s of game.sides) s.aiT = 1e9;

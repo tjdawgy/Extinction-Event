@@ -50,6 +50,7 @@ test('7b on: 30:00 ends the match in a Draw for both sides (and 27:00 no longer 
     at(g, 1621); steps(g, 0.5); assert.ok(!g.over, `${m}: still playing after 27:00`);
     at(g, 1799.8); steps(g, 0.5);
     assert.ok(g.over, m); assert.strictEqual(g.winner, -1); assert.strictEqual(g.result.how, 'draw'); assert.strictEqual(g.result.by, 'extinction');
+    for (const s of [0, 1]) assert.strictEqual(sim.logLines(g, s).at(-1).txt, 'Match ended: draw (the Extinction Event)', `${m}: the match log, side ${s}`);
   }
   const g = quiet('classic'); at(g, 1500); g.sides[1].hq.hp = 0; steps(g, 0.1);
   assert.ok(g.over); assert.strictEqual(g.winner, 0); assert.strictEqual(g.result.how, 'hq');

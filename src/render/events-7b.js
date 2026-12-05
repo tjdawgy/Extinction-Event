@@ -1,5 +1,5 @@
 /* ---------- Batch 7b (v3.08): the map's extinction event on the field and the minimap ----------
-   Flat, crisp shapes only (no glow, blur, shadowBlur, halos or filters): lava and water as flat bands over their lanes with a crisp
+   Flat, crisp shapes only (no glow, blur, halos or filters): lava and water as flat bands over their lanes with a crisp
    edge, the band where the lava will be in a few seconds as a hatched strip, the water's next edge as a dashed ripple line, meteor
    markers as a flat disc that fills as the impact nears with a dashed ring, the falling meteor as a solid streak and dot. Everyone
    sees the event (it is the world, not a unit): no fog check. Dormant nodes are drawn dimmed with a grey ring. */
