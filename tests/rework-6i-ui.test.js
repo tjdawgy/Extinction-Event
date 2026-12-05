@@ -120,13 +120,12 @@ test('b6i: the Codex shows the new Bloomspire tree and the Razorwing flock; the 
   assert.deepStrictEqual(errors, []); await page.close();
 });
 
-test('b6i: a T1 Bloomspire\'s Train card is a Razorwing flock (FLOCK ×3); the Test Range has both switches', { skip }, async () => {
+test('b6i: a T1 Bloomspire\'s Train card is a Razorwing flock (FLOCK ×3)', { skip }, async () => {
   const { page, errors } = await match('bloomhost', 'lastfist');
   await page.evaluate(() => { const fin = () => { for (const b of game.ents) if (b.kind === 'b' && b.side === 0) { b.built = true; b.progress = 1; b.hp = b.maxHp; } }; tryBuild(game, 0, 'barracks', 0); fin(); tryBuild(game, 0, 'techlab', 1); fin(); paused = false; refreshUI(true); });
   await page.click('.tabs [data-tab="train"]'); await page.waitForTimeout(150);
   const cards = await page.$$eval('#cards .card', c => c.map(x => [x.dataset.type, x.textContent]));
   const fl = cards.find(c => c[0] === 'razor6'); assert.ok(fl && /FLOCK ×3/.test(fl[1]), JSON.stringify(cards));
   assert.ok(!cards.some(c => c[0] === 'razorwing'));
-  const keys = await page.evaluate(() => TR_RW.map(x => x[0])); assert.ok(keys.includes('b6i') && keys.includes('b6iresp'));
   assert.deepStrictEqual(errors, []); await page.close();
 });

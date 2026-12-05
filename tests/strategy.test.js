@@ -32,10 +32,12 @@ test('the new rules are off in Default (Easy and Normal play the v2.41 AI on the
   for (const f of ['lastfist', 'bloomhost', 'axiarchs']) assert.strictEqual(JSON.stringify(A.hard241.byFac[f].kinds), '["boomer"]');
 });
 
+// v3.09 (batch 7b2): Hard rolls from batch 6d's pool (Boomer, Economist, Turtle in thirds, B6AI.pool) for every faction; the preset's
+// own per-faction kinds were the pool only with b6ai off (a call without a game rolled that way until the switch became permanent)
 test('the Hard preset varies its opening across matches (several kinds per faction)', () => {
   const s = loadSim({ random: mulberry(12) });
   for (const f of ['lastfist', 'bloomhost', 'axiarchs']) {
-    const kinds = new Set(s.AI_PRESETS.hard.byFac[f].kinds);
+    const kinds = new Set(s.B6AI.pool);
     assert.ok(kinds.size >= 2, `${f}: ${[...kinds]}`);
     const seen = new Set(); for (let i = 0; i < 60; i++) seen.add(s.rollPersona(undefined, 'hard', f, 'hard').kind);
     assert.strictEqual(JSON.stringify([...seen].sort()), JSON.stringify([...kinds].sort()), f);

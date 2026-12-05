@@ -1,25 +1,17 @@
 // v2.98 (batch 6h): the Bloomhost ground rework (REWORK.b6h), unit bodies (REWORK.b6hbody) and the Bloomhost node fix
-// (REWORK.b6hnode), src/sim/rework-6h.js. Each mechanic on the real SIM in the Test Range (rangeGame) or a match; the switches
-// off play as v2.97 (FP_V297 and every older set in tests/determinism.test.js; FP_V298 there too).
+// (REWORK.b6hnode), src/sim/rework-6h.js. Each mechanic on the real SIM in the Test Range (rangeGame) or a match; v3.09 (batch 7b2): permanent; the
+// switch-off checks are retired.
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 const sim = loadSim();
-const ON = { b6h: true, b6hbody: true, b6hnode: true }, OFF = { b6h: false, b6hbody: false, b6hnode: false };
+const ON = { b6h: true, b6hbody: true, b6hnode: true };
 const range = (rw, f = ['bloomhost', 'lastfist'], seed = 77) => sim.rangeGame({ seed, factions: f, rework: Object.assign({}, sim.REWORK, rw) });
 const step = (g, s) => { for (let i = 0; i < Math.round(s * 60); i++) sim.rangeStep(g); };
 const alive = us => us.filter(e => e.hp > 0 && !e.dead).length;
 
-test('switches: on by default, saved only when on; all three off is a v2.97 save', () => {
-  const r = sim.rwInit(); assert.ok(r.b6h && r.b6hbody && r.b6hnode);
-  const g = sim.newGame('normal', { seed: 5, rework: OFF }), o = JSON.parse(sim.serialize(g, {}));
-  for (const k of ['b6h', 'b6hbody', 'b6hnode']) assert.ok(!(k in (o.rw || {})), k + ' left out of an off save');
-  const g2 = sim.newGame('normal', { seed: 5 }), o2 = JSON.parse(sim.serialize(g2, {}));
-  for (const k of ['b6h', 'b6hbody', 'b6hnode']) assert.strictEqual(o2.rw[k], true);
-});
-
-test('roster: the Spitter from T1 with no path; the Queen at Acidic T2; the Broodback replaces the Thornback (b6h off: v2.97)', () => {
-  for (const [rw, on] of [[ON, true], [OFF, false]]) {
+test('roster: the Spitter from T1 with no path; the Queen at Acidic T2; the Broodback replaces the Thornback', () => {
+  for (const [rw, on] of [[ON, true]]) {
     const g = sim.newGame('normal', { seed: 3, factions: ['bloomhost', 'lastfist'], rework: Object.assign({}, sim.REWORK, rw) }); g.countdown = 0;
     const b = sim.mkBuilding(g, 0, 'barracks', 0); b.built = true; b.progress = 1; b.tier = 1;
     assert.strictEqual(sim.canMake(b, 'spitter', g), on, 'Spitter at a T1 Larva Pit');
@@ -39,8 +31,6 @@ test('Pounce: a Ravager lunges at an enemy within 90 (2.5× speed, 0.4 s, every 
   const g2 = range(ON); const [r2] = sim.rangeUnits(g2, 0, 'ravager', 600, 0, 1); sim.rangeUnits(g2, 1, 'rifle', 680, 0, 1);
   g2.sides[0].manual = true; g2.sides[1].hush = true; sim.command(g2, 0, [r2.id], 'go', 700, 40);
   for (let i = 0; i < 90; i++) { sim.rangeStep(g2); assert.ok(!(r2.pcT > g2.t), 'no Pounce on a move order'); }
-  const g3 = range(OFF); const [r3] = sim.rangeUnits(g3, 0, 'ravager', 600, 0, 1); sim.rangeUnits(g3, 1, 'rifle', 680, 0, 1); g3.sides[0].mode = 'attack';
-  for (let i = 0; i < 90; i++) { sim.rangeStep(g3); assert.ok(!r3.pcT, 'b6h off: none'); }
 });
 
 test('the Mite: its bite corrodes like Spitter acid, it lives 10 s, and a side has at most 30', () => {
@@ -101,12 +91,12 @@ test('the Ruinmaw: surfacing erupts (120 within 70, knocked aside), it stays up 
   assert.ok(ks.every(e => e.hp > 0 && !e.tn && !e.gone), 'nobody inside dies'); assert.strictEqual(k0.u, eu, 'up where it went down');
 });
 
-test('bodies: ground units stop overlapping; air flies over them; burrowed units ignore them (b6hbody); off: they stack', () => {
+test('bodies: ground units stop overlapping; air flies over them; burrowed units ignore them (b6hbody)', () => {
   const spread = rw => { const g = range(rw, ['lastfist', 'axiarchs']); const us = []; for (let i = 0; i < 12; i++) us.push(sim.rangeUnit ? null : null);
     const ts = []; for (let i = 0; i < 12; i++) { const e = sim.spawnUnit(g, 0, 'tank', 700, 0); sim.ctlHold(e, 700, 0); ts.push(e); }
     g.sides[0].hush = true; step(g, 3); let m = 1e9; for (const a of ts) for (const b of ts) if (a !== b) m = Math.min(m, Math.hypot(a.u - b.u, (a.v - b.v) * sim.DY)); return m; };
-  const on = spread(ON), off = spread(OFF);
-  assert.ok(on >= 2 * sim.BODY6H_R.large - 6, `Tanks apart with bodies (${on.toFixed(1)})`); assert.ok(off < 1, 'stacked without');
+  const on = spread(ON);
+  assert.ok(on >= 2 * sim.BODY6H_R.large - 6, `Tanks apart with bodies (${on.toFixed(1)})`);
   assert.strictEqual(sim.bodyClass6h('titan'), 'huge'); assert.strictEqual(sim.bodyClass6h('rifle'), 'small');
 });
 

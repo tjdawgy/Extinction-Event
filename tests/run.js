@@ -6,6 +6,7 @@
 //   node tests/run.js            the fast suite (tests/*.test.js)
 //   node tests/run.js slow       the slow suite (tests/slow/*.test.js)
 //   node tests/run.js a.test.js  only these files
+// SOLO files measure real time (music-ui's 2 s crossfade) and run alone once every other file is done.
 const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const DIR = __dirname, DUR = path.join(DIR, 'durations.json');
 const args = process.argv.slice(2), slow = args[0] === 'slow';
@@ -15,6 +16,8 @@ let known = {}; try { known = JSON.parse(fs.readFileSync(DUR, 'utf8')); } catch 
 const key = f => path.relative(DIR, f).split(path.sep).join('/');
 files.sort((a, b) => (known[key(b)] || 60) - (known[key(a)] || 60));
 const J = Math.max(1, +process.env.EE_JOBS || os.availableParallelism?.() || os.cpus().length);
+const SOLO = new Set(['music-ui.test.js']);
+const solo = files.filter(f => SOLO.has(key(f))), pool = files.filter(f => !SOLO.has(key(f)));
 const t0 = Date.now(), times = {}, failed = [];
 let next = 0, live = 0, tests = 0, pass = 0, fail = 0;
 function run(f) {
@@ -31,8 +34,9 @@ function run(f) {
     });
   });
 }
-async function worker() { while (next < files.length) { const f = files[next++]; live++; await run(f); live--; } }
-Promise.all(Array.from({ length: Math.min(J, files.length) }, worker)).then(() => {
+async function worker() { while (next < pool.length) { const f = pool[next++]; live++; await run(f); live--; } }
+Promise.all(Array.from({ length: Math.min(J, pool.length) }, worker)).then(async () => {
+  for (const f of solo) await run(f);
   const all = Object.assign({}, known, times); fs.writeFileSync(DUR, JSON.stringify(Object.fromEntries(Object.entries(all).sort()), null, 1) + '\n');
   const wall = (Date.now() - t0) / 1000;
   console.log(`\n# files ${files.length}, ${J} at a time\n# tests ${tests}\n# pass ${pass}\n# fail ${fail}\n# wall ${Math.floor(wall / 60)}m${Math.round(wall % 60)}s`);
