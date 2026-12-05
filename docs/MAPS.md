@@ -1,6 +1,6 @@
 # Maps and nodes (batch 7 plan)
 
-This is the plan for batch 7. **7a is built (v3.07)**; 7b to 7g and the later items are planned, not built.
+This is the plan for batch 7. **7a is built (v3.07), 7b is built (v3.08)**; 7c to 7g and the later items are planned, not built.
 Every gameplay change sits behind a per-game `REWORK` switch saved in `g.rw`, on by default, with a Test Range toggle,
 and both off plays exactly as the build before it (the pinned fingerprint sets).
 
@@ -109,14 +109,103 @@ Every map has the same clock (`EXT` in src/sim/storm-combat.js); nothing differs
 Before 20:00 a fallen HQ ends the match at once (the HQ shield holds while any other finished building stands). Units take no
 storm damage. The tutorial's practice match has no storm (`g.noStorm`).
 
-## 7b: per-map extinction events (planned)
+## 7b: per-map extinction events and the 30-minute limit (built, v3.08)
 
-The storm at 20:00 becomes a map's own event; reaching the end of the clock is still a draw for both sides.
-- **Meteor storm** (Classic, The Citadel): meteors fall faster and wider as the window closes.
-- **Lava flows** (Two-Lane): flows creep across the lanes from the edges, closing ground and burning what stands in them.
-- **Rising flood** (Shattered Isles): the sea rises, low ground and bridges go under, islands shrink.
-- **Rockslides** (Three-Lane, Rift Canyon): slides close chokes and crossings, opening others.
-- The ice age is cut.
+One switch, `REWORK.b7b` (src/sim/rework-7b.js), per game in `g.rw`, on by default, Test Range switch "Batch 7b events". Off,
+every map plays the v3.07 storm ending above, exactly. On, the building storm is gone (no burning, building self-repair and Repair
+Pulse on buildings keep working) and each map gets its own event instead, on its own clock, with one shared limit.
+
+### The 30-minute limit
+
+- A match that reaches **30:00** (`EV7B.limit`) ends in a **Draw for both sides** (the end screen reads Draw; the match history
+  records draw, draw). 27:00 no longer ends anything.
+- A fallen HQ ends the match at once, at any time (no 5-second window: there is no storm to lose an HQ to). Both HQs falling on
+  the same tick goes to the existing score tie-break.
+- The self-play harness and the tests allow 30 minutes (`--maxT 1810`).
+
+### The timeline (one data table, `EV7B.T`)
+
+Each map has a Warning, three stages and the end. Stage 1 sits near the v3.07 median match length on that map, Stage 2 four
+minutes later, Stage 3 four minutes after that, the Warning 45 s before Stage 1.
+
+| Map | Event | Warning | Stage 1 | Stage 2 | Stage 3 | Draw |
+|---|---|---|---|---|---|---|
+| Classic | Meteor storm | 9:00 | 9:45 | 13:45 | 17:45 | 30:00 |
+| Two-Lane | Lava flows | 17:15 | 18:00 | 22:00 | 26:00 | 30:00 |
+| Three-Lane | Rising flood | 18:15 | 19:00 | 23:00 | 27:00 | 30:00 |
+
+At the Warning and at each stage a banner says what comes and where (for example "Lava will flood the north lane in 45 s"), with a
+short cue from the existing sounds (the siren at the Warning, the rumble at each stage). A countdown to the next stage sits inside
+the minimap frame from 2 minutes before the Warning; the hazards are drawn on the minimap too. In Stage 3 **both HQs take 25% more
+damage** (`EV7B.hqMul`), and the Stage 3 banner says so.
+
+### Rules every event keeps
+
+- Hazards hurt **units only**: never HQs, buildings or pads.
+- Each side's **closest Refinery** and its base are never covered: lava and water stop short of that Refinery's node (its edge plus
+  40, `EV7B.keep`), and meteors never land inside an HQ's gun cover (390 from the HQ) or within 40 of a closest Refinery.
+- A node under **lava or deep water is dormant**: no income, no effect (a dormant Gun Emplacement is silent), it can't be captured,
+  it is drawn greyed with a dashed ring, and the holder gets a toast. If the water leaves it comes back to its holder.
+- Pods (Last Fist Relay drops), warp-ins and tunnel exits never come out in a hazard.
+- **Nothing moves a player's units.** A player's units in lava stay where they were told. A player's **Retreat** plans its path
+  around lava and deep water when a dry way exists (A* with a high cost on hazard cells, so the way out when standing inside and
+  the shortest way through only when nothing is dry).
+- The **Attack lane picker** marks a lane being consumed ("lava coming", "flooding") and greys out a closed lane (lava or deep water
+  across its middle).
+- Hazard art is flat and crisp: solid bands with a hard edge, a hatched strip where the lava will be 4 s from now, a dashed ripple
+  line where the water will be 5 s from now, meteor markers as a flat disc that fills with a dashed ring. No glow, blur or halos.
+
+### Classic: meteor storm
+
+Meteors land on random spots of the field between the two HQs' gun cover. Each has a marker 2.5 s before impact. A hit deals
+70 plus 3% of max health (`EV7B.meteor`: kills a Marine, about 15% of a Tank), to both sides, aircraft included.
+
+| Stage | Meteors |
+|---|---|
+| 1 | one every 6 s |
+| 2 | one every 3 s |
+| 3 | one every 1.5 s, and a giant one every 20 s (3× the radius, a 4 s marker) |
+
+### Two-Lane: lava flows
+
+At the Warning one lane is picked at random (from the match seed) and announced. In Stage 1 lava rises in the middle of that lane
+and spreads both ways at a steady speed; in Stage 2 faster; in Stage 3 it reaches each side's closest-Refinery zone and stops.
+Ground units in lava lose 10% of their max health a second; aircraft are unaffected. The other lane stays dry.
+
+### Three-Lane: rising flood
+
+The water rises in 10 s steps at each stage, a dashed ripple line 5 s ahead of it.
+- Stage 1: the middle third of both outer lanes goes shallow (40% slower; nodes still work).
+- Stage 2: those parts go deep, and the shallows spread toward the bases.
+- Stage 3: both outer lanes deep up to the closest-Refinery zones; the centre lane's middle third goes shallow.
+Deep water slows like shallow water and costs 8% of max health a second; nodes in it go dormant. Aircraft are unaffected.
+
+### The AI
+
+The AI reads only what a player could see (the banners, the markers, the hazards on the field):
+- After the Warning it stops sending units into a lane that will close and moves its lanes, attack lane and focus lane to the
+  nearest dry one; it drops captures of nodes that will go under and values nodes that stay dry.
+- Units standing in lava or deep water walk out to the nearest dry ground after a reaction time (Hard 1 s, Normal 1.5 s, Easy 3 s).
+- Meteors: when a marker lands on one of its groups, the group moves off together after the reaction time; Hard always, Normal
+  60% of the time, Easy 15% (group moves only, never single units dodging on their own). Hard also spreads its army a little on
+  Classic once the storm starts.
+- In Stage 3, when it is at least as strong as the enemy (army value), it commits to a final push.
+
+### Telemetry (self-play only)
+
+audit/sim/audit6a.js records per side: seconds each node type was held (`hold7s`), units and value lost to hazards (`loss7`, by
+unit type), the AI's event moves (`x7`: meteor dodges, exits from hazards, Stage 3 pushes); per match the furthest stage reached
+(`x7b.reach`), the lava lane and meteors fallen. audit/sim/b7b-report.js turns a self-play run into the batch report.
+
+### Test Range
+
+Setup → Rework switches lists "Batch 7b events". The "Extinction events" row picks a map and a start point (Warning, Stage 1,
+Stage 2, Stage 3) and starts an AI-vs-AI match you watch, with the event's clock set just before that point.
+
+### Not in 7b
+
+Rockslides (Three-Lane's original plan became the flood), events on new maps, unit or faction balance changes, event tuning after
+the self-play, the ice age (cut).
 
 ## 7c-7e: new lane maps (planned)
 

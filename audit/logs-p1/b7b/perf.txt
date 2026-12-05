@@ -1,0 +1,18 @@
+classic event off: 82 units; frame median 16.7 ms, 95th 16.8 ms, mean 17.12 ms; render() median 0.90 ms, 95th 2.20 ms
+classic event on (Stage 3): 82 units, stage 4, 1 meteor markers; frame median 16.7 ms, 95th 33.3 ms, mean 17.86 ms; render() median 1.00 ms, 95th 3.40 ms
+twolane event off: 82 units; frame median 16.7 ms, 95th 33.4 ms, mean 20.01 ms; render() median 1.10 ms, 95th 5.30 ms
+twolane event on (Stage 3): 82 units, stage 4, 0 meteor markers; frame median 16.7 ms, 95th 33.4 ms, mean 18.95 ms; render() median 1.80 ms, 95th 4.10 ms
+threelane event off: 82 units; frame median 16.7 ms, 95th 33.4 ms, mean 21.41 ms; render() median 1.30 ms, 95th 5.60 ms
+threelane event on (Stage 3): 82 units, stage 4, 0 meteor markers; frame median 16.7 ms, 95th 33.4 ms, mean 19.37 ms; render() median 1.60 ms, 95th 3.80 ms
+classic event off: 82 units; frame median 16.7 ms, 95th 16.8 ms, mean 17.06 ms; render() median 0.90 ms, 95th 2.00 ms
+classic event on (Stage 3): 82 units, stage 4, 1 meteor markers; frame median 16.7 ms, 95th 16.8 ms, mean 16.71 ms; render() median 0.90 ms, 95th 2.10 ms
+twolane event off: 82 units; frame median 16.7 ms, 95th 33.4 ms, mean 19.21 ms; render() median 1.00 ms, 95th 4.50 ms
+twolane event on (Stage 3): 82 units, stage 4, 0 meteor markers; frame median 16.7 ms, 95th 16.8 ms, mean 16.96 ms; render() median 1.10 ms, 95th 3.40 ms
+threelane event off: 82 units; frame median 16.7 ms, 95th 33.4 ms, mean 19.72 ms; render() median 1.10 ms, 95th 3.60 ms
+threelane event on (Stage 3): 82 units, stage 4, 0 meteor markers; frame median 16.7 ms, 95th 33.4 ms, mean 18.93 ms; render() median 1.60 ms, 95th 4.70 ms
+classic event off: 82 units; frame median 16.7 ms, 95th 16.8 ms, mean 16.96 ms; render() median 0.90 ms, 95th 2.30 ms
+classic event on (Stage 3): 82 units, stage 4, 1 meteor markers; frame median 16.7 ms, 95th 16.8 ms, mean 17.29 ms; render() median 1.00 ms, 95th 2.80 ms
+twolane event off: 82 units; frame median 16.7 ms, 95th 33.4 ms, mean 18.96 ms; render() median 1.00 ms, 95th 3.90 ms
+twolane event on (Stage 3): 82 units, stage 4, 0 meteor markers; frame median 16.7 ms, 95th 16.8 ms, mean 17.18 ms; render() median 1.20 ms, 95th 3.20 ms
+threelane event off: 82 units; frame median 16.7 ms, 95th 33.4 ms, mean 19.33 ms; render() median 1.10 ms, 95th 3.60 ms
+threelane event on (Stage 3): 82 units, stage 4, 0 meteor markers; frame median 16.7 ms, 95th 33.4 ms, mean 18.87 ms; render() median 1.60 ms, 95th 4.60 ms

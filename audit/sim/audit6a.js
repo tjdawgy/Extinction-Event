@@ -29,6 +29,7 @@ if (process.argv[2] === '--one') {
     // a finished production building stood with an empty queue (not upgrading) while its side had supply room; float: seconds
     // with 1000+ credits banked; atk: seconds the side's stance was attack; per minute: bank, army value, own HQ-side share
     const PROD = new Set(['barracks', 'factory', 'techlab']);
+    // v3.08 (batch 7b, telemetry): x7b in the result: the furthest stage reached (reach: 0 none, 1 Warning, 2-4 Stages 1-3), the lava lane, meteors, dormant nodes at the end
     R.hold7 = [{}, {}]; // v3.08 (batch 7b, telemetry): seconds each side held each node type (a dormant node counts for nobody)
     R.ser = [0, 1].map(() => ({ idle: 0, idleB: 0, float: 0, float2: 0, atk: 0, armyM: [], bankM: [], incM: [], popM: [], eM: [] })); // eM (v2.95, batch 6e B2): energy banked each minute
     try {
@@ -108,7 +109,7 @@ if (process.argv[2] === '--one') {
       ser: Object.assign(R.ser[s], { strat: (g.stats.sides[s].strat || []), bBuilt: g.stats.sides[s].bBuilt, firstAttack: (g.sides[s].aiLog || {}).firstAttack ?? null, attacks: (g.sides[s].aiLog || {}).attacks || 0, c10: g.stats.sides[s].c, e10: g.stats.sides[s].e, army10: g.stats.sides[s].army }), paths0: g.sides[s].persona ? g.sides[s].persona.paths : null, bLost: tot.bLost };
   });
   (process.send ? process.send.bind(process) : m => console.log(JSON.stringify(m)))({ b6c: S.B6C ? Object.assign({}, S.B6C) : null, map, f: [f0, f1], seed: +seed, t: Math.round(g.t * 10) / 10, over: !!g.over, winner: g.over ? g.winner : null, how: g.result ? g.result.how : null,
-    by: g.result ? g.result.by || g.result.reason || null : null, err, ver: S.VERSION, rw: g.rw, sides, x7b: g.x7b ? { reach: g.x7b.reach, st: g.x7b.st, lane: g.x7b.lane, met: g.x7b.nmet || 0, dorm: g.nodes.filter(n => n.dm7).length } : null, // v3.08 (batch 7b): the furthest stage reached (0 none, 1 Warning, 2-4 Stages 1-3) ...(B6G ? { b6g: S.b6g.sum(g), b6gP: B6G_P, b6gF: B6G_F } : {}), ...(B6H ? { b6h: S.b6h.sum(g) } : {}) });
+    by: g.result ? g.result.by || g.result.reason || null : null, err, ver: S.VERSION, rw: g.rw, sides, x7b: g.x7b ? { reach: g.x7b.reach, st: g.x7b.st, lane: g.x7b.lane, met: g.x7b.nmet || 0, dorm: g.nodes.filter(n => n.dm7).length } : null, ...(B6G ? { b6g: S.b6g.sum(g), b6gP: B6G_P, b6gF: B6G_F } : {}), ...(B6H ? { b6h: S.b6h.sum(g) } : {}) });
   process.exit(0);
 }
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
