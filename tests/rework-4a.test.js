@@ -1,59 +1,23 @@
 // v2.86 (docs/FACTION_REWORK.md batch 4a): Part 0 (the AI's T2 path rolled per match), the Sniper (pins infantry), the
-// Astral Marksman (marks), the Bilecaster (acid pools), the Gunship (salvos) and the Wraithwing (hops), behind REWORK.b4a
-// (per game, g.rw.b4a). Played on Test Range games (the real SIM).
+// Astral Marksman (marks), the Bilecaster (acid pools), the Gunship (salvos) and the Wraithwing (hops); permanent since
+// v3.09. Played on Test Range games (the real SIM).
 const test = require('node:test');
 const assert = require('node:assert');
-const crypto = require('crypto');
 const { loadSim } = require('./load-sim');
 
 const step = (s, g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) s.rangeStep(g); };
 const until = (s, g, f, sec = 20) => { for (let i = 0; i < sec * 60; i++) { if (f()) return true; s.rangeStep(g); } return f(); };
 const tough = (...es) => es.forEach(e => { e.hp = e.maxHp = 1e6; });
 
-test('switch: per game; b4a off plays the v2.85 units (UDEF untouched), on the batch\'s definitions; saves', () => {
+test('the batch\'s definitions (UDEF untouched): the pinning Sniper, the marking Marksman, the Bilecaster\'s pools, Gunship salvos, the hopping Wraithwing', () => {
   const s = loadSim();
-  assert.strictEqual(s.rwInit().b4a, true, 'on by default');
-  const on = s.rangeGame({ factions: ['lastfist', 'axiarchs'] }), off = s.rangeGame({ factions: ['lastfist', 'axiarchs'], rework: { b4a: false } });
-  assert.ok(s.rwD(on, 'sniper').suppress && !s.rwD(off, 'sniper').suppress && s.rwD(on, 'sniper').pierce, 'the Sniper keeps its pierce');
+  const on = s.rangeGame({ factions: ['lastfist', 'axiarchs'] });
+  assert.ok(s.rwD(on, 'sniper').suppress && s.rwD(on, 'sniper').pierce, 'the Sniper keeps its pierce');
   assert.ok(s.rwD(on, 'marksman').marker && s.rwD(on, 'marksman').charge === s.UDEF.marksman.charge);
   const bc = s.rwD(on, 'bilecaster'); assert.ok(bc.bilePool && bc.range === 150 && bc.cd === 2.6 && !bc.corrode && s.UDEF.bilecaster.corrode && s.UDEF.bilecaster.range === 280, 'no P16 corrosion in b4a; UDEF keeps it');
   assert.ok(s.rwD(on, 'aircraft').gsSalvo && s.rwD(on, 'aircraft').dmg === 22 && s.UDEF.aircraft.dmg === 20);
   assert.ok(s.rwD(on, 'wraithwing').blink && !s.rwD(on, 'wraithwing').phase && s.UDEF.wraithwing.phase, 'no phase-on-hit in b4a; UDEF keeps it');
-  // a save keeps the switch; a v2.85 save (rw without b4a) resumes with it off; a b4a-off save has no b4a key
-  const g = s.newGame('normal', { seed: 5 });
-  assert.strictEqual(s.deserialize(s.serialize(g, {})).rw.b4a, true);
-  const o = JSON.parse(s.serialize(g, {})); delete o.rw.b4a; assert.strictEqual(s.deserialize(JSON.stringify(o)).rw.b4a, false);
-  const g0 = s.newGame('normal', { seed: 5, rework: { b4a: false } }); assert.ok(!('b4a' in JSON.parse(s.serialize(g0, {})).rw));
-  // off: a Wraithwing still phases when hit
-  const W = s.rangeUnit(off, 1, 'wraithwing', 800, 0); s.damage(off, W, 10, 'rifle', 0); assert.ok(W.phT > off.t, 'b4a off: P13 phase');
-  const W2 = s.rangeUnit(on, 1, 'wraithwing', 800, 0); s.damage(on, W2, 10, 'rifle', 0); assert.ok(!(W2.phT > on.t), 'b4a on: no phase');
-});
-
-// Seeded skirmishes (the Test Range, 40 s, the state hashed every second). With b4a off they hash exactly as on v2.85's
-// index.html (checked against the v2.85 build when recorded); with it on, recorded at v2.86.
-function skirm(s, kind, rw) {
-  const S = kind === 'c' ? { f: ['lastfist', 'bloomhost'], u: [['sniper', 600, -20, 3], ['aircraft', 560, 10, 2], ['rifle', 640, 20, 4], ['tank', 620, -40, 1]], v: [['bilecaster', 840, -10, 3], ['skitterling', 800, 20, 6], ['spitter', 860, 30, 3], ['bulwark', 790, -30, 1]] }
-    : { f: ['axiarchs', 'lastfist'], u: [['marksman', 560, -20, 2], ['wraithwing', 600, 10, 3], ['lancer', 620, 20, 3], ['shardling', 640, -30, 3]], v: [['tank', 840, -10, 2], ['rifle', 800, 20, 5], ['heavy', 820, 40, 3], ['hydra', 880, 0, 1]] };
-  const g = s.rangeGame({ seed: 13, factions: S.f, rework: Object.assign({ b5c: false, b6side: false, b6art: false, b6hq: false, b6c: false, b6ai: false, b6d: false, b6elane: false, b6e: false, b6fai: false, b6f: false, b6g: false, b6h: false, b6hbody: false, b6hnode: false, b6i: false, b6iresp: false, b6jfix: false, b6j: false, b6k: false, b7a: false, b7ring: false, b7b: false }, rw) }) /* v2.90: pinned before batch 5c (its key would be saved) */;
-  for (const [t, u, v, n] of S.u) for (let i = 0; i < n; i++) s.rangeUnit(g, 0, t, u + (i % 3) * 14, v + Math.floor(i / 3) * 16);
-  for (const [t, u, v, n] of S.v) for (let i = 0; i < n; i++) s.rangeUnit(g, 1, t, u + (i % 3) * 14, v + Math.floor(i / 3) * 16);
-  s.rangeMode(g, 0, 'attack'); s.rangeMode(g, 1, 'attack');
-  const h = crypto.createHash('sha256');
-  for (let i = 1; i <= 60 * 40; i++) { s.rangeStep(g); g.events.length = 0; if (i % 60 === 0) h.update(s.serialize(g, {})); }
-  return h.digest('hex');
-}
-const SK = {
-  c0: '1b2029eb9f8096c02c872d8374a6842146a7f2bea19469b2094dafb872b48139', // Snipers, Gunships vs Bilecasters, b4a off: v2.85's
-  d0: '2090472154278eed5d405a05a9a8e15980c183b5513a1c059d46e5b1b28b74ea', // Marksmen, Wraithwings vs a Last Fist army, b4a off: v2.85's
-  c1: 'f98940ca848359d45afa96e8ac96cd764a65b77edc42737ecb383d49d3e440c2', // b4a on
-  d1: 'fa3d7a4775fd371a1006554f1eb9b95f3af64a38acb09d01dae78e3c92957253', // b4a on (re-recorded at v2.87: Part 0, the Hydra tracks the hopping Wraithwings; v2.86's was f8c4e9b2…)
-};
-test('seeded skirmishes: b4a off hashes as on v2.85; on, as recorded at v2.86 (d re-recorded at v2.87, Part 0); all with batch 4b off', () => {
-  const s = loadSim();
-  assert.strictEqual(skirm(s, 'c', { b4a: false, b4b: false, b5b: false }), SK.c0);
-  assert.strictEqual(skirm(s, 'd', { b4a: false, b4b: false, b5b: false }), SK.d0);
-  assert.strictEqual(skirm(s, 'c', { b4b: false, b5b: false }), SK.c1);
-  assert.strictEqual(skirm(s, 'd', { b4b: false, b5b: false }), SK.d1);
+  const W2 = s.rangeUnit(on, 1, 'wraithwing', 800, 0); s.damage(on, W2, 10, 'rifle', 0); assert.ok(!(W2.phT > on.t), 'no phase');
 });
 
 test('Part 0: a Normal or Hard AI rolls each building\'s T2 path once per match (its persona\'s about 60%); Easy keeps the persona\'s; counters first', () => {
@@ -67,10 +31,10 @@ test('Part 0: a Normal or Hard AI rolls each building\'s T2 path once per match 
   }
   assert.ok(keep / n > 0.5 && keep / n < 0.7, `the persona's path ${keep} of ${n}`);
   // through aiPickPath: Easy follows the persona; Hard rolls (seed 3 here rolls the other path for the factory)
-  const pick = (diff, rw, seed) => { const g = s.newGame(diff, { seed, factions: ['lastfist', 'lastfist'], rework: rw }); const b = g.ents.find(e => e.side === 1 && e.type === 'hq'); const fake = { type: 'factory', side: 1 }; return [g, s.aiPickPath(g, 1, fake, { paths: { factory: 'A' } }, [])]; };
-  let other = 0; for (let seed = 1; seed <= 40; seed++) { const [, p] = pick('hard', {}, seed); if (p === 'B') other++; }
+  const pick = (diff, seed) => { const g = s.newGame(diff, { seed, factions: ['lastfist', 'lastfist'] }); const b = g.ents.find(e => e.side === 1 && e.type === 'hq'); const fake = { type: 'factory', side: 1 }; return [g, s.aiPickPath(g, 1, fake, { paths: { factory: 'A' } }, [])]; };
+  let other = 0; for (let seed = 1; seed <= 40; seed++) { const [, p] = pick('hard', seed); if (p === 'B') other++; }
   assert.ok(other > 5 && other < 30, `Hard took the other path ${other} of 40`);
-  for (let seed = 1; seed <= 20; seed++) { assert.strictEqual(pick('easy', {}, seed)[1], 'A', 'Easy: the persona\'s path'); assert.strictEqual(pick('hard', { b4a: false }, seed)[1], 'A', 'b4a off: the persona\'s path'); }
+  for (let seed = 1; seed <= 20; seed++) assert.strictEqual(pick('easy', seed)[1], 'A', 'Easy: the persona\'s path');
   // an armoured enemy still calls for Specialists, whatever the roll
   for (let seed = 1; seed <= 20; seed++) { const g = s.newGame('hard', { seed, factions: ['lastfist', 'lastfist'] }); assert.strictEqual(s.aiPickPath(g, 1, { type: 'barracks', side: 1 }, { paths: { barracks: 'B' } }, [{ type: 'tank', w: 1 }]), 'A'); }
 });
@@ -88,9 +52,6 @@ test('Sniper: its round pins every infantry unit it hits (the pierce too) for 1.
   let fired = false; for (let i = 0; i < 60; i++) { s.rangeStep(g); if (r.tgt === sn.id && r.recoil > 0) fired = true; }
   assert.ok(Math.abs(r.u - u0) < 1e-6, 'it stood still for a second');
   assert.ok(fired, 'it still shoots');
-  const h = s.rangeGame({ factions: ['lastfist', 'lastfist'], rework: { b4a: false } });
-  const sn2 = s.rangeUnit(h, 0, 'sniper', 500, 0), r2 = s.rangeUnit(h, 1, 'rifle', 720, 0); tough(r2); h.sides[1].hush = true; sn2.po = { o: 'target', id: r2.id };
-  step(s, h, 5); assert.ok(r2.hp < r2.maxHp && !r2.pinT, 'b4a off: hit, never pinned');
 });
 
 test('Marksman: its hit marks the target 5 s; Axiarch damage to it is 25% higher (not another faction\'s); Axiarch units in reach switch to it', () => {
@@ -109,9 +70,6 @@ test('Marksman: its hit marks the target 5 s; Axiarch damage to it is 25% higher
   assert.ok(until(s, m, () => far.mkT > m.t, 6), 'the Marksman\'s hit marks the Heavy');
   assert.ok(Math.abs(far.mkT - m.t - s.MARK.dur) < 0.1 && far.mkS === 0);
   step(s, m, 0.1); assert.strictEqual(ln.tgt, far.id, 'the Lancer switches to the marked Heavy');
-  const m0 = s.rangeGame({ factions: ['axiarchs', 'lastfist'], rework: { b4a: false } });
-  const mk0 = s.rangeUnit(m0, 0, 'marksman', 500, 0), f0 = s.rangeUnit(m0, 1, 'heavy', 760, 0); tough(f0); m0.sides[1].hush = true; mk0.po = { o: 'target', id: f0.id };
-  step(s, m0, 5); assert.ok(f0.hp < f0.maxHp && !f0.mkT, 'b4a off: no mark');
 });
 
 test('Bilecaster: range 150, a glob every 2.6 s (20 within 30) leaves a pool (40, 8 s): 8/s and corroded inside and 2 s after; 3 pools each', () => {
@@ -194,12 +152,9 @@ test('AI: Snipers aim at infantry lines, Marksmen at the most valuable target, G
   assert.ok(W.wwR && Math.abs(W.wwR[0] - (ref.u - 120)) < 1e-6, 'it heads for the Refinery');
 });
 
-test('texts: descriptions, path steps and unit tips follow the switch, numbers read live', () => {
+test('texts: descriptions, path steps and unit tips, numbers read live', () => {
   const s = loadSim();
   assert.match(s.UDEF.sniper.desc, /pin/); assert.match(s.UDEF.marksman.desc, /marks/); assert.match(s.UDEF.bilecaster.desc, /acid pools/);
   assert.match(s.UDEF.aircraft.desc, /salvos/); assert.match(s.UDEF.wraithwing.desc, /hops/);
   assert.match(s.TREES.barracks.A.steps[3].txt, /pin/); assert.match(s.TREES_BH.barracks.B.steps[3].txt, /acid pools/); assert.match(s.TREES_AX.barracks.B.steps[3].txt, /mark/);
-  s.REWORK.b4a = false;
-  assert.doesNotMatch(s.UDEF.sniper.desc, /pin/); assert.match(s.UDEF.wraithwing.desc, /phases/); assert.match(s.TREES_BH.barracks.B.steps[3].txt, /Bilecasters/); assert.doesNotMatch(s.TREES_BH.barracks.B.steps[3].txt, /acid pools/);
-  s.REWORK.b4a = true;
 });

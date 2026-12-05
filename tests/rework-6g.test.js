@@ -5,20 +5,9 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim');
 const sim = loadSim();
-const off = { b6g: false, b6h: false, b6hbody: false, b6hnode: false };
 const quiet = g => { g.countdown = 0; for (const sd of g.sides) sd.aiT = 1e9; return g; }; // both AIs idle
 const run = (g, secs) => { for (let i = 0; i < 60 * secs && !g.over; i++) { sim.update(g, sim.TICK); g.events.length = 0; } };
 const finish = g => { for (const e of g.ents) if (e.kind === 'b') { e.built = true; e.progress = 1; e.hp = e.maxHp; } };
-
-test('b6g is on by default, saved per game, and left out of a save when off', () => {
-  assert.ok(sim.rwInit().b6g);
-  const g = n => sim.newGame('hard', { seed: 5, factions: ['axiarchs', 'lastfist'], rework: n });
-  const on = JSON.parse(sim.serialize(g(), {})), o = JSON.parse(sim.serialize(g(off), {}));
-  assert.ok(on.rw.b6g); assert.ok(!('b6g' in o.rw), 'an off save is a v2.96 save');
-  assert.ok(!sim.deserialize(JSON.stringify(o)).rw.b6g);
-  const old = Object.assign({}, on); old.rw = Object.assign({}, on.rw); delete old.rw.b6g;
-  assert.ok(!sim.deserialize(JSON.stringify(old)).rw.b6g, 'a v2.96 save resumes with b6g off');
-});
 
 // A Two-Lane game: the player (side 0, Axiarchs) holds its own north-west forward pad with a finished Genesis Gate on it
 function gateGame(rework, setPoint) {
@@ -33,9 +22,9 @@ function gateGame(rework, setPoint) {
   if (setPoint) { const R = sim.warp6f(g, 0); assert.ok(R && sim.setWarp(g, 0, R.u, R.v).ok, 'a warp point beside the base'); }
   return { g, pad: P[k].at };
 }
-test('b6g: a unit trained at a Genesis Gate on a node appears at the player\'s warp point (b6g off: at the pad\'s flag)', () => {
-  for (const [rw, at] of [[undefined, 'warp'], [off, 'pad']]) {
-    const { g, pad } = gateGame(rw, true), n0 = g.nodes.length, w = g.sides[0].warp;
+test('b6g: a unit trained at a Genesis Gate on a node appears at the player\'s warp point', () => {
+  {
+    const { g, pad } = gateGame(undefined, true), n0 = g.nodes.length, w = g.sides[0].warp;
     const gate = g.ents.find(e => e.kind === 'b' && e.side === 0 && e.slot >= sim.FWD_SLOT);
     gate.queue.push('shardling');
     const before = new Set(g.ents.map(e => e.id));
@@ -43,8 +32,7 @@ test('b6g: a unit trained at a Genesis Gate on a node appears at the player\'s w
     const nu = g.ents.find(e => e.kind === 'u' && e.side === 0 && e.type === 'shardling' && !before.has(e.id));
     assert.ok(nu, 'the Shardling arrived'); assert.strictEqual(g.nodes.length, n0);
     const dW = Math.hypot(nu.u - w.u, nu.v - w.v), dP = Math.hypot(nu.u - pad[0], nu.v - pad[1]);
-    if (at === 'warp') assert.ok(dW < 60 && dP > 300, `at the warp point (${Math.round(dW)} from it, ${Math.round(dP)} from the pad)`);
-    else assert.ok(dP < 120, `b6g off: at the pad's flag (${Math.round(dP)})`);
+    assert.ok(dW < 60 && dP > 300, `at the warp point (${Math.round(dW)} from it, ${Math.round(dP)} from the pad)`);
   }
   sim.useMap('classic');
 });
@@ -82,7 +70,7 @@ function attackGame(map, rework, holder) {
   assert.ok(sim.command(g, 0, us.map(u => u.id), 'attack').ok);
   return { g, us, hq };
 }
-test('b6g: the player\'s Attack order ends at the enemy HQ, or at the building holding its shield, on every map (b6g off: the map\'s edge)', () => {
+test('b6g: the player\'s Attack order ends at the enemy HQ, or at the building holding its shield, on every map', () => {
   for (const map of ['classic', 'twolane', 'threelane']) {
     for (const holder of [false, true]) {
       const { g, us, hq } = attackGame(map, undefined, holder);
@@ -92,36 +80,10 @@ test('b6g: the player\'s Attack order ends at the enemy HQ, or at the building h
       if (holder) assert.ok(!B || B.hp < B.maxHp, `${map}: the holder was attacked`);
       else assert.ok(H.hp < H.maxHp, `${map}: the HQ was attacked`);
     }
-    if (map === 'classic') continue; // Classic's pads all stand within reach of the lane: the walk past is a lane-map case
-    const { g, us, hq } = attackGame(map, off, true);
-    let far = -1e9; for (let i = 0; i < 60 * 70; i++) { sim.update(g, sim.TICK); g.events.length = 0; for (const u of us) far = Math.max(far, u.u); }
-    assert.ok(far > hq + 150, `${map}, b6g off: the Tanks walk past the shielded HQ (${Math.round(far - hq)})`);
   }
   sim.useMap('classic');
 });
 
-// The Test Range: side 0 Bloomhost melee on Hold, side 1 Last Fist on Hold
-function rangeRun(rework, place, secs, seed = 77) {
-  const g = sim.rangeGame({ seed, factions: ['bloomhost', 'lastfist'], rework });
-  const U = place(g); const seen = { c: 0, p: 0 };
-  for (let i = 0; i < 60 * secs; i++) { sim.rangeStep(g); for (const e of U.a) if (e.r6) seen[e.r6.m]++; }
-  return Object.assign(U, { g, seen });
-}
-const alive = (g, us) => us.filter(e => e.hp > 0 && g.ents.includes(e)).length;
-test('b6g: Bloomhost melee on Hold under fire from Marines out of their reach charge them (b6g off: they stand)', () => { // v2.99 (batch 6i): held b6iresp off: 6g's rule (beyond reach + 80 they now stand; counterpart: tests/rework-6i.test.js and switches-on-6i)
-  const place = g => ({ a: sim.rangeUnits(g, 0, 'skitterling', 600, 0, 6).concat(sim.rangeUnits(g, 0, 'bulwark', 600, 0, 2)), b: sim.rangeUnits(g, 1, 'rifle', 715, 0, 6) });
-  const on = rangeRun(undefined, place, 30, 6), o = rangeRun(off, place, 30, 6); // v3.05: seed 6 (seed variance: over seeds 1-20 the charge is never worse than standing and kills more in 9 with b6k off, 5 with it on: which Marine dies first decides whether the last Bulwark is shot and charges; 77 was one of the rest)
-  assert.ok(on.seen.c > 0 && o.seen.c === 0 && o.seen.p === 0);
-  assert.ok(alive(on.g, on.b) < alive(o.g, o.b), `Marines left: ${alive(on.g, on.b)} with b6g, ${alive(o.g, o.b)} without`);
-});
-test('b6g: under Artillery fire from beyond the leash (behind a screen) they pull back out of its reach, then return to their spot', () => { // v2.99 (batch 6i): held b6iresp off: 6g's pull-back, removed by b6iresp (counterpart: tests/rework-6i.test.js)
-  const place = g => ({ a: sim.rangeUnits(g, 0, 'skitterling', 600, 0, 6), b: sim.rangeUnits(g, 1, 'artillery', 1000, 0, 2).concat(sim.rangeUnits(g, 1, 'rifle', 880, 0, 4)) });
-  const g = sim.rangeGame({ seed: 77, factions: ['bloomhost', 'lastfist'] }), U = place(g);
-  let backed = false, min = 1e9, back = false; const was = new Set();
-  for (let i = 0; i < 60 * 25; i++) { sim.rangeStep(g); for (const e of U.a) if (e.hp > 0) { if (e.r6 && e.r6.m === 'p') { backed = true; was.add(e.id); } min = Math.min(min, e.u); if (was.has(e.id) && !e.r6 && Math.abs(e.u - 600) < 40) back = true; } }
-  assert.ok(backed, 'a pull back'); assert.ok(min <= 1000 - 440 - 20, `out of the Artillery's 440 (${Math.round(1000 - min)} from it)`);
-  assert.ok(back, 'back at its spot afterwards');
-});
 test('b6g: the response never overrides a move order', () => {
   const g = sim.rangeGame({ seed: 5, factions: ['bloomhost', 'lastfist'] });
   const a = sim.rangeUnits(g, 0, 'skitterling', 600, 0, 4); sim.rangeUnits(g, 1, 'artillery', 1000, 0, 2);
@@ -129,17 +91,16 @@ test('b6g: the response never overrides a move order', () => {
   for (let i = 0; i < 60 * 8; i++) { sim.rangeStep(g); for (const e of a) assert.ok(!e.r6, 'no response on the way'); }
 });
 
-test('b6g: the Purification Beam may be aimed at an outer lane on Three-Lane and hits there with full damage (b6g off: refused)', () => {
+test('b6g: the Purification Beam may be aimed at an outer lane on Three-Lane and hits there with full damage', () => {
   sim.useMap('threelane');
-  for (const rw of [undefined, off]) {
-    const g = quiet(sim.newGame('hard', { seed: 6, map: 'threelane', factions: ['axiarchs', 'lastfist'], rework: rw }));
+  {
+    const g = quiet(sim.newGame('hard', { seed: 6, map: 'threelane', factions: ['axiarchs', 'lastfist'] }));
     const A = sim.ABIL.beam, sd = g.sides[0]; sd.res.c = sd.res.e = 9000; sd.ab.beam = 0;
     for (const b of g.ents) if (b.kind === 'b' && b.side === 0 && b.type === 'hq') b.tier = 3;
     for (const f of g.fog) f.exp.fill(1);
     const ln = sim.cur().MAP.lanes.find(l => l.id === 'north'), u = 1200, v = sim.laneY(ln, u);
     sim.directControl(g, 1); const foe = sim.spawnUnit(g, 1, 'tank', u, v); foe.hp = foe.maxHp = 5000; foe.po = { o: 'hold' }; foe.holdU = u; foe.holdV = v;
     const r = sim.useAbility(g, 0, 'beam', u, v);
-    if (rw) { assert.ok(!r.ok && /lane/.test(r.msg), 'off: refused (' + r.msg + ')'); continue; }
     assert.ok(r.ok, r.msg);
     run(g, A.delay + A.sweep + 0.5);
     assert.ok(Math.abs(5000 - foe.hp - A.dmg * sim.DMG.beam.vehicle) < 1, `the Tank took ${5000 - foe.hp}`);
@@ -187,30 +148,6 @@ test('b6g: every AI fortifies a safe forward pad it holds with its turret; per p
   sim.useMap('classic');
 });
 
-test('b6g: the Bloomhost AI sends a group worth more than a turreted node\'s defence, building-breakers first, and aims at the guns', () => { // v2.98 (batch 6h): held b6hnode off (intended); counterpart in tests/switches-on-6h.test.js
-  sim.useMap('twolane');
-  const g = quiet(sim.newGame('hard', { seed: 13, map: 'twolane', factions: ['bloomhost', 'lastfist'] }));
-  const P = sim.cur().FWD_PADS, k = P.findIndex(p => sim.cur().MAP.nodes[p.node].id === 'fwn'), n = g.nodes[P[k].node];
-  n.owner = 1; g.sides[1].res.c = g.sides[1].res.e = 5000; sim.tryBuild(g, 1, 'barracks'); finish(g);
-  const b = sim.mkBuilding(g, 1, 'turret', sim.FWD_SLOT + k); finish(g);
-  g.fog[0].ghosts[b.id] = { id: b.id, side: 1, type: 'turret', u: b.u, v: b.v, half: b.half, tier: 1 };
-  const D = { label: 'Hard' }, mine = () => g.ents.filter(e => e.kind === 'u' && e.side === 0 && e.hp > 0);
-  for (let i = 0; i < 3; i++) sim.spawnUnit(g, 0, 'skitterling', 500, -200);
-  sim.aiNode6g(g, 0, D, mine(), [], false, sim.armyValue(mine()));
-  assert.ok(!g.sides[0].capN, 'too small an army: no assault');
-  for (let i = 0; i < 8; i++) sim.spawnUnit(g, 0, 'skitterling', 500, -200);
-  for (let i = 0; i < 10; i++) sim.spawnUnit(g, 0, 'gorebore', 500, -200);
-  g.sides[0].n6.t = -99;
-  const df = sim.defense6g(g, 0, n, []); assert.strictEqual(df.guns.length + df.guess, 2, 'the known turret, and the pad it can\'t see counted as one');
-  sim.aiNode6g(g, 0, D, mine(), [], false, sim.armyValue(mine()));
-  const T = g.sides[0].capN; assert.ok(T, 'an assault'); assert.strictEqual(T.node, P[k].node);
-  const us = mine().filter(e => T.ids.includes(e.id));
-  assert.ok(sim.armyValue(us) >= sim.defense6g(g, 0, n, []).v * sim.B6G4.edge, 'worth the edge over the defence');
-  assert.ok(us.length >= 4 && us.every(e => e.type === 'gorebore'), 'the building-breakers (Gorebores) go first');
-  assert.strictEqual(T.ph, 'gather');
-  sim.useMap('classic');
-});
-
 // Counterparts of tests pinned to b6g off (tests/axiarchs-field.test.js, tests/controls.test.js), the same intent with it on
 test('b6g (counterpart of axiarchs-field): a trained unit warps in at the safe point after a visible channel, paid once, counted in supply, never onto enemies', () => {
   const g = quiet(sim.newGame('normal', { factions: ['axiarchs', 'lastfist'] })); for (const sd of g.sides) sd.res.c = sd.res.e = 9000;
@@ -235,22 +172,6 @@ test('b6g (counterpart of controls "a target"): they attack the target first, ki
   let first = null; for (let i = 0; i < 60 * 30 && t.hp > 0; i++) { sim.update(g, sim.TICK); if (!first && us.some(u => u.tgt)) first = us.find(u => u.tgt).tgt; }
   assert.strictEqual(first, t.id, 'the target first'); assert.ok(t.hp <= 0, 'killed');
   run(g, 8); for (const u of us) { assert.strictEqual(u.po.o, 'hold', 'then Hold'); assert.ok(u.u < 820, 'where they are, not on past it'); }
-});
-test('b6g (counterpart of orders-weapons "Emergency Brood ... on Hold"): Brood Skitterlings and Cloudwing offspring on Hold stay where they appear', () => { // v2.98 (batch 6h): held b6hbody off (intended); counterpart in tests/switches-on-6h.test.js
-  const g = quiet(sim.newGame('normal', { factions: ['bloomhost', 'lastfist'] })); for (const sd of g.sides) sd.res.c = sd.res.e = 9000;
-  sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold');
-  const see = () => { for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); } }; see();
-  for (const k in g.sides[0].ab) g.sides[0].ab[k] = 0;
-  assert.ok(sim.useAbility(g, 0, 'brood', 700, 0).ok); for (let i = 0; i < 30 * (sim.ABIL.brood.delay + 0.1); i++) sim.update(g, 1 / 30);
-  const brood = g.ents.filter(e => e.side === 0 && e.tSrc === 'brood'), at = brood.map(e => ({ u: e.u, v: e.v }));
-  for (let i = 0; i < 30 * 10; i++) sim.update(g, 1 / 30);
-  brood.forEach((e, i) => assert.ok(Math.hypot(e.u - at[i].u, e.v - at[i].v) < 2, `brood ${i} stayed`));
-  const c = sim.spawnUnit(g, 0, 'cloudwing', 900, 0); c.holdU = 900; c.holdV = 0; c.hp = c.maxHp = 1e6;
-  const t = sim.spawnUnit(g, 1, 'hydra', 930, 0); t.holdU = 930; t.holdV = 0; t.hp = t.maxHp = 1e6; t.cd = 1e6; // a Hydra can hit the Cloudwing: no reason to pull back
-  for (let i = 0; i < 30 * 5 && !g.ents.some(e => e.tSrc === 'cloud'); i++) { sim.update(g, 1 / 30); see(); }
-  const kids = g.ents.filter(e => e.tSrc === 'cloud'); assert.ok(kids.length > 0, 'offspring released');
-  const kAt = kids.map(k => ({ u: k.u, v: k.v })); for (let i = 0; i < 30 * 6; i++) { sim.update(g, 1 / 30); see(); }
-  kids.forEach((k, i) => assert.ok(k.hp <= 0 || Math.hypot(k.u - kAt[i].u, k.v - kAt[i].v) < 2, `offspring ${i} stayed`));
 });
 test('b6g (counterpart of the forward-pad tests in twolane-ai and threelane): Easy builds none, Normal stays within aiForward\'s cap, Hard by personality; one forward production building on its own half', () => {
   for (const [map, cap] of [['twolane', { normal: 1 }], ['threelane', { normal: 2 }]]) {
