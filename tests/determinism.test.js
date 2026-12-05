@@ -321,7 +321,7 @@ if (require.main === module && process.argv[2] === '--print6k') console.log(JSON
 // v3.07 (batch 7a: node types, REWORK.b7a, and the swarm's second ring, REWORK.b7ring; src/sim/rework-7a.js). Every set above holds
 // both off (modern() above) and matches as before (with both off the game is v3.06). The same two modern matches with every switch on: FP_V307.
 const RW_ALL7A = Object.assign({}, RW_ALL6K, { b7a: true, b7ring: true });
-const FP_V307 = ['f67ebf95f91f477d674bcfe71092fb545525881bab12087d512bc6f954338600', '30e016f90270defd798e65bc9c8b4a131d14cc052d7d4ab9eb88dcb054d1dbbc']; // every switch on (the new-game default)
+const FP_V307 = ['0184b9ea5b7e26f4e171564536d85dfbd7c449a3073d4da96b5642d3a673dcca', '47acd76a37ed48956a0b260062d25bfd997c80f00fc37a21ca3b07d2aa734836']; // every switch on (the new-game default)
 test('v3.07: modern matches with every switch on (FP_V307)', () => {
   assert.deepStrictEqual(modern(RW_ALL7A), FP_V307);
 });

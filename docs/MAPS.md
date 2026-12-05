@@ -23,7 +23,9 @@ Bloomhost creep and the Axiarch power field around it, and takes a Fortification
 
 ### The seven types
 
-Capture times are for one unit from neutral (twice that from the enemy); a contested node pauses.
+Capture times are for one unit from neutral (twice that from the enemy); a contested node pauses. Every lasting type besides the
+Refinery also pays half a Refinery's income (`N7[t].inc` 0.5; a Supply Cache pays only its one-time payout): the one node-number
+change after the self-play, which found Bloomhost at 28% with only Refineries paying (docs/BALANCE_AUDIT.md section 20).
 
 | Type | Capture | Effect |
 |---|---|---|
@@ -83,7 +85,7 @@ Refineries and Forges, Turtles to Gun Emplacements and Springs (Aggressors to Re
 A capture group (`side.cap7`) takes the best-valued node it can reach with good odds, reinforces its long captures
 (1.5 × T and over) when enemies close in, and (Normal and Hard) punishes an enemy standing on a Supply Cache. Relays by
 faction: Last Fist pods and Axiarch warp-ins at the held Relay nearest the enemy while attacking; Bloomhost tunnels from the
-base while attacking. The signature building is rolled per personality, map and match (`SIG7`, `sig7a`; it was fixed per
+base while attacking. The signature building is rolled per personality, map and match (`SIG7`, `sig7a`; the Bloomhost AI leans to the Rootheart on the lane maps, where its Brood Mound did worse; it was fixed per
 faction, and Last Fist's Fortification Depot, Bloomhost's Brood Mound and the Axiarch Echo Reliquary were never built).
 
 ### The swarm's second ring (b7ring)
