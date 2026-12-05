@@ -84,6 +84,7 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
 #go:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #back{display:inline-block;margin-top:12px;padding:10px 14px;min-height:44px;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .tag{font-size:13px;color:var(--dim);margin-top:14px}
+.ver{font-size:11px;color:var(--dim);margin-top:8px;opacity:.8}
 #rot{position:fixed;inset:0;z-index:9;display:none;place-items:center;text-align:center;padding:30px;background:#120a16;font-size:20px;font-weight:700}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:grid}}
 #pause{position:fixed;left:50%;top:58%;transform:translateX(-50%);z-index:3;font-weight:700;display:none;text-shadow:0 2px 8px #000}
@@ -96,6 +97,7 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
   <div><a id="back" href="../">Back to Extinction Event</a></div>
   <div class="tag" id="ctrl"></div>
   <div class="tag">Prototype: placeholder shapes, one arena, three Bloomhost enemy types.</div>
+  <div class="ver" id="ver"></div>
 </div></div>
 <div id="pause">Click to resume</div>
 <div id="rot">Turn your phone sideways to play</div>
@@ -103,7 +105,9 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
 <script src="three.min.js"></script>
 <script>
 (()=>{
+const GA_VERSION='GA v0.2';
 const $=id=>document.getElementById(id);
+$('ver').textContent=GA_VERSION;
 const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 if(!touch)document.body.classList.add('desk');
 $('ctrl').textContent=touch?'Left thumb moves. Drag on the right to aim. Hold Fire (and drag it) to shoot. Tap Jump twice to double jump onto towers.':'WASD to move, mouse to aim, click to shoot, Space to jump (twice for a double jump), R to reload.';
