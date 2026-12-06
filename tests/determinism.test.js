@@ -36,7 +36,7 @@ test('v2.50: the same seed plays the same match (state hash every 100 ticks), ev
 });
 
 
-const MATCHES2 = [['classic', ['lastfist', 'bloomhost']], ['twolane', ['axiarchs', 'lastfist']]], RIFT = ['riftcanyon', ['bloomhost', 'axiarchs']]; // v3.10: Rift Canyon in FP_V310
+const MATCHES2 = [['classic', ['lastfist', 'bloomhost']], ['twolane', ['axiarchs', 'lastfist']]], RIFT = ['riftcanyon', ['bloomhost', 'axiarchs']], ISLES = ['isles', ['lastfist', 'axiarchs']]; // v3.10: Rift Canyon in FP_V310; v3.11: Shattered Isles in FP_V311
 function modern(rw, rwLabel, matches = MATCHES2) {
   const out = [];
   for (const [map, fac] of matches) {
@@ -60,10 +60,15 @@ test('v3.08 baseline: with batch 7b2 off the two modern matches reproduce FP_V30
 const FP_V309 = ['97d0f876ffea40cfe834a5d52de8e91bec3bb487ae96c95b0a576f65d6d57b93', 'cdab1fef77be2f4d45e78a5ea1844b989b3a19c4aa64c39538243a95fa64d24d']; // recorded on v3.09 (every switch on)
 // v3.10 (batch 7c): with b7c off the two matches reproduce FP_V309 (the save's switch record as v3.09 wrote it: b7b2 only)
 test('v3.09 baseline: with batch 7c off the two modern matches reproduce FP_V309 exactly', () => {
-  assert.deepStrictEqual(modern({ b7c: false }, { b7b2: true }), FP_V309);
+  assert.deepStrictEqual(modern({ b7c: false, b7d: false }, { b7b2: true }), FP_V309); // v3.11: b7d held off too
 });
 const FP_V310 = ['cdc5264fc55d5b0807bebb81b1e204eeecbae6b4eb6e49e2f114c1c860bf492f', '3dda15cc5fb0872a98e1393b86ee78118d21c6ac64d290e883fc61049fd19fbc', '67972100276c364fad6df9a04fc9bdf2995f27a96b258b66b24930e34179f2ec']; // recorded on v3.10 (every switch on): Classic, Two-Lane, Rift Canyon
 test('v3.10 baseline: with batch 7d off Classic, Two-Lane and a Rift Canyon match reproduce FP_V310 exactly', () => {
   assert.deepStrictEqual(modern({ b7d: false }, { b7b2: true, b7c: true }, [...MATCHES2, RIFT]), FP_V310); // v3.11 (batch 7d): with b7d off (the save's switch record as v3.10 wrote it)
 });
-if (require.main === module && process.argv[2] === '--print') console.log(JSON.stringify(modern({}, null, [...MATCHES2, RIFT])));
+// v3.11 (batch 7d): every switch on (b7d too): Classic, Two-Lane, Rift Canyon (v2) and Shattered Isles, hashed as recorded
+const FP_V311 = ['c1770bacdf7f5f598f143cc718c6031bb0143585200f1c463ae4964985b4ed3d', '7c91d5fae1b06b10706896f767f549a528f02fa009bcfdb64262bce82b8fe4be', 'a8beb1c52974bf96ccf26fd0617f26ad1f7ffae2cd09d4067bc4081fe278effc', '9f4219a034db030f9775ec25c4c8f282b9e269029ea31e80e383c6e8b54d6924']; // recorded on v3.11 (every switch on)
+test('v3.11: every switch on, Classic, Two-Lane, Rift Canyon and Shattered Isles reproduce FP_V311 exactly', () => {
+  assert.deepStrictEqual(modern({}, null, [...MATCHES2, RIFT, ISLES]), FP_V311);
+});
+if (require.main === module && process.argv[2] === '--print') console.log(JSON.stringify(modern({}, null, [...MATCHES2, RIFT, ISLES])));
