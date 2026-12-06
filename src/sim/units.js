@@ -211,6 +211,7 @@ function moveNav(u, d, tu, tv, dt, mul) {
     if (N.p) { while (N.p.length > 1 && navClear(u.u, u.v, N.p[1][0], N.p[1][1])) N.p.shift(); [wu, wv] = N.p[0]; if (Math.hypot(wu - u.u, wv - u.v) < 4 && N.p.length > 1) { N.p.shift(); [wu, wv] = N.p[0]; } }
   } else if (u.nav) u.nav = undefined;
   NAV.hOn = false;
+  if (NAV.q7 && !u.bur && !u.gone) { const q = q7f2(u, wu, wv, tu, tv); if (q === 'wait') { u.moving = true; return true; } if (q === 'stop') { u.moving = false; return false; } if (q) [wu, wv] = q; } // v3.16 (b7f2): a column at a choke, yielding when blocked (src/sim/rework-7f2.js)
   if (!MAP_2D) { const k = u.lane; u.lane = null; NAV.on = false; const r = moveToward(u, d, wu, wv, dt, mul); NAV.on = true; u.lane = k; return r; }
   const du = wu - u.u, dv = wv - u.v, dd = Math.hypot(du, dv), st = d.speed * mul * dt;
   if (dd < 2) { u.moving = false; return false; }
@@ -263,6 +264,8 @@ function updateUnit(g, u, foes, dt) {
   const A = d.weapon ? acquire(g, u, d, foes, d.chase) : NO_TARGET; let { best, close } = A; // Medevacs and Recon Drones carry no weapon; melee: the chase search in the same pass (v2.37)
   const cs = po && po.o !== 'hold' && (po.o !== 'attack' || po.ju != null || po.au != null) ? ctlStep(g, u, d) : null; /* v3.14 (b7f): po.au, an attack-move to a spot */ // v2.76: heading somewhere (go, target), or retreating
   if (po) st = cs && cs.go ? 'adv' : cs && cs.run ? 'retreat' : (u.po || HOLD_PO).o; // 'adv': on the way, stopping to fight what it meets (a Titan plants for it)
+  const p7 = NAV.q7 && !po && !runs && !ord && u.p7 ? u.p7 : null; // v3.16 (b7f2): an AI unit's goal from the positional AI (src/sim/rework-7f2.js)
+  if (p7) st = 'p7';
   if (d.pounce) pounce6h(g, u, d, st, cs, A); // v2.98 (b6h): a lunge into contact (src/sim/rework-6h.js)
   const sp = u.bur ? (d.bore ? BORE.speed / d.speed : 1) : (d.fac === 'bloomhost' && !d.air && onCreep(g, u.side, u.u, u.v) ? CREEP.speed : 1) * (frz ? ABIL.frenzy.speed : 1) * (u.slowT > g.t ? 1 - u.slow : 1) * (u.snT > g.t ? 0 : 1) * (u.ltT > g.t ? 1 - LATCH.slow : 1) * (pin ? 0 : 1) * (u.sgN ? surgeMul(u) : 1) * (u.pcT > g.t ? B6H.pounce.mul : 1) * (u.bb6 === g.t ? B6H.brood.move : 1) * (u.fl6N ? 1 + Math.min(B6I.razor.max, u.fl6N * B6I.razor.per) : 1) * (u.wt7 && u.wt7 < 3 ? 1 - EV7B.flood.slow : 1); // v2.99 (b6i): a Razorwing flock's speed // v2.98 (b6h): Pounce, a Bile Bloom // v2.88: batch 5b swarm surge (sgN never set with b5b off) // v2.86: pinned; v2.84: Leapers latched on it // creep (v2.18), Frenzy Bloom (v2.20), a Gravemantle's slow (v2.27), a Rootheart's snare (v2.33)
   if (d.latch && (u.ltH || u.lt) && latchRide(g, u, d, side, dt)) return; // v2.84: a batch 3a Leaper in flight onto its host, or riding it
@@ -290,13 +293,14 @@ function updateUnit(g, u, foes, dt) {
   if (u.c7e && !side.direct && move7e(g, u, d, best, dt, sp)) return; // v3.13 (b7e): an AI unit in the gate siege or going inside The Citadel (src/sim/rework-7e.js)
   // v3.08 (b7b): an AI's group move off a meteor marker or out of lava or deep water (src/sim/rework-7b.js)
   if (g.meteor && g.meteor.at && side.persona && !g.sides[u.side].bot && !d.air && !u.siege && !u.dep && !u.bur) { const p = meteorDodge(g, u); if (p) { u.tgt = 0; u.chT = 0; moveToward(u, d, p[0], p[1], dt, sp); return; } } // v2.72: an AI's unit steps out of a meteor's circle
-  if (u.aiBack > g.t && !u.siege) { u.tgt = 0; u.chT = 0; { const bu = side.backU != null ? side.backU : home; moveToward(u, d, bu, laneTv(u, bu), dt, sp); } return; } // v2.38: a Default AI pulls it back for a moment (unit timing)
+  if (u.aiBack > g.t && !u.siege && !p7) { u.tgt = 0; u.chT = 0; { const bu = side.backU != null ? side.backU : home; moveToward(u, d, bu, laneTv(u, bu), dt, sp); } return; } // v2.38: a Default AI pulls it back for a moment (unit timing)
   if (d.siege && titanSiege(g, u, d, st, foes, cs && cs.chase)) return; // P8 (v2.37): planting, planted or unplanting
   if (d.breach && titanBreach(g, u, d, st, cs, foes, dt, sp)) return; // v2.83: planting beside a building, planted, unplanting
   if (u.phT > g.t) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // P13 (v2.37): a phased Wraithwing holds still and can't fire
   // Retreat: keep running home until back at the rally flag. A retreating unit holds its fire (v2.35, audit): it
   // attacks again only once the retreat ends, back at the flag or under a new order
   if (cs && cs.run) { u.tgt = 0; u.chT = 0; moveToward(u, d, cs.run[0], cs.run[1], dt, sp); return; } // v2.73: retreating to the base rally point, holding fire and ignoring enemies
+  if (p7 && p7[2] === 1 && Math.hypot(p7[0] - u.u, p7[1] - u.v) > 30) { u.tgt = 0; u.chT = 0; moveToward(u, d, p7[0], p7[1], dt, sp); return; } // v3.16 (b7f2): pulling back to a held position, holding fire
   if (cs && cs.want) { best = cs.want; close = false; } // v2.76: a target order's target in reach comes first
   else if (cs && cs.go && best && best.side === NEUTRAL) best = null; // v2.77: on the move, relic guards are passed by (unless targeted)
   if (!(cs && cs.want)) { // v2.86 (batch 4a): an AI's aims for its Snipers, Marksmen, Bilecasters and Gunships; Axiarch units switch to a marked target in reach
@@ -314,7 +318,7 @@ function updateUnit(g, u, foes, dt) {
     idle6k(g, u, d, home, laneTv(u, home), dt, sp); // v3.05 (b6k): the same spot as below, settling (it bounced between home and its own spot near the 12 px line)
     return;
   }
-  if (u.aiWait > g.t && !best && !(MECH7C.on && d.chase && A.prey && Math.hypot(A.prey.u - u.u, A.prey.v - u.v) <= MECH7C.holdR + d.range)) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.43: a holding melee unit still engages within holdR (falls through to the chase below) // v2.40: a Default AI holds a front-runner until its army catches up (fights only what is in reach, never chases)
+  if (u.aiWait > g.t && !p7 && !best && !(MECH7C.on && d.chase && A.prey && Math.hypot(A.prey.u - u.u, A.prey.v - u.v) <= MECH7C.holdR + d.range)) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.43: a holding melee unit still engages within holdR (falls through to the chase below) // v2.40: a Default AI holds a front-runner until its army catches up (fights only what is in reach, never chases)
   if (d.exile && sevStep(g, u, foes, st)) { u.moving = false; return; } // v2.82: a Severance's rift orb, when a group is worth it
   if (d.latch && !pin && latchJump(g, u, d, st, cs, foes, best, dt, sp, side)) return; // v2.84: a batch 3a Leaper leaps onto a host
   if (d.rsChain && u.rsH && !u.leaping && rsOut(g, u, best, st, cs)) return; // v2.85: out on a strike with nothing left in reach: home
@@ -395,11 +399,12 @@ function updateUnit(g, u, foes, dt) {
     if (side.leash != null && !d.siege && !d.air) tu = dir > 0 ? Math.min(tu, side.leash) : Math.max(tu, side.leash); // v2.38: a Default AI's army stays within reach of its Titans while they plant
     if (e6g && e6g.v != null && tu === end) { tv = e6g.v; if (!d.air && MAP_2D && NAV.on && navShut(tu, tv)) [tu, tv] = navOpen(tu, tv); } // v2.97 (b6g): straight at the building holding the shield
   }
+  if (p7) { tu = p7[0]; tv = p7[1]; } // v3.16 (b7f2): its spot from the positional AI
   if (u.ag6 && !po && st !== 'retreat') { tu = u.ag6[0]; tv = u.ag6[1]; } // v2.99 (b6i): an AI's Razorwing flock on a raid
   if (u.rmF) { const R = g.t < u.rmF.t ? ctlEnt(g, u.rmF.r) : null; if (R && ruinGate(R)) { tu = u.rmF.u; tv = u.rmF.v; } else u.rmF = undefined; } // v2.83: an AI's unit out of a Ruinmaw's mouth fights around it
   if (u.bkG && d.creepHold && st !== 'attack' && tu === home) tv = u.bkG[1]; // v2.85: its spot on the creep
-  if ((MAP_LANED || MAP.open) && tv === u.laneV) tv = laneTv(u, tu); // v3.14 (b7f): an open map's depth along its spine (openTv); v2.63: the lane's depth there (Classic: unchanged)
-  if (MAP.open && !side.direct && !d.air && st !== 'retreat') [tu, tv] = goal7f(g, u, tu, tv); // v3.14 (b7f): an AI's ground unit keeps its goal a moment (src/sim/rework-7f.js)
+  if ((MAP_LANED || MAP.open) && !p7 && tv === u.laneV) tv = laneTv(u, tu); // v3.14 (b7f): an open map's depth along its spine (openTv); v2.63: the lane's depth there (Classic: unchanged)
+  if (MAP.open && !NAV.q7 && !side.direct && !d.air && st !== 'retreat') [tu, tv] = goal7f(g, u, tu, tv); /* v3.16 (b7f2): off with the positional AI (its goals hold still) */ // v3.14 (b7f): an AI's ground unit keeps its goal a moment (src/sim/rework-7f.js)
   if (!(idle6k(g, u, d, tu, tv, dt, sp))) u.face = dir; // v3.05 (b6k): settles at its spot (src/sim/rework-6k.js)
 }
 

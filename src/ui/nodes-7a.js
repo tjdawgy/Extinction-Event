@@ -15,7 +15,7 @@ const NODE7_TXT = {
   forge: () => `All of its holder's production runs ${Math.round((N7.forge.prod - 1) * 100)}% faster. Two Forges don't stack.` + inc7('forge'),
   relay: () => 'A forward reinforcement point, used differently by each faction. Nothing arrives instantly, and every arrival can be seen.' + inc7('relay'),
   spring: () => `Its holder's units within ${N7.spring.r} heal ${Math.round(N7.spring.heal * 100)}% of their health a second (it doesn't stack with other healing: the larger applies).` + inc7('spring'),
-  gun: () => `A heavy cannon that fires for its holder: range ${N7.gun.range}, ${N7.gun.dmg} damage every ${N7.gun.cd} s, ground units only. It can't be destroyed, only captured, and doesn't fire while neutral.` + inc7('gun'),
+  gun: () => `A heavy cannon that fires for its holder: range ${game ? gunR7(game) : N7.gun.range}, ${N7.gun.dmg} damage every ${N7.gun.cd} s, ground units only. It can't be destroyed, only captured, and doesn't fire while neutral.` + inc7('gun'),
   vault: () => `The Citadel's treasury, inside the fortress: it pays its holder ${N7.vault.inc} times a Refinery's income (+${NODE_INC.c * N7.vault.inc} credits and +${NODE_INC.e * N7.vault.inc} energy a second) and takes ${capS7('vault')} s to capture. The Gun Emplacement beside it covers both gates.`, // v3.13 (b7e)
   cache: () => `Pays ${N7.cache.c} credits and ${N7.cache.e} energy once, to whoever captures it first; then it is depleted. The long capture is the risk: your army has to stand there.`,
 };

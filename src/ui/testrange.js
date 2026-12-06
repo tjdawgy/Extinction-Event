@@ -37,7 +37,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles'], ['b7e', 'Batch 7e citadel'], ['b7f', 'Batch 7f open map']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
+const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles'], ['b7e', 'Batch 7e citadel'], ['b7f', 'Batch 7f open map'], ['b7f2', 'Batch 7f2 open-map AI']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
@@ -258,6 +258,7 @@ function trSetup() {
       <span class="lbl">Compare</span><div class="trrow">${trSeg('trCr', [[1, '1 row'], [2, '2 rows'], [3, '3 rows']], n)}${cmp ? '<button class="trq" id="trCp">Copy the right side to every row</button>' : ''}<small class="trn">Rows that can't touch: the same enemy, a different attacker in each</small></div>
       ${TR_RW.length ? `<span class="lbl trtop">Rework switches</span><div class="trrw trtop">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${TR_RW.map(([key, nm]) => trSeg(`trRw${k}${key}`, [[1, nm + ' on'], [0, 'off']], trRw(k)[key] ? 1 : 0)).join('')}</div>`).join('')}<small class="trn">Each row's switches for this batch's changes (off: the previous version)</small></div>` : ''}
       <span class="lbl">Extinction events</span><div class="trrow" id="trEv">${trSeg('trEm', ev7bMaps().map(k => [k, MAPS[k].display.name]), TR7B.map)}${trSeg('trEs', EV7B_AT, TR7B.at)}<button class="trq" id="trEgo">Watch the event</button><small class="trn">An AI match on that map (the factions placed for left and right), starting just before the stage picked, with row 1's switches</small></div>
+      <span class="lbl">Stress test</span><div class="trrow"><button class="trq" id="trStress">Stress test</button><small class="trn">200 units (the three factions mixed) fight on Dust Basin for 30 s; then the average and worst frame rate show on screen</small></div>
       <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Pairs too alike (and Red with Green) are never used together: the other side is rolled again</small></div>
       <span class="lbl">Setups</span><div class="trrow trsv"><input id="trNm" maxlength="24" placeholder="Name this setup" aria-label="Setup name"><button class="trq" id="trSv">Save</button>
         ${saved.map((x, i) => `<span class="trit"><button class="trq" data-load="${i}">${cxEsc(x.name)}</button><button class="trq trdel" data-del="${i}" aria-label="Delete ${cxEsc(x.name)}">×</button></span>`).join('')}<small class="trn">${saved.length}/${TR_MAX} saved on this device</small></div>
@@ -279,6 +280,7 @@ function trSetup() {
   seg('trCb', k => { if (cmp) { trSetup(); toast('Control the left side myself is off in Compare mode', 'bad'); return; } trCtl(k === '1'); });
   seg('trCr', k => trRowsSet(+k));
   seg('trEm', k => { TR7B.map = k; }); seg('trEs', k => { TR7B.at = k; }); $('trEgo').addEventListener('click', startEvent7b); // v3.08 (b7b)
+  $('trStress').addEventListener('click', () => stress7f2('dustbasin')); // v3.16 (b7f2)
   for (let k = 0; k < n; k++) for (const [key] of TR_RW) seg(`trRw${k}${key}`, v => { trRw(k)[key] = v === '1'; TR.go = false; trBuild(); toast(`Row ${k + 1}: ${trRwTag(k)}`, 'ok'); });
   for (let k = 0; k < n; k++) for (const s2 of [0, 1]) seg(`trTc${k}${s2}`, v => { trTc(k)[s2] = v; TR.go = false; trBuild(); const c = TR.games[k].tc; toast(`Row ${k + 1}: ${PALETTE[c[0]].name} and ${PALETTE[c[1]].name}`, 'ok'); }); // v2.93
   for (const b of document.querySelectorAll('#trQ button')) b.addEventListener('click', () => trPreset(TR_PRESETS[+b.dataset.i]));

@@ -497,12 +497,13 @@ function aiUpdate(g, s, dt) {
   } else if (side.pushTo !== null && bold && (myV > (thV + hqVal) * 1.3 || (since > 50 && myV > thV * 1.1))) {
     side.pushTo = null; side.pushMode = 'all'; side.stanceAt = g.t;
   }
-  if (aiFix(P, 'raid') && D.raid) aiRaid(g, s, mine, myV, D.raid); // v2.60; v2.61: per difficulty (DIFF.raid)
+  if (aiFix(P, 'raid') && D.raid && !ai7f2On(g)) aiRaid(g, s, mine, myV, D.raid); // v3.16 (b7f2): an open map raids by ai7f2 // v2.60; v2.61: per difficulty (DIFF.raid)
   if (MAP_LANED) aiLanes(g, s, D, mine, theirs, threat, myV, thV); // v2.67: a lane map (never on Classic)
   aiNode6g(g, s, D, mine, theirs, threat, myV); // v2.97 (b6g): node memory; the Bloomhost AI's node assaults (src/sim/rework-6g.js)
   if (g.x7b && !g.noStorm) ai7b(g, s, D, mine, theirs, threat, myV, thV); // v3.08 (b7b): the map's event: consumed lanes, flooded nodes, out of lava and water, the Stage 3 push (src/sim/rework-7b.js)
   if (MAP.isles && rwB7d(g)) aiCliff7d(g, s, D, mine, theirs); // v3.11 (b7d): aircraft take and hold the cliff islands (src/sim/rework-7d.js)
   if (g.n7) ai7a(g, s, D, P, mine, theirs, threat, myV); // v3.07 (b7a): node types: capture groups by personality, Relays, defend and punish (src/sim/rework-7a.js)
+  if (ai7f2On(g)) ai7f2(g, s, D, P, mine, theirs, myV, thV); // v3.16 (b7f2): an open map's positional AI (src/sim/rework-7f2.js)
   if (BREAK.ai.on) aiBreak(g, s, mine); // v2.69 (a)
   aiAbility(g, s, P, { mine, theirs, threat, myV, thV });
   aiMicro(g, s, D, mine);

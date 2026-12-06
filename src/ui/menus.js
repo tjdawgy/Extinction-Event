@@ -44,7 +44,8 @@ function showSettings(back) {
   const live = !musicMenu();
   overlay(`<div class="sethd"><h1>Settings</h1><button class="ghost rst" id="bAudReset">Reset audio settings</button><button class="ghost" id="bSetBack">Back</button></div>
     <div class="aset">
-      <div class="acol"><p class="kicker">Volume</p>${slider('master', 'Master')}${slider('music', 'Music', 'musicOn')}${slider('sfx', 'Sound effects', 'sfxOn')}</div>
+      <div class="acol"><p class="kicker">Volume</p>${slider('master', 'Master')}${slider('music', 'Music', 'musicOn')}${slider('sfx', 'Sound effects', 'sfxOn')}
+        <p class="kicker">Display</p><div class="ashd"><span class="lbl">Show frame rate</span><div class="seg" id="t_fps"><button data-v="1" class="${FPS7.on ? 'on' : ''}">On</button><button data-v="0" class="${FPS7.on ? '' : 'on'}">Off</button></div></div></div>
       <div class="acol"><p class="kicker">Battle music</p>
         <div class="ashd"><span class="lbl">Playlist</span><div class="seg" id="t_order"><button data-v="1" class="${AUD.shuffle ? 'on' : ''}">Shuffle</button><button data-v="0" class="${AUD.shuffle ? '' : 'on'}">In order</button></div></div>
         <div class="atrk" id="trkList">${battleTracks().map(t => `<button data-id="${t.id}" class="${AUD.off.includes(t.id) ? '' : 'on'}" aria-pressed="${!AUD.off.includes(t.id)}"><i></i>${cxEsc(t.name)}</button>`).join('')}</div>
@@ -59,6 +60,7 @@ function showSettings(back) {
     if (tog) for (const b of $('t_' + k).children) b.addEventListener('click', () => { audSet({ [tog]: b.dataset.v === '1' }); for (const x of $('t_' + k).children) x.classList.toggle('on', x === b); });
   }
   for (const b of $('t_order').children) b.addEventListener('click', () => { audSet({ shuffle: b.dataset.v === '1' }); for (const x of $('t_order').children) x.classList.toggle('on', x === b); });
+  for (const b of $('t_fps').children) b.addEventListener('click', () => { fps7Set(b.dataset.v === '1'); for (const x of $('t_fps').children) x.classList.toggle('on', x === b); }); // v3.16 (b7f2): the frame-rate readout
   for (const b of $('trkList').children) b.addEventListener('click', () => {
     const id = b.dataset.id, on = AUD.off.includes(id);
     audSet({ off: on ? AUD.off.filter(x => x !== id) : [...AUD.off, id] });

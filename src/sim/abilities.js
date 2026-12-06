@@ -26,7 +26,7 @@ for (const [k, f] of Object.entries({
   corrosive: A => `A spore cloud for ${txN(A.dur)} s: enemy ground units inside take ${txN(A.dps)} damage per second and are corroded (${txP(A.corr)} more damage taken; the ${txP(CORR.cap)} corrosion cap still applies). Not aircraft or buildings; they can walk out. Target any explored ground.`,
   mwarp: A => `Up to ${A.n} of your units inside the circle (the most damaged first) channel for ${txN(A.ch)} s, then warp to your warp point. It moves units; it never creates any. Target ground you can see with your units on it.`,
   overcharge: A => `Your units inside the circle regain ${txP(A.regen)} of their shields per second, even under fire, and take ${txP(A.cut)} less damage for ${txN(A.dur)} s (with ${'a brace'}, never more than ${txP(A.cap)} less). Shields only: no health, no invulnerability.`,
-  beam: A => `After a ${txN(A.delay)} s warning, a beam sweeps ${txN(A.len)} along the lane over ${txN(A.sweep)} s: ${txN(A.dmg)} damage to every enemy ground unit and building it passes. Not aircraft, not a shielded HQ. Target explored ground on the lane.`,
+  beam: A => REWORK.b7f2 ? `After a ${txN(A.delay)} s warning, a beam sweeps ${txN(A.len)} from the spot you tap over ${txN(A.sweep)} s, ${txN(A.w * 2)} wide: ${txN(A.dmg)} damage to every enemy ground unit and building it passes. Not aircraft, not a shielded HQ. Tap any spot you can see (not fog); drag from it to aim the sweep, or just tap to sweep toward the enemy HQ.` /* v3.16 (b7f2): the free aim */ : `After a ${txN(A.delay)} s warning, a beam sweeps ${txN(A.len)} along the lane over ${txN(A.sweep)} s: ${txN(A.dmg)} damage to every enemy ground unit and building it passes. Not aircraft, not a shielded HQ. Target explored ground on the lane.`,
 })) liveStr(ABIL[k], 'tip', () => f(ABIL[k]));
 const abList = side => FACTIONS[facOf(side.faction)].abil; // the abilities this side can use (one shared cooldown)
 // Temporary units (v2.20; the Cloudwing reuses this in v2.21): unit.temp = the game time it expires. No supply, a hard
@@ -52,18 +52,20 @@ function abilityCheck(g, s, k, u, v) {
   if (u === undefined) return { ok: true };
   if (u < 0 || u > L || Math.abs(v) > (MAP_2D ? MAP.size.h / 2 : 220)) return { ok: false, msg: 'Target the battlefield' };
   const f = g.fog[s], c = cellOf(u, v);
-  const explored = k === 'strike' || k === 'corrosive' || k === 'beam'; // the area attacks need explored ground; the rest, ground in view
+  const free7 = k === 'beam' && rwB7f2(g); // v3.16 (b7f2): the Beam's free aim: any spot in view now, on any map (src/sim/rework-7f2.js)
+  if (free7 && !f.vis[c]) return { ok: false, msg: "Can't target fog" };
+  const explored = !free7 && (k === 'strike' || k === 'corrosive' || k === 'beam'); // the area attacks need explored ground; the rest, ground in view
   if (explored ? !f.exp[c] : !f.vis[c]) return { ok: false, msg: explored ? `${A.name} needs explored ground` : `${A.name} needs ground you can see` };
   if (k === 'brood') { // a pod lands only on open lane ground, clear of the enemies this side can see (v2.20)
     if (brood6j(g) ? !onLane6g(u, v) : Math.abs(v) > LANE_V + 25) return { ok: false, msg: 'Emergency Brood needs open ground on the lane' };
     if (MAP.open && NAV.on && navShut(u, v)) return { ok: false, msg: 'Emergency Brood needs open ground, not a cliff' }; // v3.14 (b7f): an open map's cliffs // v3.00 (b6jfix): on a lane map, any lane
     if (g.ents.some(e => e.kind === 'u' && e.side !== s && e.hp > 0 && !UDEF[e.type].air && visibleTo(g, s, e) && Math.hypot(e.u - u, e.v - v) < A.clear)) return { ok: false, msg: 'Emergency Brood needs ground clear of enemies' };
   }
-  if (k === 'beam' && (beamLane6g(g) ? !onLane6g(u, v) : Math.abs(v) > LANE_V + 25)) return { ok: false, msg: 'Purification Beam needs a spot on the lane' }; // v2.28 (v2.97, b6g: on a lane map, any lane)
+  if (k === 'beam' && !free7 && (beamLane6g(g) ? !onLane6g(u, v) : Math.abs(v) > LANE_V + 25)) return { ok: false, msg: 'Purification Beam needs a spot on the lane' }; // v2.28 (v2.97, b6g: on a lane map, any lane)
   if (k === 'mwarp' && !mwarpPick(g, s, u, v).length) return { ok: false, msg: 'Mass Warp needs your units inside the circle' };
   return { ok: true };
 }
-function useAbility(g, s, k, u, v) {
+function useAbility(g, s, k, u, v, dir) { // dir (v3.16, b7f2): the Beam's sweep direction [du, dv] (none: toward the enemy HQ)
   RNG.g = g; // v2.50: roll from this match's stream (these can run from the UI, between ticks)
   const r = abilityCheck(g, s, k, u, v);
   if (!r.ok) return r;
@@ -87,7 +89,8 @@ function useAbility(g, s, k, u, v) {
   } else if (k === 'mwarp') { // v2.28: the chosen units channel at once and arrive at the end (updateAbilities)
     const wp = warpAt(g, s); // v2.96 (b6f): the player's default beside the base rally point
     g.abil.push({ k, side: s, u, v, t0: g.t, end: g.t + A.ch, ids: mwarpPick(g, s, u, v).map(e => e.id), wu: wp.u, wv: wp.v });
-  } else if (k === 'beam') g.abil.push({ k, side: s, u, v: beamV6g(g, u, v), /* v2.97 (b6g): on any lane */ t0: g.t, end: g.t + A.delay + A.sweep, at: 0, hit: [] }); // at: how far the sweep has gone (0-1)
+  } else if (k === 'beam' && rwB7f2(g)) { const [du, dv] = beamDir7f2(g, s, u, v, dir); g.abil.push({ k, side: s, u, v, du, dv, t0: g.t, end: g.t + A.delay + A.sweep, at: 0, hit: [] }); } // v3.16 (b7f2): from the spot, along du, dv
+  else if (k === 'beam') g.abil.push({ k, side: s, u, v: beamV6g(g, u, v), /* v2.97 (b6g): on any lane */ t0: g.t, end: g.t + A.delay + A.sweep, at: 0, hit: [] }); // at: how far the sweep has gone (0-1)
   else if (k === 'strike' || k === 'brood') g.abil.push({ k, side: s, u, v, t0: g.t, end: g.t + A.delay });
   else g.abil.push({ k, side: s, u, v, t0: g.t, end: g.t + A.dur });
   ev(g, { type: 'ability', side: s, k, u, v });
@@ -117,6 +120,7 @@ function mwarpLand(g, a) {
 // The Purification Beam's sweep (v2.28): the head runs from one end of the strip to the other, toward the enemy, over
 // A.sweep seconds; every enemy ground unit and building it passes takes A.dmg once. A shielded HQ is untouched (damage()).
 function beamStep(g, a) {
+  if (a.du !== undefined) return beamStep7f2(g, a); // v3.16 (b7f2): a free-aimed Beam (src/sim/rework-7f2.js)
   const A = ABIL.beam, dir = dirOf(a.side), x0 = a.at * A.len;
   a.at = Math.min(1, (g.t - a.t0 - A.delay) / A.sweep); const x1 = a.at * A.len, start = a.u - dir * A.len / 2;
   for (const e of g.ents) {

@@ -132,10 +132,10 @@ function spring7(g, n, dt) {
 const GUN7_SRC = { kind: 'n', hp: 1 }; // the shell's source for damage(): not a unit (no thorns, no frenzy)
 function gun7(g, n, dt) {
   const G = N7.gun; if ((n.cd7 = (n.cd7 || 0) - dt) > 0) return;
-  const s = n.owner; let T = null, bd = 1e9;
+  const s = n.owner, R = gunR7(g); let T = null, bd = 1e9; // v3.16 (b7f2): The Citadel's Gun covers its courtyard only (gunR7, src/sim/rework-7f2.js)
   for (const e of g.ents) {
     if (e.kind !== 'u' || e.side !== 1 - s || e.hp <= 0 || e.gone || e.shielded || e.phT > g.t || (UDEF[e.type].air && !(e.lnd >= 2)) || !visibleTo(g, s, e)) continue;
-    const d = rd7(n, e); if (d <= G.range && (d < bd || (d === bd && e.id < T.id))) { bd = d; T = e; }
+    const d = rd7(n, e); if (d <= R && (d < bd || (d === bd && e.id < T.id))) { bd = d; T = e; }
   }
   if (!T) { n.cd7 = 0; return; }
   n.cd7 = G.cd; n.aim7 = [T.u, T.v];

@@ -46,7 +46,7 @@ function onAbil(k, el) {
   closePanel();
   aim = { k, placed: false, u: 0, v: 0, ok: false, msg: '' };
   $('aim').style.setProperty('--ac', AB_COL[k]);
-  $('aimName').textContent = ABIL[k].name; $('aimTxt').textContent = ': tap the battlefield to place it';
+  $('aimName').textContent = ABIL[k].name; $('aimTxt').textContent = k === 'beam' && rwB7f2(game) ? ': tap a spot you can see, or drag from it to aim' : ': tap the battlefield to place it'; // v3.16 (b7f2)
   $('aim').classList.remove('hide');
   refreshAbil();
 }
@@ -56,6 +56,7 @@ function endAim() { // ends ability targeting and Set warp point (v2.76: base fl
 }
 $('aimX').addEventListener('click', endAim);
 function aimTap(x, y) {
+  if (beam7f2Aim()) return beamTap7f2(x, y); // v3.16 (b7f2): the Beam's free aim (src/ui/b7f2.js)
   const w = toWorld(x, y), vh = aimV6j(game), u = clamp(w.x, -40, L + 40), v = clamp(w.y / DY, -vh, vh), A = ABIL[aim.k]; // v3.00 (b6jfix, A3): the whole depth of a lane map (Three-Lane's outer lanes lie beyond ±240)
   if (aim.placed && Math.hypot(u - aim.u, v - aim.v) <= A.r) { // second tap inside the circle: confirm
     const r = useAbility(game, myS(), aim.k, aim.u, aim.v);

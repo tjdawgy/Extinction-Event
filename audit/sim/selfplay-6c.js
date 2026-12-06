@@ -11,7 +11,7 @@
 const { fork } = require('child_process'), fs = require('fs'), path = require('path');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
 const F = ['lastfist', 'bloomhost', 'axiarchs'], P = ['boomer', 'economist', 'turtle'];
-const MAPS = arg('maps', 'classic,twolane,threelane').split(','), ALLMAPS = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel']; // v3.10: Rift Canyon (--maps riftcanyon); v3.11: Shattered Isles (--maps isles); v3.13: The Citadel (--maps citadel)
+const MAPS = arg('maps', 'classic,twolane,threelane').split(','), ALLMAPS = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin']; // v3.10: Rift Canyon (--maps riftcanyon); v3.11: Shattered Isles (--maps isles); v3.13: The Citadel (--maps citadel); v3.16: Dust Basin (--maps dustbasin)
 const only = arg('only', '') ? new Set(arg('only').split(',')) : null; // v2.94 (batch 6d): --only boomer:turtle,turtle:boomer keeps those personality pairs (p0:p1)
 const out = arg('out', path.join(__dirname, '..', 'logs-p1', 'selfplay6c-a1')), maxT = arg('maxT', '1810'), J = +arg('jobs', '4'), rw = arg('rw', '');
 fs.mkdirSync(out, { recursive: true });

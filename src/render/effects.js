@@ -400,7 +400,38 @@ function onAbilCast(g, a, lit) {
 // The Purification Beam's strip (v2.28): its two ends along the lane, the start being the end away from the target side
 const beamEnds = a => { const h = ABIL.beam.len / 2 * dirOf(a.side); return [a.u - h, a.u + h]; };
 // What the player may see of an enemy ability that covers more than one spot (v2.28): any of its points in view
-const beamSeen = (a, lit) => a.side === myS() || beamEnds(a).some(u => lit(u, a.v)) || lit(a.u, a.v);
+const beamSeen = (a, lit) => a.side === myS() || (a.du !== undefined ? beamPts7f2(a).some(p => lit(p[0], p[1])) : beamEnds(a).some(u => lit(u, a.v))) || lit(a.u, a.v); // v3.16 (b7f2): a free-aimed strip's start, middle and end
+// v3.16 (b7f2): a free-aimed Beam's strip: its start, middle and end points; its four corners; the point x along it
+const beamPts7f2 = a => { const l = ABIL.beam.len; return [[a.u, a.v], [a.u + a.du * l / 2, a.v + a.dv * l / 2], [a.u + a.du * l, a.v + a.dv * l]]; };
+const beamAt7f2 = (a, x, y = 0) => [a.u + a.du * x - a.dv * y, a.v + a.dv * x + a.du * y];
+function beamPoly7f2(c, a, x0, x1) { const w = ABIL.beam.w; c.beginPath(); [[x0, -w], [x1, -w], [x1, w], [x0, w]].forEach(([x, y], i) => { const [u, v] = beamAt7f2(a, x, y), q = P(u, v); if (i) c.lineTo(q.x, q.y); else c.moveTo(q.x, q.y); }); c.closePath(); }
+function drawBeamStrip7f2(c, g, a, time, aimOnly, col) { // the warning (dashed outline, the start line, an arrow, the countdown), then the sweep; aimOnly: the player's aim
+  const A = ABIL.beam, s0 = P(a.u, a.v), line = (x0, y0, x1, y1) => { const p = P(...beamAt7f2(a, x0, y0)), q = P(...beamAt7f2(a, x1, y1)); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); };
+  const warm = g.t - a.t0, left = aimOnly ? 1 : A.delay - warm;
+  if (left > 0) {
+    const k = aimOnly ? 0.6 : clamp(warm / A.delay, 0, 1), pulse = aimOnly ? 1 : 0.6 + 0.4 * Math.sin(time * 12);
+    c.fillStyle = aimOnly ? col : `rgba(200,225,255,${0.08 + 0.12 * k})`; c.globalAlpha = aimOnly ? 0.16 : 1; beamPoly7f2(c, a, 0, A.len); c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = aimOnly ? col : `rgba(190,215,255,${0.55 + 0.45 * pulse})`; c.lineWidth = aimOnly ? 2.4 : 2; c.setLineDash([8, 6]); beamPoly7f2(c, a, 0, A.len); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = aimOnly ? col : 'rgba(235,245,255,0.85)'; c.lineWidth = 1.6; c.beginPath(); line(0, -A.w, 0, A.w); c.stroke(); // where the sweep starts
+    c.beginPath(); line(A.len * 0.38, 0, A.len * 0.62, 0); line(A.len * 0.62, 0, A.len * 0.54, -9); line(A.len * 0.62, 0, A.len * 0.54, 9); c.stroke(); // an arrow along the sweep
+    if (aimOnly) { c.beginPath(); c.ellipse(s0.x, s0.y, 7, 7 * DY, 0, 0, 7); c.fillStyle = col; c.fill(); return; } // the spot
+    c.fillStyle = '#fff'; c.font = '700 14px -apple-system,system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(left.toFixed(1), s0.x, s0.y - A.w * DY - 8);
+    if (left < 0.7) { const b = 1 - left / 0.7; c.strokeStyle = `rgba(215,200,255,${0.25 + 0.5 * b})`; c.lineWidth = 2 + b * 5; c.beginPath(); c.moveTo(s0.x, s0.y - 600); c.lineTo(s0.x, s0.y); c.stroke(); } // the beam descends
+    return;
+  }
+  const at = a.done ? 1 : a.at, fade = a.done ? clamp((a.end - g.t) * 4 + 0.3, 0, 1) : 1, h = P(...beamAt7f2(a, at * A.len, 0));
+  c.globalCompositeOperation = 'lighter';
+  c.fillStyle = `rgba(170,150,255,${0.22 * fade})`; beamPoly7f2(c, a, 0, at * A.len); c.fill(); // the burned band
+  if (!a.done) {
+    const gr = c.createLinearGradient(0, h.y - 420, 0, h.y);
+    gr.addColorStop(0, 'rgba(200,190,255,0)'); gr.addColorStop(1, 'rgba(235,240,255,0.9)');
+    c.fillStyle = gr; c.fillRect(h.x - 7, h.y - 420, 14, 420);
+    c.fillStyle = 'rgba(255,255,255,0.95)'; c.fillRect(h.x - 2, h.y - 420, 4, 420);
+    stamp(c, GLOW.white, h.x, h.y, A.w * 1.1, 0.9); stamp(c, GLOW.cyan, h.x, h.y, A.w * 1.6, 0.7);
+    if (VFX.rnd() < 0.8 * QMUL[VFX.q]) vPart(h.x + vr(-4, 4), h.y + vr(-A.w * DY, A.w * DY), vr(-30, 30), vr(-90, -30), vr(0.3, 0.6), 2, 1, '#e6ecff', 0, 0);
+  }
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+}
 function onStrike(g, a, lit) { // the blast is drawn where the player may see it; hidden units caught in it show nothing
   if (!abilSeen(a, lit)) return;
   const w = P(a.u, a.v), R0 = ABIL.strike.r;
@@ -459,6 +490,7 @@ function drawAbilities(c, g, lit, time) {
 // Purification Beam (v2.28): during the warning, the strip outlined in pale violet-white with a countdown; then a column
 // of light sweeps along it, leaving a fading scorched band behind the head
 function drawBeamStrip(c, g, a, time) {
+  if (a.du !== undefined) return drawBeamStrip7f2(c, g, a, time); // v3.16 (b7f2): a free-aimed Beam
   const A = ABIL.beam, [u0, u1] = beamEnds(a), y0 = P(0, a.v - A.w).y, y1 = P(0, a.v + A.w).y, lo = Math.min(u0, u1), wdt = Math.abs(u1 - u0);
   const warm = g.t - a.t0, left = A.delay - warm;
   if (left > 0) {
@@ -643,6 +675,7 @@ function drawShield(c, u, t) { // a shimmering bubble around a shielded unit, fa
 function drawAim(c, g) {
   if (!aim || !aim.placed) return;
   const A = ABIL[aim.k], w = P(aim.u, aim.v), col = aim.ok ? AB_COL[aim.k] : '#ff4d4d';
+  if (aim.k === 'beam' && aim.du !== undefined) { drawBeamStrip7f2(c, g, aim, 0, true, col); return; } // v3.16 (b7f2): the free-aimed strip, from the spot along the drag (or toward the enemy HQ)
   if (aim.k === 'beam') { // v2.28: the strip it will sweep, and which way
     const v = beamV6g(g, aim.u, aim.v), [u0, u1] = beamEnds({ u: aim.u, side: myS() }), y0 = P(0, v - A.w).y, y1 = P(0, v + A.w).y;
     c.globalAlpha = 0.16; c.fillStyle = col; c.fillRect(Math.min(u0, u1), y0, Math.abs(u1 - u0), y1 - y0);

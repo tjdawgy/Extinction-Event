@@ -154,7 +154,7 @@ const open7e = g => !!(g.x7e && (g.x7e.col || g.x7e.br.length));
 // An enemy-held Gun covering node n: the value a capture group there must add (ai7a)
 function gunNear7e(g, s, n) {
   const G = gunN7e(g); if (!G || G.owner !== 1 - s || G.dm7) return 0;
-  return Math.hypot(n.u - G.u, (n.v || 0) - G.v) <= N7.gun.range + 30 ? B7E.ai.gunV : 0;
+  return Math.hypot(n.u - G.u, (n.v || 0) - G.v) <= gunR7(g) + 30 ? B7E.ai.gunV : 0; // v3.16 (b7f2): its range (gunR7)
 }
 // The attack lane (aiLanes3, a new base attack): the centre through the fortress or an outer lane. For the centre: holding the Gun,
 // the walls broken, an aggressive personality, siege units (they outrange the Gun), an enemy Vault to take. Against: an enemy Gun
@@ -166,7 +166,7 @@ function pick7e(g, s, army, en, k0) {
   if (G && G.owner === s) f += 1.5; else if (G && G.owner === 1 - s) f -= open7e(g) ? 0.5 : 1.5;
   if (open7e(g)) f += 0.75;
   if (V && V.owner === 1 - s) f += 0.5;
-  const sg = armyValue(army.filter(u => { const d = UDEF[u.type]; return d.minRange || d.siege || (d.range || 0) > N7.gun.range; }));
+  const sg = armyValue(army.filter(u => { const d = UDEF[u.type]; return d.minRange || d.siege || (d.range || 0) > gunR7(g); })); // v3.16 (b7f2): gunR7
   if (myV > 0 && sg / myV > 0.2) f += 0.75;
   if (en[1] > Math.max(myV, 1) * 1.3) f -= 1;
   const k = f > 0 ? 1 : k0 !== 1 ? k0 : en[0] <= en[2] ? 0 : 2;
@@ -181,7 +181,7 @@ function siege7e(g, s, army, k) {
   const clear = () => { for (const u of army) if (u.c7e && u.c7e.k === 'sg') u.c7e = undefined; };
   if (!on) { if (S) side.sg7e = null; clear(); return; }
   if (S && S.at === side.stanceAt && S.go) { clear(); return; }
-  const gx = F.c[0] - dir * F.hx, su = gx - dir * (N7.gun.range + 70);
+  const gx = F.c[0] - dir * F.hx, su = gx - dir * (gunR7(g) + 70); // v3.16 (b7f2): gunR7
   if (!S || S.at !== side.stanceAt) { side.sg7e = { at: side.stanceAt, t0: g.t, go: 0 }; X.sg[s]++; }
   const T = side.sg7e, ground = army.filter(u => !UDEF[u.type].air && !(u.c7e && u.c7e.k === 'in') && u.lane === 1 && (gx - u.u) * dir > 0);
   const near = ground.filter(u => Math.abs(u.u - su) <= B7E.ai.siegeR), v = armyValue(ground);

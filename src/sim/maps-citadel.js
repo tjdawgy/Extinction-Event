@@ -5,7 +5,7 @@
    to the fortress, so the centre lane meets the fortress at its gate. The fortress (citadel below) is a ring of walls with one gate
    facing each side (on the centre lane); walls close the ground for ground units (the navigation grid), except burrowed Bloomhost
    units, which pass under them; aircraft fly over. Walls can't be attacked: the meteor storm breaks one section a side in Stage 2
-   and brings them all down in Stage 3 (src/sim/rework-7e.js). Inside: the map's one Gun Emplacement (covering both gates) and the
+   and brings them all down in Stage 3 (src/sim/rework-7e.js). Inside: the map's one Gun Emplacement (covering both gates; v3.16, b7f2: its courtyard only, gunR7) and the
    Vault (a node type of its own: twice a Refinery's income, 2 T to capture). Only with REWORK.b7e: with it off the map is never
    listed or played.
    Node order: 0 the west Refinery, 1 the centre (the Vault), 2 the east Refinery (the three spots the AI knows from Classic), then
@@ -42,7 +42,7 @@ MAPS.citadel = (() => {
     citadel: { c: [1150, 0], hx: 170, hy: 140, t: 20, gate: 45, brk: 80 },
     nodes: [
       wr, { id: 'c', name: 'Vault', type: 'income', at: [1150, 55], r: 45, fixed: true }, er, // the Vault, inside the fortress
-      { id: 'g', name: 'Gun Emplacement', type: 'income', at: [1150, -55], r: 40, fixed: true }, // the map's one Gun Emplacement, inside the fortress (covers both gates)
+      { id: 'g', name: 'Gun Emplacement', type: 'income', at: [1150, -55], r: 40, fixed: true }, // the map's one Gun Emplacement, inside the fortress (covers both gates; b7f2: the courtyard only)
       wf, ef, wt, et, wy, ey, ws, es,
     ],
     conditions: ['heavyFog', 'scarce'],

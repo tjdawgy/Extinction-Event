@@ -50,6 +50,11 @@ function draw7fUi() { // each frame: show or hide the corner minimap and draw it
   const on = open7f() && !game.spectate, box = $('mm7f');
   if (box.classList.contains('hide') === on) box.classList.toggle('hide', !on);
   if (!on) return;
+  if (game.rw && game.rw.b7f2) { // v3.16 (b7f2): just right of the army column (#lanes), whatever its width, never over it
+    const ln = $('lanes'), op = box.offsetParent, x = ln && ln.offsetWidth ? Math.round(ln.getBoundingClientRect().right - (op ? op.getBoundingClientRect().left : 0)) + 6 : 0, L7 = x ? x + 'px' : '';
+    if (box.style.left !== L7) box.style.left = L7;
+    box.classList.add('b7f2');
+  } else if (box.classList.contains('b7f2')) { box.classList.remove('b7f2'); box.style.left = ''; }
   const r = mm7f.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (w < 2) return;
   if (mm7f.width !== Math.round(w * V.dpr)) { mm7f.width = Math.round(w * V.dpr); mm7f.height = Math.round(h * V.dpr); }
   mm7fx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); drawMinimap(mm7fx, game, w, h);

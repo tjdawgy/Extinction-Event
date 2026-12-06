@@ -519,6 +519,11 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #mmc7f{width:140px;height:81px;border-radius:9px;pointer-events:auto;touch-action:none;display:block}
 #bHome7f{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0}
 @media (max-height:400px){#mmc7f{width:124px;height:72px}}
+#mm7f.b7f2 #mmc7f{width:104px;height:60px;border-radius:7px} /* v3.16 (b7f2): smaller, right of the army column (draw7fUi) */
+/* v3.16 (batch 7f2): the frame-rate readout (Settings, Show frame rate): small, crisp, in the top-left corner under the top bar, never in the way of a tap */
+#fps7{position:fixed;z-index:6;left:calc(env(safe-area-inset-left,0px) + 64px);top:calc(env(safe-area-inset-top,0px) + 52px);pointer-events:none;font:600 10px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e8eef8;background:rgba(8,12,20,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:6px;padding:2px 5px;white-space:nowrap}
+#fps7.hide{display:none} #fps7 b{color:#9fe8b0;font-weight:700} #fps7 small{display:block;font-size:9px;color:#9aa6b8}
+.st7{display:flex;gap:10px;margin:8px 0} .st7>div{flex:1;background:rgba(255,255,255,0.05);border:1px solid var(--line);border-radius:10px;padding:8px 10px} .st7 b{display:block;font-size:20px} .st7 small{color:var(--muted);font-size:11px}
 .mapc b small.exp{color:#ffcf7a;border:1px solid rgba(255,207,122,.55);border-radius:5px;padding:0 4px;margin-left:4px;font-size:9.5px}
 #gaFrame{position:fixed;inset:0;width:100%;height:100%;border:0;margin:0;padding:0;z-index:2147483000;background:#000;opacity:0;pointer-events:none}
 #gaFrame.on{opacity:1;pointer-events:auto}
@@ -554,6 +559,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
     <div id="abil" class="hide" aria-label="Commander abilities"></div>
     <div id="lpick" class="hide" role="dialog" aria-label="Attack down which lane?"><div class="lpbox"><small>Attack down</small></div></div>
     <div id="aim" class="hide" role="status"><b id="aimName"></b><span id="aimTxt"></span><button id="aimX">Cancel</button></div>
+    <div id="fps7" class="hide" aria-hidden="true"></div>
     <div id="mm7f" class="hide"><canvas id="mmc7f" aria-label="Map: tap or drag to move the view"></canvas><button id="bHome7f" aria-label="Back to your base"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 10.5L10 4l7 6.5M5.5 9v7h3.5v-4.5h2V16h3.5V9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button></div>
     <div id="info" class="hide"><div class="ih"><span id="infoPb" class="hide"></span><b id="infoName"></b><small id="infoSub"></small><button id="infoX" aria-label="Close">×</button></div><div id="infoBody"></div></div>
   </main>
@@ -937,7 +943,7 @@ const isleOpen = (m, u, v) => isleAt(m, u, v) === 1;
    to the fortress, so the centre lane meets the fortress at its gate. The fortress (citadel below) is a ring of walls with one gate
    facing each side (on the centre lane); walls close the ground for ground units (the navigation grid), except burrowed Bloomhost
    units, which pass under them; aircraft fly over. Walls can't be attacked: the meteor storm breaks one section a side in Stage 2
-   and brings them all down in Stage 3 (src/sim/rework-7e.js). Inside: the map's one Gun Emplacement (covering both gates) and the
+   and brings them all down in Stage 3 (src/sim/rework-7e.js). Inside: the map's one Gun Emplacement (covering both gates; v3.16, b7f2: its courtyard only, gunR7) and the
    Vault (a node type of its own: twice a Refinery's income, 2 T to capture). Only with REWORK.b7e: with it off the map is never
    listed or played.
    Node order: 0 the west Refinery, 1 the centre (the Vault), 2 the east Refinery (the three spots the AI knows from Classic), then
@@ -974,7 +980,7 @@ MAPS.citadel = (() => {
     citadel: { c: [1150, 0], hx: 170, hy: 140, t: 20, gate: 45, brk: 80 },
     nodes: [
       wr, { id: 'c', name: 'Vault', type: 'income', at: [1150, 55], r: 45, fixed: true }, er, // the Vault, inside the fortress
-      { id: 'g', name: 'Gun Emplacement', type: 'income', at: [1150, -55], r: 40, fixed: true }, // the map's one Gun Emplacement, inside the fortress (covers both gates)
+      { id: 'g', name: 'Gun Emplacement', type: 'income', at: [1150, -55], r: 40, fixed: true }, // the map's one Gun Emplacement, inside the fortress (covers both gates; b7f2: the courtyard only)
       wf, ef, wt, et, wy, ey, ws, es,
     ],
     conditions: ['heavyFog', 'scarce'],
@@ -1058,7 +1064,7 @@ MAPS.dustbasin = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.15'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.16'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -1840,7 +1846,7 @@ function aiAbility(g, s, P, ctx) {
   if (g.t < ABIL.shield.first || simRnd() > [0.2, 0.5, 1][lvl]) return; // slower to react on lower difficulties
   const seen = g.ents.filter(e => e.side !== s && e.hp > 0 && visibleTo(g, s, e));
   const use = (k, t) => {
-    if (!t || !useAbility(g, s, k, t.u, t.v).ok) return false;
+    if (!t || !useAbility(g, s, k, t.u, t.v, t.du !== undefined ? [t.du, t.dv] : undefined).ok) return false; // v3.16 (b7f2): the Beam's direction
     if (log) { log.abil = log.abil || { shield: 0, strike: 0, repair: 0, strikeDef: 0 }; log.abil[k] = (log.abil[k] || 0) + 1; if (t.def) log.abil.strikeDef++; }
     return true;
   };
@@ -1877,6 +1883,7 @@ function aiAbility(g, s, P, ctx) {
   if (best) use(best[0], best[1]);
 }
 function aiStrikeTarget(g, s, kind, lvl, seen, ctx, k = 'strike') {
+  if (k === 'beam' && rwB7f2(g)) return aiBeam7f2(g, s, kind, lvl, seen, ctx); // v3.16 (b7f2): a spot it can see now, in a direction (src/sim/rework-7f2.js)
   const A = ABIL[k], f = g.fog[s], side = g.sides[s], front = g.front[s], home = hqU(s), spores = k === 'corrosive', beam = k === 'beam';
   const ground = seen.filter(e => e.kind === 'u' && !((spores || beam) && UDEF[e.type].air)); // v2.16: the Strike hits aircraft too; Corrosive Bloom (v2.20) and the Beam (v2.28) don't
   const known = spores ? [] : Object.values(f.ghosts).filter(gh => gh.side !== s && !(gh.type === 'hq' && f.lastHQ.shielded)); // the spores don't touch buildings
@@ -2510,7 +2517,7 @@ function update(g, dt) {
   RDG.list = null; update2b(g); update3a(g); /* v2.84: remains */ update3b(g, dt); /* v2.85: barriers, knocks, Bulwark regen */ update4a(g); /* v2.86: marked targets */ update4b(g, dt); update5b(g); /* v2.88: swarm surge */ /* v2.87: pustules */ // v2.83: Titan cover, Worldbreaker cracks and ridges (RDG.list: this game's ridges, while its units move)
   update6i(g, dt); // v2.99 (batch 6i): flocks, Gnatclouds, snatched and dragged units, Skywyrms (src/sim/rework-6i.js)
   update6h(g, dt); // v2.98 (batch 6h): Warden auras, Bile Blooms, swallowed units, Queens' Mites (src/sim/rework-6h.js)
-  const n = g.ents.length; NAV.now = g.t; NAV.g6 = true; // v2.97 (b6g): moveNav's guard below // v2.65: the clock the navigation paths age by
+  const n = g.ents.length; NAV.now = g.t; NAV.g6 = true; NAV.q7 = MAP.open && rwB7f2(g); /* v3.16 (b7f2): columns, yielding and the positional AI's goals (src/sim/rework-7f2.js) */ // v2.97 (b6g): moveNav's guard below // v2.65: the clock the navigation paths age by
   for (let i = 0; i < n; i++) {
     const e = g.ents[i];
     if (e.hp <= 0) continue;
@@ -3028,6 +3035,7 @@ function moveNav(u, d, tu, tv, dt, mul) {
     if (N.p) { while (N.p.length > 1 && navClear(u.u, u.v, N.p[1][0], N.p[1][1])) N.p.shift(); [wu, wv] = N.p[0]; if (Math.hypot(wu - u.u, wv - u.v) < 4 && N.p.length > 1) { N.p.shift(); [wu, wv] = N.p[0]; } }
   } else if (u.nav) u.nav = undefined;
   NAV.hOn = false;
+  if (NAV.q7 && !u.bur && !u.gone) { const q = q7f2(u, wu, wv, tu, tv); if (q === 'wait') { u.moving = true; return true; } if (q === 'stop') { u.moving = false; return false; } if (q) [wu, wv] = q; } // v3.16 (b7f2): a column at a choke, yielding when blocked (src/sim/rework-7f2.js)
   if (!MAP_2D) { const k = u.lane; u.lane = null; NAV.on = false; const r = moveToward(u, d, wu, wv, dt, mul); NAV.on = true; u.lane = k; return r; }
   const du = wu - u.u, dv = wv - u.v, dd = Math.hypot(du, dv), st = d.speed * mul * dt;
   if (dd < 2) { u.moving = false; return false; }
@@ -3080,6 +3088,8 @@ function updateUnit(g, u, foes, dt) {
   const A = d.weapon ? acquire(g, u, d, foes, d.chase) : NO_TARGET; let { best, close } = A; // Medevacs and Recon Drones carry no weapon; melee: the chase search in the same pass (v2.37)
   const cs = po && po.o !== 'hold' && (po.o !== 'attack' || po.ju != null || po.au != null) ? ctlStep(g, u, d) : null; /* v3.14 (b7f): po.au, an attack-move to a spot */ // v2.76: heading somewhere (go, target), or retreating
   if (po) st = cs && cs.go ? 'adv' : cs && cs.run ? 'retreat' : (u.po || HOLD_PO).o; // 'adv': on the way, stopping to fight what it meets (a Titan plants for it)
+  const p7 = NAV.q7 && !po && !runs && !ord && u.p7 ? u.p7 : null; // v3.16 (b7f2): an AI unit's goal from the positional AI (src/sim/rework-7f2.js)
+  if (p7) st = 'p7';
   if (d.pounce) pounce6h(g, u, d, st, cs, A); // v2.98 (b6h): a lunge into contact (src/sim/rework-6h.js)
   const sp = u.bur ? (d.bore ? BORE.speed / d.speed : 1) : (d.fac === 'bloomhost' && !d.air && onCreep(g, u.side, u.u, u.v) ? CREEP.speed : 1) * (frz ? ABIL.frenzy.speed : 1) * (u.slowT > g.t ? 1 - u.slow : 1) * (u.snT > g.t ? 0 : 1) * (u.ltT > g.t ? 1 - LATCH.slow : 1) * (pin ? 0 : 1) * (u.sgN ? surgeMul(u) : 1) * (u.pcT > g.t ? B6H.pounce.mul : 1) * (u.bb6 === g.t ? B6H.brood.move : 1) * (u.fl6N ? 1 + Math.min(B6I.razor.max, u.fl6N * B6I.razor.per) : 1) * (u.wt7 && u.wt7 < 3 ? 1 - EV7B.flood.slow : 1); // v2.99 (b6i): a Razorwing flock's speed // v2.98 (b6h): Pounce, a Bile Bloom // v2.88: batch 5b swarm surge (sgN never set with b5b off) // v2.86: pinned; v2.84: Leapers latched on it // creep (v2.18), Frenzy Bloom (v2.20), a Gravemantle's slow (v2.27), a Rootheart's snare (v2.33)
   if (d.latch && (u.ltH || u.lt) && latchRide(g, u, d, side, dt)) return; // v2.84: a batch 3a Leaper in flight onto its host, or riding it
@@ -3107,13 +3117,14 @@ function updateUnit(g, u, foes, dt) {
   if (u.c7e && !side.direct && move7e(g, u, d, best, dt, sp)) return; // v3.13 (b7e): an AI unit in the gate siege or going inside The Citadel (src/sim/rework-7e.js)
   // v3.08 (b7b): an AI's group move off a meteor marker or out of lava or deep water (src/sim/rework-7b.js)
   if (g.meteor && g.meteor.at && side.persona && !g.sides[u.side].bot && !d.air && !u.siege && !u.dep && !u.bur) { const p = meteorDodge(g, u); if (p) { u.tgt = 0; u.chT = 0; moveToward(u, d, p[0], p[1], dt, sp); return; } } // v2.72: an AI's unit steps out of a meteor's circle
-  if (u.aiBack > g.t && !u.siege) { u.tgt = 0; u.chT = 0; { const bu = side.backU != null ? side.backU : home; moveToward(u, d, bu, laneTv(u, bu), dt, sp); } return; } // v2.38: a Default AI pulls it back for a moment (unit timing)
+  if (u.aiBack > g.t && !u.siege && !p7) { u.tgt = 0; u.chT = 0; { const bu = side.backU != null ? side.backU : home; moveToward(u, d, bu, laneTv(u, bu), dt, sp); } return; } // v2.38: a Default AI pulls it back for a moment (unit timing)
   if (d.siege && titanSiege(g, u, d, st, foes, cs && cs.chase)) return; // P8 (v2.37): planting, planted or unplanting
   if (d.breach && titanBreach(g, u, d, st, cs, foes, dt, sp)) return; // v2.83: planting beside a building, planted, unplanting
   if (u.phT > g.t) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // P13 (v2.37): a phased Wraithwing holds still and can't fire
   // Retreat: keep running home until back at the rally flag. A retreating unit holds its fire (v2.35, audit): it
   // attacks again only once the retreat ends, back at the flag or under a new order
   if (cs && cs.run) { u.tgt = 0; u.chT = 0; moveToward(u, d, cs.run[0], cs.run[1], dt, sp); return; } // v2.73: retreating to the base rally point, holding fire and ignoring enemies
+  if (p7 && p7[2] === 1 && Math.hypot(p7[0] - u.u, p7[1] - u.v) > 30) { u.tgt = 0; u.chT = 0; moveToward(u, d, p7[0], p7[1], dt, sp); return; } // v3.16 (b7f2): pulling back to a held position, holding fire
   if (cs && cs.want) { best = cs.want; close = false; } // v2.76: a target order's target in reach comes first
   else if (cs && cs.go && best && best.side === NEUTRAL) best = null; // v2.77: on the move, relic guards are passed by (unless targeted)
   if (!(cs && cs.want)) { // v2.86 (batch 4a): an AI's aims for its Snipers, Marksmen, Bilecasters and Gunships; Axiarch units switch to a marked target in reach
@@ -3131,7 +3142,7 @@ function updateUnit(g, u, foes, dt) {
     idle6k(g, u, d, home, laneTv(u, home), dt, sp); // v3.05 (b6k): the same spot as below, settling (it bounced between home and its own spot near the 12 px line)
     return;
   }
-  if (u.aiWait > g.t && !best && !(MECH7C.on && d.chase && A.prey && Math.hypot(A.prey.u - u.u, A.prey.v - u.v) <= MECH7C.holdR + d.range)) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.43: a holding melee unit still engages within holdR (falls through to the chase below) // v2.40: a Default AI holds a front-runner until its army catches up (fights only what is in reach, never chases)
+  if (u.aiWait > g.t && !p7 && !best && !(MECH7C.on && d.chase && A.prey && Math.hypot(A.prey.u - u.u, A.prey.v - u.v) <= MECH7C.holdR + d.range)) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.43: a holding melee unit still engages within holdR (falls through to the chase below) // v2.40: a Default AI holds a front-runner until its army catches up (fights only what is in reach, never chases)
   if (d.exile && sevStep(g, u, foes, st)) { u.moving = false; return; } // v2.82: a Severance's rift orb, when a group is worth it
   if (d.latch && !pin && latchJump(g, u, d, st, cs, foes, best, dt, sp, side)) return; // v2.84: a batch 3a Leaper leaps onto a host
   if (d.rsChain && u.rsH && !u.leaping && rsOut(g, u, best, st, cs)) return; // v2.85: out on a strike with nothing left in reach: home
@@ -3212,11 +3223,12 @@ function updateUnit(g, u, foes, dt) {
     if (side.leash != null && !d.siege && !d.air) tu = dir > 0 ? Math.min(tu, side.leash) : Math.max(tu, side.leash); // v2.38: a Default AI's army stays within reach of its Titans while they plant
     if (e6g && e6g.v != null && tu === end) { tv = e6g.v; if (!d.air && MAP_2D && NAV.on && navShut(tu, tv)) [tu, tv] = navOpen(tu, tv); } // v2.97 (b6g): straight at the building holding the shield
   }
+  if (p7) { tu = p7[0]; tv = p7[1]; } // v3.16 (b7f2): its spot from the positional AI
   if (u.ag6 && !po && st !== 'retreat') { tu = u.ag6[0]; tv = u.ag6[1]; } // v2.99 (b6i): an AI's Razorwing flock on a raid
   if (u.rmF) { const R = g.t < u.rmF.t ? ctlEnt(g, u.rmF.r) : null; if (R && ruinGate(R)) { tu = u.rmF.u; tv = u.rmF.v; } else u.rmF = undefined; } // v2.83: an AI's unit out of a Ruinmaw's mouth fights around it
   if (u.bkG && d.creepHold && st !== 'attack' && tu === home) tv = u.bkG[1]; // v2.85: its spot on the creep
-  if ((MAP_LANED || MAP.open) && tv === u.laneV) tv = laneTv(u, tu); // v3.14 (b7f): an open map's depth along its spine (openTv); v2.63: the lane's depth there (Classic: unchanged)
-  if (MAP.open && !side.direct && !d.air && st !== 'retreat') [tu, tv] = goal7f(g, u, tu, tv); // v3.14 (b7f): an AI's ground unit keeps its goal a moment (src/sim/rework-7f.js)
+  if ((MAP_LANED || MAP.open) && !p7 && tv === u.laneV) tv = laneTv(u, tu); // v3.14 (b7f): an open map's depth along its spine (openTv); v2.63: the lane's depth there (Classic: unchanged)
+  if (MAP.open && !NAV.q7 && !side.direct && !d.air && st !== 'retreat') [tu, tv] = goal7f(g, u, tu, tv); /* v3.16 (b7f2): off with the positional AI (its goals hold still) */ // v3.14 (b7f): an AI's ground unit keeps its goal a moment (src/sim/rework-7f.js)
   if (!(idle6k(g, u, d, tu, tv, dt, sp))) u.face = dir; // v3.05 (b6k): settles at its spot (src/sim/rework-6k.js)
 }
 
@@ -3967,7 +3979,7 @@ for (const [k, f] of Object.entries({
   corrosive: A => `A spore cloud for ${txN(A.dur)} s: enemy ground units inside take ${txN(A.dps)} damage per second and are corroded (${txP(A.corr)} more damage taken; the ${txP(CORR.cap)} corrosion cap still applies). Not aircraft or buildings; they can walk out. Target any explored ground.`,
   mwarp: A => `Up to ${A.n} of your units inside the circle (the most damaged first) channel for ${txN(A.ch)} s, then warp to your warp point. It moves units; it never creates any. Target ground you can see with your units on it.`,
   overcharge: A => `Your units inside the circle regain ${txP(A.regen)} of their shields per second, even under fire, and take ${txP(A.cut)} less damage for ${txN(A.dur)} s (with ${'a brace'}, never more than ${txP(A.cap)} less). Shields only: no health, no invulnerability.`,
-  beam: A => `After a ${txN(A.delay)} s warning, a beam sweeps ${txN(A.len)} along the lane over ${txN(A.sweep)} s: ${txN(A.dmg)} damage to every enemy ground unit and building it passes. Not aircraft, not a shielded HQ. Target explored ground on the lane.`,
+  beam: A => REWORK.b7f2 ? `After a ${txN(A.delay)} s warning, a beam sweeps ${txN(A.len)} from the spot you tap over ${txN(A.sweep)} s, ${txN(A.w * 2)} wide: ${txN(A.dmg)} damage to every enemy ground unit and building it passes. Not aircraft, not a shielded HQ. Tap any spot you can see (not fog); drag from it to aim the sweep, or just tap to sweep toward the enemy HQ.` /* v3.16 (b7f2): the free aim */ : `After a ${txN(A.delay)} s warning, a beam sweeps ${txN(A.len)} along the lane over ${txN(A.sweep)} s: ${txN(A.dmg)} damage to every enemy ground unit and building it passes. Not aircraft, not a shielded HQ. Target explored ground on the lane.`,
 })) liveStr(ABIL[k], 'tip', () => f(ABIL[k]));
 const abList = side => FACTIONS[facOf(side.faction)].abil; // the abilities this side can use (one shared cooldown)
 // Temporary units (v2.20; the Cloudwing reuses this in v2.21): unit.temp = the game time it expires. No supply, a hard
@@ -3993,18 +4005,20 @@ function abilityCheck(g, s, k, u, v) {
   if (u === undefined) return { ok: true };
   if (u < 0 || u > L || Math.abs(v) > (MAP_2D ? MAP.size.h / 2 : 220)) return { ok: false, msg: 'Target the battlefield' };
   const f = g.fog[s], c = cellOf(u, v);
-  const explored = k === 'strike' || k === 'corrosive' || k === 'beam'; // the area attacks need explored ground; the rest, ground in view
+  const free7 = k === 'beam' && rwB7f2(g); // v3.16 (b7f2): the Beam's free aim: any spot in view now, on any map (src/sim/rework-7f2.js)
+  if (free7 && !f.vis[c]) return { ok: false, msg: "Can't target fog" };
+  const explored = !free7 && (k === 'strike' || k === 'corrosive' || k === 'beam'); // the area attacks need explored ground; the rest, ground in view
   if (explored ? !f.exp[c] : !f.vis[c]) return { ok: false, msg: explored ? `${A.name} needs explored ground` : `${A.name} needs ground you can see` };
   if (k === 'brood') { // a pod lands only on open lane ground, clear of the enemies this side can see (v2.20)
     if (brood6j(g) ? !onLane6g(u, v) : Math.abs(v) > LANE_V + 25) return { ok: false, msg: 'Emergency Brood needs open ground on the lane' };
     if (MAP.open && NAV.on && navShut(u, v)) return { ok: false, msg: 'Emergency Brood needs open ground, not a cliff' }; // v3.14 (b7f): an open map's cliffs // v3.00 (b6jfix): on a lane map, any lane
     if (g.ents.some(e => e.kind === 'u' && e.side !== s && e.hp > 0 && !UDEF[e.type].air && visibleTo(g, s, e) && Math.hypot(e.u - u, e.v - v) < A.clear)) return { ok: false, msg: 'Emergency Brood needs ground clear of enemies' };
   }
-  if (k === 'beam' && (beamLane6g(g) ? !onLane6g(u, v) : Math.abs(v) > LANE_V + 25)) return { ok: false, msg: 'Purification Beam needs a spot on the lane' }; // v2.28 (v2.97, b6g: on a lane map, any lane)
+  if (k === 'beam' && !free7 && (beamLane6g(g) ? !onLane6g(u, v) : Math.abs(v) > LANE_V + 25)) return { ok: false, msg: 'Purification Beam needs a spot on the lane' }; // v2.28 (v2.97, b6g: on a lane map, any lane)
   if (k === 'mwarp' && !mwarpPick(g, s, u, v).length) return { ok: false, msg: 'Mass Warp needs your units inside the circle' };
   return { ok: true };
 }
-function useAbility(g, s, k, u, v) {
+function useAbility(g, s, k, u, v, dir) { // dir (v3.16, b7f2): the Beam's sweep direction [du, dv] (none: toward the enemy HQ)
   RNG.g = g; // v2.50: roll from this match's stream (these can run from the UI, between ticks)
   const r = abilityCheck(g, s, k, u, v);
   if (!r.ok) return r;
@@ -4028,7 +4042,8 @@ function useAbility(g, s, k, u, v) {
   } else if (k === 'mwarp') { // v2.28: the chosen units channel at once and arrive at the end (updateAbilities)
     const wp = warpAt(g, s); // v2.96 (b6f): the player's default beside the base rally point
     g.abil.push({ k, side: s, u, v, t0: g.t, end: g.t + A.ch, ids: mwarpPick(g, s, u, v).map(e => e.id), wu: wp.u, wv: wp.v });
-  } else if (k === 'beam') g.abil.push({ k, side: s, u, v: beamV6g(g, u, v), /* v2.97 (b6g): on any lane */ t0: g.t, end: g.t + A.delay + A.sweep, at: 0, hit: [] }); // at: how far the sweep has gone (0-1)
+  } else if (k === 'beam' && rwB7f2(g)) { const [du, dv] = beamDir7f2(g, s, u, v, dir); g.abil.push({ k, side: s, u, v, du, dv, t0: g.t, end: g.t + A.delay + A.sweep, at: 0, hit: [] }); } // v3.16 (b7f2): from the spot, along du, dv
+  else if (k === 'beam') g.abil.push({ k, side: s, u, v: beamV6g(g, u, v), /* v2.97 (b6g): on any lane */ t0: g.t, end: g.t + A.delay + A.sweep, at: 0, hit: [] }); // at: how far the sweep has gone (0-1)
   else if (k === 'strike' || k === 'brood') g.abil.push({ k, side: s, u, v, t0: g.t, end: g.t + A.delay });
   else g.abil.push({ k, side: s, u, v, t0: g.t, end: g.t + A.dur });
   ev(g, { type: 'ability', side: s, k, u, v });
@@ -4058,6 +4073,7 @@ function mwarpLand(g, a) {
 // The Purification Beam's sweep (v2.28): the head runs from one end of the strip to the other, toward the enemy, over
 // A.sweep seconds; every enemy ground unit and building it passes takes A.dmg once. A shielded HQ is untouched (damage()).
 function beamStep(g, a) {
+  if (a.du !== undefined) return beamStep7f2(g, a); // v3.16 (b7f2): a free-aimed Beam (src/sim/rework-7f2.js)
   const A = ABIL.beam, dir = dirOf(a.side), x0 = a.at * A.len;
   a.at = Math.min(1, (g.t - a.t0 - A.delay) / A.sweep); const x1 = a.at * A.len, start = a.u - dir * A.len / 2;
   for (const e of g.ents) {
@@ -8720,10 +8736,10 @@ function spring7(g, n, dt) {
 const GUN7_SRC = { kind: 'n', hp: 1 }; // the shell's source for damage(): not a unit (no thorns, no frenzy)
 function gun7(g, n, dt) {
   const G = N7.gun; if ((n.cd7 = (n.cd7 || 0) - dt) > 0) return;
-  const s = n.owner; let T = null, bd = 1e9;
+  const s = n.owner, R = gunR7(g); let T = null, bd = 1e9; // v3.16 (b7f2): The Citadel's Gun covers its courtyard only (gunR7, src/sim/rework-7f2.js)
   for (const e of g.ents) {
     if (e.kind !== 'u' || e.side !== 1 - s || e.hp <= 0 || e.gone || e.shielded || e.phT > g.t || (UDEF[e.type].air && !(e.lnd >= 2)) || !visibleTo(g, s, e)) continue;
-    const d = rd7(n, e); if (d <= G.range && (d < bd || (d === bd && e.id < T.id))) { bd = d; T = e; }
+    const d = rd7(n, e); if (d <= R && (d < bd || (d === bd && e.id < T.id))) { bd = d; T = e; }
   }
   if (!T) { n.cd7 = 0; return; }
   n.cd7 = G.cd; n.aim7 = [T.u, T.v];
@@ -10001,7 +10017,7 @@ const open7e = g => !!(g.x7e && (g.x7e.col || g.x7e.br.length));
 // An enemy-held Gun covering node n: the value a capture group there must add (ai7a)
 function gunNear7e(g, s, n) {
   const G = gunN7e(g); if (!G || G.owner !== 1 - s || G.dm7) return 0;
-  return Math.hypot(n.u - G.u, (n.v || 0) - G.v) <= N7.gun.range + 30 ? B7E.ai.gunV : 0;
+  return Math.hypot(n.u - G.u, (n.v || 0) - G.v) <= gunR7(g) + 30 ? B7E.ai.gunV : 0; // v3.16 (b7f2): its range (gunR7)
 }
 // The attack lane (aiLanes3, a new base attack): the centre through the fortress or an outer lane. For the centre: holding the Gun,
 // the walls broken, an aggressive personality, siege units (they outrange the Gun), an enemy Vault to take. Against: an enemy Gun
@@ -10013,7 +10029,7 @@ function pick7e(g, s, army, en, k0) {
   if (G && G.owner === s) f += 1.5; else if (G && G.owner === 1 - s) f -= open7e(g) ? 0.5 : 1.5;
   if (open7e(g)) f += 0.75;
   if (V && V.owner === 1 - s) f += 0.5;
-  const sg = armyValue(army.filter(u => { const d = UDEF[u.type]; return d.minRange || d.siege || (d.range || 0) > N7.gun.range; }));
+  const sg = armyValue(army.filter(u => { const d = UDEF[u.type]; return d.minRange || d.siege || (d.range || 0) > gunR7(g); })); // v3.16 (b7f2): gunR7
   if (myV > 0 && sg / myV > 0.2) f += 0.75;
   if (en[1] > Math.max(myV, 1) * 1.3) f -= 1;
   const k = f > 0 ? 1 : k0 !== 1 ? k0 : en[0] <= en[2] ? 0 : 2;
@@ -10028,7 +10044,7 @@ function siege7e(g, s, army, k) {
   const clear = () => { for (const u of army) if (u.c7e && u.c7e.k === 'sg') u.c7e = undefined; };
   if (!on) { if (S) side.sg7e = null; clear(); return; }
   if (S && S.at === side.stanceAt && S.go) { clear(); return; }
-  const gx = F.c[0] - dir * F.hx, su = gx - dir * (N7.gun.range + 70);
+  const gx = F.c[0] - dir * F.hx, su = gx - dir * (gunR7(g) + 70); // v3.16 (b7f2): gunR7
   if (!S || S.at !== side.stanceAt) { side.sg7e = { at: side.stanceAt, t0: g.t, go: 0 }; X.sg[s]++; }
   const T = side.sg7e, ground = army.filter(u => !UDEF[u.type].air && !(u.c7e && u.c7e.k === 'in') && u.lane === 1 && (gx - u.u) * dir > 0);
   const near = ground.filter(u => Math.abs(u.u - su) <= B7E.ai.siegeR), v = armyValue(ground);
@@ -10162,6 +10178,359 @@ function goal7f(g, u, tu, tv) {
   const G = u.g7;
   if (!G || Math.hypot(tu - G[0], tv - G[1]) <= B7F.near || g.t - G[2] >= B7F.hold) { u.g7 = [tu, tv, G && Math.hypot(tu - G[0], tv - G[1]) <= B7F.near ? G[2] : g.t]; return [tu, tv]; }
   return [G[0], G[1]];
+}
+/* ---------- Batch 7f2 (v3.16, docs/MAPS.md "7f2"): open-map AI, the traffic fix, the free-aim Purification Beam, the Citadel Gun ----------
+   One switch, REWORK.b7f2 (rwB7f2), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7f2 open-map AI").
+   Off: v3.14 exactly (FP_V314; v3.15 changed no SIM). On:
+   1. The Citadel's Gun Emplacement reaches B7F2.gun (160, was N7.gun.range 200): the courtyard, not the ground outside the gates
+      (gunR7: gun7, the AI's Citadel reads, the node card and its ring).
+   2. Traffic (open maps; q7f2 from moveNav, NAV.q7): in a choke (a cell whose corridor is at most B7F2.q.w wide across, ck7f2) a
+      ground unit waits behind a friend walking the same way just ahead of it (a column) instead of pushing; a unit that has not
+      moved B7F2.q.slip in B7F2.q.blk s with friends around it stops if it is near its goal (yields: it is there), else gets a fresh
+      path and steps aside for B7F2.q.side s (u.y7).
+   3. The positional AI (open maps; ai7f2 from aiUpdate, the unit's goal u.p7 read in updateUnit): positions per map (POS7F2: ramps,
+      chokes, the centre), a mode per side (side.p7: hold, contest, engage, defend, attack, back) chosen from what its fog shows,
+      routes (two per map, a flank when the direct one is held), a raiding group (side.r7) at a weak enemy node while the main army
+      holds; personalities and difficulty (B7F2.ai). 7f1's goal hold (goal7f) is off with b7f2 on: the AI's goals no longer flip.
+   4. The Purification Beam on every map: any spot the side can see now (else "Can't target fog"); the strip starts at the spot and
+      sweeps B7F2-free ABIL.beam.len along a direction (the player's drag, else toward the enemy HQ); damage, size, warning, sweep and
+      cooldown unchanged (beamDir7f2, beamStep7f2); the AI aims only at spots it can see (aiBeam7f2). */
+REWORK.b7f2 = true; RW_KEYS.push('b7f2');
+const rwB7f2 = g => !!(g && g.rw && g.rw.b7f2);
+const B7F2 = {
+  gun: 160, // The Citadel's Gun Emplacement range (N7.gun.range, 200, everywhere else): gun at (1150,-55), the gates' outer faces 170+ away
+  q: { w: 180, scan: 12, gap: 5, al: 0.55, same: 0.3, slip: 6, blk: 2, near: 60, side: 1.2, step: 34 }, // traffic: choke width (px), scan (cells), a friend ahead within bodies + gap, its alignment and heading; blocked: under slip px in blk s; near the goal: stop; else a side step of step px for side s
+  ai: {
+    think: { Hard: 1, Normal: 2.5, Easy: 5 },        // s between decisions
+    err: { Hard: 0, Normal: 0.15, Easy: 0.35 },      // a decision's chance of a mistake (no retreat check, no route check, no regroup)
+    back: { Hard: 1.35, Normal: 1.7, Easy: 2.3 },    // pull back when the enemy near the army is this many times stronger
+    engage: { Hard: 1.3, Normal: 1.45, Easy: 1.6 },  // go at the enemy army in the field when this many times stronger
+    gather: { Hard: 0.75, Normal: 0.6, Easy: 0 },    // regroup before a big attack: this share of the army (by value) at the staging point
+    gatherMax: 25, gatherR: 240,                      // at most 25 s of waiting; within 240 of the staging point
+    regroup: 18,                                      // s it holds after pulling back
+    near: 380, homeR: 760, gateR: 320, fieldR: 900, homeV: 120, // the army's fight radius; enemies this near its HQ or gate (worth at least homeV: not a lone scout) are a threat at home; the field it fights in
+    hold: 1.25,                                       // its army standing on a held position counts this much more (a choke, a ramp)
+    flank: 0.5,                                       // the direct route's entry held by at least this share of its power (and more than the other's): the other route
+    raid: { every: { Hard: 55, Normal: 90, Easy: 160 }, min: 250, max: 650, share: 0.25, n: 6, weak: 0.5, far: 600, dur: 60 },
+    wp: 150,                                          // a route's waypoint is reached when the army's middle is within 150
+  },
+};
+// The Citadel's Gun range (b7f2: the courtyard only)
+const gunR7 = g => rwB7f2(g) && MAP.id === 'citadel' ? B7F2.gun : N7.gun.range;
+
+/* ---- 2. Traffic: chokes, columns, yielding (open maps) ----
+   ck7f2: the corridor width at each NAV cell (px): the shortest of four lines (across, down, both diagonals) between closed cells on
+   both sides within B7F2.q.scan cells (none: open). Built once per grid (NAV.b), never saved. */
+const CK7 = { b: null, w: null };
+function ck7f2Build() {
+  const nx = NAV.nx, ny = NAV.ny, B = NAV.b, C = NAV.cell, M = B7F2.q.scan, W = new Uint16Array(nx * ny);
+  const D = [[1, 0, 1], [0, 1, 1], [1, 1, 1.414], [1, -1, 1.414]];
+  const hit = (i, j, di, dj) => { for (let t = 1; t <= M; t++) { const x = i + di * t, y = j + dj * t; if (x < 0 || y < 0 || x >= nx || y >= ny) return 0; if (B[y * nx + x]) return t; } return 0; };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const k = j * nx + i; if (B[k]) continue;
+    let w = 65535;
+    for (const [di, dj, f] of D) { const a = hit(i, j, di, dj), b = a && hit(i, j, -di, -dj); if (a && b) w = Math.min(w, Math.round((a + b - 1) * C * f)); }
+    W[k] = w;
+  }
+  CK7.b = B; CK7.w = W;
+}
+function ck7f2(u, v) { // the corridor width at (u, v): small in a choke or ramp
+  if (!NAV.on || !NAV.b) return 65535;
+  if (CK7.b !== NAV.b) ck7f2Build();
+  const [i, j] = navCell(u, v); if (i < 0 || j < 0 || i >= NAV.nx || j >= NAV.ny) return 65535;
+  return CK7.w[j * NAV.nx + i] || 65535;
+}
+const bodyR7 = e => BODY6H_R[bodyClass6h(e.type)] || 10;
+// A friend just ahead of u (along mx, mv) walking the same way, or waiting in the same column: from the last body pass's grid
+function ahead7f2(u, mx, mv) {
+  const C = BODY6.cell, gx = Math.floor(u.u / C), gy = Math.floor(u.v * DY / C), r0 = bodyR7(u), Q = B7F2.q, now = NAV.now;
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+    const cell = B6GRID.get((gx + dx) * 400003 + gy + dy); if (!cell) continue;
+    for (const it of cell) {
+      const e = it.e; if (e === u || it.air || e.side !== u.side || e.hp <= 0) continue;
+      const gu = e.u - u.u, gv = (e.v - u.v) * DY, dd = Math.hypot(gu, gv);
+      if (dd < 1e-6 || dd > r0 + it.r + Q.gap) continue;
+      if ((gu * mx + gv * mv * DY) / dd < Q.al) continue; // not ahead
+      if (e.m7 && e.m7[0] * mx + e.m7[1] * mv > Q.same && ((e.w7 !== undefined && now - e.w7 < 0.05) || e.moving)) return e; // the same way: moving, or waiting its own turn (never a unit coming the other way: no stand-offs)
+    }
+  }
+  return null;
+}
+// Friends touching u (any heading): for the blocked rule
+function crowd7f2(u) {
+  const C = BODY6.cell, gx = Math.floor(u.u / C), gy = Math.floor(u.v * DY / C), r0 = bodyR7(u); let n = 0;
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+    const cell = B6GRID.get((gx + dx) * 400003 + gy + dy); if (!cell) continue;
+    for (const it of cell) { const e = it.e; if (e !== u && !it.air && e.side === u.side && e.hp > 0 && Math.hypot(e.u - u.u, (e.v - u.v) * DY) <= r0 + it.r + B7F2.q.gap + 2) n++; }
+  }
+  return n;
+}
+/* q7f2: before a ground unit's step in moveNav (open map, b7f2 on). Returns null (step to the waypoint), [u, v] (step there
+   instead: a side step), 'wait' (hold this tick, still on the move) or 'stop' (it is there: yield, settle). Counters in NAV.st7f2. */
+NAV.st7f2 = { wait: 0, side: 0, stop: 0, repath: 0 };
+function q7f2(u, wu, wv, tu, tv) {
+  const Q = B7F2.q, now = NAV.now, du = wu - u.u, dv = wv - u.v, dd = Math.hypot(du, dv);
+  if (dd < 1e-6) return null;
+  if (u.s7) { if (Math.abs(u.s7[0] - tu) + Math.abs(u.s7[1] - tv) < 20 && Math.hypot(tu - u.u, tv - u.v) <= u.s7[2]) return 'stop'; u.s7 = undefined; } // it yielded at this goal: it stays (until pushed well away, or a new goal)
+  const mx = du / dd, mv = dv / dd; u.m7 = [Math.round(mx * 100) / 100, Math.round(mv * 100) / 100];
+  if (u.y7) { if (now < u.y7[2] && Math.hypot(u.y7[0] - u.u, u.y7[1] - u.v) > 4) return [u.y7[0], u.y7[1]]; u.y7 = undefined; }
+  let b = u.b7;
+  if (!b || Math.hypot(u.u - b[0], u.v - b[1]) > Q.slip) b = u.b7 = [u.u, u.v, now];
+  if (now - b[2] > Q.blk && crowd7f2(u)) { // blocked by friends for 2 s
+    u.b7 = [u.u, u.v, now];
+    const dg = Math.hypot(tu - u.u, tv - u.v);
+    if (dg <= Q.near + 10 * Math.sqrt(crowd7f2(u))) { NAV.st7f2.stop++; u.w7 = undefined; u.s7 = [tu, tv, dg + 30]; return 'stop'; }
+    u.nav = undefined; NAV.st7f2.repath++;
+    let best = null, bn = 1e9;
+    for (const sg of [1, -1]) { const x = clamp(u.u - mv * Q.step * sg, 0, L), y = u.v + mx * Q.step * sg; if (navShut(x, y) || !navClear(u.u, u.v, x, y)) continue; const n = ck7f2(x, y) < Q.w ? 1 : 0; if (n < bn) { bn = n; best = [x, y]; } }
+    if (best) { u.y7 = [best[0], best[1], now + Q.side]; NAV.st7f2.side++; return best; }
+    return null;
+  }
+  if (ck7f2(u.u, u.v) <= Q.w || ck7f2(u.u + mx * 24, u.v + mv * 24) <= Q.w) { // in a choke or about to enter one: a column
+    if (ahead7f2(u, mx, mv)) { u.w7 = now; NAV.st7f2.wait++; return 'wait'; }
+  }
+  return null;
+}
+
+/* ---- 3. The positional AI (open maps) ----
+   Positions in the west side's frame (the east side's: turned 180° about the map's centre, MAP.symmetry 'rot180'):
+   ramp the foot of its base's ramp; gate the middle of its home field, between both of the field's entries; nck and pass the home
+   side of those entries (the choke between the ridge and the crater, the pass between the plateau and the crater); north and south
+   the fields beyond them; cN, cS the crater's openings; cache the crater's middle; top the plateau inside the ramp (high ground).
+   Routes to the enemy base: n (the north choke, the north field, the enemy's pass, its gate) and s (the pass, the south field, the
+   enemy's choke, its gate), each then the enemy ramp and the base. */
+const POS7F2 = {
+  dustbasin: {
+    ramp: [400, -10], top: [380, 170], gate: [600, -100], nck: [745, -255], pass: [625, 15], north: [1000, -385], south: [880, 385],
+    cN: [950, -265], cS: [950, 265], cache: [950, 0],
+    routes: { n: [['m', 'nck'], ['m', 'north'], ['e', 'pass'], ['e', 'gate'], ['e', 'ramp']], s: [['m', 'pass'], ['m', 'south'], ['e', 'nck'], ['e', 'gate'], ['e', 'ramp']] },
+    entry: { n: 'pass', s: 'nck' }, // the enemy's position each route enters its home field by
+  },
+};
+const west7f2 = s => hqU(s) < MAP.size.w / 2;
+function pos7f2(s, k) { const p = POS7F2[MAP.id][k]; return west7f2(s) ? [p[0], p[1]] : [MAP.size.w - p[0], -p[1]]; }
+const ai7f2On = g => rwB7f2(g) && MAP.open && !!POS7F2[MAP.id];
+const cen7 = list => { let u = 0, v = 0, w = 0; for (const e of list) { const k = e.w === undefined ? 1 : e.w; u += e.u * k; v += e.v * k; w += k; } return w ? [u / w, v / w] : null; };
+const near7 = (list, p, r) => list.filter(e => Math.hypot(e.u - p[0], e.v - p[1]) <= r);
+// A route's length from a point through its waypoints (path lengths, kept per map: the cliffs never change)
+const RL7 = { map: null, m: new Map() };
+function len7f2(a, b) {
+  if (RL7.map !== MAP) { RL7.map = MAP; RL7.m.clear(); }
+  const k = Math.round(a[0] / 40) + ',' + Math.round(a[1] / 40) + ':' + Math.round(b[0] / 40) + ',' + Math.round(b[1] / 40); let d = RL7.m.get(k);
+  if (d === undefined) { const p = navPath(a[0], a[1], b[0], b[1]); d = 0; let q0 = a; for (const q of p || [b]) { d += Math.hypot(q[0] - q0[0], q[1] - q0[1]); q0 = q; } RL7.m.set(k, d); }
+  return d;
+}
+const wp7f2 = (s, w) => w[0] === 'm' ? pos7f2(s, w[1]) : pos7f2(1 - s, w[1]);
+function route7f2(s, r) { return POS7F2[MAP.id].routes[r].map(w => wp7f2(s, w)); }
+function routeLen7f2(s, r, from) { const W = route7f2(s, r); let d = 0, a = from; for (const p of W) { d += len7f2(a, p); a = p; } return d; }
+// The side's memory of node owners (only what it has seen: a node's owner is known while its spot is in view)
+function nodeMem7f2(g, s) {
+  const side = g.sides[s], M = side.nm7 || (side.nm7 = {}), f = g.fog[s];
+  for (const n of g.nodes) { if (f.vis[cellOf(n.u, n.v)]) M[n.id] = n.owner == null ? -1 : n.owner; }
+  return M;
+}
+// Known enemy guns (fog ghosts) whose reach covers p, within r more (aiGunsNear in two dimensions)
+function guns7f2(g, s, p, r) {
+  const out = [];
+  for (const gh of Object.values(g.fog[s].ghosts)) {
+    if (gh.side === s) continue;
+    const bd = BD(gh.fac, gh.type), gun = bd && bd.gun && bd.gun[gh.tier || 1];
+    if (!gun || Math.hypot(gh.u - p[0], (gh.v || 0) - p[1]) > gun.range + r) continue;
+    out.push({ dps: gun.dmg / gun.cd * (gun.split || 1) * powMul(g), hp: bd.hp * hpMul(bd, gh.tier || 1) + (bd.shp || 0) });
+  }
+  return out;
+}
+// Per-side telemetry (the self-play report): flanks, raids, pull-backs, attacks, decisions by mode
+const x7f2 = side => side.f7 || (side.f7 = { fl: 0, rd: 0, bk: 0, at: 0, df: 0, en: 0, ct: 0 });
+function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
+  const side = g.sides[s], A = B7F2.ai, L0 = D.label in A.think ? D.label : 'Normal', X = x7f2(side);
+  if (g.t < (side.t7 || 0)) return;
+  side.t7 = g.t + A.think[L0];
+  const err = A.err[L0] > 0 && simRnd() < A.err[L0];
+  const kind = (P && P.kind) || 'economist', opp = 1 - s;
+  const sp = side.p7 || (side.p7 = { m: 'hold', at: null, bk: 0, a: null });
+  const nm = nodeMem7f2(g, s);
+  // the army: every fighting unit not on another job (capture groups, scouts, the raid, tunnellers, support)
+  const raid = side.r7, rIds = raid ? raid.ids : [];
+  const army = [];
+  for (const u of mine) {
+    const d = UDEF[u.type];
+    if (d.support || d.tunnel || u.temp || capBusy(side, u.id) || u.id === side.scoutId || u.c7e || u.cl7 !== undefined || rIds.includes(u.id)) { u.p7 = undefined; continue; }
+    army.push(u);
+  }
+  const fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), myPow = aiPower(army), thPow = aiPower(fresh);
+  const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army) || pos7f2(s, 'gate');
+  const home = [hqU(s), MAP.bases[s].hq[1] || 0], gate = pos7f2(s, 'gate');
+  // 1. the raid: kept, ended, or started
+  if (raid) {
+    const live = raid.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), n = g.nodes.find(q => q.id === raid.n);
+    if (!live.length || g.t > raid.end || armyValue(live) < raid.v0 * 0.5 || !n || n.owner === s) { side.r7 = null; for (const u of live) u.p7 = undefined; }
+    else for (const u of live) u.p7 = spot7f2(u, [n.u, n.v], live.indexOf(u), 0);
+  }
+  // 2. the main army's mode
+  const atHome = fresh.filter(e => Math.hypot(e.u - home[0], e.v - home[1]) < A.homeR || Math.hypot(e.u - gate[0], e.v - gate[1]) < A.gateR);
+  const local = near7(fresh, c0, A.near), myLocal = near7(army, c0, A.near);
+  const onPos = ['ramp', 'top', 'gate', 'nck', 'pass'].some(k => { const p = pos7f2(s, k); return Math.hypot(c0[0] - p[0], c0[1] - p[1]) < 90; });
+  const wantAtk = side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !(kind === 'turtle' && g.t < 540 && myV < thV * 2);
+  let m = sp.m, goal = null, back = 0;
+  const thL = aiPower(local), myL = aiPower(myLocal) * (onPos ? A.hold : 1);
+  if (g.t < sp.bk) m = 'hold'; // regrouping after a pull-back
+  else if (!err && local.length && thL > myL * A.back[L0] && myL > 0) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it
+    m = 'back'; sp.bk = g.t + A.regroup; X.bk++;
+    if (side.stance === 'attack') { side.stance = 'retreat'; side.pushTo = null; side.pushMode = null; side.stanceAt = g.t; side.regroupT = g.t + A.regroup; }
+    sp.a = null;
+  } else if (atHome.length && armyValue(atHome) >= A.homeV) { // 2b. at home (more than a scout): fight it if it can, else up on the plateau under the HQ gun
+    m = 'defend'; X.df += sp.m !== 'defend' ? 1 : 0;
+  } else if (wantAtk) m = 'attack';
+  else {
+    const ec = cen7(fresh.filter(e => !(UDEF[e.type] || {}).air)), dEc = ec ? Math.hypot(ec[0] - gate[0], ec[1] - gate[1]) : 1e9;
+    const ct = { economist: 1.0, aggressor: 1.0, boomer: 1.3, trickster: 1.2, turtle: 2.0 }[kind] || 1.2;
+    if (ec && dEc < A.fieldR && myPow >= thPow * A.engage[L0]) m = 'engage';            // 2c. stronger: at the enemy army in the field
+    else if (ec && dEc < A.fieldR) m = 'choke';                                         // 2d. it comes: meet it at the entry it comes by
+    else if ((side.stance === 'attack' && (side.pushMode === 'field' || side.pushMode === 'node')) || (g.t > (kind === 'turtle' ? 540 : 150) && myPow >= Math.max(1, thPow) * ct && myV >= 300)) m = 'contest'; // 2e. the centre (a Turtle: late only)
+    else m = 'hold';
+  }
+  if (m !== 'attack') sp.a = null;
+  if (m === 'back') { goal = Math.hypot(c0[0] - gate[0], c0[1] - gate[1]) > 200 ? gate : pos7f2(s, 'top'); back = 1; }
+  else if (m === 'defend') { const ec = cen7(atHome); goal = aiPower(near7(army, ec, A.homeR)) * A.hold >= aiPower(atHome) * 0.8 ? ec : pos7f2(s, 'top'); }
+  else if (m === 'engage') { goal = cen7(fresh.filter(e => !(UDEF[e.type] || {}).air)); X.en += sp.m !== 'engage' ? 1 : 0; }
+  else if (m === 'choke') { const ec = cen7(fresh), a = pos7f2(s, 'nck'), b = pos7f2(s, 'pass'); goal = Math.hypot(ec[0] - a[0], ec[1] - a[1]) <= Math.hypot(ec[0] - b[0], ec[1] - b[1]) ? a : b; }
+  else if (m === 'contest') { goal = pos7f2(s, 'cache'); X.ct += sp.m !== 'contest' ? 1 : 0; }
+  else if (m === 'hold') { // Turtle: the ramp; Boomer, early: beside its own Relay when it holds it (the far nodes); else the gate
+    const rl = g.nodes.find(n => n.t7 === 'relay' && Math.hypot(n.u - home[0], n.v - home[1]) < Math.hypot(n.u - hqU(opp), n.v - (MAP.bases[opp].hq[1] || 0)));
+    goal = kind === 'turtle' ? pos7f2(s, 'ramp') : kind === 'boomer' && g.t < 420 && rl && nm[rl.id] === s ? pos7f2(s, 'south') : gate;
+  }
+  else if (m === 'attack') goal = atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X);
+  sp.m = m; sp.at = goal;
+  if (goal === 'end') { let i = 0; for (const u of army) u.p7 = spotEnd7f2(g, u, i++); }
+  else if (goal) { if (NAV.on && navShut(goal[0], goal[1])) goal = navOpen(goal[0], goal[1]); let i = 0; for (const u of army) u.p7 = spot7f2(u, goal, i++, back); }
+  // 3. a raid at a weakly held enemy node while the main army holds or contests
+  if (!side.r7 && (m === 'hold' || m === 'contest' || m === 'choke') && m !== 'defend') raid7f2(g, s, side, army, fresh, nm, L0, kind, X);
+}
+// A unit's own spot around the army's goal (a sunflower spread; never in a cliff)
+function spot7f2(u, p, i, back) {
+  const r = Math.min(110, 15 * Math.sqrt(i)), a = i * 2.39996;
+  let x = clamp(p[0] + Math.cos(a) * r, 10, L - 10), y = clamp(p[1] + Math.sin(a) * r, -MAP.size.h / 2 + 20, MAP.size.h / 2 - 20);
+  if (UDEF[u.type].air) return [x, y, back];
+  if (NAV.on && navShut(x, y)) [x, y] = navOpen(x, y);
+  return [x, y, back];
+}
+// The attack's end: the enemy HQ, or (shielded) the nearest building holding the shield that the side knows (6g's end6g)
+function spotEnd7f2(g, u, i) {
+  const e = end6g(g, u), hq = g.sides[1 - u.side].hq, v = e.v != null ? e.v : hq ? hq.v : (MAP.bases[1 - u.side].hq[1] || 0);
+  return spot7f2(u, [e.v != null ? e.u : hqU(1 - u.side), v], i, 0);
+}
+/* The attack: a route (the shorter one from the army, unless its entry is held: the other, a flank), a regroup at its first waypoint
+   (at least B7F2.ai.gather of the army there, or B7F2.ai.gatherMax s), then waypoint by waypoint, then the base. sp.a = { at: the
+   Classic AI's stanceAt this attack belongs to, r, i, t0, go } */
+function atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X) {
+  const A = B7F2.ai, side = g.sides[s];
+  if (!sp.a || sp.a.at !== side.stanceAt) {
+    const ln = { n: routeLen7f2(s, 'n', c0), s: routeLen7f2(s, 's', c0) }, direct = ln.n <= ln.s ? 'n' : 's', other = direct === 'n' ? 's' : 'n';
+    let r = direct;
+    if (!err) {
+      const held = k => { const p = pos7f2(1 - s, POS7F2[MAP.id].entry[k]); return aiPower(near7(fresh, p, 200), guns7f2(g, s, p, 60)); }; // the enemy's two entries are about 300 apart
+      const hd = held(direct), ho = held(other), my = aiPower(army);
+      if (hd > 0 && hd >= my * A.flank * 0.25 && ho < hd * 0.6) r = other; // its entry held (by a known fighting force) and the other less so
+      else if ((kind === 'trickster' || kind === 'boomer') && simRnd() < 0.2 && ln[other] < ln[direct] * 1.4) r = other; // now and then by the other way anyway
+    }
+    sp.a = { at: side.stanceAt, r, i: 0, t0: g.t, go: A.gather[L0] > 0 && !err ? 0 : 1, fl: r !== direct ? 1 : 0 };
+    X.at++; if (sp.a.fl) X.fl++;
+  }
+  const T = sp.a, W = route7f2(s, T.r);
+  if (!T.go) { // regroup at the first waypoint before going in
+    const v = armyValue(army), at = armyValue(near7(army, W[0], A.gatherR));
+    if ((v > 0 && at >= v * A.gather[L0]) || g.t - T.t0 > A.gatherMax) T.go = 1; else return W[0];
+  }
+  while (T.i < W.length && Math.hypot(c0[0] - W[T.i][0], c0[1] - W[T.i][1]) < A.wp) T.i++;
+  return T.i < W.length ? W[T.i] : 'end';
+}
+/* The raid: up to B7F2.ai.raid.n of its fastest ground units (worth min..max, at most share of the army) at an enemy node the side
+   knows it holds, with little of the enemy near it (its known power there under weak × the raid's) and the enemy army it knows of far
+   away; never Turtle; Easy and Normal less often. side.r7 = { ids, n, end, v0 } */
+function raid7f2(g, s, side, army, fresh, nm, L0, kind, X) {
+  const R = B7F2.ai.raid;
+  if (kind === 'turtle' || g.t < 240 || g.t - (side.r7T || -1e9) < R.every[L0] * (kind === 'economist' ? 1.5 : 1)) return;
+  side.r7T = g.t;
+  const fast = army.filter(u => { const d = UDEF[u.type]; return !d.air && !d.siege && !d.minRange && d.speed >= 30; }).sort((a, b) => UDEF[b.type].speed - UDEF[a.type].speed || a.id - b.id);
+  const cap = Math.min(R.max, armyValue(army) * R.share), grp = []; let v = 0;
+  for (const u of fast) { const uv = armyValue([u]); if (v + uv > cap || grp.length >= R.n) continue; grp.push(u); v += uv; }
+  if (v < R.min || grp.length < 2) return;
+  const ec = cen7(fresh), pw = aiPower(grp);
+  let best = null, bs = -1;
+  for (const n of g.nodes) {
+    if (nm[n.id] !== 1 - s || n.dm7 || n.dp7) continue;
+    if (ec && Math.hypot(ec[0] - n.u, ec[1] - n.v) < R.far) continue;
+    const def = aiPower(near7(fresh, [n.u, n.v], 320), guns7f2(g, s, [n.u, n.v], 0));
+    if (def > pw * R.weak) continue;
+    const sc = (N7[n.t7] ? N7[n.t7].cap : 1) / (1 + len7f2([grp[0].u, grp[0].v], [n.u, n.v]) / 900);
+    if (sc > bs) { bs = sc; best = n; }
+  }
+  if (!best) return;
+  side.r7 = { ids: grp.map(u => u.id), n: best.id, end: g.t + R.dur, v0: v }; X.rd++;
+  grp.forEach((u, i) => { u.p7 = spot7f2(u, [best.u, best.v], i, 0); });
+}
+
+/* ---- 4. The Purification Beam: free aim ----
+   abilityCheck (b7f2): a spot the side can see now, anywhere on the battlefield (no lane rule). useAbility stores a direction
+   (du, dv): the one given (the player's drag), else from the spot toward the enemy HQ. beamStep7f2: the strip runs ABIL.beam.len
+   from the spot along that direction, ABIL.beam.w either side; its head sweeps it over ABIL.beam.sweep s. */
+function beamDir7f2(g, s, u, v, dir) {
+  let du, dv;
+  if (dir && Math.hypot(dir[0], dir[1]) > 1e-6) [du, dv] = dir;
+  else { const o = g.sides[1 - s].hq; du = (o ? o.u : hqU(1 - s)) - u; dv = (o ? o.v : (MAP.bases[1 - s].hq[1] || 0)) - v; if (Math.hypot(du, dv) < 1e-6) { du = dirOf(s); dv = 0; } }
+  const l = Math.hypot(du, dv); return [Math.round(du / l * 1e4) / 1e4, Math.round(dv / l * 1e4) / 1e4];
+}
+function beamStep7f2(g, a) {
+  const A = ABIL.beam, x0 = a.at * A.len;
+  a.at = Math.min(1, (g.t - a.t0 - A.delay) / A.sweep); const x1 = a.at * A.len;
+  for (const e of g.ents) {
+    if (e.side === a.side || e.hp <= 0 || (e.kind === 'u' && UDEF[e.type].air) || a.hit.includes(e.id)) continue;
+    const half = e.kind === 'b' ? e.half : 0, ru = e.u - a.u, rv = e.v - a.v, x = ru * a.du + rv * a.dv, y = -ru * a.dv + rv * a.du;
+    if (x + half < x0 - 6 || x - half > x1 || x - half > A.len || x + half < 0 || Math.abs(y) - half > A.w) continue;
+    a.hit.push(e.id); const h0 = e.hp; damage(g, e, A.dmg, 'beam', a.side);
+    logEffect(g, a.side, 'beam', h0 - Math.max(0, e.hp), e.hp <= 0 ? 1 : 0);
+  }
+  if (a.at >= 1) a.done = true;
+}
+// The side sees this spot now (its fog's cell; the abilities' rule)
+const vis7f2 = (g, s, u, v) => !!g.fog[s].vis[cellOf(u, v)];
+// Inside the strip from (u, v) along (du, dv), an entity of half size h: for the AI's scoring and the UI's confirm tap
+const inBeam7f2 = (u, v, du, dv, x, y, h) => { const ru = x - u, rv = y - v, a = ru * du + rv * dv, b = -ru * dv + rv * du; return a + h >= 0 && a - h <= ABIL.beam.len && Math.abs(b) - h <= ABIL.beam.w; };
+// The AI's aim (aiStrikeTarget's beam with b7f2): a start the side can see now, beside a target it knows, in one of a few directions
+function aiBeam7f2(g, s, kind, lvl, seen, ctx) {
+  const A = ABIL.beam, f = g.fog[s], front = g.front[s], home = hqU(s);
+  const ground = seen.filter(e => e.kind === 'u' && !UDEF[e.type].air);
+  const known = Object.values(f.ghosts).filter(gh => gh.side !== s && !(gh.type === 'hq' && f.lastHQ.shielded));
+  const hit = hp => Math.min(1, A.dmg / hp);
+  const anchors = ground.map(e => [e.u, e.v]).concat(known.map(gh => [gh.u, gh.v]));
+  const nd = lvl === 2 ? 8 : 4, dirs = [];
+  for (let k = 0; k < nd; k++) { const an = k * Math.PI * 2 / nd; dirs.push([Math.cos(an), Math.sin(an)]); }
+  let best = null, bs = [Infinity, 340, 300][lvl];
+  for (const p of anchors) for (const [du, dv] of dirs) for (const back of [0.15, 0.45]) {
+    const u = p[0] - du * A.len * back, v = p[1] - dv * A.len * back;
+    if (u < 0 || u > L || Math.abs(v) > (MAP_2D ? MAP.size.h / 2 : 220) || !f.vis[cellOf(u, v)]) continue; // only a spot it can see now
+    let sc = 0, def = false;
+    for (const e of ground) {
+      if (!inBeam7f2(u, v, du, dv, e.u, e.v, 0)) continue;
+      const ud = UDEF[e.type], slow = clamp(1.6 - ud.speed / 40, 0.4, 1.2) * (lvl === 2 && !e.moving ? 1.35 : 1);
+      let w = 1;
+      if (kind === 'aggressor' && Math.abs(e.u - hqU(1 - s)) < 560) { const close = front !== null && Math.abs(front - e.u) < 450 && ctx.myV >= 300; w = close ? 2.2 : 0.7; if (close) def = true; }
+      if (kind === 'turtle') w = (ud.splash || e.type === 'titan') && Math.abs(e.u - home) < 750 ? 2 : Math.abs(e.u - home) < 600 ? 1.2 : 0.6;
+      sc += (ud.cost.c + ud.cost.e * 1.5) * hit(e.hp) * slow * w;
+    }
+    for (const gh of known) {
+      if (!inBeam7f2(u, v, du, dv, gh.u, gh.v, gh.half)) continue;
+      const live = g.ents.find(e => e.id === gh.id && e.hp > 0 && visibleTo(g, s, e)), bd = BD(gh.fac, gh.type);
+      let w = AB_BVAL[gh.type] || 150;
+      if (kind === 'aggressor' && (gh.type === 'turret' || gh.type === 'hq')) { const close = front !== null && Math.abs(front - gh.u) < 450 && ctx.myV >= 300; w *= close ? 3 : 0.5; if (close) def = true; }
+      if (kind === 'economist' && gh.type === 'refinery') w *= 2.5;
+      if (kind === 'turtle') w *= 0.4;
+      sc += w * hit(live ? live.hp : bd.hp * hpMul(bd, gh.tier || 1));
+    }
+    if (sc > bs) { bs = sc; best = { u, v, du: Math.round(du * 1e4) / 1e4, dv: Math.round(dv * 1e4) / 1e4, def, score: sc / [Infinity, 340, 300][lvl] }; }
+  }
+  return best;
 }
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
@@ -10662,12 +11031,13 @@ function aiUpdate(g, s, dt) {
   } else if (side.pushTo !== null && bold && (myV > (thV + hqVal) * 1.3 || (since > 50 && myV > thV * 1.1))) {
     side.pushTo = null; side.pushMode = 'all'; side.stanceAt = g.t;
   }
-  if (aiFix(P, 'raid') && D.raid) aiRaid(g, s, mine, myV, D.raid); // v2.60; v2.61: per difficulty (DIFF.raid)
+  if (aiFix(P, 'raid') && D.raid && !ai7f2On(g)) aiRaid(g, s, mine, myV, D.raid); // v3.16 (b7f2): an open map raids by ai7f2 // v2.60; v2.61: per difficulty (DIFF.raid)
   if (MAP_LANED) aiLanes(g, s, D, mine, theirs, threat, myV, thV); // v2.67: a lane map (never on Classic)
   aiNode6g(g, s, D, mine, theirs, threat, myV); // v2.97 (b6g): node memory; the Bloomhost AI's node assaults (src/sim/rework-6g.js)
   if (g.x7b && !g.noStorm) ai7b(g, s, D, mine, theirs, threat, myV, thV); // v3.08 (b7b): the map's event: consumed lanes, flooded nodes, out of lava and water, the Stage 3 push (src/sim/rework-7b.js)
   if (MAP.isles && rwB7d(g)) aiCliff7d(g, s, D, mine, theirs); // v3.11 (b7d): aircraft take and hold the cliff islands (src/sim/rework-7d.js)
   if (g.n7) ai7a(g, s, D, P, mine, theirs, threat, myV); // v3.07 (b7a): node types: capture groups by personality, Relays, defend and punish (src/sim/rework-7a.js)
+  if (ai7f2On(g)) ai7f2(g, s, D, P, mine, theirs, myV, thV); // v3.16 (b7f2): an open map's positional AI (src/sim/rework-7f2.js)
   if (BREAK.ai.on) aiBreak(g, s, mine); // v2.69 (a)
   aiAbility(g, s, P, { mine, theirs, threat, myV, thV });
   aiMicro(g, s, D, mine);
@@ -17114,7 +17484,7 @@ function drawZones7(c, g, time, lit) {
   if (!g.n7) return;
   for (const n of g.nodes) {
     if (n.owner === null || (n.t7 !== 'gun' && n.t7 !== 'spring')) continue;
-    const r = n.t7 === 'gun' ? N7.gun.range : N7.spring.r, w = P(n.u, n.v);
+    const r = n.t7 === 'gun' ? gunR7(g) : N7.spring.r, w = P(n.u, n.v); // v3.16 (b7f2): The Citadel's shorter reach (gunR7)
     c.setLineDash([4, 6]); c.strokeStyle = n.t7 === 'gun' ? `rgba(${TEAM[n.owner].glow},0.28)` : 'rgba(120,255,200,0.28)'; c.lineWidth = 1.2;
     c.beginPath(); c.ellipse(w.x, w.y, r, r * DY, 0, 0, 7); c.stroke(); c.setLineDash([]);
   }
@@ -18694,7 +19064,38 @@ function onAbilCast(g, a, lit) {
 // The Purification Beam's strip (v2.28): its two ends along the lane, the start being the end away from the target side
 const beamEnds = a => { const h = ABIL.beam.len / 2 * dirOf(a.side); return [a.u - h, a.u + h]; };
 // What the player may see of an enemy ability that covers more than one spot (v2.28): any of its points in view
-const beamSeen = (a, lit) => a.side === myS() || beamEnds(a).some(u => lit(u, a.v)) || lit(a.u, a.v);
+const beamSeen = (a, lit) => a.side === myS() || (a.du !== undefined ? beamPts7f2(a).some(p => lit(p[0], p[1])) : beamEnds(a).some(u => lit(u, a.v))) || lit(a.u, a.v); // v3.16 (b7f2): a free-aimed strip's start, middle and end
+// v3.16 (b7f2): a free-aimed Beam's strip: its start, middle and end points; its four corners; the point x along it
+const beamPts7f2 = a => { const l = ABIL.beam.len; return [[a.u, a.v], [a.u + a.du * l / 2, a.v + a.dv * l / 2], [a.u + a.du * l, a.v + a.dv * l]]; };
+const beamAt7f2 = (a, x, y = 0) => [a.u + a.du * x - a.dv * y, a.v + a.dv * x + a.du * y];
+function beamPoly7f2(c, a, x0, x1) { const w = ABIL.beam.w; c.beginPath(); [[x0, -w], [x1, -w], [x1, w], [x0, w]].forEach(([x, y], i) => { const [u, v] = beamAt7f2(a, x, y), q = P(u, v); if (i) c.lineTo(q.x, q.y); else c.moveTo(q.x, q.y); }); c.closePath(); }
+function drawBeamStrip7f2(c, g, a, time, aimOnly, col) { // the warning (dashed outline, the start line, an arrow, the countdown), then the sweep; aimOnly: the player's aim
+  const A = ABIL.beam, s0 = P(a.u, a.v), line = (x0, y0, x1, y1) => { const p = P(...beamAt7f2(a, x0, y0)), q = P(...beamAt7f2(a, x1, y1)); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); };
+  const warm = g.t - a.t0, left = aimOnly ? 1 : A.delay - warm;
+  if (left > 0) {
+    const k = aimOnly ? 0.6 : clamp(warm / A.delay, 0, 1), pulse = aimOnly ? 1 : 0.6 + 0.4 * Math.sin(time * 12);
+    c.fillStyle = aimOnly ? col : `rgba(200,225,255,${0.08 + 0.12 * k})`; c.globalAlpha = aimOnly ? 0.16 : 1; beamPoly7f2(c, a, 0, A.len); c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = aimOnly ? col : `rgba(190,215,255,${0.55 + 0.45 * pulse})`; c.lineWidth = aimOnly ? 2.4 : 2; c.setLineDash([8, 6]); beamPoly7f2(c, a, 0, A.len); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = aimOnly ? col : 'rgba(235,245,255,0.85)'; c.lineWidth = 1.6; c.beginPath(); line(0, -A.w, 0, A.w); c.stroke(); // where the sweep starts
+    c.beginPath(); line(A.len * 0.38, 0, A.len * 0.62, 0); line(A.len * 0.62, 0, A.len * 0.54, -9); line(A.len * 0.62, 0, A.len * 0.54, 9); c.stroke(); // an arrow along the sweep
+    if (aimOnly) { c.beginPath(); c.ellipse(s0.x, s0.y, 7, 7 * DY, 0, 0, 7); c.fillStyle = col; c.fill(); return; } // the spot
+    c.fillStyle = '#fff'; c.font = '700 14px -apple-system,system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(left.toFixed(1), s0.x, s0.y - A.w * DY - 8);
+    if (left < 0.7) { const b = 1 - left / 0.7; c.strokeStyle = `rgba(215,200,255,${0.25 + 0.5 * b})`; c.lineWidth = 2 + b * 5; c.beginPath(); c.moveTo(s0.x, s0.y - 600); c.lineTo(s0.x, s0.y); c.stroke(); } // the beam descends
+    return;
+  }
+  const at = a.done ? 1 : a.at, fade = a.done ? clamp((a.end - g.t) * 4 + 0.3, 0, 1) : 1, h = P(...beamAt7f2(a, at * A.len, 0));
+  c.globalCompositeOperation = 'lighter';
+  c.fillStyle = `rgba(170,150,255,${0.22 * fade})`; beamPoly7f2(c, a, 0, at * A.len); c.fill(); // the burned band
+  if (!a.done) {
+    const gr = c.createLinearGradient(0, h.y - 420, 0, h.y);
+    gr.addColorStop(0, 'rgba(200,190,255,0)'); gr.addColorStop(1, 'rgba(235,240,255,0.9)');
+    c.fillStyle = gr; c.fillRect(h.x - 7, h.y - 420, 14, 420);
+    c.fillStyle = 'rgba(255,255,255,0.95)'; c.fillRect(h.x - 2, h.y - 420, 4, 420);
+    stamp(c, GLOW.white, h.x, h.y, A.w * 1.1, 0.9); stamp(c, GLOW.cyan, h.x, h.y, A.w * 1.6, 0.7);
+    if (VFX.rnd() < 0.8 * QMUL[VFX.q]) vPart(h.x + vr(-4, 4), h.y + vr(-A.w * DY, A.w * DY), vr(-30, 30), vr(-90, -30), vr(0.3, 0.6), 2, 1, '#e6ecff', 0, 0);
+  }
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+}
 function onStrike(g, a, lit) { // the blast is drawn where the player may see it; hidden units caught in it show nothing
   if (!abilSeen(a, lit)) return;
   const w = P(a.u, a.v), R0 = ABIL.strike.r;
@@ -18753,6 +19154,7 @@ function drawAbilities(c, g, lit, time) {
 // Purification Beam (v2.28): during the warning, the strip outlined in pale violet-white with a countdown; then a column
 // of light sweeps along it, leaving a fading scorched band behind the head
 function drawBeamStrip(c, g, a, time) {
+  if (a.du !== undefined) return drawBeamStrip7f2(c, g, a, time); // v3.16 (b7f2): a free-aimed Beam
   const A = ABIL.beam, [u0, u1] = beamEnds(a), y0 = P(0, a.v - A.w).y, y1 = P(0, a.v + A.w).y, lo = Math.min(u0, u1), wdt = Math.abs(u1 - u0);
   const warm = g.t - a.t0, left = A.delay - warm;
   if (left > 0) {
@@ -18937,6 +19339,7 @@ function drawShield(c, u, t) { // a shimmering bubble around a shielded unit, fa
 function drawAim(c, g) {
   if (!aim || !aim.placed) return;
   const A = ABIL[aim.k], w = P(aim.u, aim.v), col = aim.ok ? AB_COL[aim.k] : '#ff4d4d';
+  if (aim.k === 'beam' && aim.du !== undefined) { drawBeamStrip7f2(c, g, aim, 0, true, col); return; } // v3.16 (b7f2): the free-aimed strip, from the spot along the drag (or toward the enemy HQ)
   if (aim.k === 'beam') { // v2.28: the strip it will sweep, and which way
     const v = beamV6g(g, aim.u, aim.v), [u0, u1] = beamEnds({ u: aim.u, side: myS() }), y0 = P(0, v - A.w).y, y1 = P(0, v + A.w).y;
     c.globalAlpha = 0.16; c.fillStyle = col; c.fillRect(Math.min(u0, u1), y0, Math.abs(u1 - u0), y1 - y0);
@@ -20023,7 +20426,7 @@ function onAbil(k, el) {
   closePanel();
   aim = { k, placed: false, u: 0, v: 0, ok: false, msg: '' };
   $('aim').style.setProperty('--ac', AB_COL[k]);
-  $('aimName').textContent = ABIL[k].name; $('aimTxt').textContent = ': tap the battlefield to place it';
+  $('aimName').textContent = ABIL[k].name; $('aimTxt').textContent = k === 'beam' && rwB7f2(game) ? ': tap a spot you can see, or drag from it to aim' : ': tap the battlefield to place it'; // v3.16 (b7f2)
   $('aim').classList.remove('hide');
   refreshAbil();
 }
@@ -20033,6 +20436,7 @@ function endAim() { // ends ability targeting and Set warp point (v2.76: base fl
 }
 $('aimX').addEventListener('click', endAim);
 function aimTap(x, y) {
+  if (beam7f2Aim()) return beamTap7f2(x, y); // v3.16 (b7f2): the Beam's free aim (src/ui/b7f2.js)
   const w = toWorld(x, y), vh = aimV6j(game), u = clamp(w.x, -40, L + 40), v = clamp(w.y / DY, -vh, vh), A = ABIL[aim.k]; // v3.00 (b6jfix, A3): the whole depth of a lane map (Three-Lane's outer lanes lie beyond ±240)
   if (aim.placed && Math.hypot(u - aim.u, v - aim.v) <= A.r) { // second tap inside the circle: confirm
     const r = useAbility(game, myS(), aim.k, aim.u, aim.v);
@@ -20413,7 +20817,7 @@ const NODE7_TXT = {
   forge: () => `All of its holder's production runs ${Math.round((N7.forge.prod - 1) * 100)}% faster. Two Forges don't stack.` + inc7('forge'),
   relay: () => 'A forward reinforcement point, used differently by each faction. Nothing arrives instantly, and every arrival can be seen.' + inc7('relay'),
   spring: () => `Its holder's units within ${N7.spring.r} heal ${Math.round(N7.spring.heal * 100)}% of their health a second (it doesn't stack with other healing: the larger applies).` + inc7('spring'),
-  gun: () => `A heavy cannon that fires for its holder: range ${N7.gun.range}, ${N7.gun.dmg} damage every ${N7.gun.cd} s, ground units only. It can't be destroyed, only captured, and doesn't fire while neutral.` + inc7('gun'),
+  gun: () => `A heavy cannon that fires for its holder: range ${game ? gunR7(game) : N7.gun.range}, ${N7.gun.dmg} damage every ${N7.gun.cd} s, ground units only. It can't be destroyed, only captured, and doesn't fire while neutral.` + inc7('gun'),
   vault: () => `The Citadel's treasury, inside the fortress: it pays its holder ${N7.vault.inc} times a Refinery's income (+${NODE_INC.c * N7.vault.inc} credits and +${NODE_INC.e * N7.vault.inc} energy a second) and takes ${capS7('vault')} s to capture. The Gun Emplacement beside it covers both gates.`, // v3.13 (b7e)
   cache: () => `Pays ${N7.cache.c} credits and ${N7.cache.e} energy once, to whoever captures it first; then it is depleted. The long capture is the risk: your army has to stand there.`,
 };
@@ -20813,6 +21217,7 @@ cv.addEventListener('pointerdown', e => {
   const p = localXY(e);
   cam.vx = 0;
   gest = { id: e.pointerId, lx: p.x, ly: p.y, sx: p.x, sy: p.y, t0: performance.now(), t: performance.now(), moved: 0 };
+  if (beam7f2Aim() && !paused) gest.beam = true; // v3.16 (b7f2): aiming the Beam: a drag aims it instead of moving the camera
   // v2.74: hold still a moment, then drag: a box (v2.78; it was a lasso). A quick drag still scrolls
   if (ctlOn() && !paused && !aim && !wpt) { const G = gest; G.armT = setTimeout(() => { if (gest === G && G.moved < CT.still) { G.box = true; cam.vx = 0; } }, CT.lassoMs); }
 });
@@ -20820,6 +21225,7 @@ cv.addEventListener('pointermove', e => {
   if (pan7fMove(e)) return; // v3.14 (b7f): a two-finger pan
   if (!gest || e.pointerId !== gest.id) return;
   const p = localXY(e);
+  if (gest.beam) { gest.lx = p.x; gest.ly = p.y; gest.moved = Math.max(gest.moved, Math.hypot(p.x - gest.sx, p.y - gest.sy)); if (beam7f2Aim()) beamDrag7f2(gest, p.x, p.y); return; } // v3.16 (b7f2)
   const dx = p.x - gest.lx, dy = p.y - gest.ly, now = performance.now(), dtm = Math.max(8, now - gest.t);
   if (gest.box) { gest.lx = p.x; gest.ly = p.y; gest.moved = Math.max(gest.moved, Math.hypot(p.x - gest.sx, p.y - gest.sy)); return; } // v2.78: drawing a box, not scrolling
   gest.lx = p.x; gest.ly = p.y; gest.t = now;
@@ -20839,7 +21245,7 @@ function endPtr(e) {
     else if (gest.moved < 10 && performance.now() - gest.t0 < 800) handleTap(p.x, p.y);
     gest = null; return;
   }
-  if (e.type === 'pointerup' && gest.moved < 10 && performance.now() - gest.t0 < 500) { cam.vx = 0; handleTap(p.x, p.y); }
+  if (e.type === 'pointerup' && gest.moved < 10 && (gest.beam || performance.now() - gest.t0 < 500)) { cam.vx = 0; handleTap(p.x, p.y); }
   gest = null;
 }
 cv.addEventListener('pointerup', endPtr);
@@ -20920,6 +21326,11 @@ function draw7fUi() { // each frame: show or hide the corner minimap and draw it
   const on = open7f() && !game.spectate, box = $('mm7f');
   if (box.classList.contains('hide') === on) box.classList.toggle('hide', !on);
   if (!on) return;
+  if (game.rw && game.rw.b7f2) { // v3.16 (b7f2): just right of the army column (#lanes), whatever its width, never over it
+    const ln = $('lanes'), op = box.offsetParent, x = ln && ln.offsetWidth ? Math.round(ln.getBoundingClientRect().right - (op ? op.getBoundingClientRect().left : 0)) + 6 : 0, L7 = x ? x + 'px' : '';
+    if (box.style.left !== L7) box.style.left = L7;
+    box.classList.add('b7f2');
+  } else if (box.classList.contains('b7f2')) { box.classList.remove('b7f2'); box.style.left = ''; }
   const r = mm7f.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (w < 2) return;
   if (mm7f.width !== Math.round(w * V.dpr)) { mm7f.width = Math.round(w * V.dpr); mm7f.height = Math.round(h * V.dpr); }
   mm7fx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); drawMinimap(mm7fx, game, w, h);
@@ -20951,6 +21362,95 @@ function atk7fEnd() {
   const b = $('cmdbar').querySelector('[data-c="attack"]'); if (b) b.classList.remove('on');
 }
 $('aimX').addEventListener('click', atk7fEnd);
+/* ---------- Batch 7f2 (v3.16): the free-aim Beam's taps and drags, the frame-rate readout, the stress test (docs/MAPS.md "7f2") ----------
+   - The Purification Beam (a game with REWORK.b7f2): a tap on a spot you can see places the strip there, sweeping toward the enemy
+     HQ; a drag from the spot sets the sweep's direction; a tap inside the strip confirms. Fog: "Can't target fog".
+   - Show frame rate (Settings, off by default, FPS7_KEY): frames per second and milliseconds a frame in the corner during a match,
+     from the frame loop's own timing (fps7Tick), refreshed 4 times a second.
+   - Stress test (the Test Range's Setup): 200 units (100 a side, the three factions mixed) fight on Dust Basin for 30 s of real time
+     at 1×, then a card shows the average and the worst frame rate (stress7f2; the map can be named, for the perf script). */
+const FPS7_KEY = 'extinctionEvent.fps';
+const FPS7 = { on: (() => { try { return localStorage.getItem(FPS7_KEY) === '1'; } catch (e) { return false; } })(), n: 0, sum: 0, work: 0, t: 0, el: null };
+function fps7Set(on) { FPS7.on = !!on; try { localStorage.setItem(FPS7_KEY, on ? '1' : '0'); } catch (e) {} fps7Show(); }
+function fps7Show() { const el = $('fps7'); if (el) el.classList.toggle('hide', !(FPS7.on && game && running && !game.over)); }
+// Each frame: the time since the last frame (ms) and the time the frame took (ms)
+function fps7Tick(dms, wms) {
+  if (STRESS7.on) stress7Tick(dms);
+  const show = FPS7.on && !!game && running && !(game && game.over);
+  const el = $('fps7'); if (el.classList.contains('hide') === show) el.classList.toggle('hide', !show);
+  if (!show || !(dms > 0) || dms > 1000) return;
+  FPS7.n++; FPS7.sum += dms; FPS7.work += wms;
+  const now = performance.now(); if (now - FPS7.t < 250) return;
+  const ms = FPS7.sum / FPS7.n, wk = FPS7.work / FPS7.n; FPS7.t = now; FPS7.n = 0; FPS7.sum = 0; FPS7.work = 0;
+  el.innerHTML = `<b>${Math.round(1000 / ms)}</b> fps <b>${ms.toFixed(1)}</b> ms<small>work ${wk.toFixed(1)} ms</small>`;
+}
+/* ---- the stress test ---- */
+const STRESS7 = { on: false, t0: 0, dur: 30, f: [], map: 'dustbasin', res: null };
+const STRESS7_AT = { dustbasin: [[200, -300], [560, -300]], classic: [[950, 0], [1350, 0]] }; // each side's spot (Dust Basin: the west home field)
+function stress7f2(map = 'dustbasin') {
+  if (map === 'dustbasin' && !REWORK.b7f) return toast('The stress test needs Dust Basin (Batch 7f on)', 'warn');
+  tutOff(); trOff(); clearTimeout(endTimer); endTimer = null;
+  game = newGame('normal', { map, seed: 20261206, countdown: 0, factions: ['lastfist', 'axiarchs'] });
+  game.noStorm = true; game.spectate = true; game.stress = true; // never saved (spectate)
+  for (let s = 0; s < 2; s++) { game.sides[s].aiT = 1e9; game.sides[s].persona = null; directControl(game, s); }
+  const types = FACTION_KEYS.map(f => Object.keys(UDEF).filter(t => (UDEF[t].fac || 'lastfist') === f && rwShown(t) && !UDEF[t].support && UDEF[t].tier <= 2 && flockN6i(t) === 1));
+  const at = STRESS7_AT[map] || STRESS7_AT.classic;
+  RNG.g = game;
+  for (let s = 0; s < 2; s++) {
+    const us = [];
+    for (let i = 0; i < 100; i++) { const T = types[i % 3], t = T[Math.floor(i / 3) % T.length]; us.push(spawnUnit(game, s, rwType(game, t), at[s][0], at[s][1])); }
+    const P_ = ctlPack(game, s, us, at[s][0], at[s][1], false);
+    for (const e of us) { const p = P_.get(e.id); e.u = p[0]; e.v = p[1]; }
+    const o = at[1 - s]; if (MAP.open) command(game, s, us.map(e => e.id), 'attack', o[0], o[1]); else command(game, s, us.map(e => e.id), 'attack', 0); // at each other
+  }
+  document.body.classList.add('spectate');
+  buildAbil(); hideCountdown(); camTouched = true; applyZoom(1); resize(); closePanel(); hideInfo(); endAim();
+  cam.x = (at[0][0] + at[1][0]) / 2; cam.y = (at[0][1] + at[1][1]) / 2 * DY - (Y_TOP + Y_BOT) / 2; cam.vx = 0; clampCam();
+  running = true; paused = false; speed = 1; $('bSpeed').textContent = speed + '×';
+  tab = 'build'; ctlStart(); hideOverlay(); buildCards(); refreshUI(true); updateIntro();
+  Object.assign(STRESS7, { on: true, t0: performance.now(), f: [], map, res: null });
+  toast(`Stress test: 200 units on ${MAPS[map].display.name}, 30 s`, 'ok');
+}
+function stress7Tick(dms) {
+  if (!(dms > 0) || dms > 1000) return;
+  STRESS7.f.push(dms);
+  if (performance.now() - STRESS7.t0 < STRESS7.dur * 1000) return;
+  STRESS7.on = false; paused = true;
+  const f = STRESS7.f.slice(1), n = f.length, sum = f.reduce((a, b) => a + b, 0), worst = Math.max(...f), sorted = f.slice().sort((a, b) => b - a), p1 = sorted.slice(0, Math.max(1, Math.round(n / 100)));
+  const R = STRESS7.res = { map: STRESS7.map, frames: n, avgFps: Math.round(1000 * n / sum * 10) / 10, avgMs: Math.round(sum / n * 10) / 10, worstFps: Math.round(1000 / worst * 10) / 10, worstMs: Math.round(worst * 10) / 10, low1Fps: Math.round(1000 / (p1.reduce((a, b) => a + b, 0) / p1.length) * 10) / 10, units: game.ents.filter(e => e.kind === 'u' && e.hp > 0).length };
+  overlay(`<h1>Stress test</h1><p>200 units on ${cxEsc(MAPS[R.map].display.name)}, 30 s at 1× (${R.frames} frames; ${R.units} units still standing).</p>
+    <div class="st7"><div><span class="lbl">Average</span><b>${R.avgFps} fps</b><small>${R.avgMs} ms a frame</small></div><div><span class="lbl">Worst frame</span><b>${R.worstFps} fps</b><small>${R.worstMs} ms</small></div><div><span class="lbl">Slowest 1%</span><b>${R.low1Fps} fps</b><small>average of the slowest frames</small></div></div>
+    <p class="anote">Copy these numbers into a message: <b>avg ${R.avgFps} fps, worst ${R.worstFps} fps, 1% ${R.low1Fps} fps (${R.map})</b></p>
+    <div class="row"><button class="big" id="bSt7Re">Run again</button><button class="ghost" id="bSt7Tr">Test Range</button></div>`);
+  $('bSt7Re').addEventListener('click', () => stress7f2(R.map));
+  $('bSt7Tr').addEventListener('click', () => { STRESS7.on = false; game = null; document.body.classList.remove('spectate'); hideOverlay(); trOpen(); });
+}
+/* ---- the Purification Beam's aim (a game with b7f2) ---- */
+const beam7f2Aim = () => !!(aim && aim.k === 'beam' && game && rwB7f2(game));
+function beamPlace7f2(u, v, dir) {
+  const r = abilityCheck(game, myS(), 'beam', u, v), [du, dv] = beamDir7f2(game, myS(), u, v, dir);
+  Object.assign(aim, { placed: true, u, v, du, dv, ok: r.ok, msg: r.msg || '' });
+  $('aimTxt').textContent = !r.ok ? `: ${r.msg}` : dir ? ': tap inside the strip to fire it' : ': drag from the spot to aim it, or tap inside the strip to fire it';
+  if (!r.ok) toast(r.msg, 'bad');
+}
+const beamWorld7f2 = (x, y) => { const w = toWorld(x, y), vh = aimV6j(game); return [clamp(w.x, -40, L + 40), clamp(w.y / DY, -vh, vh)]; };
+function beamTap7f2(x, y) { // aimTap for the Beam: a tap inside the placed strip fires it, anywhere else places it there
+  const [u, v] = beamWorld7f2(x, y);
+  if (aim.placed && aim.ok && inBeam7f2(aim.u, aim.v, aim.du, aim.dv, u, v, 8)) {
+    const r = useAbility(game, myS(), 'beam', aim.u, aim.v, [aim.du, aim.dv]);
+    toast(r.msg, r.ok ? 'ok' : 'bad');
+    if (r.ok) { endAim(); refreshUI(false); }
+    return;
+  }
+  beamPlace7f2(u, v, null);
+}
+function beamDrag7f2(G, x, y) { // a drag from the spot (gest G): the strip from where the finger went down, toward where it is now
+  const [u0, v0] = beamWorld7f2(G.sx, G.sy), [u1, v1] = beamWorld7f2(x, y);
+  if (Math.hypot(x - G.sx, y - G.sy) < 12 || Math.hypot(u1 - u0, v1 - v0) < 1) return;
+  if (!G.bp || Math.hypot(u0 - aim.u, v0 - aim.v) > 1) { const r = abilityCheck(game, myS(), 'beam', u0, v0); Object.assign(aim, { placed: true, u: u0, v: v0, ok: r.ok, msg: r.msg || '' }); if (!r.ok) { $('aimTxt').textContent = `: ${r.msg}`; if (!G.bp) toast(r.msg, 'bad'); G.bp = 1; return; } G.bp = 1; }
+  [aim.du, aim.dv] = beamDir7f2(game, myS(), u0, v0, [u1 - u0, v1 - v0]);
+  if (aim.ok) $('aimTxt').textContent = ': tap inside the strip to fire it';
+}
 /* ---------- Menus ---------- */
 function overlay(html) { $('box').className = 'box'; $('box').innerHTML = html; $('ov').classList.remove('hide'); $('box').scrollTop = 0; } // each screen starts at its top (set once shown: a hidden box ignores it)
 function hideOverlay() { $('ov').classList.add('hide'); }
@@ -20997,7 +21497,8 @@ function showSettings(back) {
   const live = !musicMenu();
   overlay(`<div class="sethd"><h1>Settings</h1><button class="ghost rst" id="bAudReset">Reset audio settings</button><button class="ghost" id="bSetBack">Back</button></div>
     <div class="aset">
-      <div class="acol"><p class="kicker">Volume</p>${slider('master', 'Master')}${slider('music', 'Music', 'musicOn')}${slider('sfx', 'Sound effects', 'sfxOn')}</div>
+      <div class="acol"><p class="kicker">Volume</p>${slider('master', 'Master')}${slider('music', 'Music', 'musicOn')}${slider('sfx', 'Sound effects', 'sfxOn')}
+        <p class="kicker">Display</p><div class="ashd"><span class="lbl">Show frame rate</span><div class="seg" id="t_fps"><button data-v="1" class="${FPS7.on ? 'on' : ''}">On</button><button data-v="0" class="${FPS7.on ? '' : 'on'}">Off</button></div></div></div>
       <div class="acol"><p class="kicker">Battle music</p>
         <div class="ashd"><span class="lbl">Playlist</span><div class="seg" id="t_order"><button data-v="1" class="${AUD.shuffle ? 'on' : ''}">Shuffle</button><button data-v="0" class="${AUD.shuffle ? '' : 'on'}">In order</button></div></div>
         <div class="atrk" id="trkList">${battleTracks().map(t => `<button data-id="${t.id}" class="${AUD.off.includes(t.id) ? '' : 'on'}" aria-pressed="${!AUD.off.includes(t.id)}"><i></i>${cxEsc(t.name)}</button>`).join('')}</div>
@@ -21012,6 +21513,7 @@ function showSettings(back) {
     if (tog) for (const b of $('t_' + k).children) b.addEventListener('click', () => { audSet({ [tog]: b.dataset.v === '1' }); for (const x of $('t_' + k).children) x.classList.toggle('on', x === b); });
   }
   for (const b of $('t_order').children) b.addEventListener('click', () => { audSet({ shuffle: b.dataset.v === '1' }); for (const x of $('t_order').children) x.classList.toggle('on', x === b); });
+  for (const b of $('t_fps').children) b.addEventListener('click', () => { fps7Set(b.dataset.v === '1'); for (const x of $('t_fps').children) x.classList.toggle('on', x === b); }); // v3.16 (b7f2): the frame-rate readout
   for (const b of $('trkList').children) b.addEventListener('click', () => {
     const id = b.dataset.id, on = AUD.off.includes(id);
     audSet({ off: on ? AUD.off.filter(x => x !== id) : [...AUD.off, id] });
@@ -22267,7 +22769,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles'], ['b7e', 'Batch 7e citadel'], ['b7f', 'Batch 7f open map']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
+const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles'], ['b7e', 'Batch 7e citadel'], ['b7f', 'Batch 7f open map'], ['b7f2', 'Batch 7f2 open-map AI']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
@@ -22488,6 +22990,7 @@ function trSetup() {
       <span class="lbl">Compare</span><div class="trrow">${trSeg('trCr', [[1, '1 row'], [2, '2 rows'], [3, '3 rows']], n)}${cmp ? '<button class="trq" id="trCp">Copy the right side to every row</button>' : ''}<small class="trn">Rows that can't touch: the same enemy, a different attacker in each</small></div>
       ${TR_RW.length ? `<span class="lbl trtop">Rework switches</span><div class="trrw trtop">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${TR_RW.map(([key, nm]) => trSeg(`trRw${k}${key}`, [[1, nm + ' on'], [0, 'off']], trRw(k)[key] ? 1 : 0)).join('')}</div>`).join('')}<small class="trn">Each row's switches for this batch's changes (off: the previous version)</small></div>` : ''}
       <span class="lbl">Extinction events</span><div class="trrow" id="trEv">${trSeg('trEm', ev7bMaps().map(k => [k, MAPS[k].display.name]), TR7B.map)}${trSeg('trEs', EV7B_AT, TR7B.at)}<button class="trq" id="trEgo">Watch the event</button><small class="trn">An AI match on that map (the factions placed for left and right), starting just before the stage picked, with row 1's switches</small></div>
+      <span class="lbl">Stress test</span><div class="trrow"><button class="trq" id="trStress">Stress test</button><small class="trn">200 units (the three factions mixed) fight on Dust Basin for 30 s; then the average and worst frame rate show on screen</small></div>
       <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Pairs too alike (and Red with Green) are never used together: the other side is rolled again</small></div>
       <span class="lbl">Setups</span><div class="trrow trsv"><input id="trNm" maxlength="24" placeholder="Name this setup" aria-label="Setup name"><button class="trq" id="trSv">Save</button>
         ${saved.map((x, i) => `<span class="trit"><button class="trq" data-load="${i}">${cxEsc(x.name)}</button><button class="trq trdel" data-del="${i}" aria-label="Delete ${cxEsc(x.name)}">×</button></span>`).join('')}<small class="trn">${saved.length}/${TR_MAX} saved on this device</small></div>
@@ -22509,6 +23012,7 @@ function trSetup() {
   seg('trCb', k => { if (cmp) { trSetup(); toast('Control the left side myself is off in Compare mode', 'bad'); return; } trCtl(k === '1'); });
   seg('trCr', k => trRowsSet(+k));
   seg('trEm', k => { TR7B.map = k; }); seg('trEs', k => { TR7B.at = k; }); $('trEgo').addEventListener('click', startEvent7b); // v3.08 (b7b)
+  $('trStress').addEventListener('click', () => stress7f2('dustbasin')); // v3.16 (b7f2)
   for (let k = 0; k < n; k++) for (const [key] of TR_RW) seg(`trRw${k}${key}`, v => { trRw(k)[key] = v === '1'; TR.go = false; trBuild(); toast(`Row ${k + 1}: ${trRwTag(k)}`, 'ok'); });
   for (let k = 0; k < n; k++) for (const s2 of [0, 1]) seg(`trTc${k}${s2}`, v => { trTc(k)[s2] = v; TR.go = false; trBuild(); const c = TR.games[k].tc; toast(`Row ${k + 1}: ${PALETTE[c[0]].name} and ${PALETTE[c[1]].name}`, 'ok'); }); // v2.93
   for (const b of document.querySelectorAll('#trQ button')) b.addEventListener('click', () => trPreset(TR_PRESETS[+b.dataset.i]));
@@ -22908,8 +23412,9 @@ CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>H
   TUT_CH.map((C, i) => `<div class="cxch${D[C.key] ? ' done' : ''}" id="cx-tut-${C.key}"><span class="ck" aria-label="${D[C.key] ? 'Completed' : 'Not played'}">${D[C.key] ? '✓' : ''}</span><div class="cxct"><b>${i + 1}. ${cxEsc(C.name)}</b><small>${cxEsc(C.blurb)}</small></div><button class="cxplay" data-tut="${i}">Play</button></div>`).join('') +
   `<h3 id="cx-menus">Menus</h3><p>The main menu lists the game's modes: <b>Campaign</b> and <b>Multiplayer</b> (coming soon), <b>Military Command</b>, <b>Ground Assault</b> and <b>Settings</b>. <b>Military Command</b> is this strategy game: pick the difficulty, your faction and the opponent's, then <b>Play</b> (the map, start side and colour come next), or open the <b>Test Range</b> or this <b>Codex</b>. A saved match is resumed there too (<b>Resume match</b>).</p>` + // v3.13 (batch 7e)
   `<h3 id="cx-controls">Army controls</h3><p><b>Select, then command.</b> Tap one of your units to select it; tap more to add them. <b>Double-tap</b> a unit to add every unit of its type that is on screen. <b>Press and hold</b> on the battlefield until the ring fills, then drag a box from corner to corner: the units inside it are selected. <b>All</b>, at the top of the column on the left, selects your whole army. A tag shows how many are selected; its × clears them. Only your own units can be selected.</p><p>With units selected, the command bar takes the bottom panel's place. <b>Tap the ground</b> to send them there: they stop to fight enemies they meet on the way, then hold the spot, each in its own space. <b>Tap an enemy</b> unit or building you can see to attack it; once it is destroyed they hold where they are. <b>Attack</b> sends them down a lane, fighting their way to the enemy base: on a lane map it first shows the lanes, the one nearest them highlighted; tap one, or anywhere else to cancel. On Classic they go at once. <b>Hold</b> stops them to fight anything in range. <b>Retreat</b> brings them back to the rally point in the middle of your base, without firing or stopping for enemies. <b>Tunnel</b> (Bloomhost, while one of your ${UDEF.ruinmaw.name}s is surfaced) appears beside them when you have Bloomhost ground units selected: they walk to the tunnel entrance beside your Hive, go in, and ${RUIN.transit} s later pour out of the ${UDEF.ruinmaw.name}'s mouth, one every ${RUIN.every} s. Moving the ${UDEF.ruinmaw.name} sends anyone inside back out at the entrance; if it dies, everyone inside dies with it. The selection clears after an order. Nothing moves on its own.</p><p><b>New units</b> gather at the rally point and wait there on Hold; from a forward ${tN('barracks')}, beside it. Units never stack: wherever they gather, each takes its own space. <b>Healing:</b> your units heal ${Math.round(CTRL.heal * 100)}% of their health a second, once unhurt for ${CTRL.calm} s, at the rally point and at repair depots you hold, only where you move them.</p><p><b>Lanes</b> (Two-Lane, Three-Lane): the column on the left lists each lane, north on top, with its unit count. <b>Tap a lane</b> to select the units in it (units in your base count toward All only).</p><p><b>Control groups:</b> three slots at the bottom right. <b>Hold</b> a slot to save the selection into it; <b>tap</b> it to select that group; <b>double-tap</b> it to jump the camera there. Each shows how many are left; the dead drop out and new units are never added. Groups are saved with the match. Aircraft fly straight over the ridge and the walls. On Three-Lane the walls between the lanes each have one gap, at the rich centre node.</p>` +
+  (REWORK.b7f2 ? `<h3 id="cx-beam7">Aiming the Purification Beam</h3><p>The Axiarchs' Purification Beam can start at <b>any spot you can see</b>, on every map (a spot in the fog says "Can't target fog"). Tap its button, then <b>tap a spot</b>: the strip sweeps from there toward the enemy HQ. Or <b>drag from the spot</b> to point the sweep any way you like. Tap inside the strip to fire. After ${ABIL.beam.delay} s it sweeps ${ABIL.beam.len} over ${ABIL.beam.sweep} s: ${ABIL.beam.dmg} damage to everything it crosses.</p>` : '') +
   (`<h3 id="cx-nodes7">Node types</h3><p>Field nodes come in types, each with its own icon: ${N7_KEYS.map(t => `<b>${N7[t].name}</b> (${capS7(t)} s)`).join(', ')}. Your closest node is always a Refinery, which pays full income; every other type pays half of it (a Supply Cache pays once). Tap any node to see what it gives.${REWORK.b7e ? ` On The Citadel the fortress holds a <b>Vault</b> (${capS7('vault')} s), which pays ${N7.vault.inc} times a Refinery's income.` : ''} ${cxLink('tab:nodes', 'Node Types')}</p>`) +
-  (REWORK.b7e ? `<h3 id="cx-citadel">The Citadel</h3><p>Three lanes. The north and south lanes run around a walled fortress; the centre lane runs straight through it, the shortest way, through a gate on each side. Inside are the map's <b>Gun Emplacement</b>, which covers both gates, and the <b>Vault</b>. Walls stop ground units; aircraft fly over them, and burrowed Bloomhost units (a Gorebore or Ruinmaw underground) pass under them. Walls can't be attacked: in the meteor storm (from ${mmss(EV7B.T.citadel.s1)}) a giant meteor breaks one wall on each side at Stage 2 (the banner says which, ${B7E.ann} s ahead), and at Stage 3 every wall falls.</p>` : '') +
+  (REWORK.b7e ? `<h3 id="cx-citadel">The Citadel</h3><p>Three lanes. The north and south lanes run around a walled fortress; the centre lane runs straight through it, the shortest way, through a gate on each side. Inside are the map's <b>Gun Emplacement</b>, which ${REWORK.b7f2 ? 'covers the courtyard (not the ground outside the gates)' : 'covers both gates'}, and the <b>Vault</b>. Walls stop ground units; aircraft fly over them, and burrowed Bloomhost units (a Gorebore or Ruinmaw underground) pass under them. Walls can't be attacked: in the meteor storm (from ${mmss(EV7B.T.citadel.s1)}) a giant meteor breaks one wall on each side at Stage 2 (the banner says which, ${B7E.ann} s ahead), and at Stage 3 every wall falls.</p>` : '') +
   `<h3 id="cx-special">Repair depots and relics (Three-Lane)</h3><p>A <b>repair depot</b> is captured like a node: your units near it heal ${REPAIR.heal}% of their health a second once unhurt for ${REPAIR.calm} s: move damaged units there (or to the rally point) to save them. A <b>relic</b> is a neutral camp off the lanes: its gold guards never move and fire at anyone who comes close. Destroy them and stand on the relic to take it, once, for ${RELIC.reward.c} credits.</p>` +
   `<h3 id="cx-cond">Battlefield conditions</h3><p>On the map screen you can add conditions to a match (or let <b>Random</b> pick one): ${COND_KEYS.map(k => `<b>${COND_UI[k].name}</b>: ${COND_UI[k].line()}`).join(' ')} Each map lists the ones it allows; a match shows its conditions as small icons on the minimap's right edge.</p>` +
   (`<h3 id="cx-events7">Extinction events</h3><p>Every map ends in its own disaster, in a warning and three stages, and at <b>${mmss(EV7B.limit)}</b> the match is a <b>Draw</b> for both sides. A banner says what comes and where, and the countdown to the next stage sits in the minimap. ${ev7bMaps().map(m => `<b>${MAPS[m].display.name}</b>: ${EV7B.T[m].name.toLowerCase()} from ${mmss(EV7B.T[m].s1)}`).join('; ')}. Meteors hit any unit under their marker${REWORK.b7b2 ? ', straight past shields' : ''}; lava burns ground units ${Math.round(EV7B.lava.dps * 100)}% of their health a second; shallow water slows, deep water slows and hurts. Buildings and HQs are never hurt, and your closest Refinery always stays clear. A node under lava or deep water goes dormant (no income, no capture) until it is uncovered. Your units only move when you tell them; Retreat finds a dry way home when there is one. In the final stage both HQs take ${Math.round((EV7B.hqMul - 1) * 100)}% more damage.${REWORK.b7c ? ` On <b>Rift Canyon</b> rocks fall at the Floor's chokes and the two passages, and rubble piles block the ground (and bury a node under them): select units and tap a pile to clear it; units on Attack clear rubble in their way, units on Hold never do. ${REWORK.b7d ? 'Ground units cross a passage two abreast at three-quarter speed; burrowers cross at full speed.' : 'Ground units cross a passage single file at half speed; burrowers cross at full speed.'}` : ''}${REWORK.b7d ? ` Meteors and rockfalls take ${Math.round(B7D.met.pct * 100)}% of a unit's health and ${Math.round(B7D.met.pct * 100)}% of its shields (a giant meteor ${Math.round(B7D.met.big * 100)}%). On <b>Shattered Isles</b> the sea rises a step each stage and a tide every ${B7D.sea.tide} s lifts it one more for half the cycle: high tide floods the islands' low edges, then the outer islands' nodes, and in the final stage the south bridges (the south lane closes until low tide). The minimap counts down to the next high or low tide. Only aircraft reach the cliff islands, and only aircraft capture their nodes.` : ''}${REWORK.b7e ? ` A dashed ripple line on the water (Shattered Isles, Three-Lane's flood) shows where the water will be in ${B7E.ahead} s, and on Shattered Isles a banner warns ${B7E.ahead} s before each high tide.` : ''}</p>`) +
@@ -22923,6 +23428,7 @@ function tutFirstPrompt() {
 }
 function frame(ts) {
   requestAnimationFrame(frame);
+  const fw0 = performance.now(), fdt = ts - last; // v3.16 (b7f2): the frame-rate readout and the stress test (src/ui/b7f2.js)
   if (CX.open || GA.el) { last = ts; return; } // the Codex covers the screen: nothing to draw (the match is paused); v3.15: so does Ground Assault's frame (src/ui/menus.js)
   if (TR.on) { trFrame(ts); return; } // v2.81: the Test Range steps and draws its own rows
   vfxQuality(ts - last, !!(game && running && !paused));
@@ -22943,6 +23449,7 @@ function frame(ts) {
   if (TUT.on) tutTick(real);
   render(ctx, game, ts / 1000, sel, selPad); drawCtlOverlay(ctx); // v2.74: the box (v2.78) and the move marker
   drawMinimapNow(); draw7fUi(); // v3.14 (b7f): the open map's corner minimap
+  fps7Tick(fdt, performance.now() - fw0); // v3.16 (b7f2)
 }
 buildAbil();
 resize();

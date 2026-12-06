@@ -73,7 +73,7 @@ function drawZones7(c, g, time, lit) {
   if (!g.n7) return;
   for (const n of g.nodes) {
     if (n.owner === null || (n.t7 !== 'gun' && n.t7 !== 'spring')) continue;
-    const r = n.t7 === 'gun' ? N7.gun.range : N7.spring.r, w = P(n.u, n.v);
+    const r = n.t7 === 'gun' ? gunR7(g) : N7.spring.r, w = P(n.u, n.v); // v3.16 (b7f2): The Citadel's shorter reach (gunR7)
     c.setLineDash([4, 6]); c.strokeStyle = n.t7 === 'gun' ? `rgba(${TEAM[n.owner].glow},0.28)` : 'rgba(120,255,200,0.28)'; c.lineWidth = 1.2;
     c.beginPath(); c.ellipse(w.x, w.y, r, r * DY, 0, 0, 7); c.stroke(); c.setLineDash([]);
   }

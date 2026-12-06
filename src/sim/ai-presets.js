@@ -202,7 +202,7 @@ function aiAbility(g, s, P, ctx) {
   if (g.t < ABIL.shield.first || simRnd() > [0.2, 0.5, 1][lvl]) return; // slower to react on lower difficulties
   const seen = g.ents.filter(e => e.side !== s && e.hp > 0 && visibleTo(g, s, e));
   const use = (k, t) => {
-    if (!t || !useAbility(g, s, k, t.u, t.v).ok) return false;
+    if (!t || !useAbility(g, s, k, t.u, t.v, t.du !== undefined ? [t.du, t.dv] : undefined).ok) return false; // v3.16 (b7f2): the Beam's direction
     if (log) { log.abil = log.abil || { shield: 0, strike: 0, repair: 0, strikeDef: 0 }; log.abil[k] = (log.abil[k] || 0) + 1; if (t.def) log.abil.strikeDef++; }
     return true;
   };
@@ -239,6 +239,7 @@ function aiAbility(g, s, P, ctx) {
   if (best) use(best[0], best[1]);
 }
 function aiStrikeTarget(g, s, kind, lvl, seen, ctx, k = 'strike') {
+  if (k === 'beam' && rwB7f2(g)) return aiBeam7f2(g, s, kind, lvl, seen, ctx); // v3.16 (b7f2): a spot it can see now, in a direction (src/sim/rework-7f2.js)
   const A = ABIL[k], f = g.fog[s], side = g.sides[s], front = g.front[s], home = hqU(s), spores = k === 'corrosive', beam = k === 'beam';
   const ground = seen.filter(e => e.kind === 'u' && !((spores || beam) && UDEF[e.type].air)); // v2.16: the Strike hits aircraft too; Corrosive Bloom (v2.20) and the Beam (v2.28) don't
   const known = spores ? [] : Object.values(f.ghosts).filter(gh => gh.side !== s && !(gh.type === 'hq' && f.lastHQ.shielded)); // the spores don't touch buildings

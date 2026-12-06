@@ -271,6 +271,7 @@ cv.addEventListener('pointerdown', e => {
   const p = localXY(e);
   cam.vx = 0;
   gest = { id: e.pointerId, lx: p.x, ly: p.y, sx: p.x, sy: p.y, t0: performance.now(), t: performance.now(), moved: 0 };
+  if (beam7f2Aim() && !paused) gest.beam = true; // v3.16 (b7f2): aiming the Beam: a drag aims it instead of moving the camera
   // v2.74: hold still a moment, then drag: a box (v2.78; it was a lasso). A quick drag still scrolls
   if (ctlOn() && !paused && !aim && !wpt) { const G = gest; G.armT = setTimeout(() => { if (gest === G && G.moved < CT.still) { G.box = true; cam.vx = 0; } }, CT.lassoMs); }
 });
@@ -278,6 +279,7 @@ cv.addEventListener('pointermove', e => {
   if (pan7fMove(e)) return; // v3.14 (b7f): a two-finger pan
   if (!gest || e.pointerId !== gest.id) return;
   const p = localXY(e);
+  if (gest.beam) { gest.lx = p.x; gest.ly = p.y; gest.moved = Math.max(gest.moved, Math.hypot(p.x - gest.sx, p.y - gest.sy)); if (beam7f2Aim()) beamDrag7f2(gest, p.x, p.y); return; } // v3.16 (b7f2)
   const dx = p.x - gest.lx, dy = p.y - gest.ly, now = performance.now(), dtm = Math.max(8, now - gest.t);
   if (gest.box) { gest.lx = p.x; gest.ly = p.y; gest.moved = Math.max(gest.moved, Math.hypot(p.x - gest.sx, p.y - gest.sy)); return; } // v2.78: drawing a box, not scrolling
   gest.lx = p.x; gest.ly = p.y; gest.t = now;
@@ -297,7 +299,7 @@ function endPtr(e) {
     else if (gest.moved < 10 && performance.now() - gest.t0 < 800) handleTap(p.x, p.y);
     gest = null; return;
   }
-  if (e.type === 'pointerup' && gest.moved < 10 && performance.now() - gest.t0 < 500) { cam.vx = 0; handleTap(p.x, p.y); }
+  if (e.type === 'pointerup' && gest.moved < 10 && (gest.beam || performance.now() - gest.t0 < 500)) { cam.vx = 0; handleTap(p.x, p.y); }
   gest = null;
 }
 cv.addEventListener('pointerup', endPtr);
