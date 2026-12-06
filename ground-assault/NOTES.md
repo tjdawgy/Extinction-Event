@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.4**
+Version: **GA v0.5**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -137,6 +137,21 @@ lands. A later lava widening or water rise can cover a crate; it can still be ta
   viewer swallows taps there.
 - Bump the version line here and `GA_VERSION` in index.html with every change pushed.
 
+## Start menu and screens (GA v0.5)
+- Looks like the RTS main menu (src/style.css, src/ui/menus.js, read for reference only):
+  a dark card (`.box`) with a kicker and title, segmented pickers (`.seg`) for Map and
+  Enemy, the picked enemy's description beside them, a gradient main button (`.mbig`,
+  since `.big` is the HUD's number style) and outlined buttons (`.ghost`). Settings and
+  Pause use the same card. The 3D arena shows through behind it.
+- Font: the RTS's system font stack (`--font`); no web fonts, nothing loaded from outside.
+- Start-up: every map is built and drawn once, and every material compiled, while the page
+  is still hidden; then the arena and the menu fade in once (0.3 s, `body.ready`). Picking
+  a map only shows its group. Nothing changes layout after the fade-in.
+- Buttons: a pressed look the moment a finger touches (`.pd`, set on pointerdown), the
+  action on release; `touch-action: manipulation`.
+- While a menu or the pause screen is up the arena draws at 30 fps. HUD text and styles
+  are written only when they change (`put`).
+
 ## Settings
 Saved in localStorage key `ga-settings` (JSON: `aim`, `map`, `foe`), read and written
 inside try/catch so the game still works when storage fails. `map` and `foe` are the
@@ -158,6 +173,9 @@ the Bloomhost.
 - Flat, crisp shapes only: no glow, halos or blur on guns, effects or markers.
 
 ## Version history
+- GA v0.5 — the start menu, Settings and Pause in the RTS main menu's style; system fonts
+  (no Google Fonts); all maps built and drawn before the menu fades in once; pressed
+  states on touch; 30 fps backdrop in menus; HUD written only on change.
 - GA v0.4 — weapons: two slots (light and standard), eight guns, Swap (button, Q, 1/2,
   wheel), a two-gun HUD, weapon crates after every wave from wave 2 with a Take button.
 - GA v0.3.1 — stuck backstop (20 s, back to a spawn point); arrows to the last 3 enemies
