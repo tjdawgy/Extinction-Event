@@ -100,9 +100,10 @@ function showStart() {
       <div><b>Command your army</b>Select units (tap them, double-tap one for its type, hold and draw a loop, or All on the left), then tap the ground to move them, or Attack, Hold or Retreat. Drag to look around.</div>
     </div>
     <div class="setup"><span class="lbl">Difficulty</span>${diffSeg()}<span class="lbl">You</span>${facSeg('meSeg', 'me')}<span class="lbl">Opponent</span>${facSeg('foeSeg', 'foe')}<p class="fdesc" id="facDesc">${factionDesc(facPick.me)}</p></div>
-    <div class="row">${sv ? `<button class="big" id="bResume">Resume match</button><button class="ghost" id="bPlay">New match</button><span class="lbl">${DIFF[sv.diffKey] ? DIFF[sv.diffKey].label : ''}${sv.map !== 'classic' ? ', ' + cxEsc(MAPS[sv.map].display.name) : ''}, ${fmtTime(sv.t)} in</span>` : '<button class="big" id="bPlay">Start match</button>'}<button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bRange">Test Range</button><button class="ghost" id="bSettings">Settings</button></div>`);
+    <div class="row mrow">${sv ? `<button class="big" id="bResume">Resume match</button><button class="ghost" id="bPlay">New match</button><span class="lbl">${DIFF[sv.diffKey] ? DIFF[sv.diffKey].label : ''}${sv.map !== 'classic' ? ', ' + cxEsc(MAPS[sv.map].display.name) : ''}, ${fmtTime(sv.t)} in</span>` : '<button class="big" id="bPlay">Start match</button>'}<button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bRange">Test Range</button><button class="ghost" id="bGA">Ground Assault</button><button class="ghost" id="bSettings">Settings</button></div>`);
   wireDiff(); wireFactions(); wireSettings(showStart); // v3.02: Settings replaces the Sound switch
   $('bRange').addEventListener('click', trOpen); // v2.81: the Test Range
+  $('bGA').addEventListener('click', () => { location.href = 'ground-assault/'; }); // v3.12: the separate Ground Assault mode (relative: GitHub Pages and the home-screen app)
   $('bCodex').addEventListener('click', () => openCodex(CX.tab));
   $('bPlay').addEventListener('click', showMapSelect);
   if (sv) $('bResume').addEventListener('click', resumeGame);
