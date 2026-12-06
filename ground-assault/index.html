@@ -139,7 +139,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap{display:none}
   <h1>Ground <span>Assault</span></h1>
   <p class="ver" id="ver"></p>
   <div class="setup">
-    <span class="lbl">Map</span><div class="seg grid" id="pMap" role="group" aria-label="Map"><button data-v="outpost">Scorched Outpost</button><button data-v="rift">Lava Rift</button><button data-v="ruins">Flooded Ruins</button><button data-v="isle">Plateau Isle</button></div>
+    <span class="lbl">Map</span><div class="seg grid" id="pMap" role="group" aria-label="Map"><button data-v="outpost">Scorched Outpost</button><button data-v="rift">Lava Rift</button><button data-v="ruins">Flooded Ruins</button><button data-v="isle">Plateau Isle</button><button data-v="cliff">Cliff Station</button></div>
     <p class="fdesc" id="desc">You are a lone Last Fist Marine. The Bloomhost swarm pours out of four hives. Hold the ground as long as you can.</p>
     <span class="lbl">Enemy</span><div class="seg" id="pFoe" role="group" aria-label="Enemy"><button data-v="bloomhost">Bloomhost</button><button data-v="axiarchs">Axiarchs</button></div>
   </div>
@@ -163,7 +163,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap{display:none}
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.6';
+const GA_VERSION='GA v0.6.1';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -179,7 +179,7 @@ if(EMB)addEventListener('message',ev=>{if(ev.source!==window.parent||ev.origin!=
 if(!touch)document.body.classList.add('desk');
 $('ctrl').textContent=touch?'Left thumb moves. Drag on the right to aim. Hold Fire (and drag it) to shoot. Slide from Fire onto Jump to jump while shooting. Tap Jump twice to double jump onto towers.':'WASD to move, mouse to aim, click to shoot, Space to jump (twice for a double jump), R to reload.';
 // maps and enemy factions on the start screen (on: playable in this build)
-const MAPS={outpost:{name:'Scorched Outpost',on:1},rift:{name:'Lava Rift',on:1},ruins:{name:'Flooded Ruins',on:1},isle:{name:'Plateau Isle',on:1}};
+const MAPS={outpost:{name:'Scorched Outpost',on:1},rift:{name:'Lava Rift',on:1},ruins:{name:'Flooded Ruins',on:1},isle:{name:'Plateau Isle',on:1},cliff:{name:'Cliff Station',on:1}};
 const FOES={bloomhost:{name:'Bloomhost',on:1},axiarchs:{name:'Axiarchs',on:1}};
 // settings, saved in localStorage 'ga-settings': aim, map, foe (an old 'auto' value from GA v0.2 is ignored and dropped on the next save)
 const SET={aim:1,map:'outpost',foe:'bloomhost'};
@@ -300,13 +300,16 @@ function buildNav(D){const [x0,x1,z0,z1]=D.ext,nx=Math.round(x1-x0)+1,nz=Math.ro
  const n=Hs.length;cs[NC]=n;const H=Float32Array.from(Hs),ramp=Uint8Array.from(Rp),cell=new Int32Array(n);for(let c=0;c<NC;c++)for(let k=cs[c];k<cs[c+1];k++)cell[k]=c;
  const land=(c,h)=>{let b=-1;for(let k=cs[c];k<cs[c+1];k++){if(H[k]<=h+STEP)b=k;else break}return b};
  const lev=(c,h)=>{const v=land(c,h);return v>=0&&H[v]>=h-STEP}; // a diagonal step needs level ground on both sides (no corner cut over a drop)
- const es=new Int32Array(n+1),ed=[],dg=[],wall=new Uint8Array(n);
+ const es=new Int32Array(n+1),ed=[],dg=[],wall=new Uint8Array(n),edge=new Uint8Array(n);
  for(let u=0;u<n;u++){es[u]=ed.length;const c=cell[u],i=c%nx,j=(c-i)/nx,h=H[u];
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const a=i+di,b=j+dj,v=a>=0&&b>=0&&a<nx&&b<nz?land(b*nx+a,h):-1;
-   if(v<0){wall[u]=1;continue}if(di&&dj&&!(lev(j*nx+a,h)&&lev(b*nx+i,h)))continue;ed.push(v);dg.push(di&&dj?1:0)}}
+   if(v<0){wall[u]=1;continue}if(H[v]<h-STEP)edge[u]=1;if(di&&dj&&!(lev(j*nx+a,h)&&lev(b*nx+i,h)))continue;ed.push(v);dg.push(di&&dj?1:0)}
+  // a tall solid (a low wall, a pillar) anywhere in the cell's square makes it a wall node too: thinner than a cell, it can sit
+  // between two cell centres, and big bodies don't fit past it
+  if(!wall[u]){const x=x0+i,z=z0+j;for(const s of solNear(x,z,D)){if(!sIn(s,x,z,.55)||s.b>=h+HEAD)continue;const t=sTop(s,Math.max(s.x0??-1e9,Math.min(s.x1??1e9,x)),Math.max(s.z0??-1e9,Math.min(s.z1??1e9,z)));if(s.nw||t>h+STEP){wall[u]=1;break}}}}
  es[n]=ed.length;const E2=Int32Array.from(ed),rs=new Int32Array(n+1);for(const v of E2)rs[v+1]++;for(let k=0;k<n;k++)rs[k+1]+=rs[k];
  const rd=new Int32Array(E2.length),fl=rs.slice(0,n);for(let u=0;u<n;u++)for(let k=es[u];k<es[u+1];k++)rd[fl[E2[k]]++]=u;
- return {x0,z0,nx,nz,n,cs,H,ramp,cell,es,ed:E2,dg:Uint8Array.from(dg),rs,rd,wall,hz:new Uint8Array(n),esc:new Int16Array(n),q:new Int32Array(n),hk:null,F:{}}}
+ return {x0,z0,nx,nz,n,cs,H,ramp,cell,es,ed:E2,dg:Uint8Array.from(dg),rs,rd,wall,edge,hz:new Uint8Array(n),esc:new Int16Array(n),q:new Int32Array(n),hk:null,F:{}}}
 // the node an entity stands on: the highest surface of its cell no more than a step above its feet
 function nodeOf(x,z,y){const NV=MAP.NV,i0=Math.round(x-NV.x0),j0=Math.round(z-NV.z0);
  for(let r=0;r<=1;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(r&&!di&&!dj)continue;const i=i0+di,j=j0+dj;if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;if(NV.cs[c]===NV.cs[c+1])continue;
@@ -323,20 +326,27 @@ function hzRefreshL(){const NV=MAP.NV,hk=hazKey();if(NV.hk===hk)return;NV.hk=hk;
  for(let n=0;n<NV.n;n++)NV.hz[n]=hzAtL(ncx(n),ncz(n),NV.H[n],.5)?1:0;
  const D=NV.esc,q=NV.q;D.fill(NOPATH);let h=0,tl=0;for(let n=0;n<NV.n;n++)if(!NV.hz[n]){D[n]=0;q[tl++]=n}
  while(h<tl){const v=q[h++],d=D[v]+1;for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(D[u]<=d)continue;D[u]=d;q[tl++]=u}}}
-// the distance to the player along the routes, per body size, rebuilt every 0.5 s (hazard nodes blocked; big bodies keep off walls)
+// the distance to the player along the routes, per body size, rebuilt every 0.5 s (hazard nodes blocked; big bodies keep off walls;
+// every body uses a node beside a drop only to drop off it)
 function navFieldL(r){const NV=MAP.NV,k=r>1?'big':'small';let F=NV.F[k];if(!F)F=NV.F[k]={dist:new Int16Array(NV.n),bl:new Uint8Array(NV.n),t:-9,hk:null};
  if(simT-F.t>=.5||simT<F.t){F.t=simT;hzRefreshL();if(F.hk!==NV.hk){F.hk=NV.hk;for(let n=0;n<NV.n;n++)F.bl[n]=NV.hz[n]|(k==='big'?NV.wall[n]:0)}
   const {dist,bl}=F,q=NV.q;dist.fill(NOPATH);let h=0,tl=0;const pn=nodeOf(P.x,P.z,P.y),py=pn>=0?NV.H[pn]:P.y,pi=Math.round(P.x-NV.x0),pj=Math.round(P.z-NV.z0);
   if(pn>=0&&!bl[pn]){dist[pn]=0;q[tl++]=pn}
   for(let rr=1;rr<=4&&tl<3;rr++)for(let dj=-rr;dj<=rr;dj++)for(let di=-rr;di<=rr;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==rr)continue;const i=pi+di,j=pj+dj;if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;
    for(let n=NV.cs[c];n<NV.cs[c+1];n++)if(!bl[n]&&dist[n]&&Math.abs(NV.H[n]-py)<1.2){dist[n]=rr;q[tl++]=n}}
-  while(h<tl){const v=q[h++],d=dist[v]+1;for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(bl[u]||dist[u]<=d)continue;dist[u]=d;q[tl++]=u}}}
+  while(h<tl){const v=q[h++],d=dist[v]+1;for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(bl[u]||dist[u]<=d||(NV.edge[u]&&NV.H[u]-NV.H[v]<=STEP))continue;dist[u]=d;q[tl++]=u}}}
  return F}
 // downhill along a field: the best next node, then the best one after it (a smoother line); returns a unit direction
 function downL(D,u,ok){const NV=MAP.NV;let best=-1,bd=D[u];for(let k=NV.es[u];k<NV.es[u+1];k++){const v=NV.ed[k];if(ok&&!ok(v))continue;const d=D[v]+(NV.dg[k]?.4:0);if(d<bd){bd=d;best=v}}return best}
 // (the node after next only when the straight line to it stays on open ground; lv 1: the next node only; lv 2: back to the centre
 // of its own node, for a body that stands off its node's centre beside a drop or deep water)
-function flowL(e,F,u,lv){if(u<0)return null;const NV=MAP.NV;let t;if(lv===2)t=u;else{const a=downL(F.dist,u);if(a<0)return null;t=a;
+function flowL(e,F,u,lv){if(u<0)return null;const NV=MAP.NV;let t;
+ if(F.bl[u]||F.dist[u]>=NOPATH){ // off the routes (a big body squeezed beside a wall or a ramp's side): back to the nearest routed node on its level
+  const c=NV.cell[u],i0=c%NV.nx,j0=(c-i0)/NV.nx;let bs=1e9;t=-1;
+  for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const i=i0+di,j=j0+dj;if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const cc=j*NV.nx+i;
+   for(let v=NV.cs[cc];v<NV.cs[cc+1];v++)if(!F.bl[v]&&F.dist[v]<NOPATH&&Math.abs(NV.H[v]-NV.H[u])<STEP){const sc=F.dist[v]+3*Math.hypot(di,dj);if(sc<bs){bs=sc;t=v}}}
+  if(t<0)return null}
+ else if(lv===2)t=u;else{const a=downL(F.dist,u);if(a<0)return null;t=a;
   if(!lv){const b=downL(F.dist,a);if(b>=0&&!F.bl[b]&&Math.abs(NV.H[b]-NV.H[a])<1){const m=nodeOf((e.x+ncx(b))/2,(e.z+ncz(b))/2,NV.H[a]);if(m>=0&&!F.bl[m]&&Math.abs(NV.H[m]-NV.H[a])<1)t=b}}}
  const dx=ncx(t)-e.x,dz=ncz(t)-e.z,L=Math.hypot(dx,dz);return L<.05?null:[dx/L,dz/L]}
 function escL(e){hzRefreshL();const u=nodeOf(e.x,e.z,e.y);if(u<0)return null;const a=downL(MAP.NV.esc,u);if(a<0)return null;const dx=ncx(a)-e.x,dz=ncz(a)-e.z,L=Math.hypot(dx,dz);return L<.05?null:[dx/L,dz/L]}
@@ -446,7 +456,7 @@ const MAPDEF={
   const B=LV(D,G),rot=(k,x,z)=>k===0?[x,z]:k===1?[-z,x]:k===2?[-x,-z]:[z,-x],
    rb=(k,x0,x1,z0,z1)=>{const a=rot(k,x0,z0),b=rot(k,x1,z1);return [Math.min(a[0],b[0]),Math.max(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[1],b[1])]};
   const grass=new THREE.MeshLambertMaterial({map:groundTex('#3c5a2c','rgba(120,150,80,.25)','rgba(10,20,6,.3)','rgba(20,30,10,.4)',10)});
-  B.disc(0,0,27.5,-1.4,6,rockM,grass);B.disc(0,0,35,-1.4,-.5,sandM,sandM);
+  B.disc(0,0,27.5,-1.4,6,rockM,grass);B.disc(0,0,37,-1.4,-.5,sandM,sandM);
   B.disc(0,0,5,6,6.15,deckM,deck2M);{const r=new THREE.Mesh(new THREE.CylinderGeometry(5.04,5.04,.08,48,1,true),stripe);r.position.set(0,6.1,0);G.add(r)} // the metal pad
   for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,x=Math.cos(a)*16,z=Math.sin(a)*16,w=i%2?1.3:2.6,d=i%2?2.6:1.3;B.box(x-w/2,x+w/2,z-d/2,z+d/2,6,9.4,standM)} // standing stones
   for(let k=0;k<4;k++){
@@ -473,6 +483,46 @@ const MAPDEF={
   // PvP-ready (unused for now): two teams of 4 on opposite platforms, 8 free-for-all spots
   D.pvp={a:[[-6,-50,0],[6,-50,0],[-3,-57.5,0],[3,-57.5,0]],b:[[6,50,0],[-6,50,0],[3,57.5,0],[-3,57.5,0]],
    ffa:[[0,-50,0],[50,0,0],[0,50,0],[-50,0,0],[57.5,57.5,0],[-57.5,57.5,0],[57.5,-57.5,0],[-57.5,-57.5,0]]};
+  B.done();addSpawnersL(D,G)},
+ // Cliff Station (GA v0.6, about 120 m wide, one-sided on purpose: an attack-and-defend map): a base built down a cliff in
+ // terraces, north to south: the cliff wall, the upper deck (6 m) with a closed control room, the catwalk level (3 m) with
+ // pillars and low walls, the dock (0) with crates, then the sea. Ramps: dock to catwalks at both ends and the middle, catwalks
+ // to the upper deck at two points, plus step blocks against every terrace face. Enemies climb out of the sea onto the dock and
+ // come out of cliff tunnels at both ends of the upper deck. Hazard from wave 6: rockfalls on the upper deck.
+ cliff(G,D){Object.assign(D,sqArena(59.5,-43.5,17.5),{lvl:1,g0:-.55,haz:'rock',sky:0x2b2030,hemi:[0xffc2a4,0x2a1a2a],sunC:0xffd4b4,
+  watAt:(x,z)=>z>9.95?-.15:-1e9,start:[0,-27.5,6,Math.PI],cam0:[0,9.5,-25]});
+  const B=LV(D,G),wallM=M(0x6d7580);
+  B.box(-60,60,-44,-26,-.6,6,deckM);B.box(-60,60,-26,-12,-.6,3,deck2M);B.box(-60,60,-12,10,-.6,0,deckM); // upper deck, catwalks, dock
+  B.edge(-60,60,-44,-26,6,'s');B.edge(-60,60,-26,-12,3,'s');B.edge(-60,60,-12,10,0,'s');
+  B.box(-66,66,-54,-44,-.6,26,rockM,{nw:1});B.box(-66,-60,-44,10,-.6,16,rockM,{nw:1});B.box(60,66,-44,10,-.6,16,rockM,{nw:1}); // the cliff and its sides
+  for(const s of [-1,1]){B.part(darkM,5,4.4,.12,s*54,8.2,-43.93);B.part(stripe,5.6,.22,.16,s*54,10.5,-43.9);B.part(stripe,.22,4.6,.16,s*51.3,8.3,-43.9);B.part(stripe,.22,4.6,.16,s*56.7,8.3,-43.9)} // tunnel mouths
+  // the control room: walls with doors on its south, east and west sides, and a solid roof (nobody stands on either)
+  const W={nw:1};B.box(-9,9,-40,-39.5,6,10.2,wallM,W);B.box(-9,-2,-30.5,-30,6,10.2,wallM,W);B.box(2,9,-30.5,-30,6,10.2,wallM,W);
+  for(const s of [-1,1]){const [a,b]=s<0?[-9,-8.5]:[8.5,9];B.box(a,b,-39.5,-37,6,10.2,wallM,W);B.box(a,b,-33,-30.5,6,10.2,wallM,W)}
+  B.box(-9.3,9.3,-40.3,-29.7,10.2,10.6,deck2M,W);B.part(stripe,18.7,.18,10.7,0,10.62,-35);B.part(deck2M,18.4,.02,10.4,0,10.72,-35);
+  B.box(-6,-3,-39.2,-38,6,7.1,deck2M);B.box(3,6,-39.2,-38,6,7.1,deck2M);B.box(-1.5,1.5,-36,-34,6,7,deck2M); // consoles inside
+  B.part(new THREE.MeshBasicMaterial({color:0x7cc8ff}),2.6,.5,.05,-4.5,7.4,-38.05);B.part(new THREE.MeshBasicMaterial({color:0x7cc8ff}),2.6,.5,.05,4.5,7.4,-38.05);
+  // ramps: dock to catwalks (west, middle, east) and catwalks to the upper deck (two)
+  for(const x of [-55,0,55])B.ramp(x-3,x+3,-12,2,-.6,0,3,'z',-1,deck2M);
+  for(const s of [-1,1])B.ramp(s<0?-26:20,s<0?-20:26,-26,-13,-.6,3,6,'z',-1,deckM);
+  // step blocks against the terrace faces (single jumps up, or a double jump straight up a face)
+  for(const x of [-34.5,-13.5,13.5,34.5])B.box(x-1.5,x+1.5,-12,-10,-.6,1.5,boxM);
+  for(const x of [-41.5,-12.5,12.5,41.5])B.box(x-1.5,x+1.5,-26,-24,-.6,4.5,boxM);
+  // catwalk cover: pillars and low walls with gaps
+  for(const x of [-50,-40,-31,-12,-4,4,12,31,40,50]){B.box(x-.5,x+.5,-19.5,-18.5,3,6,wallM);B.part(stripe,1.06,.14,1.06,x,5.5,-19)}
+  for(const x of [-46,-40,-29,-18,-8,8,18,29,40,46])B.box(x-2.5,x+2.5,-12.6,-12,3,4.1,wallM); // flush with the edge (no strip in front)
+  // upper deck cover (kept clear of the control room, so nobody climbs onto it)
+  for(const [x,z,w,d] of [[-17,-34,1.2,3],[17,-34,1.2,3],[-32,-30,3,1.2],[32,-30,3,1.2],[-44,-37,3,1.2],[44,-37,3,1.2],[-52,-30,1.2,3],[52,-30,1.2,3]])B.box(x-w/2,x+w/2,z-d/2,z+d/2,6,7.2,deck2M);
+  // dock crates
+  for(const [x,z,h] of [[-46,-3,1.3],[-38,5,2.6],[-26,-6,1.3],[-18,4,1.3],[-9,-5,2.6],[10,4,1.3],[18,-6,2.6],[27,5,1.3],[38,-4,1.3],[47,4,2.6],[50,7.5,1.3]]){B.box(x-1.2,x+1.2,z-1.2,z+1.2,0,h,boxM);B.part(stripe,2.44,.14,2.44,x,h-.25,z)}
+  // the sea: a sandy shallow strip (walkable) off the dock, then deep water past the edge of the map
+  {const sb=new THREE.Mesh(new THREE.PlaneGeometry(132,8),sandM);sb.rotation.x=-Math.PI/2;sb.position.set(0,-.55,14);G.add(sb);
+   const dp=new THREE.Mesh(new THREE.PlaneGeometry(260,120),seaBedM);dp.rotation.x=-Math.PI/2;dp.position.set(0,-4,78);G.add(dp);B.part(sandM,132,3.4,.1,0,-2.3,18);
+   const w=new THREE.Mesh(new THREE.PlaneGeometry(260,130),waterM);w.rotation.x=-Math.PI/2;w.position.set(0,-.15,75);G.add(w)}
+  D.spawns=[[-50,15,-.55,'sea'],[-30,15,-.55,'sea'],[-10,15,-.55,'sea'],[10,15,-.55,'sea'],[30,15,-.55,'sea'],[50,15,-.55,'sea'],[-54,-41,6,'tun'],[54,-41,6,'tun']];D.spawnDry=D.spawns;
+  // PvP-ready (unused for now): the defenders (a) hold the control room, the attackers (b) come from the sea and the tunnels
+  D.pvp={a:[[0,-35,6],[-5,-37,6],[5,-37,6],[0,-28,6]],b:[[-30,15,-.55],[30,15,-.55],[-54,-41,6],[54,-41,6]],
+   ffa:[[-45,0,0],[45,0,0],[0,-20,3],[-35,-20,3],[35,-20,3],[-30,-36,6],[30,-36,6],[0,-35,6]]};
   B.done();addSpawnersL(D,G)}};
 const MAPC={};let MAP=null,OB=[],obMeshes=[],HIVES=[];
 function useMap(id){if(!MAPC[id]){const G=new THREE.Group(),D={id,OB:[],ob:[],G};MAPDEF[id](G,D);scene.add(G);MAPC[id]=D}
@@ -579,7 +629,7 @@ function enemyL(e,dt){const T=e.T,dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,n
  const sp=T.spd*(inWater(e)?HZ.slow:1),ox=e.x,oz=e.z;e.x+=mx*sp*dt;e.z+=mz*sp*dt;
  for(const o of E)if(o!==e&&o.rise>=1&&Math.abs(o.y-e.y)<1.5){const qx=e.x-o.x,qz=e.z-o.z,od=Math.hypot(qx,qz),mm=T.r+o.T.r;if(od<mm&&od>0){const p=(mm-od)/2;e.x+=qx/od*p;e.z+=qz/od*p}}
  pushOutL(e,T.r);
- if(!hzW){const bad=(x,z)=>hzAtL(x,z,floorL(x,z,e.y,.3));if(bad(e.x,e.z)){if(!bad(e.x,oz))e.z=oz;else if(!bad(ox,e.z))e.x=ox;else{e.x=ox;e.z=oz}}} // never steps (or is pushed) into deep water or lava on its own: it slides along the edge
+ if(!hzW){const na=u>=0?downL(F.dist,u):-1,drop=!e.gr||dy<-1.3||(na>=0&&MAP.NV.H[na]<MAP.NV.H[u]-STEP),bad=(x,z)=>{const f=floorL(x,z,e.y,.3);return hzAtL(x,z,f)||(!drop&&f<e.y-1)};if(bad(e.x,e.z)){if(!bad(e.x,oz))e.z=oz;else if(!bad(ox,e.z))e.x=ox;else{e.x=ox;e.z=oz}}} // never steps (or is pushed) into deep water or lava on its own, nor off a ledge its route doesn't go down: it slides along the edge
  hazTick(e,dt,[HZ.lava.dmgE,HZ.wat.dmgE],v=>{H.eDmg+=v;hurtEnemy(e,v,tmp.set(e.x,e.y+e.T.size,e.z));if(e.hp<=0)H.eKill++});if(e.hp<=0)return null;
  e.leap-=dt;const fl=floorL(e.x,e.z,e.y);if(leaper&&e.y<=fl+.01&&dy>.8&&dy<=3.4&&d<5.5&&e.leap<=0){e.vy=12;e.leap=1.2}
  e.vy-=22*dt;e.y+=e.vy*dt;if(e.vy>0&&e.y+T.size*2>ceilL(e.x,e.z,e.y))e.vy=0;const f2=floorL(e.x,e.z,e.y,.3);
@@ -800,6 +850,7 @@ const HZ={from:6,
  met:{r:3.2,warn:2,fall:.45,dmgP:30,dmgE:60},                       // Scorched Outpost: a red ring for 2 s, then an impact
  lava:{tick:1,dmgP:12,dmgE:15,warn:3.5,on:14,gap:12},               // Lava Rift: a channel widens (striped mark first)
  wat:{base:.35,deep:1,tick:1,dmgP:7,dmgE:5,warn:5,rise:6,stages:[[6,.95],[8,1.6],[10,2.2]]}, // Flooded Ruins: rising water
+ rock:{r:3.2,warn:2.5,fall:.45,dmgP:30,dmgE:60},                    // Cliff Station: rockfalls on the upper deck (a red circle for 2.5 s)
  slow:.6};
 const H={eKill:0,eDmg:0,pDmg:0,mt:3,mets:[],lv:{st:'idle',t:6,ch:0},wl:.35,ws:0,wst:'idle',wt:0,w0:.35,w1:.35,told:0};
 const metRingG=new THREE.RingGeometry(HZ.met.r-.3,HZ.met.r,40),metRingM=new THREE.MeshBasicMaterial({color:0xff2a2a,side:THREE.DoubleSide}),
@@ -836,7 +887,25 @@ function updateHaz(dt){
   if(H.wst==='idle'&&st&&W.n>=st[0]&&waveOn()){H.wst='warn';H.wt=C.warn;H.w0=H.wl;H.w1=st[1];MAP.wmark.position.y=st[1];MAP.wmark.children.forEach(o=>o.position.y=Math.min(0,o.userData.h-.07-st[1])); /* a roof that will go under gets its band on its top edge */banner(MAP.watTxt||'Water rising: get to the rooftops',C.warn-1)}
   else if(H.wst==='warn'){H.wt-=dt;MAP.wmark.visible=(H.wt*4|0)%2===0;if(H.wt<=0){H.wst='rise';H.wt=C.rise;MAP.wmark.visible=false}}
   else if(H.wst==='rise'){H.wt-=dt;H.wl=H.w1+(H.w0-H.w1)*Math.max(0,H.wt/C.rise);if(H.wt<=0){H.wl=H.w1;H.wst='idle';H.ws++}}
-  MAP.water.position.y=H.wl}}
+  MAP.water.position.y=H.wl}
+ else if(MAP.haz==='rock')rockTick(dt)}
+// Cliff Station's rockfalls (from wave 6): a flat red circle on the upper deck for 2.5 s, then a rock falls from the cliff and
+// hurts anything inside (the control room's roof keeps the inside safe); more often each wave; nothing dodges them
+const rockFallM=new THREE.MeshLambertMaterial({color:0x6a5648,flatShading:true});
+function rockSpot(){const onDeck=P.y>5&&P.z<-26;
+ for(let k=0;k<20;k++){let x,z;if(onDeck&&Math.random()<.6){const a=Math.random()*Math.PI*2,r=Math.random()*6;x=P.x+Math.cos(a)*r;z=P.z+Math.sin(a)*r}else{x=-56+Math.random()*112;z=-43+Math.random()*16}
+  if(z<-43||z>-27||Math.abs(x)>57||(Math.abs(x)<10.5&&z>-41.5&&z<-28.5))continue;return [x,z]}return null}
+function rockTick(dt){const C=HZ.rock;
+ if(waveOn()){if(!H.told){H.told=1;banner('Rockfalls on the upper deck! Watch for red circles',3)}H.mt-=dt;
+  if(H.mt<=0){H.mt=Math.max(1.6,3.6-(W.n-HZ.from)*.3);const s=rockSpot();
+   if(s){const [x,z]=s,y=6.05,g=new THREE.Group(),ring=new THREE.Mesh(metRingG,metRingM),disc=new THREE.Mesh(metDiscG,metDiscM),inn=new THREE.Mesh(metInG,metRingM);g.add(ring,disc,inn);g.rotation.x=-Math.PI/2;g.position.set(x,y,z);scene.add(g);
+    const rock=new THREE.Mesh(rockG,rockFallM);rock.scale.setScalar(1.3);rock.visible=false;scene.add(rock);H.mets.push({x,z,y,t:C.warn,g,inn,rock});snd('aim')}}}
+ const open=(x,z,y)=>ceilL(x,z,y)>=1e9;
+ for(const m of H.mets.slice()){m.t-=dt;m.inn.scale.setScalar(HZ.met.r*Math.max(0,m.t/C.warn));
+  if(m.t<C.fall){const f=Math.max(0,m.t/C.fall);m.rock.visible=true;m.rock.position.set(m.x,m.y+26*f,m.z-9*f);m.rock.rotation.x+=dt*6}
+  if(m.t<=0){scene.remove(m.g,m.rock);H.mets.splice(H.mets.indexOf(m),1);burst(m.x,m.y+.5,m.z,0x8a7060,14,9);burst(m.x,m.y+.3,m.z,0x2a1a14,8,6);snd('boom');
+   if(Math.hypot(P.x-m.x,P.z-m.z)<C.r&&P.y>m.y-1.5&&P.y<m.y+4&&open(P.x,P.z,P.y)){H.pDmg+=C.dmgP;hurtPlayer(C.dmgP)}
+   for(const e of E.slice())if(e.rise>=1&&Math.hypot(e.x-m.x,e.z-m.z)<C.r+e.T.r*.5&&e.y>m.y-1.5&&e.y<m.y+4&&open(e.x,e.z,e.y)){H.eDmg+=C.dmgE;hurtEnemy(e,C.dmgE,tmp.set(e.x,e.y+e.T.size,e.z));if(e.hp<=0)H.eKill++}}}}
 // input: keyboard and mouse
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='KeyP'&&!e.repeat){if(state==='play')pauseGame();else if(state==='paused'&&$('set').style.display!=='grid')resumeGame()}if(e.code==='KeyR')reload();if(e.code==='KeyQ'&&!e.repeat)swapGun();if(e.code==='Digit1')selectSlot(0);if(e.code==='Digit2')selectSlot(1);if(e.code==='KeyE')takeCrate();if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump()}});
 addEventListener('keyup',e=>{keys[e.code]=0});

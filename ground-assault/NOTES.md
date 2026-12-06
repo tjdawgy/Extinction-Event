@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.6**
+Version: **GA v0.6.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -73,6 +73,27 @@ automatically.
   walkway goes shallow, then deep), each with a banner ("Storm surge: get up the ramps")
   and flashing yellow lines on the walkway edges first. The plateau and the ramps' upper
   halves stay dry; when every spawn spot is under deep water, enemies come up the ramps.
+- **Cliff Station** (`cliff`, GA v0.6.1, 120 wide, deliberately one-sided: defenders hold
+  the station, attackers come from the sea and the tunnels): a base built down a cliff in
+  terraces, north to south. The cliff wall (nobody stands on it), with a tunnel mouth at
+  each end of the upper deck. The upper deck (high, 6 m, 18 deep) with a closed control
+  room (18 × 10, walls 4.2 high, 4 m doors on its south, east and west sides, a solid roof
+  nobody stands on, consoles inside) and cover blocks. The catwalk level (mid, 3 m, 14 deep)
+  with pillars, and low walls flush with its front edge (gaps between them). The dock
+  (ground, 22 deep) with crates. The sea: a shallow strip (0.4 deep, walkable), then deep
+  water past the map's edge. Ramps: dock to catwalk at the west end, the middle and the
+  east end; catwalk to upper deck at two points (x ±23); step blocks against each terrace
+  face as double-jump routes (dock 1.5 → catwalk 3, catwalk 4.5 → deck 6). Enemies come out
+  of the sea onto the dock (6 spots) and out of the two tunnels (2 spots). Hazard from wave
+  6: rockfalls on the upper deck. A flat red circle (radius 3.2, a shrinking inner ring as
+  the countdown) for 2.5 s, then a rock falls from the cliff and hits anything inside: 30
+  to the player, 60 to enemies. One every 3.6 s at wave 6, down to one every 1.6 s; 60% of
+  them within 6 m of you when you're on the deck. The control room's roof keeps the inside
+  safe, and no circle is put inside it.
+  Measured (GA v0.6.1, the same bot on the upper deck): waves 1-3 and 6-8 against both
+  factions, no errors; backstop respawns 0-2 per run; spawn-to-contact 5-8 s on average.
+  Time to reach a player on the upper deck from the sea: Swarmers 12-22 s, Shardlings
+  14-27 s, Brutes 23-49 s, Bastions 35-77 s, all by the ramps.
 
 ## Levels (GA v0.6)
 The new maps (`lvl: 1`) are built from solids instead of the old round and box obstacles
@@ -91,10 +112,14 @@ The new maps (`lvl: 1`) are built from solids instead of the old round and box o
 - Routing grid (`buildNav`, built once per map): 1 m cells, one node per surface with
   headroom (a bridge and the ground under it are two nodes). An edge goes to a neighbour's
   surface up to a step higher, or down any height. A diagonal step needs level ground on
-  both sides (no corner cut over a drop). A node beside a drop is a `wall` node.
+  both sides (no corner cut over a drop). A node is a `wall` node when a neighbour has no
+  landing or a tall solid touches its 1 m square (a low wall thinner than a cell), and an
+  `edge` node when a neighbour is more than a step below.
 - Distance fields (`navFieldL`, rebuilt every 0.5 s): along the routes from the player, one
   for small bodies and one for big bodies (radius over 1: Brutes, Bastions) that keep off
-  `wall` nodes. Deep water and lava nodes are blocked (`hzRefreshL`), with an escape field
+  `wall` nodes. Every body uses an `edge` node only to drop off it, so routes keep a cell
+  back from ledges and ramp sides. A body that ends up off the routes steps back to the
+  nearest routed node on its level. Deep water and lava nodes are blocked (`hzRefreshL`), with an escape field
   to the nearest dry node (`escL`).
 - Enemy step (`enemyL`): straight at you when the route is about straight on your level,
   otherwise down the field (`flowL`: the node after next when the line to it stays on open
@@ -128,6 +153,8 @@ long sightlines are broken by cover.
 - Plateau Isle: team A on the north platform, team B on the south one (2 on the platform,
   2 on the walkway behind it); free-for-all: the four platforms and the four walkway
   corners. Same from all four sides.
+- Cliff Station: team A (defenders) in and beside the control room; team B (attackers) on
+  the sea edge and in the two tunnels; free-for-all spread over the dock, catwalk and deck.
 
 ## Enemy factions
 - **Bloomhost**: a swarm that pours out of four hives. Swarmers (fast melee, leap at
@@ -267,6 +294,10 @@ the Bloomhost.
 - Flat, crisp shapes only: no glow, halos or blur on guns, effects or markers.
 
 ## Version history
+- GA v0.6.1 — Cliff Station with rockfalls on the upper deck. Routing: tall solids thinner
+  than a cell count as walls for big bodies, every body uses a cell beside a drop only to
+  drop off it, bodies off the routes step back onto them, and enemies slide along a ledge
+  their route doesn't go down instead of stepping off. Plateau Isle's shelf widened (37).
 - GA v0.6 — levels (ground, mid 3 m, high 6 m), ramps and height-aware movement and
   routing for the player and every enemy (the new maps only); horde pacing by spawn spot;
   Plateau Isle with the storm surge; PvP-ready map data; the map picker in a grid of
