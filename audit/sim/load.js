@@ -24,7 +24,7 @@ const EXPORTS = ['B6C', 'B6AI', 'B6D', 'B6E', 'REWORK', 'MAP', 'MAP_2D', 'MAP_LA
 function loadSim(seed, opts = {}) {
   const ctx = vm.createContext({ console, EE_MAP_DATA: opts.map ? JSON.parse(JSON.stringify(opts.map)) : undefined }); // opts.map (v2.63): a test-only map instead of Classic
   vm.runInContext(`Math.random = (${mulberry.toString()})(${seed | 0});`, ctx);
-  vm.runInContext(`${simSource(opts.file)}\n;this.__sim = { ${EXPORTS.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(', ')}, cur: () => ({ MAP, L, POP_MAX, NODE_U, MAP_LANED }) };`, ctx, { filename: 'index.html#sim' });
+  vm.runInContext(`${simSource(opts.file)}\n;this.__sim = { ${EXPORTS.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(', ')}, cur: () => ({ MAP, L, POP_MAX, NODE_U, MAP_LANED, NAV }) };`, ctx, { filename: 'index.html#sim' });
   if (opts.instrument) vm.runInContext(opts.instrument, ctx, { filename: 'instrument.js' });
   return ctx.__sim;
 }
