@@ -1597,3 +1597,6 @@ Fist 12,283 (84%; v3.09 7,670, 57%), Bloomhost 2,373 (16%; 5,363), the Axiarchs 
   flat part), so every faction loses the same fraction.
 - Also seen: Bloomhost cleared no rubble. Its units can (six Ravagers clear a pile in about 10 s), but its AI rarely chose to.
   Rubble is cleared mostly by an AI pushing down the Floor, and Bloomhost attacks along the Rim more (1,033 to 423).
+- Test tiers: `npm run test:balance -- riftcanyon` passed 10/10 in 64m33s, run alone (spawn-balance 4/4 in 3,873 s, ai-stats
+  6/6 in 2,318 s). An earlier run while self-play was using the CPU timed out two spawn-balance tests at 40 minutes. Their results
+  were 40-40 and 49-48. The lane-map timeout is now 90 minutes.
