@@ -2,6 +2,18 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## Shattered Isles, the rising sea, fair meteors, Rift Canyon v2 (v3.11, batch 7d): docs/MAPS.md "7d", docs/BALANCE_AUDIT.md section 24
+- **What:** one switch `REWORK.b7d` (src/sim/rework-7d.js), on by default, Test Range "Batch 7d isles". It adds Shattered Isles (src/sim/maps-isles.js), its rising sea and tides, air capture on cliff islands and the AI on it; meteors and rockfalls take 35% of max health and 35% of max shields (giant 70%); Rift Canyon v2 (wider chokes, passages two abreast at 75%); one rubble rule for every faction. Off: v3.10 exactly (FP_V310) and Shattered Isles is not listed.
+- **Self-play (108 Isles + 54 Rift Canyon):** Isles Last Fist 49%, Bloomhost 46%, Axiarchs 50%, 4 draws, start sides 47 / 53%. Rift Canyon 56 / 58 / 36% (v3.10 76 / 40 / 31%).
+- **Open (flags):**
+  - Last Fist takes 61% of the sea's losses (bar 45%): its slow heavy units (Titans, Tanks, Artillery) can't walk out in the 5 s warning.
+  - Last Fist takes 69% of Rift Canyon's rockfall losses (bar 45%), on a small total (1,068 by value in 54 matches).
+  - No rubble cleared by Bloomhost or the Axiarchs (Last Fist 1 pile): with the faster passages the shared rule nearly always goes around.
+  - At Stage 3's high tide the first islands' nodes (Forge, Spring) go under too; the second islands' nodes stay under for all of Stage 3.
+- **Bug fixed with it:** a player's aircraft sent over closed ground (a cliff island, the sea) had their spots moved onto walkable ground (b7d on: they go where sent).
+- **Test tiers (v3.11):** map batches no longer run test:balance; the self-play report gives each map's win rate by start side (CLAUDE.md).
+- Not verified on a real iPhone: the sea and tide art, the tide pill's width on the minimap, the two-line tide banner, aircraft capture taps on cliff islands, frame time on a phone.
+
 ## Rift Canyon, rockslides, meteors 40 + 12% (v3.10, batch 7c): docs/MAPS.md "7c", docs/BALANCE_AUDIT.md section 23
 - **What:** one switch `REWORK.b7c` (src/sim/rework-7c.js), on by default, Test Range "Batch 7c canyon". It adds the Rift Canyon map (src/sim/maps-riftcanyon.js), its rockslide event and the AI on it. Classic's meteors become 40 + 12% of max health past shields. Off: v3.09 exactly (FP_V309) and Rift Canyon is not listed.
 - **Self-play (108 Rift Canyon + 54 Classic):** Rift Canyon Last Fist 76%, Bloomhost 40%, Axiarchs 31%, 2 draws. Classic 36 / 42 / 69%.

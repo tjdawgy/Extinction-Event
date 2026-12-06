@@ -1600,3 +1600,66 @@ Fist 12,283 (84%; v3.09 7,670, 57%), Bloomhost 2,373 (16%; 5,363), the Axiarchs 
 - Test tiers: `npm run test:balance -- riftcanyon` passed 10/10 in 64m33s, run alone (spawn-balance 4/4 in 3,873 s, ai-stats
   6/6 in 2,318 s). An earlier run while self-play was using the CPU timed out two spawn-balance tests at 40 minutes. Their results
   were 40-40 and 49-48. The lane-map timeout is now 90 minutes.
+
+## 24. After batch 7d (v3.11): Shattered Isles, the rising sea, fair meteors, Rift Canyon v2
+
+One switch, `REWORK.b7d` (src/sim/rework-7d.js), on by default, Test Range switch "Batch 7d isles". Off = v3.10 exactly (FP_V310) and
+Shattered Isles cannot be picked; FP_V311 (every switch on) adds a Shattered Isles match to Classic, Two-Lane and Rift Canyon. The
+map, the sea and the AI are in docs/MAPS.md "7d". Number changes on other maps: a meteor or rockfall hit takes 35% of max health and
+35% of max shields, each from its own pool (a giant meteor 70%). A Marine, a Tank, a Skitterling and a Lancer all lose the same share.
+
+### 24.1 Rift Canyon: the diagnosis and the one map change (from the 7c logs, no new matches)
+
+- Last Fist's win rate rose with the share of a match played on the Rim: below 55% Rim share 67%, 55-65% 81%, 65% or more 88%.
+- Artillery was not the cause: its share of Last Fist's damage was the same whether Last Fist held the Watchtower or not (10.8% /
+  11.3%), and Last Fist won 77% with Artillery and 79% without. Moving the Watchtowers (option c) would not have touched the cause.
+- The Rim already runs almost straight on a map fixed at 2300 wide, so shortening it (option b) could cut about 5%, not 15%.
+- Chosen: option (a). Both Floor chokes 20 wider (open 105, v1 85) and the passages two abreast at 75% speed (v1 single file at 50%).
+  This draws play onto the Floor and through the passages, where Last Fist did worst. Event timing unchanged.
+- The rubble rule: one speed for every faction (`B7D.ai.spd` 35). v3.10 priced the detour at each army's own speed, so Bloomhost's
+  fast swarm always went around. The flank count `flR` now counts units that crossed into the other lane.
+
+### 24.2 Self-play (108 Shattered Isles + 54 Rift Canyon, Hard vs Hard, persona-balanced, every switch on, `--maxT 1810`)
+
+Shattered Isles: two runs of `--maps isles`, `--seedBase 600` and `1000`; Rift Canyon: `--seedBase 600` (v3.10's seeds). 0 errors;
+`--rw` respected (b7d on in every match, no switch off). One run, no tuning. Tables: audit/logs-p1/b7d/report7d.md
+(audit/sim/b7d-report.js); logs audit/logs-p1/selfplay7d-isles600/, -isles1000/, -rift600/.
+
+| bar | result | |
+|---|---|---|
+| **Isles: no faction above 45% of hazard losses (value)** | **Last Fist 61%**, Bloomhost 23%, Axiarchs 15% | **missed** |
+| **Rift Canyon: no faction above 45% of rockfall losses (value)** | **Last Fist 69%** (738 of 1,068), Bloomhost 31%, Axiarchs 0% | **missed** |
+| **Rift Canyon: Bloomhost and the Axiarchs each clear rubble** | **0 and 0 matches** (Last Fist 1) | **missed** |
+| Isles: every faction 30-65% | Last Fist 49%, Bloomhost 46%, Axiarchs 50% | met |
+| Isles: at most 8 draws in 108 | 4 | met |
+| Isles: every node type captured | Refinery, Forge, Spring, Relay, Watchtower, Cache | met |
+| Isles: all three capture cliffs with aircraft | 115 / 123 / 112 captures (48 / 49 / 53 matches) | met |
+| Isles: each start side 40-60% | left 47%, right 53% (of 104 decided) | met |
+| Rift Canyon: Last Fist at most 65% | 56% (v3.10 76%; 69% on the same seeds) | met |
+
+| map | Last Fist | Bloomhost | Axiarchs | Boomer / Economist / Turtle | draws | median | start side L / R |
+|---|---|---|---|---|---|---|---|
+| Shattered Isles (108) | 49% (37-60) | 46% (35-57) | 50% (39-61) | 49 / 43 / 53% | 4 | 16:15 | 47 / 53% |
+| Rift Canyon v2 (54) | 56% (40-70) | 58% (42-73) | 36% (22-52) | 42 / 64 / 44% | 0 | 16:56 | 52 / 48% |
+| Rift Canyon v3.10 (108) | 76% (65-85) | 40% (30-52) | 31% (21-42) | 51 / 47 / 49% | 2 | 14:56 | |
+
+Shattered Isles: stages reached the Warning 62, Stage 1 60, Stage 2 39, Stage 3 12, 30:00 4. Node hold time (winner / loser, s):
+Watchtower 478 / 136 (+343), Spring +268, Refinery +249, Forge +155, Relay +141. Winners made more cliff captures in 37 decided
+matches, fewer in 32, the same in 35: the cliffs are taken by everyone and do not decide matches on their own.
+Rift Canyon v2: passage crossings per match Last Fist 34.5 → 48.1, Bloomhost 30.0 → 52.2, Axiarchs 18.5 → 20.5; Rim share 59 / 56 /
+65%; flank units that crossed 1,056 / 1,016 / 275.
+
+### 24.3 The missed bars (best guesses; no more matches run)
+
+- **Last Fist 61% of the sea's losses.** A traced match (seed 640): 18 Last Fist units drowned, 8 of them Titans, 4 Tanks and 3
+  Artillery; 17 of the 18 were already walking out (the AI's 5 s warning). Last Fist's heavy units are the slowest, and shallow water
+  slows them a further 40%, so they cannot reach dry ground in time. Last Fist also walks out most (1,207 walk-outs against 773 and
+  745). Suggested: warn each unit by its own speed (more seconds ahead for slow units), or keep slow units off ground that floods
+  this tide.
+- **Last Fist 69% of rockfall losses on Rift Canyon.** The total is small (1,068 by value in 54 matches, v3.10 6,386), so this is a
+  few Last Fist units at the chokes. With the fair hit every faction loses the same share per hit; Last Fist simply stands in the
+  spots more.
+- **No rubble cleared by Bloomhost or the Axiarchs** (and only 1 pile by Last Fist, v3.10 29). The wider, faster passages make the way
+  around cheap, so the shared rule mostly chose to go around (13 decisions: 3 clear, 10 go around). Only 17 of 54 matches reached
+  Stage 2. The rule is now the same for all three; it is the map that removed the reason to clear. Suggested: lower the detour cost
+  (`B7C.ai.detour`, 20 s) or count the slow passage crossing in it.
