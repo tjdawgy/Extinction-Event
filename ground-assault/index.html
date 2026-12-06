@@ -87,6 +87,13 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
 .acts{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:12px;margin-top:14px}
 .acts #go,.acts .sbtn{margin:0}
 @media (max-height:440px){#ov h1{font-size:34px}#ov p{margin:4px auto;font-size:14px}#back{margin-top:4px}.tag{margin-top:6px;font-size:12px}#ov .stats{margin:4px 0}}
+.pick{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:6px 0}
+.pick .pl{font-size:13px;color:var(--dim);font-weight:700;width:52px;text-align:right}
+.pick button{font:700 14px Oxanium,sans-serif;color:var(--ink);background:rgba(0,0,0,.35);border:2px solid rgba(238,243,255,.35);padding:4px 12px;min-height:40px;cursor:pointer}
+.pick button.on{background:var(--blue);border-color:var(--blue)}
+.pick button:disabled{opacity:.4;cursor:default}
+.pick button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (max-height:440px){.pick{margin:3px 0}.pick button{min-height:38px;font-size:13px;padding:3px 10px}#ov h1{font-size:28px;margin-bottom:2px}#ov h1 span{margin-bottom:2px}#ov p{font-size:13px;line-height:1.3}#ov .stats{font-size:16px}#go{min-height:46px;padding:10px 36px;font-size:18px}.acts{margin-top:8px}.acts .sbtn{min-height:44px}#ov .card .tag+.tag{display:none}#ov{padding-top:12px;padding-bottom:12px}}
 .ver{font-size:11px;color:var(--dim);margin-top:8px;opacity:.8}
 #rot{position:fixed;inset:0;z-index:9;display:none;place-items:center;text-align:center;padding:30px;background:#120a16;font-size:20px;font-weight:700}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:grid}}
@@ -99,8 +106,6 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
 .row label{font-weight:700}.row small{display:block;color:var(--dim);font-weight:500;font-size:12px}
 #aim{flex:1;max-width:170px;height:32px;accent-color:var(--blue)}
 #aimv{width:44px;text-align:right;font-weight:800}
-#autoB{min-width:84px;min-height:44px;font:800 16px Oxanium,sans-serif;border:2px solid rgba(238,243,255,.6);color:var(--ink);background:rgba(0,0,0,.35);cursor:pointer}
-#autoB.on{background:var(--blue);border-color:var(--blue)}
 #set .done{display:block;margin:16px auto 0}
 #pbtn{position:fixed;z-index:3;top:calc(max(12px,env(safe-area-inset-top)) + 58px);right:max(16px,env(safe-area-inset-right));width:52px;height:44px;display:none;place-items:center;gap:0;font:800 11px Oxanium,sans-serif;color:var(--ink);background:rgba(0,0,0,.4);border:2px solid rgba(238,243,255,.55);cursor:pointer;padding:0}
 #pbtn b{display:block;width:12px;height:14px;margin:0 auto;border-left:4px solid var(--ink);border-right:4px solid var(--ink)}
@@ -114,17 +119,18 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
 <div id="ov"><div class="card">
   <h1><span>Extinction Event</span>Ground Assault</h1>
   <p id="desc">You are a lone Last Fist Marine. The Bloomhost swarm pours out of four hives. Hold the ground as long as you can.</p>
+  <div class="pick" id="pMap" role="group" aria-label="Map"><span class="pl">Map</span><button data-v="outpost">Scorched Outpost</button><button data-v="rift">Lava Rift</button><button data-v="ruins">Flooded Ruins</button></div>
+  <div class="pick" id="pFoe" role="group" aria-label="Enemy"><span class="pl">Enemy</span><button data-v="bloomhost">Bloomhost</button><button data-v="axiarchs">Axiarchs</button></div>
   <div class="stats" id="stats"></div>
   <div class="acts"><button id="go">Deploy</button><button class="sbtn" id="setO">Settings</button></div>
   <div><a id="back" href="../">Back to Extinction Event</a></div>
   <div class="tag" id="ctrl"></div>
-  <div class="tag">Prototype: placeholder shapes, one arena, three Bloomhost enemy types.</div>
+  <div class="tag">Prototype: placeholder shapes, three maps, two enemy factions.</div>
   <div class="ver" id="ver"></div>
 </div></div>
 <div id="set"><div class="card">
   <h2>Settings</h2>
   <div class="row"><label for="aim">Aim speed<small>How fast dragging turns your view</small></label><input type="range" id="aim" min="0.5" max="2" step="0.1" value="1"><span id="aimv">1.0×</span></div>
-  <div class="row"><label for="autoB">Auto-fire<small>Shoot whenever the crosshair is on an enemy</small></label><button id="autoB" aria-pressed="false">Off</button></div>
   <button class="sbtn done" id="setX">Done</button>
 </div></div>
 <button id="pbtn" aria-label="Pause"><b></b></button>
@@ -140,26 +146,38 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.2';
+const GA_VERSION='GA v0.3';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 if(!touch)document.body.classList.add('desk');
 $('ctrl').textContent=touch?'Left thumb moves. Drag on the right to aim. Hold Fire (and drag it) to shoot. Slide from Fire onto Jump to jump while shooting. Tap Jump twice to double jump onto towers.':'WASD to move, mouse to aim, click to shoot, Space to jump (twice for a double jump), R to reload.';
-// settings, saved in localStorage 'ga-settings'
-const SET={aim:1,auto:touch};
-try{const o=JSON.parse(localStorage.getItem('ga-settings')||'null');if(o){if(+o.aim>=.5&&+o.aim<=2)SET.aim=+o.aim;if(typeof o.auto==='boolean')SET.auto=o.auto}}catch(e){}
+// maps and enemy factions on the start screen (on: playable in this build)
+const MAPS={outpost:{name:'Scorched Outpost',on:1},rift:{name:'Lava Rift',on:0},ruins:{name:'Flooded Ruins',on:0}};
+const FOES={bloomhost:{name:'Bloomhost',on:1},axiarchs:{name:'Axiarchs',on:0}};
+// settings, saved in localStorage 'ga-settings': aim, map, foe (an old 'auto' value from GA v0.2 is ignored and dropped on the next save)
+const SET={aim:1,map:'outpost',foe:'bloomhost'};
+try{const o=JSON.parse(localStorage.getItem('ga-settings')||'null');if(o&&typeof o==='object'){if(+o.aim>=.5&&+o.aim<=2)SET.aim=+o.aim;if(MAPS[o.map]&&MAPS[o.map].on)SET.map=o.map;if(FOES[o.foe]&&FOES[o.foe].on)SET.foe=o.foe}}catch(e){}
 function saveSet(){try{localStorage.setItem('ga-settings',JSON.stringify(SET))}catch(e){}}
-function showSet(){$('aim').value=SET.aim;$('aimv').textContent=SET.aim.toFixed(1)+'×';$('autoB').textContent=SET.auto?'On':'Off';$('autoB').classList.toggle('on',SET.auto);$('autoB').setAttribute('aria-pressed',SET.auto)}
+function showSet(){$('aim').value=SET.aim;$('aimv').textContent=SET.aim.toFixed(1)+'×'}
 let setBack=null;
 function openSet(back){setBack=back;showSet();$('set').style.display='grid'}
 $('aim').addEventListener('input',()=>{SET.aim=Math.round(+$('aim').value*10)/10;showSet();saveSet()});
-$('autoB').addEventListener('click',()=>{SET.auto=!SET.auto;showSet();saveSet()});
 $('setX').addEventListener('click',()=>{$('set').style.display='none';if(setBack)setBack()});
 $('setO').addEventListener('click',()=>openSet(null));
 const DESC=$('desc').textContent;
-let best=0;try{best=+localStorage.getItem('ga-best')||0}catch(e){}
-if(best)$('stats').textContent='Best: wave '+best;
+// best wave per map and enemy pairing, in localStorage 'ga-bests' ({"outpost/bloomhost":7,...});
+// GA v0.2's single 'ga-best' number was Scorched Outpost against Bloomhost
+const BEST={};
+try{const o=JSON.parse(localStorage.getItem('ga-bests')||'null');if(o&&typeof o==='object')for(const k in o)if(+o[k]>0)BEST[k]=Math.floor(+o[k])}catch(e){}
+try{const old=Math.floor(+localStorage.getItem('ga-best')||0);if(old>0&&!(BEST['outpost/bloomhost']>=old))BEST['outpost/bloomhost']=old}catch(e){}
+const pairKey=()=>SET.map+'/'+SET.foe;
+const bestTxt=()=>BEST[pairKey()]?`Best on ${MAPS[SET.map].name} against the ${FOES[SET.foe].name}: wave ${BEST[pairKey()]}`:`No best wave yet on ${MAPS[SET.map].name} against the ${FOES[SET.foe].name}`;
+function saveBest(n){if(n>(BEST[pairKey()]||0)){BEST[pairKey()]=n;try{localStorage.setItem('ga-bests',JSON.stringify(BEST))}catch(e){}}}
+let onPick=()=>{};
+function showPicks(){for(const [id,list,k] of [['pMap',MAPS,'map'],['pFoe',FOES,'foe']])for(const b of $(id).querySelectorAll('button')){const v=b.dataset.v;b.disabled=!list[v].on;b.classList.toggle('on',SET[k]===v);b.setAttribute('aria-pressed',SET[k]===v)}}
+for(const [id,list,k] of [['pMap',MAPS,'map'],['pFoe',FOES,'foe']])$(id).addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled||SET[k]===b.dataset.v)return;SET[k]=b.dataset.v;saveSet();showPicks();$('stats').textContent=bestTxt();onPick()});
+showPicks();$('stats').textContent=bestTxt();
 if(!window.THREE){$('desc').textContent='The 3D engine could not load. Reload the page to try again.';$('go').style.display='none';return}
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:!touch,powerPreference:'high-performance'})}catch(e){$('desc').textContent='3D graphics are not available on this device.';$('go').style.display='none';return}
@@ -254,8 +272,8 @@ function reset(){E.splice(0).forEach(e=>scene.remove(e.g));GL.splice(0).forEach(
  Object.assign(P,{y:0,vy:0,jumps:0,ground:true,x:0,z:0,yaw:0,pitch:0,hp:100,ammo:30,rel:0,lastHurt:9,fcd:0,kills:0});Object.assign(W,{n:0,q:[],spawnT:0,brk:2})}
 function hurtPlayer(d){if(state!=='play')return;P.hp-=d;P.lastHurt=0;hurtA=Math.min(1,hurtA+.5+d/40);snd('hurt');if(P.hp<=0){P.hp=0;gameOver()}}
 function gameOver(){state='dead';firing=false;try{document.exitPointerLock()}catch(e){}
- if(W.n>best){best=W.n;try{localStorage.setItem('ga-best',best)}catch(e){}}
- $('desc').textContent='The swarm overran your position.';$('stats').textContent=`Wave ${W.n} · ${P.kills} kills · Best: wave ${best}`;$('go').textContent='Redeploy';$('ov').style.display='grid'}
+ saveBest(W.n);
+ $('desc').textContent='The swarm overran your position.';$('stats').textContent=`Wave ${W.n} · ${P.kills} kills · Best: wave ${BEST[pairKey()]||W.n}`;$('go').textContent='Redeploy';$('ov').style.display='grid'}
 function jump(){if(state!=='play')return;if(P.ground){P.vy=8.5;P.jumps=1;P.ground=false}else if(P.jumps<2){P.vy=9;P.jumps=2}}
 function reload(){if(P.rel>0||P.ammo===30||state!=='play')return;P.rel=1.4}
 const ray=new THREE.Raycaster(),fwd=new THREE.Vector3(),tmp=new THREE.Vector3();
@@ -269,8 +287,6 @@ function aimTarget(){cam.updateMatrixWorld();ray.setFromCamera({x:0,y:0},cam);ra
  if(!target&&touch){cam.getWorldDirection(fwd);let bestA=.075;
   for(const e of E){tmp.set(e.x-cam.position.x,e.y+e.T.size-cam.position.y,e.z-cam.position.z);const L=tmp.length();if(L>45||(h&&L>h.distance+1))continue;const a=fwd.angleTo(tmp);if(a<bestA){bestA=a;target=e;pt=new THREE.Vector3(e.x,e.y+e.T.size,e.z)}}}
  return {target,pt}}
-// auto-fire: shoot while the crosshair is on an enemy and nothing blocks the shot
-function autoFire(){if(!SET.auto||firing||P.rel>0||P.fcd>0)return;const a=aimTarget();if(a.target&&a.target.rise>=1)fire(a)}
 function fire(a){if(P.rel>0||P.fcd>0)return;if(P.ammo<=0){reload();return}
  P.ammo--;P.fcd=1/9;flashT=.05;P.kick=1;snd('shot');
  const {target,pt}=a||aimTarget();
@@ -320,7 +336,7 @@ function dropInputs(){firing=false;joyId=lookId=fireId=null;mvx=mvz=0;$('joy').s
 function pauseGame(){if(state!=='play')return;state='paused';dropInputs();try{document.exitPointerLock()}catch(e){}$('pz').style.display='grid'}
 function resumeGame(){if(state!=='paused')return;$('pz').style.display='none';state='play';clock.getDelta();if(!touch&&!noLock)lock()}
 function quitGame(){$('pz').style.display='none';dropInputs();reset();state='menu';
- $('desc').textContent=DESC;$('stats').textContent=best?'Best: wave '+best:'';$('go').textContent='Deploy';$('ov').style.display='grid'}
+ $('desc').textContent=DESC;$('stats').textContent=bestTxt();$('go').textContent='Deploy';$('ov').style.display='grid'}
 $('pbtn').addEventListener('click',e=>{e.stopPropagation();pauseGame()});
 $('resume').addEventListener('click',resumeGame);
 $('pzSet').addEventListener('click',()=>{$('pz').style.display='none';openSet(()=>{$('pz').style.display='grid'})});
@@ -340,7 +356,7 @@ function update(dt){
  cam.position.set(P.x,P.y+1.6+Math.sin(P.walk)*.045*Math.min(1,m)*(P.ground?1:0),P.z);cam.rotation.set(P.pitch,P.yaw,0);
  // weapon
  P.fcd-=dt;if(P.rel>0){P.rel-=dt;if(P.rel<=0){P.rel=0;P.ammo=30}}
- if(firing)fire();else autoFire();
+ if(firing)fire();
  P.kick=Math.max(0,P.kick-dt*10);flashT-=dt;flash.visible=flashT>0;flash.rotation.z=Math.random()*3;
  gun.position.set(GX+Math.sin(P.walk*.5)*.012,GY+Math.abs(Math.cos(P.walk*.5))*.01-(P.rel>0?.18*Math.sin(Math.PI*(1-P.rel/1.4)):0),GZ+P.kick*.06);
  gun.rotation.x=P.kick*.06+(P.rel>0?.5*Math.sin(Math.PI*(1-P.rel/1.4)):0);
@@ -383,7 +399,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(.05,clock.getDel
  $('wave').textContent='Wave '+Math.max(1,W.n);$('left').textContent=W.n?(W.q.length+E.length)+' Bloomhost left':'Get ready';
  renderer.render(scene,cam)}
 frame();
-if(/[?&]test\b/.test(location.search))window.GA={P,E,W,SET,makeEnemy,aimTarget,cam,get state(){return state},get firing(){return firing},OB};
+if(/[?&]test\b/.test(location.search))window.GA={P,E,W,SET,BEST,makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get firing(){return firing},OB};
 })();
 </script>
 </body>
