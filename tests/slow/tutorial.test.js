@@ -182,19 +182,19 @@ test('an action step shows Next after 8 seconds; Next moves on', { skip, timeout
 });
 
 test('first launch: the tutorial prompt (Skip remembered across a reload; Play starts Chapter 1)', { skip }, async () => {
-  let { page, errors } = await openPage(browser, PHONE, { firstRun: true });
+  let { page, errors } = await openPage(browser, PHONE, { firstRun: true, menu: 'main' });
   assert.match(await page.textContent('#box'), /New here\?[\s\S]*Play the tutorial\?/);
   await page.screenshot({ path: path.join(OUT, 'tutorial-first-launch.png') });
   await page.click('#bTutSkip'); await page.waitForTimeout(100);
-  assert.ok(await page.evaluate(() => !!$('bPlay') && JSON.parse(localStorage.getItem('extinctionEvent.tutorial')).seen === 1));
+  assert.ok(await page.evaluate(() => !!$('bMC') && JSON.parse(localStorage.getItem('extinctionEvent.tutorial')).seen === 1));
   await page.reload(); await page.waitForTimeout(300);
-  assert.ok(await page.evaluate(() => !!$('bPlay') && !document.querySelector('#bTutPlay')), 'no prompt after a reload');
+  assert.ok(await page.evaluate(() => !!$('bMC') && !document.querySelector('#bTutPlay')), 'no prompt after a reload');
   assert.deepStrictEqual(errors, []);
-  ({ page, errors } = await openPage(browser, PHONE, { firstRun: true }));
+  ({ page, errors } = await openPage(browser, PHONE, { firstRun: true, menu: 'main' }));
   await page.click('#bTutPlay'); await page.waitForTimeout(150);
   assert.deepStrictEqual(await page.evaluate(() => [TUT.on, TUT.ch, TUT.step]), [true, 0, 0]);
   // storage that throws: the game still runs and the tutorial still starts
-  ({ page, errors } = await openPage(browser, PHONE, { firstRun: true, init: () => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); } }));
+  ({ page, errors } = await openPage(browser, PHONE, { firstRun: true, menu: 'main', init: () => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); } }));
   assert.match(await page.textContent('#box'), /New here\?/);
   await page.click('#bTutPlay'); await page.waitForTimeout(150);
   assert.deepStrictEqual(await page.evaluate(() => [TUT.on, TUT.ch]), [true, 0]);
