@@ -39,10 +39,12 @@ body.desk #ammo{right:max(16px,env(safe-area-inset-right))}
 #xh.hit i{background:var(--mag)}
 #banner{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-size:32px;font-weight:800;letter-spacing:.02em;opacity:0;transition:opacity .4s;text-shadow:0 2px 12px #000;white-space:nowrap}
 #banner.show{opacity:1}
+#uw{position:fixed;inset:0;pointer-events:none;background:rgba(30,105,118,.45);display:none}
 #hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,20,50,.75));opacity:0}
 </style>
 <div id="game"></div>
 <div id="hurt"></div>
+<div id="uw"></div>
 <div id="hud">
   <div class="tl"><div class="lbl">Marine health</div><div class="big" id="hpt">100</div><div id="hpbar"><div id="hpfill"></div></div></div>
   <div class="tc"><div class="big" id="wave">Wave 1</div><div class="lbl" id="left">Get ready</div></div>
@@ -153,7 +155,7 @@ const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 if(!touch)document.body.classList.add('desk');
 $('ctrl').textContent=touch?'Left thumb moves. Drag on the right to aim. Hold Fire (and drag it) to shoot. Slide from Fire onto Jump to jump while shooting. Tap Jump twice to double jump onto towers.':'WASD to move, mouse to aim, click to shoot, Space to jump (twice for a double jump), R to reload.';
 // maps and enemy factions on the start screen (on: playable in this build)
-const MAPS={outpost:{name:'Scorched Outpost',on:1},rift:{name:'Lava Rift',on:0},ruins:{name:'Flooded Ruins',on:0}};
+const MAPS={outpost:{name:'Scorched Outpost',on:1},rift:{name:'Lava Rift',on:1},ruins:{name:'Flooded Ruins',on:1}};
 const FOES={bloomhost:{name:'Bloomhost',on:1},axiarchs:{name:'Axiarchs',on:1}};
 // settings, saved in localStorage 'ga-settings': aim, map, foe (an old 'auto' value from GA v0.2 is ignored and dropped on the next save)
 const SET={aim:1,map:'outpost',foe:'bloomhost'};
@@ -189,47 +191,97 @@ $('game').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const SKY=0x2a1224;scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,18,75);
 const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.08,220);cam.rotation.order='YXZ';scene.add(cam);
-scene.add(new THREE.HemisphereLight(0xffb08a,0x2a1030,0.95));
+const hemi=new THREE.HemisphereLight(0xffb08a,0x2a1030,0.95);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffc49a,0.75);sun.position.set(30,40,-20);scene.add(sun);
 const M=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e||0});
 // meteor in the sky
 const met=new THREE.Mesh(new THREE.SphereGeometry(9,16,12),new THREE.MeshBasicMaterial({color:0xff8a3d,fog:false}));met.position.set(60,55,-140);scene.add(met);
 const halo=new THREE.Mesh(new THREE.SphereGeometry(16,16,12),new THREE.MeshBasicMaterial({color:0xff3d6b,transparent:true,opacity:.25,fog:false}));halo.position.copy(met.position);scene.add(halo);
-// ground texture
-const cv=document.createElement('canvas');cv.width=cv.height=256;const cx=cv.getContext('2d');
-cx.fillStyle='#3a2a24';cx.fillRect(0,0,256,256);
-for(let i=0;i<1400;i++){const l=Math.random()<.5;cx.fillStyle=l?'rgba(120,90,70,.25)':'rgba(10,5,8,.3)';const s=1+Math.random()*5;cx.fillRect(Math.random()*256,Math.random()*256,s,s)}
-cx.strokeStyle='rgba(15,8,10,.55)';cx.lineWidth=1.5;for(let i=0;i<7;i++){cx.beginPath();let x=Math.random()*256,y=Math.random()*256;cx.moveTo(x,y);for(let k=0;k<5;k++){x+=(Math.random()-.5)*60;y+=(Math.random()-.5)*60;cx.lineTo(x,y)}cx.stroke()}
-const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(26,26);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(140,140),new THREE.MeshLambertMaterial({map:tex}));ground.rotation.x=-Math.PI/2;scene.add(ground);
-// boundary rocks
-const rockG=new THREE.DodecahedronGeometry(1,0),rockM=M(0x2b1e22);
-for(let i=0;i<54;i++){const a=i/54*Math.PI*2,r=45+Math.random()*4,s=3+Math.random()*4;const m=new THREE.Mesh(rockG,rockM);m.position.set(Math.cos(a)*r,s*.4,Math.sin(a)*r);m.scale.set(s,s*(1+Math.random()),s);m.rotation.set(Math.random(),Math.random()*6,0);scene.add(m)}
-// cover: concrete barriers and scrap
-const OB=[[8,6,1.6],[-10,4,2],[4,-12,1.8],[-6,-9,1.5],[15,-6,2.2],[-16,-14,1.8],[18,14,1.6],[-18,12,2],[0,18,1.8],[0,-22,2],[24,0,1.6],[-24,-2,1.8],[11,24,1.5],[-12,-26,1.7],[26,-20,1.6],[-26,20,1.6]].map(([x,z,r],i)=>({x,z,r,h:1.3+(i%3)*.6}));
-[[12,-20],[-20,-6],[20,8],[-8,20]].forEach(([x,z])=>OB.push({x,z,r:2.2,h:3,tower:1}));
-const boxG=new THREE.BoxGeometry(1,1,1),obMeshes=[],cylG=new THREE.CylinderGeometry(1,1,1,12);
+// ---------- maps (GA v0.3): each map is built once into its own group, then shown or hidden ----------
+const boxG=new THREE.BoxGeometry(1,1,1),cylG=new THREE.CylinderGeometry(1,1,1,12),rockG=new THREE.DodecahedronGeometry(1,0);
 const conc=M(0x6e6862),scrap=M(0x454b52),stripe=M(0x3d8bff,0x0c2a66);
-OB.forEach((o,i)=>{if(o.tower){const m=new THREE.Mesh(cylG,scrap);m.scale.set(o.r,o.h,o.r);m.position.set(o.x,o.h/2,o.z);scene.add(m);obMeshes.push(m);const t=new THREE.Mesh(cylG,stripe);t.scale.set(o.r+.04,.16,o.r+.04);t.position.set(o.x,o.h-.08,o.z);scene.add(t);return}
- const m=new THREE.Mesh(boxG,i%2?scrap:conc);m.scale.set(o.r*1.6,o.h,o.r*1.6);m.position.set(o.x,o.h/2,o.z);m.rotation.y=i*.7;scene.add(m);obMeshes.push(m);
- if(i%2){const s=new THREE.Mesh(boxG,stripe);s.scale.set(o.r*1.62,.14,o.r*1.62);s.position.set(o.x,o.h*.75,o.z);s.rotation.y=i*.7;scene.add(s)}});
-// hives
-const HIVES=[[0,-37],[37,0],[0,37],[-37,0]];
 const hiveM=M(0x5a1838,0x2a0618),poolM=new THREE.MeshBasicMaterial({color:0xff3d8b});
 // Axiarch look: dark obsidian stone with pale gold team panels, flat shading, no glow
 const stoneM=new THREE.MeshLambertMaterial({color:0x2a2533,flatShading:true}),goldM=new THREE.MeshBasicMaterial({color:0xcbb676}),goldB=new THREE.MeshBasicMaterial({color:0xeedc9e});
 const octG=new THREE.OctahedronGeometry(1,0);
-const hiveGrp=new THREE.Group(),obeGrp=new THREE.Group(),obeFloat=[];scene.add(hiveGrp,obeGrp);
-HIVES.forEach(([x,z])=>{const h=new THREE.Mesh(new THREE.SphereGeometry(4,14,10),hiveM);h.scale.y=.5;h.position.set(x,0,z);hiveGrp.add(h);
- const p=new THREE.Mesh(new THREE.CircleGeometry(1.6,16),poolM);p.rotation.x=-Math.PI/2;p.position.set(x*.9,2.05,z*.9);p.scale.set(1,1,1);hiveGrp.add(p);
- const c=new THREE.Mesh(new THREE.CircleGeometry(7,20),new THREE.MeshLambertMaterial({color:0x4a1530,transparent:true,opacity:.7}));c.rotation.x=-Math.PI/2;c.position.set(x,.02,z);hiveGrp.add(c);
- // on Axiarch matches the hives become dark stone obelisks (decoration only)
- const o=new THREE.Mesh(new THREE.CylinderGeometry(.55,1.5,8,4),stoneM);o.position.set(x,4,z);o.rotation.y=Math.PI/4;obeGrp.add(o);
- const band=new THREE.Mesh(new THREE.CylinderGeometry(1.07,1.13,.35,4),goldM);band.position.set(x,2.6,z);band.rotation.y=Math.PI/4;obeGrp.add(band);
- const base=new THREE.Mesh(new THREE.CylinderGeometry(2.6,3,.5,8),stoneM);base.position.set(x,.25,z);obeGrp.add(base);
- const f=new THREE.Mesh(octG,goldM);f.scale.set(.45,.7,.45);f.position.set(x,9.2,z);obeGrp.add(f);obeFloat.push(f)});
-function showSpawners(foe){hiveGrp.visible=foe==='bloomhost';obeGrp.visible=foe==='axiarchs'}
-showSpawners(SET.foe);onPick=()=>{if(state!=='play'&&state!=='paused')showSpawners(SET.foe)};
+function groundTex(base,lite,dark,crack,rep,tiles){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ x.fillStyle=base;x.fillRect(0,0,256,256);
+ if(tiles){x.strokeStyle=tiles;x.lineWidth=2;for(let i=0;i<=256;i+=64){x.beginPath();x.moveTo(i,0);x.lineTo(i,256);x.moveTo(0,i);x.lineTo(256,i);x.stroke()}}
+ for(let i=0;i<1400;i++){x.fillStyle=Math.random()<.5?lite:dark;const s=1+Math.random()*5;x.fillRect(Math.random()*256,Math.random()*256,s,s)}
+ x.strokeStyle=crack;x.lineWidth=1.5;for(let i=0;i<7;i++){x.beginPath();let a=Math.random()*256,b=Math.random()*256;x.moveTo(a,b);for(let k=0;k<5;k++){a+=(Math.random()-.5)*60;b+=(Math.random()-.5)*60;x.lineTo(a,b)}x.stroke()}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);return t}
+function flatTex(draw,n){const c=document.createElement('canvas');c.width=c.height=n||64;draw(c.getContext('2d'),c.width);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;return t}
+// hazard warning stripes: flat yellow diagonals, crisp, no glow
+const stripeTex=flatTex((x,n)=>{x.clearRect(0,0,n,n);x.fillStyle='#ffc23d';for(let i=-n;i<n*2;i+=16){x.beginPath();x.moveTo(i,0);x.lineTo(i+8,0);x.lineTo(i+8-n,n);x.lineTo(i-n,n);x.closePath();x.fill()}});
+const lavaTex=flatTex((x,n)=>{x.fillStyle='#e8461a';x.fillRect(0,0,n,n);for(let i=0;i<40;i++){x.fillStyle=['#ff7a2a','#ffb03a','#a8240e'][i%3];x.fillRect(Math.random()*n|0,Math.random()*n|0,4+(Math.random()*10|0),3+(Math.random()*6|0))}});
+const lavaM=new THREE.MeshBasicMaterial({map:lavaTex});
+const flatPlane=(G,w,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);G.add(o);return o};
+// obstacles: round {x,z,r,h} or axis-aligned boxes {box:1,x,z,hw,hd,h}; a step box (a raised path) can be walked onto
+const inOb=(b,x,z,pad)=>b.box?Math.abs(x-b.x)<b.hw+pad&&Math.abs(z-b.z)<b.hd+pad:Math.hypot(x-b.x,z-b.z)<b.r+pad;
+function addBox(D,G,b,m,band){b.box=1;D.OB.push(b);const o=new THREE.Mesh(boxG,m);o.scale.set(b.hw*2,b.h,b.hd*2);o.position.set(b.x,b.h/2,b.z);G.add(o);D.ob.push(o);
+ if(band){const s=new THREE.Mesh(boxG,band);s.scale.set(b.hw*2+.04,Math.min(.4,b.h*.18),b.hd*2+.04);s.position.set(b.x,b.h*.62,b.z);G.add(s)}return o}
+function addSpawners(D,G,hives){D.hives=hives;D.hiveGrp=new THREE.Group();D.obeGrp=new THREE.Group();D.obeFloat=[];G.add(D.hiveGrp,D.obeGrp);
+ hives.forEach(([x,z])=>{const h=new THREE.Mesh(new THREE.SphereGeometry(4,14,10),hiveM);h.scale.y=.5;h.position.set(x,0,z);D.hiveGrp.add(h);
+  const p=new THREE.Mesh(new THREE.CircleGeometry(1.6,16),poolM);p.rotation.x=-Math.PI/2;p.position.set(x*.9,2.05,z*.9);D.hiveGrp.add(p);
+  const c=new THREE.Mesh(new THREE.CircleGeometry(7,20),new THREE.MeshLambertMaterial({color:0x4a1530,transparent:true,opacity:.7}));c.rotation.x=-Math.PI/2;c.position.set(x,.02,z);D.hiveGrp.add(c);
+  // on Axiarch matches the hives become dark stone obelisks (decoration only)
+  const o=new THREE.Mesh(new THREE.CylinderGeometry(.55,1.5,8,4),stoneM);o.position.set(x,4,z);o.rotation.y=Math.PI/4;D.obeGrp.add(o);
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(1.07,1.13,.35,4),goldM);band.position.set(x,2.6,z);band.rotation.y=Math.PI/4;D.obeGrp.add(band);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(2.6,3,.5,8),stoneM);base.position.set(x,.25,z);D.obeGrp.add(base);
+  const f=new THREE.Mesh(octG,goldM);f.scale.set(.45,.7,.45);f.position.set(x,9.2,z);D.obeGrp.add(f);D.obeFloat.push(f)})}
+function rockRing(G,n,r0,r1,mat){for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=r0+Math.random()*(r1-r0),s=3+Math.random()*4;const m=new THREE.Mesh(rockG,mat);m.position.set(Math.cos(a)*r,s*.4,Math.sin(a)*r);m.scale.set(s,s*(1+Math.random()),s);m.rotation.set(Math.random(),Math.random()*6,0);G.add(m)}}
+const circleArena=R=>({clamp:o=>{const d=Math.hypot(o.x,o.z);if(d>R){o.x*=R/d;o.z*=R/d}},inArena:(x,z,m)=>Math.hypot(x,z)<R-m});
+const MAPDEF={
+ // Scorched Outpost: the GA v0.2 arena. Hazard from wave 6: meteors.
+ outpost(G,D){Object.assign(D,circleArena(41),{haz:'meteor',sky:0x2a1224,hemi:[0xffb08a,0x2a1030],sunC:0xffc49a});
+  const g=new THREE.Mesh(new THREE.PlaneGeometry(140,140),new THREE.MeshLambertMaterial({map:groundTex('#3a2a24','rgba(120,90,70,.25)','rgba(10,5,8,.3)','rgba(15,8,10,.55)',26)}));g.rotation.x=-Math.PI/2;G.add(g);
+  rockRing(G,54,45,49,M(0x2b1e22));
+  const cover=[[8,6,1.6],[-10,4,2],[4,-12,1.8],[-6,-9,1.5],[15,-6,2.2],[-16,-14,1.8],[18,14,1.6],[-18,12,2],[0,18,1.8],[0,-22,2],[24,0,1.6],[-24,-2,1.8],[11,24,1.5],[-12,-26,1.7],[26,-20,1.6],[-26,20,1.6]].map(([x,z,r],i)=>({x,z,r,h:1.3+(i%3)*.6}));
+  [[12,-20],[-20,-6],[20,8],[-8,20]].forEach(([x,z])=>cover.push({x,z,r:2.2,h:3,tower:1}));
+  cover.forEach((o,i)=>{D.OB.push(o);if(o.tower){const m=new THREE.Mesh(cylG,scrap);m.scale.set(o.r,o.h,o.r);m.position.set(o.x,o.h/2,o.z);G.add(m);D.ob.push(m);const t=new THREE.Mesh(cylG,stripe);t.scale.set(o.r+.04,.16,o.r+.04);t.position.set(o.x,o.h-.08,o.z);G.add(t);return}
+   const m=new THREE.Mesh(boxG,i%2?scrap:conc);m.scale.set(o.r*1.6,o.h,o.r*1.6);m.position.set(o.x,o.h/2,o.z);m.rotation.y=i*.7;G.add(m);D.ob.push(m);
+   if(i%2){const s=new THREE.Mesh(boxG,stripe);s.scale.set(o.r*1.62,.14,o.r*1.62);s.position.set(o.x,o.h*.75,o.z);s.rotation.y=i*.7;G.add(s)}});
+  addSpawners(D,G,[[0,-37],[37,0],[0,37],[-37,0]])},
+ // Lava Rift: a canyon with two raised paths and lava channels between them, crossed by three rock bridges;
+ // high rock ledges on the outer floor (a double jump). Hazard from wave 6: one lava channel widens (marked first).
+ rift(G,D){const X=19,Z=40;Object.assign(D,{haz:'lava',sky:0x2e0f0e,hemi:[0xffa070,0x3a0c08],sunC:0xffb080,clamp:o=>{o.x=Math.max(-X,Math.min(X,o.x));o.z=Math.max(-Z,Math.min(Z,o.z))},inArena:(x,z,m)=>Math.abs(x)<X-m&&Math.abs(z)<Z-m});
+  const g=new THREE.Mesh(new THREE.PlaneGeometry(70,110),new THREE.MeshLambertMaterial({map:groundTex('#2c2321','rgba(110,80,64,.22)','rgba(8,4,4,.35)','rgba(10,4,4,.6)',18)}));g.rotation.x=-Math.PI/2;G.add(g);
+  const cliff=M(0x2b1d1b),basalt=M(0x4a3a34),rk=M(0x3a2a26);
+  [-1,1].forEach(k=>{const w=new THREE.Mesh(boxG,cliff);w.scale.set(8,15,96);w.position.set(k*(X+4.2),7.5,0);G.add(w);const e=new THREE.Mesh(boxG,cliff);e.scale.set(56,11,8);e.position.set(0,5.5,k*(Z+4.2));G.add(e)});
+  for(let i=0;i<14;i++){const k=i%2?1:-1,m=new THREE.Mesh(rockG,rk),s=2+Math.random()*3;m.position.set(k*(X+1+Math.random()*2),s*.3,-Z+i*6+Math.random()*3);m.scale.set(s,s*1.4,s);m.rotation.set(Math.random(),Math.random()*6,0);G.add(m)}
+  [-8.5,8.5].forEach(x=>addBox(D,G,{x,z:0,hw:3.5,hd:Z,h:.8,step:1},basalt));
+  // lava channels between the paths (x -5..-1.5 and 1.5..5), with rock bridges at z -14, 0 and 14
+  const CH=[[-5,-1.5],[1.5,5]],BR=[-14,0,14],segs=[];
+  CH.forEach(([x0,x1])=>{let z0=-Z;for(const b of BR.concat(Z+1.5)){const z1=b-1.5;if(z1>z0){segs.push([x0,x1,z0,z1]);flatPlane(G,x1-x0,z1-z0,lavaM,(x0+x1)/2,.03,(z0+z1)/2)}z0=b+1.5}});
+  D.lava=segs;
+  // the widening: one channel takes the centre strip and the bridges beside it
+  D.wide=[[-5,1.5,-Z,Z],[-1.5,5,-Z,Z]];D.wideM=[];D.markM=[];
+  D.wide.forEach(([x0,x1,z0,z1])=>{const w=flatPlane(G,x1-x0,z1-z0,lavaM,(x0+x1)/2,.035,0);w.visible=false;D.wideM.push(w);
+   const t=stripeTex.clone();t.needsUpdate=true;t.repeat.set((x1-x0)/2,(z1-z0)/2);const mk=flatPlane(G,x1-x0,z1-z0,new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}),(x0+x1)/2,.05,0);mk.visible=false;D.markM.push(mk)});
+  [[-15.5,-20],[15.5,20],[-15.5,22],[15.5,-22]].forEach(([x,z])=>addBox(D,G,{x,z,hw:2.4,hd:3,h:3.1},rk));
+  [[-15,0,1.4,1.4,1.4],[15,-4,1.3,1.6,1.3],[15,8,1.2,1.2,1.6],[-15,-8,1.2,1.4,1.3],[-8.5,-10,1.1,1.1,2.1],[8.5,10,1.1,1.1,2.1],[8.5,-26,1.2,1.2,2.2],[-8.5,26,1.2,1.2,2.2]].forEach(([x,z,hw,hd,h])=>addBox(D,G,{x,z,hw,hd,h},rk));
+  addSpawners(D,G,[[-8.5,-37],[8.5,37],[8.5,-37],[-8.5,37]])},
+ // Flooded Ruins: broken buildings with flat rooftops in shallow water (everyone 40% slower in it).
+ // Hazard from wave 6: the water rises in stages with a banner warning; deep water hurts.
+ ruins(G,D){Object.assign(D,circleArena(40),{haz:'water',sky:0x1b2430,hemi:[0xc8d8ec,0x1a2430],sunC:0xdfe6f0});
+  const g=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshLambertMaterial({map:groundTex('#3a3c3e','rgba(140,140,135,.2)','rgba(10,12,14,.3)','rgba(12,14,16,.6)',14,'rgba(20,22,24,.5)')}));g.rotation.x=-Math.PI/2;G.add(g);
+  rockRing(G,48,44,48,M(0x3c3f42));
+  const c1=M(0x5f6164),c2=M(0x6d6862),win=M(0x23272c),rub=M(0x55575a);
+  [[-12,-10,4,3,3.0],[12,10,4,3,3.0],[10,-14,3,4,1.6],[-10,14,3,4,1.6],[0,-24,5,2.5,2.6],[0,24,5,2.5,2.6],[-24,0,2.5,5,2.6],[24,0,2.5,5,2.6],
+   [-22,-22,3,3,3.2],[22,22,3,3,3.2],[22,-22,3,3,1.5],[-22,22,3,3,1.5],[5,5,2,2,1.5],[-5,-5,2,2,1.5]].forEach(([x,z,hw,hd,h],i)=>{addBox(D,G,{x,z,hw,hd,h,roof:1},i%2?c1:c2,h>2?win:null);
+   if(i%3===0){const r=new THREE.Mesh(boxG,rub);r.scale.set(hw*.7,.5,hd*.5);r.position.set(x+hw*.25,h+.2,z-hd*.3);r.rotation.set(.15,.4,.1);G.add(r)}});
+  [[-4,11,3,.35,1.4],[4,-11,3,.35,1.4],[16,-3,.35,3,1.7],[-16,3,.35,3,1.7],[14,27,2.5,.35,1.2],[-14,-27,2.5,.35,1.2],[28,12,.35,2.5,1.3],[-28,-12,.35,2.5,1.3]].forEach(([x,z,hw,hd,h])=>addBox(D,G,{x,z,hw,hd,h},rub));
+  D.water=new THREE.Mesh(new THREE.CircleGeometry(50,48),new THREE.MeshLambertMaterial({color:0x2f6f78,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide}));D.water.rotation.x=-Math.PI/2;D.water.position.y=.35;G.add(D.water);
+  // the rising-water warning: crisp yellow waterline bands on every building at the level the water will reach
+  D.wmark=new THREE.Group();D.wmark.visible=false;G.add(D.wmark);const wlM=new THREE.MeshBasicMaterial({color:0xffc23d});
+  D.OB.forEach(b=>{if(!b.box)return;const o=new THREE.Mesh(boxG,wlM);o.scale.set(b.hw*2+.1,.14,b.hd*2+.1);o.position.set(b.x,0,b.z);o.userData.h=b.h;D.wmark.add(o)});
+  addSpawners(D,G,[[0,-37],[37,0],[0,37],[-37,0]])}};
+const MAPC={};let MAP=null,OB=[],obMeshes=[],HIVES=[];
+function useMap(id){if(!MAPC[id]){const G=new THREE.Group(),D={id,OB:[],ob:[],G};MAPDEF[id](G,D);scene.add(G);MAPC[id]=D}
+ for(const k in MAPC)MAPC[k].G.visible=k===id;MAP=MAPC[id];OB=MAP.OB;obMeshes=MAP.ob;HIVES=MAP.hives;
+ scene.background.setHex(MAP.sky);scene.fog.color.setHex(MAP.sky);hemi.color.setHex(MAP.hemi[0]);hemi.groundColor.setHex(MAP.hemi[1]);sun.color.setHex(MAP.sunC);showSpawners(SET.foe)}
+function showSpawners(foe){if(!MAP)return;MAP.hiveGrp.visible=foe==='bloomhost';MAP.obeGrp.visible=foe==='axiarchs'}
+useMap(SET.map);onPick=()=>{if(state!=='play'&&state!=='paused'){useMap(SET.map);resetHaz()}};
 // the rifle
 const gun=new THREE.Group();
 const gm=M(0x2b3138),gd=M(0x15181c);
@@ -255,7 +307,7 @@ let foe='bloomhost'; // the enemy faction of the match being played (SET.foe at 
 const barG=new THREE.PlaneGeometry(1,1);barG.translate(.5,0,0);
 const barBgM=new THREE.MeshBasicMaterial({color:0x0a0c14,transparent:true,opacity:.6,depthWrite:false}),barM=new THREE.MeshBasicMaterial({color:0x5ab4ff});
 const barrierM=new THREE.MeshBasicMaterial({color:0x9ccaff,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
-function makeAx(type,x,z){
+function makeAx(type,x,z,y){
  const T=TYPES[type],s=T.size,g=new THREE.Group(),mat=new THREE.MeshLambertMaterial({color:0x2a2533,flatShading:true});
  const add=(geom,m,sx,sy,sz,px,py,pz,hit)=>{const o=new THREE.Mesh(geom,m);o.scale.set(sx,sy,sz);o.position.set(px,py,pz);g.add(o);if(hit)hits.push(o);return o};
  const hits=[],flt=[];let bar=null,hh=0;
@@ -277,14 +329,14 @@ function makeAx(type,x,z){
   [-1,1].forEach(k=>flt.push(add(boxG,mat,.5,.9,.9,k*1.45,1.9,0,1)));
   const br=add(boxG,barrierM,2.6,2.0,.08,0,1.1,1.35);br.userData.bar=1;bar=br;
   add(boxG,goldM,2.66,.08,.1,0,2.12,1.35);add(boxG,goldM,.08,2.0,.1,-1.32,1.1,1.35);add(boxG,goldM,.08,2.0,.1,1.32,1.1,1.35);hh=3.2}
- g.position.set(x,0,z);g.scale.setScalar(.01);scene.add(g);
+ y=y||0;g.position.set(x,y,z);g.scale.setScalar(.01);scene.add(g);
  const sb=new THREE.Group(),bg=new THREE.Mesh(barG,barBgM),fill=new THREE.Mesh(barG,barM),bw=.9+s*.7;
  bg.scale.set(bw+.06,.13,1);bg.position.set(-bw/2-.03,0,-.001);fill.scale.set(bw,.07,1);fill.position.x=-bw/2;sb.add(bg,fill);scene.add(sb);
- const e={ax:1,y:0,vy:0,leap:0,type,T,g,mat,hits,legs:[],flt,hp:T.hp,sh:T.sh,shMax:T.sh,shT:9,sb,fill,bw,hh,bar,x,z,cd:T.lancer?1.6:0,flash:0,t:Math.random()*6,rise:0,side:Math.random()<.5?-1:1,face:Math.atan2(P.x-x,P.z-z),aim:0};
+ const e={ax:1,y,vy:0,leap:0,type,T,g,mat,hits,legs:[],flt,hp:T.hp,sh:T.sh,shMax:T.sh,shT:9,sb,fill,bw,hh,bar,x,z,cd:T.lancer?1.6:0,flash:0,t:Math.random()*6,rise:0,side:Math.random()<.5?-1:1,face:Math.atan2(P.x-x,P.z-z),aim:0};
  hits.forEach(h=>h.userData.e=e);if(bar)bar.userData.bar=e;E.push(e);return e}
 function dropEnemy(e){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);if(e.sb)scene.remove(e.sb);if(e.line){scene.remove(e.line);e.line=null}}
-function makeEnemy(type,x,z){
- if(TYPES[type].ax)return makeAx(type,x,z);
+function makeEnemy(type,x,z,y){
+ if(TYPES[type].ax)return makeAx(type,x,z,y);
  const T=TYPES[type],s=T.size,g=new THREE.Group(),mat=M(T.col);
  const body=new THREE.Mesh(geo.body,mat);body.scale.set(s,s*.8,s*1.15);body.position.y=s;g.add(body);
  const hits=[body];
@@ -305,10 +357,14 @@ function spark(pt){burst(pt.x,pt.y,pt.z,0x7cc8ff,5,5)} // a bullet on a shield o
 // Axiarch warp-in: a flat, crisp ring on the ground for 1.5 s, then the warrior arrives (at least 15 m from the player)
 const ringG=new THREE.RingGeometry(1.45,1.8,40),ringIG=new THREE.RingGeometry(1.1,1.25,40),ringM=new THREE.MeshBasicMaterial({color:0xe8d596,side:THREE.DoubleSide});
 const WARP_T=1.5,WARP_MIN=15;
-function warpSpot(){for(let k=0;k<40;k++){const a=Math.random()*Math.PI*2,d=WARP_MIN+1+Math.random()*12,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d;
-  if(Math.hypot(x,z)>37)continue;if(OB.some(b=>Math.hypot(x-b.x,z-b.z)<b.r+1.6))continue;if(WP.some(w=>Math.hypot(x-w.x,z-w.z)<3))continue;return [x,z]}
- let best=null,bd=0;for(const [hx,hz] of HIVES){const x=hx*.8,z=hz*.8,d=Math.hypot(x-P.x,z-P.z);if(d>bd){bd=d;best=[x,z]}}return best}
-function startWarp(type){const [x,z]=warpSpot(),g=new THREE.Group(),o=new THREE.Mesh(ringG,ringM),i=new THREE.Mesh(ringIG,ringM);g.add(o,i);g.rotation.x=-Math.PI/2;g.position.set(x,.04,z);scene.add(g);WP.push({x,z,type,t:WARP_T,g,i})}
+// a warp spot is open ground (a raised path counts) away from cover, out of lava (and a marked widening) and deep water;
+// when the floor is deep water the warriors warp onto rooftops instead
+function warpSpot(){const deep=MAP.haz==='water'&&H.wl>HZ.wat.deep,far=(x,z)=>Math.hypot(x-P.x,z-P.z)>=WARP_MIN;
+ if(!deep)for(let k=0;k<40;k++){const a=Math.random()*Math.PI*2,d=WARP_MIN+1+Math.random()*12,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d;
+  if(!MAP.inArena(x,z,3))continue;if(OB.some(b=>!b.step&&inOb(b,x,z,1.6)))continue;if(lavaAt(x,z,true))continue;if(WP.some(w=>Math.hypot(x-w.x,z-w.z)<3))continue;const b=OB.find(b=>b.step&&inOb(b,x,z,0));return [x,z,b?b.h:0]}
+ const roofs=OB.filter(b=>b.roof&&b.h>H.wl+.3&&far(b.x,b.z));if(roofs.length){const b=roofs[Math.random()*roofs.length|0];return [b.x+(Math.random()-.5)*b.hw,b.z+(Math.random()-.5)*b.hd,b.h]}
+ let best=null,bd=0;for(const [hx,hz] of HIVES){const x=hx*.8,z=hz*.8,d=Math.hypot(x-P.x,z-P.z);if(d>bd){bd=d;best=[x,z,topAt(x,z)]}}return best}
+function startWarp(type){const [x,z,y]=warpSpot(),g=new THREE.Group(),o=new THREE.Mesh(ringG,ringM),i=new THREE.Mesh(ringIG,ringM);g.add(o,i);g.rotation.x=-Math.PI/2;g.position.set(x,y+.04,z);scene.add(g);WP.push({x,z,y,type,t:WARP_T,g,i})}
 // audio
 let AC,NB;
 function initAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}}catch(e){}}
@@ -321,7 +377,7 @@ const P={y:0,vy:0,jumps:0,ground:true,x:0,z:0,yaw:0,pitch:0,hp:100,ammo:30,rel:0
 const W={n:0,q:[],spawnT:0,brk:2};
 let state='menu',firing=false,mvx=0,mvz=0,hitT=0,hurtA=0,banT=0,flashT=0;
 const keys={};
-function banner(t){$('banner').textContent=t;$('banner').classList.add('show');banT=2.2}
+function banner(t,d){$('banner').textContent=t;$('banner').classList.add('show');banT=d||2.2}
 function startWave(){W.n++;const n=W.n,q=[];
  if(foe==='axiarchs'){ // fewer, tougher: sized so a wave takes about as long as the Bloomhost wave of the same number
   for(let i=0;i<5+Math.floor(1.6*n);i++)q.push('shardling');
@@ -334,7 +390,7 @@ function startWave(){W.n++;const n=W.n,q=[];
  for(let i=q.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}
  W.q=q;W.spawnT=.5;banner('Wave '+n)}
 function reset(){E.slice().forEach(dropEnemy);FX.splice(0).forEach(f=>scene.remove(f.m));WP.splice(0).forEach(w=>scene.remove(w.g));GL.splice(0).forEach(g=>scene.remove(g.m));PT.splice(0).forEach(p=>scene.remove(p.m));
- Object.assign(P,{y:0,vy:0,jumps:0,ground:true,x:0,z:0,yaw:0,pitch:0,hp:100,ammo:30,rel:0,lastHurt:9,fcd:0,kills:0});Object.assign(W,{n:0,q:[],spawnT:0,brk:2})}
+ Object.assign(P,{y:0,vy:0,jumps:0,ground:true,x:0,z:0,yaw:0,pitch:0,hp:100,ammo:30,rel:0,lastHurt:9,fcd:0,kills:0,hzT:0});resetHaz();Object.assign(W,{n:0,q:[],spawnT:0,brk:2})}
 function hurtPlayer(d){if(state!=='play')return;P.hp-=d;P.lastHurt=0;hurtA=Math.min(1,hurtA+.5+d/40);snd('hurt');if(P.hp<=0){P.hp=0;gameOver()}}
 function gameOver(){state='dead';firing=false;try{document.exitPointerLock()}catch(e){}
  saveBest(W.n);
@@ -377,9 +433,53 @@ function lancerFire(e){if(e.line){scene.remove(e.line);e.line=null}
  const c=new THREE.Vector3(P.x,P.y+1.2,P.z).sub(e.aF),t=c.dot(e.aD),perp=c.addScaledVector(e.aD,-t).length(),cov=coverDist(e.aF,e.aD,LANCE.range);
  const hit=t>0&&t<LANCE.range&&perp<LANCE.width&&cov>=t-.3;
  FX.push({m:strip(beamM,e.aF,e.aD,hit?t:cov,.12),life:.14});snd('beam');if(hit)hurtPlayer(e.T.dmg);e.cd=LANCE.cd+Math.random()*1.2}
-function floorAt(o){let f=0;for(const b of OB)if(o.y>=b.h-.3&&Math.hypot(o.x-b.x,o.z-b.z)<b.r)f=Math.max(f,b.h);return f}
-function pushOut(o,r){for(const b of OB){if((o.y||0)>=b.h-.25)continue;const dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz),m=b.r+r;if(d<m&&d>0){o.x=b.x+dx/d*m;o.z=b.z+dz/d*m}}
- const d=Math.hypot(o.x,o.z);if(d>41){o.x*=41/d;o.z*=41/d}}
+function floorAt(o){let f=0;for(const b of OB)if(o.y>=b.h-(b.step?.95:.3)&&inOb(b,o.x,o.z,0))f=Math.max(f,b.h);return f}
+function topAt(x,z){let f=0;for(const b of OB)if(inOb(b,x,z,0))f=Math.max(f,b.h);return f}
+function pushOut(o,r){for(const b of OB){if((o.y||0)>=b.h-(b.step?.95:.25))continue;const dx=o.x-b.x,dz=o.z-b.z;
+  if(b.box){const px=b.hw+r-Math.abs(dx),pz=b.hd+r-Math.abs(dz);if(px>0&&pz>0){if(px<pz)o.x+=dx<0?-px:px;else o.z+=dz<0?-pz:pz}}
+  else{const d=Math.hypot(dx,dz),m=b.r+r;if(d<m&&d>0){o.x=b.x+dx/d*m;o.z=b.z+dz/d*m}}}
+ MAP.clamp(o)}
+// ---------- hazards (from wave 6): nothing dodges them automatically, and they hurt enemies too ----------
+const HZ={from:6,
+ met:{r:3.2,warn:2,fall:.45,dmgP:30,dmgE:60},                       // Scorched Outpost: a red ring for 2 s, then an impact
+ lava:{tick:1,dmgP:12,dmgE:15,warn:3.5,on:14,gap:12},               // Lava Rift: a channel widens (striped mark first)
+ wat:{base:.35,deep:1,tick:1,dmgP:7,dmgE:5,warn:5,rise:6,stages:[[6,.95],[8,1.6],[10,2.2]]}, // Flooded Ruins: rising water
+ slow:.6};
+const H={eDmg:0,pDmg:0,mt:3,mets:[],lv:{st:'idle',t:6,ch:0},wl:.35,ws:0,wst:'idle',wt:0,w0:.35,w1:.35,told:0};
+const metRingG=new THREE.RingGeometry(HZ.met.r-.3,HZ.met.r,40),metRingM=new THREE.MeshBasicMaterial({color:0xff2a2a,side:THREE.DoubleSide}),
+ metDiscG=new THREE.CircleGeometry(HZ.met.r,40),metDiscM=new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide}),
+ metInG=new THREE.RingGeometry(.82,1,40),metRockM=new THREE.MeshBasicMaterial({color:0xff8a3d});
+function resetHaz(){H.mets.splice(0).forEach(m=>scene.remove(m.g,m.rock));Object.assign(H,{mt:3,told:0,ws:0,wst:'idle',wt:0});Object.assign(H.lv,{st:'idle',t:6,ch:0});
+ H.wl=H.w0=H.w1=HZ.wat.base;if(MAP.wideM){MAP.wideM.forEach(m=>m.visible=false);MAP.markM.forEach(m=>m.visible=false)}if(MAP.water){MAP.water.position.y=H.wl;MAP.wmark.visible=false}}
+function lavaAt(x,z,pending){if(MAP.haz!=='lava')return false;for(const [x0,x1,z0,z1] of MAP.lava)if(x>x0&&x<x1&&z>z0&&z<z1)return true;
+ if(H.lv.st==='on'||(pending&&H.lv.st==='warn')){const [x0,x1,z0,z1]=MAP.wide[H.lv.ch];if(x>x0&&x<x1&&z>z0&&z<z1)return true}return false}
+const inWater=o=>MAP.haz==='water'&&(o.y||0)<H.wl-.05,deepAt=o=>MAP.haz==='water'&&H.wl-(o.y||0)>HZ.wat.deep;
+const waveOn=()=>W.n>=HZ.from&&(W.q.length>0||E.length>0||WP.length>0);
+function hazTick(o,dt,dmg,hurt){ // lava and deep water hurt once on entry, then every second
+ const bad=(MAP.haz==='lava'&&(o.y||0)<.15&&lavaAt(o.x,o.z))||deepAt(o);
+ if(!bad){o.hzT=0;return}o.hzT=(o.hzT||0)-dt;if(o.hzT<=0){o.hzT=HZ.lava.tick;hurt(MAP.haz==='lava'?dmg[0]:dmg[1])}}
+function updateHaz(dt){
+ if(MAP.haz==='meteor'){
+  if(waveOn()){if(!H.told){H.told=1;banner('Meteor strikes! Watch for red rings',3)}H.mt-=dt;
+   if(H.mt<=0){H.mt=Math.max(2.8,7-(W.n-HZ.from)*.5);const a=Math.random()*Math.PI*2,d=Math.random()<.4?0:Math.random()*6,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d,y=topAt(x,z)+.05;
+    const g=new THREE.Group(),ring=new THREE.Mesh(metRingG,metRingM),disc=new THREE.Mesh(metDiscG,metDiscM),inn=new THREE.Mesh(metInG,metRingM);g.add(ring,disc,inn);g.rotation.x=-Math.PI/2;g.position.set(x,y,z);scene.add(g);
+    const rock=new THREE.Mesh(rockG,metRockM);rock.scale.setScalar(1.1);rock.visible=false;scene.add(rock);H.mets.push({x,z,y,t:HZ.met.warn,g,inn,rock});snd('aim')}}
+  for(const m of H.mets.slice()){m.t-=dt;const k=Math.max(0,m.t/HZ.met.warn);m.inn.scale.setScalar(HZ.met.r*k);
+   if(m.t<HZ.met.fall){m.rock.visible=true;m.rock.position.set(m.x,m.y+28*(m.t/HZ.met.fall),m.z);m.rock.rotation.x+=dt*6}
+   if(m.t<=0){scene.remove(m.g,m.rock);H.mets.splice(H.mets.indexOf(m),1);burst(m.x,m.y+.5,m.z,0xff7a2d,14,9);burst(m.x,m.y+.3,m.z,0x2a1a14,8,6);snd('kill');
+    if(Math.hypot(P.x-m.x,P.z-m.z)<HZ.met.r&&P.y<m.y+4){H.pDmg+=HZ.met.dmgP;hurtPlayer(HZ.met.dmgP)}
+    for(const e of E.slice())if(e.rise>=1&&Math.hypot(e.x-m.x,e.z-m.z)<HZ.met.r+e.T.r*.5&&e.y<m.y+4){H.eDmg+=HZ.met.dmgE;hurtEnemy(e,HZ.met.dmgE,tmp.set(e.x,e.y+e.T.size,e.z))}}}}
+ else if(MAP.haz==='lava'){const L=H.lv,C=HZ.lava;
+  if(L.st!=='idle'||waveOn())L.t-=dt;
+  if(L.st==='idle'&&L.t<=0&&waveOn()){L.st='warn';L.t=C.warn;L.ch=Math.random()<.5?0:1;banner((L.ch?'East':'West')+' lava channel widening',3);snd('aim')}
+  else if(L.st==='warn'&&L.t<=0){L.st='on';L.t=C.on;MAP.markM[L.ch].visible=false;MAP.wideM[L.ch].visible=true}
+  else if(L.st==='on'&&L.t<=0){L.st='idle';L.t=C.gap;MAP.wideM[L.ch].visible=false}
+  if(L.st==='warn')MAP.markM[L.ch].visible=(L.t*4|0)%2===0}
+ else if(MAP.haz==='water'){const C=HZ.wat,st=C.stages[H.ws];
+  if(H.wst==='idle'&&st&&W.n>=st[0]&&waveOn()){H.wst='warn';H.wt=C.warn;H.w0=H.wl;H.w1=st[1];MAP.wmark.position.y=st[1];MAP.wmark.children.forEach(o=>o.position.y=Math.min(0,o.userData.h-.07-st[1])); /* a roof that will go under gets its band on its top edge */banner('Water rising: get to the rooftops',C.warn-1)}
+  else if(H.wst==='warn'){H.wt-=dt;MAP.wmark.visible=(H.wt*4|0)%2===0;if(H.wt<=0){H.wst='rise';H.wt=C.rise;MAP.wmark.visible=false}}
+  else if(H.wst==='rise'){H.wt-=dt;H.wl=H.w1+(H.w0-H.w1)*Math.max(0,H.wt/C.rise);if(H.wt<=0){H.wl=H.w1;H.wst='idle';H.ws++}}
+  MAP.water.position.y=H.wl}}
 // input: keyboard and mouse
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='KeyP'&&!e.repeat){if(state==='play')pauseGame();else if(state==='paused'&&$('set').style.display!=='grid')resumeGame()}if(e.code==='KeyR')reload();if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump()}});
 addEventListener('keyup',e=>{keys[e.code]=0});
@@ -424,7 +524,7 @@ $('pbtn').addEventListener('click',e=>{e.stopPropagation();pauseGame()});
 $('resume').addEventListener('click',resumeGame);
 $('pzSet').addEventListener('click',()=>{$('pz').style.display='none';openSet(()=>{$('pz').style.display='grid'})});
 $('quit').addEventListener('click',quitGame);
-$('go').addEventListener('click',()=>{initAudio();reset();foe=SET.foe;showSpawners(foe);state='play';$('ov').style.display='none';if(!touch&&!noLock)lock();});
+$('go').addEventListener('click',()=>{initAudio();useMap(SET.map);reset();foe=SET.foe;showSpawners(foe);state='play';$('ov').style.display='none';if(!touch&&!noLock)lock();});
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 // loop
 const clock=new THREE.Clock();
@@ -434,7 +534,7 @@ function update(dt){simT+=dt;
  let sx=mvx,sz=mvz;if(keys.KeyW||keys.ArrowUp)sz-=1;if(keys.KeyS||keys.ArrowDown)sz+=1;if(keys.KeyA||keys.ArrowLeft)sx-=1;if(keys.KeyD||keys.ArrowRight)sx+=1;
  const m=Math.hypot(sx,sz);if(m>1){sx/=m;sz/=m}
  const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
- P.x+=(cy*sx+sy*sz)*7*dt;P.z+=(-sy*sx+cy*sz)*7*dt;pushOut(P,.5);
+ const pv=7*(inWater(P)?HZ.slow:1);P.x+=(cy*sx+sy*sz)*pv*dt;P.z+=(-sy*sx+cy*sz)*pv*dt;pushOut(P,.5);
  P.vy-=22*dt;P.y+=P.vy*dt;{const fl=floorAt(P);if(P.vy<=0&&P.y<=fl){P.y=fl;P.vy=0;P.jumps=0;P.ground=true}else if(P.y>fl+.05)P.ground=false}
  P.walk+=dt*Math.min(1,m)*(P.ground?9:0);P.pitch=Math.max(-1.35,Math.min(1.35,P.pitch));
  cam.position.set(P.x,P.y+1.6+Math.sin(P.walk)*.045*Math.min(1,m)*(P.ground?1:0),P.z);cam.rotation.set(P.pitch,P.yaw,0);
@@ -445,8 +545,9 @@ function update(dt){simT+=dt;
  gun.position.set(GX+Math.sin(P.walk*.5)*.012,GY+Math.abs(Math.cos(P.walk*.5))*.01-(P.rel>0?.18*Math.sin(Math.PI*(1-P.rel/1.4)):0),GZ+P.kick*.06);
  gun.rotation.x=P.kick*.06+(P.rel>0?.5*Math.sin(Math.PI*(1-P.rel/1.4)):0);
  P.lastHurt+=dt;if(P.lastHurt>4)P.hp=Math.min(100,P.hp+6*dt);
+ updateHaz(dt);if(state!=='play')return;hazTick(P,dt,[HZ.lava.dmgP,HZ.wat.dmgP],d=>{H.pDmg+=d;hurtPlayer(d)});if(state!=='play')return;
  // waves
- for(const w of WP.slice()){w.t-=dt;const k=1-w.t/WARP_T;w.i.scale.setScalar(.15+.85*k);if(w.t<=0){scene.remove(w.g);WP.splice(WP.indexOf(w),1);makeEnemy(w.type,w.x,w.z)}}
+ for(const w of WP.slice()){w.t-=dt;const k=1-w.t/WARP_T;w.i.scale.setScalar(.15+.85*k);if(w.t<=0){scene.remove(w.g);WP.splice(WP.indexOf(w),1);makeEnemy(w.type,w.x,w.z,w.y)}}
  if(W.q.length){W.spawnT-=dt;
   if(foe==='axiarchs'){if(W.spawnT<=0&&E.length+WP.length<14){startWarp(W.q.pop());snd('warp');W.spawnT=Math.max(.5,1.3-W.n*.06)}}
   else if(W.spawnT<=0&&E.length<24){const [hx,hz]=HIVES[Math.random()*4|0];makeEnemy(W.q.pop(),hx*.9+(Math.random()-.5)*4,hz*.9+(Math.random()-.5)*4);W.spawnT=Math.max(.25,.9-W.n*.05)}}
@@ -463,9 +564,11 @@ function update(dt){simT+=dt;
   else if(T.ranged){if(d>17){mx=nx;mz=nz}else if(d<10){mx=-nx;mz=-nz}else{mx=-nz*e.side;mz=nx*e.side}if(d<26&&e.cd<=0){e.cd=2.2+Math.random();spit(e)}}
   else if(d>T.r+.7){mx=nx;mz=nz;if(e.type==='swarmer'&&d>5){const w=Math.sin(e.t*4)*.45;mx+=-nz*w;mz+=nx*w}}
   else if(e.cd<=0&&Math.abs(P.y-e.y)<1.3){hurtPlayer(T.dmg);e.cd=T.cd}
-  e.x+=mx*T.spd*dt;e.z+=mz*T.spd*dt;
+  if(e.stk>0){e.stk-=dt;mx+=-nz*e.side*1.2;mz+=nx*e.side*1.2} // slide round a wall it walked into
+  const sp=T.spd*(inWater(e)?HZ.slow:1),ox=e.x,oz=e.z,want=Math.hypot(mx,mz)*sp*dt;e.x+=mx*sp*dt;e.z+=mz*sp*dt;
   for(const o of E)if(o!==e&&o.rise>=1){const ox=e.x-o.x,oz=e.z-o.z,od=Math.hypot(ox,oz),mm=T.r+o.T.r;if(od<mm&&od>0){const p=(mm-od)/2;e.x+=ox/od*p;e.z+=oz/od*p}}
-  pushOut(e,T.r);
+  pushOut(e,T.r);if(want>.002&&Math.hypot(e.x-ox,e.z-oz)<want*.3&&!(e.stk>0)){e.stk=.7;if(Math.random()<.3)e.side=-e.side}
+  hazTick(e,dt,[HZ.lava.dmgE,HZ.wat.dmgE],d=>{H.eDmg+=d;hurtEnemy(e,d,tmp.set(e.x,e.y+e.T.size,e.z))});if(e.hp<=0)continue;
   {const fl=floorAt(e);e.leap-=dt;if((e.type==='swarmer'||e.type==='shardling')&&e.y<=fl+.01&&P.y-e.y>.8&&d<5.5&&e.leap<=0){e.vy=12;e.leap=1.2}
    e.vy-=22*dt;e.y+=e.vy*dt;const f2=floorAt(e);if(e.vy<=0&&e.y<=f2){e.y=f2;e.vy=0}}
   if(e.ax){ // Axiarchs hover; a Bastion turns slowly (0.8 rad/s), so you can get round its barrier
@@ -479,17 +582,18 @@ function update(dt){simT+=dt;
  // spit globs
  for(const g of GL.slice()){g.m.position.addScaledVector(g.v,dt);g.life-=dt;const p=g.m.position;let dead=g.life<=0||p.y<0;
   if(Math.hypot(p.x-P.x,p.y-(P.y+1.4),p.z-P.z)<.9){hurtPlayer(10);dead=true}
-  for(const b of OB)if(Math.hypot(p.x-b.x,p.z-b.z)<b.r&&p.y<b.h)dead=true;
+  for(const b of OB)if(inOb(b,p.x,p.z,0)&&p.y<b.h)dead=true;
   if(dead){scene.remove(g.m);GL.splice(GL.indexOf(g),1);burst(p.x,Math.max(.2,p.y),p.z,0x9dff4a,4,3)}}
 }
-const PERF={n:0,ms:0,max:0};
+const PERF={n:0,ms:0,max:0};let FREEZE=false; // FREEZE: test hook only (?test), stops the game clock for screenshots
 function frame(){requestAnimationFrame(frame);const f0=performance.now(),dt=Math.min(.05,clock.getDelta());
  const paused=state==='play'&&!touch&&!locked()&&!noLock;$('pause').style.display=paused?'block':'none';
  $('pbtn').style.display=state==='play'||state==='paused'?'grid':'none';
- if(state==='play'&&!paused)update(dt);else if(state!=='play'&&state!=='paused'){P.yaw+=dt*.08;cam.position.set(0,1.6,0);cam.rotation.set(.05,P.yaw,0)}
+ if(state==='play'&&!paused&&!FREEZE)update(dt);else if(state!=='play'&&state!=='paused'){P.yaw+=dt*.08;cam.position.set(0,1.6,0);cam.rotation.set(.05,P.yaw,0)}
  for(const p of PT.slice()){p.vy-=15*dt;p.m.position.x+=p.vx*dt;p.m.position.y=Math.max(.08,p.m.position.y+p.vy*dt);p.m.position.z+=p.vz*dt;p.life-=dt;p.m.scale.setScalar(Math.max(.01,p.life/.7));if(p.life<=0){scene.remove(p.m);PT.splice(PT.indexOf(p),1)}}
  halo.scale.setScalar(1+Math.sin(performance.now()/600)*.05);
- if(obeGrp.visible)obeFloat.forEach((f,i)=>{f.position.y=9.2+Math.sin(performance.now()/700+i)*.25;f.rotation.y+=dt*.6});
+ if(MAP.obeGrp.visible)MAP.obeFloat.forEach((f,i)=>{f.position.y=9.2+Math.sin(performance.now()/700+i)*.25;f.rotation.y+=dt*.6});
+ $('uw').style.display=MAP.haz==='water'&&cam.position.y<H.wl?'block':'none';
  hitT-=dt;$('xh').classList.toggle('hit',hitT>0);
  hurtA=Math.max(P.hp<30&&state==='play'?.35:0,hurtA-dt*1.5);$('hurt').style.opacity=hurtA;
  banT-=dt;if(banT<=0)$('banner').classList.remove('show');
@@ -499,7 +603,7 @@ function frame(){requestAnimationFrame(frame);const f0=performance.now(),dt=Math
  renderer.render(scene,cam);
  if(state==='play'){const w=performance.now()-f0;PERF.n++;PERF.ms+=w;PERF.max=Math.max(PERF.max,w)}}
 frame();
-if(/[?&]test\b/.test(location.search))window.GA={THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},OB};
+if(/[?&]test\b/.test(location.search))window.GA={freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB}};
 })();
 </script>
 </body>

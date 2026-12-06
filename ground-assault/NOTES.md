@@ -8,6 +8,32 @@ You play a lone Last Fist Marine holding an arena against waves of one enemy fac
 chosen on the start screen. Jump, and double jump, onto cover and towers to get above
 the enemy.
 
+## Maps
+Chosen on the start screen. Each map is built once into its own group (`MAPDEF`, `useMap`,
+cached in `MAPC`) and shown or hidden. Obstacles are round (`{x,z,r,h}`) or axis-aligned
+boxes (`{box:1,x,z,hw,hd,h}`); a `step` box (a raised path) can be walked onto. Enemies that
+walk into a wall slide along it for a moment (`e.stk`). Every hazard starts at wave 6
+(`HZ.from`), shows a flat, crisp warning first, hurts enemies too, and nothing dodges it
+automatically.
+- **Scorched Outpost** (`outpost`): the GA v0.2 arena (round, radius 41, concrete cover,
+  four towers). Hazard: meteors. A red ring (radius 3.2, with a shrinking inner ring as
+  the countdown) on the ground for 2 s, then an impact that hits anything inside: 30 to
+  the player, 60 to enemies. One every 7 s at wave 6, down to one every 2.8 s; aimed near
+  the player (`HZ.met`).
+- **Lava Rift** (`rift`): a canyon 38 × 80 between cliffs. Two raised paths (0.8 high, walk
+  onto them) with two lava channels between them, crossed by rock bridges at z -14, 0 and
+  14; the outer floor holds four high rock ledges (3.1, a double jump) and low rocks.
+  Lava hurts once on entry and every second you stand in it (12 to the player, 15 to
+  enemies). Hazard: one channel widens over the centre strip and its bridges for 14 s,
+  marked first by flashing yellow stripes for 3.5 s and a banner (`HZ.lava`).
+- **Flooded Ruins** (`ruins`): broken buildings with flat rooftops (1.5 to 3.2 high) and low
+  broken walls, all in shallow water (0.35) that slows everyone in it by 40%. Hazard: the
+  water rises in stages (wave 6 to 0.95, wave 8 to 1.6, wave 10 to 2.2; `HZ.wat`), each
+  with a banner and flashing yellow waterline bands on the buildings for 5 s, then a 6 s
+  rise. Water more than 1 m deep hurts every second (7 to the player, 5 to enemies), so
+  the rooftops become key; when the floor is deep, Axiarchs warp onto rooftops. Below the
+  water line the view gets a flat blue tint.
+
 ## Enemy factions
 - **Bloomhost**: a swarm that pours out of four hives. Swarmers (fast melee, leap at
   you), Spitters (keep their distance and spit acid globs) and Brutes (slow, tough, hit
@@ -38,7 +64,8 @@ the enemy.
     slow outliers where the bot failed to get round a Bastion.
 
 ## Files
-- `index.html` — the whole game (HTML, CSS and JavaScript in one file).
+- `index.html` — the whole game (HTML, CSS and JavaScript in one file). With `?test` in the
+  address it exposes `window.GA` (test hooks for the headless bot; not used in play).
 - `three.min.js` — three.js r128, bundled locally.
 - `screenshots/` — headless-browser screenshots.
 
@@ -79,7 +106,8 @@ the Bloomhost.
 ## Version history
 - GA v0.3 — auto-fire removed (setting, code and switch); start screen Map and Enemy
   choices, remembered in `ga-settings`; best wave per pairing (`ga-bests`); the Axiarchs
-  as a second enemy faction (warp-ins, shields, Shardling, Lancer, Bastion, obelisks).
+  as a second enemy faction (warp-ins, shields, Shardling, Lancer, Bastion, obelisks);
+  three maps (Scorched Outpost, Lava Rift, Flooded Ruins), each with a hazard from wave 6.
 - GA v0.2 — this notes file and a version label on the start screen; Settings panel
   (Aim speed, Auto-fire); auto-fire; Pause button and pause screen (Resume, Settings,
   Quit); slide from Fire onto Jump to jump without lifting the thumb.
