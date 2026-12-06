@@ -99,8 +99,6 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
 .row label{font-weight:700}.row small{display:block;color:var(--dim);font-weight:500;font-size:12px}
 #aim{flex:1;max-width:170px;height:32px;accent-color:var(--blue)}
 #aimv{width:44px;text-align:right;font-weight:800}
-#autoB{min-width:84px;min-height:44px;font:800 16px Oxanium,sans-serif;border:2px solid rgba(238,243,255,.6);color:var(--ink);background:rgba(0,0,0,.35);cursor:pointer}
-#autoB.on{background:var(--blue);border-color:var(--blue)}
 #set .done{display:block;margin:16px auto 0}
 #pbtn{position:fixed;z-index:3;top:calc(max(12px,env(safe-area-inset-top)) + 58px);right:max(16px,env(safe-area-inset-right));width:52px;height:44px;display:none;place-items:center;gap:0;font:800 11px Oxanium,sans-serif;color:var(--ink);background:rgba(0,0,0,.4);border:2px solid rgba(238,243,255,.55);cursor:pointer;padding:0}
 #pbtn b{display:block;width:12px;height:14px;margin:0 auto;border-left:4px solid var(--ink);border-right:4px solid var(--ink)}
@@ -124,7 +122,6 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
 <div id="set"><div class="card">
   <h2>Settings</h2>
   <div class="row"><label for="aim">Aim speed<small>How fast dragging turns your view</small></label><input type="range" id="aim" min="0.5" max="2" step="0.1" value="1"><span id="aimv">1.0×</span></div>
-  <div class="row"><label for="autoB">Auto-fire<small>Shoot whenever the crosshair is on an enemy</small></label><button id="autoB" aria-pressed="false">Off</button></div>
   <button class="sbtn done" id="setX">Done</button>
 </div></div>
 <button id="pbtn" aria-label="Pause"><b></b></button>
@@ -140,21 +137,20 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.2';
+const GA_VERSION='GA v0.3';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 if(!touch)document.body.classList.add('desk');
 $('ctrl').textContent=touch?'Left thumb moves. Drag on the right to aim. Hold Fire (and drag it) to shoot. Slide from Fire onto Jump to jump while shooting. Tap Jump twice to double jump onto towers.':'WASD to move, mouse to aim, click to shoot, Space to jump (twice for a double jump), R to reload.';
-// settings, saved in localStorage 'ga-settings'
-const SET={aim:1,auto:touch};
-try{const o=JSON.parse(localStorage.getItem('ga-settings')||'null');if(o){if(+o.aim>=.5&&+o.aim<=2)SET.aim=+o.aim;if(typeof o.auto==='boolean')SET.auto=o.auto}}catch(e){}
+// settings, saved in localStorage 'ga-settings' (an old 'auto' value from GA v0.2 is ignored and dropped on the next save)
+const SET={aim:1};
+try{const o=JSON.parse(localStorage.getItem('ga-settings')||'null');if(o&&typeof o==='object'){if(+o.aim>=.5&&+o.aim<=2)SET.aim=+o.aim}}catch(e){}
 function saveSet(){try{localStorage.setItem('ga-settings',JSON.stringify(SET))}catch(e){}}
-function showSet(){$('aim').value=SET.aim;$('aimv').textContent=SET.aim.toFixed(1)+'×';$('autoB').textContent=SET.auto?'On':'Off';$('autoB').classList.toggle('on',SET.auto);$('autoB').setAttribute('aria-pressed',SET.auto)}
+function showSet(){$('aim').value=SET.aim;$('aimv').textContent=SET.aim.toFixed(1)+'×'}
 let setBack=null;
 function openSet(back){setBack=back;showSet();$('set').style.display='grid'}
 $('aim').addEventListener('input',()=>{SET.aim=Math.round(+$('aim').value*10)/10;showSet();saveSet()});
-$('autoB').addEventListener('click',()=>{SET.auto=!SET.auto;showSet();saveSet()});
 $('setX').addEventListener('click',()=>{$('set').style.display='none';if(setBack)setBack()});
 $('setO').addEventListener('click',()=>openSet(null));
 const DESC=$('desc').textContent;
@@ -269,8 +265,6 @@ function aimTarget(){cam.updateMatrixWorld();ray.setFromCamera({x:0,y:0},cam);ra
  if(!target&&touch){cam.getWorldDirection(fwd);let bestA=.075;
   for(const e of E){tmp.set(e.x-cam.position.x,e.y+e.T.size-cam.position.y,e.z-cam.position.z);const L=tmp.length();if(L>45||(h&&L>h.distance+1))continue;const a=fwd.angleTo(tmp);if(a<bestA){bestA=a;target=e;pt=new THREE.Vector3(e.x,e.y+e.T.size,e.z)}}}
  return {target,pt}}
-// auto-fire: shoot while the crosshair is on an enemy and nothing blocks the shot
-function autoFire(){if(!SET.auto||firing||P.rel>0||P.fcd>0)return;const a=aimTarget();if(a.target&&a.target.rise>=1)fire(a)}
 function fire(a){if(P.rel>0||P.fcd>0)return;if(P.ammo<=0){reload();return}
  P.ammo--;P.fcd=1/9;flashT=.05;P.kick=1;snd('shot');
  const {target,pt}=a||aimTarget();
@@ -340,7 +334,7 @@ function update(dt){
  cam.position.set(P.x,P.y+1.6+Math.sin(P.walk)*.045*Math.min(1,m)*(P.ground?1:0),P.z);cam.rotation.set(P.pitch,P.yaw,0);
  // weapon
  P.fcd-=dt;if(P.rel>0){P.rel-=dt;if(P.rel<=0){P.rel=0;P.ammo=30}}
- if(firing)fire();else autoFire();
+ if(firing)fire();
  P.kick=Math.max(0,P.kick-dt*10);flashT-=dt;flash.visible=flashT>0;flash.rotation.z=Math.random()*3;
  gun.position.set(GX+Math.sin(P.walk*.5)*.012,GY+Math.abs(Math.cos(P.walk*.5))*.01-(P.rel>0?.18*Math.sin(Math.PI*(1-P.rel/1.4)):0),GZ+P.kick*.06);
  gun.rotation.x=P.kick*.06+(P.rel>0?.5*Math.sin(Math.PI*(1-P.rel/1.4)):0);

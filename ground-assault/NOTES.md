@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.2**
+Version: **GA v0.3**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -30,13 +30,18 @@ jump, onto concrete cover and the four towers to get above the swarm.
 - Bump the version line here and `GA_VERSION` in index.html with every change pushed.
 
 ## Settings
-Saved in localStorage key `ga-settings` (JSON: `aim`, `auto`), read and written inside
-try/catch so the game still works when storage fails.
+Saved in localStorage key `ga-settings` (JSON: `aim`), read and written inside
+try/catch so the game still works when storage fails. An `auto` value saved by GA v0.2
+is ignored and dropped on the next save.
 - Aim speed: 0.5× to 2× of the base look speed (touch and mouse), default 1×.
-- Auto-fire: fires while the crosshair (with touch aim assist) is on an enemy and no
-  cover blocks the shot. Default On for touch devices, Off for mouse.
+- Touch aim assist (light): when you fire on touch and the crosshair is within about
+  4 degrees of an enemy that no cover hides, the shot goes to that enemy.
+
+## Design rules
+- No auto-fire. Aim assist stays light.
 
 ## Version history
+- GA v0.3 — auto-fire removed (setting, code and switch).
 - GA v0.2 — this notes file and a version label on the start screen; Settings panel
   (Aim speed, Auto-fire); auto-fire; Pause button and pause screen (Resume, Settings,
   Quit); slide from Fire onto Jump to jump without lifting the thumb.
