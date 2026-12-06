@@ -1,0 +1,20 @@
+// headless kit for Ground Assault: serve the folder, open a page at 844x390 with touch, start a match, drive the sim fast
+const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
+const ROOT=process.env.GA_ROOT||require('path').join(__dirname,'..');
+let srv=null,PORT=0;
+async function serve(){if(srv)return;srv=http.createServer((q,r)=>{let f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':'application/octet-stream'});r.end(d)})});await new Promise(ok=>srv.listen(0,ok));PORT=srv.address().port}
+async function open(browser,opts={}){await serve();const ctx=await browser.newContext({viewport:{width:opts.w||844,height:opts.h||390},hasTouch:opts.touch!==false,isMobile:opts.touch!==false,deviceScaleFactor:1});
+ const page=await ctx.newPage();const errs=[];page.on('pageerror',e=>errs.push(String(e)));page.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+ await page.goto(`http://localhost:${PORT}/index.html?test`);await page.waitForFunction(()=>window.GA&&GA.READY,null,{timeout:60000});return {page,ctx,errs}}
+async function deploy(page,map,foe){await page.evaluate(([m,f])=>{document.querySelector(`#pMap button[data-v=${m}]`).click();document.querySelector(`#pFoe button[data-v=${f}]`).click();document.getElementById('go').click()},[map,foe]);await page.waitForFunction(()=>GA.state==='play');}
+// in-page bot: god mode, shoots the nearest enemy it can see within range (dps), moves between posts
+const BOT=`window.BOT=window.BOT||{acc:0,post:null,postT:0,ws:{},kills:0};
+window.botRun=function(sec,o){o=o||{};const B=BOT,dt=1/30,V=new GA.THREE.Vector3();const n=Math.round(sec/dt);
+ for(let i=0;i<n&&GA.state==='play';i++){GA.P.hp=100;
+  if(o.posts&&((B.postT-=dt)<=0||(GA.map.lvl&&GA.hzAtL(GA.P.x,GA.P.z,GA.P.y)&&B.postT<28))){B.postT=o.hold||30;const p=o.posts[Math.random()*o.posts.length|0];GA.P.x=p[0];GA.P.z=p[1];GA.P.y=p[2];GA.P.vy=0}
+  if(o.fixed){GA.P.x=o.fixed[0];GA.P.z=o.fixed[1];GA.P.y=o.fixed[2];GA.P.vy=0}
+  if((B.acc+=dt)>=.1){B.acc=0;let best=null,bd=o.range||18;for(const e of GA.E){if(e.rise<1)continue;const d=Math.hypot(e.x-GA.P.x,e.z-GA.P.z,e.y-GA.P.y);if(d<bd&&GA.losTo(e)){bd=d;best=e}}
+   if(best){GA.P.yaw=Math.atan2(GA.P.x-best.x,GA.P.z-best.z);GA.hurtEnemy(best,(o.dps||110)*.1,V.set(best.x,best.y+1,best.z));if(best.hp<=0)B.kills++}}
+  const w=GA.W.n;GA.step(1,dt);if(GA.W.n!==w)B.ws[GA.W.n]=GA.t}
+ return {t:GA.t,wave:GA.W.n,left:GA.W.q.length+GA.E.length+GA.WP.length}}`;
+module.exports={chromium,open,deploy,BOT,close:()=>srv&&srv.close()};

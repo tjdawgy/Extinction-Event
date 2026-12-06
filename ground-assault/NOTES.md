@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.6.2**
+Version: **GA v0.7**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -30,13 +30,19 @@ again within 8 s, it follows a distance map to the player for 6 s (`navField`, `
   before, 61 after. The Ruins deaths come at wave 8, when the water reaches 1.6 and
   the whole floor is deep: the only dry ground is rooftops enemies can't climb, so
   there is nowhere to walk out to.
-- Stuck backstop (`BACKSTOP` 20 s, `respawn`): an enemy that has got no closer to the
-  player for 20 s goes back to a spawn point with its normal spawn effect, keeping its
-  health and shield: a Bloomhost enemy rises again at the hive nearest the player, an
-  Axiarch warps in again (a 1.5 s ring, at least 15 m away). Not counted as stuck: an
-  enemy within melee reach, a Lancer within 24 m or a Spitter within 19 m (holding its
-  range on purpose), or one chasing you in sight (it moved at least 40% of its speed in
-  the last second and sees you within 14 m), so kiting an enemy never teleports it.
+- Stuck backstop (GA v0.7, `STUCK`, `stuckTick`, `respawn`): an enemy that has made no
+  progress along its route for 10 s goes back to a spawn point when you can't see it (off
+  screen, or behind cover: `inSight`), and after 20 s even when you can. It respawns with
+  its normal spawn effect, keeping its health and shield: a Bloomhost enemy rises again at
+  a spawn point (the hive nearest you on the round maps), an Axiarch warps in again (a
+  1.5 s ring, at least 15 m away). Progress is measured against a checkpoint, the spot
+  where it last made progress, in the current route field: an enemy you outrun is never
+  "stuck" (GA v0.6.2 compared against the best distance it ever had, so moving away made
+  chasers look stuck). Not counted as stuck: an enemy within melee reach on your level, a
+  Lancer within 24 m that sees you or a Spitter within 19 m (holding range on purpose), one
+  chasing you in sight, and one waiting at the spot nearest you that it can reach when the
+  routes can't reach you (you on a crate, a standing stone or in deep water). Every stall
+  of 6 s is logged for the test bot (`SLOG`: map, spot, type, cause).
 - Last enemies: when 3 or fewer are left in a wave (nothing still to spawn or warp in),
   a small flat pink arrow points to each one: at the screen edge for one off screen, or
   pointing down above one on screen (`lastArrows`, `.earw`). No glow. Every hazard starts at wave 6
@@ -114,6 +120,55 @@ automatically.
   Brutes 22-28 s, Bastions 35-50 s; on a bridge: Shardlings 10-12 s, Brutes 22-29 s; on a
   perch: Swarmers 15-17 s, Bastions 45-54 s. Under a bridge, enemies on the ground reach
   you there; on the bridge, an enemy below can't hit you (checked).
+
+## Stuck enemies (GA v0.7)
+A headless bot (god mode, 20 s steps of game time, moving between random reachable spots
+every 30 s and off any spot that floods) played 10 waves on every map against both
+factions, twice, on GA v0.6.2 (with the same stall logging and progress check added) and on
+GA v0.7. Stalls are enemies with no progress along their route for 6 s.
+| Map | Faction | Stalls v0.6.2 → v0.7 | Respawns v0.6.2 → v0.7 |
+|---|---|---|---|
+| Scorched Outpost | Bloomhost | 2 → 0 | 1 → 0 |
+| Scorched Outpost | Axiarchs | 0 → 0 | 0 → 0 |
+| Lava Rift | Bloomhost | 60 → 67 | 4 → 35 |
+| Lava Rift | Axiarchs | 11 → 19 | 3 → 4 |
+| Flooded Ruins | Bloomhost | 10 → 16 | 4 → 8 |
+| Flooded Ruins | Axiarchs | 457 → 507 | 283 → 390 |
+| Plateau Isle | Bloomhost | 14 → 33 | 3 → 11 |
+| Plateau Isle | Axiarchs | 18 → 17 | 3 → 8 |
+| Cliff Station | Bloomhost | 34 → 12 | 19 → 6 |
+| Cliff Station | Axiarchs | 28 → 4 | 17 → 0 |
+| The Spire | Bloomhost | 25 → 6 | 12 → 1 |
+| The Spire | Axiarchs | 33 → 4 | 11 → 1 |
+(Respawns and repeat stalls go up wherever an enemy is cut off for good, because the
+backstop now fires at 10 s instead of 20 s. Plateau Isle against the Bloomhost, 6 more runs
+each with the backstop held at 20 s: 15.8 stalls and 1.7 respawns a run on v0.7, 15.3 and
+4.3 on v0.6.2: the same, within noise.)
+Causes found and fixed (all in the levelled maps' code):
+- The player where the routes don't reach (in deep water or lava, on a crate, a standing
+  stone, or a ledge only a jump reaches): no enemy had a route, so they walked straight at
+  the player into walls. Now the routes lead to the open ground nearest the player
+  (`navFieldL`'s fallback, `F.fb`: every open node within 30 m seeds it at its distance
+  plus twice its height difference), and an enemy waiting there is holding, not stuck.
+- A body beside a cliff whose 1 m cell had only the other level's surface was put on the
+  wrong node (`nodeOf`): an enemy on Plateau Isle's rim "was" on the shelf below and stood
+  still above a player there. Now `nodeOf` takes the surface the body stands on, from a
+  neighbouring cell if needed, and an enemy whose route drops off an edge walks on over it
+  (`flowL`).
+- The shortcut "straight at the player when the route is about straight" walked enemies into
+  the side of a ramp (Cliff Station, the catwalk ramps) and the routes walked them back, over
+  and over. Now it needs a walkable straight line (`walkLine`).
+- Routes stepped onto a ramp from its side where the side was almost a step high; a body
+  coming at it diagonally was pushed off and tried again (The Spire's mid-to-top ramps).
+  Now a route steps onto a ramp from its side only where it's within 0.3 m (`buildNav`).
+- Cliff Station: two low walls at x ±46 and ±40 on the catwalk front left a 1 m gap no
+  enemy fits through, which the routes used. Moved to ±47 and ±39 (a 3 m gap).
+- Lava Rift and Flooded Ruins (the old round-obstacle maps): enemies cut off on a raised
+  path while a lava channel is widened, and Axiarchs warped onto rooftops they can't leave
+  once the floor is deep water. These are the maps' layouts; both maps are rebuilt in Part 2
+  of GA v0.7.
+Left: short jams of several enemies on a narrow ramp or jetty (Plateau Isle's surge waves,
+Cliff Station's Bastions), which clear on their own or through the backstop.
 
 ## Levels (GA v0.6)
 The new maps (`lvl: 1`) are built from solids instead of the old round and box obstacles
@@ -268,6 +323,12 @@ reports zero safe areas. Only messages from the parent window and our origin are
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
 - `three.min.js` — three.js r128, bundled locally.
 - `screenshots/` — headless-browser screenshots.
+- `dev/` (GA v0.7) — the headless test bot, not part of the game: `kit.js` (serves this folder,
+  opens a page at 844x390 with touch, deploys, drives the game fast through `GA.step`, a
+  god-mode bot that shoots what it sees), `stuck.js` (10 waves per map and faction, stall
+  log), `multi.js`, `probe.js` (one enemy and a fixed player), `ctrl.js` (jump while firing),
+  `back.js` (backstop timings). Needs Node and Playwright with Chromium; run from `dev/`,
+  e.g. `node stuck.js isle,spire bloomhost 10`.
 
 ## Rules for working on it
 - Only edit files inside `ground-assault/`. Do not touch CLAUDE.md, sw.js, src/, the
@@ -319,7 +380,18 @@ the Bloomhost.
 - No auto-fire. Aim assist stays light, and only for bullet guns.
 - Flat, crisp shapes only: no glow, halos or blur on guns, effects or markers.
 
+## Controls
+- Touch: left thumb moves (a joystick where it lands), drag on the right to aim, hold Fire
+  (and drag it) to shoot, Jump (tap twice for a double jump), Reload, Swap, Pause.
+- No jumping while shooting (GA v0.7): while Fire is held, Jump does nothing. Slide-to-jump
+  from the Fire button (GA v0.2) is gone. Let go of Fire to jump.
+- Desktop: WASD, mouse to aim, click to shoot, Space to jump (nothing while the mouse button
+  is held), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause.
+
 ## Version history
+- GA v0.7 — no jumping while Fire is held (touch and desktop), slide-to-jump removed; stuck
+  enemies: stall logging, the causes above fixed, the backstop at 10 s out of sight and
+  20 s in sight; Cliff Station's two 1 m catwalk gaps widened; `GA.step` test hook.
 - GA v0.6.2 — The Spire: stacked floors (bridges over the ground and the mid ring), sniper
   perches, the lava spreading from the pools. The map picker holds all six maps.
 - GA v0.6.1 — Cliff Station with rockfalls on the upper deck. Routing: tall solids thinner
@@ -347,6 +419,6 @@ the Bloomhost.
   distance map).
 - GA v0.2 — this notes file and a version label on the start screen; Settings panel
   (Aim speed, Auto-fire); auto-fire; Pause button and pause screen (Resume, Settings,
-  Quit); slide from Fire onto Jump to jump without lifting the thumb.
+  Quit); slide from Fire onto Jump to jump without lifting the thumb (removed in GA v0.7).
 - GA v0.1 — first prototype: one arena, waves from four hives, three Bloomhost enemy
   types, jump and double jump.

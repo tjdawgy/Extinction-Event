@@ -1,0 +1,4 @@
+const K=require('./kit');const [map,foe,type,ex,ez,ey,px,pz,py,n]=process.argv.slice(2);(async()=>{const br=await K.chromium.launch();const {page}=await K.open(br);await K.deploy(page,map,foe);
+const r=await page.evaluate(([type,ex,ez,ey,px,pz,py,n,WL])=>{GA.hold(1);GA.E.slice().forEach(GA.drop);if(WL!=null)GA.H.wl=WL;const fix=()=>Object.assign(GA.P,{x:px,z:pz,y:py,vy:0});fix();const e=GA.makeEnemy(type,ex,ez,ey);e.rise=1;const o=[];
+ for(let i=0;i<(n||300);i++){fix();GA.step(1);if(i%15==0){const F=GA.navFieldL(e.T.r),u=GA.nodeOf(e.x,e.z,e.y);o.push([e.x.toFixed(2),e.z.toFixed(2),e.y.toFixed(2),'d',u>=0?F.dist[u]:-1,'see',e.see,'blind',(e.blind||0).toFixed(1),'np',(e.np||0).toFixed(1),JSON.stringify(e.sc)].join(' '))}}return o},[type,+ex,+ez,+ey,+px,+pz,+py,+n,process.env.WL==null?null:+process.env.WL]);
+console.log(r.join('\n'));await br.close();K.close()})();
