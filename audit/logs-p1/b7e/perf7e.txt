@@ -1,0 +1,6 @@
+citadel event off: 82 units; frame median 16.7 ms, 95th 16.8 ms, mean 17.40 ms; render() median 1.20 ms, 95th 2.40 ms
+citadel event on (Stage 3): 82 units, stage 4, walls fallen, 2 meteor markers; frame median 16.7 ms, 95th 33.3 ms, mean 17.76 ms; render() median 1.30 ms, 95th 2.60 ms
+citadel event off: 82 units; frame median 16.7 ms, 95th 33.3 ms, mean 17.63 ms; render() median 1.30 ms, 95th 2.60 ms
+citadel event on (Stage 3): 82 units, stage 4, walls fallen, 2 meteor markers; frame median 16.7 ms, 95th 33.4 ms, mean 18.61 ms; render() median 1.40 ms, 95th 3.40 ms
+citadel event off: 82 units; frame median 16.7 ms, 95th 33.3 ms, mean 17.67 ms; render() median 1.30 ms, 95th 3.00 ms
+citadel event on (Stage 3): 82 units, stage 4, walls fallen, 2 meteor markers; frame median 16.7 ms, 95th 33.3 ms, mean 18.37 ms; render() median 1.40 ms, 95th 3.50 ms
