@@ -179,7 +179,7 @@ function ev7dText(g, st) {
   return ['', `The sea rises in ${T.s1 - T.warn} s: tides every ${S.tide} s will flood the islands' low ground`, `Rising sea: at high tide the small islands' edges flood. High tide in ${S.half} s`, `The sea rises: at high tide the outer islands' nodes go under deep water`, `Final stage: at high tide the south bridges flood deep and the south lane closes. ${hq}`][st] || '';
 }
 function tideText7d(e) {
-  const m = s => fmtTime(Math.ceil(s));
+  const m = s => { const c = Math.max(0, Math.ceil(s)); return Math.floor(c / 60) + ':' + String(c % 60).padStart(2, '0'); };
   if (e.hi) return `High tide${e.st >= 4 ? ': the south bridges are flooding' : e.st >= 3 ? ': the outer islands\' nodes go under' : ': the island edges flood'}. Low tide in ${m(e.toLo)}`;
   return `Low tide: the water falls. High tide in ${m(e.toHi)}`;
 }
@@ -190,7 +190,7 @@ function tideText7d(e) {
 function ai7d(g, s, D, mine, theirs) {
   const X = g.x7b, side = g.sides[s], C = side.x7 || (side.x7 = { dodge: 0, out: 0 });
   // ground units about to stand in deep water: out, after the reaction time
-  if (X.st >= 2 && X.La > X.L + 0.01) {
+  if (X.st >= 1 && X.La > X.L + 0.01) {
     const dl = EV7B.ai.delay[D.label] ?? 1;
     for (const u of mine) if (!u.ex7 && !UDEF[u.type].air && !u.gone && seaAt7d(g, u.u, u.v, X.La) >= 2) { const p = out7d(g, u, X.La); if (p) { u.ex7 = { u: p[0], v: p[1], t: g.t + 12, at: g.t + dl, dry: 1 }; C.out++; X.ex[s]++; } }
   }
