@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.3**
+Version: **GA v0.3.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -15,7 +15,17 @@ boxes (`{box:1,x,z,hw,hd,h}`); a `step` box (a raised path) can be walked onto. 
 walk into round cover slide along it for a moment (`e.stk`). An enemy pressed against a box
 heads for the box's nearer corner inside the arena, then along its side (`e.wps`); stuck
 again within 8 s, it follows a distance map to the player for 6 s (`navField`, `flowDir`,
-`e.pm`: 1 m cells, rebuilt every 0.5 s). Every hazard starts at wave 6
+`e.pm`: 1 m cells, rebuilt every 0.5 s).
+- Stuck backstop (`BACKSTOP` 20 s, `respawn`): an enemy that has got no closer to the
+  player for 20 s goes back to a spawn point with its normal spawn effect, keeping its
+  health and shield: a Bloomhost enemy rises again at the hive nearest the player, an
+  Axiarch warps in again (a 1.5 s ring, at least 15 m away). Not counted as stuck: an
+  enemy within melee reach, a Lancer within 24 m or a Spitter within 19 m (holding its
+  range on purpose), or one chasing you in sight (it moved at least 40% of its speed in
+  the last second and sees you within 14 m), so kiting an enemy never teleports it.
+- Last enemies: when 3 or fewer are left in a wave (nothing still to spawn or warp in),
+  a small flat pink arrow points to each one: at the screen edge for one off screen, or
+  pointing down above one on screen (`lastArrows`, `.earw`). No glow. Every hazard starts at wave 6
 (`HZ.from`), shows a flat, crisp warning first, hurts enemies too, and nothing dodges it
 automatically.
 - **Scorched Outpost** (`outpost`): the GA v0.2 arena (round, radius 41, concrete cover,
@@ -107,6 +117,8 @@ the Bloomhost.
 - No auto-fire. Aim assist stays light.
 
 ## Version history
+- GA v0.3.1 — stuck backstop (20 s, back to a spawn point); arrows to the last 3 enemies
+  of a wave; a corner past the arena edge is never chosen when steering round a box.
 - GA v0.3 — auto-fire removed (setting, code and switch); start screen Map and Enemy
   choices, remembered in `ga-settings`; best wave per pairing (`ga-bests`); the Axiarchs
   as a second enemy faction (warp-ins, shields, Shardling, Lancer, Bastion, obelisks);

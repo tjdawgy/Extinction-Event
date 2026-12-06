@@ -40,11 +40,13 @@ body.desk #ammo{right:max(16px,env(safe-area-inset-right))}
 #banner{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-size:32px;font-weight:800;letter-spacing:.02em;opacity:0;transition:opacity .4s;text-shadow:0 2px 12px #000;white-space:nowrap}
 #banner.show{opacity:1}
 #uw{position:fixed;inset:0;pointer-events:none;background:rgba(30,105,118,.45);display:none}
+.earw{position:fixed;left:0;top:0;width:22px;height:18px;margin:-9px 0 0 -11px;background:#ff3d8b;clip-path:polygon(100% 50%,0 0,22% 50%,0 100%);pointer-events:none;display:none;z-index:1}
 #hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,20,50,.75));opacity:0}
 </style>
 <div id="game"></div>
 <div id="hurt"></div>
 <div id="uw"></div>
+<div class="earw"></div><div class="earw"></div><div class="earw"></div>
 <div id="hud">
   <div class="tl"><div class="lbl">Marine health</div><div class="big" id="hpt">100</div><div id="hpbar"><div id="hpfill"></div></div></div>
   <div class="tc"><div class="big" id="wave">Wave 1</div><div class="lbl" id="left">Get ready</div></div>
@@ -148,7 +150,7 @@ body.desk #fire,body.desk #reload,body.desk #jump{display:none}
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.3';
+const GA_VERSION='GA v0.3.1';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
@@ -334,6 +336,14 @@ function makeAx(type,x,z,y){
  bg.scale.set(bw+.06,.13,1);bg.position.set(-bw/2-.03,0,-.001);fill.scale.set(bw,.07,1);fill.position.x=-bw/2;sb.add(bg,fill);scene.add(sb);
  const e={ax:1,y,vy:0,leap:0,type,T,g,mat,hits,legs:[],flt,hp:T.hp,sh:T.sh,shMax:T.sh,shT:9,sb,fill,bw,hh,bar,x,z,cd:T.lancer?1.6:0,flash:0,t:Math.random()*6,rise:0,side:Math.random()<.5?-1:1,face:Math.atan2(P.x-x,P.z-z),aim:0};
  hits.forEach(h=>h.userData.e=e);if(bar)bar.userData.bar=e;E.push(e);return e}
+// the backstop's respawn: a Bloomhost enemy rises again at the hive nearest the player; an Axiarch warps in again
+// (a 1.5 s ring at least 15 m from the player); health and shields are kept
+const BACKSTOP=20;let respawns=0;
+const losE=e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5};
+function respawn(e){respawns++;e.np=0;e.bd=1e9;e.chase=false;e.cx=e.cz=undefined;e.wps=null;e.pm=0;e.stk=0;e.hzT=0;if(e.line){scene.remove(e.line);e.line=null}e.aim=0;
+ if(e.ax){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);e.sb.visible=false;const [x,z,y]=warpSpot(),g=new THREE.Group(),o=new THREE.Mesh(ringG,ringM),r=new THREE.Mesh(ringIG,ringM);g.add(o,r);g.rotation.x=-Math.PI/2;g.position.set(x,y+.04,z);scene.add(g);WP.push({x,z,y,type:e.type,t:WARP_T,g,i:r,keep:e});snd('warp');return}
+ let best=HIVES[0],bd=1e9;for(const h of HIVES){const dd=Math.hypot(h[0]*.9-P.x,h[1]*.9-P.z);if(dd<bd){bd=dd;best=h}}
+ e.x=best[0]*.9+(Math.random()-.5)*4;e.z=best[1]*.9+(Math.random()-.5)*4;e.y=0;e.vy=0;e.rise=0}
 function dropEnemy(e){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);if(e.sb)scene.remove(e.sb);if(e.line){scene.remove(e.line);e.line=null}}
 function makeEnemy(type,x,z,y){
  if(TYPES[type].ax)return makeAx(type,x,z,y);
@@ -389,7 +399,7 @@ function startWave(){W.n++;const n=W.n,q=[];
  if(n>=4)for(let i=0;i<Math.floor((n-2)/2);i++)q.push('brute');}
  for(let i=q.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}
  W.q=q;W.spawnT=.5;banner('Wave '+n)}
-function reset(){E.slice().forEach(dropEnemy);FX.splice(0).forEach(f=>scene.remove(f.m));WP.splice(0).forEach(w=>scene.remove(w.g));GL.splice(0).forEach(g=>scene.remove(g.m));PT.splice(0).forEach(p=>scene.remove(p.m));
+function reset(){E.slice().forEach(dropEnemy);FX.splice(0).forEach(f=>scene.remove(f.m));WP.splice(0).forEach(w=>{scene.remove(w.g);if(w.keep)scene.remove(w.keep.sb)});respawns=0;GL.splice(0).forEach(g=>scene.remove(g.m));PT.splice(0).forEach(p=>scene.remove(p.m));
  Object.assign(P,{y:0,vy:0,jumps:0,ground:true,x:0,z:0,yaw:0,pitch:0,hp:100,ammo:30,rel:0,lastHurt:9,fcd:0,kills:0,hzT:0});resetHaz();Object.assign(W,{n:0,q:[],spawnT:0,brk:2})}
 function hurtPlayer(d){if(state!=='play')return;P.hp-=d;P.lastHurt=0;hurtA=Math.min(1,hurtA+.5+d/40);snd('hurt');if(P.hp<=0){P.hp=0;gameOver()}}
 function gameOver(){state='dead';firing=false;try{document.exitPointerLock()}catch(e){}
@@ -563,7 +573,7 @@ function update(dt){simT+=dt;
  P.lastHurt+=dt;if(P.lastHurt>4)P.hp=Math.min(100,P.hp+6*dt);
  updateHaz(dt);if(state!=='play')return;hazTick(P,dt,[HZ.lava.dmgP,HZ.wat.dmgP],d=>{H.pDmg+=d;hurtPlayer(d)});if(state!=='play')return;
  // waves
- for(const w of WP.slice()){w.t-=dt;const k=1-w.t/WARP_T;w.i.scale.setScalar(.15+.85*k);if(w.t<=0){scene.remove(w.g);WP.splice(WP.indexOf(w),1);makeEnemy(w.type,w.x,w.z,w.y)}}
+ for(const w of WP.slice()){w.t-=dt;const k=1-w.t/WARP_T;w.i.scale.setScalar(.15+.85*k);if(w.t<=0){scene.remove(w.g);WP.splice(WP.indexOf(w),1);if(w.keep){const e=w.keep;e.x=w.x;e.z=w.z;e.y=w.y;e.vy=0;e.rise=0;e.g.scale.setScalar(.01);scene.add(e.g);e.sb.visible=true;E.push(e)}else makeEnemy(w.type,w.x,w.z,w.y)}}
  if(W.q.length){W.spawnT-=dt;
   if(foe==='axiarchs'){if(W.spawnT<=0&&E.length+WP.length<14){startWarp(W.q.pop());snd('warp');W.spawnT=Math.max(.5,1.3-W.n*.06)}}
   else if(W.spawnT<=0&&E.length<24){const [hx,hz]=HIVES[Math.random()*4|0];makeEnemy(W.q.pop(),hx*.9+(Math.random()-.5)*4,hz*.9+(Math.random()-.5)*4);W.spawnT=Math.max(.25,.9-W.n*.05)}}
@@ -572,8 +582,13 @@ function update(dt){simT+=dt;
  for(const e of E.slice()){const T=e.T,s=T.size;e.t+=dt;
   if(e.shMax){e.shT+=dt;if(e.shT>=SH_WAIT&&e.sh<e.shMax)e.sh=Math.min(e.shMax,e.sh+e.shMax*SH_RATE*dt);
    e.sb.position.set(e.x,e.y+e.hh*Math.max(.01,e.rise),e.z);e.sb.quaternion.copy(cam.quaternion);e.fill.scale.x=Math.max(.001,e.bw*e.sh/e.shMax)}
-  if(e.rise<1){if(e.ax){e.rise=Math.min(1,e.rise+dt*3);e.g.scale.setScalar(Math.max(.01,e.rise));e.g.position.set(e.x,e.y,e.z);e.g.rotation.y=e.face}else{e.rise=Math.min(1,e.rise+dt*1.4);e.g.position.set(e.x,(e.rise-1)*2*s,e.z)}continue}
+  if(e.rise<1){e.np=0;e.bd=1e9;if(e.ax){e.rise=Math.min(1,e.rise+dt*3);e.g.scale.setScalar(Math.max(.01,e.rise));e.g.position.set(e.x,e.y,e.z);e.g.rotation.y=e.face}else{e.rise=Math.min(1,e.rise+dt*1.4);e.g.position.set(e.x,(e.rise-1)*2*s,e.z)}continue}
   const dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,nx=dx/d,nz=dz/d;let mx=0,mz=0;e.cd-=dt;
+  // stuck backstop: no closer for 20 s (not while fighting at melee range, or a Lancer or Spitter holding its range) -> back to a spawn point
+  // ...nor while it chases you in sight: every second, moved at least 40% of its speed and sees you within 14 m
+  if((e.ck=(e.ck||0)+dt)>=1){e.ck=0;e.chase=Math.hypot(e.x-(e.cx??e.x),e.z-(e.cz??e.z))>T.spd*.4&&d<14&&losE(e);e.cx=e.x;e.cz=e.z}
+  if(e.chase||d<(e.bd||1e9)-.5||d<T.r+1.6||(T.lancer&&d<24)||(T.ranged&&d<19)){if(e.chase)e.bd=d;e.bd=Math.min(d,e.bd||1e9);if(d<T.r+1.6||T.lancer||T.ranged)e.bd=d;e.np=0}
+  else if((e.np=(e.np||0)+dt)>=BACKSTOP){respawn(e);continue}
   if(T.lancer){if(e.aim>0){e.aim-=dt;if(e.aim<=0)lancerFire(e)}
    else{e.lt=(e.lt||0)-dt;if(e.lt<=0){e.lt=.5;e.see=lancerSees(e)}e.blind=e.see?0:(e.blind||0)+dt; // out of sight for 2 s: walk in until it can see you
     if(d>22||e.blind>2){mx=nx;mz=nz}else if(d<13){mx=-nx;mz=-nz}else{mx=-nz*e.side*.5;mz=nx*e.side*.5}if(e.cd<=0&&d<32&&e.see)lancerAim(e)}}
@@ -611,6 +626,15 @@ function update(dt){simT+=dt;
   for(const b of OB)if(inOb(b,p.x,p.z,0)&&p.y<b.h)dead=true;
   if(dead){scene.remove(g.m);GL.splice(GL.indexOf(g),1);burst(p.x,Math.max(.2,p.y),p.z,0x9dff4a,4,3)}}
 }
+// when 3 or fewer enemies are left in a wave: a small flat arrow at the screen edge pointing to each one off screen,
+// or a small arrow pointing down above each one on screen
+const EARW=[...document.querySelectorAll('.earw')],apos=new THREE.Vector3();
+function lastArrows(){const show=state==='play'&&W.n>0&&!W.q.length&&!WP.length&&E.length>0&&E.length<=3;
+ EARW.forEach((el,i)=>{const e=show&&E[i];if(!e){el.style.display='none';return}
+  apos.set(e.x,e.y+(e.hh||e.T.size*2.2)+.5,e.z).project(cam);const W2=innerWidth/2,H2=innerHeight/2,behind=apos.z>1;let x=apos.x,y=apos.y;if(behind){x=-x;y=-y}
+  const on=!behind&&Math.abs(x)<.92&&Math.abs(y)<.85;let px,py,ang;
+  if(on){px=W2+x*W2;py=H2-y*H2;ang=90}else{const k=1/Math.max(Math.abs(x)/.9,Math.abs(y)/.72,1e-6);px=W2+x*k*W2;py=H2-y*k*H2;ang=Math.atan2(-y,x)*180/Math.PI}
+  el.style.display='block';el.style.transform=`translate(${px}px,${py}px) rotate(${ang}deg)`})}
 const PERF={n:0,ms:0,max:0};let FREEZE=false; // FREEZE: test hook only (?test), stops the game clock for screenshots
 function frame(){requestAnimationFrame(frame);const f0=performance.now(),dt=Math.min(.05,clock.getDelta());
  const paused=state==='play'&&!touch&&!locked()&&!noLock;$('pause').style.display=paused?'block':'none';
@@ -619,6 +643,7 @@ function frame(){requestAnimationFrame(frame);const f0=performance.now(),dt=Math
  for(const p of PT.slice()){p.vy-=15*dt;p.m.position.x+=p.vx*dt;p.m.position.y=Math.max(.08,p.m.position.y+p.vy*dt);p.m.position.z+=p.vz*dt;p.life-=dt;p.m.scale.setScalar(Math.max(.01,p.life/.7));if(p.life<=0){scene.remove(p.m);PT.splice(PT.indexOf(p),1)}}
  halo.scale.setScalar(1+Math.sin(performance.now()/600)*.05);
  if(MAP.obeGrp.visible)MAP.obeFloat.forEach((f,i)=>{f.position.y=9.2+Math.sin(performance.now()/700+i)*.25;f.rotation.y+=dt*.6});
+ lastArrows();
  $('uw').style.display=MAP.haz==='water'&&cam.position.y<H.wl?'block':'none';
  hitT-=dt;$('xh').classList.toggle('hit',hitT>0);
  hurtA=Math.max(P.hp<30&&state==='play'?.35:0,hurtA-dt*1.5);$('hurt').style.opacity=hurtA;
@@ -629,7 +654,7 @@ function frame(){requestAnimationFrame(frame);const f0=performance.now(),dt=Math
  renderer.render(scene,cam);
  if(state==='play'){const w=performance.now()-f0;PERF.n++;PERF.ms+=w;PERF.max=Math.max(PERF.max,w)}}
 frame();
-if(/[?&]test\b/.test(location.search))window.GA={jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB}};
+if(/[?&]test\b/.test(location.search))window.GA={get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB}};
 })();
 </script>
 </body>
