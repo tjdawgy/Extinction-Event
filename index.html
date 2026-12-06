@@ -239,7 +239,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .how b{display:block;color:var(--text);font-size:13px;margin-bottom:2px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .row .lbl{color:var(--muted);font-size:13px}
-.mrow .ghost{padding:0 12px} /* v3.12: the main menu's row holds Ground Assault too and stays on one line at 667x375 */
+.mrow .ghost{padding:0 12px} @media (max-width:720px){.mrow{gap:6px}.mrow .big{padding:0 16px}.mrow .ghost{padding:0 8px;font-size:13px}} /* v3.12: the main menu's row holds Ground Assault too and stays on one line at 667x375, safe-area insets included */
 /* Match setup (v2.17): difficulty, your faction, opponent faction */
 .setup{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:6px 10px;margin-top:10px}
 .setup .lbl{color:var(--muted);font-size:13px}
