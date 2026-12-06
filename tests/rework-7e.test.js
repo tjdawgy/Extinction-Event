@@ -7,7 +7,7 @@
 // switch off: v3.11 (no Citadel, the 5 s warnings). FP_V313 (every switch on) and FP_V311 (b7e off) are in tests/determinism.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim.js');
+const { loadSim, pin } = require('./load-sim.js');
 
 const sim = loadSim();
 function quiet(o) {
@@ -82,7 +82,7 @@ test('7e: walls stop ground units (they walk round through a gate); burrowed uni
   assert.ok(!g.ents.some(e => /wall/i.test(e.type || '')));
 });
 
-test('7e: the Gun covers both gates: an enemy at either gate is shelled; the Vault pays twice a Refinery and takes 2 T to capture', () => {
+test('7e: the Gun covers both gates: an enemy at either gate is shelled; the Vault pays twice a Refinery and takes 2 T to capture', pin(['b7f2'], () => { // v3.16: held b7f2 off (the Gun's reach 200 → 160, the courtyard only; counterpart in tests/rework-7f2.test.js)
   const g = quiet(), F = g.map.citadel, G = N(g, 'g'), r = sim.N7.gun.range;
   for (const gx of [F.c[0] - F.hx, F.c[0] + F.hx]) for (const dx of [-F.t, 0]) assert.ok(Math.hypot(gx + Math.sign(gx - F.c[0]) * -dx - G.u, F.gate - G.v) <= r || Math.hypot(gx - G.u, 0 - G.v) <= r);
   for (const gx of [F.c[0] - F.hx - 10, F.c[0] + F.hx + 10]) { // a tank just outside each gate (one at a time: the Gun fires at one target)
@@ -97,7 +97,7 @@ test('7e: the Gun covers both gates: an enemy at either gate is shelled; the Vau
   const k = quiet(), K = N(k, 'c'); put(k, 0, 'rifle', K.u, K.v);
   steps(k, sim.CAP7_T * 2 - 0.5); assert.strictEqual(K.owner, null); steps(k, 1); assert.strictEqual(K.owner, 0, '2 T');
   eq(k.x7e.vf && k.x7e.vf[0], 0); assert.strictEqual(k.x7e.vc, 1);
-});
+}));
 
 test('7e: Stage 2: the breach announced 30 s ahead, then a giant meteor breaks the same wall on each side\'s half: a second way in; no HQ or building hurt', () => {
   const g = quiet(); const hq = g.ents.filter(e => e.type === 'hq').map(e => e.hp), X = g.x7e, seen = [];

@@ -3,7 +3,7 @@
 // Retreat and Hold; each faction's Relay arrival; the 30:00 Draw; Emergency Brood not on a cliff; the AI on Easy, Normal and Hard.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim.js');
+const { loadSim, pin } = require('./load-sim.js');
 
 const sim = loadSim();
 const MAPD = () => sim.MAPS.dustbasin;
@@ -68,7 +68,7 @@ test('7f: a group of 30 crosses the map through the ramps and into the crater: a
   assert.ok(us.every(e => !sim.navShut(e.u, e.v)), 'nobody on a cliff');
 });
 
-test('7f: paths are shared and budgeted: a big order spreads its searches over ticks and everyone still arrives', () => {
+test('7f: paths are shared and budgeted: a big order spreads its searches over ticks and everyone still arrives', pin(['b7f2'], () => { // v3.16: held b7f2 off (its traffic rule re-paths units blocked 2 s: more searches; counterpart in tests/rework-7f2.test.js)
   const g = quiet(), st = sim.NAV.st7, a0 = st.a, h0 = st.hit, d0 = st.def, W = stuckWatch();
   const us = block(g, 60, 'rifle', 220, 110, 16);
   assert.ok(sim.command(g, 0, us.map(e => e.id), 'go', 1500, -150).ok);
@@ -83,7 +83,7 @@ test('7f: paths are shared and budgeted: a big order spreads its searches over t
   const far = us.filter(e => Math.hypot(e.u - e.po.u, e.v - e.po.v) > 150);
   assert.ok(far.length === 0, `not arrived: ${far.length} (deferred ${st.def - d0}) ${JSON.stringify(far.map(e => [Math.round(e.u), Math.round(e.v), Math.round(e.po.u), Math.round(e.po.v), e.moving, e.po.o]))}`);
   assert.strictEqual(W.ids.size, 0, `stuck over 10 s: ${W.ids.size}`);
-});
+}));
 
 test('7f: Attack to a spot: an attack-move that fights on the way, then holds there; Retreat along a path; Hold', () => {
   const g = quiet(), us = block(g, 8, 'rifle', 420, 140);

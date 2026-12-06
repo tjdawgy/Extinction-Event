@@ -217,3 +217,31 @@ test('7f2 (4): the AI aims the Beam only at spots it can see (scripted, then two
     assert.ok(n >= 1, `${map}: the AI cast the Beam (${n})`);
   }
 });
+
+// Switches-on counterparts of the tests held b7f2 off (pin in tests/load-sim.js)
+test('7f2 (counterpart of rework-7f "paths are shared and budgeted"): 60 Marines across Dust Basin all arrive, none stuck, searches budgeted', () => {
+  const g = quiet('dustbasin'), st = sim.NAV.st7, a0 = st.a, W = stuckWatch(), us = [];
+  for (let i = 0; i < 60; i++) us.push(put(g, 0, 'rifle', 220 + (i % 8) * 16, 110 + Math.floor(i / 8) * 16));
+  assert.ok(sim.command(g, 0, us.map(e => e.id), 'go', 1500, -150).ok);
+  let most = 0, n0 = st.a; steps(g, 0.5, () => { most = Math.max(most, st.a - n0); n0 = st.a; });
+  assert.ok(most <= sim.B7F.budget, `at most ${sim.B7F.budget} searches a tick (${most})`);
+  steps(g, 100, W.f); // a 60-unit column through the east ramp takes about 83 s (7f1, without the column rule: under 80)
+  const per = (st.a - a0) / us.length;
+  assert.ok(per < 20, `searches a unit over 100 s: ${per.toFixed(1)} (the traffic rule re-paths units blocked 2 s; 7f1's bar was 12 without it)`);
+  const far = us.filter(e => Math.hypot(e.u - e.po.u, e.v - e.po.v) > 150);
+  assert.strictEqual(far.length, 0, `not arrived: ${far.length} ${JSON.stringify(far.map(e => [Math.round(e.u), Math.round(e.v), Math.round(e.po.u), Math.round(e.po.v), e.moving, !!e.s7]))}`);
+  assert.strictEqual(W.ids.size, 0, `stuck over 10 s: ${W.ids.size}`);
+});
+
+test('7f2 (counterpart of ax-abilities "Beam on buildings"): in view, a shielded HQ takes nothing, an exposed one takes the Beam', () => {
+  const g = beamGame('classic'), hq = g.sides[1].hq, A = sim.ABIL.beam;
+  for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); }
+  assert.ok(sim.tryBuild(g, 1, 'refinery').ok); const R = g.ents.find(e => e.side === 1 && e.type === 'refinery'); R.built = true; R.progress = 1; R.hp = R.maxHp;
+  sim.update(g, sim.TICK); assert.ok(hq.shielded);
+  const ready = () => { const S = g.sides[0]; S.res.c = S.res.e = 99999; for (const k in S.ab) S.ab[k] = 0; for (const f of g.fog) f.vis.fill(1); };
+  const h0 = hq.hp; ready(); assert.ok(sim.useAbility(g, 0, 'beam', hq.u - 60, hq.v, [1, 0]).ok); steps(g, A.delay + A.sweep + 0.2);
+  assert.strictEqual(hq.hp, h0, 'shielded: untouched');
+  sim.kill(g, R, 0); g.ents = g.ents.filter(e => e.hp > 0); sim.update(g, sim.TICK); assert.ok(!hq.shielded);
+  ready(); assert.ok(sim.useAbility(g, 0, 'beam', hq.u - 60, hq.v, [1, 0]).ok); steps(g, A.delay + A.sweep + 0.2);
+  assert.ok(h0 - hq.hp >= A.dmg * 0.99, `exposed: ${(h0 - hq.hp).toFixed(0)}`);
+});
