@@ -230,7 +230,7 @@ function addSpawners(D,G,hives){D.hives=hives;D.hiveGrp=new THREE.Group();D.obeG
   const base=new THREE.Mesh(new THREE.CylinderGeometry(2.6,3,.5,8),stoneM);base.position.set(x,.25,z);D.obeGrp.add(base);
   const f=new THREE.Mesh(octG,goldM);f.scale.set(.45,.7,.45);f.position.set(x,9.2,z);D.obeGrp.add(f);D.obeFloat.push(f)})}
 function rockRing(G,n,r0,r1,mat){for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=r0+Math.random()*(r1-r0),s=3+Math.random()*4;const m=new THREE.Mesh(rockG,mat);m.position.set(Math.cos(a)*r,s*.4,Math.sin(a)*r);m.scale.set(s,s*(1+Math.random()),s);m.rotation.set(Math.random(),Math.random()*6,0);G.add(m)}}
-const circleArena=R=>({clamp:o=>{const d=Math.hypot(o.x,o.z);if(d>R){o.x*=R/d;o.z*=R/d}},inArena:(x,z,m)=>Math.hypot(x,z)<R-m});
+const circleArena=R=>({ext:[-R,R,-R,R],clamp:o=>{const d=Math.hypot(o.x,o.z);if(d>R){o.x*=R/d;o.z*=R/d}},inArena:(x,z,m)=>Math.hypot(x,z)<R-m});
 const MAPDEF={
  // Scorched Outpost: the GA v0.2 arena. Hazard from wave 6: meteors.
  outpost(G,D){Object.assign(D,circleArena(41),{haz:'meteor',sky:0x2a1224,hemi:[0xffb08a,0x2a1030],sunC:0xffc49a});
@@ -244,7 +244,7 @@ const MAPDEF={
   addSpawners(D,G,[[0,-37],[37,0],[0,37],[-37,0]])},
  // Lava Rift: a canyon with two raised paths and lava channels between them, crossed by three rock bridges;
  // high rock ledges on the outer floor (a double jump). Hazard from wave 6: one lava channel widens (marked first).
- rift(G,D){const X=19,Z=40;Object.assign(D,{haz:'lava',sky:0x2e0f0e,hemi:[0xffa070,0x3a0c08],sunC:0xffb080,clamp:o=>{o.x=Math.max(-X,Math.min(X,o.x));o.z=Math.max(-Z,Math.min(Z,o.z))},inArena:(x,z,m)=>Math.abs(x)<X-m&&Math.abs(z)<Z-m});
+ rift(G,D){const X=19,Z=40;Object.assign(D,{ext:[-X,X,-Z,Z],haz:'lava',sky:0x2e0f0e,hemi:[0xffa070,0x3a0c08],sunC:0xffb080,clamp:o=>{o.x=Math.max(-X,Math.min(X,o.x));o.z=Math.max(-Z,Math.min(Z,o.z))},inArena:(x,z,m)=>Math.abs(x)<X-m&&Math.abs(z)<Z-m});
   const g=new THREE.Mesh(new THREE.PlaneGeometry(70,110),new THREE.MeshLambertMaterial({map:groundTex('#2c2321','rgba(110,80,64,.22)','rgba(8,4,4,.35)','rgba(10,4,4,.6)',18)}));g.rotation.x=-Math.PI/2;G.add(g);
   const cliff=M(0x2b1d1b),basalt=M(0x4a3a34),rk=M(0x3a2a26);
   [-1,1].forEach(k=>{const w=new THREE.Mesh(boxG,cliff);w.scale.set(8,15,96);w.position.set(k*(X+4.2),7.5,0);G.add(w);const e=new THREE.Mesh(boxG,cliff);e.scale.set(56,11,8);e.position.set(0,5.5,k*(Z+4.2));G.add(e)});
@@ -347,7 +347,7 @@ function makeEnemy(type,x,z,y){
  const legs=[];[[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([a,b])=>{const l=new THREE.Mesh(geo.leg,spM);l.scale.set(s*1.4,s*1.1,s*1.4);l.position.set(a*s*.75,s*.45,b*s*.55);l.rotation.z=a*.5;g.add(l);legs.push(l)});
  g.position.set(x,-2*s,z);scene.add(g);
  const e={y:0,vy:0,leap:0,type,T,g,mat,hits,legs,hp:T.hp,x,z,cd:T.ranged?1.5:0,flash:0,t:Math.random()*6,rise:0,side:Math.random()<.5?-1:1};
- hits.forEach(h=>h.userData.e=e);E.push(e);
+ hits.forEach(h=>h.userData.e=e);E.push(e);return e
 }
 // particles
 const ptG=new THREE.BoxGeometry(.16,.16,.16),ptM={};
@@ -434,6 +434,22 @@ function lancerFire(e){if(e.line){scene.remove(e.line);e.line=null}
  const hit=t>0&&t<LANCE.range&&perp<LANCE.width&&cov>=t-.3;
  FX.push({m:strip(beamM,e.aF,e.aD,hit?t:cov,.12),life:.14});snd('beam');if(hit)hurtPlayer(e.T.dmg);e.cd=LANCE.cd+Math.random()*1.2}
 function floorAt(o){let f=0;for(const b of OB)if(o.y>=b.h-(b.step?.95:.3)&&inOb(b,o.x,o.z,0))f=Math.max(f,b.h);return f}
+// ground distance map (1 m cells) to the player, per body size, refreshed every 0.5 s while in use: an enemy that keeps
+// getting stuck while walking at the player follows it downhill (cover and buildings block it; raised paths do not)
+const NAVC=1;
+function navField(r){const k=r>1?'big':'small';MAP.nav=MAP.nav||{};let F=MAP.nav[k];
+ if(!F){const [x0,x1,z0,z1]=MAP.ext,nx=Math.ceil((x1-x0)/NAVC)+1,nz=Math.ceil((z1-z0)/NAVC)+1,blk=new Uint8Array(nx*nz);
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*NAVC,z=z0+j*NAVC;blk[j*nx+i]=!MAP.inArena(x,z,r*.5)||OB.some(b=>!b.step&&inOb(b,x,z,r+.15))?1:0}
+  F=MAP.nav[k]={x0,z0,nx,nz,blk,dist:new Int16Array(nx*nz),q:new Int32Array(nx*nz),t:-9};}
+ if(simT-F.t>=.5){F.t=simT;const {nx,nz,blk,dist,q}=F;dist.fill(32767);let h=0,tl=0;const pi=Math.round((P.x-F.x0)/NAVC),pj=Math.round((P.z-F.z0)/NAVC);
+  for(let rr=0;rr<=5&&tl===0;rr++)for(let dj=-rr;dj<=rr;dj++)for(let di=-rr;di<=rr;di++){const i=pi+di,j=pj+dj;if(i<0||j<0||i>=nx||j>=nz||blk[j*nx+i]||dist[j*nx+i]===0)continue;dist[j*nx+i]=0;q[tl++]=j*nx+i}
+  while(h<tl){const c=q[h++],i=c%nx,j=(c-i)/nx,d=dist[c]+1;
+   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const a=i+di,b=j+dj;if(a<0||b<0||a>=nx||b>=nz)continue;const n=b*nx+a;if(blk[n]||dist[n]<=d)continue;
+    if(di&&dj&&(blk[j*nx+a]||blk[b*nx+i]))continue;dist[n]=d;q[tl++]=n}}}
+ return F}
+function flowDir(e){const F=navField(e.T.r),i=Math.round((e.x-F.x0)/NAVC),j=Math.round((e.z-F.z0)/NAVC);let best=null,bd=32767;
+ for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const a=i+di,b=j+dj;if(a<0||b<0||a>=F.nx||b>=F.nz)continue;const n=b*F.nx+a;if(F.blk[n])continue;const d=F.dist[n]+(di&&dj?.4:0);if(d<bd){bd=d;best=[F.x0+a*NAVC,F.z0+b*NAVC]}}
+ if(!best)return null;const dx=best[0]-e.x,dz=best[1]-e.z,L=Math.hypot(dx,dz);return L<.05?null:[dx/L,dz/L]}
 function topAt(x,z){let f=0;for(const b of OB)if(inOb(b,x,z,0))f=Math.max(f,b.h);return f}
 function pushOut(o,r){o.hitB=null;for(const b of OB){if((o.y||0)>=b.h-(b.step?.95:.25))continue;const dx=o.x-b.x,dz=o.z-b.z;
   if(b.box){const px=b.hw+r-Math.abs(dx),pz=b.hd+r-Math.abs(dz);if(px>0&&pz>0){o.hitB=b;o.hitAx=px<pz?'x':'z';if(px<pz)o.x+=dx<0?-px:px;else o.z+=dz<0?-pz:pz}}
@@ -564,15 +580,19 @@ function update(dt){simT+=dt;
   else if(T.ranged){if(d>17){mx=nx;mz=nz}else if(d<10){mx=-nx;mz=-nz}else{mx=-nz*e.side;mz=nx*e.side}if(d<26&&e.cd<=0){e.cd=2.2+Math.random();spit(e)}}
   else if(d>T.r+.7){mx=nx;mz=nz;if(e.type==='swarmer'&&d>5){const w=Math.sin(e.t*4)*.45;mx+=-nz*w;mz+=nx*w}}
   else if(e.cd<=0&&Math.abs(P.y-e.y)<1.3){hurtPlayer(T.dmg);e.cd=T.cd}
-  if(e.wps&&e.wps.length){e.wpT-=dt;const [wx,wz]=e.wps[0],wdx=wx-e.x,wdz=wz-e.z,wd=Math.hypot(wdx,wdz);if(wd<.5||e.wpT<=0){e.wps.shift();if(e.wpT<=0)e.wps.length=0}else{mx=wdx/wd;mz=wdz/wd}}
+  if(e.pm>0){e.pm-=dt;const f=flowDir(e);if(f){mx=f[0];mz=f[1]}}
+  else if(e.wps&&e.wps.length){e.wpT-=dt;const [wx,wz]=e.wps[0],wdx=wx-e.x,wdz=wz-e.z,wd=Math.hypot(wdx,wdz);if(wd<.5||e.wpT<=0){e.wps.shift();if(e.wpT<=0)e.wps.length=0}else{mx=wdx/wd;mz=wdz/wd}}
   else if(e.stk>0){e.stk-=dt;mx+=-nz*e.side*1.2;mz+=nx*e.side*1.2} // slide round round cover it walked into
   const sp=T.spd*(inWater(e)?HZ.slow:1),ox=e.x,oz=e.z,want=Math.hypot(mx,mz)*sp*dt;e.x+=mx*sp*dt;e.z+=mz*sp*dt;
   for(const o of E)if(o!==e&&o.rise>=1){const ox=e.x-o.x,oz=e.z-o.z,od=Math.hypot(ox,oz),mm=T.r+o.T.r;if(od<mm&&od>0){const p=(mm-od)/2;e.x+=ox/od*p;e.z+=oz/od*p}}
   pushOut(e,T.r);
-  if(want>.002&&Math.hypot(e.x-ox,e.z-oz)<want*.3&&!(e.stk>0)&&!(e.wps&&e.wps.length)){const b=e.hitB;
-   if(b){ // pressed against a wall: go round its nearer corner (the one closer to the player), then along its side
-    const m=T.r+.5;if(e.hitAx==='z'){const cs=[b.x-b.hw-m,b.x+b.hw+m],c=Math.abs(cs[0]-e.x)+Math.abs(cs[0]-P.x)<Math.abs(cs[1]-e.x)+Math.abs(cs[1]-P.x)?cs[0]:cs[1];e.wps=[[c,e.z],[c,b.z+Math.sign(P.z-b.z||1)*(b.hd+m)]]}
-    else{const cs=[b.z-b.hd-m,b.z+b.hd+m],c=Math.abs(cs[0]-e.z)+Math.abs(cs[0]-P.z)<Math.abs(cs[1]-e.z)+Math.abs(cs[1]-P.z)?cs[0]:cs[1];e.wps=[[e.x,c],[b.x+Math.sign(P.x-b.x||1)*(b.hw+m),c]]}e.wpT=8}
+  const toward=mx*nx+mz*nz>0;
+  if(want>.002&&Math.hypot(e.x-ox,e.z-oz)<want*.3&&!(e.stk>0)&&(toward||(e.wps&&e.wps.length))&&(e.pm>0||(e.wps&&e.wps.length)||simT-(e.wpAt||-99)<8)){e.wps=null;e.pm=6} // stuck again: follow the distance map
+  else if(want>.002&&Math.hypot(e.x-ox,e.z-oz)<want*.3&&!(e.stk>0)&&!(e.pm>0)&&!(e.wps&&e.wps.length)){const b=e.hitB;
+   if(b&&toward){e.wpAt=simT; // pressed against a wall: go round its nearer corner (the one closer to the player), then along its side
+    const m=T.r+.5,ok=(x,z)=>MAP.inArena(x,z,T.r*.5); // a corner past the arena's edge can't be reached: take the other one, or the distance map
+    if(e.hitAx==='z'){let cs=[b.x-b.hw-m,b.x+b.hw+m].filter(c=>ok(c,e.z));if(cs.length){const c=cs.length<2||Math.abs(cs[0]-e.x)+Math.abs(cs[0]-P.x)<Math.abs(cs[1]-e.x)+Math.abs(cs[1]-P.x)?cs[0]:cs[1];e.wps=[[c,e.z],[c,b.z+Math.sign(P.z-b.z||1)*(b.hd+m)]]}else e.pm=6}
+    else{let cs=[b.z-b.hd-m,b.z+b.hd+m].filter(c=>ok(e.x,c));if(cs.length){const c=cs.length<2||Math.abs(cs[0]-e.z)+Math.abs(cs[0]-P.z)<Math.abs(cs[1]-e.z)+Math.abs(cs[1]-P.z)?cs[0]:cs[1];e.wps=[[e.x,c],[b.x+Math.sign(P.x-b.x||1)*(b.hw+m),c]]}else e.pm=6}e.wpT=8}
    else{e.stk=.7;if(Math.random()<.3)e.side=-e.side}}
   hazTick(e,dt,[HZ.lava.dmgE,HZ.wat.dmgE],d=>{H.eDmg+=d;hurtEnemy(e,d,tmp.set(e.x,e.y+e.T.size,e.z))});if(e.hp<=0)continue;
   {const fl=floorAt(e);e.leap-=dt;if((e.type==='swarmer'||e.type==='shardling')&&e.y<=fl+.01&&P.y-e.y>.8&&d<5.5&&e.leap<=0){e.vy=12;e.leap=1.2}
@@ -609,7 +629,7 @@ function frame(){requestAnimationFrame(frame);const f0=performance.now(),dt=Math
  renderer.render(scene,cam);
  if(state==='play'){const w=performance.now()-f0;PERF.n++;PERF.ms+=w;PERF.max=Math.max(PERF.max,w)}}
 frame();
-if(/[?&]test\b/.test(location.search))window.GA={freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB}};
+if(/[?&]test\b/.test(location.search))window.GA={jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB}};
 })();
 </script>
 </body>

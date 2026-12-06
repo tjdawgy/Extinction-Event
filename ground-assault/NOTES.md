@@ -12,7 +12,10 @@ the enemy.
 Chosen on the start screen. Each map is built once into its own group (`MAPDEF`, `useMap`,
 cached in `MAPC`) and shown or hidden. Obstacles are round (`{x,z,r,h}`) or axis-aligned
 boxes (`{box:1,x,z,hw,hd,h}`); a `step` box (a raised path) can be walked onto. Enemies that
-walk into a wall slide along it for a moment (`e.stk`). Every hazard starts at wave 6
+walk into round cover slide along it for a moment (`e.stk`). An enemy pressed against a box
+heads for the box's nearer corner inside the arena, then along its side (`e.wps`); stuck
+again within 8 s, it follows a distance map to the player for 6 s (`navField`, `flowDir`,
+`e.pm`: 1 m cells, rebuilt every 0.5 s). Every hazard starts at wave 6
 (`HZ.from`), shows a flat, crisp warning first, hurts enemies too, and nothing dodges it
 automatically.
 - **Scorched Outpost** (`outpost`): the GA v0.2 arena (round, radius 41, concrete cover,
@@ -108,6 +111,8 @@ the Bloomhost.
   choices, remembered in `ga-settings`; best wave per pairing (`ga-bests`); the Axiarchs
   as a second enemy faction (warp-ins, shields, Shardling, Lancer, Bastion, obelisks);
   three maps (Scorched Outpost, Lava Rift, Flooded Ruins), each with a hazard from wave 6.
+  Enemies steer round building corners and out of pockets (corner waypoints, then a
+  distance map).
 - GA v0.2 — this notes file and a version label on the start screen; Settings panel
   (Aim speed, Auto-fire); auto-fire; Pause button and pause screen (Resume, Settings,
   Quit); slide from Fire onto Jump to jump without lifting the thumb.
