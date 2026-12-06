@@ -435,8 +435,8 @@ function lancerFire(e){if(e.line){scene.remove(e.line);e.line=null}
  FX.push({m:strip(beamM,e.aF,e.aD,hit?t:cov,.12),life:.14});snd('beam');if(hit)hurtPlayer(e.T.dmg);e.cd=LANCE.cd+Math.random()*1.2}
 function floorAt(o){let f=0;for(const b of OB)if(o.y>=b.h-(b.step?.95:.3)&&inOb(b,o.x,o.z,0))f=Math.max(f,b.h);return f}
 function topAt(x,z){let f=0;for(const b of OB)if(inOb(b,x,z,0))f=Math.max(f,b.h);return f}
-function pushOut(o,r){for(const b of OB){if((o.y||0)>=b.h-(b.step?.95:.25))continue;const dx=o.x-b.x,dz=o.z-b.z;
-  if(b.box){const px=b.hw+r-Math.abs(dx),pz=b.hd+r-Math.abs(dz);if(px>0&&pz>0){if(px<pz)o.x+=dx<0?-px:px;else o.z+=dz<0?-pz:pz}}
+function pushOut(o,r){o.hitB=null;for(const b of OB){if((o.y||0)>=b.h-(b.step?.95:.25))continue;const dx=o.x-b.x,dz=o.z-b.z;
+  if(b.box){const px=b.hw+r-Math.abs(dx),pz=b.hd+r-Math.abs(dz);if(px>0&&pz>0){o.hitB=b;o.hitAx=px<pz?'x':'z';if(px<pz)o.x+=dx<0?-px:px;else o.z+=dz<0?-pz:pz}}
   else{const d=Math.hypot(dx,dz),m=b.r+r;if(d<m&&d>0){o.x=b.x+dx/d*m;o.z=b.z+dz/d*m}}}
  MAP.clamp(o)}
 // ---------- hazards (from wave 6): nothing dodges them automatically, and they hurt enemies too ----------
@@ -564,10 +564,16 @@ function update(dt){simT+=dt;
   else if(T.ranged){if(d>17){mx=nx;mz=nz}else if(d<10){mx=-nx;mz=-nz}else{mx=-nz*e.side;mz=nx*e.side}if(d<26&&e.cd<=0){e.cd=2.2+Math.random();spit(e)}}
   else if(d>T.r+.7){mx=nx;mz=nz;if(e.type==='swarmer'&&d>5){const w=Math.sin(e.t*4)*.45;mx+=-nz*w;mz+=nx*w}}
   else if(e.cd<=0&&Math.abs(P.y-e.y)<1.3){hurtPlayer(T.dmg);e.cd=T.cd}
-  if(e.stk>0){e.stk-=dt;mx+=-nz*e.side*1.2;mz+=nx*e.side*1.2} // slide round a wall it walked into
+  if(e.wps&&e.wps.length){e.wpT-=dt;const [wx,wz]=e.wps[0],wdx=wx-e.x,wdz=wz-e.z,wd=Math.hypot(wdx,wdz);if(wd<.5||e.wpT<=0){e.wps.shift();if(e.wpT<=0)e.wps.length=0}else{mx=wdx/wd;mz=wdz/wd}}
+  else if(e.stk>0){e.stk-=dt;mx+=-nz*e.side*1.2;mz+=nx*e.side*1.2} // slide round round cover it walked into
   const sp=T.spd*(inWater(e)?HZ.slow:1),ox=e.x,oz=e.z,want=Math.hypot(mx,mz)*sp*dt;e.x+=mx*sp*dt;e.z+=mz*sp*dt;
   for(const o of E)if(o!==e&&o.rise>=1){const ox=e.x-o.x,oz=e.z-o.z,od=Math.hypot(ox,oz),mm=T.r+o.T.r;if(od<mm&&od>0){const p=(mm-od)/2;e.x+=ox/od*p;e.z+=oz/od*p}}
-  pushOut(e,T.r);if(want>.002&&Math.hypot(e.x-ox,e.z-oz)<want*.3&&!(e.stk>0)){e.stk=.7;if(Math.random()<.3)e.side=-e.side}
+  pushOut(e,T.r);
+  if(want>.002&&Math.hypot(e.x-ox,e.z-oz)<want*.3&&!(e.stk>0)&&!(e.wps&&e.wps.length)){const b=e.hitB;
+   if(b){ // pressed against a wall: go round its nearer corner (the one closer to the player), then along its side
+    const m=T.r+.5;if(e.hitAx==='z'){const cs=[b.x-b.hw-m,b.x+b.hw+m],c=Math.abs(cs[0]-e.x)+Math.abs(cs[0]-P.x)<Math.abs(cs[1]-e.x)+Math.abs(cs[1]-P.x)?cs[0]:cs[1];e.wps=[[c,e.z],[c,b.z+Math.sign(P.z-b.z||1)*(b.hd+m)]]}
+    else{const cs=[b.z-b.hd-m,b.z+b.hd+m],c=Math.abs(cs[0]-e.z)+Math.abs(cs[0]-P.z)<Math.abs(cs[1]-e.z)+Math.abs(cs[1]-P.z)?cs[0]:cs[1];e.wps=[[e.x,c],[b.x+Math.sign(P.x-b.x||1)*(b.hw+m),c]]}e.wpT=8}
+   else{e.stk=.7;if(Math.random()<.3)e.side=-e.side}}
   hazTick(e,dt,[HZ.lava.dmgE,HZ.wat.dmgE],d=>{H.eDmg+=d;hurtEnemy(e,d,tmp.set(e.x,e.y+e.T.size,e.z))});if(e.hp<=0)continue;
   {const fl=floorAt(e);e.leap-=dt;if((e.type==='swarmer'||e.type==='shardling')&&e.y<=fl+.01&&P.y-e.y>.8&&d<5.5&&e.leap<=0){e.vy=12;e.leap=1.2}
    e.vy-=22*dt;e.y+=e.vy*dt;const f2=floorAt(e);if(e.vy<=0&&e.y<=f2){e.y=f2;e.vy=0}}
