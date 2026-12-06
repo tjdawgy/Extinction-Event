@@ -139,7 +139,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap{display:none}
   <h1>Ground <span>Assault</span></h1>
   <p class="ver" id="ver"></p>
   <div class="setup">
-    <span class="lbl">Map</span><div class="seg grid" id="pMap" role="group" aria-label="Map"><button data-v="outpost">Scorched Outpost</button><button data-v="rift">Lava Rift</button><button data-v="ruins">Flooded Ruins</button><button data-v="isle">Plateau Isle</button><button data-v="cliff">Cliff Station</button></div>
+    <span class="lbl">Map</span><div class="seg grid" id="pMap" role="group" aria-label="Map"><button data-v="outpost">Scorched Outpost</button><button data-v="rift">Lava Rift</button><button data-v="ruins">Flooded Ruins</button><button data-v="isle">Plateau Isle</button><button data-v="cliff">Cliff Station</button><button data-v="spire">The Spire</button></div>
     <p class="fdesc" id="desc">You are a lone Last Fist Marine. The Bloomhost swarm pours out of four hives. Hold the ground as long as you can.</p>
     <span class="lbl">Enemy</span><div class="seg" id="pFoe" role="group" aria-label="Enemy"><button data-v="bloomhost">Bloomhost</button><button data-v="axiarchs">Axiarchs</button></div>
   </div>
@@ -163,7 +163,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap{display:none}
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.6.1';
+const GA_VERSION='GA v0.6.2';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -179,7 +179,7 @@ if(EMB)addEventListener('message',ev=>{if(ev.source!==window.parent||ev.origin!=
 if(!touch)document.body.classList.add('desk');
 $('ctrl').textContent=touch?'Left thumb moves. Drag on the right to aim. Hold Fire (and drag it) to shoot. Slide from Fire onto Jump to jump while shooting. Tap Jump twice to double jump onto towers.':'WASD to move, mouse to aim, click to shoot, Space to jump (twice for a double jump), R to reload.';
 // maps and enemy factions on the start screen (on: playable in this build)
-const MAPS={outpost:{name:'Scorched Outpost',on:1},rift:{name:'Lava Rift',on:1},ruins:{name:'Flooded Ruins',on:1},isle:{name:'Plateau Isle',on:1},cliff:{name:'Cliff Station',on:1}};
+const MAPS={outpost:{name:'Scorched Outpost',on:1},rift:{name:'Lava Rift',on:1},ruins:{name:'Flooded Ruins',on:1},isle:{name:'Plateau Isle',on:1},cliff:{name:'Cliff Station',on:1},spire:{name:'The Spire',on:1}};
 const FOES={bloomhost:{name:'Bloomhost',on:1},axiarchs:{name:'Axiarchs',on:1}};
 // settings, saved in localStorage 'ga-settings': aim, map, foe (an old 'auto' value from GA v0.2 is ignored and dropped on the next save)
 const SET={aim:1,map:'outpost',foe:'bloomhost'};
@@ -523,6 +523,38 @@ const MAPDEF={
   // PvP-ready (unused for now): the defenders (a) hold the control room, the attackers (b) come from the sea and the tunnels
   D.pvp={a:[[0,-35,6],[-5,-37,6],[5,-37,6],[0,-28,6]],b:[[-30,15,-.55],[30,15,-.55],[-54,-41,6],[54,-41,6]],
    ffa:[[-45,0,0],[45,0,0],[0,-20,3],[-35,-20,3],[35,-20,3],[-30,-36,6],[30,-36,6],[0,-35,6]]};
+  B.done();addSpawnersL(D,G)},
+ // The Spire (GA v0.6.1, about 120 m square, mirrored east-west): a tower in the centre, a mid ring (3 m, 40 × 46) round a high
+ // top (6 m, 20 × 22) with the spire itself; ramps ground to mid on the north and south, mid to top on the west and east; from
+ // the top two bridges (4 m wide, 6 m up, open ground and the mid ring underneath) run to two sniper perches (6 m, 14 × 26),
+ // each with a ledge (3 m) below it as a second way up. Two shallow pools, crates and low walls on the ground floor.
+ // Hazard from wave 6: lava rises from the pools and spreads across the ground floor in stages.
+ spire(G,D){Object.assign(D,sqArena(59.5),{lvl:1,g0:0,haz:'lavarise',sky:0x2e1414,hemi:[0xffa878,0x3a100c],sunC:0xffb88a,pools:[[-30,34],[30,34]],
+  watAt:(x,z)=>H.lr<7&&Math.hypot(Math.abs(x)-30,z-34)<7?.3:-1e9,start:[0,-8,6,Math.PI],cam0:[0,8.5,-8]});
+  const B=LV(D,G),wallM=M(0x6d7580);
+  {const g=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshLambertMaterial({map:groundTex('#3a2a26','rgba(120,90,70,.22)','rgba(10,5,6,.3)','rgba(15,8,8,.5)',22,'rgba(20,12,12,.35)')}));g.rotation.x=-Math.PI/2;G.add(g)}
+  B.box(-20,20,-23,23,0,3,deck2M);B.edge(-20,20,-23,23,3,'nswe');B.box(-10,10,-11,11,0,6,deckM);B.edge(-10,10,-11,11,6,'nswe'); // the mid ring and the top
+  B.box(-2.5,2.5,-3,3,6,16,wallM,{nw:1});for(const y of [9,12.5,15.9])B.part(stripe,5.1,.2,6.1,0,y,0); // the spire (nobody stands on it)
+  for(const s of [-1,1]){B.box(s<0?-7:4,s<0?-4:7,-8,-7.4,6,7.1,wallM);B.box(s<0?-7:4,s<0?-4:7,7.4,8,6,7.1,wallM)} // low walls on the top
+  B.ramp(-3,3,-37,-23,0,0,3,'z',1,deckM);B.ramp(-3,3,23,37,0,0,3,'z',-1,deckM); // ground to mid, north and south
+  for(const s of [-1,1]){
+   B.ramp(s<0?-15:10,s<0?-10:15,2,14,0,3,6,'z',-1,deckM); // mid to top, west and east
+   const [b0,b1]=s<0?[-40,-10]:[10,40];B.box(b0,b1,-2,2,5.6,6,deckM);B.edge(b0,b1,-2,2,6,'ns'); // the bridge
+   const [p0,p1]=s<0?[-54,-40]:[40,54];B.box(p0,p1,-13,13,0,6,rockM);B.part(deckM,14,.06,26,(p0+p1)/2,6.03,0);B.edge(p0,p1,-13,13,6,'nswe'); // the perch
+   const w0=s<0?-41.2:40;B.box(w0,w0+1.2,-9,-4,6,7.1,wallM);B.box(w0,w0+1.2,4,9,6,7.1,wallM); // its low walls, facing the tower
+   B.box(s<0?-50:44,s<0?-44:50,13,17,0,3,boxM);B.edge(s<0?-50:44,s<0?-44:50,13,17,3,'nswe'); // its ledge (3 m)
+   for(const [x,z,h] of [[26,-30,1.3],[44,-26,2.6],[14,-44,1.3],[46,24,1.3],[24,12,1.3],[18,30,1.3],[32,-46,2.6]]){const X=s*x;B.box(X-1.2,X+1.2,z-1.2,z+1.2,0,h,boxM);B.part(stripe,2.44,.14,2.44,X,h-.25,z)}
+   for(const [x,z,w,d] of [[32,-24,5,.6],[52,-40,.6,5],[8,-50,6,.6],[52,40,.6,5],[36,22,.6,4],[12,48,5,.6]]){const X=s*x;B.box(X-w/2,X+w/2,z-d/2,z+d/2,0,1.2,wallM)}}
+  // the pools (water 0.3 deep, visual rim), and the lava: one flat disc per pool that grows, and flashing stripes where it will reach
+  D.poolW=[];D.lavaD=[];D.lwarn=[];
+  for(const [x,z] of D.pools){const w=new THREE.Mesh(new THREE.CircleGeometry(7,40),waterM);w.rotation.x=-Math.PI/2;w.position.set(x,.3,z);G.add(w);D.poolW.push(w);
+   const r=new THREE.Mesh(new THREE.CylinderGeometry(7.15,7.15,.4,40,1,true),railM);r.position.set(x,.2,z);G.add(r);const b=new THREE.Mesh(new THREE.CircleGeometry(7,40),M(0x2a2624));b.rotation.x=-Math.PI/2;b.position.set(x,.02,z);G.add(b);
+   const lt=lavaTex.clone();lt.needsUpdate=true;lt.wrapS=lt.wrapT=THREE.RepeatWrapping;const l=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({map:lt}));l.rotation.x=-Math.PI/2;l.position.set(x,.05+D.lavaD.length*.04,z);l.visible=false;G.add(l);D.lavaD.push(l);
+   const t=stripeTex.clone();t.needsUpdate=true;const k=new THREE.Mesh(new THREE.RingGeometry(1,2,64,1),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide}));k.rotation.x=-Math.PI/2;k.position.set(x,.14+D.lwarn.length*.02,z);k.visible=false;G.add(k);D.lwarn.push(k)}
+  D.spawns=[[-50,-50,0],[50,-50,0],[-50,50,0],[50,50,0],[-22,-54,0],[22,-54,0],[-22,54,0],[22,54,0]];
+  D.spawnDry=[[-18,-20,3],[18,-20,3],[-18,20,3],[18,20,3],[-47,-6,6],[47,-6,6]];
+  // PvP-ready (unused for now): a team on each side (west, east), 8 free-for-all spots
+  D.pvp={a:[[-47,-6,6],[-46,-26,0],[-46,26,0],[-30,0,0]],b:[[47,-6,6],[46,-26,0],[46,26,0],[30,0,0]],ffa:D.spawns.map(s=>s.slice())};
   B.done();addSpawnersL(D,G)}};
 const MAPC={};let MAP=null,OB=[],obMeshes=[],HIVES=[];
 function useMap(id){if(!MAPC[id]){const G=new THREE.Group(),D={id,OB:[],ob:[],G};MAPDEF[id](G,D);scene.add(G);MAPC[id]=D}
@@ -850,14 +882,15 @@ const HZ={from:6,
  met:{r:3.2,warn:2,fall:.45,dmgP:30,dmgE:60},                       // Scorched Outpost: a red ring for 2 s, then an impact
  lava:{tick:1,dmgP:12,dmgE:15,warn:3.5,on:14,gap:12},               // Lava Rift: a channel widens (striped mark first)
  wat:{base:.35,deep:1,tick:1,dmgP:7,dmgE:5,warn:5,rise:6,stages:[[6,.95],[8,1.6],[10,2.2]]}, // Flooded Ruins: rising water
- rock:{r:3.2,warn:2.5,fall:.45,dmgP:30,dmgE:60},                    // Cliff Station: rockfalls on the upper deck (a red circle for 2.5 s)
+ rock:{r:3.2,warn:2.5,fall:.45,dmgP:30,dmgE:60},
+ lrise:{warn:4,grow:5,stages:[[6,14],[8,30],[10,130]]},                // The Spire: lava spreads from the pools (radius per stage)                    // Cliff Station: rockfalls on the upper deck (a red circle for 2.5 s)
  slow:.6};
-const H={eKill:0,eDmg:0,pDmg:0,mt:3,mets:[],lv:{st:'idle',t:6,ch:0},wl:.35,ws:0,wst:'idle',wt:0,w0:.35,w1:.35,told:0};
+const H={eKill:0,eDmg:0,pDmg:0,mt:3,mets:[],lr:0,lr1:0,ls:0,lst:'idle',lv:{st:'idle',t:6,ch:0},wl:.35,ws:0,wst:'idle',wt:0,w0:.35,w1:.35,told:0};
 const metRingG=new THREE.RingGeometry(HZ.met.r-.3,HZ.met.r,40),metRingM=new THREE.MeshBasicMaterial({color:0xff2a2a,side:THREE.DoubleSide}),
  metDiscG=new THREE.CircleGeometry(HZ.met.r,40),metDiscM=new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide}),
  metInG=new THREE.RingGeometry(.82,1,40),metRockM=new THREE.MeshBasicMaterial({color:0xff8a3d});
 function resetHaz(){H.mets.splice(0).forEach(m=>scene.remove(m.g,m.rock));Object.assign(H,{mt:3,told:0,ws:0,wst:'idle',wt:0});Object.assign(H.lv,{st:'idle',t:6,ch:0});
- H.wl=H.w0=H.w1=MAP.watBase??HZ.wat.base;if(MAP.wideM){MAP.wideM.forEach(m=>m.visible=false);MAP.markM.forEach(m=>m.visible=false)}if(MAP.water){MAP.water.position.y=H.wl;MAP.wmark.visible=false}}
+ H.wl=H.w0=H.w1=MAP.watBase??HZ.wat.base;H.lr=H.lr1=0;H.ls=0;H.lst='idle';if(MAP.lavaD){MAP.lavaD.forEach(l=>l.visible=false);MAP.lwarn.forEach(k=>k.visible=false);MAP.poolW.forEach(w=>w.visible=true)}if(MAP.wideM){MAP.wideM.forEach(m=>m.visible=false);MAP.markM.forEach(m=>m.visible=false)}if(MAP.water){MAP.water.position.y=H.wl;MAP.wmark.visible=false}}
 function lavaAt(x,z,pending){if(MAP.haz!=='lava')return false;for(const [x0,x1,z0,z1] of MAP.lava)if(x>x0&&x<x1&&z>z0&&z<z1)return true;
  if(H.lv.st==='on'||(pending&&H.lv.st==='warn')){const [x0,x1,z0,z1]=MAP.wide[H.lv.ch];if(x>x0&&x<x1&&z>z0&&z<z1)return true}return false}
 const inWater=o=>MAP.lvl?(o.y||0)<watAtL(o.x,o.z)-.05:MAP.haz==='water'&&(o.y||0)<H.wl-.05,deepAt=o=>MAP.lvl?watAtL(o.x,o.z)-(o.y||0)>HZ.wat.deep:MAP.haz==='water'&&H.wl-(o.y||0)>HZ.wat.deep;
@@ -888,7 +921,17 @@ function updateHaz(dt){
   else if(H.wst==='warn'){H.wt-=dt;MAP.wmark.visible=(H.wt*4|0)%2===0;if(H.wt<=0){H.wst='rise';H.wt=C.rise;MAP.wmark.visible=false}}
   else if(H.wst==='rise'){H.wt-=dt;H.wl=H.w1+(H.w0-H.w1)*Math.max(0,H.wt/C.rise);if(H.wt<=0){H.wl=H.w1;H.wst='idle';H.ws++}}
   MAP.water.position.y=H.wl}
- else if(MAP.haz==='rock')rockTick(dt)}
+ else if(MAP.haz==='rock')rockTick(dt)
+ else if(MAP.haz==='lavarise')lavaRiseTick(dt)}
+// The Spire's lava (from wave 6): in stages it spreads from the two pools across the ground floor, flat crisp discs with a
+// hard edge; flashing yellow stripes mark where it will reach and a banner warns first; the tower, bridges and perches stay dry
+function lavaRiseTick(dt){const C=HZ.lrise,st=C.stages[H.ls];
+ if(H.lst==='idle'&&st&&W.n>=st[0]&&waveOn()){H.lst='warn';H.lt=C.warn;H.lr0=H.lr;H.lr1=st[1];snd('aim');
+  banner(H.ls===0?'Lava rising from the pools!':H.ls===1?'The lava is spreading! Keep off the ground floor':'Lava floods the ground floor! Get up the tower',3);
+  MAP.lwarn.forEach(k=>{k.geometry.dispose();k.geometry=new THREE.RingGeometry(Math.max(.1,H.lr),Math.min(H.lr1,90),96,1);k.scale.setScalar(1);k.material.map.repeat.set(H.lr1/2,H.lr1/2)})}
+ else if(H.lst==='warn'){H.lt-=dt;const on=(H.lt*4|0)%2===0;MAP.lwarn.forEach(k=>k.visible=on);if(H.lt<=0){H.lst='grow';H.lt=C.grow;MAP.lwarn.forEach(k=>k.visible=false)}}
+ else if(H.lst==='grow'){H.lt-=dt;H.lr=H.lr1+(H.lr0-H.lr1)*Math.max(0,H.lt/C.grow);if(H.lt<=0){H.lr=H.lr1;H.lst='idle';H.ls++}}
+ MAP.lavaD.forEach(l=>{l.visible=H.lr>.05;l.scale.setScalar(Math.max(.01,H.lr));l.material.map.repeat.setScalar(Math.max(1,H.lr/3))});MAP.poolW.forEach(w=>w.visible=H.lr<7)}
 // Cliff Station's rockfalls (from wave 6): a flat red circle on the upper deck for 2.5 s, then a rock falls from the cliff and
 // hurts anything inside (the control room's roof keeps the inside safe); more often each wave; nothing dodges them
 const rockFallM=new THREE.MeshLambertMaterial({color:0x6a5648,flatShading:true});

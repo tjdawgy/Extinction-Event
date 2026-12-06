@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.6.1**
+Version: **GA v0.6.2**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -94,6 +94,26 @@ automatically.
   factions, no errors; backstop respawns 0-2 per run; spawn-to-contact 5-8 s on average.
   Time to reach a player on the upper deck from the sea: Swarmers 12-22 s, Shardlings
   14-27 s, Brutes 23-49 s, Bastions 35-77 s, all by the ramps.
+- **The Spire** (`spire`, GA v0.6.2, 120 × 120, mirrored east-west): a tower in the middle,
+  a mid ring (3 m, 40 × 46) round a high top (6 m, 20 × 22) with the spire itself (nobody
+  stands on it) and two low walls. Ramps ground to mid on the north and south, mid to top
+  on the west and east. From the top two bridges (4 m wide, high, 6 m) run east and west to
+  two sniper perches (14 × 26, 6 m) with low walls facing the tower; under each bridge is
+  open ground and the mid ring (stacked floors). Each perch has a ledge (3 m) below its
+  north end as a double-jump route up, and you can drop down from it. On the ground: two
+  mirrored shallow pools (0.3 deep, slow you), crates and low walls. Hazard from wave 6:
+  lava spreads from the pools in stages (wave 6 to 14 m round each pool, wave 8 to 30 m,
+  wave 10 the whole ground floor), each with a banner and flashing yellow stripes over the
+  ground it will reach for 4 s, then 5 s of spreading; flat discs with a hard edge. Lava
+  hurts on the ground floor only (12 to the player, 15 to enemies, every second); the mid
+  ring, top, bridges, perches and ledges stay dry, and enemies spawn on them once the
+  ground spawn spots are under lava.
+  Measured (GA v0.6.2, the bot on the top): waves 1-3 and 6-8 against both factions, no
+  errors; backstop respawns 0-3 per run; spawn-to-contact 17-29 s on average (the longest:
+  ground spawns 35-50 m out, the player up the tower). Time to reach a player on the top:
+  Brutes 22-28 s, Bastions 35-50 s; on a bridge: Shardlings 10-12 s, Brutes 22-29 s; on a
+  perch: Swarmers 15-17 s, Bastions 45-54 s. Under a bridge, enemies on the ground reach
+  you there; on the bridge, an enemy below can't hit you (checked).
 
 ## Levels (GA v0.6)
 The new maps (`lvl: 1`) are built from solids instead of the old round and box obstacles
@@ -131,6 +151,10 @@ The new maps (`lvl: 1`) are built from solids instead of the old round and box o
   "Close" needs your level (within 1.3 m of height): an enemy below you isn't in reach.
 - Backstop and last-enemy arrows work on every level: progress is measured as the
   distance along the routes, not the straight line.
+- Stacked floors (The Spire's bridges): the player, enemies, bullets, grenades and spit all
+  handle a floor over another (each surface is its own routing node, a body stands on the
+  surface below its feet and bumps its head on the one above, bullets hit the bridge's
+  collision box). An enemy below you is never "close": melee needs your level.
 - Horde pacing (`spotL`): each map has 6 to 8 spawn spots; each spawn (and Axiarch warp-in,
   and a backstop respawn) picks one out of your line of sight and 35 to 50 m away when it
   can, otherwise the nearest to 42 m preferring unseen ones; spots under deep water or
@@ -155,6 +179,8 @@ long sightlines are broken by cover.
   corners. Same from all four sides.
 - Cliff Station: team A (defenders) in and beside the control room; team B (attackers) on
   the sea edge and in the two tunnels; free-for-all spread over the dock, catwalk and deck.
+- The Spire: team A on the west perch and the west ground floor, team B the mirror on the
+  east; free-for-all: the four corners and four points on the north and south edges.
 
 ## Enemy factions
 - **Bloomhost**: a swarm that pours out of four hives. Swarmers (fast melee, leap at
@@ -294,6 +320,8 @@ the Bloomhost.
 - Flat, crisp shapes only: no glow, halos or blur on guns, effects or markers.
 
 ## Version history
+- GA v0.6.2 — The Spire: stacked floors (bridges over the ground and the mid ring), sniper
+  perches, the lava spreading from the pools. The map picker holds all six maps.
 - GA v0.6.1 — Cliff Station with rockfalls on the upper deck. Routing: tall solids thinner
   than a cell count as walls for big bodies, every body uses a cell beside a drop only to
   drop off it, bodies off the routes step back onto them, and enemies slide along a ledge
