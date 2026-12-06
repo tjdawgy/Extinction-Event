@@ -20,8 +20,10 @@ self.addEventListener('fetch', e => {
   if (page) { // network first, cached copy offline. v2.97: 'no-cache' revalidates with the server every time, so the phone's HTTP
     // cache (GitHub Pages sends max-age=600) can't hand back an older index.html while online. A navigate request can't be
     // copied with options, so the page is fetched by its URL.
-    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); } return r; })
-      .catch(() => caches.match('./index.html', { ignoreSearch: true }).then(r => r || caches.match('./'))));
+    // Ground Assault (the first-person mode in ground-assault/) keeps its own cached page, so it never replaces the RTS's index.html.
+    const ga = url.pathname.includes('/ground-assault/'), key = ga ? url.pathname.replace(/\/$/, '/index.html') : './index.html';
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); } return r; })
+      .catch(() => caches.match(key, { ignoreSearch: true }).then(r => r || (ga ? Response.error() : caches.match('./')))));
     return;
   }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => { // cache first, refreshed in the background
