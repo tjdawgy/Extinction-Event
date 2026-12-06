@@ -16,6 +16,15 @@ walk into round cover slide along it for a moment (`e.stk`). An enemy pressed ag
 heads for the box's nearer corner inside the arena, then along its side (`e.wps`); stuck
 again within 8 s, it follows a distance map to the player for 6 s (`navField`, `flowDir`,
 `e.pm`: 1 m cells, rebuilt every 0.5 s).
+- Lava and deep water (GA v0.5): the distance map treats lava on the ground (not on a
+  raised path) and water more than 1 m deep as blocked, with a 0.45 m margin so routes
+  don't clip a corner (`hzCell`, the `hz` layer in `navField`, recomputed when the hazard
+  changes). An enemy about to step into one takes the distance map round it, or stands
+  still when there is no way round (the widened Rift channel cuts the canyon in two for
+  14 s; the backstop covers anything longer). It is never moved into one by its own step
+  or by being pushed. If lava widens or water rises under it, it walks to the nearest
+  spot it can stand on (`escapeDir`: rings out to 10 m). Nothing reacts to a warning
+  marker (a standing rule).
 - Stuck backstop (`BACKSTOP` 20 s, `respawn`): an enemy that has got no closer to the
   player for 20 s goes back to a spawn point with its normal spawn effect, keeping its
   health and shield: a Bloomhost enemy rises again at the hive nearest the player, an
@@ -116,6 +125,18 @@ shows "Take [gun]" above SWAP (E on desktop). Taking it puts the gun in its slot
 standard), replacing the one there, and switches to it. It stays until the next crate
 lands. A later lava widening or water rise can cover a crate; it can still be taken.
 
+## Embedding (GA v0.5)
+Only when the page runs in a same-origin frame (`window.parent !== window` and the
+parent's origin is ours, `EMB`); opened directly, nothing changes. Messages go to the
+parent with `postMessage(msg, location.origin)`:
+- `{ga:'ready'}` once the menu has faded in (the fade's transitionend, or 1.5 s).
+- `{ga:'match-start'}` when Deploy or Redeploy starts a match.
+- `{ga:'match-end'}` when you are back on the start menu after a match (death) or Quit.
+- `{ga:'exit'}` when "Back to Extinction Event" is tapped; the link is not followed.
+From the parent, `{ga:'insets', t, r, b, l}` (pixels) sets the safe-area padding
+(`--sa-t`, `--sa-r`, `--sa-b`, `--sa-l`, clamped to 0-200), because a frame on iPhone
+reports zero safe areas. Only messages from the parent window and our origin are read.
+
 ## Files
 - `index.html` — the whole game (HTML, CSS and JavaScript in one file). With `?test` in the
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
@@ -175,7 +196,9 @@ the Bloomhost.
 ## Version history
 - GA v0.5 — the start menu, Settings and Pause in the RTS main menu's style; system fonts
   (no Google Fonts); all maps built and drawn before the menu fades in once; pressed
-  states on touch; 30 fps backdrop in menus; HUD written only on change.
+  states on touch; 30 fps backdrop in menus; HUD written only on change. Enemies route
+  round lava and deep water and walk out when it widens or rises under them. Messages to
+  a same-origin parent frame and safe-area insets from it.
 - GA v0.4 — weapons: two slots (light and standard), eight guns, Swap (button, Q, 1/2,
   wheel), a two-gun HUD, weapon crates after every wave from wave 2 with a Take button.
 - GA v0.3.1 — stuck backstop (20 s, back to a spawn point); arrows to the last 3 enemies
