@@ -166,7 +166,7 @@ test('settings: sliders apply while dragging; Music Off keeps the effects, Effec
   await page.click('#t_order button[data-v="0"]'); await page.click('#trkList button[data-id="metal"]');
   // a reload keeps every setting
   await page.reload(); await page.waitForTimeout(300);
-  await page.click('#bSettings');
+  await page.evaluate(() => showStart()); await page.click('#bSettings'); // v3.13: Settings is on the main menu
   const ui = await page.evaluate(() => ({ m: document.getElementById('n_master').textContent, mu: document.getElementById('n_music').textContent, fx: document.getElementById('n_sfx').textContent,
     mOn: document.querySelector('#t_music .on').textContent, fxOn: document.querySelector('#t_sfx .on').textContent, order: document.querySelector('#t_order .on').textContent,
     off: [...document.querySelectorAll('#trkList button:not(.on)')].map(b => b.dataset.id) }));
@@ -176,7 +176,7 @@ test('settings: sliders apply while dragging; Music Off keeps the effects, Effec
   await page.reload(); await page.waitForTimeout(300);
   assert.deepStrictEqual(await page.evaluate(() => [AUD.musicOn, AUD.sfxOn, AUD.music]), [false, false, 0.5]);
   // Reset: the defaults (Master 100%, Music 50%, Effects 100%, both on, shuffle, every song)
-  await page.click('#bSettings'); await page.click('#bAudReset');
+  await page.evaluate(() => showStart()); await page.click('#bSettings'); await page.click('#bAudReset');
   assert.deepStrictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('extinctionEvent.audio'))), { master: 1, music: 0.5, sfx: 1, musicOn: true, sfxOn: true, shuffle: true, off: [] });
   assert.strictEqual(await page.textContent('#n_music'), '50%');
   assert.deepStrictEqual(errors, []);
@@ -186,12 +186,12 @@ test('settings: sliders apply while dragging; Music Off keeps the effects, Effec
 test('settings mid-match and in the Test Range leave the game as it was; the background pauses the music', { skip }, async () => {
   const { page, errors } = await openPage(browser, PHONE);
   await page.mouse.click(5, 200);
-  await page.click('#bSettings'); await page.waitForTimeout(300);
+  await page.evaluate(() => showStart()); await page.click('#bSettings'); await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(OUT, 'settings-menu.png') });
   assert.ok(await page.isDisabled('#bSkip'), 'Skip waits for a match');
   await page.click('#bSetBack');
-  assert.ok(await page.isVisible('#bPlay'), 'back at the main menu');
-  await toMatch(page);
+  assert.ok(await page.isVisible('#bMC'), 'back at the main menu');
+  await page.click('#bMC'); await toMatch(page);
   await page.evaluate(() => { game.countdown = 0; }); await page.waitForTimeout(800);
   await page.click('#bPause');
   const before = await page.evaluate(() => ({ t: game.t, seed: game.seed, n: game.ents.length, cr: game.sides[myS()].credits }));
@@ -216,7 +216,7 @@ test('settings mid-match and in the Test Range leave the game as it was; the bac
   s = await st(page);
   assert.ok(s.decks.find(d => d.live).t >= at - 0.05, 'resumed where it was');
   // the Test Range: battle songs; the gear opens Settings, the fight waits and carries on
-  await page.evaluate(() => showStart()); await page.click('#bRange');
+  await page.evaluate(() => showMC()); await page.click('#bRange');
   await page.waitForFunction(() => TR.on && MUSIC.cur && !MUSIC.cur.el.paused, null, { timeout: 5000 });
   assert.ok((await st(page)).title.live === false, 'no title theme in the Test Range');
   await page.evaluate(() => { hideOverlay(); TR.tool = { kind: 'u', type: 'rifle', fac: 'lastfist' }; trPlace([0], 300, 0, TR.tool, 0, 3); trPlace([0], 700, 0, TR.tool, 1, 3); trGoTap(); });
@@ -234,7 +234,7 @@ test('settings mid-match and in the Test Range leave the game as it was; the bac
 });
 
 test('settings fit a small iPhone in landscape without scrolling', { skip }, async () => {
-  const { page, errors } = await openPage(browser, NARROW);
+  const { page, errors } = await openPage(browser, NARROW, { menu: 'main' });
   await page.click('#bSettings'); await page.waitForTimeout(300);
   const r = await page.evaluate(() => { const b = document.getElementById('box'); return { sh: b.scrollHeight, ch: b.clientHeight, sw: document.documentElement.scrollWidth, w: innerWidth }; });
   assert.ok(r.sh <= r.ch + 1, 'no vertical scroll: ' + JSON.stringify(r));

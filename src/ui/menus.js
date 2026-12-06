@@ -85,36 +85,63 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function peekSave() {
   try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s); const m = (o && o.map) || { id: 'classic', v: 1 }; return o && SAVE_OK.includes(o.v) && MAPS[m.id] && MAPS[m.id].v === m.v ? { t: o.t, diffKey: o.diffKey, map: m.id } : null; } catch (e) { return null; } // v2.65: and its map
 }
-function showStart() {
+// v3.13 (batch 7e): the main menu is the game's modes, in order: Campaign and Multiplayer (coming soon: a tap only says so), Military
+// Command (the RTS: showMC), Ground Assault (its own page, ground-assault/index.html, by a relative link) and Settings. Everything the
+// v3.12 main menu held for the RTS (resume, the match setup, Codex, Test Range) is on the Military Command screen.
+function menuReset() {
   tutOff(); // v2.46
   trOff(); // v2.81
   document.body.classList.remove('spectate'); // v2.38
   clearTimeout(endTimer); endTimer = null; endAim(); $('abil').classList.add('hide'); $('ext').classList.add('hide'); document.body.classList.remove('ext-on');
   running = false; paused = false; game = null; closePanel(); hideInfo(); hideCountdown(); applyZoom(1);
-  const sv = peekSave();
+}
+const SOON = 'Coming soon';
+function showStart() {
+  menuReset();
   overlay(`<span class="ver">v${VERSION}</span><h1>Extinction <span>Event</span></h1>
+    <div class="mmenu">
+      <button class="ghost soon" id="bCampaign" aria-disabled="true">Campaign<span class="tag">${SOON}</span></button>
+      <button class="ghost soon" id="bMulti" aria-disabled="true">Multiplayer<span class="tag">${SOON}</span></button>
+      <button class="big" id="bMC">Military Command</button>
+      <button class="ghost" id="bGA">Ground Assault</button>
+      <button class="ghost" id="bSettings">Settings</button>
+    </div>`);
+  $('box').classList.add('mm');
+  wireSettings(showStart); // v3.02: Settings replaces the Sound switch
+  for (const id of ['bCampaign', 'bMulti']) $(id).addEventListener('click', () => toast(`${$(id).firstChild.textContent}: ${SOON.toLowerCase()}`, 'ok'));
+  $('bMC').addEventListener('click', showMC);
+  $('bGA').addEventListener('click', () => { location.href = GA_HREF; }); // v3.12: the separate Ground Assault mode (relative: GitHub Pages and the home-screen app)
+  $('box').querySelector('.ver').addEventListener('click', showDev); // the dev menu (v2.38): tap the version
+  if (!TUT.prompted && !tutLoad().seen) tutFirstPrompt(); // v2.46: first launch only
+}
+const GA_HREF = 'ground-assault/'; // its start page, ground-assault/index.html (served as the folder's index)
+// v3.13: Military Command, the RTS: Resume (a saved match), Play (the match setup: difficulty, your faction and the opponent's here,
+// then the battlefield screen: map, start side, colour, conditions, Shuffle nodes), Test Range, Codex, Back to the main menu
+function showMC() {
+  menuReset();
+  const sv = peekSave();
+  overlay(`<span class="ver">v${VERSION}</span><h1>Military <span>Command</span></h1>
     <p>Pick a side, grow an outpost, field an army and destroy the enemy HQ before it destroys yours.</p>
     <div class="how">
       <div><b>Build and upgrade</b>Tap an empty pad then a building card, or just tap a card. Tap a building to upgrade, repair or sell it. Hold any card for details.</div>
       <div><b>Control the field</b>Ground troops standing on a field node capture it for extra income. Your HQ is ${hqShieldTxt(REWORK).replace(/^Shielded/, 'shielded')}.</div>
-      <div><b>Command your army</b>Select units (tap them, double-tap one for its type, hold and draw a loop, or All on the left), then tap the ground to move them, or Attack, Hold or Retreat. Drag to look around.</div>
+      <div><b>Command your army</b>Select units (tap them, double-tap one for its type, hold and draw a box, or All on the left), then tap the ground to move them, or Attack, Hold or Retreat. Drag to look around.</div>
     </div>
     <div class="setup"><span class="lbl">Difficulty</span>${diffSeg()}<span class="lbl">You</span>${facSeg('meSeg', 'me')}<span class="lbl">Opponent</span>${facSeg('foeSeg', 'foe')}<p class="fdesc" id="facDesc">${factionDesc(facPick.me)}</p></div>
-    <div class="row mrow">${sv ? `<button class="big" id="bResume">Resume match</button><button class="ghost" id="bPlay">New match</button><span class="lbl">${DIFF[sv.diffKey] ? DIFF[sv.diffKey].label : ''}${sv.map !== 'classic' ? ', ' + cxEsc(MAPS[sv.map].display.name) : ''}, ${fmtTime(sv.t)} in</span>` : '<button class="big" id="bPlay">Start match</button>'}<button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bRange">Test Range</button><button class="ghost" id="bGA">Ground Assault</button><button class="ghost" id="bSettings">Settings</button></div>`);
-  wireDiff(); wireFactions(); wireSettings(showStart); // v3.02: Settings replaces the Sound switch
+    <div class="row mrow">${sv ? `<button class="big" id="bResume">Resume match</button><button class="ghost" id="bPlay">New match</button><span class="lbl">${DIFF[sv.diffKey] ? DIFF[sv.diffKey].label : ''}${sv.map !== 'classic' ? ', ' + cxEsc(MAPS[sv.map].display.name) : ''}, ${fmtTime(sv.t)} in</span>` : '<button class="big" id="bPlay">Play</button>'}<button class="ghost" id="bRange">Test Range</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bBack">Back</button></div>`);
+  wireDiff(); wireFactions();
   $('bRange').addEventListener('click', trOpen); // v2.81: the Test Range
-  $('bGA').addEventListener('click', () => { location.href = 'ground-assault/'; }); // v3.12: the separate Ground Assault mode (relative: GitHub Pages and the home-screen app)
   $('bCodex').addEventListener('click', () => openCodex(CX.tab));
   $('bPlay').addEventListener('click', showMapSelect);
+  $('bBack').addEventListener('click', showStart);
   if (sv) $('bResume').addEventListener('click', resumeGame);
-  $('box').querySelector('.ver').addEventListener('click', showDev); // the dev menu (v2.38): tap the version
-  if (!TUT.prompted && !tutLoad().seen) tutFirstPrompt(); // v2.46: first launch only
+  $('box').querySelector('.ver').addEventListener('click', showDev);
 }
 /* ---------- Map select (v2.65, docs/TWO_LANE.md) ----------
    Before each new match: one card per map, from its display fields, with a thumbnail the game draws from the map data
    (lanes, blockers, bases, nodes), so it can't disagree with the map. Classic is the default; the choice is remembered. */
-const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles'];
-const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c) && (k !== 'isles' || !!REWORK.b7d); // v3.10: Rift Canyon only with batch 7c; v3.11: Shattered Isles only with batch 7d
+const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel'];
+const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c) && (k !== 'isles' || !!REWORK.b7d) && (k !== 'citadel' || !!REWORK.b7e); // v3.13: The Citadel only with batch 7e; v3.10: Rift Canyon only with batch 7c; v3.11: Shattered Isles only with batch 7d
 let mapPick = 'classic';
 try { const k = localStorage.getItem(MAP_KEY); if (k && mapOn(k) && MAP_ORDER.includes(k)) mapPick = k; } catch (e) {}
 function drawMapThumb(cv, m) {
@@ -133,6 +160,7 @@ function drawMapThumb(cv, m) {
   for (const ln of m.lanes) { c.strokeStyle = m.isles ? '#7a5a3a' : 'rgba(190,175,140,0.35)'; c.lineWidth = ln.width * k; c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke(); }
   for (const b of m.blockers || []) { c.fillStyle = '#3a4054'; c.strokeStyle = 'rgba(200,210,240,0.35)'; c.lineWidth = 1; c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); c.stroke(); }
   if (m.isles) for (const C of m.isles.cliff) { c.fillStyle = '#4a4038'; c.strokeStyle = '#d6c7aa'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(X(C.c[0]), Y(C.c[1]), C.R * k, C.R * k, 0, 0, 7); c.fill(); c.stroke(); } // v3.11: cliff islands (aircraft only)
+  if (m.citadel) { const F = m.citadel; c.fillStyle = '#2c2a33'; c.fillRect(X(F.c[0] - F.hx), Y(F.c[1] - F.hy), 2 * F.hx * k, 2 * F.hy * k); c.fillStyle = '#d6cfe2'; for (const q of walls7e(m)) { const [a, b, d, e] = q.r; c.fillRect(X(a), Y(b), Math.max(1.5, (d - a) * k), Math.max(1.5, (e - b) * k)); } } // v3.13: The Citadel's fortress
   if (m.canyon) { c.strokeStyle = '#e7c9a0'; c.lineWidth = 2; for (const Q of m.canyon.pass) { c.beginPath(); c.moveTo(X(Q.x), Y(Q.y0) - 1); c.lineTo(X(Q.x), Y(Q.y1) + 1); c.stroke(); } } // v3.10: Rift Canyon's burrow passages
   m.bases.forEach((b, s) => { const you = startPick === 'right' ? 1 : startPick === 'left' ? 0 : -1; c.fillStyle = you < 0 ? '#9aa6bd' : s === you ? '#39c8ff' : '#ff4d4d'; /* v2.93: your start base in blue */ for (const p of b.pads) c.fillRect(X(p[0]) - 1.5, Y(p[1]) - 1.5, 3, 3); c.fillRect(X(b.hq[0]) - 4, Y(b.hq[1]) - 4, 8, 8); });
   for (const n of m.nodes) {
@@ -200,7 +228,7 @@ function showMapSelect() {
   shufRow7(); // v3.07 (b7a)
   wireStartColor(); // v2.93
   $('bMapGo').addEventListener('click', startGame);
-  $('bMapBack').addEventListener('click', showStart);
+  $('bMapBack').addEventListener('click', showMC); // v3.13: back to Military Command
 }
 /* ---------- Dev menu: spectate an AI-vs-AI match (v2.38, audit phase 4) ----------
    Behind the version label on the start screen. Each side: faction, AI preset (Default or Legacy) and personality; a

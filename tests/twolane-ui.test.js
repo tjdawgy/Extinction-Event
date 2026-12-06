@@ -48,7 +48,7 @@ for (const dev of [PHONE, NARROW]) test(`Two-Lane at ${dev.width}×${dev.height}
   assert.ok(await page.evaluate(k => { const b = fwdAt(game, FWD_SLOT + k); return !!b && b.type === 'turret' && b.side === 0; }, P.k), 'a Turret goes up on the forward pad');
   await page.screenshot({ path: require('path').join(require('os').tmpdir(), `ee-twolane-${dev.width}.png`) });
   // back to the menu: the next match starts on Two-Lane (remembered); picking Classic plays Classic
-  await page.evaluate(() => showStart()); await page.click('#bPlay'); await page.waitForTimeout(150);
+  await page.evaluate(() => showMC()); await page.click('#bPlay'); await page.waitForTimeout(150);
   assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.mapc.on')].map(c => c.dataset.m)), ['twolane']);
   await page.click('.mapc[data-m="classic"]'); await page.click('#bMapGo'); await page.waitForTimeout(150);
   assert.deepStrictEqual(await page.evaluate(() => [MAP.id, L, game.nodes.filter(n => !n.x7).length, CAMY.max - CAMY.min, cam.y]), ['classic', 1700, 3, 0, 0]); // v3.07: Classic's three map nodes (batch 7a adds four flank nodes, n.x7)

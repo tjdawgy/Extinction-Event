@@ -104,9 +104,10 @@ function setup7d(g) {
 // the navigation overlay for AI paths around deep water
 function sea7dTick(g, T, t, st, dt) {
   const X = g.x7b, S = B7D.sea;
-  X.L = level7d(T, t); X.La = level7d(T, t + S.ahead);
+  X.L = level7d(T, t); X.La = level7d(T, t + sea7e(g)); // v3.13 (b7e): 10 s ahead
   const lr = level7d(T, t + S.ramp);
   if (Math.abs(lr - X.L) > 0.005) X.Lt = lr; else { const td = tide7d(T, t); X.Lt = level7d(T, t + Math.min(td.toHi, td.toLo) + S.ramp); }
+  if (rwB7e(g)) sea7eTick(g, T, t); // v3.13 (b7e): the ripple line 10 s ahead, high tide announced 10 s before (src/sim/rework-7e.js)
   if (t >= T.s1) { const k = Math.floor((t - T.s1) / S.half); if (k !== X.tp) { const was = X.tp; X.tp = k; if (was >= 0 || k > 0) { const td = tide7d(T, t); ev(g, { type: 'ev7dTide', hi: td.hi, st, toHi: td.toHi, toLo: td.toLo }); } } }
   if (Math.floor(t / EV7B.tick) !== Math.floor((t - dt) / EV7B.tick)) { nodes7d(g); units7d(g, EV7B.tick); }
   if (X.La > 0 && NAV.on) { navSea7d(g); NAV.x7 = X; NAV.x7d = [!!g.sides[0].direct, !!g.sides[1].direct]; }

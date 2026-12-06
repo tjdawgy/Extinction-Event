@@ -11,7 +11,7 @@ test.before(async () => { if (pw) browser = await pw.chromium.launch(); });
 test.after(async () => { if (browser) await browser.close(); });
 
 test('title screen: name and version', { skip }, async () => {
-  const { page, errors } = await openPage(browser, PHONE);
+  const { page, errors } = await openPage(browser, PHONE, { menu: 'main' });
   assert.strictEqual(await page.title(), 'Extinction Event');
   assert.match(await page.textContent('#box h1'), /Extinction\s*Event/);
   assert.match(await page.textContent('#box .ver'), /^v\d+\.\d+(\.\d+)?$/);
@@ -21,7 +21,7 @@ test('title screen: name and version', { skip }, async () => {
 
 test('title image: shows first, covers the screen uncropped-centered, tap goes to the main menu', { skip }, async () => {
   for (const dev of [PHONE, { width: 396, height: 858, insets: { top: 59, bottom: 34, left: 0, right: 0 } }]) { // landscape and portrait
-    const { page, errors } = await openPage(browser, dev, { title: true });
+    const { page, errors } = await openPage(browser, dev, { title: true, menu: 'main' });
     await page.waitForFunction(() => { const i = new Image(); i.src = 'assets/title-screen.jpg'; return i.decode().then(() => i.naturalWidth > 0, () => false); });
     const r = await page.evaluate(() => { const t = $('title'), cs = getComputedStyle(t), b = t.getBoundingClientRect(), hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
       return { size: cs.backgroundSize, pos: cs.backgroundPosition, img: cs.backgroundImage, w: b.width, h: b.height, top: hit === t || t.contains(hit), text: t.textContent, anim: getComputedStyle(t.querySelector('b')).animationName }; });
@@ -35,7 +35,7 @@ test('title image: shows first, covers the screen uncropped-centered, tap goes t
     await page.mouse.click(dev.width * 0.3, dev.height * 0.5);
     await page.waitForTimeout(500);
     assert.strictEqual(await page.evaluate(() => !!$('title')), false, 'title screen removed after the tap');
-    assert.ok(await page.isVisible('#bPlay'), 'main menu is showing');
+    assert.ok(await page.isVisible('#bMC'), 'main menu is showing'); // v3.13: the new main menu (Military Command holds Play)
     assert.strictEqual(await page.evaluate(() => game), null, 'the tap did not start a match');
     assert.deepStrictEqual(errors, []);
     await page.close();

@@ -69,7 +69,7 @@ test('All selects the whole army; tapping a lane selects the units in it (base u
   await page.click('#lanes [data-k="0"]');
   assert.deepStrictEqual(await selIds(page), [...I.s, ...I.n].sort((a, b) => a - b), 'North adds its two');
   await page.click('#selX');
-  await page.evaluate(() => { game.over = true; running = false; showStart(); });
+  await page.evaluate(() => { game.over = true; running = false; showMC(); });
   await start(page, 'classic');
   assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#lanes button')].map(b => b.dataset.k)), ['all'], 'Classic: All only');
   assert.deepStrictEqual(errors, []);
@@ -287,7 +287,7 @@ test('control groups: hold to save (with a confirmation), tap to select, double-
 for (const dev of [PHONE, NARROW]) test(`control group slots at ${dev.width}×${dev.height}: 44 pt, on screen, uncovered, in the bottom panel in both views, on every map`, { skip }, async () => {
   const { page, errors } = await openPage(browser, dev);
   for (const map of ['classic', 'twolane', 'threelane']) {
-    if (map !== 'classic') await page.evaluate(() => { game.over = true; running = false; showStart(); });
+    if (map !== 'classic') await page.evaluate(() => { game.over = true; running = false; showMC(); });
     await start(page, map); await page.evaluate(HELPERS);
     for (const selecting of [false, true]) {
       if (selecting) await page.evaluate(() => { spawnUnit(game, 0, 'rifle', 520, 0); refreshUI(true); selAll(); });

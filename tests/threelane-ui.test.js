@@ -68,7 +68,7 @@ test('the lane-map tip shows once (v2.74: one tip for every lane map, replacing 
   assert.ok(await page.isVisible('#tipLanes')); assert.match(await page.textContent('#tipLanes'), /select, then command/);
   await page.click('#bTipOk');
   assert.deepStrictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('extinctionEvent.tips'))), { split: 1, split3: 1, lanes: 1 });
-  await page.evaluate(() => { game.over = true; showStart(); }); await page.click('#bPlay'); await page.click('.mapc[data-m="twolane"]'); await page.click('#bMapGo'); await page.waitForTimeout(200);
+  await page.evaluate(() => { game.over = true; showMC(); }); await page.click('#bPlay'); await page.click('.mapc[data-m="twolane"]'); await page.click('#bMapGo'); await page.waitForTimeout(200);
   assert.ok(!(await page.isVisible('#tipLanes')), 'once for every lane map');
   assert.deepStrictEqual(errors, []);
   await page.close();

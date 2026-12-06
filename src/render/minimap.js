@@ -15,6 +15,7 @@ function drawMinimap(c, g, w, h) {
     for (const ln of MAP.lanes) { c.strokeStyle = 'rgba(150,170,200,0.22)'; c.lineWidth = Math.max(2, ln.width / mmDepth() * (h / 2 - 4)); c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(mx(x), my(y)) : c.moveTo(mx(x), my(y))); c.stroke(); }
     c.fillStyle = 'rgba(10,12,20,0.75)';
     for (const b of MAP.blockers) { c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(mx(x), my(y)) : c.moveTo(mx(x), my(y))); c.closePath(); c.fill(); }
+    if (MAP.citadel) drawMinimap7e(c, g, mx, my); // v3.13 (b7e): The Citadel's walls (src/render/events-7e.js)
     c.lineCap = 'butt';
   }
   if (g && MAP_2D) { // fog cells, a few rows at a time (the minimap is small)

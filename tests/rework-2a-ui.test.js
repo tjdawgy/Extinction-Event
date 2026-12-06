@@ -25,7 +25,7 @@ test('Test Range: the new units fight without errors in every row; Codex lists t
   await page.click('#trGo'); await page.waitForTimeout(6000);
   assert.ok(await page.evaluate(() => TR.games.every(g => g.t > 3 && rangeRead(g).dmg[0] > 0)), 'the fight runs in every row');
   // the Codex shows the new units, not the old
-  await page.evaluate(() => { trOff(); showStart(); }); await page.waitForTimeout(100);
+  await page.evaluate(() => { trOff(); showMC(); }); await page.waitForTimeout(100);
   await page.click('#bCodex'); await page.waitForTimeout(100);
   await page.click('#cxTabs [data-t="bloomhost"]'); await page.waitForTimeout(100);
   assert.ok(await page.evaluate(() => !!document.getElementById('cx-u-gorebore') && !document.getElementById('cx-u-bilelobber') && $('cxBody').textContent.includes('Burrowing Evolution')));

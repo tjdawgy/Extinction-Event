@@ -38,12 +38,13 @@ function pickNote7b(k) {
   return st === 2 ? { cls: 'shut7', txt: game.x7b.m === 'lava' ? 'lava: closed' : 'flooded: closed' } : st === 1 ? { cls: 'warn7', txt: game.x7b.m === 'lava' ? 'lava coming' : 'flooding' } : null;
 }
 // The Test Range's event preview: an AI-vs-AI match (spectated) on the map picked, the event's clock started just before the stage
-const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles'], ev7bMaps = () => EV7B_ALL.filter(k => (k !== 'riftcanyon' || REWORK.b7c) && (k !== 'isles' || REWORK.b7d)), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
+const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel'], ev7bMaps = () => EV7B_ALL.filter(k => (k !== 'riftcanyon' || REWORK.b7c) && (k !== 'isles' || REWORK.b7d) && (k !== 'citadel' || REWORK.b7e)), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
 const TR7B = { map: 'classic', at: 'warn' };
 function startEvent7b() {
   const rw = Object.assign({}, trRw(0));
   if (TR7B.map === 'riftcanyon' && !rw.b7c) return toast('Rift Canyon needs row 1\'s Batch 7c switch on', 'warn'); // v3.10
   if (TR7B.map === 'isles' && !rw.b7d) return toast('Shattered Isles needs row 1\'s Batch 7d switch on', 'warn'); // v3.11
+  if (TR7B.map === 'citadel' && !rw.b7e) return toast('The Citadel needs row 1\'s Batch 7e switch on', 'warn'); // v3.13
   const g0 = TR.games[0], f = g0 ? [g0.sides[0].faction, g0.sides[1].faction] : ['lastfist', 'bloomhost'];
   tutOff(); trOff();
   clearTimeout(endTimer); endTimer = null;
@@ -69,4 +70,13 @@ function ev7cUi(e) {
 function ev7dUi(e) {
   if (!game.x7b) return;
   UI7B.txt = tideText7d(e); UI7B.until = game.t + UI7B.show; if (e.hi) sndPlay('rumble');
+}
+// v3.13 (b7e): The Citadel's announcements (a banner and the siren 30 s ahead), the breach and the collapse (the rumble); Shattered
+// Isles' high tide 10 s ahead (a banner and the siren)
+function ev7eUi(e) {
+  if (!game.x7b) return;
+  if (e.type === 'ev7eAnn') { UI7B.txt = ann7eText(e); UI7B.until = game.t + UI7B.show; sndPlay('siren'); }
+  else if (e.type === 'ev7eTide') { UI7B.txt = tideWarn7e(e); UI7B.until = game.t + UI7B.show; sndPlay('siren'); }
+  else if (e.type === 'ev7eBreak') { UI7B.txt = `The citadel's ${e.w === 's' ? 'south' : 'north'} wall is broken: a second way in on each side`; UI7B.until = game.t + UI7B.show; sndPlay('rumble'); }
+  else if (e.type === 'ev7eCollapse') { UI7B.txt = 'The citadel\'s walls have fallen: the fortress is open on every side'; UI7B.until = game.t + UI7B.show; sndPlay('rumble'); }
 }

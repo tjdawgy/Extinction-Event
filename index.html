@@ -504,6 +504,14 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .box p.anote{margin:2px 0 0;font-size:11.5px}
 @media (max-width:560px){.aset{grid-template-columns:1fr}}
 @media (max-height:400px){.box.settings{padding:6px 14px 4px}.aset{margin-top:0}.aset .kicker{margin:0}.acol{gap:1px}.sethd .ghost{height:36px}.sethd h1{font-size:20px}.ashd{min-height:28px}.ashd .seg button{height:28px}.arng{height:26px}.atrk button{height:34px}.anow{min-height:36px;margin-top:2px}.anow .ghost{height:36px}.atrk button{padding:0 7px;gap:6px}}
+/* v3.13 (batch 7e): the main menu: the game's modes in one column (Campaign and Multiplayer dimmed, coming soon) */
+.box.mm{width:min(360px,100%);text-align:center}
+.box.mm h1{margin-right:34px;margin-left:34px}
+.mmenu{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.mmenu button{width:100%;height:44px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px}
+.mmenu .soon{opacity:.5;color:var(--muted)}
+.mmenu .tag{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+@media (max-height:440px){.box.mm{padding:10px 16px 12px}.mmenu{gap:6px;margin-top:10px}.mmenu button{height:44px}}
 </style>
 </head>
 <body>
@@ -911,8 +919,81 @@ function isleAt(m, u, v) {
 // A lane's centre at x (laneY for any map's lane: the islands map asks before it is the current map, in validateMap)
 function laneYOf(ln, x) { const p = ln.path; for (let i = 1; i < p.length; i++) if (x <= p[i][0]) { const [x0, y0] = p[i - 1], [x1, y1] = p[i]; return x1 === x0 ? y1 : y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return p[p.length - 1][1]; }
 const isleOpen = (m, u, v) => isleAt(m, u, v) === 1;
+/* ---------- The Citadel (v3.13, batch 7e): docs/MAPS.md "7e" ----------
+   Three lanes between Classic's bases (the west base is Classic's, number for number; the east base its mirror across x = 1150).
+   The north and south lanes run around a walled fortress in the middle of the map; the centre lane runs straight through it and is
+   the shortest way. Rock outcrops (permanent blockers) close the ground between the centre lane and the outer lanes from x 700 up
+   to the fortress, so the centre lane meets the fortress at its gate. The fortress (citadel below) is a ring of walls with one gate
+   facing each side (on the centre lane); walls close the ground for ground units (the navigation grid), except burrowed Bloomhost
+   units, which pass under them; aircraft fly over. Walls can't be attacked: the meteor storm breaks one section a side in Stage 2
+   and brings them all down in Stage 3 (src/sim/rework-7e.js). Inside: the map's one Gun Emplacement (covering both gates) and the
+   Vault (a node type of its own: twice a Refinery's income, 2 T to capture). Only with REWORK.b7e: with it off the map is never
+   listed or played.
+   Node order: 0 the west Refinery, 1 the centre (the Vault), 2 the east Refinery (the three spots the AI knows from Classic), then
+   the Gun Emplacement and the lane nodes. fixed: the node keeps its type under Shuffle nodes (shuffle7a). */
+MAPS.citadel = (() => {
+  const W = 2300, mx = p => [W - p[0], p[1]], fy = p => [p[0], -p[1]], wb = MAPS.classic.bases[0];
+  const north = [[0, 0], [420, 0], [640, -330], [1660, -330], [1880, 0], [W, 0]];
+  const rockNW = [[690, -120], [975, -120], [975, -212], [720, -212], [680, -170]]; // between the centre lane and the north lane, up to the fortress's west wall
+  const node = (id, name, x, y, r) => [{ id: 'w' + id, name: 'west ' + name, type: 'income', at: [x, y], r }, { id: 'e' + id, name: 'east ' + name, type: 'income', at: [W - x, y], r }];
+  const [wr, er] = node('r', 'Refinery', 560, 0, 55), [wf, ef] = node('f', 'Forge', 760, -330, 45), [wt, et] = node('t', 'Watchtower', 1000, -330, 40);
+  const [wy, ey] = node('y', 'Relay', 760, 330, 45), [ws, es] = node('s', 'Spring', 1000, 330, 45);
+  return {
+    id: 'citadel', v: 1,
+    display: { name: 'The Citadel', desc: 'Three lanes; the centre runs through a walled fortress with a Gun and a rich Vault. Meteors break the walls late.', thumb: { style: 'lanes', tint: '#3a3446' } },
+    size: { w: W, h: 1000 },
+    armyCap: 110,
+    symmetry: 'mirror-x',
+    bases: [
+      { id: 'west', hq: wb.hq, face: [1, 0], sigPad: wb.sigPad, rally: wb.rally, pads: wb.pads },
+      { id: 'east', hq: mx(wb.hq), face: [-1, 0], sigPad: mx(wb.sigPad), rally: mx(wb.rally), pads: wb.pads.map(mx) },
+    ],
+    modes: { '1v1': [['west'], ['east']] },
+    lanes: [
+      { id: 'north', name: 'North', path: north, width: 200 },
+      { id: 'centre', name: 'Centre', path: [[0, 0], [W, 0]], width: 200 },
+      { id: 'south', name: 'South', path: north.map(fy), width: 200 },
+    ],
+    blockers: [
+      { id: 'rockNW', poly: rockNW }, { id: 'rockNE', poly: rockNW.map(mx).reverse() },
+      { id: 'rockSW', poly: rockNW.map(fy).reverse() }, { id: 'rockSE', poly: rockNW.map(p => fy(mx(p))) },
+    ],
+    // the fortress: centre c, outer half-size hx × hy, walls t thick, each gate 2 × gate wide (on the west and east walls, at y 0);
+    // the Stage 2 breach is brk wide in the middle of one half of the north or south wall (each side's half)
+    citadel: { c: [1150, 0], hx: 170, hy: 140, t: 20, gate: 45, brk: 80 },
+    nodes: [
+      wr, { id: 'c', name: 'Vault', type: 'income', at: [1150, 55], r: 45, fixed: true }, er, // the Vault, inside the fortress
+      { id: 'g', name: 'Gun Emplacement', type: 'income', at: [1150, -55], r: 40, fixed: true }, // the map's one Gun Emplacement, inside the fortress (covers both gates)
+      wf, ef, wt, et, wy, ey, ws, es,
+    ],
+    conditions: ['heavyFog', 'scarce'],
+    fog: 'grid', fogCell: 20, depthW: 1,
+    ai: { lanes: true },
+  };
+})();
+// The fortress's wall sections, each a rectangle [x0, y0, x1, y1] with an id: west and east walls split by their gates (N, S),
+// the north and south walls split in the middle (W, E: each side's half)
+function walls7e(m) {
+  const F = m.citadel; if (!F) return [];
+  const [cx, cy] = F.c, x0 = cx - F.hx, x1 = cx + F.hx, y0 = cy - F.hy, y1 = cy + F.hy, t = F.t, gt = F.gate;
+  return [
+    { id: 'wN', r: [x0, y0, x0 + t, cy - gt] }, { id: 'wS', r: [x0, cy + gt, x0 + t, y1] },
+    { id: 'eN', r: [x1 - t, y0, x1, cy - gt] }, { id: 'eS', r: [x1 - t, cy + gt, x1, y1] },
+    { id: 'nW', r: [x0, y0, cx, y0 + t] }, { id: 'nE', r: [cx, y0, x1, y0 + t] },
+    { id: 'sW', r: [x0, y1 - t, cx, y1] }, { id: 'sE', r: [cx, y1 - t, x1, y1] },
+  ];
+}
+// The breach a Stage 2 giant meteor opens in wall section id (the middle brk of its length): a rectangle, or null
+function brk7e(m, id) {
+  const w = walls7e(m).find(q => q.id === id), F = m.citadel; if (!w || !F) return null;
+  const [a, b, c, d] = w.r, hz = c - a > d - b;
+  if (hz) { const mid = (a + c) / 2; return [mid - F.brk / 2, b, mid + F.brk / 2, d]; }
+  const mid = (b + d) / 2; return [a, mid - F.brk / 2, c, mid + F.brk / 2];
+}
+// Inside the fortress (its interior, within the walls)
+const inFort7e = (m, u, v) => { const F = m.citadel; return !!F && Math.abs(u - F.c[0]) < F.hx - F.t && Math.abs(v - F.c[1]) < F.hy - F.t; };
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.12'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.13'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -1974,6 +2055,7 @@ function nodeOf(i, u) {
   if (d.r && d.r !== NODE_R) n.r = d.r;
   if (d.sight) n.sight = d.sight;
   if (d.heal) n.heal = d.heal; // v2.71: a repair depot's own rate
+  if (d.fixed) n.fx7 = 1; // v3.13 (b7e): The Citadel's Gun and Vault keep their type under Shuffle
   if (d.air) n.air7 = 1; // v3.11 (b7d): a cliff island's node: aircraft capture it (updateNodes)
   if (d.type === 'relic') { n.spent = false; if (d.guards) n.guards = d.guards; if (d.reward) n.reward = d.reward; } // v2.71
   return n;
@@ -1982,6 +2064,7 @@ const nodeInc = n => n.type ? 0 : (n.mul || 1) * (n.t7 ? N7[n.t7].inc : 1); // v
 function newGame(diffKey, opts = {}) {
   if (opts.map === 'riftcanyon' && !rwInit(opts.rework).b7c) throw new Error('Rift Canyon needs batch 7c (REWORK.b7c)'); // v3.10
   if (opts.map === 'isles' && !rwInit(opts.rework).b7d) throw new Error('Shattered Isles needs batch 7d (REWORK.b7d)'); // v3.11
+  if (opts.map === 'citadel' && !rwInit(opts.rework).b7e) throw new Error('The Citadel needs batch 7e (REWORK.b7e)'); // v3.13
   if (opts.map === 'riftcanyon') rcVar7d(rwInit(opts.rework).b7d ? 2 : 1); // v3.11 (b7d): Rift Canyon v2 (wider chokes, two-abreast passages) with b7d on
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
@@ -2008,7 +2091,7 @@ function newGame(diffKey, opts = {}) {
   g.stats = newStats(0); // v2.51: the stats tracker (never read by the SIM)
   setupConds(g, opts.cond); // v2.72: battlefield conditions (none unless asked for)
   setup7a(g, opts); // v3.07 (b7a): node types (src/sim/rework-7a.js; nothing with b7a off)
-  setup7b(g, opts); // v3.08 (b7b): the map's extinction event and the 30-minute limit (src/sim/rework-7b.js; nothing with b7b off)
+  setup7b(g, opts); setup7e(g); // v3.13 (b7e): The Citadel's walls (src/sim/rework-7e.js; nothing on another map or with b7e off) // v3.08 (b7b): the map's extinction event and the 30-minute limit (src/sim/rework-7b.js; nothing with b7b off)
   spawnGuards(g); // v2.71: the relics' neutral guards (none on a map without relics)
   g.fog = [newFog(g, 0), newFog(g, 1)];
   updateVision(g);
@@ -2341,6 +2424,7 @@ function update(g, dt) {
     side.buff = g.ents.some(b => b.side === s && b.type === 'techlab' && b.hp > 0 && pathMod(b, 'nanoweave')); // v2.15: Support T3 only
   }
   NAV.x7 = null; R7C.on = rock7c(g) && !g.noStorm; R7C.slow = rwB7d(g) ? B7D.rift.slow : B7C.pass.slow; /* v3.10 (b7c); v3.11 (b7d): two abreast at 75% */ if (g.x7b && !g.noStorm) update7b(g, dt); // v3.08 (b7b): the map's extinction event: stages, hazards, dormant nodes (src/sim/rework-7b.js)
+  if (g.x7e) update7e(g, dt); // v3.13 (b7e): The Citadel's walls, breaches and entries (src/sim/rework-7e.js)
   updateNodes(g, dt);
   updateBunkers(g); // v2.32: right after node ownership changes
   logTick(g, dt);
@@ -2364,7 +2448,7 @@ function update(g, dt) {
   for (let i = 0; i < n; i++) {
     const e = g.ents[i];
     if (e.hp <= 0) continue;
-    if (e.kind === 'b') updateBuilding(g, e, foes[e.side], dt); else { const f0 = e.face, u0 = e.u; updateUnit(g, e, foes[e.side], dt); face6k(g, e, f0, u0); /* v3.05 (b6k): the sprite turns only for real movement or a target */ if (NAV.on && e.hp > 0 && !UDEF[e.type].air && !e.leaping && navShut(e.u, e.v)) navEject(e); } // v2.65: never inside a wall
+    if (e.kind === 'b') updateBuilding(g, e, foes[e.side], dt); else { const f0 = e.face, u0 = e.u, w7 = g.x7e ? bur7e(e) : null; /* v3.13 (b7e): a burrowed unit moves under The Citadel's walls (src/sim/rework-7e.js) */ updateUnit(g, e, foes[e.side], dt); face6k(g, e, f0, u0); /* v3.05 (b6k): the sprite turns only for real movement or a target */ if (w7) NAV.b = w7; if (NAV.on && e.hp > 0 && !UDEF[e.type].air && !e.leaping && !(g.x7e && e.bur) && navShut(e.u, e.v)) navEject(e); } // v2.65: never inside a wall
   }
   RDG.list = null;
   body6h(g, dt); // v2.98 (batch 6h): unit bodies and the loose swarm (src/sim/rework-6h.js)
@@ -2416,6 +2500,7 @@ function updateNodes(g, dt) {
       n.owner = o;
       if (n.type === 'relic' && o !== null) relicTaken(g, n, o); // v2.71
       if (n.t7) took7(g, n, o); // v3.07 (b7a): counts, a Supply Cache's payout
+      if (g.x7e && n.t7) took7e(g, n, o); // v3.13 (b7e): the Vault's and the Gun's counts
       if (n.air7 && o !== null && g.x7b && g.x7b.cc) { g.x7b.cc[o]++; g.x7b.ccK[o][n.t7] = (g.x7b.ccK[o][n.t7] || 0) + 1; } // v3.11 (b7d): a cliff island taken by aircraft (the reports)
     }
   }
@@ -2828,6 +2913,7 @@ function mapNav() {
     const x = (i + 0.5) * C, y = NAV.y0 + (j + 0.5) * C;
     NAV.b[j * NAV.nx + i] = MAP.isles ? (isleOpen(MAP, x, y) ? 0 : 1) : bl.some(o => inPoly(x, y, o.poly) || o.poly.some((p, k) => segD(x, y, o.poly[(k || o.poly.length) - 1], p) < NAV.pad)) ? 1 : 0;
   }
+  NAV.w7 = null; NAV.wk = null; if (MAP.citadel) nav7e(null); // v3.13 (b7e): The Citadel's walls, all standing until a game says otherwise (src/sim/rework-7e.js)
 }
 mapNav(); MAP_HOOKS.push(mapNav);
 const navCell = (u, v) => [clamp(Math.floor(u / NAV.cell), 0, NAV.nx - 1), clamp(Math.floor((v - NAV.y0) / NAV.cell), 0, NAV.ny - 1)];
@@ -2952,6 +3038,7 @@ function updateUnit(g, u, foes, dt) {
   if (R7C.on && g.x7b.rb.length && rub7c(g, u, d, st, best, side, dt, sp)) return; // v3.10 (b7c): clearing rubble (src/sim/rework-7c.js)
   if (R7C.on && u.rb7) u.rb7 = 0;
   if (u.cl7 !== undefined && !side.direct && cliffMove7d(g, u, d, best, dt, sp)) return; // v3.11 (b7d): an AI aircraft taking or holding a cliff island (src/sim/rework-7d.js)
+  if (u.c7e && !side.direct && move7e(g, u, d, best, dt, sp)) return; // v3.13 (b7e): an AI unit in the gate siege or going inside The Citadel (src/sim/rework-7e.js)
   // v3.08 (b7b): an AI's group move off a meteor marker or out of lava or deep water (src/sim/rework-7b.js)
   if (g.meteor && g.meteor.at && side.persona && !g.sides[u.side].bot && !d.air && !u.siege && !u.dep && !u.bur) { const p = meteorDodge(g, u); if (p) { u.tgt = 0; u.chT = 0; moveToward(u, d, p[0], p[1], dt, sp); return; } } // v2.72: an AI's unit steps out of a meteor's circle
   if (u.aiBack > g.t && !u.siege) { u.tgt = 0; u.chT = 0; { const bu = side.backU != null ? side.backU : home; moveToward(u, d, bu, laneTv(u, bu), dt, sp); } return; } // v2.38: a Default AI pulls it back for a moment (unit timing)
@@ -8506,6 +8593,7 @@ function shuffle7a(g) {
   let cache = 0, gun = 0;
   for (const sl of S) {
     if (sl.some(n => home.includes(n))) { for (const n of sl) n.t7 = 'ref'; continue; }
+    if (sl.some(n => n.fx7)) { for (const n of sl) n.t7 = fixed7e(n); if (sl[0].t7 === 'gun') gun++; continue; } // v3.13 (b7e): The Citadel's Gun and Vault stay in the fortress
     const ok = N7_KEYS.filter(k => !(k === 'cache' && cache) && !(k === 'gun' && (gun || sl.length > 1)) && !((k === 'relay' || k === 'gun') && sl.some(n => n.air7))); // v3.11 (b7d): never a Relay or a Gun Emplacement on a cliff island
     let tot = 0; for (const k of ok) tot += SHUF7.w[k];
     let x = R() * tot, t = ok[ok.length - 1]; for (const k of ok) { x -= SHUF7.w[k]; if (x < 0) { t = k; break; } }
@@ -8716,12 +8804,12 @@ function ai7a(g, s, D, P, mine, theirs, threat, myV) {
   let best = null, bs = 0;
   for (const n of g.nodes) {
     if (!n.t7 || n.dp7 || n.owner === s || taken.has(n.id) || (n.type === 'relic') || (g.x7b && doom7b(g, n))) continue; // v3.08 (b7b): a node that will flood
-    const nv = near(n); if (nv > myV * AI7.odds) continue;
-    const dh = Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7(P, n.t7) / (1 + dh / AI7.far) / (1 + nv / 400);
+    const nv = near(n) + (g.x7e ? gunNear7e(g, s, n) : 0); if (nv > myV * AI7.odds) continue; // v3.13 (b7e): an enemy Gun covering it counts (src/sim/rework-7e.js)
+    const dh = Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7e(g, P, n.t7) * (g.x7e ? rush7e(g, s, n) : 1) / (1 + dh / AI7.far) / (1 + nv / 400); // v3.13 (b7e): the Vault by personality, a breach's rush
     if (sc > bs + 1e-9) { bs = sc; best = n; }
   }
   if (!best) return;
-  const grp = group7(pool, best, near(best) * 1.3 + 120 + cap7(best) * 60, AI7.n);
+  const grp = group7(pool, best, (near(best) + (g.x7e ? gunNear7e(g, s, best) : 0)) * 1.3 + 120 + cap7(best) * 60, AI7.n);
   if (!grp) { side.cap7At = g.t; return; }
   side.cap7 = { node: best.id, ids: grp, end: g.t + 25 + cap7(best) * CAP7_T * 2.5, u: best.u, v: best.v, why: 'take' }; side.cap7At = g.t;
 }
@@ -8897,7 +8985,7 @@ function update7b(g, dt) {
   else if (X.m === 'sea') sea7dTick(g, T, t, st, dt); // v3.11 (b7d): the rising sea and its tides (src/sim/rework-7d.js)
   else if (X.m === 'meteor') { if (st >= 2) meteors7b(g, T, t); }
   else if (st >= 2 || X.z.length) { // (the clock can only go back in a preview; then the water leaves and the nodes come back)
-    const had = X.z.length; X.z = st >= 2 ? zones7b(g, t) : []; X.za = st >= 2 ? zones7b(g, t + (X.m === 'lava' ? EV7B.lava.ahead : EV7B.flood.ahead)) : [];
+    const had = X.z.length; X.z = st >= 2 ? zones7b(g, t) : []; X.za = st >= 2 ? zones7b(g, t + (X.m === 'lava' ? EV7B.lava.ahead : flood7e(g))) : []; /* v3.13 (b7e): the flood's ripple line 10 s ahead */
     if (Math.floor(t / EV7B.tick) !== Math.floor((t - dt) / EV7B.tick) || (had && !X.z.length)) { nodes7b(g); units7b(g, EV7B.tick); }
     if (X.z.some(Z => Z.d > 0)) { navHaz7b(g); NAV.x7 = X; NAV.x7d = [!!g.sides[0].direct, !!g.sides[1].direct]; }
   }
@@ -8979,6 +9067,7 @@ function impact7b(g, m) {
     if (Math.hypot(e.u - m.u, e.v - m.v) > m.r) continue;
     hurt7b(g, e, rwB7d(g) ? met7d(g, m.big) : meteorHit7b2(g, e), 'meteor7'); // v3.09 (b7b2): 50 + 8%, past shields (src/sim/rework-7b2.js); v3.11 (b7d): 35% of each pool, a giant 70%
   }
+  if (m.brk7) breach7e(g, m); // v3.13 (b7e): The Citadel's Stage 2 meteor breaks its wall (src/sim/rework-7e.js)
   ev(g, { type: 'ev7bImpact', u: m.u, v: m.v, r: m.r, big: !!m.big });
 }
 // The AI's group move off a marker (decided at the marker, made after its reaction time): its units inside move together
@@ -9074,6 +9163,7 @@ function ev7bText(g, st) {
   const hq = 'Both HQs now take 25% more damage';
   if (X.m === 'rock') return ev7cText(g, st); // v3.10 (b7c)
   if (X.m === 'sea') return ev7dText(g, st); // v3.11 (b7d)
+  if (g.x7e) return ev7eText(g, st); // v3.13 (b7e): The Citadel
   if (X.m === 'meteor') return ['', `Meteor storm in ${lead} s: meteors will fall across the battlefield. Keep moving`, 'Meteor storm: a meteor every 6 s. Watch the ground markers', 'The meteor storm grows: a meteor every 3 s', `Final stage: meteors every 1.5 s, a giant one every 20 s. ${hq}`][st] || '';
   if (X.m === 'lava') return ['', `Lava will flood the ${ln} lane in ${lead} s`, `Lava flows: the ${ln} lane is burning from the middle`, `The lava spreads faster along the ${ln} lane`, `Final stage: the ${ln} lane is lava up to the Refineries. ${hq}`][st] || '';
   if (X.m === 'flood') return ['', `The sea rises in ${lead} s: the north and south lanes will flood`, 'Rising flood: shallow water slows the north and south lanes', 'Deep water in the north and south lanes; the shallows spread', `Final stage: the outer lanes are under deep water, the centre floods. ${hq}`][st] || '';
@@ -9524,9 +9614,10 @@ function setup7d(g) {
 // the navigation overlay for AI paths around deep water
 function sea7dTick(g, T, t, st, dt) {
   const X = g.x7b, S = B7D.sea;
-  X.L = level7d(T, t); X.La = level7d(T, t + S.ahead);
+  X.L = level7d(T, t); X.La = level7d(T, t + sea7e(g)); // v3.13 (b7e): 10 s ahead
   const lr = level7d(T, t + S.ramp);
   if (Math.abs(lr - X.L) > 0.005) X.Lt = lr; else { const td = tide7d(T, t); X.Lt = level7d(T, t + Math.min(td.toHi, td.toLo) + S.ramp); }
+  if (rwB7e(g)) sea7eTick(g, T, t); // v3.13 (b7e): the ripple line 10 s ahead, high tide announced 10 s before (src/sim/rework-7e.js)
   if (t >= T.s1) { const k = Math.floor((t - T.s1) / S.half); if (k !== X.tp) { const was = X.tp; X.tp = k; if (was >= 0 || k > 0) { const td = tide7d(T, t); ev(g, { type: 'ev7dTide', hi: td.hi, st, toHi: td.toHi, toLo: td.toLo }); } } }
   if (Math.floor(t / EV7B.tick) !== Math.floor((t - dt) / EV7B.tick)) { nodes7d(g); units7d(g, EV7B.tick); }
   if (X.La > 0 && NAV.on) { navSea7d(g); NAV.x7 = X; NAV.x7d = [!!g.sides[0].direct, !!g.sides[1].direct]; }
@@ -9674,6 +9765,239 @@ function air7d(g, s, D, types, mine) {
   if (have >= want7d(side, D) + 1) return null;
   const c = types.filter(t => UDEF[t].air && !UDEF[t].noCap && !UDEF[t].support && UDEF[t].weapon).sort((a, b) => (UDEF[a].cost.c + UDEF[a].cost.e) - (UDEF[b].cost.c + UDEF[b].cost.e) || (a < b ? -1 : 1));
   return c[0] || null;
+}
+/* ---------- Batch 7e (v3.13, docs/MAPS.md "7e", docs/BALANCE_AUDIT.md section 25): The Citadel, longer water warnings ----------
+   One switch, REWORK.b7e (rwB7e), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7e citadel"). Off: v3.11
+   exactly (FP_V311): The Citadel is never listed and can't be played (newGame refuses it), the water warnings are 7b's and 7d's 5 s,
+   and nothing below runs (g.x7e exists only on The Citadel, which exists only with b7e on).
+   On:
+   - Longer water warnings: the ripple line on Three-Lane's flood (X.za) and on Shattered Isles (X.Lt), and the AI's look-ahead there
+     (X.za, X.La), show the water B7E.ahead (10) s ahead; on Shattered Isles the banner and the tide pill announce each high tide
+     B7E.ahead s before it starts (ev7eTide).
+   - The Citadel (src/sim/maps-citadel.js): three lanes, the centre one through a walled fortress. Walls close the ground (the
+     navigation grid, nav7e: the map's blockers in NAV.w7, the walls standing added to NAV.b) for ground units; a burrowed unit (u.bur:
+     a Gorebore or Ruinmaw underground) moves on NAV.w7, under the walls (fog-update swaps the grid for its tick); aircraft fly over.
+     Walls can't be attacked. Inside: the Gun Emplacement (covering both gates) and the Vault (N7.vault: 2 × a Refinery's income,
+     2 T to capture). Shuffle keeps both in place (their nodes are fixed: n.fx7).
+   - Its meteor storm (EV7B.T.citadel, kind 'meteor': Classic's meteors, banners, the Stage 3 HQ damage and the 30:00 Draw; Warning
+     14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00): B7E.ann (30) s before Stage 2 the banner names the wall that breaks (the north
+     or south one, rolled); at Stage 2 a giant meteor (its marker B7E.brkWarn s ahead, 70% of each pool to units under it) breaks that
+     wall's middle on each side's half (mirrored: a second way in for each side). B7E.ann s before Stage 3 the banner warns, and at
+     Stage 3 every wall falls. The Gun and the Vault keep working. Nothing breaks an HQ, a building or a pad.
+   - The AI (ai7e from aiLanes3; val7e in ai7a): the Vault and the Gun valued by personality (VAL7E), an enemy-held Gun counted
+     against a capture group headed inside (gunNear7e); the attack lane weighs the short centre through the fortress against the outer
+     lanes (pick7e: who holds the Gun, the walls, personality, siege units, where the enemy army is); an attack down the centre into an
+     enemy Gun masses outside its reach first (the gate siege: u.c7e 'sg') until gathered and strong enough; aircraft and Gorebores go
+     inside over or under the walls to clear an enemy Vault or Gun (u.c7e 'in'); a breach or the collapse sends a capture group for the
+     Vault through it (X.rush). It sees only what a player could: units in its sight, node owners (shown to everyone), the banners.
+   Counters for the reports in g.x7e: ent (units that entered the fortress per side: gate, breach, air, burrow, other), vf / gf (who
+   first took the Vault / the Gun, and when), vc (Vault captures), br (the breach), col (collapsed). */
+REWORK.b7e = true; RW_KEYS.push('b7e');
+const rwB7e = g => !!(g && g.rw && g.rw.b7e);
+const B7E = {
+  ahead: 10, ann: 30, brkWarn: 4, tick: 0.25,
+  ai: { gunV: 350, siegeGather: 0.7, siegeR: 200, siegeMax: 30, siegeEdge: 1.3, inEvery: 20, inDur: 45, inAir: { boomer: 2, economist: 2, turtle: 3 }, rush: 40, pickEvery: 0 },
+};
+N7.vault = { name: 'Vault', cap: 2, inc: 2, icon: '⛁' }; // not in N7_KEYS: never rolled by Shuffle, only placed by a map (The Citadel)
+EV7B.T.citadel = { kind: 'meteor', name: 'Meteor storm', warn: 855, s1: 900, s2: 1140, s3: 1380 }; // Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00
+LAYOUT7A.citadel = { wr: 'ref', er: 'ref', c: 'vault', g: 'gun', wf: 'forge', ef: 'forge', wt: 'tower', et: 'tower', wy: 'relay', ey: 'relay', ws: 'spring', es: 'spring' };
+// What the Vault and the Gun are worth to an AI on The Citadel, by personality (VAL7's other types unchanged)
+const VAL7E = { base: { vault: 1.6, gun: 1.2 }, boomer: { vault: 1.3, gun: 0.9 }, economist: { vault: 1.6, gun: 1.0 }, turtle: { vault: 1.0, gun: 1.6 }, aggressor: { vault: 1.2, gun: 1.3 }, trickster: { vault: 1.3, gun: 1.0 } };
+const val7e = (g, P, t) => t === 'vault' || (t === 'gun' && g.x7e) ? VAL7E.base[t] * ((VAL7E[P && P.kind] || {})[t] || 1) : val7(P, t);
+/* ---- the water warnings ---- */
+const flood7e = g => rwB7e(g) ? B7E.ahead : EV7B.flood.ahead; // Three-Lane's ripple line and the AI's look-ahead
+const sea7e = g => rwB7e(g) ? B7E.ahead : B7D.sea.ahead;       // Shattered Isles' AI look-ahead (X.La)
+// Shattered Isles, once a tick (sea7dTick): the ripple line 10 s ahead, the high tide announced 10 s before it starts
+function sea7eTick(g, T, t) {
+  const X = g.x7b; X.Lt = level7d(T, t + B7E.ahead);
+  if (t < T.warn) return;
+  const td = tide7d(T, t), k = td.pre ? -1 : td.k;
+  if (!td.hi && td.toHi <= B7E.ahead && X.hw7 !== k) { X.hw7 = k; ev(g, { type: 'ev7eTide', toHi: td.toHi, st: st7b(T, t + td.toHi), first: !!td.pre }); }
+}
+function tideWarn7e(e) {
+  const where = e.st >= 4 ? 'the south bridges flood and the south lane closes' : e.st >= 3 ? 'the outer islands\' nodes go under deep water' : 'the small islands\' edges flood';
+  return `High tide in ${Math.max(1, Math.round(e.toHi))} s: ${where}. Get slow units off low ground now`;
+}
+/* ---- The Citadel: walls, breaches, the collapse ---- */
+const cit7e = g => !!(g && g.x7e);
+// The wall rectangles standing in game g (each section minus its breach), or every section when g has no state (a fresh map)
+function wallsUp7e(g) {
+  const X = g && g.x7e; if (X && X.col) return [];
+  const out = [];
+  for (const w of walls7e(MAP)) {
+    const b = X && X.br && X.br.includes(w.id) ? brk7e(MAP, w.id) : null;
+    if (!b) { out.push(w.r); continue; }
+    const [a, y0, c, y1] = w.r;
+    if (c - a > y1 - y0) { out.push([a, y0, b[0], y1], [b[2], y0, c, y1]); } else { out.push([a, y0, c, b[1]], [a, b[3], c, y1]); }
+  }
+  return out;
+}
+const WALL7E = { pad: 10 };
+// The navigation grid follows the walls: NAV.w7 is the map's own grid (the rocks, kept once per map), NAV.b that plus every wall cell
+// standing. Called at newGame, each tick on The Citadel (cheap: only when the state changes) and on a load.
+function nav7e(g) {
+  if (!NAV.on || !NAV.b || !MAP.citadel) return;
+  if (NAV.w7m !== MAP || !NAV.w7 || NAV.w7.length !== NAV.b.length) { NAV.w7 = NAV.b.slice(); NAV.w7m = MAP; NAV.wk = null; } // the map's grid as mapNav built it (walls are never in it)
+  const X = g && g.x7e, key = X ? (X.col ? 'c' : (X.br || []).join()) : '';
+  if (key === NAV.wk) return;
+  NAV.wk = key; NAV.b.set(NAV.w7);
+  const C = NAV.cell, p = WALL7E.pad;
+  for (const [a, b, c, d] of wallsUp7e(g)) {
+    const i0 = Math.max(0, Math.floor((a - p) / C)), i1 = Math.min(NAV.nx - 1, Math.floor((c + p) / C)), j0 = Math.max(0, Math.floor((b - p - NAV.y0) / C)), j1 = Math.min(NAV.ny - 1, Math.floor((d + p - NAV.y0) / C));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = (i + 0.5) * C, y = NAV.y0 + (j + 0.5) * C; if (x >= a - p && x <= c + p && y >= b - p && y <= d + p) NAV.b[j * NAV.nx + i] = 1; }
+  }
+  if (g) for (const e of g.ents) if (e.nav) e.nav = undefined;
+}
+// At newGame (after setup7b), on The Citadel with b7e: the fortress's own state
+function setup7e(g) {
+  if (!MAP.citadel || !rwB7e(g)) return;
+  g.x7e = { br: [], col: 0, bk: '', ent: [{ gate: 0, breach: 0, air: 0, bur: 0, other: 0 }, { gate: 0, breach: 0, air: 0, bur: 0, other: 0 }], vf: null, gf: null, vc: 0, gc: 0, rush: [0, 0], sg: [0, 0], inG: [0, 0], pick: [[0, 0, 0], [0, 0, 0]], a2: 0, a3: 0 };
+  nav7e(g);
+}
+// Once a tick on The Citadel (fog-update, before the nodes): the grid, the announcements, the breach meteor, the collapse, entries
+function update7e(g, dt) {
+  const X = g.x7e; nav7e(g);
+  if (Math.floor(g.t / B7E.tick) !== Math.floor((g.t - dt) / B7E.tick)) enter7e(g);
+  if (!g.x7b || g.noStorm) return;
+  const T = EV7B.T[MAP.id], t = te7b(g);
+  if (!X.a2 && t >= T.s2 - B7E.ann) { X.a2 = 1; X.bk = rnd7b(g.x7b) < 0.5 ? 'n' : 's'; ev(g, { type: 'ev7eAnn', k: 'breach', w: X.bk, left: T.s2 - t }); }
+  if (!X.m2 && X.a2 && t >= T.s2 - B7E.brkWarn) { // the giant meteor's marker on each side's half of the rolled wall
+    X.m2 = 1; const Y = g.x7b;
+    for (const id of brkIds7e(X.bk)) { const r = brk7e(MAP, id); Y.nmet = (Y.nmet || 0) + 1; Y.mt.push({ i: Y.nmet, u: (r[0] + r[2]) / 2, v: (r[1] + r[3]) / 2, r: EV7B.meteor.r * EV7B.meteor.big.mul, t: T.s2, w: B7E.brkWarn, big: 1, brk7: id }); }
+  }
+  if (!X.a3 && t >= T.s3 - B7E.ann) { X.a3 = 1; ev(g, { type: 'ev7eAnn', k: 'collapse', left: T.s3 - t }); }
+  if (!X.col && t >= T.s3) collapse7e(g);
+}
+const brkIds7e = k => k === 's' ? ['sW', 'sE'] : ['nW', 'nE'];
+// A Stage 2 meteor lands (impact7b): its wall section breaks
+function breach7e(g, m) {
+  const X = g.x7e; if (!X || X.col || X.br.includes(m.brk7)) return;
+  X.br.push(m.brk7); X.brT = g.t; nav7e(g);
+  g.shake = Math.max(g.shake || 0, 8);
+  if (X.br.length === 2) { ev(g, { type: 'ev7eBreak', w: X.bk }); rushAll7e(g); }
+}
+// Stage 3: every wall falls (the rubble is flat; nothing is hurt by it)
+function collapse7e(g) {
+  const X = g.x7e; if (X.col) return;
+  X.col = 1; X.colT = g.t; nav7e(g);
+  for (const w of walls7e(MAP)) { const [a, b, c, d] = w.r, p = P((a + c) / 2, (b + d) / 2, 0); fxBoom(g, p.x, p.y, 36); }
+  g.shake = Math.max(g.shake || 0, 9);
+  ev(g, { type: 'ev7eCollapse' }); rushAll7e(g);
+}
+// Who walks into the fortress, and how (every B7E.tick s): through a gate, a breach (or over the fallen walls), by air, underground
+function enter7e(g) {
+  const X = g.x7e, F = MAP.citadel, gx = [F.c[0] - F.hx, F.c[0] + F.hx];
+  for (const e of g.ents) {
+    if (e.kind !== 'u' || e.hp <= 0 || e.side > 1) continue;
+    const ins = inFort7e(MAP, e.u, e.v);
+    if (e.in7 === undefined) { e.in7 = ins ? 1 : 0; if (ins) X.ent[e.side].other++; continue; } // made inside (a warp-in): counted apart
+    if (ins && !e.in7) {
+      const k = UDEF[e.type].air ? 'air' : e.bur || e.gone ? 'bur' : !X.col && gx.some(x => Math.abs(e.u - x) <= F.t + 30) && Math.abs(e.v - F.c[1]) <= F.gate + 25 ? 'gate' : 'breach';
+      X.ent[e.side][k]++;
+    }
+    e.in7 = ins ? 1 : 0;
+  }
+}
+// A node changed hands (updateNodes): the Vault's and the Gun's counts
+function took7e(g, n, o) {
+  const X = g.x7e; if (o === null) return;
+  if (n.t7 === 'vault') { X.vc++; if (X.vf === null) X.vf = [o, Math.round(g.t)]; }
+  if (n.t7 === 'gun' && n.fx7) { X.gc++; if (X.gf === null) X.gf = [o, Math.round(g.t)]; }
+}
+// Shuffle on The Citadel: a fixed node (the Gun, the Vault) keeps the layout's type
+const fixed7e = n => n.fx7 ? (LAYOUT7A[MAP.id] || {})[id7(n)] || 'ref' : null;
+// What the banners say (ev7bText on The Citadel)
+function ev7eText(g, st) {
+  const T = EV7B.T[MAP.id], X = g.x7e, M = EV7B.meteor, hq = 'Both HQs now take 25% more damage', side = X && X.bk === 's' ? 'south' : 'north';
+  return ['', `Meteor storm in ${T.s1 - T.warn} s: meteors will fall across the battlefield, and later on the citadel's walls`, `Meteor storm: a meteor every ${M.every[0]} s. Watch the ground markers`, `The storm grows: a meteor every ${M.every[1]} s. The citadel's ${side} wall is broken: a second way in`, `Final stage: the citadel's walls have fallen. Meteors every ${M.every[2]} s, a giant one every ${M.big.every} s. ${hq}`][st] || '';
+}
+function ann7eText(e) {
+  if (e.k === 'collapse') return `In ${Math.round(e.left)} s the citadel's walls collapse: the fortress opens on every side`;
+  return `In ${Math.round(e.left)} s a giant meteor breaks the citadel's ${e.w === 's' ? 'south' : 'north'} wall: a second way in`;
+}
+/* ---- The AI on The Citadel ---- */
+const gunN7e = g => g.nodes.find(n => n.fx7 && n.t7 === 'gun') || null;
+const vaultN7e = g => g.nodes.find(n => n.t7 === 'vault') || null;
+const open7e = g => !!(g.x7e && (g.x7e.col || g.x7e.br.length));
+// An enemy-held Gun covering node n: the value a capture group there must add (ai7a)
+function gunNear7e(g, s, n) {
+  const G = gunN7e(g); if (!G || G.owner !== 1 - s || G.dm7) return 0;
+  return Math.hypot(n.u - G.u, (n.v || 0) - G.v) <= N7.gun.range + 30 ? B7E.ai.gunV : 0;
+}
+// The attack lane (aiLanes3, a new base attack): the centre through the fortress or an outer lane. For the centre: holding the Gun,
+// the walls broken, an aggressive personality, siege units (they outrange the Gun), an enemy Vault to take. Against: an enemy Gun
+// behind standing walls, a cautious personality, a much stronger enemy army seen in the centre. An outer lane: the one with less of
+// the enemy army in it (the default rule's pick when it is an outer lane).
+function pick7e(g, s, army, en, k0) {
+  const side = g.sides[s], G = gunN7e(g), V = vaultN7e(g), P = (side.persona && side.persona.kind) || '', myV = armyValue(army);
+  let f = { aggressor: 1, boomer: 0.5, trickster: 0.5, economist: -0.5, turtle: -0.5 }[P] || 0;
+  if (G && G.owner === s) f += 1.5; else if (G && G.owner === 1 - s) f -= open7e(g) ? 0.5 : 1.5;
+  if (open7e(g)) f += 0.75;
+  if (V && V.owner === 1 - s) f += 0.5;
+  const sg = armyValue(army.filter(u => { const d = UDEF[u.type]; return d.minRange || d.siege || (d.range || 0) > N7.gun.range; }));
+  if (myV > 0 && sg / myV > 0.2) f += 0.75;
+  if (en[1] > Math.max(myV, 1) * 1.3) f -= 1;
+  const k = f > 0 ? 1 : k0 !== 1 ? k0 : en[0] <= en[2] ? 0 : 2;
+  g.x7e.pick[s][k]++;
+  return k;
+}
+// The gate siege: an attack down the centre into an enemy Gun behind standing walls masses outside the Gun's reach (u.c7e 'sg'), the
+// ground army gathered, then goes in when it is gathered and stronger than the defenders it can see (or after B7E.ai.siegeMax s)
+function siege7e(g, s, army, k) {
+  const X = g.x7e, side = g.sides[s], G = gunN7e(g), F = MAP.citadel, dir = dirOf(s), S = side.sg7e;
+  const on = k === 1 && G && G.owner === 1 - s && !open7e(g);
+  const clear = () => { for (const u of army) if (u.c7e && u.c7e.k === 'sg') u.c7e = undefined; };
+  if (!on) { if (S) side.sg7e = null; clear(); return; }
+  if (S && S.at === side.stanceAt && S.go) { clear(); return; }
+  const gx = F.c[0] - dir * F.hx, su = gx - dir * (N7.gun.range + 70);
+  if (!S || S.at !== side.stanceAt) { side.sg7e = { at: side.stanceAt, t0: g.t, go: 0 }; X.sg[s]++; }
+  const T = side.sg7e, ground = army.filter(u => !UDEF[u.type].air && !(u.c7e && u.c7e.k === 'in') && u.lane === 1 && (gx - u.u) * dir > 0);
+  const near = ground.filter(u => Math.abs(u.u - su) <= B7E.ai.siegeR), v = armyValue(ground);
+  const foes = armyValue(g.ents.filter(e => e.kind === 'u' && e.side === 1 - s && e.hp > 0 && inFort7e(MAP, e.u, e.v) && visibleTo(g, s, e)));
+  if ((v > 0 && armyValue(near) >= v * B7E.ai.siegeGather && armyValue(near) >= foes * B7E.ai.siegeEdge + B7E.ai.gunV * 0.5) || g.t - T.t0 > B7E.ai.siegeMax) { T.go = 1; clear(); return; }
+  for (const u of ground) u.c7e = { k: 'sg', u: su - dir * ((u.id % 5) * 14), v: ((u.id * 37) % 9 - 4) * 16 };
+}
+// Aircraft and Gorebores into the fortress (u.c7e 'in'): every B7E.ai.inEvery s while the enemy holds the Vault or the Gun behind
+// standing walls (or stands on the Vault), a few of them (by personality) go to the Vault, over or under the walls, and fight there
+function in7e(g, s, D, mine, theirs) {
+  const side = g.sides[s], V = vaultN7e(g), G = gunN7e(g); if (!V) return;
+  const live = mine.filter(u => u.c7e && u.c7e.k === 'in');
+  const want = !open7e(g) && (V.owner === 1 - s || (G && G.owner === 1 - s) || V.c[1 - s] > 0);
+  if (live.length && (!want || g.t > (side.in7e || 0) + B7E.ai.inDur)) { for (const u of live) u.c7e = undefined; return; }
+  if (live.length || !want || D.label === 'Easy' || g.t - (side.in7e || -99) < B7E.ai.inEvery) return;
+  const n = (B7E.ai.inAir[(side.persona && side.persona.kind) || 'economist'] || 2) + (D.label === 'Hard' ? 1 : 0);
+  const busy = u => u.cl7 !== undefined || (side.raid && side.raid.ids.includes(u.id)) || capBusy(side, u.id) || u.id === side.scoutId;
+  const air = mine.filter(u => UDEF[u.type].air && UDEF[u.type].weapon && !UDEF[u.type].support && !busy(u));
+  const bur = mine.filter(u => UDEF[u.type].bore && !busy(u));
+  const d0 = u => Math.hypot(u.u - V.u, u.v - V.v);
+  const grp = [...air.sort((a, b) => d0(a) - d0(b) || a.id - b.id).slice(0, n), ...bur.sort((a, b) => d0(a) - d0(b) || a.id - b.id).slice(0, n)];
+  if (!grp.length) return;
+  side.in7e = g.t; g.x7e.inG[s]++;
+  for (const u of grp) u.c7e = { k: 'in', u: V.u + ((u.id % 5) - 2) * 18, v: V.v + ((u.id % 3) - 1) * 20 };
+}
+// A breach or the collapse: each AI side sends a capture group for the Vault through it (ai7a's next pick, B7E.ai.rush s)
+function rushAll7e(g) { for (let s = 0; s < 2; s++) if (!playerSide(g, s) && g.sides[s].persona) { g.x7e.rush[s]++; g.sides[s].rush7e = g.t + B7E.ai.rush; if (g.sides[s].cap7 && g.nodes[g.sides[s].cap7.node].t7 !== 'vault') { g.sides[s].cap7 = null; g.sides[s].cap7At = -99; } } }
+const rush7e = (g, s, n) => g.x7e && g.sides[s].rush7e > g.t && (n.t7 === 'vault' || (n.t7 === 'gun' && n.fx7)) ? 2.5 : 1;
+// Every lane decision on The Citadel (aiLanes3): the infiltration group
+function ai7e(g, s, D, mine, theirs) { in7e(g, s, D, mine, theirs); }
+// A unit with a Citadel move (an AI's: the gate siege, the infiltration): it goes there and fights what it can reach on the way
+function move7e(g, u, d, best, dt, sp) {
+  const C = u.c7e;
+  if (C.k === 'sg' && g.sides[u.side].stance !== 'attack') { u.c7e = undefined; return false; } // the attack was called off
+  if (C.k === 'in' && d.bore && !u.bur && g.t >= (u.surfT || 0) && g.t >= (u.burCd || 0) && Math.hypot(C.u - u.u, C.v - u.v) > 60) boreDig(g, u); // under the walls
+  if (best && Math.hypot(best.u - u.u, best.v - u.v) <= (d.range || 0) + (best.half || 0) + 10 && !u.bur) return false; // in reach: its normal tick fires
+  if (Math.hypot(C.u - u.u, C.v - u.v) > 10) { u.tgt = 0; u.chT = 0; if (d.air || u.bur) moveToward(u, d, C.u, C.v, dt, sp); else moveStraight(u, d, C.u, C.v, dt, sp); return true; }
+  if (C.k === 'in' && u.bur) boreUp(u);
+  if (C.k === 'in' && !best) { u.moving = false; return true; }
+  if (C.k === 'sg') { u.moving = false; u.tgt = 0; u.chT = 0; return true; } // held at the siege spot until the push
+  return false;
+}
+// The tick loop (fog-update): a burrowed unit on The Citadel moves on the grid without the walls (NAV.w7); its path is planned again
+// whenever it goes down or comes up. Returns the grid to put back after its tick, or null
+function bur7e(e) {
+  if (!!e.bur !== !!e.nb7) { e.nav = undefined; e.nb7 = e.bur ? 1 : 0; }
+  if (!e.bur || !NAV.w7 || !NAV.on) return null;
+  const b = NAV.b; NAV.b = NAV.w7; return b;
 }
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
@@ -10390,7 +10714,9 @@ function aiLanes3(g, s, D, mine, theirs, threat, myV = 0, thV = 0) {
   const need = lanes.map(k => en[k] * 1.1 - mv[k] + (k === alarm ? 400 : 0));
   const near = (a, b) => Math.abs(a - b) === 1; // neighbours share a crossing (the centre lane borders both outer ones)
   if (side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege')) {
-    let k = side.atkLane != null && side.atkAt === side.stanceAt ? side.atkLane : (Math.max(...en) > 0 ? en.indexOf(Math.max(...en)) : mv.indexOf(Math.max(...mv)));
+    const kept = side.atkLane != null && side.atkAt === side.stanceAt;
+    let k = kept ? side.atkLane : (Math.max(...en) > 0 ? en.indexOf(Math.max(...en)) : mv.indexOf(Math.max(...mv)));
+    if (g.x7e && !kept) k = pick7e(g, s, army, en, k); // v3.13 (b7e): The Citadel: the centre through the fortress or an outer lane (src/sim/rework-7e.js)
     // at a crossing, a much stronger army ahead in this lane: switch to the neighbour lane with the least in it
     const ground = army.filter(u => !UDEF[u.type].air); const xs = ground.map(u => u.u).sort((a, b) => a - b), med = xs.length ? xs[xs.length >> 1] : -1e9;
     if (Math.abs(med - L / 2) < LANE3.cross && en[k] > armyValue(army) * LANE3.swap) {
@@ -10400,10 +10726,12 @@ function aiLanes3(g, s, D, mine, theirs, threat, myV = 0, thV = 0) {
     side.atkLane = k; side.atkAt = side.stanceAt; side.laneNew = k;
     for (const u of army) if (u.lane !== k) u.lane = k;
     if (lane6eOn(g, s)) { side.la.fc = k; side.la.fcT = g.t; lane6eGo(g, s, army, k, false); side.end6e = side.pushTo === null ? lane6eEnd(g, s) : null; } // v2.95 (b6elane)
+    if (g.x7e) { siege7e(g, s, army, k); ai7e(g, s, D, mine, theirs); } // v3.13 (b7e): the gate siege, the infiltration group
     if (!easy) aiForward(g, s, D, threat);
     return;
   }
   side.atkLane = null;
+  if (g.x7e) { siege7e(g, s, army, -1); ai7e(g, s, D, mine, theirs); } // v3.13 (b7e)
   if (lane6eOn(g, s)) { side.end6e = null; aiLanes6e(g, s, army, theirs, en, lanes); if (!easy) aiForward(g, s, D, threat); return; } // v2.95 (b6elane): one army, one lane (src/sim/rework-6e.js)
   const top = need.indexOf(Math.max(...need)), sorted = need.slice().sort((a, b) => b - a);
   side.laneNew = sorted[0] - sorted[1] < LANE_AI.even && alarm < 0 ? null : top;
@@ -10792,7 +11120,7 @@ function serialize(g, extra) {
   const projs = g.projs.map(p => Object.assign({}, p, { target: p.target ? p.target.id : null }));
   const sides = g.sides.map(sd => Object.assign({}, sd, { hq: sd.hq.id, slots: sd.slots.map(b => b ? b.id : null), res: Object.assign({}, sd.res), stats: Object.assign({}, sd.stats), salv: Object.assign({}, sd.salv) }));
   const fog = g.fog.map(f => ({ exp: Array.from(f.exp).join(''), seen: Array.from(f.seen).join(''), ghosts: f.ghosts, creep: f.creep, field: f.field, intel: f.intel, lastHQ: f.lastHQ, lastSpot: f.lastSpot, seenUnits: f.seenUnits }));
-  return JSON.stringify({ v: SAVE_VER, map: { id: MAP.id, v: MAP.v }, ...(g.me ? { me: 1 } : {}), /* v2.93: the player's side, only when it is 1 (the right-hand start) */ ...(extraTc(g)), t: g.t, nid: g.nid, diffKey: g.diffKey, ents, projs, sides, nodes: g.nodes, fog, abil: g.abil, endHold: g.endHold || null, log: g.log, creep: g.creep, field: g.field, warps: g.warps, acid: g.acid, stats: g.stats, ...(g.guards && g.guards.length ? { guards: g.guards } : {}), ...(g.cond && Object.keys(g.cond).length ? { cond: g.cond, meteor: g.meteor || null } : {}), ...(g.n7 ? { n7: g.n7, pods7: g.pods7 || [] } : {}), ...(g.x7b ? { x7b: g.x7b } : {}), /* v3.08 (b7b): the map's extinction event */ /* v3.07 (b7a): node types' match state and Last Fist drop pods in flight */ rw: g.rw, mk: g.mk || [], /* v2.84: b3a saved only when on (a b3a-off save is a v2.83 save); v2.85: b3b the same way (a b3b-off save is a v2.84 save) */ ...(g.rem && g.rem.length ? { rem: g.rem } : {}), ...(g.kn && g.kn.length ? { kn: g.kn } : {}), ...(((g.rup && g.rup.length) || (g.rdg && g.rdg.length)) ? { rup: g.rup || [], rdg: g.rdg || [] } : {}), seed: g.seed, rs: g.rs, fs: g.fs, os: g.os, ar: g.ar.slice(), extra }); // os, ar (v2.92, batch 6b): the order stream and each AI's own stream // rw (v2.82; v3.09: only the live REWORK switches, every one to batch 7b being permanent), mk (v2.82): shell markers // seed/rs/fs (v2.50): the random streams, so a resumed match rolls on where it stopped
+  return JSON.stringify({ v: SAVE_VER, map: { id: MAP.id, v: MAP.v }, ...(g.me ? { me: 1 } : {}), /* v2.93: the player's side, only when it is 1 (the right-hand start) */ ...(extraTc(g)), t: g.t, nid: g.nid, diffKey: g.diffKey, ents, projs, sides, nodes: g.nodes, fog, abil: g.abil, endHold: g.endHold || null, log: g.log, creep: g.creep, field: g.field, warps: g.warps, acid: g.acid, stats: g.stats, ...(g.guards && g.guards.length ? { guards: g.guards } : {}), ...(g.cond && Object.keys(g.cond).length ? { cond: g.cond, meteor: g.meteor || null } : {}), ...(g.n7 ? { n7: g.n7, pods7: g.pods7 || [] } : {}), ...(g.x7b ? { x7b: g.x7b } : {}), ...(g.x7e ? { x7e: g.x7e } : {}), /* v3.13 (b7e): The Citadel's walls and counters */ /* v3.08 (b7b): the map's extinction event */ /* v3.07 (b7a): node types' match state and Last Fist drop pods in flight */ rw: g.rw, mk: g.mk || [], /* v2.84: b3a saved only when on (a b3a-off save is a v2.83 save); v2.85: b3b the same way (a b3b-off save is a v2.84 save) */ ...(g.rem && g.rem.length ? { rem: g.rem } : {}), ...(g.kn && g.kn.length ? { kn: g.kn } : {}), ...(((g.rup && g.rup.length) || (g.rdg && g.rdg.length)) ? { rup: g.rup || [], rdg: g.rdg || [] } : {}), seed: g.seed, rs: g.rs, fs: g.fs, os: g.os, ar: g.ar.slice(), extra }); // os, ar (v2.92, batch 6b): the order stream and each AI's own stream // rw (v2.82; v3.09: only the live REWORK switches, every one to batch 7b being permanent), mk (v2.82): shell markers // seed/rs/fs (v2.50): the random streams, so a resumed match rolls on where it stopped
 }
 function deserialize(str) {
   const o = JSON.parse(str);
@@ -10806,7 +11134,7 @@ function deserialize(str) {
   if (o.rs !== undefined && !RNG.legacy) { g.seed = o.seed >>> 0; g.rs = o.rs | 0; g.fs = o.fs | 0; } // v2.50: an older save keeps the fresh seed newGame drew
   g.t = o.t; g.nid = o.nid; g.ents = o.ents; g.nodes = o.nodes; g.guards = o.guards || []; g.cond = o.cond || {}; g.meteor = o.meteor || null; // v2.72: battlefield conditions // v2.71: relic guards (a save from before has none)
   g.rw = rwInit(Object.assign(Object.fromEntries(RW_KEYS.map(k => [k, false])), o.rw || {})); /* v3.09 (batch 7b2): every switch to batch 7b is permanent (an older save resumes with them on, its old keys ignored); a live switch (RW_KEYS) a save leaves out is off: the save is from before it */ if (o.rem) g.rem = o.rem; if (o.kn) g.kn = o.kn; /* v2.85: a v2.84 save resumes with batch 3b off; knocks */ /* v2.84: a v2.83 save resumes with batch 3a off; remains */ if (o.mk) g.mk = o.mk; // v2.82: a save without the rework's switches plays as before it (v2.83: a v2.82 save without b2b too)
-  if (o.n7) { g.n7 = o.n7; g.pods7 = o.pods7 || []; } else { delete g.n7; delete g.pods7; } if (o.x7b) g.x7b = o.x7b; else delete g.x7b; // v3.08 (b7b) // v3.07 (b7a): node types (a save without them plays as before)
+  if (o.n7) { g.n7 = o.n7; g.pods7 = o.pods7 || []; } else { delete g.n7; delete g.pods7; } if (o.x7b) g.x7b = o.x7b; else delete g.x7b; if (o.x7e) { g.x7e = o.x7e; nav7e(g); } else delete g.x7e; /* v3.13 (b7e) */ // v3.08 (b7b) // v3.07 (b7a): node types (a save without them plays as before)
   if (o.ar) { g.os = o.os | 0; g.ar = o.ar.map(x => x | 0); } else { delete g.os; delete g.ar; } // v2.92 (batch 6b): the order stream and the AIs' own streams
   if (o.rup) g.rup = o.rup; if (o.rdg) g.rdg = o.rdg; // v2.83: Worldbreaker cracks and ridges
   g.stats = o.stats && o.stats.v === 1 ? o.stats : newStats(o.t); // v2.51: an older save starts its record now
@@ -16559,6 +16887,7 @@ const ICON7 = { // the icon paths, in a 16-px box centred on 0
   spring(c) { c.beginPath(); c.moveTo(0, -6.5); c.bezierCurveTo(4, -1, 5, 1, 5, 2.4); c.arc(0, 2.4, 5, 0, Math.PI); c.bezierCurveTo(-5, 1, -4, -1, 0, -6.5); c.fill(); },
   gun(c) { c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 4.6, 0, 7); c.stroke(); c.beginPath(); c.moveTo(0, -7); c.lineTo(0, 7); c.moveTo(-7, 0); c.lineTo(7, 0); c.stroke(); },
   cache(c) { c.fillRect(-6, -5, 12, 10); c.fillStyle = '#10131c'; c.fillRect(-6, -1, 12, 1.6); c.fillRect(-0.8, -5, 1.6, 10); },
+  vault(c) { c.beginPath(); c.moveTo(-6.5, -2); c.lineTo(0, -7); c.lineTo(6.5, -2); c.closePath(); c.fill(); c.fillRect(-6, -1, 12, 1.8); for (const x of [-4.6, -1, 2.6]) c.fillRect(x, 1.2, 2, 3.6); c.fillRect(-6.5, 5, 13, 1.8); }, // v3.13 (b7e): the Vault, a treasury
 };
 // The badge: a dark disc, the icon in the holder's colour (neutral: pale), the Cache greyed once depleted
 function badge7(c, t, x, y, owner, dim, s = 1) {
@@ -16603,6 +16932,11 @@ function drawNode7(c, n, time) {
     const dim = !!n.dp7, A = dim ? MAT.dark : MAT.metal;
     box(c, -7, 0, 12, 12, 0, 11, A); box(c, 7, -3, 11, 11, 0, 9, A); box(c, 0, 2, 10, 10, 11, 9, A);
     if (!dim) { const [x, y] = pt(0, 2, 22); glow(c, x, y, 4, '255,214,110', 0.4 + 0.25 * Math.sin(time * 3 + n.u)); }
+    c.restore();
+  } else if (t === 'vault') { // v3.13 (b7e): the Vault: a stone treasury, its door and trim in the holder's colour
+    box(c, 0, 0, 30, 22, 0, 5, MAT.dark); box(c, 0, 0, 24, 16, 5, 14, MAT.metal); box(c, 0, 0, 28, 20, 19, 4, MAT.dark);
+    c.fillStyle = main; const [dx, dy] = pt(0, 8, 12); c.fillRect(dx - 4, dy - 6, 8, 10); const [tx, ty] = pt(0, 10, 22); c.fillRect(tx - 13, ty - 1, 26, 2);
+    c.fillStyle = '#ffd36e'; const [gx, gy] = pt(0, 0, 25); c.beginPath(); c.moveTo(gx - 5, gy); c.lineTo(gx, gy - 6); c.lineTo(gx + 5, gy); c.closePath(); c.fill();
     c.restore();
   } else c.restore();
 }
@@ -16949,10 +17283,73 @@ function drawMinimap7d(c, g, w, h, mx, my) {
     MAP.lanes.forEach((ln, j) => { if (X.L - I.h[j] > B7D.sea.deep) { c.strokeStyle = '#1d4ed8'; c.lineWidth = 2.5; c.beginPath(); cwPath7d()[j].forEach(([x, y], i) => i ? c.lineTo(mx(x), my(y)) : c.moveTo(mx(x), my(y))); c.stroke(); } });
   }
   const T = EV7B.T[MAP.id]; if (g.over || !T || te7b(g) < T.warn) return;
-  const td = tide7d(T, te7b(g)), hi = `▲ ${fmtTime(Math.ceil(td.toHi))}`, lo = `▼ ${fmtTime(Math.ceil(td.toLo))}`, txt = td.pre ? `SEA ${fmtTime(Math.ceil(td.toLo))}` : td.hi ? `HIGH · ${lo} ${hi}` : `LOW · ${hi} ${lo}`; // v3.11: the next high (▲) and low (▼) tide
+  const td = tide7d(T, te7b(g)), hi = `▲ ${fmtTime(Math.ceil(td.toHi))}`, lo = `▼ ${fmtTime(Math.ceil(td.toLo))}`, soon = rwB7e(g) && !td.hi && td.toHi <= B7E.ahead, txt = soon ? `HIGH TIDE IN ${fmtTime(Math.ceil(td.toHi))}` : td.pre ? `SEA ${fmtTime(Math.ceil(td.toLo))}` : td.hi ? `HIGH · ${lo} ${hi}` : `LOW · ${hi} ${lo}`; // v3.11: the next high (▲) and low (▼) tide; v3.13 (b7e): the high tide named 10 s ahead
   c.font = '800 9px -apple-system,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const tw = c.measureText(txt).width + 10; c.fillStyle = td.hi ? '#1e3a8a' : '#0f3a52'; rr(c, w / 2 - tw / 2, h - 13.5, tw, 12, 5); c.fill();
-  c.fillStyle = '#dbeafe'; c.fillText(txt, w / 2, h - 7.5); c.textBaseline = 'alphabetic';
+  const tw = c.measureText(txt).width + 10; c.fillStyle = soon ? '#b45309' : td.hi ? '#1e3a8a' : '#0f3a52'; rr(c, w / 2 - tw / 2, h - 13.5, tw, 12, 5); c.fill();
+  c.fillStyle = soon ? '#fff7ed' : '#dbeafe'; c.fillText(txt, w / 2, h - 7.5); c.textBaseline = 'alphabetic';
+}
+/* ---------- Batch 7e (v3.13): The Citadel on the field and the minimap ----------
+   Flat, crisp shapes only (no glow, blur, halos, gradients or filters): the fortress floor as a flat paved square, each standing wall
+   section as a raised block (a lit top, a darker face toward the viewer, hard block lines), each gate a dark opening with a chevron
+   on both sides, a breach a gap with flat broken stones, the fallen walls a low line of flat rubble; a wall section announced for the
+   Stage 2 breach as a hatched block with a dashed outline. Everyone sees the fortress (it is the world, not a unit): no fog check. */
+const CT7 = { floor: '#2c2a33', floorLine: '#3a3743', top: '#8a8494', face: '#4a4552', line: '#2c2832', edge: '#c3bccd', gate: '#14121a', rub: ['#77707f', '#5d5766', '#4a4552'], ann: '#f59e0b' };
+const WALL7E_H = 26;
+function block7e(c, a, b, d, e, H) { // a raised block over the ground rectangle [a, b] to [d, e]
+  const [x0, yt] = gp(a, b, H), [x1, yb] = gp(d, e, H), [, ybase] = gp(d, e);
+  c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(x0 + 5, yt + H + 3, x1 - x0, yb - yt + 2);
+  c.fillStyle = CT7.face; c.fillRect(x0, yb, x1 - x0, ybase - yb);
+  c.fillStyle = CT7.top; c.fillRect(x0, yt, x1 - x0, yb - yt);
+  c.strokeStyle = CT7.line; c.lineWidth = 1; c.beginPath();
+  for (let x = x0 + 14; x < x1 - 4; x += 14) { c.moveTo(x, yb); c.lineTo(x, ybase); }
+  c.moveTo(x0, yb + (ybase - yb) / 2); c.lineTo(x1, yb + (ybase - yb) / 2); c.stroke();
+  c.strokeStyle = CT7.edge; c.lineWidth = 1.2; c.strokeRect(x0, yt, x1 - x0, yb - yt);
+}
+function rubble7e(c, a, b, d, e, seed) { // flat broken stones over a ground rectangle
+  const R = mulberry(seed), n = Math.max(3, Math.round((d - a + e - b) / 12));
+  for (let i = 0; i < n; i++) {
+    const u = a + R() * (d - a), v = b + R() * (e - b), s = 4 + R() * 5, [x, y] = gp(u, v);
+    c.fillStyle = CT7.rub[i % 3]; c.beginPath(); c.moveTo(x - s, y + s * 0.3); c.lineTo(x - s * 0.3, y - s * 0.6); c.lineTo(x + s, y - s * 0.2); c.lineTo(x + s * 0.5, y + s * 0.5); c.closePath(); c.fill();
+    c.strokeStyle = CT7.line; c.lineWidth = 1; c.stroke();
+  }
+}
+// The fortress (drawn each frame on the ground layer, before units)
+function drawCitadel7e(c, g, time) {
+  const F = MAP.citadel; if (!F) return;
+  const X = g && g.x7e, [cx, cy] = F.c, x0 = cx - F.hx, x1 = cx + F.hx, y0 = cy - F.hy, y1 = cy + F.hy;
+  c.save();
+  { const [a, b] = gp(x0, y0), [d, e] = gp(x1, y1); c.fillStyle = CT7.floor; c.fillRect(a, b, d - a, e - b); c.strokeStyle = CT7.floorLine; c.lineWidth = 1; c.beginPath(); for (let x = x0 + 34; x < x1; x += 34) { const [p] = gp(x, 0); c.moveTo(p, b); c.lineTo(p, e); } for (let y = y0 + 34; y < y1; y += 34) { const [, q] = gp(0, y); c.moveTo(a, q); c.lineTo(d, q); } c.stroke(); }
+  // breaches and the fallen walls: rubble where the wall stood
+  if (X && X.col) for (const w of walls7e(MAP)) { const [a, b, d, e] = w.r; rubble7e(c, a, b, d, e, Math.round(a * 7 + b)); }
+  else if (X) for (const id of X.br) { const r = brk7e(MAP, id); if (r) rubble7e(c, r[0], r[1], r[2], r[3], Math.round(r[0] * 3 + r[1])); }
+  // the gates: a dark opening and a chevron on both sides (while the walls stand)
+  if (!(X && X.col)) for (const gx of [x0 + F.t / 2, x1 - F.t / 2]) {
+    const [a, b] = gp(gx - F.t / 2, cy - F.gate), [d, e] = gp(gx + F.t / 2, cy + F.gate);
+    c.fillStyle = CT7.gate; c.fillRect(a, b, d - a, e - b);
+    c.strokeStyle = CT7.edge; c.lineWidth = 2;
+    for (const s of [-1, 1]) { const [px, py] = gp(gx + s * (F.t / 2 + 10), cy); c.beginPath(); c.moveTo(px - s * 5, py - 7); c.lineTo(px + s * 2, py); c.lineTo(px - s * 5, py + 7); c.stroke(); }
+  }
+  // the walls standing, back (north) to front (south)
+  const up = wallsUp7e(g).slice().sort((p, q) => p[3] - q[3]);
+  for (const [a, b, d, e] of up) block7e(c, a, b, d, e, WALL7E_H);
+  // the wall announced for the Stage 2 breach: hatched, with a dashed outline, until it breaks
+  if (X && X.a2 && !X.col && X.br.length < 2) for (const id of brkIds7e(X.bk)) {
+    if (X.br.includes(id)) continue;
+    const r = brk7e(MAP, id), [a, b] = gp(r[0], r[1], WALL7E_H), [d, e] = gp(r[2], r[3]);
+    c.save(); c.beginPath(); c.rect(a, b, d - a, e - b); c.clip();
+    c.strokeStyle = 'rgba(245,158,11,0.75)'; c.lineWidth = 2; c.beginPath(); for (let x = a - 60; x < d + 10; x += 9) { c.moveTo(x, e); c.lineTo(x + (e - b), b); } c.stroke(); c.restore();
+    c.strokeStyle = CT7.ann; c.lineWidth = 2; c.setLineDash([6, 4]); c.lineDashOffset = -time * 20; c.strokeRect(a, b, d - a, e - b); c.setLineDash([]); c.lineDashOffset = 0;
+  }
+  if (X && X.a3 && !X.col) { const [a, b] = gp(x0, y0, WALL7E_H), [d, e] = gp(x1, y1); c.strokeStyle = CT7.ann; c.lineWidth = 2; c.setLineDash([8, 6]); c.lineDashOffset = -time * 20; c.strokeRect(a - 4, b - 4, d - a + 8, e - b + 8); c.setLineDash([]); c.lineDashOffset = 0; }
+  c.restore();
+}
+// The minimap: the walls standing as light lines (a breach a gap), the fallen walls dotted
+function drawMinimap7e(c, g, mx, my) {
+  const F = MAP.citadel; if (!F) return;
+  const X = g && g.x7e;
+  if (X && X.col) { c.strokeStyle = 'rgba(200,190,215,0.5)'; c.lineWidth = 1; c.setLineDash([2, 2]); c.strokeRect(mx(F.c[0] - F.hx), my(F.c[1] - F.hy), mx(F.c[0] + F.hx) - mx(F.c[0] - F.hx), my(F.c[1] + F.hy) - my(F.c[1] - F.hy)); c.setLineDash([]); return; }
+  c.fillStyle = '#d6cfe2';
+  for (const [a, b, d, e] of wallsUp7e(g)) c.fillRect(mx(a), my(b), Math.max(1.5, mx(d) - mx(a)), Math.max(1.5, my(e) - my(b)));
 }
 /* ---------- Backdrop: sky, mountains and the ground plane ---------- */
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -18703,6 +19100,7 @@ function render0(c, g, time, sel, selPad) {
     if (!cellsLit(F.seen, Q.at[0], PAD_H, Q.at[1]) && !(b && b.side === myS())) continue;
     drawFwdPad(c, k, owner, !(b && seen(b)), time, selPad === FWD_SLOT + k || (sel && sel === b));
   }
+  if (MAP.citadel) drawCitadel7e(c, g, time); // v3.13 (b7e): The Citadel's floor, walls, gates and breaches (src/render/events-7e.js)
   if (g.x7b) { drawHaz7b(c, g, time); drawDormant7b(c, g); } // v3.08 (b7b): lava, water, meteor markers, dormant nodes (src/render/events-7b.js)
   for (const n of g.nodes) drawNodeZone(c, n, time, lit(n.u, n.v));
   if (g.n7) drawZones7(c, g, time, lit); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
@@ -18914,6 +19312,7 @@ function drawMinimap(c, g, w, h) {
     for (const ln of MAP.lanes) { c.strokeStyle = 'rgba(150,170,200,0.22)'; c.lineWidth = Math.max(2, ln.width / mmDepth() * (h / 2 - 4)); c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(mx(x), my(y)) : c.moveTo(mx(x), my(y))); c.stroke(); }
     c.fillStyle = 'rgba(10,12,20,0.75)';
     for (const b of MAP.blockers) { c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(mx(x), my(y)) : c.moveTo(mx(x), my(y))); c.closePath(); c.fill(); }
+    if (MAP.citadel) drawMinimap7e(c, g, mx, my); // v3.13 (b7e): The Citadel's walls (src/render/events-7e.js)
     c.lineCap = 'butt';
   }
   if (g && MAP_2D) { // fog cells, a few rows at a time (the minimap is small)
@@ -19848,6 +20247,7 @@ const NODE7_TXT = {
   relay: () => 'A forward reinforcement point, used differently by each faction. Nothing arrives instantly, and every arrival can be seen.' + inc7('relay'),
   spring: () => `Its holder's units within ${N7.spring.r} heal ${Math.round(N7.spring.heal * 100)}% of their health a second (it doesn't stack with other healing: the larger applies).` + inc7('spring'),
   gun: () => `A heavy cannon that fires for its holder: range ${N7.gun.range}, ${N7.gun.dmg} damage every ${N7.gun.cd} s, ground units only. It can't be destroyed, only captured, and doesn't fire while neutral.` + inc7('gun'),
+  vault: () => `The Citadel's treasury, inside the fortress: it pays its holder ${N7.vault.inc} times a Refinery's income (+${NODE_INC.c * N7.vault.inc} credits and +${NODE_INC.e * N7.vault.inc} energy a second) and takes ${capS7('vault')} s to capture. The Gun Emplacement beside it covers both gates.`, // v3.13 (b7e)
   cache: () => `Pays ${N7.cache.c} credits and ${N7.cache.e} energy once, to whoever captures it first; then it is depleted. The long capture is the risk: your army has to stand there.`,
 };
 function nodeAt7(x, y) { // the typed node under a tap (its badge or its ground), canvas px
@@ -19930,12 +20330,13 @@ function pickNote7b(k) {
   return st === 2 ? { cls: 'shut7', txt: game.x7b.m === 'lava' ? 'lava: closed' : 'flooded: closed' } : st === 1 ? { cls: 'warn7', txt: game.x7b.m === 'lava' ? 'lava coming' : 'flooding' } : null;
 }
 // The Test Range's event preview: an AI-vs-AI match (spectated) on the map picked, the event's clock started just before the stage
-const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles'], ev7bMaps = () => EV7B_ALL.filter(k => (k !== 'riftcanyon' || REWORK.b7c) && (k !== 'isles' || REWORK.b7d)), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
+const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel'], ev7bMaps = () => EV7B_ALL.filter(k => (k !== 'riftcanyon' || REWORK.b7c) && (k !== 'isles' || REWORK.b7d) && (k !== 'citadel' || REWORK.b7e)), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
 const TR7B = { map: 'classic', at: 'warn' };
 function startEvent7b() {
   const rw = Object.assign({}, trRw(0));
   if (TR7B.map === 'riftcanyon' && !rw.b7c) return toast('Rift Canyon needs row 1\'s Batch 7c switch on', 'warn'); // v3.10
   if (TR7B.map === 'isles' && !rw.b7d) return toast('Shattered Isles needs row 1\'s Batch 7d switch on', 'warn'); // v3.11
+  if (TR7B.map === 'citadel' && !rw.b7e) return toast('The Citadel needs row 1\'s Batch 7e switch on', 'warn'); // v3.13
   const g0 = TR.games[0], f = g0 ? [g0.sides[0].faction, g0.sides[1].faction] : ['lastfist', 'bloomhost'];
   tutOff(); trOff();
   clearTimeout(endTimer); endTimer = null;
@@ -19961,6 +20362,15 @@ function ev7cUi(e) {
 function ev7dUi(e) {
   if (!game.x7b) return;
   UI7B.txt = tideText7d(e); UI7B.until = game.t + UI7B.show; if (e.hi) sndPlay('rumble');
+}
+// v3.13 (b7e): The Citadel's announcements (a banner and the siren 30 s ahead), the breach and the collapse (the rumble); Shattered
+// Isles' high tide 10 s ahead (a banner and the siren)
+function ev7eUi(e) {
+  if (!game.x7b) return;
+  if (e.type === 'ev7eAnn') { UI7B.txt = ann7eText(e); UI7B.until = game.t + UI7B.show; sndPlay('siren'); }
+  else if (e.type === 'ev7eTide') { UI7B.txt = tideWarn7e(e); UI7B.until = game.t + UI7B.show; sndPlay('siren'); }
+  else if (e.type === 'ev7eBreak') { UI7B.txt = `The citadel's ${e.w === 's' ? 'south' : 'north'} wall is broken: a second way in on each side`; UI7B.until = game.t + UI7B.show; sndPlay('rumble'); }
+  else if (e.type === 'ev7eCollapse') { UI7B.txt = 'The citadel\'s walls have fallen: the fortress is open on every side'; UI7B.until = game.t + UI7B.show; sndPlay('rumble'); }
 }
 /* ---------- Building panel: tap a building to upgrade or sell it ---------- */
 function openPanel(b) { sel = b; selPad = -1; sellArm = 0; upArm = 0; bpPath = null; $('bp').classList.remove('hide'); refreshPanel(); placeToasts(); }
@@ -20169,6 +20579,7 @@ function handleEvents() {
     else if (e.type === 'ev7bNode') ev7bNodeUi(e);
     else if (e.type === 'ev7cAnn' || e.type === 'ev7cPile' || e.type === 'ev7cClear') ev7cUi(e); // v3.10 (b7c): rockslides
     else if (e.type === 'ev7dTide') ev7dUi(e); // v3.11 (b7d): the tide
+    else if (e.type === 'ev7eAnn' || e.type === 'ev7eTide' || e.type === 'ev7eBreak' || e.type === 'ev7eCollapse') ev7eUi(e); // v3.13 (b7e): The Citadel's walls; high tide 10 s ahead
     else if (e.type === 'shieldDown' && e.side === foeS() && !e.seen) continue;
     else if (e.type === 'shieldDown') toast(e.side === foeS() ? 'Enemy HQ shield is down. Finish it!' : 'Your HQ shield is down', e.side === foeS() ? 'ok' : 'bad');
   }
@@ -20372,36 +20783,63 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function peekSave() {
   try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s); const m = (o && o.map) || { id: 'classic', v: 1 }; return o && SAVE_OK.includes(o.v) && MAPS[m.id] && MAPS[m.id].v === m.v ? { t: o.t, diffKey: o.diffKey, map: m.id } : null; } catch (e) { return null; } // v2.65: and its map
 }
-function showStart() {
+// v3.13 (batch 7e): the main menu is the game's modes, in order: Campaign and Multiplayer (coming soon: a tap only says so), Military
+// Command (the RTS: showMC), Ground Assault (its own page, ground-assault/index.html, by a relative link) and Settings. Everything the
+// v3.12 main menu held for the RTS (resume, the match setup, Codex, Test Range) is on the Military Command screen.
+function menuReset() {
   tutOff(); // v2.46
   trOff(); // v2.81
   document.body.classList.remove('spectate'); // v2.38
   clearTimeout(endTimer); endTimer = null; endAim(); $('abil').classList.add('hide'); $('ext').classList.add('hide'); document.body.classList.remove('ext-on');
   running = false; paused = false; game = null; closePanel(); hideInfo(); hideCountdown(); applyZoom(1);
-  const sv = peekSave();
+}
+const SOON = 'Coming soon';
+function showStart() {
+  menuReset();
   overlay(`<span class="ver">v${VERSION}</span><h1>Extinction <span>Event</span></h1>
+    <div class="mmenu">
+      <button class="ghost soon" id="bCampaign" aria-disabled="true">Campaign<span class="tag">${SOON}</span></button>
+      <button class="ghost soon" id="bMulti" aria-disabled="true">Multiplayer<span class="tag">${SOON}</span></button>
+      <button class="big" id="bMC">Military Command</button>
+      <button class="ghost" id="bGA">Ground Assault</button>
+      <button class="ghost" id="bSettings">Settings</button>
+    </div>`);
+  $('box').classList.add('mm');
+  wireSettings(showStart); // v3.02: Settings replaces the Sound switch
+  for (const id of ['bCampaign', 'bMulti']) $(id).addEventListener('click', () => toast(`${$(id).firstChild.textContent}: ${SOON.toLowerCase()}`, 'ok'));
+  $('bMC').addEventListener('click', showMC);
+  $('bGA').addEventListener('click', () => { location.href = GA_HREF; }); // v3.12: the separate Ground Assault mode (relative: GitHub Pages and the home-screen app)
+  $('box').querySelector('.ver').addEventListener('click', showDev); // the dev menu (v2.38): tap the version
+  if (!TUT.prompted && !tutLoad().seen) tutFirstPrompt(); // v2.46: first launch only
+}
+const GA_HREF = 'ground-assault/'; // its start page, ground-assault/index.html (served as the folder's index)
+// v3.13: Military Command, the RTS: Resume (a saved match), Play (the match setup: difficulty, your faction and the opponent's here,
+// then the battlefield screen: map, start side, colour, conditions, Shuffle nodes), Test Range, Codex, Back to the main menu
+function showMC() {
+  menuReset();
+  const sv = peekSave();
+  overlay(`<span class="ver">v${VERSION}</span><h1>Military <span>Command</span></h1>
     <p>Pick a side, grow an outpost, field an army and destroy the enemy HQ before it destroys yours.</p>
     <div class="how">
       <div><b>Build and upgrade</b>Tap an empty pad then a building card, or just tap a card. Tap a building to upgrade, repair or sell it. Hold any card for details.</div>
       <div><b>Control the field</b>Ground troops standing on a field node capture it for extra income. Your HQ is ${hqShieldTxt(REWORK).replace(/^Shielded/, 'shielded')}.</div>
-      <div><b>Command your army</b>Select units (tap them, double-tap one for its type, hold and draw a loop, or All on the left), then tap the ground to move them, or Attack, Hold or Retreat. Drag to look around.</div>
+      <div><b>Command your army</b>Select units (tap them, double-tap one for its type, hold and draw a box, or All on the left), then tap the ground to move them, or Attack, Hold or Retreat. Drag to look around.</div>
     </div>
     <div class="setup"><span class="lbl">Difficulty</span>${diffSeg()}<span class="lbl">You</span>${facSeg('meSeg', 'me')}<span class="lbl">Opponent</span>${facSeg('foeSeg', 'foe')}<p class="fdesc" id="facDesc">${factionDesc(facPick.me)}</p></div>
-    <div class="row mrow">${sv ? `<button class="big" id="bResume">Resume match</button><button class="ghost" id="bPlay">New match</button><span class="lbl">${DIFF[sv.diffKey] ? DIFF[sv.diffKey].label : ''}${sv.map !== 'classic' ? ', ' + cxEsc(MAPS[sv.map].display.name) : ''}, ${fmtTime(sv.t)} in</span>` : '<button class="big" id="bPlay">Start match</button>'}<button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bRange">Test Range</button><button class="ghost" id="bGA">Ground Assault</button><button class="ghost" id="bSettings">Settings</button></div>`);
-  wireDiff(); wireFactions(); wireSettings(showStart); // v3.02: Settings replaces the Sound switch
+    <div class="row mrow">${sv ? `<button class="big" id="bResume">Resume match</button><button class="ghost" id="bPlay">New match</button><span class="lbl">${DIFF[sv.diffKey] ? DIFF[sv.diffKey].label : ''}${sv.map !== 'classic' ? ', ' + cxEsc(MAPS[sv.map].display.name) : ''}, ${fmtTime(sv.t)} in</span>` : '<button class="big" id="bPlay">Play</button>'}<button class="ghost" id="bRange">Test Range</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bBack">Back</button></div>`);
+  wireDiff(); wireFactions();
   $('bRange').addEventListener('click', trOpen); // v2.81: the Test Range
-  $('bGA').addEventListener('click', () => { location.href = 'ground-assault/'; }); // v3.12: the separate Ground Assault mode (relative: GitHub Pages and the home-screen app)
   $('bCodex').addEventListener('click', () => openCodex(CX.tab));
   $('bPlay').addEventListener('click', showMapSelect);
+  $('bBack').addEventListener('click', showStart);
   if (sv) $('bResume').addEventListener('click', resumeGame);
-  $('box').querySelector('.ver').addEventListener('click', showDev); // the dev menu (v2.38): tap the version
-  if (!TUT.prompted && !tutLoad().seen) tutFirstPrompt(); // v2.46: first launch only
+  $('box').querySelector('.ver').addEventListener('click', showDev);
 }
 /* ---------- Map select (v2.65, docs/TWO_LANE.md) ----------
    Before each new match: one card per map, from its display fields, with a thumbnail the game draws from the map data
    (lanes, blockers, bases, nodes), so it can't disagree with the map. Classic is the default; the choice is remembered. */
-const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles'];
-const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c) && (k !== 'isles' || !!REWORK.b7d); // v3.10: Rift Canyon only with batch 7c; v3.11: Shattered Isles only with batch 7d
+const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel'];
+const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c) && (k !== 'isles' || !!REWORK.b7d) && (k !== 'citadel' || !!REWORK.b7e); // v3.13: The Citadel only with batch 7e; v3.10: Rift Canyon only with batch 7c; v3.11: Shattered Isles only with batch 7d
 let mapPick = 'classic';
 try { const k = localStorage.getItem(MAP_KEY); if (k && mapOn(k) && MAP_ORDER.includes(k)) mapPick = k; } catch (e) {}
 function drawMapThumb(cv, m) {
@@ -20420,6 +20858,7 @@ function drawMapThumb(cv, m) {
   for (const ln of m.lanes) { c.strokeStyle = m.isles ? '#7a5a3a' : 'rgba(190,175,140,0.35)'; c.lineWidth = ln.width * k; c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke(); }
   for (const b of m.blockers || []) { c.fillStyle = '#3a4054'; c.strokeStyle = 'rgba(200,210,240,0.35)'; c.lineWidth = 1; c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); c.stroke(); }
   if (m.isles) for (const C of m.isles.cliff) { c.fillStyle = '#4a4038'; c.strokeStyle = '#d6c7aa'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(X(C.c[0]), Y(C.c[1]), C.R * k, C.R * k, 0, 0, 7); c.fill(); c.stroke(); } // v3.11: cliff islands (aircraft only)
+  if (m.citadel) { const F = m.citadel; c.fillStyle = '#2c2a33'; c.fillRect(X(F.c[0] - F.hx), Y(F.c[1] - F.hy), 2 * F.hx * k, 2 * F.hy * k); c.fillStyle = '#d6cfe2'; for (const q of walls7e(m)) { const [a, b, d, e] = q.r; c.fillRect(X(a), Y(b), Math.max(1.5, (d - a) * k), Math.max(1.5, (e - b) * k)); } } // v3.13: The Citadel's fortress
   if (m.canyon) { c.strokeStyle = '#e7c9a0'; c.lineWidth = 2; for (const Q of m.canyon.pass) { c.beginPath(); c.moveTo(X(Q.x), Y(Q.y0) - 1); c.lineTo(X(Q.x), Y(Q.y1) + 1); c.stroke(); } } // v3.10: Rift Canyon's burrow passages
   m.bases.forEach((b, s) => { const you = startPick === 'right' ? 1 : startPick === 'left' ? 0 : -1; c.fillStyle = you < 0 ? '#9aa6bd' : s === you ? '#39c8ff' : '#ff4d4d'; /* v2.93: your start base in blue */ for (const p of b.pads) c.fillRect(X(p[0]) - 1.5, Y(p[1]) - 1.5, 3, 3); c.fillRect(X(b.hq[0]) - 4, Y(b.hq[1]) - 4, 8, 8); });
   for (const n of m.nodes) {
@@ -20487,7 +20926,7 @@ function showMapSelect() {
   shufRow7(); // v3.07 (b7a)
   wireStartColor(); // v2.93
   $('bMapGo').addEventListener('click', startGame);
-  $('bMapBack').addEventListener('click', showStart);
+  $('bMapBack').addEventListener('click', showMC); // v3.13: back to Military Command
 }
 /* ---------- Dev menu: spectate an AI-vs-AI match (v2.38, audit phase 4) ----------
    Behind the version label on the start screen. Each side: faction, AI preset (Default or Legacy) and personality; a
@@ -21474,7 +21913,7 @@ function cxNodes7() {
     + (t === 'relay' ? FACTION_KEYS.map(f => `<div style="margin-top:3px;color:var(--muted)">${cxEsc(RELAY7_TXT[f]())}</div>`).join('') : '') + '</div></div>';
   return `<h3>Node Types</h3><p>Field nodes come in types. Stand ground units on a node to capture it (one unit: the times below from neutral, twice that from the enemy; more units and veterans faster). `
     + `Enemy units on it pause the capture. Each side's closest node is always a Refinery; the other types differ by map, mirrored for both sides. `
-    + `<b>Shuffle nodes</b> on the battlefield screen deals a random mirrored mix instead. Tap a node to see what it does.</p>` + N7_KEYS.map(row).join('');
+    + `<b>Shuffle nodes</b> on the battlefield screen deals a random mirrored mix instead. Tap a node to see what it does.</p>` + [...N7_KEYS, ...(REWORK.b7e ? ['vault'] : [])].map(row).join(''); // v3.13 (b7e): the Vault (The Citadel only)
 }
 function cxNodePic7(cv) { const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); badge7(c, cv.dataset.n, cv.width / 2, cv.height / 2, null, false, cv.width / 20); }
 $('cxTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) cxShow(b.dataset.t); });
@@ -21525,7 +21964,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
+const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles'], ['b7e', 'Batch 7e citadel']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
@@ -21857,7 +22296,7 @@ $('trGo').addEventListener('click', trGoTap);
 $('trReset').addEventListener('click', trReset);
 $('trClear').addEventListener('click', trClear);
 $('trSpd').addEventListener('click', () => { TR.speed = TR_SPEEDS[(TR_SPEEDS.indexOf(TR.speed) + 1) % TR_SPEEDS.length]; trTopUI(); });
-$('trExit').addEventListener('click', () => { trOff(); showStart(); });
+$('trExit').addEventListener('click', () => { trOff(); showMC(); }); // v3.13: back to Military Command
 $('trCfg').addEventListener('click', () => { const go = TR.go; trHalt(); showSettings(() => { hideOverlay(); if (go && TR.on) { TR.go = true; trTopUI(); } }); }); // v3.02: Settings; the fight waits behind it and carries on after
 $('trTool').addEventListener('click', trSetup);
 for (const [id, s] of [['trBb', 0], ['trBr', 1]]) for (const b of $(id).querySelectorAll('button')) b.addEventListener('click', () => trModeSet(s, b.dataset.m));
@@ -22072,7 +22511,7 @@ const tutNext = () => tutGo(TUT.step + 1);
 const tutSkipChapter = () => TUT.ch + 1 < TUT_CH.length ? tutStart(TUT.ch + 1, true) : tutEnd();
 function tutComplete() { tutMark(TUT_CH[TUT.ch].key); tutEnd(); }
 // Leave the tutorial: back to the main menu with the Codex open on How to Play
-function tutEnd(tabKey = 'how', item) { tutOff(); showStart(); openCodex(tabKey, item); }
+function tutEnd(tabKey = 'how', item) { tutOff(); showMC(); openCodex(tabKey, item); } // v3.13: back to Military Command
 function tutOff() {
   TUT.on = false; TUT.hold = false; TUT.cxHold = null;
   $('tutB').classList.add('hide'); $('tutHi').classList.add('hide');
@@ -22080,7 +22519,7 @@ function tutOff() {
 // "Leave this match and start the tutorial?" over the Codex; Cancel goes back to the paused match as it was
 function tutConfirm(i) {
   const m = document.createElement('div');
-  m.id = 'cxModal'; m.innerHTML = '<div class="box"><p>Leave this match and start the tutorial?</p><small>Your match is saved: Resume match on the main menu brings it back.</small><div class="row"><button class="big" id="cxYes">Yes</button><button class="ghost" id="cxNo">Cancel</button></div></div>';
+  m.id = 'cxModal'; m.innerHTML = '<div class="box"><p>Leave this match and start the tutorial?</p><small>Your match is saved: Resume match in Military Command brings it back.</small><div class="row"><button class="big" id="cxYes">Yes</button><button class="ghost" id="cxNo">Cancel</button></div></div>';
   $('codex').appendChild(m);
   $('cxYes').addEventListener('click', () => { m.remove(); tutStart(i, true); });
   $('cxNo').addEventListener('click', () => { m.remove(); closeCodex(); });
@@ -22165,7 +22604,8 @@ $('tutSkipC').addEventListener('click', tutSkipChapter);
 CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>Hands-on lessons in a practice match as ${factionName('lastfist')}. You can't lose, every step can be skipped, and any chapter can be played or replayed at any time.</p>` +
   TUT_CH.map((C, i) => `<div class="cxch${D[C.key] ? ' done' : ''}" id="cx-tut-${C.key}"><span class="ck" aria-label="${D[C.key] ? 'Completed' : 'Not played'}">${D[C.key] ? '✓' : ''}</span><div class="cxct"><b>${i + 1}. ${cxEsc(C.name)}</b><small>${cxEsc(C.blurb)}</small></div><button class="cxplay" data-tut="${i}">Play</button></div>`).join('') +
   `<h3 id="cx-controls">Army controls</h3><p><b>Select, then command.</b> Tap one of your units to select it; tap more to add them. <b>Double-tap</b> a unit to add every unit of its type that is on screen. <b>Press and hold</b> on the battlefield until the ring fills, then drag a box from corner to corner: the units inside it are selected. <b>All</b>, at the top of the column on the left, selects your whole army. A tag shows how many are selected; its × clears them. Only your own units can be selected.</p><p>With units selected, the command bar takes the bottom panel's place. <b>Tap the ground</b> to send them there: they stop to fight enemies they meet on the way, then hold the spot, each in its own space. <b>Tap an enemy</b> unit or building you can see to attack it; once it is destroyed they hold where they are. <b>Attack</b> sends them down a lane, fighting their way to the enemy base: on a lane map it first shows the lanes, the one nearest them highlighted; tap one, or anywhere else to cancel. On Classic they go at once. <b>Hold</b> stops them to fight anything in range. <b>Retreat</b> brings them back to the rally point in the middle of your base, without firing or stopping for enemies. <b>Tunnel</b> (Bloomhost, while one of your ${UDEF.ruinmaw.name}s is surfaced) appears beside them when you have Bloomhost ground units selected: they walk to the tunnel entrance beside your Hive, go in, and ${RUIN.transit} s later pour out of the ${UDEF.ruinmaw.name}'s mouth, one every ${RUIN.every} s. Moving the ${UDEF.ruinmaw.name} sends anyone inside back out at the entrance; if it dies, everyone inside dies with it. The selection clears after an order. Nothing moves on its own.</p><p><b>New units</b> gather at the rally point and wait there on Hold; from a forward ${tN('barracks')}, beside it. Units never stack: wherever they gather, each takes its own space. <b>Healing:</b> your units heal ${Math.round(CTRL.heal * 100)}% of their health a second, once unhurt for ${CTRL.calm} s, at the rally point and at repair depots you hold, only where you move them.</p><p><b>Lanes</b> (Two-Lane, Three-Lane): the column on the left lists each lane, north on top, with its unit count. <b>Tap a lane</b> to select the units in it (units in your base count toward All only).</p><p><b>Control groups:</b> three slots at the bottom right. <b>Hold</b> a slot to save the selection into it; <b>tap</b> it to select that group; <b>double-tap</b> it to jump the camera there. Each shows how many are left; the dead drop out and new units are never added. Groups are saved with the match. Aircraft fly straight over the ridge and the walls. On Three-Lane the walls between the lanes each have one gap, at the rich centre node.</p>` +
-  (`<h3 id="cx-nodes7">Node types</h3><p>Field nodes come in types, each with its own icon: ${N7_KEYS.map(t => `<b>${N7[t].name}</b> (${capS7(t)} s)`).join(', ')}. Your closest node is always a Refinery, which pays full income; every other type pays half of it (a Supply Cache pays once). Tap any node to see what it gives. ${cxLink('tab:nodes', 'Node Types')}</p>`) +
+  (`<h3 id="cx-nodes7">Node types</h3><p>Field nodes come in types, each with its own icon: ${N7_KEYS.map(t => `<b>${N7[t].name}</b> (${capS7(t)} s)`).join(', ')}. Your closest node is always a Refinery, which pays full income; every other type pays half of it (a Supply Cache pays once). Tap any node to see what it gives.${REWORK.b7e ? ` On The Citadel the fortress holds a <b>Vault</b> (${capS7('vault')} s), which pays ${N7.vault.inc} times a Refinery's income.` : ''} ${cxLink('tab:nodes', 'Node Types')}</p>`) +
+  (REWORK.b7e ? `<h3 id="cx-citadel">The Citadel</h3><p>Three lanes. The north and south lanes run around a walled fortress; the centre lane runs straight through it, the shortest way, through a gate on each side. Inside are the map's <b>Gun Emplacement</b>, which covers both gates, and the <b>Vault</b>. Walls stop ground units; aircraft fly over them, and burrowed Bloomhost units (a Gorebore or Ruinmaw underground) pass under them. Walls can't be attacked: in the meteor storm a giant meteor breaks one wall on each side at Stage 2 (the banner says which, ${B7E.ann} s ahead), and at Stage 3 every wall falls.</p>` : '') +
   `<h3 id="cx-special">Repair depots and relics (Three-Lane)</h3><p>A <b>repair depot</b> is captured like a node: your units near it heal ${REPAIR.heal}% of their health a second once unhurt for ${REPAIR.calm} s: move damaged units there (or to the rally point) to save them. A <b>relic</b> is a neutral camp off the lanes: its gold guards never move and fire at anyone who comes close. Destroy them and stand on the relic to take it, once, for ${RELIC.reward.c} credits.</p>` +
   `<h3 id="cx-cond">Battlefield conditions</h3><p>On the map screen you can add conditions to a match (or let <b>Random</b> pick one): ${COND_KEYS.map(k => `<b>${COND_UI[k].name}</b>: ${COND_UI[k].line()}`).join(' ')} Each map lists the ones it allows; a match shows its conditions as small icons on the minimap's right edge.</p>` +
   (`<h3 id="cx-events7">Extinction events</h3><p>Every map ends in its own disaster, in a warning and three stages, and at <b>${mmss(EV7B.limit)}</b> the match is a <b>Draw</b> for both sides. A banner says what comes and where, and the countdown to the next stage sits in the minimap. ${ev7bMaps().map(m => `<b>${MAPS[m].display.name}</b>: ${EV7B.T[m].name.toLowerCase()} from ${mmss(EV7B.T[m].s1)}`).join('; ')}. Meteors hit any unit under their marker${REWORK.b7b2 ? ', straight past shields' : ''}; lava burns ground units ${Math.round(EV7B.lava.dps * 100)}% of their health a second; shallow water slows, deep water slows and hurts. Buildings and HQs are never hurt, and your closest Refinery always stays clear. A node under lava or deep water goes dormant (no income, no capture) until it is uncovered. Your units only move when you tell them; Retreat finds a dry way home when there is one. In the final stage both HQs take ${Math.round((EV7B.hqMul - 1) * 100)}% more damage.${REWORK.b7c ? ` On <b>Rift Canyon</b> rocks fall at the Floor's chokes and the two passages, and rubble piles block the ground (and bury a node under them): select units and tap a pile to clear it; units on Attack clear rubble in their way, units on Hold never do. ${REWORK.b7d ? 'Ground units cross a passage two abreast at three-quarter speed; burrowers cross at full speed.' : 'Ground units cross a passage single file at half speed; burrowers cross at full speed.'}` : ''}${REWORK.b7d ? ` Meteors and rockfalls take ${Math.round(B7D.met.pct * 100)}% of a unit's health and ${Math.round(B7D.met.pct * 100)}% of its shields (a giant meteor ${Math.round(B7D.met.big * 100)}%). On <b>Shattered Isles</b> the sea rises a step each stage and a tide every ${B7D.sea.tide} s lifts it one more for half the cycle: high tide floods the islands' low edges, then the outer islands' nodes, and in the final stage the south bridges (the south lane closes until low tide). The minimap counts down to the next high or low tide. Only aircraft reach the cliff islands, and only aircraft capture their nodes.` : ''}</p>`) +
@@ -22203,7 +22643,7 @@ function frame(ts) {
 buildAbil();
 resize();
 homeCamera();
-showStart();
+(typeof window !== 'undefined' && window.EE_MENU === 'mc' ? showMC : showStart)(); // v3.13: the test kit can start on Military Command
 // v3.00 (batch 6j, Step 0): the version, small in the title screen's corner, so a player can tell which build the phone runs
 $('title').insertAdjacentHTML('beforeend', `<i class="tver">v${VERSION}</i>`);
 // Title screen covers the main menu on load; a tap (click, so no ghost tap reaches the menu) fades it away

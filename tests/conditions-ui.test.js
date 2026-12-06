@@ -39,7 +39,7 @@ for (const dev of [PHONE, NARROW]) test(`conditions at ${dev.width}×${dev.heigh
   const rep = await page.evaluate(() => { finish(game, 0, 'hq'); return repOverview(game); });
   assert.match(rep, /Battlefield conditions: Heavy fog, Meteors/);
   // Random: one condition the map allows, chosen at the start
-  await page.evaluate(() => { showStart(); }); await page.click('#bPlay'); await page.click('.mapc[data-m="classic"]'); await page.click('#conds [data-c="random"]');
+  await page.evaluate(() => { showMC(); }); await page.click('#bPlay'); await page.click('.mapc[data-m="classic"]'); await page.click('#conds [data-c="random"]');
   assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('#conds button.on')].map(b => b.dataset.c)), ['random']);
   await page.click('#bMapGo'); await page.waitForTimeout(200);
   const R = await page.evaluate(() => Object.keys(game.cond)); assert.ok(R.length === 1 && ['heavyFog', 'richCenter', 'scarce'].includes(R[0]), JSON.stringify(R));

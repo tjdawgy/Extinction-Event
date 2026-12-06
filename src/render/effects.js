@@ -970,6 +970,7 @@ function render0(c, g, time, sel, selPad) {
     if (!cellsLit(F.seen, Q.at[0], PAD_H, Q.at[1]) && !(b && b.side === myS())) continue;
     drawFwdPad(c, k, owner, !(b && seen(b)), time, selPad === FWD_SLOT + k || (sel && sel === b));
   }
+  if (MAP.citadel) drawCitadel7e(c, g, time); // v3.13 (b7e): The Citadel's floor, walls, gates and breaches (src/render/events-7e.js)
   if (g.x7b) { drawHaz7b(c, g, time); drawDormant7b(c, g); } // v3.08 (b7b): lava, water, meteor markers, dormant nodes (src/render/events-7b.js)
   for (const n of g.nodes) drawNodeZone(c, n, time, lit(n.u, n.v));
   if (g.n7) drawZones7(c, g, time, lit); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)

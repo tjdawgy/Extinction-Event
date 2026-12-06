@@ -205,6 +205,7 @@ function handleEvents() {
     else if (e.type === 'ev7bNode') ev7bNodeUi(e);
     else if (e.type === 'ev7cAnn' || e.type === 'ev7cPile' || e.type === 'ev7cClear') ev7cUi(e); // v3.10 (b7c): rockslides
     else if (e.type === 'ev7dTide') ev7dUi(e); // v3.11 (b7d): the tide
+    else if (e.type === 'ev7eAnn' || e.type === 'ev7eTide' || e.type === 'ev7eBreak' || e.type === 'ev7eCollapse') ev7eUi(e); // v3.13 (b7e): The Citadel's walls; high tide 10 s ahead
     else if (e.type === 'shieldDown' && e.side === foeS() && !e.seen) continue;
     else if (e.type === 'shieldDown') toast(e.side === foeS() ? 'Enemy HQ shield is down. Finish it!' : 'Your HQ shield is down', e.side === foeS() ? 'ok' : 'bad');
   }

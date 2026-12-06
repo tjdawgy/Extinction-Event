@@ -162,6 +162,7 @@ function mapNav() {
     const x = (i + 0.5) * C, y = NAV.y0 + (j + 0.5) * C;
     NAV.b[j * NAV.nx + i] = MAP.isles ? (isleOpen(MAP, x, y) ? 0 : 1) : bl.some(o => inPoly(x, y, o.poly) || o.poly.some((p, k) => segD(x, y, o.poly[(k || o.poly.length) - 1], p) < NAV.pad)) ? 1 : 0;
   }
+  NAV.w7 = null; NAV.wk = null; if (MAP.citadel) nav7e(null); // v3.13 (b7e): The Citadel's walls, all standing until a game says otherwise (src/sim/rework-7e.js)
 }
 mapNav(); MAP_HOOKS.push(mapNav);
 const navCell = (u, v) => [clamp(Math.floor(u / NAV.cell), 0, NAV.nx - 1), clamp(Math.floor((v - NAV.y0) / NAV.cell), 0, NAV.ny - 1)];
@@ -286,6 +287,7 @@ function updateUnit(g, u, foes, dt) {
   if (R7C.on && g.x7b.rb.length && rub7c(g, u, d, st, best, side, dt, sp)) return; // v3.10 (b7c): clearing rubble (src/sim/rework-7c.js)
   if (R7C.on && u.rb7) u.rb7 = 0;
   if (u.cl7 !== undefined && !side.direct && cliffMove7d(g, u, d, best, dt, sp)) return; // v3.11 (b7d): an AI aircraft taking or holding a cliff island (src/sim/rework-7d.js)
+  if (u.c7e && !side.direct && move7e(g, u, d, best, dt, sp)) return; // v3.13 (b7e): an AI unit in the gate siege or going inside The Citadel (src/sim/rework-7e.js)
   // v3.08 (b7b): an AI's group move off a meteor marker or out of lava or deep water (src/sim/rework-7b.js)
   if (g.meteor && g.meteor.at && side.persona && !g.sides[u.side].bot && !d.air && !u.siege && !u.dep && !u.bur) { const p = meteorDodge(g, u); if (p) { u.tgt = 0; u.chT = 0; moveToward(u, d, p[0], p[1], dt, sp); return; } } // v2.72: an AI's unit steps out of a meteor's circle
   if (u.aiBack > g.t && !u.siege) { u.tgt = 0; u.chT = 0; { const bu = side.backU != null ? side.backU : home; moveToward(u, d, bu, laneTv(u, bu), dt, sp); } return; } // v2.38: a Default AI pulls it back for a moment (unit timing)

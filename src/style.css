@@ -487,3 +487,11 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .box p.anote{margin:2px 0 0;font-size:11.5px}
 @media (max-width:560px){.aset{grid-template-columns:1fr}}
 @media (max-height:400px){.box.settings{padding:6px 14px 4px}.aset{margin-top:0}.aset .kicker{margin:0}.acol{gap:1px}.sethd .ghost{height:36px}.sethd h1{font-size:20px}.ashd{min-height:28px}.ashd .seg button{height:28px}.arng{height:26px}.atrk button{height:34px}.anow{min-height:36px;margin-top:2px}.anow .ghost{height:36px}.atrk button{padding:0 7px;gap:6px}}
+/* v3.13 (batch 7e): the main menu: the game's modes in one column (Campaign and Multiplayer dimmed, coming soon) */
+.box.mm{width:min(360px,100%);text-align:center}
+.box.mm h1{margin-right:34px;margin-left:34px}
+.mmenu{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.mmenu button{width:100%;height:44px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px}
+.mmenu .soon{opacity:.5;color:var(--muted)}
+.mmenu .tag{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+@media (max-height:440px){.box.mm{padding:10px 16px 12px}.mmenu{gap:6px;margin-top:10px}.mmenu button{height:44px}}

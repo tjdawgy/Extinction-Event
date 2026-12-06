@@ -176,7 +176,7 @@ test('Classic: the All button only; the base rally point is a marker, not a cont
 for (const dev of [PHONE, NARROW]) test(`fit at ${dev.width}×${dev.height} on every map: 44 pt targets, nothing covered, key places reachable clear of the controls`, { skip }, async () => {
   const { page, errors } = await openPage(browser, dev);
   for (const map of ['classic', 'twolane', 'threelane']) {
-    if (map !== 'classic') { await page.evaluate(() => { game.over = true; running = false; showStart(); }); }
+    if (map !== 'classic') { await page.evaluate(() => { game.over = true; running = false; showMC(); }); }
     await start(page, map); await page.evaluate(HELPERS);
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.tabs button')].map(b => { const q = b.getBoundingClientRect(), h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return { id: b.dataset.tab, w: q.width, h: q.height, hit: h === b }; }));
     for (const c of tabs) assert.ok(c.w >= 44 && c.h >= 44 && c.hit, `${map}: the ${c.id} tab ${JSON.stringify(c)}`);

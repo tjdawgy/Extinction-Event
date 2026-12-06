@@ -96,6 +96,7 @@ function update(g, dt) {
     side.buff = g.ents.some(b => b.side === s && b.type === 'techlab' && b.hp > 0 && pathMod(b, 'nanoweave')); // v2.15: Support T3 only
   }
   NAV.x7 = null; R7C.on = rock7c(g) && !g.noStorm; R7C.slow = rwB7d(g) ? B7D.rift.slow : B7C.pass.slow; /* v3.10 (b7c); v3.11 (b7d): two abreast at 75% */ if (g.x7b && !g.noStorm) update7b(g, dt); // v3.08 (b7b): the map's extinction event: stages, hazards, dormant nodes (src/sim/rework-7b.js)
+  if (g.x7e) update7e(g, dt); // v3.13 (b7e): The Citadel's walls, breaches and entries (src/sim/rework-7e.js)
   updateNodes(g, dt);
   updateBunkers(g); // v2.32: right after node ownership changes
   logTick(g, dt);
@@ -119,7 +120,7 @@ function update(g, dt) {
   for (let i = 0; i < n; i++) {
     const e = g.ents[i];
     if (e.hp <= 0) continue;
-    if (e.kind === 'b') updateBuilding(g, e, foes[e.side], dt); else { const f0 = e.face, u0 = e.u; updateUnit(g, e, foes[e.side], dt); face6k(g, e, f0, u0); /* v3.05 (b6k): the sprite turns only for real movement or a target */ if (NAV.on && e.hp > 0 && !UDEF[e.type].air && !e.leaping && navShut(e.u, e.v)) navEject(e); } // v2.65: never inside a wall
+    if (e.kind === 'b') updateBuilding(g, e, foes[e.side], dt); else { const f0 = e.face, u0 = e.u, w7 = g.x7e ? bur7e(e) : null; /* v3.13 (b7e): a burrowed unit moves under The Citadel's walls (src/sim/rework-7e.js) */ updateUnit(g, e, foes[e.side], dt); face6k(g, e, f0, u0); /* v3.05 (b6k): the sprite turns only for real movement or a target */ if (w7) NAV.b = w7; if (NAV.on && e.hp > 0 && !UDEF[e.type].air && !e.leaping && !(g.x7e && e.bur) && navShut(e.u, e.v)) navEject(e); } // v2.65: never inside a wall
   }
   RDG.list = null;
   body6h(g, dt); // v2.98 (batch 6h): unit bodies and the loose swarm (src/sim/rework-6h.js)
@@ -171,6 +172,7 @@ function updateNodes(g, dt) {
       n.owner = o;
       if (n.type === 'relic' && o !== null) relicTaken(g, n, o); // v2.71
       if (n.t7) took7(g, n, o); // v3.07 (b7a): counts, a Supply Cache's payout
+      if (g.x7e && n.t7) took7e(g, n, o); // v3.13 (b7e): the Vault's and the Gun's counts
       if (n.air7 && o !== null && g.x7b && g.x7b.cc) { g.x7b.cc[o]++; g.x7b.ccK[o][n.t7] = (g.x7b.ccK[o][n.t7] || 0) + 1; } // v3.11 (b7d): a cliff island taken by aircraft (the reports)
     }
   }

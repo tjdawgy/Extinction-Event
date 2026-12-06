@@ -10,6 +10,7 @@ const ICON7 = { // the icon paths, in a 16-px box centred on 0
   spring(c) { c.beginPath(); c.moveTo(0, -6.5); c.bezierCurveTo(4, -1, 5, 1, 5, 2.4); c.arc(0, 2.4, 5, 0, Math.PI); c.bezierCurveTo(-5, 1, -4, -1, 0, -6.5); c.fill(); },
   gun(c) { c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 4.6, 0, 7); c.stroke(); c.beginPath(); c.moveTo(0, -7); c.lineTo(0, 7); c.moveTo(-7, 0); c.lineTo(7, 0); c.stroke(); },
   cache(c) { c.fillRect(-6, -5, 12, 10); c.fillStyle = '#10131c'; c.fillRect(-6, -1, 12, 1.6); c.fillRect(-0.8, -5, 1.6, 10); },
+  vault(c) { c.beginPath(); c.moveTo(-6.5, -2); c.lineTo(0, -7); c.lineTo(6.5, -2); c.closePath(); c.fill(); c.fillRect(-6, -1, 12, 1.8); for (const x of [-4.6, -1, 2.6]) c.fillRect(x, 1.2, 2, 3.6); c.fillRect(-6.5, 5, 13, 1.8); }, // v3.13 (b7e): the Vault, a treasury
 };
 // The badge: a dark disc, the icon in the holder's colour (neutral: pale), the Cache greyed once depleted
 function badge7(c, t, x, y, owner, dim, s = 1) {
@@ -54,6 +55,11 @@ function drawNode7(c, n, time) {
     const dim = !!n.dp7, A = dim ? MAT.dark : MAT.metal;
     box(c, -7, 0, 12, 12, 0, 11, A); box(c, 7, -3, 11, 11, 0, 9, A); box(c, 0, 2, 10, 10, 11, 9, A);
     if (!dim) { const [x, y] = pt(0, 2, 22); glow(c, x, y, 4, '255,214,110', 0.4 + 0.25 * Math.sin(time * 3 + n.u)); }
+    c.restore();
+  } else if (t === 'vault') { // v3.13 (b7e): the Vault: a stone treasury, its door and trim in the holder's colour
+    box(c, 0, 0, 30, 22, 0, 5, MAT.dark); box(c, 0, 0, 24, 16, 5, 14, MAT.metal); box(c, 0, 0, 28, 20, 19, 4, MAT.dark);
+    c.fillStyle = main; const [dx, dy] = pt(0, 8, 12); c.fillRect(dx - 4, dy - 6, 8, 10); const [tx, ty] = pt(0, 10, 22); c.fillRect(tx - 13, ty - 1, 26, 2);
+    c.fillStyle = '#ffd36e'; const [gx, gy] = pt(0, 0, 25); c.beginPath(); c.moveTo(gx - 5, gy); c.lineTo(gx, gy - 6); c.lineTo(gx + 5, gy); c.closePath(); c.fill();
     c.restore();
   } else c.restore();
 }

@@ -135,7 +135,7 @@ function update7b(g, dt) {
   else if (X.m === 'sea') sea7dTick(g, T, t, st, dt); // v3.11 (b7d): the rising sea and its tides (src/sim/rework-7d.js)
   else if (X.m === 'meteor') { if (st >= 2) meteors7b(g, T, t); }
   else if (st >= 2 || X.z.length) { // (the clock can only go back in a preview; then the water leaves and the nodes come back)
-    const had = X.z.length; X.z = st >= 2 ? zones7b(g, t) : []; X.za = st >= 2 ? zones7b(g, t + (X.m === 'lava' ? EV7B.lava.ahead : EV7B.flood.ahead)) : [];
+    const had = X.z.length; X.z = st >= 2 ? zones7b(g, t) : []; X.za = st >= 2 ? zones7b(g, t + (X.m === 'lava' ? EV7B.lava.ahead : flood7e(g))) : []; /* v3.13 (b7e): the flood's ripple line 10 s ahead */
     if (Math.floor(t / EV7B.tick) !== Math.floor((t - dt) / EV7B.tick) || (had && !X.z.length)) { nodes7b(g); units7b(g, EV7B.tick); }
     if (X.z.some(Z => Z.d > 0)) { navHaz7b(g); NAV.x7 = X; NAV.x7d = [!!g.sides[0].direct, !!g.sides[1].direct]; }
   }
@@ -217,6 +217,7 @@ function impact7b(g, m) {
     if (Math.hypot(e.u - m.u, e.v - m.v) > m.r) continue;
     hurt7b(g, e, rwB7d(g) ? met7d(g, m.big) : meteorHit7b2(g, e), 'meteor7'); // v3.09 (b7b2): 50 + 8%, past shields (src/sim/rework-7b2.js); v3.11 (b7d): 35% of each pool, a giant 70%
   }
+  if (m.brk7) breach7e(g, m); // v3.13 (b7e): The Citadel's Stage 2 meteor breaks its wall (src/sim/rework-7e.js)
   ev(g, { type: 'ev7bImpact', u: m.u, v: m.v, r: m.r, big: !!m.big });
 }
 // The AI's group move off a marker (decided at the marker, made after its reaction time): its units inside move together
@@ -312,6 +313,7 @@ function ev7bText(g, st) {
   const hq = 'Both HQs now take 25% more damage';
   if (X.m === 'rock') return ev7cText(g, st); // v3.10 (b7c)
   if (X.m === 'sea') return ev7dText(g, st); // v3.11 (b7d)
+  if (g.x7e) return ev7eText(g, st); // v3.13 (b7e): The Citadel
   if (X.m === 'meteor') return ['', `Meteor storm in ${lead} s: meteors will fall across the battlefield. Keep moving`, 'Meteor storm: a meteor every 6 s. Watch the ground markers', 'The meteor storm grows: a meteor every 3 s', `Final stage: meteors every 1.5 s, a giant one every 20 s. ${hq}`][st] || '';
   if (X.m === 'lava') return ['', `Lava will flood the ${ln} lane in ${lead} s`, `Lava flows: the ${ln} lane is burning from the middle`, `The lava spreads faster along the ${ln} lane`, `Final stage: the ${ln} lane is lava up to the Refineries. ${hq}`][st] || '';
   if (X.m === 'flood') return ['', `The sea rises in ${lead} s: the north and south lanes will flood`, 'Rising flood: shallow water slows the north and south lanes', 'Deep water in the north and south lanes; the shallows spread', `Final stage: the outer lanes are under deep water, the centre floods. ${hq}`][st] || '';

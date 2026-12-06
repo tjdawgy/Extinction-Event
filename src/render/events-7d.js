@@ -126,8 +126,8 @@ function drawMinimap7d(c, g, w, h, mx, my) {
     MAP.lanes.forEach((ln, j) => { if (X.L - I.h[j] > B7D.sea.deep) { c.strokeStyle = '#1d4ed8'; c.lineWidth = 2.5; c.beginPath(); cwPath7d()[j].forEach(([x, y], i) => i ? c.lineTo(mx(x), my(y)) : c.moveTo(mx(x), my(y))); c.stroke(); } });
   }
   const T = EV7B.T[MAP.id]; if (g.over || !T || te7b(g) < T.warn) return;
-  const td = tide7d(T, te7b(g)), hi = `▲ ${fmtTime(Math.ceil(td.toHi))}`, lo = `▼ ${fmtTime(Math.ceil(td.toLo))}`, txt = td.pre ? `SEA ${fmtTime(Math.ceil(td.toLo))}` : td.hi ? `HIGH · ${lo} ${hi}` : `LOW · ${hi} ${lo}`; // v3.11: the next high (▲) and low (▼) tide
+  const td = tide7d(T, te7b(g)), hi = `▲ ${fmtTime(Math.ceil(td.toHi))}`, lo = `▼ ${fmtTime(Math.ceil(td.toLo))}`, soon = rwB7e(g) && !td.hi && td.toHi <= B7E.ahead, txt = soon ? `HIGH TIDE IN ${fmtTime(Math.ceil(td.toHi))}` : td.pre ? `SEA ${fmtTime(Math.ceil(td.toLo))}` : td.hi ? `HIGH · ${lo} ${hi}` : `LOW · ${hi} ${lo}`; // v3.11: the next high (▲) and low (▼) tide; v3.13 (b7e): the high tide named 10 s ahead
   c.font = '800 9px -apple-system,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const tw = c.measureText(txt).width + 10; c.fillStyle = td.hi ? '#1e3a8a' : '#0f3a52'; rr(c, w / 2 - tw / 2, h - 13.5, tw, 12, 5); c.fill();
-  c.fillStyle = '#dbeafe'; c.fillText(txt, w / 2, h - 7.5); c.textBaseline = 'alphabetic';
+  const tw = c.measureText(txt).width + 10; c.fillStyle = soon ? '#b45309' : td.hi ? '#1e3a8a' : '#0f3a52'; rr(c, w / 2 - tw / 2, h - 13.5, tw, 12, 5); c.fill();
+  c.fillStyle = soon ? '#fff7ed' : '#dbeafe'; c.fillText(txt, w / 2, h - 7.5); c.textBaseline = 'alphabetic';
 }

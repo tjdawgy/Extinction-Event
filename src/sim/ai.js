@@ -713,7 +713,9 @@ function aiLanes3(g, s, D, mine, theirs, threat, myV = 0, thV = 0) {
   const need = lanes.map(k => en[k] * 1.1 - mv[k] + (k === alarm ? 400 : 0));
   const near = (a, b) => Math.abs(a - b) === 1; // neighbours share a crossing (the centre lane borders both outer ones)
   if (side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege')) {
-    let k = side.atkLane != null && side.atkAt === side.stanceAt ? side.atkLane : (Math.max(...en) > 0 ? en.indexOf(Math.max(...en)) : mv.indexOf(Math.max(...mv)));
+    const kept = side.atkLane != null && side.atkAt === side.stanceAt;
+    let k = kept ? side.atkLane : (Math.max(...en) > 0 ? en.indexOf(Math.max(...en)) : mv.indexOf(Math.max(...mv)));
+    if (g.x7e && !kept) k = pick7e(g, s, army, en, k); // v3.13 (b7e): The Citadel: the centre through the fortress or an outer lane (src/sim/rework-7e.js)
     // at a crossing, a much stronger army ahead in this lane: switch to the neighbour lane with the least in it
     const ground = army.filter(u => !UDEF[u.type].air); const xs = ground.map(u => u.u).sort((a, b) => a - b), med = xs.length ? xs[xs.length >> 1] : -1e9;
     if (Math.abs(med - L / 2) < LANE3.cross && en[k] > armyValue(army) * LANE3.swap) {
@@ -723,10 +725,12 @@ function aiLanes3(g, s, D, mine, theirs, threat, myV = 0, thV = 0) {
     side.atkLane = k; side.atkAt = side.stanceAt; side.laneNew = k;
     for (const u of army) if (u.lane !== k) u.lane = k;
     if (lane6eOn(g, s)) { side.la.fc = k; side.la.fcT = g.t; lane6eGo(g, s, army, k, false); side.end6e = side.pushTo === null ? lane6eEnd(g, s) : null; } // v2.95 (b6elane)
+    if (g.x7e) { siege7e(g, s, army, k); ai7e(g, s, D, mine, theirs); } // v3.13 (b7e): the gate siege, the infiltration group
     if (!easy) aiForward(g, s, D, threat);
     return;
   }
   side.atkLane = null;
+  if (g.x7e) { siege7e(g, s, army, -1); ai7e(g, s, D, mine, theirs); } // v3.13 (b7e)
   if (lane6eOn(g, s)) { side.end6e = null; aiLanes6e(g, s, army, theirs, en, lanes); if (!easy) aiForward(g, s, D, threat); return; } // v2.95 (b6elane): one army, one lane (src/sim/rework-6e.js)
   const top = need.indexOf(Math.max(...need)), sorted = need.slice().sort((a, b) => b - a);
   side.laneNew = sorted[0] - sorted[1] < LANE_AI.even && alarm < 0 ? null : top;

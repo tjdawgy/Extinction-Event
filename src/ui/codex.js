@@ -171,7 +171,7 @@ function cxNodes7() {
     + (t === 'relay' ? FACTION_KEYS.map(f => `<div style="margin-top:3px;color:var(--muted)">${cxEsc(RELAY7_TXT[f]())}</div>`).join('') : '') + '</div></div>';
   return `<h3>Node Types</h3><p>Field nodes come in types. Stand ground units on a node to capture it (one unit: the times below from neutral, twice that from the enemy; more units and veterans faster). `
     + `Enemy units on it pause the capture. Each side's closest node is always a Refinery; the other types differ by map, mirrored for both sides. `
-    + `<b>Shuffle nodes</b> on the battlefield screen deals a random mirrored mix instead. Tap a node to see what it does.</p>` + N7_KEYS.map(row).join('');
+    + `<b>Shuffle nodes</b> on the battlefield screen deals a random mirrored mix instead. Tap a node to see what it does.</p>` + [...N7_KEYS, ...(REWORK.b7e ? ['vault'] : [])].map(row).join(''); // v3.13 (b7e): the Vault (The Citadel only)
 }
 function cxNodePic7(cv) { const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); badge7(c, cv.dataset.n, cv.width / 2, cv.height / 2, null, false, cv.width / 20); }
 $('cxTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) cxShow(b.dataset.t); });

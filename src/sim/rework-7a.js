@@ -84,6 +84,7 @@ function shuffle7a(g) {
   let cache = 0, gun = 0;
   for (const sl of S) {
     if (sl.some(n => home.includes(n))) { for (const n of sl) n.t7 = 'ref'; continue; }
+    if (sl.some(n => n.fx7)) { for (const n of sl) n.t7 = fixed7e(n); if (sl[0].t7 === 'gun') gun++; continue; } // v3.13 (b7e): The Citadel's Gun and Vault stay in the fortress
     const ok = N7_KEYS.filter(k => !(k === 'cache' && cache) && !(k === 'gun' && (gun || sl.length > 1)) && !((k === 'relay' || k === 'gun') && sl.some(n => n.air7))); // v3.11 (b7d): never a Relay or a Gun Emplacement on a cliff island
     let tot = 0; for (const k of ok) tot += SHUF7.w[k];
     let x = R() * tot, t = ok[ok.length - 1]; for (const k of ok) { x -= SHUF7.w[k]; if (x < 0) { t = k; break; } }
@@ -294,12 +295,12 @@ function ai7a(g, s, D, P, mine, theirs, threat, myV) {
   let best = null, bs = 0;
   for (const n of g.nodes) {
     if (!n.t7 || n.dp7 || n.owner === s || taken.has(n.id) || (n.type === 'relic') || (g.x7b && doom7b(g, n))) continue; // v3.08 (b7b): a node that will flood
-    const nv = near(n); if (nv > myV * AI7.odds) continue;
-    const dh = Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7(P, n.t7) / (1 + dh / AI7.far) / (1 + nv / 400);
+    const nv = near(n) + (g.x7e ? gunNear7e(g, s, n) : 0); if (nv > myV * AI7.odds) continue; // v3.13 (b7e): an enemy Gun covering it counts (src/sim/rework-7e.js)
+    const dh = Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7e(g, P, n.t7) * (g.x7e ? rush7e(g, s, n) : 1) / (1 + dh / AI7.far) / (1 + nv / 400); // v3.13 (b7e): the Vault by personality, a breach's rush
     if (sc > bs + 1e-9) { bs = sc; best = n; }
   }
   if (!best) return;
-  const grp = group7(pool, best, near(best) * 1.3 + 120 + cap7(best) * 60, AI7.n);
+  const grp = group7(pool, best, (near(best) + (g.x7e ? gunNear7e(g, s, best) : 0)) * 1.3 + 120 + cap7(best) * 60, AI7.n);
   if (!grp) { side.cap7At = g.t; return; }
   side.cap7 = { node: best.id, ids: grp, end: g.t + 25 + cap7(best) * CAP7_T * 2.5, u: best.u, v: best.v, why: 'take' }; side.cap7At = g.t;
 }
