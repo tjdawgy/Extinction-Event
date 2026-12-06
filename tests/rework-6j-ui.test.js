@@ -74,8 +74,10 @@ for (const map of ['twolane', 'threelane']) {
     for (const ln of lanes) {
       const r0 = await page.evaluate(v => {
         const t = spawnUnit(game, 1, 'tank', 1050, v); t.holdU = 1050; t.holdV = v; t.cd = 1e6; t.hp = t.maxHp = 5000;
+        const eye = spawnUnit(game, 0, 'eventide', 1000, v); ctlHold(eye, 1000, v); eye.hp = eye.maxHp = 1e6; eye.cd = 1e9; // v3.16 (b7f2): the Beam needs the spot in view
         update(game, 1 / 30); camJump(1050, v); for (const k2 in game.sides[0].ab) game.sides[0].ab[k2] = 0; refreshUI(true); $('toasts').innerHTML = '';
-        const w = P(1050, v); return { x: V.cw / 2 + (w.x - cam.x) * V.S, y: V.A + (w.y - YB()) * V.S, id: t.id };
+        const w = P(game.rw.b7f2 ? 1020 : 1050, v); return { // v3.16 (b7f2): the strip starts at the tapped spot, so tap just behind the Tank
+           x: V.cw / 2 + (w.x - cam.x) * V.S, y: V.A + (w.y - YB()) * V.S, id: t.id };
       }, ln.v);
       await page.click('#abil .ab[data-k="beam"]'); await page.mouse.click(r0.x, r0.y);
       const a1 = await page.evaluate(() => aim && { v: aim.v, ok: aim.ok, msg: aim.msg });
