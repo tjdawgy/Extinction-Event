@@ -30,18 +30,27 @@ jump, onto concrete cover and the four towers to get above the swarm.
 - Bump the version line here and `GA_VERSION` in index.html with every change pushed.
 
 ## Settings
-Saved in localStorage key `ga-settings` (JSON: `aim`), read and written inside
-try/catch so the game still works when storage fails. An `auto` value saved by GA v0.2
+Saved in localStorage key `ga-settings` (JSON: `aim`, `map`, `foe`), read and written
+inside try/catch so the game still works when storage fails. `map` and `foe` are the
+start screen's Map and Enemy choices (an unknown value falls back to Scorched Outpost and
+Bloomhost). An `auto` value saved by GA v0.2
 is ignored and dropped on the next save.
 - Aim speed: 0.5× to 2× of the base look speed (touch and mouse), default 1×.
 - Touch aim assist (light): when you fire on touch and the crosshair is within about
   4 degrees of an enemy that no cover hides, the shot goes to that enemy.
 
+## Best waves
+Saved per map and enemy pairing in localStorage key `ga-bests` (JSON, e.g.
+`{"outpost/bloomhost":7,"rift/axiarchs":4}`) and shown on the start screen for the
+chosen pairing. GA v0.2's single `ga-best` number is read as Scorched Outpost against
+the Bloomhost.
+
 ## Design rules
 - No auto-fire. Aim assist stays light.
 
 ## Version history
-- GA v0.3 — auto-fire removed (setting, code and switch).
+- GA v0.3 — auto-fire removed (setting, code and switch); start screen Map and Enemy
+  choices, remembered in `ga-settings`; best wave per pairing (`ga-bests`).
 - GA v0.2 — this notes file and a version label on the start screen; Settings panel
   (Aim speed, Auto-fire); auto-fire; Pause button and pause screen (Resume, Settings,
   Quit); slide from Fire onto Jump to jump without lifting the thumb.
