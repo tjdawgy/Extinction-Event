@@ -277,11 +277,97 @@ mouth. No glow, blur or filters. The map select card draws its preview from the 
 Telemetry for self-play (`x7c` in audit6a.js's result): passage crossings per side, burrowed ones apart; piles cleared; damage to
 rubble; Rim and Floor unit-seconds; attack lanes picked; flank groups. The report is audit/sim/b7c-report.js.
 
-## 7d-7e: new lane maps (planned)
-- **7d Shattered Isles**: islands joined by bridges, gaps only aircraft cross, a rising sea as its event.
-- **7e The Citadel**: a central fortress holding a Gun Emplacement and rich income; a meteor storm as its event.
+## 7d: Shattered Isles, the rising sea, fair meteors, Rift Canyon v2 (built, v3.11)
 
-Each gets a hand-made node layout in 7a's types, mirrored, each side's closest node a Refinery.
+One switch, `REWORK.b7d` (src/sim/rework-7d.js), stored per game in `g.rw`, on by default, Test Range switch "Batch 7d isles".
+Off: v3.10 exactly (FP_V310): Shattered Isles is not listed (newGame refuses it, map select and the Test Range's event picker
+hide it), meteors and rockfalls are 7c's 40 + 12%, and Rift Canyon is its v1 map. The map's data is src/sim/maps-isles.js.
+
+### Meteors and rockfalls (every map)
+
+Each hit takes **35% of max health** off health and **35% of max shields** off shields, each from its own pool (`B7D.met`,
+`pct7d`). A giant meteor takes 70% of each. Nothing else changes the number (no armour, cover or brace). So a Marine, a Tank, a
+Skitterling and a Lancer all lose the same share: three hits kill anything that stays in the open.
+
+### Rift Canyon v2
+
+One map change (option a of the batch prompt): both Floor chokes are 20 wider (open 105 instead of 85), and each burrow passage is
+two navigation cells wide, so ground units cross **two abreast at 75% speed** (`B7D.rift.slow`; v1: single file at half speed).
+Burrowers still cross at full speed. Everything else is v1's: the Rim, the nodes, the rockslide timing. Saves record the map
+version (`map.v`), so a v1 save resumes on v1.
+
+The AI's rubble rule is now the same for every faction: it prices the way around at one speed (`B7D.ai.spd`), so a fast swarm
+clears a pile exactly when a slow army would (v3.10 used each army's own speed, so Bloomhost's fast Skitterlings always went
+around). The flank count `flR` counts units that actually crossed into the other lane.
+
+### The map
+
+2400 × 1000, army cap 100, mirrored across the middle, Classic's bases.
+
+- **Home islands**: a big plateau each, never flooded.
+- **Two bridge lanes**, north and south. Each hops across **two small islands per side** (four a lane) on plank bridges, 64 wide.
+- **Three cliff islands**: one per side between the lanes nearer its home, and one shared in the centre. Only aircraft reach them:
+  the navigation grid closes the sea and the cliffs, so ground units, burrowers and tunnels never get there.
+- **Air capture**: a cliff island's node is captured by aircraft standing over it, at the normal speed (1 T per aircraft as for
+  ground units). Enemy aircraft over it pause it. Aircraft capture nothing else; ground units nothing there.
+- A player's aircraft sent to a cliff island go there (their spots are not moved onto walkable ground; ground units sent with them
+  stop at the nearest bridge).
+
+| Node (per side) | Type | Where |
+|---|---|---|
+| Refinery | Refinery | on the home island (the closest node, never flooded) |
+| Forge | Forge | the first north island |
+| Spring | Spring | the first south island |
+| Relay | Relay | the second north island |
+| Watchtower | Watchtower | the second south island |
+| cliff Refinery | Refinery | the side's cliff island (air capture) |
+| Supply Cache (shared) | Supply Cache | the centre cliff island (air capture) |
+
+Shuffle nodes: as on every map, but a cliff island never gets a Relay or a Gun Emplacement (a Relay's pods or warp-ins would land
+where ground units can't leave, and a gun there would be out of every ground unit's reach).
+
+Look: a flat sea with crisp wave strokes, plank bridges, home plateaus, small islands drawn as height rings, cliff islands as tall
+columns with a lit top and a dark face (their nodes drawn on top). No glow, blur or filters. The map select card draws the islands
+and cliffs from the data.
+
+### The rising sea (the event)
+
+7b's framework: banners, the minimap countdown, the Stage 3 HQ bonus (+25%), the 30:00 Draw. Warning 14:15, Stage 1 15:00,
+Stage 2 19:00, Stage 3 23:00.
+
+- **Heights** (steps): home and cliff islands never flood. A small island is lowest at its edge and highest in its middle (first
+  islands 1.6 to 3.4, second islands 1.4 to 2.6). The bridges are higher still: north 3.9, south 3.4.
+- **The sea** rises one step at each stage (1, 2, 3). **The tide**: every 90 s, 45 s low (the stage's level) then 45 s high (one
+  step above). Every change takes 10 s, with a dashed ripple line where the water is heading.
+- **Water**: shallow (any depth) slows ground units 40%; deep (over 0.5) hurts them 8% of max health a second. A node under deep
+  water is dormant (no owner, no income) and goes back to its holder when the water drops. Aircraft are untouched.
+- **Stage 1** (high 2): the small islands' low edges flood. **Stage 2** (high 3): the second islands' nodes (Relay, Watchtower) go
+  under deep water at high tide and come back at low tide. **Stage 3** (low 3, high 4): the second islands' nodes stay under; at
+  high tide the south bridges go deep and the south lane closes until low tide. The first islands' nodes (Forge, Spring) go under
+  at Stage 3's high tide too. The north bridges stay shallow.
+- **Banner and countdown**: each tide change has a banner naming the next high and low tide; the minimap pill shows the tide now
+  and the time to the next high (▲) and low (▼).
+- **The lane picker** warns about the south lane before Stage 3's high tide ("closes at high tide") and greys it out while it is
+  closed ("high tide: closed").
+
+### The AI
+
+- **Cliff islands**: one group of aircraft at a time (`side.cl7`) takes a cliff island it doesn't hold: its own first, then the
+  centre, then the enemy's, only when the enemy aircraft it can see there are weaker than 0.7× its own. Group size by personality
+  (Boomer 1, Economist 2, Turtle 2; +1 on Hard; Easy 1). After 40 s holding, one aircraft stays as a guard. The group is called
+  off when the enemy aircraft it sees are 1.6× stronger. Every faction adds an air building to its plan on this map and keeps a
+  few cheap armed aircraft.
+- **Tides**: it drops nodes about to go under within 20 s (it takes low nodes at low tide); it walks units off ground about to go
+  deep (5 s ahead, after its reaction time); it keeps its attacks out of the south lane while it closes. Deployed Artillery packs up
+  to walk out.
+- It knows only what a player could see: the banners, the countdown, the water and the aircraft it can see.
+
+Telemetry for self-play (`x7d` in audit6a.js's result): cliff captures by aircraft per side and node type, walk-outs; Rift Canyon's
+`x7c` gains `flR` and the rubble decisions. The report is audit/sim/b7d-report.js.
+
+## 7e: The Citadel (planned)
+- A central fortress holding a Gun Emplacement and rich income; a meteor storm as its event. A hand-made node layout in 7a's types,
+  mirrored, each side's closest node a Refinery.
 
 ## 7f: the open-map foundation (planned)
 
