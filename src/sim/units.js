@@ -207,7 +207,7 @@ function moveNav(u, d, tu, tv, dt, mul) {
   NAV.hOn = !!NAV.x7 && navDry7b(u); // v3.08 (b7b): plan around lava and deep water (an AI's unit; a player's on Retreat)
   if (!navClear(u.u, u.v, tu, tv)) {
     let N = u.nav;
-    if (!N || Math.abs(N.tu - tu) + Math.abs(N.tv - tv) > NAV.re || NAV.now - N.t > NAV.age || !N.p || !N.p.length) { if (MAP.open) { const p = navPath7f(u.u, u.v, tu, tv); if (p !== undefined || !N || !N.p || !N.p.length) N = u.nav = { tu, tv, t: NAV.now, p: p || null }; } /* v3.14 (b7f): shared, budgeted paths (src/sim/rework-7f.js) */ else N = u.nav = { tu, tv, t: NAV.now, p: navPath(u.u, u.v, tu, tv) }; }
+    if (!N || Math.abs(N.tu - tu) + Math.abs(N.tv - tv) > NAV.re || NAV.now - N.t > (MAP.open ? B7F.age : NAV.age) || !N.p || !N.p.length) { if (MAP.open) { const p = navPath7f(u.u, u.v, tu, tv); if (p !== undefined || !N || !N.p || !N.p.length) N = u.nav = { tu, tv, t: NAV.now, p: p || null }; } /* v3.14 (b7f): shared, budgeted paths (src/sim/rework-7f.js) */ else N = u.nav = { tu, tv, t: NAV.now, p: navPath(u.u, u.v, tu, tv) }; }
     if (N.p) { while (N.p.length > 1 && navClear(u.u, u.v, N.p[1][0], N.p[1][1])) N.p.shift(); [wu, wv] = N.p[0]; if (Math.hypot(wu - u.u, wv - u.v) < 4 && N.p.length > 1) { N.p.shift(); [wu, wv] = N.p[0]; } }
   } else if (u.nav) u.nav = undefined;
   NAV.hOn = false;

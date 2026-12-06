@@ -33,7 +33,7 @@ MAPS.dustbasin = (() => {
   const west0 = { id: 'west', hq: sh(wb.hq), face: [1, 0], sigPad: sh(wb.sigPad), rally: [420, 160], pads: wb.pads.map(sh) };
   const east0 = { id: 'east', hq: R(west0.hq), face: [-1, 0], sigPad: R(west0.sigPad), rally: R(west0.rally), pads: west0.pads.map(R) };
   const node = (id, name, at, r) => [{ id: 'w' + id, name: 'west ' + name, type: 'income', at, r }, { id: 'e' + id, name: 'east ' + name, type: 'income', at: R(at), r }];
-  const [wr, er] = node('r', 'Refinery', [560, -110], 55), [wf, ef] = node('f', 'Forge', [170, -170], 45), [wt, et] = node('t', 'Watchtower', [650, -440], 40);
+  const [wr, er] = node('r', 'Refinery', [560, -110], 55), [wf, ef] = node('f', 'Forge', [120, -330], 45), [wt, et] = node('t', 'Watchtower', [650, -440], 40);
   const [ws, es] = node('s', 'Spring', [400, -380], 45), [wy, ey] = node('y', 'Relay', [880, 340], 45);
   return {
     id: 'dustbasin', v: 1, open: true, experimental: true,

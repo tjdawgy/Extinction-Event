@@ -19,7 +19,7 @@ REWORK.b7f = true; RW_KEYS.push('b7f');
 const rwB7f = g => !!(g && g.rw && g.rw.b7f);
 const B7F = {
   spread: 110,           // an open-map unit's own depth around the spine (u.laneV at spawn)
-  share: 3, keep: 3,     // shared paths: the start's 3 × 3 cell block and the goal cell; kept 3 s
+  share: 3, keep: 3, age: 4, // shared paths: the start's and the goal's 3 × 3 cell blocks; kept 3 s; a unit's path refreshed every 4 s (NAV.age elsewhere)
   budget: 12,            // new path searches a tick at most (the rest wait a tick, walking their old path)
   ping: 6,               // an off-screen attack on the player's units: a minimap ping, at most once per 6 s per spot (the UI)
 };
@@ -35,7 +35,7 @@ const OFF7F = {
 const spineY7f = x => laneY({ path: MAP.spine }, x);
 const openTv = (u, x) => clamp(spineY7f(x) + clamp(u.laneV, -B7F.spread, B7F.spread), -MAP.size.h / 2 + 30, MAP.size.h / 2 - 30);
 /* ---- shared, budgeted paths (moveNav on an open map) ----
-   A unit asking for a path from the same 3 × 3 cell block to the same goal cell within B7F.keep s gets the first one's path (its own
+   A unit asking for a path from the same 3 × 3 cell block to the same 3 × 3 goal block within B7F.keep s gets the first one's path (its own
    goal point last), from the farthest of its first waypoints that unit can walk to in a straight line (none: its own search). At most B7F.budget searches run a tick: past that the
    answer is undefined (deferred) and the unit keeps its old path, or slides straight, until the next tick. The cache is never saved:
    a loaded game starts with an empty one (paths are the same cells either way; who gets which waypoint first can differ). */
@@ -45,11 +45,12 @@ function navPath7f(u0, v0, u1, v1) {
   if (NAV.hOn) return navPath(u0, v0, u1, v1); // planning around a hazard: the unit's own search
   if (PC7F.map !== MAP || NAV.now < PC7F.t) { PC7F.m.clear(); PC7F.map = MAP; }
   if (PC7F.t !== NAV.now) { PC7F.t = NAV.now; PC7F.n = 0; if (PC7F.m.size > 3000) for (const [k, c] of PC7F.m) if (NAV.now - c.t > B7F.keep) PC7F.m.delete(k); }
-  const [si, sj] = navCell(u0, v0), [ti, tj] = navCell(u1, v1), S = B7F.share, key = (((sj / S) | 0) * 1000 + ((si / S) | 0)) * 1e5 + tj * NAV.nx + ti, st = NAV.st7;
+  const [si, sj] = navCell(u0, v0), [ti, tj] = navCell(u1, v1), S = B7F.share, key = (((sj / S) | 0) * 1000 + ((si / S) | 0)) * 1e6 + ((tj / S) | 0) * 1000 + ((ti / S) | 0), st = NAV.st7;
   const c = PC7F.m.get(key);
   if (c && NAV.now - c.t <= B7F.keep) {
     if (!c.p) { st.hit++; return null; }
-    for (let i = Math.min(c.p.length - 2, 6); i >= 0; i--) if (navClear(u0, v0, c.p[i][0], c.p[i][1])) { st.hit++; return c.p.slice(i, -1).concat([[u1, v1]]); } // from the farthest early waypoint it can walk to straight
+    const n = c.p.length, last = n > 1 ? c.p[n - 2] : null;
+    if (last && navClear(last[0], last[1], u1, v1)) for (let i = Math.min(n - 2, 6); i >= 0; i--) if (navClear(u0, v0, c.p[i][0], c.p[i][1])) { st.hit++; return c.p.slice(i, -1).concat([[u1, v1]]); } // from the farthest early waypoint it can walk to straight, if the last leg to its own goal is clear
   }
   if (PC7F.n >= B7F.budget) { st.def++; return undefined; }
   PC7F.n++; st.a++;
