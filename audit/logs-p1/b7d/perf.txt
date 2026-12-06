@@ -1,0 +1,6 @@
+isles event off: 82 units; frame median 16.7 ms, 95th 16.8 ms, mean 16.72 ms; render() median 1.10 ms, 95th 2.10 ms
+isles event on (Stage 3): 82 units, stage 4, high tide, sea level 4.00; frame median 16.7 ms, 95th 16.8 ms, mean 16.84 ms; render() median 1.20 ms, 95th 2.10 ms
+isles event off: 82 units; frame median 16.7 ms, 95th 16.7 ms, mean 16.73 ms; render() median 1.20 ms, 95th 2.00 ms
+isles event on (Stage 3): 82 units, stage 4, high tide, sea level 4.00; frame median 16.7 ms, 95th 16.7 ms, mean 16.94 ms; render() median 1.20 ms, 95th 2.30 ms
+isles event off: 82 units; frame median 16.7 ms, 95th 16.8 ms, mean 16.67 ms; render() median 1.00 ms, 95th 1.70 ms
+isles event on (Stage 3): 82 units, stage 4, high tide, sea level 4.00; frame median 16.7 ms, 95th 16.8 ms, mean 17.18 ms; render() median 1.20 ms, 95th 2.50 ms
