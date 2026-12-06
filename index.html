@@ -513,6 +513,13 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .mmenu .soon{opacity:.5;color:var(--muted)}
 .mmenu .tag{font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:2px 6px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 @media (max-height:440px){.box.mm{padding:12px 16px 14px}.mmenu{gap:7px;margin-top:12px}.mmenu button{height:46px}}
+/* v3.14 (batch 7f1): the open map's corner minimap and Home button (src/ui/open-7f.js) */
+#mm7f{position:absolute;z-index:3;left:calc(env(safe-area-inset-left,0px) + 64px);bottom:5px;display:flex;align-items:flex-end;gap:5px;pointer-events:none}
+#mm7f.hide{display:none}
+#mmc7f{width:140px;height:81px;border-radius:9px;pointer-events:auto;touch-action:none;display:block}
+#bHome7f{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0}
+@media (max-height:400px){#mmc7f{width:124px;height:72px}}
+.mapc b small.exp{color:#ffcf7a;border:1px solid rgba(255,207,122,.55);border-radius:5px;padding:0 4px;margin-left:4px;font-size:9.5px}
 </style>
 </head>
 <body>
@@ -545,6 +552,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
     <div id="abil" class="hide" aria-label="Commander abilities"></div>
     <div id="lpick" class="hide" role="dialog" aria-label="Attack down which lane?"><div class="lpbox"><small>Attack down</small></div></div>
     <div id="aim" class="hide" role="status"><b id="aimName"></b><span id="aimTxt"></span><button id="aimX">Cancel</button></div>
+    <div id="mm7f" class="hide"><canvas id="mmc7f" aria-label="Map: tap or drag to move the view"></canvas><button id="bHome7f" aria-label="Back to your base"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 10.5L10 4l7 6.5M5.5 9v7h3.5v-4.5h2V16h3.5V9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button></div>
     <div id="info" class="hide"><div class="ih"><span id="infoPb" class="hide"></span><b id="infoName"></b><small id="infoSub"></small><button id="infoX" aria-label="Close">×</button></div><div id="infoBody"></div></div>
   </main>
   <footer id="panel">
@@ -993,8 +1001,62 @@ function brk7e(m, id) {
 }
 // Inside the fortress (its interior, within the walls)
 const inFort7e = (m, u, v) => { const F = m.citadel; return !!F && Math.abs(u - F.c[0]) < F.hx - F.t && Math.abs(v - F.c[1]) < F.hy - F.t; };
+/* ---------- Dust Basin (v3.14, batch 7f1): docs/MAPS.md "7f" (the open-map foundation) ----------
+   The first open map: no lanes. Two bases in opposite corners (the west base in the south-west, the east base in the north-east),
+   point-symmetric (rotated 180° about the centre, 950, 0). Each base sits on a plateau closed by cliffs, with one main ramp (its
+   north side) and a narrow pass between its east cliff and the crater. In the middle a ring of cliffs, the crater, holds the Supply
+   Cache; it opens north and south (two ramps). A ridge comes down from each long edge, so the roads around the crater meet a choke.
+   Ground units path around every cliff (the navigation grid, NAV); aircraft fly over everything.
+   Nodes per side: the Refinery (nearest the base, just outside the ramp), a Forge and a Spring in the pocket behind the base, a
+   Watchtower over the north road, a Relay forward on the south road; the shared Supply Cache in the crater. 7a's node rules.
+   spine: a line from the west rally point through the centre to the east one, x always growing: the depth an army keeps where the
+   engine has no lane to follow (openTv, src/sim/rework-7f.js): the Classic AI's rally and attack moves follow it, and paths do the
+   rest. Only with REWORK.b7f: with it off the map is never listed or played.
+   Node order: 0 the west Refinery, 1 the centre (the Cache), 2 the east Refinery (the three spots the AI knows from Classic). */
+MAPS.dustbasin = (() => {
+  const W = 1900, R = p => [Math.round((W - p[0]) * 100) / 100, -p[1]], wb = MAPS.classic.bases[0];
+  const band = (P, w) => { // a polyline drawn w wide, as a polygon (ends squared off)
+    const h = w / 2, A = [], B = [];
+    for (let i = 0; i < P.length; i++) {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy), nx = -dy / d * h, ny = dx / d * h;
+      A.push([Math.round(P[i][0] + nx), Math.round(P[i][1] + ny)]); B.push([Math.round(P[i][0] - nx), Math.round(P[i][1] - ny)]);
+    }
+    return A.concat(B.reverse());
+  };
+  const arc = (c, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [Math.round(c[0] + r * Math.cos(a)), Math.round(c[1] + r * Math.sin(a))]; });
+  const west = { // each shape on the west half, and its image on the east
+    rimA: { k: 'cliff', poly: band([[-20, 60], [290, 60]], 60) },                               // the west plateau's north rim (the ramp east of it)
+    rimB: { k: 'cliff', poly: band([[470, 60], [640, 130], [690, 290], [690, 570]], 60) },       // its east rim
+    ridge: { k: 'rock', poly: band([[770, -570], [770, -370]], 70) },                           // the ridge down from the north edge (the north road's choke)
+    crater: { k: 'cliff', poly: band(arc([950, 0], 210, 115, 245, 7), 60) },                    // the crater's west half
+  };
+  const blockers = [];
+  for (const [k, b] of Object.entries(west)) blockers.push({ id: k + 'W', kind: b.k, poly: b.poly }, { id: k + 'E', kind: b.k, poly: b.poly.map(R).reverse() });
+  const dv = 370, sh = p => [Math.round((p[0] + 10) * 100) / 100, p[1] + dv]; // Classic's west base, moved into the south-west corner
+  const west0 = { id: 'west', hq: sh(wb.hq), face: [1, 0], sigPad: sh(wb.sigPad), rally: [420, 160], pads: wb.pads.map(sh) };
+  const east0 = { id: 'east', hq: R(west0.hq), face: [-1, 0], sigPad: R(west0.sigPad), rally: R(west0.rally), pads: west0.pads.map(R) };
+  const node = (id, name, at, r) => [{ id: 'w' + id, name: 'west ' + name, type: 'income', at, r }, { id: 'e' + id, name: 'east ' + name, type: 'income', at: R(at), r }];
+  const [wr, er] = node('r', 'Refinery', [560, -110], 55), [wf, ef] = node('f', 'Forge', [170, -170], 45), [wt, et] = node('t', 'Watchtower', [650, -440], 40);
+  const [ws, es] = node('s', 'Spring', [400, -380], 45), [wy, ey] = node('y', 'Relay', [880, 340], 45);
+  return {
+    id: 'dustbasin', v: 1, open: true, experimental: true,
+    display: { name: 'Dust Basin', desc: 'An open map: no lanes. Bases in opposite corners, cliffs, ramps and a crater with a Cache.', thumb: { style: 'open', tint: '#3d3428' } },
+    size: { w: W, h: 1100 },
+    armyCap: 100,
+    symmetry: 'rot180',
+    bases: [west0, east0],
+    modes: { '1v1': [['west'], ['east']] },
+    lanes: [{ id: 'open', name: 'Field', path: [[0, 0], [W, 0]], width: 1100 }], // one lane over the whole field: the engine's depth limit (LANE_V), never followed (MAP_LANED stays false)
+    spine: [[0, west0.rally[1]], [west0.rally[0], west0.rally[1]], [950, 0], [east0.rally[0], east0.rally[1]], [W, east0.rally[1]]],
+    blockers,
+    nodes: [wr, { id: 'c', name: 'Supply Cache', type: 'income', at: [950, 0], r: 50, fixed: true }, er, wf, ef, wt, et, ws, es, wy, ey],
+    conditions: ['heavyFog', 'scarce'],
+    fog: 'grid', fogCell: 20, depthW: 1,
+    ai: { open: true },
+  };
+})();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.13'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.14'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -2066,6 +2128,7 @@ function newGame(diffKey, opts = {}) {
   if (opts.map === 'riftcanyon' && !rwInit(opts.rework).b7c) throw new Error('Rift Canyon needs batch 7c (REWORK.b7c)'); // v3.10
   if (opts.map === 'isles' && !rwInit(opts.rework).b7d) throw new Error('Shattered Isles needs batch 7d (REWORK.b7d)'); // v3.11
   if (opts.map === 'citadel' && !rwInit(opts.rework).b7e) throw new Error('The Citadel needs batch 7e (REWORK.b7e)'); // v3.13
+  if (opts.map === 'dustbasin' && !rwInit(opts.rework).b7f) throw new Error('Dust Basin needs batch 7f (REWORK.b7f)'); // v3.14
   if (opts.map === 'riftcanyon') rcVar7d(rwInit(opts.rework).b7d ? 2 : 1); // v3.11 (b7d): Rift Canyon v2 (wider chokes, two-abreast passages) with b7d on
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
@@ -2249,7 +2312,7 @@ function spawnUnit(g, s, type, u, v) {
   RNG.g = g; // v2.50: roll from this match's stream (these can run from the UI, between ticks)
   const d = UDEF[type];
   const unit = { id: g.nid++, kind: 'u', type, side: s, u, v, z: d.air ? (type === 'interceptor' ? rand(100, 124) : type === 'leviathan' ? rand(88, 98) : type === 'drone' ? rand(104, 114) : type === 'razorwing' ? rand(56, 72) : type === 'needlewing' ? rand(50, 64) : type === 'cloudwing' ? rand(62, 76) : type === 'broodtyrant' ? rand(78, 88) : type === 'worldrender' ? rand(84, 94) : type === 'wraithwing' ? rand(64, 80) : type === 'prismwing' ? rand(56, 70) : type === 'shardstorm' ? rand(66, 80) : type === 'voidcarrier' ? rand(78, 88) : type === 'sovereign' ? rand(84, 94) : rand(70, 94)) : 0,
-    laneV: rand(-LANE_V, LANE_V), hp: d.hp, maxHp: d.hp, cd: simRnd() * 0.5, face: dirOf(s), anim: fxRnd() * 10,
+    laneV: MAP.open ? rand(-B7F.spread, B7F.spread) : rand(-LANE_V, LANE_V), /* v3.14 (b7f): an open map's army keeps near the spine */ hp: d.hp, maxHp: d.hp, cd: simRnd() * 0.5, face: dirOf(s), anim: fxRnd() * 10,
     moving: false, rallyOff: -simRnd() * 100, recoil: 0, hitT: 0, shT: 0, vet: 0, aimAir: 0, medAt: -1, tgt: 0, braceT: 0, braceCd: 0, lastHurt: -99, lastAct: -99, creepAt: -1, temp: 0, tLife: 0, tSrc: null, kid: 0, spawnT: 0, dis: 0, disT: 0, slow: 0, slowT: 0, chT: 0, chTgt: 0, pulseCd: 0, shp: d.shp || 0, maxShp: d.shp || 0, shpT: -99, shpHit: -99, ovT: 0, frzT: 0, leapCd: 0, leaping: 0, lu: 0, lv: 0, ld: 0, corr: 0, corrT: 0, burstCd: 0 }; // tgt: what it last attacked; braceT/braceCd: the Bulwark's brace (v2.17); lastHurt/lastAct: last damage taken/dealt, creepAt: last creep regen (v2.18); leap*: the Leaper's jump, corr/corrT: corrosion, burstCd: the Dreadthorn's spines (v2.19) // vet: a Drilled Marine (v2.13); aimAir: where a Hydra's guns point (v2.14); medAt: last healed by a Medevac (v2.15) // shT (shield until) set from the start keeps every unit the same shape for the JS engine
   rw5bSpawn(g, unit); // v2.88: a batch 5b Skitterling's health
   rw6dSpawn(g, unit); // v2.94: batch 6d's health and shields
@@ -2896,7 +2959,7 @@ function moveLane(u, d, tu, tv, dt, mul) {
 }
 function moveStraight(u, d, tu, tv, dt, mul) { const k = u.lane; u.lane = null; const r = moveToward(u, d, tu, tv, dt, mul); u.lane = k; return r; }
 // The depth a unit holds on its lane at x: its own offset (laneV) around the lane's centre there; Classic: laneV itself
-const laneTv = (u, x) => !MAP_LANED || u.lane == null ? u.laneV : laneY(MAP.lanes[u.lane], UDEF[u.type].air ? u.u + clamp(x - u.u, -150, 150) : x) + u.laneV; // v2.66: aircraft keep over their squad's lane too (the lane just ahead of them; they fly straight over the ridge)
+const laneTv = (u, x) => MAP.open ? openTv(u, x) : !MAP_LANED || u.lane == null ? u.laneV : laneY(MAP.lanes[u.lane], UDEF[u.type].air ? u.u + clamp(x - u.u, -150, 150) : x) + u.laneV; // v2.66: aircraft keep over their squad's lane too (the lane just ahead of them; they fly straight over the ridge)
 // v2.65 (Two-Lane): ground navigation around blockers (the ridge). A grid of NAV.cell cells marks the ground within
 // NAV.pad of a blocker (or off the map) as closed; a ground unit whose straight line to its target crosses closed ground
 // follows an A* path (8 directions), skipping ahead to the farthest point it can walk to in a straight line, and keeps
@@ -2959,7 +3022,7 @@ function moveNav(u, d, tu, tv, dt, mul) {
   NAV.hOn = !!NAV.x7 && navDry7b(u); // v3.08 (b7b): plan around lava and deep water (an AI's unit; a player's on Retreat)
   if (!navClear(u.u, u.v, tu, tv)) {
     let N = u.nav;
-    if (!N || Math.abs(N.tu - tu) + Math.abs(N.tv - tv) > NAV.re || NAV.now - N.t > NAV.age || !N.p || !N.p.length) { N = u.nav = { tu, tv, t: NAV.now, p: navPath(u.u, u.v, tu, tv) }; }
+    if (!N || Math.abs(N.tu - tu) + Math.abs(N.tv - tv) > NAV.re || NAV.now - N.t > NAV.age || !N.p || !N.p.length) { if (MAP.open) { const p = navPath7f(u.u, u.v, tu, tv); if (p !== undefined || !N || !N.p || !N.p.length) N = u.nav = { tu, tv, t: NAV.now, p: p || null }; } /* v3.14 (b7f): shared, budgeted paths (src/sim/rework-7f.js) */ else N = u.nav = { tu, tv, t: NAV.now, p: navPath(u.u, u.v, tu, tv) }; }
     if (N.p) { while (N.p.length > 1 && navClear(u.u, u.v, N.p[1][0], N.p[1][1])) N.p.shift(); [wu, wv] = N.p[0]; if (Math.hypot(wu - u.u, wv - u.v) < 4 && N.p.length > 1) { N.p.shift(); [wu, wv] = N.p[0]; } }
   } else if (u.nav) u.nav = undefined;
   NAV.hOn = false;
@@ -3013,7 +3076,7 @@ function updateUnit(g, u, foes, dt) {
   const runs = side.persona && aiFix(side.persona, 'scoutGo') && ((u.id === side.scoutId && side.scoutU != null) || (side.raid && side.raid.ids.includes(u.id)) || capBusy(side, u.id)); // v2.60: a Hard scout or raider; v2.67: a capture group (lane maps)
   let st = po ? po.o : runs ? 'run' : ord ? ord.o : side.stance; // a group or type order overrides the global stance (v2.75: Send damaged home is gone)
   const A = d.weapon ? acquire(g, u, d, foes, d.chase) : NO_TARGET; let { best, close } = A; // Medevacs and Recon Drones carry no weapon; melee: the chase search in the same pass (v2.37)
-  const cs = po && po.o !== 'hold' && (po.o !== 'attack' || po.ju != null) ? ctlStep(g, u, d) : null; // v2.76: heading somewhere (go, target), or retreating
+  const cs = po && po.o !== 'hold' && (po.o !== 'attack' || po.ju != null || po.au != null) ? ctlStep(g, u, d) : null; /* v3.14 (b7f): po.au, an attack-move to a spot */ // v2.76: heading somewhere (go, target), or retreating
   if (po) st = cs && cs.go ? 'adv' : cs && cs.run ? 'retreat' : (u.po || HOLD_PO).o; // 'adv': on the way, stopping to fight what it meets (a Titan plants for it)
   if (d.pounce) pounce6h(g, u, d, st, cs, A); // v2.98 (b6h): a lunge into contact (src/sim/rework-6h.js)
   const sp = u.bur ? (d.bore ? BORE.speed / d.speed : 1) : (d.fac === 'bloomhost' && !d.air && onCreep(g, u.side, u.u, u.v) ? CREEP.speed : 1) * (frz ? ABIL.frenzy.speed : 1) * (u.slowT > g.t ? 1 - u.slow : 1) * (u.snT > g.t ? 0 : 1) * (u.ltT > g.t ? 1 - LATCH.slow : 1) * (pin ? 0 : 1) * (u.sgN ? surgeMul(u) : 1) * (u.pcT > g.t ? B6H.pounce.mul : 1) * (u.bb6 === g.t ? B6H.brood.move : 1) * (u.fl6N ? 1 + Math.min(B6I.razor.max, u.fl6N * B6I.razor.per) : 1) * (u.wt7 && u.wt7 < 3 ? 1 - EV7B.flood.slow : 1); // v2.99 (b6i): a Razorwing flock's speed // v2.98 (b6h): Pounce, a Bile Bloom // v2.88: batch 5b swarm surge (sgN never set with b5b off) // v2.86: pinned; v2.84: Leapers latched on it // creep (v2.18), Frenzy Bloom (v2.20), a Gravemantle's slow (v2.27), a Rootheart's snare (v2.33)
@@ -3150,7 +3213,7 @@ function updateUnit(g, u, foes, dt) {
   if (u.ag6 && !po && st !== 'retreat') { tu = u.ag6[0]; tv = u.ag6[1]; } // v2.99 (b6i): an AI's Razorwing flock on a raid
   if (u.rmF) { const R = g.t < u.rmF.t ? ctlEnt(g, u.rmF.r) : null; if (R && ruinGate(R)) { tu = u.rmF.u; tv = u.rmF.v; } else u.rmF = undefined; } // v2.83: an AI's unit out of a Ruinmaw's mouth fights around it
   if (u.bkG && d.creepHold && st !== 'attack' && tu === home) tv = u.bkG[1]; // v2.85: its spot on the creep
-  if (MAP_LANED && tv === u.laneV) tv = laneTv(u, tu); // v2.63: the lane's depth there (Classic: unchanged)
+  if ((MAP_LANED || MAP.open) && tv === u.laneV) tv = laneTv(u, tu); // v3.14 (b7f): an open map's depth along its spine (openTv); v2.63: the lane's depth there (Classic: unchanged)
   if (!(idle6k(g, u, d, tu, tv, dt, sp))) u.face = dir; // v3.05 (b6k): settles at its spot (src/sim/rework-6k.js)
 }
 
@@ -3423,6 +3486,12 @@ function command(g, s, ids, o, a, b) {
     if (!T || T.hp <= 0 || T.side === s || T.gone || !ctlSees(g, s, T)) return { ok: false, msg: 'Pick an enemy you can see' };
     const lane = laneAt(T.u, T.v);
     for (const e of us) { e.po = { o: 'target', id: T.id, u: T.u, v: T.v }; e.holdU = undefined; e.holdV = undefined; if (lane != null && !UDEF[e.type].air) e.lane = lane; }
+  } else if (o === 'attack' && MAP.open && a != null && b != null) { // v3.14 (b7f): an open map's Attack takes a spot: an attack-move there, then Hold
+    let u = a, v = b;
+    if (!(u >= 0 && u <= L && Math.abs(v) <= MAP.size.h / 2)) return { ok: false, msg: 'Target the battlefield' };
+    const air0 = [u, v]; if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
+    const P_ = ctlPack(g, s, us, u, v, false, air0);
+    for (const e of us) { const p = P_.get(e.id); e.po = { o: 'attack', au: p[0], av: p[1] }; e.holdU = undefined; e.holdV = undefined; }
   } else if (o === 'attack') {
     const k = MAP_LANED && a != null ? a : null;
     if (MAP_LANED && a != null && !(a >= 0 && a < MAP.lanes.length)) return { ok: false, msg: 'Unknown lane' };
@@ -3437,7 +3506,7 @@ function command(g, s, ids, o, a, b) {
   else { if (MAP_LANED) for (const e of us) e.lane = laneAt(e.u, e.v); ctlRetreat(g, s, us); } // back along the lane it is in
   lg(g, s, 'O', 'sel', us.length, o === 'go' ? 'move' : o);
   const n = us.length, who = `${n} unit${n === 1 ? '' : 's'}`;
-  return { ok: true, n, msg: o === 'go' ? `${who}: moving` : o === 'target' ? `${who}: attacking the target` : o === 'hold' ? `${who}: holding position` : o === 'attack' ? `${who}: attacking down the ${MAP_LANED && a != null ? MAP.lanes[a].id + ' lane' : 'lane'}` : `${who}: retreating to the base` };
+  return { ok: true, n, msg: o === 'go' ? `${who}: moving` : o === 'target' ? `${who}: attacking the target` : o === 'hold' ? `${who}: holding position` : o === 'attack' && us[0].po && us[0].po.au != null ? `${who}: attack-moving there` : o === 'attack' ? `${who}: attacking down the ${MAP_LANED && a != null ? MAP.lanes[a].id + ' lane' : 'lane'}` : `${who}: retreating to the base` };
 }
 // The Tunnel order (v2.83, batch 2b): the selection's Bloomhost ground units walk to the side's tunnel entrance and go
 // through the surfaced Ruinmaw nearest the enemy (tunnelGate); the rest of the selection is left as it was
@@ -3483,6 +3552,11 @@ function ctlStep(g, u, d) {
     if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive && !(bodyNear6h(g, u, po))) return { run: [po.u, po.v] };
     if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
     ctlHold(u, po.u, po.v); return null;
+  }
+  if (po.o === 'attack' && po.au != null) { // v3.14 (b7f): an attack-move to a spot (an open map): on its way, fighting what it meets; there, it holds
+    if (Math.hypot(po.au - u.u, po.av - u.v) > CTRL.arrive && !(bodyNear6h(g, u, { u: po.au, v: po.av }))) return { go: [po.au, po.av] };
+    if (Math.hypot(po.au - u.u, po.av - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
+    ctlHold(u, po.au, po.av); return null;
   }
   if (po.o === 'attack') { // v2.76: crossing over to the lane picked, fighting what it meets; then down it
     if (Math.hypot(po.ju - u.u, po.jv - u.v) > CTRL.arrive * 3) return { go: [po.ju, po.jv] };
@@ -9999,6 +10073,66 @@ function bur7e(e) {
   if (!!e.bur !== !!e.nb7) { e.nav = undefined; e.nb7 = e.bur ? 1 : 0; }
   if (!e.bur || !NAV.w7 || !NAV.on) return null;
   const b = NAV.b; NAV.b = NAV.w7; return b;
+}
+/* ---------- Batch 7f1 (v3.14, docs/MAPS.md "7f"): the open-map foundation ----------
+   One switch, REWORK.b7f (rwB7f), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7f open map"). Off: v3.13
+   exactly (FP_V313): Dust Basin is never listed and can't be played (newGame refuses it), and nothing below runs: every rule here
+   asks MAP.open, which only Dust Basin has, and Dust Basin exists only with b7f on.
+   On (Dust Basin, src/sim/maps-dustbasin.js; MAP.open):
+   - Depth: an army's own depth (u.laneV, ±B7F.spread at spawn) is kept around the map's spine (openTv), the line from base to
+     base through the centre, so the Classic AI's rally and attack moves (which walk along x) reach a corner base.
+   - Paths (navOpen7f, moveNav): ground units path around cliffs on NAV's grid; paths are shared (a cache keyed by the start's
+     B7F.share-cell block and the goal cell, kept B7F.keep s) and at most B7F.budget new A* searches run a tick (a unit over the
+     budget keeps walking its old path, or slides straight, and asks again next tick). Counters in NAV.st7 (searches, cache hits,
+     deferred, time).
+   - Player orders: Attack takes a spot (command 'attack' with u, v: an attack-move, fighting what it meets, then holding there);
+     Retreat walks to the base rally point along a path; Hold holds where they stand.
+   - The AI (ai7f): the Classic AI along the spine, with node targets by path length (pathLen7f).
+   - The meteor storm as a placeholder (EV7B.T.dustbasin: Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00, the Draw at
+     30:00).
+   Switched off on the open map (listed in docs/MAPS.md "7f" for 7f2): see OFF7F. */
+REWORK.b7f = true; RW_KEYS.push('b7f');
+const rwB7f = g => !!(g && g.rw && g.rw.b7f);
+const B7F = {
+  spread: 110,           // an open-map unit's own depth around the spine (u.laneV at spawn)
+  share: 3, keep: 3,     // shared paths: the start's 3 × 3 cell block and the goal cell; kept 3 s
+  budget: 12,            // new path searches a tick at most (the rest wait a tick, walking their old path)
+  ping: 6,               // an off-screen attack on the player's units: a minimap ping, at most once per 6 s per spot (the UI)
+};
+EV7B.T.dustbasin = { kind: 'meteor', name: 'Meteor storm', warn: 855, s1: 900, s2: 1140, s3: 1380 }; // Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00 (provisional)
+LAYOUT7A.dustbasin = { wr: 'ref', er: 'ref', c: 'cache', wf: 'forge', ef: 'forge', wt: 'tower', et: 'tower', ws: 'spring', es: 'spring', wy: 'relay', ey: 'relay' };
+// What doesn't run on the open map in 7f1 (each is a lane rule; 7f2 reviews them): the reason shown in the docs and the report
+const OFF7F = {
+  lanePicker: 'Attack takes a spot instead of a lane',
+  laneAi: 'the lane AI (aiLanes): the Classic AI plays along the spine instead',
+  fwdPads: 'forward pads: the map has none',
+};
+// The spine's depth at x (the map's spine: a polyline whose x only grows), and a unit's depth there
+const spineY7f = x => laneY({ path: MAP.spine }, x);
+const openTv = (u, x) => clamp(spineY7f(x) + clamp(u.laneV, -B7F.spread, B7F.spread), -MAP.size.h / 2 + 30, MAP.size.h / 2 - 30);
+/* ---- shared, budgeted paths (moveNav on an open map) ----
+   A unit asking for a path from the same 3 × 3 cell block to the same goal cell within B7F.keep s gets the first one's path (its own
+   goal point last), from the farthest of its first waypoints that unit can walk to in a straight line (none: its own search). At most B7F.budget searches run a tick: past that the
+   answer is undefined (deferred) and the unit keeps its old path, or slides straight, until the next tick. The cache is never saved:
+   a loaded game starts with an empty one (paths are the same cells either way; who gets which waypoint first can differ). */
+const PC7F = { m: new Map(), t: -1, n: 0, map: null };
+NAV.st7 = { a: 0, hit: 0, def: 0, ms: 0 }; // searches, cache hits, deferred, time in searches (ms; read only by the reports)
+function navPath7f(u0, v0, u1, v1) {
+  if (NAV.hOn) return navPath(u0, v0, u1, v1); // planning around a hazard: the unit's own search
+  if (PC7F.map !== MAP || NAV.now < PC7F.t) { PC7F.m.clear(); PC7F.map = MAP; }
+  if (PC7F.t !== NAV.now) { PC7F.t = NAV.now; PC7F.n = 0; if (PC7F.m.size > 3000) for (const [k, c] of PC7F.m) if (NAV.now - c.t > B7F.keep) PC7F.m.delete(k); }
+  const [si, sj] = navCell(u0, v0), [ti, tj] = navCell(u1, v1), S = B7F.share, key = (((sj / S) | 0) * 1000 + ((si / S) | 0)) * 1e5 + tj * NAV.nx + ti, st = NAV.st7;
+  const c = PC7F.m.get(key);
+  if (c && NAV.now - c.t <= B7F.keep) {
+    if (!c.p) { st.hit++; return null; }
+    for (let i = Math.min(c.p.length - 2, 6); i >= 0; i--) if (navClear(u0, v0, c.p[i][0], c.p[i][1])) { st.hit++; return c.p.slice(i, -1).concat([[u1, v1]]); } // from the farthest early waypoint it can walk to straight
+  }
+  if (PC7F.n >= B7F.budget) { st.def++; return undefined; }
+  PC7F.n++; st.a++;
+  const T0 = typeof performance !== 'undefined' ? performance.now() : 0, p = navPath(u0, v0, u1, v1);
+  if (T0) st.ms += performance.now() - T0;
+  PC7F.m.set(key, { t: NAV.now, p });
+  return p && p.slice();
 }
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
@@ -19455,7 +19589,7 @@ function homeX() {
   if (myS()) return x1 - x0 < 2 * hw ? (x0 + x1) / 2 : clamp(hqU(1) - hw * 0.55 + 60, x0 + hw, x1 - hw); // v2.93: the right-hand base, looking left into the field
   return x1 - x0 < 2 * hw ? (x0 + x1) / 2 : clamp(HQ_U + hw * 0.55 - 60 - lp * 0.8, x0 + hw, x1 - hw);
 }
-function homeCamera() { cam.x = homeX(); cam.vx = 0; clampCam(); }
+function homeCamera() { if (MAP.open && game) { home7f(); return; } /* v3.14 (b7f): an open map: the middle of your base, across and in depth */ cam.x = homeX(); cam.vx = 0; clampCam(); }
 function applyZoom(z) { V.zoom = z; V.S = V.S0 * z; clampCam(); }
 
 /* ---------- Match intro: both bases in view, then GET READY 3-2-1, GO ---------- */
@@ -19463,6 +19597,7 @@ const INTRO_T = 1.5; // seconds of the wide view before the 3-second count; the 
 let camTouched = false, cdShown = '', goTimer = null;
 // k = 0: zoomed out to show both bases; k = 1: normal view of the home base
 function introCamera(k) {
+  if (MAP.open) { if (V.zoom !== 1) applyZoom(1); if (!camTouched) homeCamera(); return; } // v3.14 (b7f): no zoom of any kind on an open map: the intro stays on your base
   const e = k * k * (3 - 2 * k), fit = Math.min(1, V.cw / ((L - 2 * HQ_U + 420) * V.S0)); // both full pad diamonds
   applyZoom(lerp(fit, 1, e));
   if (!camTouched) { cam.x = lerp(L / 2, homeX(), e); cam.vx = 0; clampCam(); }
@@ -20038,7 +20173,7 @@ function issue(o, u, v) {
   const r = command(game, myS(), ids, o, u, v);
   toast(r.msg, r.ok ? (o === 'attack' ? 'warn' : 'ok') : 'bad');
   if (!r.ok) { shake($('cmdbar')); return; }
-  if (o === 'go') ctlMark = { u, v, t: performance.now() };
+  if (o === 'go' || (o === 'attack' && v != null)) ctlMark = { u, v, t: performance.now(), atk: o === 'attack' }; // v3.14: an attack-move's spot (red)
   TUT.sig[o] = true; // the tutorial waits for these
   if (o === 'target') ctlMark = { id: u, t: performance.now() };
   SELN.clear(); refreshCtl(); refreshUI(true);
@@ -20087,6 +20222,7 @@ function ctlFieldTap(x, y) {
   if (foe && (!mine || foe.d < mine.d)) { ctlTap.t = 0; issue('target', foe.e.id); return true; }
   if (live && (!mine || mine.d > CT.onBld)) { const b = foeBldAt(x, y); if (b) { ctlTap.t = 0; issue('target', b.id); return true; } }
   if (live && (!mine || mine.d > CT.onBld) && game.x7b && game.x7b.rb) { const w = toWorld(x, y), p = pileAt7c(game, w.x, w.y / DY, 10); if (p) { ctlTap.t = 0; issue('clear', p.i); return true; } } // v3.10 (b7c): a tap on rubble: clear it
+  if (atk7f && live) { const w = toWorld(x, y); atk7fEnd(); issue('attack', clamp(w.x, 0, L), w.y / DY); return true; } // v3.14 (b7f): the spot an open map's Attack goes to (on an enemy unit or building too: attack-move there)
   const e = mine && mine.e;
   if (e) {
     if (ctlTap.type === e.type && now - ctlTap.t < CT.dbl && Math.hypot(x - ctlTap.x, y - ctlTap.y) < 44) { selType(e.type); ctlTap.t = 0; TUT.sig.selType = true; }
@@ -20137,6 +20273,7 @@ function refreshCtl() {
   const box = $('lanes'), bar = $('cmdbar'), on = ctlOn();
   box.classList.toggle('hide', !on); V.lpad = game && !game.spectate && game.sides[myS()].direct && (!game.range || game.sides[myS()].manual) ? 58 : 0; // the column's width: the camera can scroll the field's left edge clear of it
   refreshGroups(on);
+  if (!on || !selLive().length) atk7fEnd(); // v3.14 (b7f): nothing selected: no Attack spot to pick
   if (!on) { bar.classList.add('hide'); closePick(); document.body.classList.remove('selecting'); return; }
   const us = myUnits(), n = MAP_LANED ? MAP.lanes.length : 0, cnt = new Array(n).fill(0);
   for (const e of us) { const k = n ? unitLane(e) : null; if (k != null) cnt[k]++; }
@@ -20151,7 +20288,7 @@ function refreshCtl() {
   if (rb) { rb.classList.toggle('hide', !rm); if (rm) setHTML(rb, rally6On(rm) ? 'Rally off' : 'Rally'); }
   const tb = bar.querySelector('[data-c="tunnel"]'); tb.classList.toggle('hide', !(m && sl.some(tunnelOk) && ((tunnelGate(game, myS())) || (game.n7 && tunnelRelay7(game, myS()))))); // v3.07 (b7a): or a held Relay // v2.83: Tunnel, while a Ruinmaw of yours is surfaced and Bloomhost ground units are selected
 }
-for (const b of document.querySelectorAll('#cmdbar [data-c]')) b.addEventListener('click', () => { if (paused) return; if (b.dataset.c === 'attack' && MAP_LANED) { TUT.sig.pick = true; openPick(); } else issue(b.dataset.c); }); // v2.77: on a lane map, Attack asks which lane
+for (const b of document.querySelectorAll('#cmdbar [data-c]')) b.addEventListener('click', () => { if (paused) return; if (b.dataset.c === 'attack' && MAP.open) { if (atk7f) atk7fEnd(); else atk7fStart(); } else if (b.dataset.c === 'attack' && MAP_LANED) { TUT.sig.pick = true; openPick(); } else { atk7fEnd(); issue(b.dataset.c); } }); // v3.14 (b7f): on an open map, Attack then a tap on a spot (src/ui/open-7f.js) // v2.77: on a lane map, Attack asks which lane
 $('selX').addEventListener('click', selClear);
 $('cmdbar').addEventListener('animationend', () => $('cmdbar').classList.remove('shake'));
 // Drawn over the battlefield in screen space: the hold ring before a box, the box being drawn, and where a move went
@@ -20181,7 +20318,7 @@ function drawCtlOverlay(c) {
   }
   if (ctlMark && !ctlMark.id && now - ctlMark.t < 900) {
     const w = P(ctlMark.u, ctlMark.v), x = (w.x - cam.x) * V.S + V.cw / 2, y = (w.y - YB()) * V.S + V.A, k = (now - ctlMark.t) / 900, r = (10 + 16 * k) * Math.max(0.7, V.S);
-    c.globalAlpha = 1 - k; c.strokeStyle = '#7fe3ff'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(x, y, r, r * 0.45, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
+    c.globalAlpha = 1 - k; c.strokeStyle = ctlMark.atk ? '#ff6b6b' : '#7fe3ff'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(x, y, r, r * 0.45, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
   }
 }
 // v2.79: control groups. Hold a slot (GRP.holdMs) to save the selection into it (a bar fills, then the slot flashes and a
@@ -20331,13 +20468,14 @@ function pickNote7b(k) {
   return st === 2 ? { cls: 'shut7', txt: game.x7b.m === 'lava' ? 'lava: closed' : 'flooded: closed' } : st === 1 ? { cls: 'warn7', txt: game.x7b.m === 'lava' ? 'lava coming' : 'flooding' } : null;
 }
 // The Test Range's event preview: an AI-vs-AI match (spectated) on the map picked, the event's clock started just before the stage
-const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel'], ev7bMaps = () => EV7B_ALL.filter(k => (k !== 'riftcanyon' || REWORK.b7c) && (k !== 'isles' || REWORK.b7d) && (k !== 'citadel' || REWORK.b7e)), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
+const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin'], ev7bMaps = () => EV7B_ALL.filter(k => (k !== 'riftcanyon' || REWORK.b7c) && (k !== 'isles' || REWORK.b7d) && (k !== 'citadel' || REWORK.b7e) && (k !== 'dustbasin' || REWORK.b7f)), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
 const TR7B = { map: 'classic', at: 'warn' };
 function startEvent7b() {
   const rw = Object.assign({}, trRw(0));
   if (TR7B.map === 'riftcanyon' && !rw.b7c) return toast('Rift Canyon needs row 1\'s Batch 7c switch on', 'warn'); // v3.10
   if (TR7B.map === 'isles' && !rw.b7d) return toast('Shattered Isles needs row 1\'s Batch 7d switch on', 'warn'); // v3.11
   if (TR7B.map === 'citadel' && !rw.b7e) return toast('The Citadel needs row 1\'s Batch 7e switch on', 'warn'); // v3.13
+  if (TR7B.map === 'dustbasin' && !rw.b7f) return toast('Dust Basin needs row 1\'s Batch 7f switch on', 'warn'); // v3.14
   const g0 = TR.games[0], f = g0 ? [g0.sides[0].faction, g0.sides[1].faction] : ['lastfist', 'bloomhost'];
   tutOff(); trOff();
   clearTimeout(endTimer); endTimer = null;
@@ -20543,13 +20681,14 @@ function alertRaise(kind, key, u, v, msg) {
 }
 function alertTick() {
   const g = game; if (!g || g.over || g.countdown > 0 || g.spectate) return;
-  if (alerts.g !== g) { alerts.g = g; alerts.last = {}; alerts.pings = []; $('alerts').textContent = ''; } // a new or resumed match starts clean
+  if (alerts.g !== g) { alerts.g = g; alerts.last = {}; alerts.pings = []; P7F.last = {}; /* v3.14 */ $('alerts').textContent = ''; } // a new or resumed match starts clean
   $('alerts').classList.toggle('thru', !!(aim || wpt)); // aiming: taps go through to the field
   for (const b of g.ents) {
     if (b.kind !== 'b' || b.side !== myS() || b.hp <= 0 || b.lastHit === undefined || g.t - b.lastHit > ALERT.hit) continue;
     if (b.type === 'hq') alertRaise('hq', 0, b.u, b.v, 'Your HQ is under attack');
     else alertRaise('bld', Math.round(b.u / ALERT.cell), b.u, b.v, `${logBName(g, myS(), b.type)} under attack`);
   }
+  ping7f(g); // v3.14 (b7f): an off-screen attack on your units on an open map: a minimap ping (src/ui/open-7f.js)
   { const pm = powMul(g); if (pm < 1) { const hq = g.sides[myS()].hq; alertRaise('power', Math.round(pm * 100), hq.u, hq.v, `Power failing: base guns at ${Math.round(pm * 100)}%`); } } // v2.69 (b): once per step
   for (const n of g.nodes) {
     if (n.owner !== myS() && !(n.c && n.c[myS()] > 0)) continue; // ours, or ours being taken
@@ -20639,7 +20778,8 @@ function handleTap(x, y) {
   closePanel();
 }
 cv.addEventListener('pointerdown', e => {
-  if (gest) return; // one finger at a time
+  if (P7F.on) return; // v3.14 (b7f): two fingers already panning
+  if (gest) { pan7fStart(e); return; } // one finger at a time (v3.14, b7f: on an open map a second finger pans with the first, src/ui/open-7f.js)
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   const p = localXY(e);
   cam.vx = 0;
@@ -20648,6 +20788,7 @@ cv.addEventListener('pointerdown', e => {
   if (ctlOn() && !paused && !aim && !wpt) { const G = gest; G.armT = setTimeout(() => { if (gest === G && G.moved < CT.still) { G.box = true; cam.vx = 0; } }, CT.lassoMs); }
 });
 cv.addEventListener('pointermove', e => {
+  if (pan7fMove(e)) return; // v3.14 (b7f): a two-finger pan
   if (!gest || e.pointerId !== gest.id) return;
   const p = localXY(e);
   const dx = p.x - gest.lx, dy = p.y - gest.ly, now = performance.now(), dtm = Math.max(8, now - gest.t);
@@ -20660,6 +20801,7 @@ cv.addEventListener('pointermove', e => {
   cam.vx = lerp(cam.vx, -dx / V.S / (dtm / 1000), 0.5);
 });
 function endPtr(e) {
+  if (pan7fEnd(e)) return; // v3.14 (b7f)
   if (!gest || e.pointerId !== gest.id) return;
   const p = localXY(e);
   clearTimeout(gest.armT);
@@ -20697,6 +20839,89 @@ $('bPause').addEventListener('click', () => { if (running && game && !game.over)
 document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused && game && !game.over) pauseGame(); else if (document.hidden) saveGame(); });
 window.addEventListener('pagehide', saveGame);
 
+/* ---------- Batch 7f1 (v3.14): the open map's camera, corner minimap, Home button and pings (docs/MAPS.md "7f") ----------
+   Only on an open map (MAP.open: Dust Basin, which exists only with REWORK.b7f); lane maps keep their view exactly as before.
+   - Two fingers pan: a second finger on the field ends the first one's gesture (no tap, no box) and the two move the camera together
+     (P7F). One finger does everything it did (tap, double-tap, the box, a quick drag also pans, as on every map). No zoom of any
+     kind: the match intro's wide view is skipped on an open map (introCamera).
+   - The corner minimap (#mm7f): the map's terrain, nodes in their owner's colour, units as dots, the camera's view as a rectangle and
+     the fog (the top bar's drawMinimap, on a larger canvas); tap or drag it to move the camera there.
+   - Home (#bHome7f): the camera back on your base.
+   - Pings: an attack on your units off screen marks the minimap (no toast), at most once per B7F.ping s per 160-wide spot;
+     buildings, the HQ and nodes keep their alerts (alertTick). */
+const open7f = () => !!(game && MAP.open && !game.range);
+const P7F = { on: false, pts: new Map(), cx: 0, cy: 0, last: {} };
+const mm7f = $('mmc7f'), mm7fx = mm7f.getContext('2d');
+function home7f() { // the camera on the middle of your base (the HQ and its pads)
+  const B = MAP.bases[myS()], ps = [B.hq, ...B.pads], u = ps.reduce((a, p) => a + p[0], 0) / ps.length, v = ps.reduce((a, p) => a + p[1], 0) / ps.length;
+  cam.x = u; cam.vx = 0; cam.y = v * DY - (Y_TOP + Y_BOT) / 2; clampCam();
+}
+function pan7fC() { let x = 0, y = 0; for (const p of P7F.pts.values()) { x += p.x; y += p.y; } const n = Math.max(1, P7F.pts.size); return [x / n, y / n]; }
+function pan7fStart(e) { // a second finger while the first one's gesture is live
+  if (!gest || !open7f()) return false;
+  clearTimeout(gest.armT);
+  P7F.pts.clear(); P7F.pts.set(gest.id, { x: gest.lx, y: gest.ly });
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  P7F.pts.set(e.pointerId, localXY(e)); [P7F.cx, P7F.cy] = pan7fC();
+  P7F.on = true; gest = null; cam.vx = 0; camTouched = true;
+  return true;
+}
+function pan7fMove(e) {
+  if (!P7F.on || !P7F.pts.has(e.pointerId)) return false;
+  P7F.pts.set(e.pointerId, localXY(e));
+  const [x, y] = pan7fC(); cam.x -= (x - P7F.cx) / V.S; cam.y -= (y - P7F.cy) / V.S; P7F.cx = x; P7F.cy = y; cam.vx = 0; clampCam();
+  return true;
+}
+function pan7fEnd(e) {
+  if (!P7F.on || !P7F.pts.has(e.pointerId)) return false;
+  P7F.pts.delete(e.pointerId); if (P7F.pts.size < 2) { P7F.on = false; P7F.pts.clear(); } // the finger left behind does nothing until it lifts
+  return true;
+}
+let mm7fDrag = false;
+function mm7fJump(e) {
+  const r = mm7f.getBoundingClientRect(), k = (r.width - 8) / (UMAX - UMIN), u = UMIN + (e.clientX - r.left - 4) / k, v = mmV(e.clientY - r.top, r.height);
+  camTouched = true; cam.x = u; cam.vx = 0; cam.y = v * DY - (Y_TOP + Y_BOT) / 2; clampCam();
+}
+mm7f.addEventListener('pointerdown', e => { e.stopPropagation(); mm7fDrag = true; try { mm7f.setPointerCapture(e.pointerId); } catch (_) {} mm7fJump(e); });
+mm7f.addEventListener('pointermove', e => { if (mm7fDrag) mm7fJump(e); });
+mm7f.addEventListener('pointerup', () => { mm7fDrag = false; });
+mm7f.addEventListener('pointercancel', () => { mm7fDrag = false; });
+$('bHome7f').addEventListener('click', () => { camTouched = true; home7f(); });
+function draw7fUi() { // each frame: show or hide the corner minimap and draw it
+  const on = open7f() && !game.spectate, box = $('mm7f');
+  if (box.classList.contains('hide') === on) box.classList.toggle('hide', !on);
+  if (!on) return;
+  const r = mm7f.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (w < 2) return;
+  if (mm7f.width !== Math.round(w * V.dpr)) { mm7f.width = Math.round(w * V.dpr); mm7f.height = Math.round(h * V.dpr); }
+  mm7fx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); drawMinimap(mm7fx, game, w, h);
+}
+// Off-screen attacks on your units: a minimap ping (alertTick, every UI refresh)
+function ping7f(g) {
+  if (!MAP.open) return;
+  for (const e of g.ents) {
+    if (e.kind !== 'u' || e.side !== myS() || e.hp <= 0 || e.lastHurt === undefined || g.t - e.lastHurt > ALERT.hit) continue;
+    const q = P(e.u, e.v), sx = (q.x - cam.x) * V.S + V.cw / 2, sy = (q.y - YB()) * V.S + V.A;
+    if (sx >= 0 && sx <= V.cw && sy >= V.ft && sy <= V.fb) continue; // on screen: you can see it
+    const k = Math.round(e.u / ALERT.cell) + ':' + Math.round(e.v / ALERT.cell);
+    if (P7F.last[k] !== undefined && g.t - P7F.last[k] < B7F.ping) continue;
+    P7F.last[k] = g.t; alerts.pings.push({ u: e.u, v: e.v, t: g.t, kind: 'unit' }); if (alerts.pings.length > 8) alerts.pings.shift();
+  }
+}
+// Attack on an open map (v3.14): the button, then a tap on a spot (ctlFieldTap issues the attack-move); the aim banner says so, and
+// Cancel or Attack again leaves it
+let atk7f = false;
+function atk7fStart() {
+  if (!ctlOn() || !selLive().length) return;
+  endAim(); atk7f = true;
+  $('aimName').textContent = 'Attack'; $('aimTxt').textContent = 'Tap a spot: they attack-move there, fighting what they meet'; $('aim').classList.remove('hide');
+  const b = $('cmdbar').querySelector('[data-c="attack"]'); if (b) b.classList.add('on');
+}
+function atk7fEnd() {
+  if (!atk7f) return; atk7f = false;
+  if (!aim && !wpt) $('aim').classList.add('hide');
+  const b = $('cmdbar').querySelector('[data-c="attack"]'); if (b) b.classList.remove('on');
+}
+$('aimX').addEventListener('click', atk7fEnd);
 /* ---------- Menus ---------- */
 function overlay(html) { $('box').className = 'box'; $('box').innerHTML = html; $('ov').classList.remove('hide'); $('box').scrollTop = 0; } // each screen starts at its top (set once shown: a hidden box ignores it)
 function hideOverlay() { $('ov').classList.add('hide'); }
@@ -20839,8 +21064,8 @@ function showMC() {
 /* ---------- Map select (v2.65, docs/TWO_LANE.md) ----------
    Before each new match: one card per map, from its display fields, with a thumbnail the game draws from the map data
    (lanes, blockers, bases, nodes), so it can't disagree with the map. Classic is the default; the choice is remembered. */
-const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel'];
-const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c) && (k !== 'isles' || !!REWORK.b7d) && (k !== 'citadel' || !!REWORK.b7e); // v3.13: The Citadel only with batch 7e; v3.10: Rift Canyon only with batch 7c; v3.11: Shattered Isles only with batch 7d
+const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin'];
+const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c) && (k !== 'isles' || !!REWORK.b7d) && (k !== 'citadel' || !!REWORK.b7e) && (k !== 'dustbasin' || !!REWORK.b7f); // v3.14: Dust Basin only with batch 7f; v3.13: The Citadel only with batch 7e; v3.10: Rift Canyon only with batch 7c; v3.11: Shattered Isles only with batch 7d
 let mapPick = 'classic';
 try { const k = localStorage.getItem(MAP_KEY); if (k && mapOn(k) && MAP_ORDER.includes(k)) mapPick = k; } catch (e) {}
 function drawMapThumb(cv, m) {
@@ -20856,7 +21081,8 @@ function drawMapThumb(cv, m) {
     c.fillStyle = '#5d7046'; for (const H of m.isles.home) { c.beginPath(); c.ellipse(X(H.c[0]), Y(H.c[1]), H.rx * k, H.ry * k, 0, 0, 7); c.fill(); }
     c.fillStyle = '#8c7f5a'; for (const S of m.isles.small) { c.beginPath(); c.ellipse(X(S.c[0]), Y(S.c[1]), S.R * k, S.R * k, 0, 0, 7); c.fill(); }
   }
-  for (const ln of m.lanes) { c.strokeStyle = m.isles ? '#7a5a3a' : 'rgba(190,175,140,0.35)'; c.lineWidth = ln.width * k; c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke(); }
+  if (m.open) { c.fillStyle = 'rgba(190,160,110,0.28)'; c.fillRect(X(0), Y(-m.size.h / 2), m.size.w * k, m.size.h * k); } // v3.14 (b7f): an open map: the whole field is ground
+  if (!m.open) for (const ln of m.lanes) { c.strokeStyle = m.isles ? '#7a5a3a' : 'rgba(190,175,140,0.35)'; c.lineWidth = ln.width * k; c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke(); }
   for (const b of m.blockers || []) { c.fillStyle = '#3a4054'; c.strokeStyle = 'rgba(200,210,240,0.35)'; c.lineWidth = 1; c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); c.stroke(); }
   if (m.isles) for (const C of m.isles.cliff) { c.fillStyle = '#4a4038'; c.strokeStyle = '#d6c7aa'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(X(C.c[0]), Y(C.c[1]), C.R * k, C.R * k, 0, 0, 7); c.fill(); c.stroke(); } // v3.11: cliff islands (aircraft only)
   if (m.citadel) { const F = m.citadel; c.fillStyle = '#2c2a33'; c.fillRect(X(F.c[0] - F.hx), Y(F.c[1] - F.hy), 2 * F.hx * k, 2 * F.hy * k); c.fillStyle = '#d6cfe2'; for (const q of walls7e(m)) { const [a, b, d, e] = q.r; c.fillRect(X(a), Y(b), Math.max(1.5, (d - a) * k), Math.max(1.5, (e - b) * k)); } } // v3.13: The Citadel's fortress
@@ -20913,7 +21139,7 @@ function shufRow7() {
   box.firstChild.addEventListener('click', () => { shuf7 = !shuf7; try { localStorage.setItem(SHUF7_KEY, shuf7 ? '1' : '0'); } catch (e) {} shufRow7(); });
 }
 function showMapSelect() {
-  const card = id => { const m = MAPS[id]; return `<button class="mapc${id === mapPick ? ' on' : ''}" data-m="${id}"><canvas class="mapt"></canvas><b>${cxEsc(m.display.name)}${id === 'classic' ? ' <small>default</small>' : ''}</b><span>${cxEsc(m.display.desc)}</span></button>`; };
+  const card = id => { const m = MAPS[id]; return `<button class="mapc${id === mapPick ? ' on' : ''}" data-m="${id}"><canvas class="mapt"></canvas><b>${cxEsc(m.display.name)}${id === 'classic' ? ' <small>default</small>' : ''}${m.experimental ? ' <small class="exp">Experimental</small>' : ''}</b><span>${cxEsc(m.display.desc)}</span></button>`; };
   overlay(`<h1>Choose a <span>battlefield</span></h1><div class="maps">${MAP_ORDER.filter(mapOn).map(card).join('')}</div>
     <div class="conds" id="conds"></div><div class="condw"><p class="condl" id="condLine"></p><span class="conds shuf7" id="shuf7"></span></div>
     <div class="row"><button class="big" id="bMapGo">Play ▸</button><button class="ghost" id="bMapBack">Back</button><span class="startcol">${startSeg()}${colorBtn()}</span></div>`); // v2.93: the start side and your colour
@@ -21965,7 +22191,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles'], ['b7e', 'Batch 7e citadel']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
+const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles'], ['b7e', 'Batch 7e citadel'], ['b7f', 'Batch 7f open map']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
@@ -22640,7 +22866,7 @@ function frame(ts) {
   if (!gest && Math.abs(cam.vx) > 5) { cam.x += cam.vx * dt; cam.vx *= Math.pow(0.03, dt); clampCam(); }
   if (TUT.on) tutTick(real);
   render(ctx, game, ts / 1000, sel, selPad); drawCtlOverlay(ctx); // v2.74: the box (v2.78) and the move marker
-  drawMinimapNow();
+  drawMinimapNow(); draw7fUi(); // v3.14 (b7f): the open map's corner minimap
 }
 buildAbil();
 resize();

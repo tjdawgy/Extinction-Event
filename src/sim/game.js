@@ -139,6 +139,7 @@ function newGame(diffKey, opts = {}) {
   if (opts.map === 'riftcanyon' && !rwInit(opts.rework).b7c) throw new Error('Rift Canyon needs batch 7c (REWORK.b7c)'); // v3.10
   if (opts.map === 'isles' && !rwInit(opts.rework).b7d) throw new Error('Shattered Isles needs batch 7d (REWORK.b7d)'); // v3.11
   if (opts.map === 'citadel' && !rwInit(opts.rework).b7e) throw new Error('The Citadel needs batch 7e (REWORK.b7e)'); // v3.13
+  if (opts.map === 'dustbasin' && !rwInit(opts.rework).b7f) throw new Error('Dust Basin needs batch 7f (REWORK.b7f)'); // v3.14
   if (opts.map === 'riftcanyon') rcVar7d(rwInit(opts.rework).b7d ? 2 : 1); // v3.11 (b7d): Rift Canyon v2 (wider chokes, two-abreast passages) with b7d on
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
@@ -322,7 +323,7 @@ function spawnUnit(g, s, type, u, v) {
   RNG.g = g; // v2.50: roll from this match's stream (these can run from the UI, between ticks)
   const d = UDEF[type];
   const unit = { id: g.nid++, kind: 'u', type, side: s, u, v, z: d.air ? (type === 'interceptor' ? rand(100, 124) : type === 'leviathan' ? rand(88, 98) : type === 'drone' ? rand(104, 114) : type === 'razorwing' ? rand(56, 72) : type === 'needlewing' ? rand(50, 64) : type === 'cloudwing' ? rand(62, 76) : type === 'broodtyrant' ? rand(78, 88) : type === 'worldrender' ? rand(84, 94) : type === 'wraithwing' ? rand(64, 80) : type === 'prismwing' ? rand(56, 70) : type === 'shardstorm' ? rand(66, 80) : type === 'voidcarrier' ? rand(78, 88) : type === 'sovereign' ? rand(84, 94) : rand(70, 94)) : 0,
-    laneV: rand(-LANE_V, LANE_V), hp: d.hp, maxHp: d.hp, cd: simRnd() * 0.5, face: dirOf(s), anim: fxRnd() * 10,
+    laneV: MAP.open ? rand(-B7F.spread, B7F.spread) : rand(-LANE_V, LANE_V), /* v3.14 (b7f): an open map's army keeps near the spine */ hp: d.hp, maxHp: d.hp, cd: simRnd() * 0.5, face: dirOf(s), anim: fxRnd() * 10,
     moving: false, rallyOff: -simRnd() * 100, recoil: 0, hitT: 0, shT: 0, vet: 0, aimAir: 0, medAt: -1, tgt: 0, braceT: 0, braceCd: 0, lastHurt: -99, lastAct: -99, creepAt: -1, temp: 0, tLife: 0, tSrc: null, kid: 0, spawnT: 0, dis: 0, disT: 0, slow: 0, slowT: 0, chT: 0, chTgt: 0, pulseCd: 0, shp: d.shp || 0, maxShp: d.shp || 0, shpT: -99, shpHit: -99, ovT: 0, frzT: 0, leapCd: 0, leaping: 0, lu: 0, lv: 0, ld: 0, corr: 0, corrT: 0, burstCd: 0 }; // tgt: what it last attacked; braceT/braceCd: the Bulwark's brace (v2.17); lastHurt/lastAct: last damage taken/dealt, creepAt: last creep regen (v2.18); leap*: the Leaper's jump, corr/corrT: corrosion, burstCd: the Dreadthorn's spines (v2.19) // vet: a Drilled Marine (v2.13); aimAir: where a Hydra's guns point (v2.14); medAt: last healed by a Medevac (v2.15) // shT (shield until) set from the start keeps every unit the same shape for the JS engine
   rw5bSpawn(g, unit); // v2.88: a batch 5b Skitterling's health
   rw6dSpawn(g, unit); // v2.94: batch 6d's health and shields

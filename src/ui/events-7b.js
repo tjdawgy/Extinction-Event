@@ -38,13 +38,14 @@ function pickNote7b(k) {
   return st === 2 ? { cls: 'shut7', txt: game.x7b.m === 'lava' ? 'lava: closed' : 'flooded: closed' } : st === 1 ? { cls: 'warn7', txt: game.x7b.m === 'lava' ? 'lava coming' : 'flooding' } : null;
 }
 // The Test Range's event preview: an AI-vs-AI match (spectated) on the map picked, the event's clock started just before the stage
-const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel'], ev7bMaps = () => EV7B_ALL.filter(k => (k !== 'riftcanyon' || REWORK.b7c) && (k !== 'isles' || REWORK.b7d) && (k !== 'citadel' || REWORK.b7e)), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
+const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin'], ev7bMaps = () => EV7B_ALL.filter(k => (k !== 'riftcanyon' || REWORK.b7c) && (k !== 'isles' || REWORK.b7d) && (k !== 'citadel' || REWORK.b7e) && (k !== 'dustbasin' || REWORK.b7f)), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
 const TR7B = { map: 'classic', at: 'warn' };
 function startEvent7b() {
   const rw = Object.assign({}, trRw(0));
   if (TR7B.map === 'riftcanyon' && !rw.b7c) return toast('Rift Canyon needs row 1\'s Batch 7c switch on', 'warn'); // v3.10
   if (TR7B.map === 'isles' && !rw.b7d) return toast('Shattered Isles needs row 1\'s Batch 7d switch on', 'warn'); // v3.11
   if (TR7B.map === 'citadel' && !rw.b7e) return toast('The Citadel needs row 1\'s Batch 7e switch on', 'warn'); // v3.13
+  if (TR7B.map === 'dustbasin' && !rw.b7f) return toast('Dust Basin needs row 1\'s Batch 7f switch on', 'warn'); // v3.14
   const g0 = TR.games[0], f = g0 ? [g0.sides[0].faction, g0.sides[1].faction] : ['lastfist', 'bloomhost'];
   tutOff(); trOff();
   clearTimeout(endTimer); endTimer = null;

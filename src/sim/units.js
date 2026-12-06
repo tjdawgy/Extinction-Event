@@ -144,7 +144,7 @@ function moveLane(u, d, tu, tv, dt, mul) {
 }
 function moveStraight(u, d, tu, tv, dt, mul) { const k = u.lane; u.lane = null; const r = moveToward(u, d, tu, tv, dt, mul); u.lane = k; return r; }
 // The depth a unit holds on its lane at x: its own offset (laneV) around the lane's centre there; Classic: laneV itself
-const laneTv = (u, x) => !MAP_LANED || u.lane == null ? u.laneV : laneY(MAP.lanes[u.lane], UDEF[u.type].air ? u.u + clamp(x - u.u, -150, 150) : x) + u.laneV; // v2.66: aircraft keep over their squad's lane too (the lane just ahead of them; they fly straight over the ridge)
+const laneTv = (u, x) => MAP.open ? openTv(u, x) : !MAP_LANED || u.lane == null ? u.laneV : laneY(MAP.lanes[u.lane], UDEF[u.type].air ? u.u + clamp(x - u.u, -150, 150) : x) + u.laneV; // v2.66: aircraft keep over their squad's lane too (the lane just ahead of them; they fly straight over the ridge)
 // v2.65 (Two-Lane): ground navigation around blockers (the ridge). A grid of NAV.cell cells marks the ground within
 // NAV.pad of a blocker (or off the map) as closed; a ground unit whose straight line to its target crosses closed ground
 // follows an A* path (8 directions), skipping ahead to the farthest point it can walk to in a straight line, and keeps
@@ -207,7 +207,7 @@ function moveNav(u, d, tu, tv, dt, mul) {
   NAV.hOn = !!NAV.x7 && navDry7b(u); // v3.08 (b7b): plan around lava and deep water (an AI's unit; a player's on Retreat)
   if (!navClear(u.u, u.v, tu, tv)) {
     let N = u.nav;
-    if (!N || Math.abs(N.tu - tu) + Math.abs(N.tv - tv) > NAV.re || NAV.now - N.t > NAV.age || !N.p || !N.p.length) { N = u.nav = { tu, tv, t: NAV.now, p: navPath(u.u, u.v, tu, tv) }; }
+    if (!N || Math.abs(N.tu - tu) + Math.abs(N.tv - tv) > NAV.re || NAV.now - N.t > NAV.age || !N.p || !N.p.length) { if (MAP.open) { const p = navPath7f(u.u, u.v, tu, tv); if (p !== undefined || !N || !N.p || !N.p.length) N = u.nav = { tu, tv, t: NAV.now, p: p || null }; } /* v3.14 (b7f): shared, budgeted paths (src/sim/rework-7f.js) */ else N = u.nav = { tu, tv, t: NAV.now, p: navPath(u.u, u.v, tu, tv) }; }
     if (N.p) { while (N.p.length > 1 && navClear(u.u, u.v, N.p[1][0], N.p[1][1])) N.p.shift(); [wu, wv] = N.p[0]; if (Math.hypot(wu - u.u, wv - u.v) < 4 && N.p.length > 1) { N.p.shift(); [wu, wv] = N.p[0]; } }
   } else if (u.nav) u.nav = undefined;
   NAV.hOn = false;
@@ -261,7 +261,7 @@ function updateUnit(g, u, foes, dt) {
   const runs = side.persona && aiFix(side.persona, 'scoutGo') && ((u.id === side.scoutId && side.scoutU != null) || (side.raid && side.raid.ids.includes(u.id)) || capBusy(side, u.id)); // v2.60: a Hard scout or raider; v2.67: a capture group (lane maps)
   let st = po ? po.o : runs ? 'run' : ord ? ord.o : side.stance; // a group or type order overrides the global stance (v2.75: Send damaged home is gone)
   const A = d.weapon ? acquire(g, u, d, foes, d.chase) : NO_TARGET; let { best, close } = A; // Medevacs and Recon Drones carry no weapon; melee: the chase search in the same pass (v2.37)
-  const cs = po && po.o !== 'hold' && (po.o !== 'attack' || po.ju != null) ? ctlStep(g, u, d) : null; // v2.76: heading somewhere (go, target), or retreating
+  const cs = po && po.o !== 'hold' && (po.o !== 'attack' || po.ju != null || po.au != null) ? ctlStep(g, u, d) : null; /* v3.14 (b7f): po.au, an attack-move to a spot */ // v2.76: heading somewhere (go, target), or retreating
   if (po) st = cs && cs.go ? 'adv' : cs && cs.run ? 'retreat' : (u.po || HOLD_PO).o; // 'adv': on the way, stopping to fight what it meets (a Titan plants for it)
   if (d.pounce) pounce6h(g, u, d, st, cs, A); // v2.98 (b6h): a lunge into contact (src/sim/rework-6h.js)
   const sp = u.bur ? (d.bore ? BORE.speed / d.speed : 1) : (d.fac === 'bloomhost' && !d.air && onCreep(g, u.side, u.u, u.v) ? CREEP.speed : 1) * (frz ? ABIL.frenzy.speed : 1) * (u.slowT > g.t ? 1 - u.slow : 1) * (u.snT > g.t ? 0 : 1) * (u.ltT > g.t ? 1 - LATCH.slow : 1) * (pin ? 0 : 1) * (u.sgN ? surgeMul(u) : 1) * (u.pcT > g.t ? B6H.pounce.mul : 1) * (u.bb6 === g.t ? B6H.brood.move : 1) * (u.fl6N ? 1 + Math.min(B6I.razor.max, u.fl6N * B6I.razor.per) : 1) * (u.wt7 && u.wt7 < 3 ? 1 - EV7B.flood.slow : 1); // v2.99 (b6i): a Razorwing flock's speed // v2.98 (b6h): Pounce, a Bile Bloom // v2.88: batch 5b swarm surge (sgN never set with b5b off) // v2.86: pinned; v2.84: Leapers latched on it // creep (v2.18), Frenzy Bloom (v2.20), a Gravemantle's slow (v2.27), a Rootheart's snare (v2.33)
@@ -398,7 +398,7 @@ function updateUnit(g, u, foes, dt) {
   if (u.ag6 && !po && st !== 'retreat') { tu = u.ag6[0]; tv = u.ag6[1]; } // v2.99 (b6i): an AI's Razorwing flock on a raid
   if (u.rmF) { const R = g.t < u.rmF.t ? ctlEnt(g, u.rmF.r) : null; if (R && ruinGate(R)) { tu = u.rmF.u; tv = u.rmF.v; } else u.rmF = undefined; } // v2.83: an AI's unit out of a Ruinmaw's mouth fights around it
   if (u.bkG && d.creepHold && st !== 'attack' && tu === home) tv = u.bkG[1]; // v2.85: its spot on the creep
-  if (MAP_LANED && tv === u.laneV) tv = laneTv(u, tu); // v2.63: the lane's depth there (Classic: unchanged)
+  if ((MAP_LANED || MAP.open) && tv === u.laneV) tv = laneTv(u, tu); // v3.14 (b7f): an open map's depth along its spine (openTv); v2.63: the lane's depth there (Classic: unchanged)
   if (!(idle6k(g, u, d, tu, tv, dt, sp))) u.face = dir; // v3.05 (b6k): settles at its spot (src/sim/rework-6k.js)
 }
 

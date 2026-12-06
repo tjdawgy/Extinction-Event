@@ -61,7 +61,7 @@ function issue(o, u, v) {
   const r = command(game, myS(), ids, o, u, v);
   toast(r.msg, r.ok ? (o === 'attack' ? 'warn' : 'ok') : 'bad');
   if (!r.ok) { shake($('cmdbar')); return; }
-  if (o === 'go') ctlMark = { u, v, t: performance.now() };
+  if (o === 'go' || (o === 'attack' && v != null)) ctlMark = { u, v, t: performance.now(), atk: o === 'attack' }; // v3.14: an attack-move's spot (red)
   TUT.sig[o] = true; // the tutorial waits for these
   if (o === 'target') ctlMark = { id: u, t: performance.now() };
   SELN.clear(); refreshCtl(); refreshUI(true);
@@ -110,6 +110,7 @@ function ctlFieldTap(x, y) {
   if (foe && (!mine || foe.d < mine.d)) { ctlTap.t = 0; issue('target', foe.e.id); return true; }
   if (live && (!mine || mine.d > CT.onBld)) { const b = foeBldAt(x, y); if (b) { ctlTap.t = 0; issue('target', b.id); return true; } }
   if (live && (!mine || mine.d > CT.onBld) && game.x7b && game.x7b.rb) { const w = toWorld(x, y), p = pileAt7c(game, w.x, w.y / DY, 10); if (p) { ctlTap.t = 0; issue('clear', p.i); return true; } } // v3.10 (b7c): a tap on rubble: clear it
+  if (atk7f && live) { const w = toWorld(x, y); atk7fEnd(); issue('attack', clamp(w.x, 0, L), w.y / DY); return true; } // v3.14 (b7f): the spot an open map's Attack goes to (on an enemy unit or building too: attack-move there)
   const e = mine && mine.e;
   if (e) {
     if (ctlTap.type === e.type && now - ctlTap.t < CT.dbl && Math.hypot(x - ctlTap.x, y - ctlTap.y) < 44) { selType(e.type); ctlTap.t = 0; TUT.sig.selType = true; }
@@ -160,6 +161,7 @@ function refreshCtl() {
   const box = $('lanes'), bar = $('cmdbar'), on = ctlOn();
   box.classList.toggle('hide', !on); V.lpad = game && !game.spectate && game.sides[myS()].direct && (!game.range || game.sides[myS()].manual) ? 58 : 0; // the column's width: the camera can scroll the field's left edge clear of it
   refreshGroups(on);
+  if (!on || !selLive().length) atk7fEnd(); // v3.14 (b7f): nothing selected: no Attack spot to pick
   if (!on) { bar.classList.add('hide'); closePick(); document.body.classList.remove('selecting'); return; }
   const us = myUnits(), n = MAP_LANED ? MAP.lanes.length : 0, cnt = new Array(n).fill(0);
   for (const e of us) { const k = n ? unitLane(e) : null; if (k != null) cnt[k]++; }
@@ -174,7 +176,7 @@ function refreshCtl() {
   if (rb) { rb.classList.toggle('hide', !rm); if (rm) setHTML(rb, rally6On(rm) ? 'Rally off' : 'Rally'); }
   const tb = bar.querySelector('[data-c="tunnel"]'); tb.classList.toggle('hide', !(m && sl.some(tunnelOk) && ((tunnelGate(game, myS())) || (game.n7 && tunnelRelay7(game, myS()))))); // v3.07 (b7a): or a held Relay // v2.83: Tunnel, while a Ruinmaw of yours is surfaced and Bloomhost ground units are selected
 }
-for (const b of document.querySelectorAll('#cmdbar [data-c]')) b.addEventListener('click', () => { if (paused) return; if (b.dataset.c === 'attack' && MAP_LANED) { TUT.sig.pick = true; openPick(); } else issue(b.dataset.c); }); // v2.77: on a lane map, Attack asks which lane
+for (const b of document.querySelectorAll('#cmdbar [data-c]')) b.addEventListener('click', () => { if (paused) return; if (b.dataset.c === 'attack' && MAP.open) { if (atk7f) atk7fEnd(); else atk7fStart(); } else if (b.dataset.c === 'attack' && MAP_LANED) { TUT.sig.pick = true; openPick(); } else { atk7fEnd(); issue(b.dataset.c); } }); // v3.14 (b7f): on an open map, Attack then a tap on a spot (src/ui/open-7f.js) // v2.77: on a lane map, Attack asks which lane
 $('selX').addEventListener('click', selClear);
 $('cmdbar').addEventListener('animationend', () => $('cmdbar').classList.remove('shake'));
 // Drawn over the battlefield in screen space: the hold ring before a box, the box being drawn, and where a move went
@@ -204,7 +206,7 @@ function drawCtlOverlay(c) {
   }
   if (ctlMark && !ctlMark.id && now - ctlMark.t < 900) {
     const w = P(ctlMark.u, ctlMark.v), x = (w.x - cam.x) * V.S + V.cw / 2, y = (w.y - YB()) * V.S + V.A, k = (now - ctlMark.t) / 900, r = (10 + 16 * k) * Math.max(0.7, V.S);
-    c.globalAlpha = 1 - k; c.strokeStyle = '#7fe3ff'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(x, y, r, r * 0.45, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
+    c.globalAlpha = 1 - k; c.strokeStyle = ctlMark.atk ? '#ff6b6b' : '#7fe3ff'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(x, y, r, r * 0.45, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
   }
 }
 // v2.79: control groups. Hold a slot (GRP.holdMs) to save the selection into it (a bar fills, then the slot flashes and a

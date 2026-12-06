@@ -168,13 +168,14 @@ function alertRaise(kind, key, u, v, msg) {
 }
 function alertTick() {
   const g = game; if (!g || g.over || g.countdown > 0 || g.spectate) return;
-  if (alerts.g !== g) { alerts.g = g; alerts.last = {}; alerts.pings = []; $('alerts').textContent = ''; } // a new or resumed match starts clean
+  if (alerts.g !== g) { alerts.g = g; alerts.last = {}; alerts.pings = []; P7F.last = {}; /* v3.14 */ $('alerts').textContent = ''; } // a new or resumed match starts clean
   $('alerts').classList.toggle('thru', !!(aim || wpt)); // aiming: taps go through to the field
   for (const b of g.ents) {
     if (b.kind !== 'b' || b.side !== myS() || b.hp <= 0 || b.lastHit === undefined || g.t - b.lastHit > ALERT.hit) continue;
     if (b.type === 'hq') alertRaise('hq', 0, b.u, b.v, 'Your HQ is under attack');
     else alertRaise('bld', Math.round(b.u / ALERT.cell), b.u, b.v, `${logBName(g, myS(), b.type)} under attack`);
   }
+  ping7f(g); // v3.14 (b7f): an off-screen attack on your units on an open map: a minimap ping (src/ui/open-7f.js)
   { const pm = powMul(g); if (pm < 1) { const hq = g.sides[myS()].hq; alertRaise('power', Math.round(pm * 100), hq.u, hq.v, `Power failing: base guns at ${Math.round(pm * 100)}%`); } } // v2.69 (b): once per step
   for (const n of g.nodes) {
     if (n.owner !== myS() && !(n.c && n.c[myS()] > 0)) continue; // ours, or ours being taken
@@ -264,7 +265,8 @@ function handleTap(x, y) {
   closePanel();
 }
 cv.addEventListener('pointerdown', e => {
-  if (gest) return; // one finger at a time
+  if (P7F.on) return; // v3.14 (b7f): two fingers already panning
+  if (gest) { pan7fStart(e); return; } // one finger at a time (v3.14, b7f: on an open map a second finger pans with the first, src/ui/open-7f.js)
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   const p = localXY(e);
   cam.vx = 0;
@@ -273,6 +275,7 @@ cv.addEventListener('pointerdown', e => {
   if (ctlOn() && !paused && !aim && !wpt) { const G = gest; G.armT = setTimeout(() => { if (gest === G && G.moved < CT.still) { G.box = true; cam.vx = 0; } }, CT.lassoMs); }
 });
 cv.addEventListener('pointermove', e => {
+  if (pan7fMove(e)) return; // v3.14 (b7f): a two-finger pan
   if (!gest || e.pointerId !== gest.id) return;
   const p = localXY(e);
   const dx = p.x - gest.lx, dy = p.y - gest.ly, now = performance.now(), dtm = Math.max(8, now - gest.t);
@@ -285,6 +288,7 @@ cv.addEventListener('pointermove', e => {
   cam.vx = lerp(cam.vx, -dx / V.S / (dtm / 1000), 0.5);
 });
 function endPtr(e) {
+  if (pan7fEnd(e)) return; // v3.14 (b7f)
   if (!gest || e.pointerId !== gest.id) return;
   const p = localXY(e);
   clearTimeout(gest.armT);

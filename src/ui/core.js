@@ -60,6 +60,6 @@ function homeX() {
   if (myS()) return x1 - x0 < 2 * hw ? (x0 + x1) / 2 : clamp(hqU(1) - hw * 0.55 + 60, x0 + hw, x1 - hw); // v2.93: the right-hand base, looking left into the field
   return x1 - x0 < 2 * hw ? (x0 + x1) / 2 : clamp(HQ_U + hw * 0.55 - 60 - lp * 0.8, x0 + hw, x1 - hw);
 }
-function homeCamera() { cam.x = homeX(); cam.vx = 0; clampCam(); }
+function homeCamera() { if (MAP.open && game) { home7f(); return; } /* v3.14 (b7f): an open map: the middle of your base, across and in depth */ cam.x = homeX(); cam.vx = 0; clampCam(); }
 function applyZoom(z) { V.zoom = z; V.S = V.S0 * z; clampCam(); }
 

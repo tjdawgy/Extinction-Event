@@ -3,6 +3,7 @@ const INTRO_T = 1.5; // seconds of the wide view before the 3-second count; the 
 let camTouched = false, cdShown = '', goTimer = null;
 // k = 0: zoomed out to show both bases; k = 1: normal view of the home base
 function introCamera(k) {
+  if (MAP.open) { if (V.zoom !== 1) applyZoom(1); if (!camTouched) homeCamera(); return; } // v3.14 (b7f): no zoom of any kind on an open map: the intro stays on your base
   const e = k * k * (3 - 2 * k), fit = Math.min(1, V.cw / ((L - 2 * HQ_U + 420) * V.S0)); // both full pad diamonds
   applyZoom(lerp(fit, 1, e));
   if (!camTouched) { cam.x = lerp(L / 2, homeX(), e); cam.vx = 0; clampCam(); }

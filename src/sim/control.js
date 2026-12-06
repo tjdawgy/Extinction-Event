@@ -202,6 +202,12 @@ function command(g, s, ids, o, a, b) {
     if (!T || T.hp <= 0 || T.side === s || T.gone || !ctlSees(g, s, T)) return { ok: false, msg: 'Pick an enemy you can see' };
     const lane = laneAt(T.u, T.v);
     for (const e of us) { e.po = { o: 'target', id: T.id, u: T.u, v: T.v }; e.holdU = undefined; e.holdV = undefined; if (lane != null && !UDEF[e.type].air) e.lane = lane; }
+  } else if (o === 'attack' && MAP.open && a != null && b != null) { // v3.14 (b7f): an open map's Attack takes a spot: an attack-move there, then Hold
+    let u = a, v = b;
+    if (!(u >= 0 && u <= L && Math.abs(v) <= MAP.size.h / 2)) return { ok: false, msg: 'Target the battlefield' };
+    const air0 = [u, v]; if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
+    const P_ = ctlPack(g, s, us, u, v, false, air0);
+    for (const e of us) { const p = P_.get(e.id); e.po = { o: 'attack', au: p[0], av: p[1] }; e.holdU = undefined; e.holdV = undefined; }
   } else if (o === 'attack') {
     const k = MAP_LANED && a != null ? a : null;
     if (MAP_LANED && a != null && !(a >= 0 && a < MAP.lanes.length)) return { ok: false, msg: 'Unknown lane' };
@@ -216,7 +222,7 @@ function command(g, s, ids, o, a, b) {
   else { if (MAP_LANED) for (const e of us) e.lane = laneAt(e.u, e.v); ctlRetreat(g, s, us); } // back along the lane it is in
   lg(g, s, 'O', 'sel', us.length, o === 'go' ? 'move' : o);
   const n = us.length, who = `${n} unit${n === 1 ? '' : 's'}`;
-  return { ok: true, n, msg: o === 'go' ? `${who}: moving` : o === 'target' ? `${who}: attacking the target` : o === 'hold' ? `${who}: holding position` : o === 'attack' ? `${who}: attacking down the ${MAP_LANED && a != null ? MAP.lanes[a].id + ' lane' : 'lane'}` : `${who}: retreating to the base` };
+  return { ok: true, n, msg: o === 'go' ? `${who}: moving` : o === 'target' ? `${who}: attacking the target` : o === 'hold' ? `${who}: holding position` : o === 'attack' && us[0].po && us[0].po.au != null ? `${who}: attack-moving there` : o === 'attack' ? `${who}: attacking down the ${MAP_LANED && a != null ? MAP.lanes[a].id + ' lane' : 'lane'}` : `${who}: retreating to the base` };
 }
 // The Tunnel order (v2.83, batch 2b): the selection's Bloomhost ground units walk to the side's tunnel entrance and go
 // through the surfaced Ruinmaw nearest the enemy (tunnelGate); the rest of the selection is left as it was
@@ -262,6 +268,11 @@ function ctlStep(g, u, d) {
     if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive && !(bodyNear6h(g, u, po))) return { run: [po.u, po.v] };
     if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
     ctlHold(u, po.u, po.v); return null;
+  }
+  if (po.o === 'attack' && po.au != null) { // v3.14 (b7f): an attack-move to a spot (an open map): on its way, fighting what it meets; there, it holds
+    if (Math.hypot(po.au - u.u, po.av - u.v) > CTRL.arrive && !(bodyNear6h(g, u, { u: po.au, v: po.av }))) return { go: [po.au, po.av] };
+    if (Math.hypot(po.au - u.u, po.av - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
+    ctlHold(u, po.au, po.av); return null;
   }
   if (po.o === 'attack') { // v2.76: crossing over to the lane picked, fighting what it meets; then down it
     if (Math.hypot(po.ju - u.u, po.jv - u.v) > CTRL.arrive * 3) return { go: [po.ju, po.jv] };

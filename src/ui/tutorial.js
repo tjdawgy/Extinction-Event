@@ -296,7 +296,7 @@ function frame(ts) {
   if (!gest && Math.abs(cam.vx) > 5) { cam.x += cam.vx * dt; cam.vx *= Math.pow(0.03, dt); clampCam(); }
   if (TUT.on) tutTick(real);
   render(ctx, game, ts / 1000, sel, selPad); drawCtlOverlay(ctx); // v2.74: the box (v2.78) and the move marker
-  drawMinimapNow();
+  drawMinimapNow(); draw7fUi(); // v3.14 (b7f): the open map's corner minimap
 }
 buildAbil();
 resize();

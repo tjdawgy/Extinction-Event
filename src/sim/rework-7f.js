@@ -1,0 +1,60 @@
+/* ---------- Batch 7f1 (v3.14, docs/MAPS.md "7f"): the open-map foundation ----------
+   One switch, REWORK.b7f (rwB7f), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7f open map"). Off: v3.13
+   exactly (FP_V313): Dust Basin is never listed and can't be played (newGame refuses it), and nothing below runs: every rule here
+   asks MAP.open, which only Dust Basin has, and Dust Basin exists only with b7f on.
+   On (Dust Basin, src/sim/maps-dustbasin.js; MAP.open):
+   - Depth: an army's own depth (u.laneV, ±B7F.spread at spawn) is kept around the map's spine (openTv), the line from base to
+     base through the centre, so the Classic AI's rally and attack moves (which walk along x) reach a corner base.
+   - Paths (navOpen7f, moveNav): ground units path around cliffs on NAV's grid; paths are shared (a cache keyed by the start's
+     B7F.share-cell block and the goal cell, kept B7F.keep s) and at most B7F.budget new A* searches run a tick (a unit over the
+     budget keeps walking its old path, or slides straight, and asks again next tick). Counters in NAV.st7 (searches, cache hits,
+     deferred, time).
+   - Player orders: Attack takes a spot (command 'attack' with u, v: an attack-move, fighting what it meets, then holding there);
+     Retreat walks to the base rally point along a path; Hold holds where they stand.
+   - The AI (ai7f): the Classic AI along the spine, with node targets by path length (pathLen7f).
+   - The meteor storm as a placeholder (EV7B.T.dustbasin: Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00, the Draw at
+     30:00).
+   Switched off on the open map (listed in docs/MAPS.md "7f" for 7f2): see OFF7F. */
+REWORK.b7f = true; RW_KEYS.push('b7f');
+const rwB7f = g => !!(g && g.rw && g.rw.b7f);
+const B7F = {
+  spread: 110,           // an open-map unit's own depth around the spine (u.laneV at spawn)
+  share: 3, keep: 3,     // shared paths: the start's 3 × 3 cell block and the goal cell; kept 3 s
+  budget: 12,            // new path searches a tick at most (the rest wait a tick, walking their old path)
+  ping: 6,               // an off-screen attack on the player's units: a minimap ping, at most once per 6 s per spot (the UI)
+};
+EV7B.T.dustbasin = { kind: 'meteor', name: 'Meteor storm', warn: 855, s1: 900, s2: 1140, s3: 1380 }; // Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00 (provisional)
+LAYOUT7A.dustbasin = { wr: 'ref', er: 'ref', c: 'cache', wf: 'forge', ef: 'forge', wt: 'tower', et: 'tower', ws: 'spring', es: 'spring', wy: 'relay', ey: 'relay' };
+// What doesn't run on the open map in 7f1 (each is a lane rule; 7f2 reviews them): the reason shown in the docs and the report
+const OFF7F = {
+  lanePicker: 'Attack takes a spot instead of a lane',
+  laneAi: 'the lane AI (aiLanes): the Classic AI plays along the spine instead',
+  fwdPads: 'forward pads: the map has none',
+};
+// The spine's depth at x (the map's spine: a polyline whose x only grows), and a unit's depth there
+const spineY7f = x => laneY({ path: MAP.spine }, x);
+const openTv = (u, x) => clamp(spineY7f(x) + clamp(u.laneV, -B7F.spread, B7F.spread), -MAP.size.h / 2 + 30, MAP.size.h / 2 - 30);
+/* ---- shared, budgeted paths (moveNav on an open map) ----
+   A unit asking for a path from the same 3 × 3 cell block to the same goal cell within B7F.keep s gets the first one's path (its own
+   goal point last), from the farthest of its first waypoints that unit can walk to in a straight line (none: its own search). At most B7F.budget searches run a tick: past that the
+   answer is undefined (deferred) and the unit keeps its old path, or slides straight, until the next tick. The cache is never saved:
+   a loaded game starts with an empty one (paths are the same cells either way; who gets which waypoint first can differ). */
+const PC7F = { m: new Map(), t: -1, n: 0, map: null };
+NAV.st7 = { a: 0, hit: 0, def: 0, ms: 0 }; // searches, cache hits, deferred, time in searches (ms; read only by the reports)
+function navPath7f(u0, v0, u1, v1) {
+  if (NAV.hOn) return navPath(u0, v0, u1, v1); // planning around a hazard: the unit's own search
+  if (PC7F.map !== MAP || NAV.now < PC7F.t) { PC7F.m.clear(); PC7F.map = MAP; }
+  if (PC7F.t !== NAV.now) { PC7F.t = NAV.now; PC7F.n = 0; if (PC7F.m.size > 3000) for (const [k, c] of PC7F.m) if (NAV.now - c.t > B7F.keep) PC7F.m.delete(k); }
+  const [si, sj] = navCell(u0, v0), [ti, tj] = navCell(u1, v1), S = B7F.share, key = (((sj / S) | 0) * 1000 + ((si / S) | 0)) * 1e5 + tj * NAV.nx + ti, st = NAV.st7;
+  const c = PC7F.m.get(key);
+  if (c && NAV.now - c.t <= B7F.keep) {
+    if (!c.p) { st.hit++; return null; }
+    for (let i = Math.min(c.p.length - 2, 6); i >= 0; i--) if (navClear(u0, v0, c.p[i][0], c.p[i][1])) { st.hit++; return c.p.slice(i, -1).concat([[u1, v1]]); } // from the farthest early waypoint it can walk to straight
+  }
+  if (PC7F.n >= B7F.budget) { st.def++; return undefined; }
+  PC7F.n++; st.a++;
+  const T0 = typeof performance !== 'undefined' ? performance.now() : 0, p = navPath(u0, v0, u1, v1);
+  if (T0) st.ms += performance.now() - T0;
+  PC7F.m.set(key, { t: NAV.now, p });
+  return p && p.slice();
+}
