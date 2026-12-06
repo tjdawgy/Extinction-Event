@@ -42,10 +42,10 @@ function showSettings(back) {
   const pct = v => Math.round(v * 100) + '%';
   const slider = (k, name, tog) => `<div class="asl"><div class="ashd"><span class="lbl">${name}</span><b id="n_${k}">${pct(AUD[k])}</b>${tog ? `<div class="seg" id="t_${k}"><button data-v="1" class="${AUD[tog] ? 'on' : ''}">On</button><button data-v="0" class="${AUD[tog] ? '' : 'on'}">Off</button></div>` : ''}</div><input type="range" class="arng" id="s_${k}" min="0" max="100" step="1" value="${Math.round(AUD[k] * 100)}" aria-label="${name} volume" style="--p:${AUD[k] * 100}%"></div>`;
   const live = !musicMenu();
-  overlay(`<div class="sethd"><h1>Settings</h1><button class="ghost rst" id="bAudReset">Reset audio settings</button><button class="ghost" id="bSetBack">Back</button></div>
+  overlay(`<div class="sethd"><h1>Settings</h1><div class="ashd fps7r"><span class="lbl">Show frame rate</span><div class="seg" id="t_fps"><button data-v="1" class="${FPS7.on ? 'on' : ''}">On</button><button data-v="0" class="${FPS7.on ? '' : 'on'}">Off</button></div></div><button class="ghost rst" id="bAudReset">Reset audio settings</button><button class="ghost" id="bSetBack">Back</button></div>
     <div class="aset">
       <div class="acol"><p class="kicker">Volume</p>${slider('master', 'Master')}${slider('music', 'Music', 'musicOn')}${slider('sfx', 'Sound effects', 'sfxOn')}
-        <p class="kicker">Display</p><div class="ashd"><span class="lbl">Show frame rate</span><div class="seg" id="t_fps"><button data-v="1" class="${FPS7.on ? 'on' : ''}">On</button><button data-v="0" class="${FPS7.on ? '' : 'on'}">Off</button></div></div></div>
+</div>
       <div class="acol"><p class="kicker">Battle music</p>
         <div class="ashd"><span class="lbl">Playlist</span><div class="seg" id="t_order"><button data-v="1" class="${AUD.shuffle ? 'on' : ''}">Shuffle</button><button data-v="0" class="${AUD.shuffle ? '' : 'on'}">In order</button></div></div>
         <div class="atrk" id="trkList">${battleTracks().map(t => `<button data-id="${t.id}" class="${AUD.off.includes(t.id) ? '' : 'on'}" aria-pressed="${!AUD.off.includes(t.id)}"><i></i>${cxEsc(t.name)}</button>`).join('')}</div>

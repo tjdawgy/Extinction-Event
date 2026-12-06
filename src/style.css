@@ -468,6 +468,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* v3.02: Settings (audio) */
 .box.settings{width:min(720px,100%);padding:10px 16px 8px}
 .sethd{display:flex;align-items:center;gap:10px}.sethd h1{font-size:22px}.sethd .ghost{height:42px;padding:0 18px}.sethd .rst{margin-left:auto;font-size:13px;color:var(--muted)}
+.sethd .fps7r{gap:6px;flex-wrap:nowrap}.sethd .fps7r .lbl{font-size:12px;white-space:nowrap}.sethd .rst{padding:0 12px} /* v3.16 (b7f2): Show frame rate in the header row (keeps the page from scrolling at 667x375) */
 .aset{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-top:4px}
 .aset .kicker{margin:2px 0 0}
 .acol{display:flex;flex-direction:column;gap:2px;min-width:0}
