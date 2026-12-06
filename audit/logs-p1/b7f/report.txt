@@ -1,0 +1,24 @@
+matches 18, errors 0
+endings {"hq":14,"draw":4} start side wins 9 / 5
+median length 25:29 (shortest 12:30, longest 30:00); first unit hurt median 2:17, latest 4:06; never fought 0
+stuck over 10 s: 15 units in 5 matches; longest 36 s [[1,"artillery",849,-230,12],[6,"bastion",886,-51,19],[12,"titan",886,131,22],[12,"titan",851,79,11],[15,"rifle",1440,-91,15],[15,"artillery",1456,-90,25],[15,"titan",1487,-54,12],[15,"rifle",1440,-69,18],[15,"tank",1451,-68,24],[15,"artillery",1445,-134,16],[15,"artillery",1440,-99,17],[15,"tank",1441,-98,36],[15,"rifle",1434,-124,15],[15,"rifle",1188,-83,19],[17,"bastion",705,166,13]]
+wins by faction (no bar) {"lastfist":[4,12],"bloomhost":[5,12],"axiarchs":[5,12]}
+paths: 122706 searches, 49941 shared (29% of requests), 1704 deferred
+0 lastfist v lastfist seed 1 hq 0 23:50 stuck 0
+3 bloomhost v lastfist seed 1 draw -1 30:00 stuck 0
+2 lastfist v axiarchs seed 1 draw -1 30:00 stuck 0
+1 lastfist v bloomhost seed 1 hq 0 29:06 stuck 1
+4 bloomhost v bloomhost seed 1 hq 0 19:03 stuck 0
+5 bloomhost v axiarchs seed 1 hq 0 17:11 stuck 0
+7 axiarchs v bloomhost seed 1 hq 1 12:30 stuck 0
+6 axiarchs v lastfist seed 1 hq 0 26:44 stuck 1
+8 axiarchs v axiarchs seed 1 hq 1 23:05 stuck 0
+9 lastfist v lastfist seed 2 draw -1 30:00 stuck 0
+10 lastfist v bloomhost seed 2 hq 1 23:13 stuck 0
+11 lastfist v axiarchs seed 2 hq 0 27:59 stuck 0
+14 bloomhost v axiarchs seed 2 hq 1 21:38 stuck 0
+12 bloomhost v lastfist seed 2 draw -1 30:00 stuck 2
+13 bloomhost v bloomhost seed 2 hq 0 26:59 stuck 0
+16 axiarchs v bloomhost seed 2 hq 0 20:44 stuck 0
+15 axiarchs v lastfist seed 2 hq 1 26:57 stuck 10
+17 axiarchs v axiarchs seed 2 hq 0 24:13 stuck 1

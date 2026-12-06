@@ -2,6 +2,18 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## The open-map foundation, Dust Basin (v3.14, batch 7f1): docs/MAPS.md "7f"
+- **What:** one switch `REWORK.b7f` (src/sim/rework-7f.js), on by default, Test Range "Batch 7f open map". It adds Dust Basin (src/sim/maps-dustbasin.js), the first open map (no lanes; "Experimental" on map select), with paths round cliffs shared between units and capped at 12 searches a tick, a two-finger pan, a corner minimap and a Home button (src/ui/open-7f.js), Attack to a spot, and the Classic AI along a spine with node choices by path length. Off = v3.13 (FP_V313); every switch on FP_V314. v3.14, not v3.13: main was already v3.13.
+- **Smoke run (18 Hard vs Hard on Dust Basin, audit/logs-p1/b7f/):** 0 errors; 14 HQ kills, 4 draws at 30:00; median 25:29; every match fought by 4:06.
+- **Open (flags):**
+  - Stuck units: 15 ground units in 5 of 18 matches stood still over 10 s while ordered to move (longest 36 s); 10 of them in one match, Last Fist's assault jammed at the east base's ramp. The bar was none over 10 s. Fixed on the way: Classic-AI goals flipping either side of the crater wall (`goal7f`), the Parallax guard flip (`pxGuard`); 49 units (longest 93 s) before.
+  - Frame time with 200 units: 42-90 ms a frame mean in the headless browser here (over 16.7); Classic with the same 200 units 49-72 ms, so the cost is the unit count on this machine, not the open map. Path search 0.5-0.6 ms a frame while 200 units start a march (tests/rework-7f-perf.js). Needs a real iPhone.
+  - A crowd of 60 sent to one spot leaves its back rows up to about 150 short of their spots (6k's settle rule; Classic does the same).
+  - Matches are long (median 25:29) and 4 of 18 were draws: the Classic AI along the spine has no positional play (7f2).
+  - The Purification Beam sweeps along x (built for lanes); it works but doesn't follow the tap's direction (7f2).
+  - Off on the open map: the Attack lane picker, the lane AI, forward pads (`OFF7F`).
+- Not verified on a real iPhone: two fingers panning against the one-finger box (tested with synthetic pointer events only), the corner minimap's tap and drag beside the All column, the Home button, frame time with a full army.
+
 ## The Citadel, longer water warnings, the new main menu (v3.13, batch 7e): docs/MAPS.md "7e", docs/BALANCE_AUDIT.md section 25
 - **What:** one switch `REWORK.b7e` (src/sim/rework-7e.js), on by default, Test Range "Batch 7e citadel". It adds The Citadel (src/sim/maps-citadel.js: three lanes, a walled fortress on the centre lane with the Gun Emplacement and a new Vault node, 2 × Refinery income, 2 T), its meteor storm (Stage 2 breaks one wall a side, Stage 3 brings all walls down) and the AI on it; the water warnings on Shattered Isles and Three-Lane look 10 s ahead (was 5 s) and Shattered Isles announces each high tide 10 s before. Off = v3.11 (FP_V311); every switch on FP_V313. v3.13, not v3.12: main was already v3.12.
 - **Main menu (no switch, UI only):** Campaign and Multiplayer (dimmed, "Coming soon": a tap shows a toast), Military Command, Ground Assault, Settings. Military Command holds the match setup (difficulty, you, opponent), Play / Resume match / New match, Test Range, Codex and Back. The pause menu's and end screen's "Main menu" go to the main menu; the Test Range's exit, the battlefield screen's Back and the tutorial's end go to Military Command. Tests start on Military Command (`openPage`'s `menu: 'mc'`; `menu: 'main'` for the main menu).

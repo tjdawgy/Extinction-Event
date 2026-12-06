@@ -77,7 +77,7 @@ test('v3.13 baseline: with batch 7f off Classic, Two-Lane, Rift Canyon, Shattere
 });
 // v3.14 (batch 7f1): every switch on (b7f too): the five maps and a Dust Basin match, hashed as recorded
 const DUST = ['dustbasin', ['bloomhost', 'axiarchs']];
-const FP_V314 = ["ad635b469a5d17f340c7bbcc4752ba707a072e1783d480aa2ad3558774486dc5","349396cab26d95b977ced317508299d27824c135d8a057ec094bcf8e8c31a200","73c5c59752729033465ea5baa4b408c7c8d1583e6345d71e5dcdb54d82050b58","8d0079fe001d0b9c8acb446724842999f82f7b19372433cf019287caab91eecd","7744647848ef36373d6a35064309184af9216d83e178078e9a17b62417d58f9c","d3edd4c2ed3ceb3c4245f822e32c337d0c513ba43111e8cf5f617e4d9592dba2"]; // recorded on v3.14 (every switch on; Dust Basin added)
+const FP_V314 = ["ad635b469a5d17f340c7bbcc4752ba707a072e1783d480aa2ad3558774486dc5","349396cab26d95b977ced317508299d27824c135d8a057ec094bcf8e8c31a200","73c5c59752729033465ea5baa4b408c7c8d1583e6345d71e5dcdb54d82050b58","8d0079fe001d0b9c8acb446724842999f82f7b19372433cf019287caab91eecd","7744647848ef36373d6a35064309184af9216d83e178078e9a17b62417d58f9c","7b5ca9a92aee81eb7fdb0e8c43733d661f94bc97e3fbc30afc32ab1067a67c5f"]; // recorded on v3.14 (every switch on; Dust Basin added)
 test('v3.14: every switch on, Classic, Two-Lane, Rift Canyon, Shattered Isles, The Citadel and Dust Basin reproduce FP_V314 exactly', () => {
   assert.deepStrictEqual(modern({}, null, [...MATCHES2, RIFT, ISLES, CIT, DUST]), FP_V314);
 });
