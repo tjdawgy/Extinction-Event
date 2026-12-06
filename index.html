@@ -911,7 +911,7 @@ function isleAt(m, u, v) {
 function laneYOf(ln, x) { const p = ln.path; for (let i = 1; i < p.length; i++) if (x <= p[i][0]) { const [x0, y0] = p[i - 1], [x1, y1] = p[i]; return x1 === x0 ? y1 : y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return p[p.length - 1][1]; }
 const isleOpen = (m, u, v) => isleAt(m, u, v) === 1;
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.10'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.11'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -3184,13 +3184,13 @@ function ctlFree(T, air, r, pu, pv, ok, dir = 1) { // the free spot nearest (pu,
 }
 // Spots for units us gathering at (cu, cv) (own: each at the free spot nearest where it stands, for Hold): the nearest units
 // take the middle. Returns a Map id -> [u, v].
-function ctlPack(g, s, us, cu, cv, own) {
+function ctlPack(g, s, us, cu, cv, own, airC) { // airC (v3.11, b7d): where aircraft gather, left over closed ground (a cliff island, the sea)
   const T = ctlTaken(g, s, new Set(us.map(e => e.id))), out = new Map();
   const list = own ? us.slice().sort((a, b) => a.id - b.id) : us.slice().sort((a, b) => Math.hypot(a.u - cu, a.v - cv) - Math.hypot(b.u - cu, b.v - cv) || a.id - b.id);
   if (!own && NAV.on && navShut(cu, cv)) [cu, cv] = navOpen(cu, cv);
   for (const e of list) {
     const air = !!UDEF[e.type].air, r = ctlFoot(e.type, g);
-    const p = ctlFree(T, air, r, own ? e.u : cu, own ? e.v : cv, undefined, dirOf(s)); // v2.92: mirrored per side (batch 6b)
+    const p = ctlFree(T, air, r, own ? e.u : air && airC ? airC[0] : cu, own ? e.v : air && airC ? airC[1] : cv, undefined, dirOf(s)); // v2.92: mirrored per side (batch 6b)
     T.add(p[0], p[1], air, r); out.set(e.id, p);
   }
   return out;
@@ -3325,8 +3325,9 @@ function command(g, s, ids, o, a, b) {
   if (o === 'go') {
     let u = a, v = b;
     if (!(u >= 0 && u <= L && Math.abs(v) <= (MAP_2D ? MAP.size.h / 2 : 220))) return { ok: false, msg: 'Target the battlefield' };
+    const air0 = rwB7d(g) ? [u, v] : undefined; // v3.11 (b7d): aircraft go where they were sent, over a cliff island or the sea too
     if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
-    const lane = laneAt(u, v), P_ = ctlPack(g, s, us, u, v, false);
+    const lane = laneAt(u, v), P_ = ctlPack(g, s, us, u, v, false, air0);
     for (const e of us) { const p = P_.get(e.id); e.po = { o: 'go', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; if (lane != null) e.lane = lane; }
   } else if (o === 'target') {
     T = ctlEnt(g, a);
@@ -9598,8 +9599,8 @@ function ev7dText(g, st) {
 }
 function tideText7d(e) {
   const m = s => { const c = Math.max(0, Math.ceil(s)); return Math.floor(c / 60) + ':' + String(c % 60).padStart(2, '0'); };
-  if (e.hi) return `High tide${e.st >= 4 ? ': the south bridges are flooding' : e.st >= 3 ? ': the outer islands\' nodes go under' : ': the island edges flood'}. Low tide in ${m(e.toLo)}`;
-  return `Low tide: the water falls. High tide in ${m(e.toHi)}`;
+  if (e.hi) return `High tide${e.st >= 4 ? ': the south bridges are flooding' : e.st >= 3 ? ': the outer islands\' nodes go under' : ': the island edges flood'}. Low tide in ${m(e.toLo)}, high again in ${m(e.toHi)}`;
+  return `Low tide: the water falls. High tide in ${m(e.toHi)}, low again in ${m(e.toLo)}`;
 }
 /* ---- The AI on Shattered Isles (ai7b calls ai7d; nothing runs on any other map) ---- */
 // Its aircraft: a cliff group (side.cl7: node id, unit ids) takes a neutral or enemy cliff node it can see the way to, by personality
@@ -16947,7 +16948,7 @@ function drawMinimap7d(c, g, w, h, mx, my) {
     MAP.lanes.forEach((ln, j) => { if (X.L - I.h[j] > B7D.sea.deep) { c.strokeStyle = '#1d4ed8'; c.lineWidth = 2.5; c.beginPath(); cwPath7d()[j].forEach(([x, y], i) => i ? c.lineTo(mx(x), my(y)) : c.moveTo(mx(x), my(y))); c.stroke(); } });
   }
   const T = EV7B.T[MAP.id]; if (g.over || !T || te7b(g) < T.warn) return;
-  const td = tide7d(T, te7b(g)), txt = td.hi || td.pre && false ? `▼ LOW ${fmtTime(Math.ceil(td.toLo))}` : `▲ HIGH ${fmtTime(Math.ceil(td.toHi))}`;
+  const td = tide7d(T, te7b(g)), hi = `▲ ${fmtTime(Math.ceil(td.toHi))}`, lo = `▼ ${fmtTime(Math.ceil(td.toLo))}`, txt = td.pre ? `SEA ${fmtTime(Math.ceil(td.toLo))}` : td.hi ? `HIGH · ${lo} ${hi}` : `LOW · ${hi} ${lo}`; // v3.11: the next high (▲) and low (▼) tide
   c.font = '800 9px -apple-system,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
   const tw = c.measureText(txt).width + 10; c.fillStyle = td.hi ? '#1e3a8a' : '#0f3a52'; rr(c, w / 2 - tw / 2, h - 13.5, tw, 12, 5); c.fill();
   c.fillStyle = '#dbeafe'; c.fillText(txt, w / 2, h - 7.5); c.textBaseline = 'alphabetic';

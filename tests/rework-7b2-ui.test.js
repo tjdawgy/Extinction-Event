@@ -32,7 +32,7 @@ test('the Test Range shows the Batch 7b2 switch, on by default; off gives v3.08 
 
 test('Classic: a meteor on a shielded Lancer takes health (50 + 8%), shields untouched; screenshot', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW);
-  await page.evaluate(() => { REWORK.b7c = false; }); // v3.10: b7c held off (its meteor: tests/rework-7c.test.js)
+  await page.evaluate(() => { REWORK.b7c = false; REWORK.b7d = false; }); // v3.10: b7c held off (its meteor: tests/rework-7c.test.js); v3.11: b7d too (tests/rework-7d.test.js)
   await page.click('#meSeg [data-f="axiarchs"]'); await page.click('#foeSeg [data-f="lastfist"]'); await page.click('#bPlay');
   await page.click('.mapc[data-m="classic"]'); await page.click('#bMapGo'); await page.waitForTimeout(300);
   const r = await page.evaluate(() => {

@@ -10,7 +10,7 @@ const { loadSim } = require('./load-sim.js');
 const sim = loadSim();
 const MAP = 'riftcanyon';
 function quiet(o) {
-  const g = sim.newGame((o && o.diff) || 'hard', Object.assign({ seed: 5, map: MAP, factions: ['lastfist', 'bloomhost'] }, o || {}));
+  const g = sim.newGame((o && o.diff) || 'hard', Object.assign({ seed: 5, map: MAP, factions: ['lastfist', 'bloomhost'], rework: { b7d: false } }, o || {})); // v3.11: b7d held off (v3.10's Rift Canyon, meteors and rockfalls; counterparts: tests/rework-7d.test.js)
   g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.stance = 'hold'; }
   g.ents = g.ents.filter(e => e.kind === 'b' && e.type === 'hq');
   return g;
@@ -45,18 +45,18 @@ test('7c: the nodes: each side a closest Refinery, a Spring behind its first Flo
 });
 
 test('7c: switch off: Rift Canyon cannot be played (and every other map still can)', () => {
-  assert.throws(() => sim.newGame('hard', { seed: 1, map: MAP, rework: { b7c: false } }), /Rift Canyon needs batch 7c/);
-  const g = sim.newGame('hard', { seed: 1, map: 'classic', rework: { b7c: false } }); assert.ok(!g.rw.b7c);
+  assert.throws(() => sim.newGame('hard', { seed: 1, map: MAP, rework: { b7c: false, b7d: false } }), /Rift Canyon needs batch 7c/);
+  const g = sim.newGame('hard', { seed: 1, map: 'classic', rework: { b7c: false, b7d: false } }); assert.ok(!g.rw.b7c);
 });
 
 test('7c: the meteor (Classic) is 40 + 12% of max health past shields; off: 7b2\'s 50 + 8%', () => {
-  const on = sim.newGame('hard', { seed: 2, map: 'classic' }), off = sim.newGame('hard', { seed: 2, map: 'classic', rework: { b7c: false } });
+  const on = sim.newGame('hard', { seed: 2, map: 'classic', rework: { b7d: false } }), off = sim.newGame('hard', { seed: 2, map: 'classic', rework: { b7c: false, b7d: false } });
   for (const mh of [60, 200, 1000]) {
     assert.strictEqual(sim.meteorHit7b2(on, { maxHp: mh }), 40 + 0.12 * mh);
     assert.strictEqual(sim.meteorHit7b2(off, { maxHp: mh }), 50 + 0.08 * mh);
   }
   // a shielded Axiarch unit under a meteor: health falls by the formula, shields untouched
-  const g = sim.newGame('hard', { seed: 3, map: 'classic', factions: ['axiarchs', 'lastfist'] }); g.countdown = 0; for (const s of g.sides) s.aiT = 1e9;
+  const g = sim.newGame('hard', { seed: 3, map: 'classic', factions: ['axiarchs', 'lastfist'], rework: { b7d: false } }); g.countdown = 0; for (const s of g.sides) s.aiT = 1e9;
   const u = put(g, 0, 'lancer', 900, 0), sh = u.shp, hp = u.hp;
   sim.impact7b(g, { u: 900, v: 0, r: 40 });
   assert.strictEqual(u.shp, sh, 'shields untouched'); assert.ok(Math.abs(hp - u.hp - (40 + 0.12 * u.maxHp)) < 1e-6, `${hp} → ${u.hp}`);
@@ -176,7 +176,7 @@ test('7c: 30:00 on Rift Canyon is a Draw for both sides', () => {
 test('7c: Shuffle on Rift Canyon: mirrored types, the closest Refinery and the Cache kept, different shuffles across seeds', () => {
   const seen = new Set();
   for (let seed = 1; seed <= 20; seed++) {
-    const g = sim.newGame('normal', { seed, map: MAP, shuffle7: true }), W = g.map.size.w;
+    const g = sim.newGame('normal', { seed, map: MAP, shuffle7: true, rework: { b7d: false } }), W = g.map.size.w;
     for (const n of g.nodes) { const m = g.nodes.find(x => Math.abs(x.u - (W - n.u)) < 1 && Math.abs(x.v - n.v) < 1); assert.ok(m && m.t7 === n.t7, `${seed} ${n.id}`); }
     for (let s = 0; s < 2; s++) assert.strictEqual(sim.homeRef7b(g, s).t7, 'ref');
     seen.add(g.nodes.map(n => n.t7).join());
@@ -206,7 +206,7 @@ test('7c: a save in Stage 3 resumes with its rubble, its buried node and the clo
 });
 
 test('7c on (counterpart of rework-7b\'s held-off meteor tests): a meteor on an HQ leaves it untouched; a Marine and a Tank lose 40 + 12% of max health', () => {
-  const c = sim.newGame('hard', { seed: 5, map: 'classic', factions: ['lastfist', 'bloomhost'] }); c.countdown = 0; for (const s of c.sides) { s.aiT = 1e9; s.stance = 'hold'; }
+  const c = sim.newGame('hard', { seed: 5, map: 'classic', factions: ['lastfist', 'bloomhost'], rework: { b7d: false } }); c.countdown = 0; for (const s of c.sides) { s.aiT = 1e9; s.stance = 'hold'; }
   c.ents = c.ents.filter(e => e.kind === 'b' && e.type === 'hq'); c.t = sim.EV7B.T.classic.s1 + 1; steps(c, 0.1);
   const hq = c.sides[0].hq, h0 = hq.hp, mr = put(c, 0, 'rifle', hq.u + 10, hq.v), tk = put(c, 1, 'tank', hq.u - 10, hq.v);
   sim.impact7b(c, { u: hq.u, v: hq.v, r: 40 });

@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim, readHtml } = require('./load-sim');
 const sim = loadSim();
-const game = (on, f = ['axiarchs', 'lastfist']) => { const g = sim.newGame('normal', { seed: 3, factions: f, rework: { b7b2: on, b7c: false } }); /* v3.10: b7c held off (its meteor numbers: tests/rework-7c.test.js) */ g.countdown = 0; for (const s of g.sides) s.aiT = 1e9; return g; };
+const game = (on, f = ['axiarchs', 'lastfist']) => { const g = sim.newGame('normal', { seed: 3, factions: f, rework: { b7b2: on, b7c: false, b7d: false } }); /* v3.10: b7c held off (its meteor numbers: tests/rework-7c.test.js); v3.11: b7d too (tests/rework-7d.test.js) */ g.countdown = 0; for (const s of g.sides) s.aiT = 1e9; return g; };
 
 test('the switch: on by default, per game, saved; a v3.08 save (no b7b2 in its record) loads with it off', () => {
   assert.strictEqual(sim.REWORK.b7b2, true); assert.strictEqual(sim.rwInit().b7b2, true);
@@ -54,5 +54,5 @@ test('B2: the Lancer fires 12 a bolt with the switch, 14 without; the Codex read
 });
 
 test('the Test Range has the switch', () => {
-  assert.match(readHtml(), /const TR_RW = \[\['b7b2', 'Batch 7b2 fixes'\], \['b7c', 'Batch 7c canyon'\]\]/); // v3.10: and 7c's
+  assert.match(readHtml(), /const TR_RW = \[\['b7b2', 'Batch 7b2 fixes'\], \['b7c', 'Batch 7c canyon'\], \['b7d', 'Batch 7d isles'\]\]/); // v3.10: and 7c's; v3.11: and 7d's
 });

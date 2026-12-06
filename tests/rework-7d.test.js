@@ -230,3 +230,11 @@ test('7d: Shattered Isles plays a full AI match without errors (Hard, the event 
   assert.ok(g.x7b.cc[0] + g.x7b.cc[1] >= 1, 'a cliff island taken by aircraft');
   const back = sim.deserialize(sim.serialize(g, {})); assert.ok(back && back.x7b && back.x7b.m === 'sea' && back.map.id === 'isles', 'save and resume');
 });
+
+test('7d: the player\'s aircraft sent to a cliff island go there (their spots are not moved onto walkable ground) and capture it', () => {
+  const g = sim.newGame('normal', { seed: 5, map: 'isles', factions: ['lastfist', 'axiarchs'] }); g.countdown = 0;
+  const n = N(g, 'wk'), air = [0, 1].map(i => sim.spawnUnit(g, 0, 'aircraft', 640 + i * 20, -20 + i * 30));
+  sim.directControl(g, 0); sim.command(g, 0, air.map(e => e.id), 'go', n.u, n.v);
+  steps(g, 6); for (const e of air) assert.ok(Math.hypot(e.u - n.u, e.v - n.v) <= n.r, `${Math.round(e.u)},${Math.round(e.v)}`);
+  assert.ok(n.prog > 0);
+});

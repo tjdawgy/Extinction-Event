@@ -52,13 +52,13 @@ function ctlFree(T, air, r, pu, pv, ok, dir = 1) { // the free spot nearest (pu,
 }
 // Spots for units us gathering at (cu, cv) (own: each at the free spot nearest where it stands, for Hold): the nearest units
 // take the middle. Returns a Map id -> [u, v].
-function ctlPack(g, s, us, cu, cv, own) {
+function ctlPack(g, s, us, cu, cv, own, airC) { // airC (v3.11, b7d): where aircraft gather, left over closed ground (a cliff island, the sea)
   const T = ctlTaken(g, s, new Set(us.map(e => e.id))), out = new Map();
   const list = own ? us.slice().sort((a, b) => a.id - b.id) : us.slice().sort((a, b) => Math.hypot(a.u - cu, a.v - cv) - Math.hypot(b.u - cu, b.v - cv) || a.id - b.id);
   if (!own && NAV.on && navShut(cu, cv)) [cu, cv] = navOpen(cu, cv);
   for (const e of list) {
     const air = !!UDEF[e.type].air, r = ctlFoot(e.type, g);
-    const p = ctlFree(T, air, r, own ? e.u : cu, own ? e.v : cv, undefined, dirOf(s)); // v2.92: mirrored per side (batch 6b)
+    const p = ctlFree(T, air, r, own ? e.u : air && airC ? airC[0] : cu, own ? e.v : air && airC ? airC[1] : cv, undefined, dirOf(s)); // v2.92: mirrored per side (batch 6b)
     T.add(p[0], p[1], air, r); out.set(e.id, p);
   }
   return out;
@@ -193,8 +193,9 @@ function command(g, s, ids, o, a, b) {
   if (o === 'go') {
     let u = a, v = b;
     if (!(u >= 0 && u <= L && Math.abs(v) <= (MAP_2D ? MAP.size.h / 2 : 220))) return { ok: false, msg: 'Target the battlefield' };
+    const air0 = rwB7d(g) ? [u, v] : undefined; // v3.11 (b7d): aircraft go where they were sent, over a cliff island or the sea too
     if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
-    const lane = laneAt(u, v), P_ = ctlPack(g, s, us, u, v, false);
+    const lane = laneAt(u, v), P_ = ctlPack(g, s, us, u, v, false, air0);
     for (const e of us) { const p = P_.get(e.id); e.po = { o: 'go', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; if (lane != null) e.lane = lane; }
   } else if (o === 'target') {
     T = ctlEnt(g, a);

@@ -180,8 +180,8 @@ function ev7dText(g, st) {
 }
 function tideText7d(e) {
   const m = s => { const c = Math.max(0, Math.ceil(s)); return Math.floor(c / 60) + ':' + String(c % 60).padStart(2, '0'); };
-  if (e.hi) return `High tide${e.st >= 4 ? ': the south bridges are flooding' : e.st >= 3 ? ': the outer islands\' nodes go under' : ': the island edges flood'}. Low tide in ${m(e.toLo)}`;
-  return `Low tide: the water falls. High tide in ${m(e.toHi)}`;
+  if (e.hi) return `High tide${e.st >= 4 ? ': the south bridges are flooding' : e.st >= 3 ? ': the outer islands\' nodes go under' : ': the island edges flood'}. Low tide in ${m(e.toLo)}, high again in ${m(e.toHi)}`;
+  return `Low tide: the water falls. High tide in ${m(e.toHi)}, low again in ${m(e.toLo)}`;
 }
 /* ---- The AI on Shattered Isles (ai7b calls ai7d; nothing runs on any other map) ---- */
 // Its aircraft: a cliff group (side.cl7: node id, unit ids) takes a neutral or enemy cliff node it can see the way to, by personality
