@@ -277,7 +277,7 @@ function tutFirstPrompt() {
 }
 function frame(ts) {
   requestAnimationFrame(frame);
-  if (CX.open) { last = ts; return; } // the Codex covers the screen: nothing to draw (the match is paused)
+  if (CX.open || GA.el) { last = ts; return; } // the Codex covers the screen: nothing to draw (the match is paused); v3.15: so does Ground Assault's frame (src/ui/menus.js)
   if (TR.on) { trFrame(ts); return; } // v2.81: the Test Range steps and draws its own rows
   vfxQuality(ts - last, !!(game && running && !paused));
   const real = Math.min(CATCH_UP, Math.max(0, (ts - last) / 1000)); last = ts;

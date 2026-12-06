@@ -298,8 +298,9 @@ function musicTick(ev) {
   else if (ok) for (const d of musDecks()) if (d.live && d.el && d.el.paused && MUSIC.armed && d !== MUSIC.cur) { const p = d.el.play(); if (p && p.catch) p.catch(() => {}); } // back: resumed (the playing battle song: by the watchdog)
   if (ok && SND.ctx && SND.ctx.state !== 'running' && musDecks().some(d => d.live)) SND.ctx.resume().catch(() => {}); // v3.03: on every tick and tap while music should play
   // the title theme
-  if (ok && menu && !T.live) { if (MUSIC.armed) { deckPlay(T, T.track, 0.3, T.rewind !== false); T.rewind = false; } }
-  else if (!(ok && menu) && T.live && !document.hidden) { T.rewind = true; deckStop(T, AUD.musicOn ? MUSIC.fade : 0); } // a match (or Music Off) restarts it from the top
+  const ga = typeof GA !== 'undefined' && GA.match, tw = ok && menu && !ga; // v3.15: a Ground Assault match fades the title theme out, its end back in where it was
+  if (tw && !T.live) { if (MUSIC.armed) { deckPlay(T, T.track, T.ga ? MUSIC.fade : 0.3, T.rewind !== false); T.rewind = false; T.ga = false; } }
+  else if (!tw && T.live && !document.hidden) { T.ga = ok && ga; T.rewind = !T.ga; deckStop(T, AUD.musicOn ? MUSIC.fade : 0); } // a match (or Music Off) restarts it from the top
   // the battle playlist
   if (ok && !menu) {
     if (!MUSIC.cur) { if (MUSIC.armed && battleOn().length && (ev || performance.now() >= MUSIC.waitT)) musStart(MUSIC.fade); }

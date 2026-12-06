@@ -56,8 +56,10 @@ test('Ground Assault: the button points at its start page (ground-assault/)', { 
   const { page, errors } = await openPage(browser, NARROW, { menu: 'main' });
   await page.route('**/ground-assault/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title>' })); // the folder is not part of this test
   assert.strictEqual(await page.evaluate(() => GA_HREF), 'ground-assault/');
-  await Promise.all([page.waitForURL(/\/ground-assault\/$/), page.click('#bGA')]);
-  assert.match(page.url(), /\/ground-assault\/$/);
+  const url = page.url();
+  await page.click('#bGA'); // v3.15: opens its start page in a frame on top of the RTS page (tests/ga-frame-ui.test.js)
+  await page.waitForFunction(() => GA.el && /\/ground-assault\/$/.test(GA.el.src));
+  assert.strictEqual(page.url(), url, 'the RTS page stays');
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

@@ -1,0 +1,153 @@
+// v3.15: the main menu's Ground Assault button opens Ground Assault in a full-screen, same-origin frame on top of the RTS page
+// (src/ui/menus.js gaOpen), so the title music carries on. The frame is invisible until it posts {ga:'ready'} (or after 4 s);
+// {ga:'match-start'} fades the title music out over 1 s, {ga:'match-end'} back in where it was, {ga:'exit'} removes the frame
+// and shows the main menu with the music still playing; the page sends {ga:'insets', t, r, b, l} on load and on every resize;
+// the RTS's frame loop draws nothing while the frame is open. The messages are checked with a stub page at ground-assault/;
+// the screenshot uses the real one (tests/screenshots/ga-frame.png, docs/screenshots with EE_DOC_SHOTS=1).
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const { findPlaywright, NARROW, openPage } = require('./browser-kit');
+
+const pw = findPlaywright();
+const skip = !pw && 'playwright not installed';
+const OUT = process.env.EE_DOC_SHOTS ? path.join(__dirname, '..', 'docs', 'screenshots') : path.join(__dirname, 'screenshots');
+let browser;
+test.before(async () => { if (pw) { browser = await pw.chromium.launch(); fs.mkdirSync(OUT, { recursive: true }); } });
+test.after(async () => { if (browser) await browser.close(); });
+
+// a stand-in for ground-assault/: records what the page sends, posts what the test asks for
+const STUB = `<!DOCTYPE html><html><body style="margin:0;background:#123">stub<script>
+window.got = []; addEventListener('message', e => { if (e.source === parent) got.push(e.data); });
+window.say = m => parent.postMessage(m, location.origin);
+</script></body></html>`;
+const stub = async (page, ready) => page.route('**/ground-assault/**', r => r.fulfill({ contentType: 'text/html', body: ready ? STUB.replace('</script>', "say({ga:'ready'});</script>") : STUB }));
+const frameOf = async page => { await page.waitForFunction(() => GA.el && GA.el.contentWindow && GA.el.contentWindow.say, null, { timeout: 5000 }); return page.frames().find(f => /ground-assault\/$/.test(f.url())); };
+const title = page => page.evaluate(() => ({ live: MUSIC.title.live, paused: MUSIC.title.el.paused, t: MUSIC.title.el.currentTime, g: MUSIC.title.gain ? MUSIC.title.gain.gain.value : null }));
+const start = async page => { await page.click('#title'); await page.waitForFunction(() => MUSIC.title.live && !MUSIC.title.el.paused && MUSIC.title.el.currentTime > 0.2, null, { timeout: 8000 }); };
+
+test('Ground Assault opens in a frame: hidden until ready, insets sent, the RTS loop stops, the music plays on, fades, exit', { skip }, async () => {
+  const { page, errors } = await openPage(browser, NARROW, { title: true, menu: 'main' });
+  await stub(page, false);
+  await start(page);
+  const url = page.url();
+  await page.evaluate(() => { window.__frames = 0; const r = window.render; window.render = function () { window.__frames++; return r.apply(this, arguments); }; });
+  await page.click('#bGA');
+  const f = await frameOf(page);
+  assert.strictEqual(page.url(), url, 'the page did not navigate away');
+  let s = await page.evaluate(() => { const r = GA.el.getBoundingClientRect(), c = getComputedStyle(GA.el); return { w: r.width, h: r.height, x: r.x, y: r.y, op: c.opacity, pe: c.pointerEvents, z: +c.zIndex, on: GA.el.classList.contains('on'), src: GA.el.src }; });
+  assert.ok(s.w === 667 && s.h === 375 && s.x === 0 && s.y === 0, 'full screen: ' + JSON.stringify(s));
+  assert.ok(!s.on && s.op === '0' && s.pe === 'none', 'invisible until ready: ' + JSON.stringify(s));
+  assert.ok(new URL(s.src).origin === new URL(url).origin && /\/ground-assault\/$/.test(s.src), 'same origin: ' + s.src);
+  // insets on load (the kit's iPhone insets: 72 / 54 / 21 / 54)
+  await f.waitForFunction(() => got.some(m => m && m.ga === 'insets'), null, { timeout: 3000 });
+  let ins = (await f.evaluate(() => got.filter(m => m.ga === 'insets'))).pop();
+  assert.deepStrictEqual(ins, { ga: 'insets', t: 72, r: 54, b: 21, l: 54 });
+  // the RTS draws nothing while the frame is open; the title music plays on
+  await page.evaluate(() => { window.__frames = 0; });
+  await page.waitForTimeout(600);
+  assert.strictEqual(await page.evaluate(() => window.__frames), 0, 'no RTS frames drawn under Ground Assault');
+  let t = await title(page);
+  assert.ok(t.live && !t.paused, 'the title music plays on: ' + JSON.stringify(t));
+  // ready: shown
+  await f.evaluate(() => say({ ga: 'ready' }));
+  await page.waitForFunction(() => GA.el.classList.contains('on') && getComputedStyle(GA.el).opacity === '1');
+  // a resize: insets again
+  const n0 = await f.evaluate(() => got.length);
+  await page.setViewportSize({ width: 700, height: 375 });
+  await f.waitForFunction(n => got.length > n, n0, { timeout: 2000 });
+  await page.setViewportSize({ width: 667, height: 375 });
+  // match-start: the title fades out over about 1 s (gradually, not cut), then pauses
+  await page.evaluate(() => { window.__tr = []; const t0 = performance.now(); const id = setInterval(() => { const T = MUSIC.title; window.__tr.push([performance.now() - t0, T.gain.gain.value, T.el.paused]); if (T.el.paused || performance.now() - t0 > 4000) clearInterval(id); }, 20); });
+  const t0 = (await title(page)).t;
+  await f.evaluate(() => say({ ga: 'match-start' }));
+  await page.waitForFunction(() => MUSIC.title.el.paused, null, { timeout: 3000 });
+  await page.waitForTimeout(100);
+  const tr = await page.evaluate(() => window.__tr), end = tr.find(r => r[2]);
+  assert.ok(tr.some(r => !r[2] && r[1] > 0.1 && r[1] < 0.9 * tr[0][1]), 'faded, not cut: ' + JSON.stringify(tr.slice(0, 8)));
+  assert.ok(end[0] > 800 && end[0] < 1600, 'about 1 s: ' + end[0]);
+  assert.ok(await page.evaluate(() => MUSIC.deck.every(d => d.el.paused) && !MUSIC.cur), 'no battle song under Ground Assault');
+  // match-end: back in, where it was (not from the top), gradually
+  const paused = (await title(page)).t;
+  await f.evaluate(() => say({ ga: 'match-end' }));
+  await page.waitForFunction(() => MUSIC.title.live && !MUSIC.title.el.paused, null, { timeout: 3000 });
+  t = await title(page);
+  assert.ok(t.t >= paused - 0.05 && paused > t0, 'resumed where it stopped: ' + JSON.stringify({ t0, paused, t }));
+  await page.waitForTimeout(1300);
+  t = await title(page);
+  assert.ok(t.live && !t.paused && t.g > 0.2, 'faded back in: ' + JSON.stringify(t));
+  // exit: the frame goes, the main menu shows at once, the music still playing, the RTS draws again
+  await f.evaluate(() => say({ ga: 'exit' }));
+  await page.waitForFunction(() => !document.getElementById('gaFrame'), null, { timeout: 1000 });
+  s = await page.evaluate(() => ({ ga: GA.el, menu: !!document.getElementById('bGA').offsetParent }));
+  assert.ok(s.ga === null && s.menu, 'the main menu: ' + JSON.stringify(s));
+  t = await title(page);
+  assert.ok(t.live && !t.paused, 'music still playing after exit');
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});
+
+test('Ground Assault frame: shown after 4 s without ready; Music Off stays off through a match start and end', { skip }, async () => {
+  const { page, errors } = await openPage(browser, NARROW, { title: true, menu: 'main' });
+  await stub(page, false);
+  await start(page);
+  await page.evaluate(() => { AUD.musicOn = false; musicTick(); });
+  await page.waitForFunction(() => MUSIC.title.el.paused, null, { timeout: 3000 });
+  const t0 = Date.now();
+  await page.click('#bGA');
+  const f = await frameOf(page);
+  await page.waitForTimeout(3000);
+  assert.ok(!(await page.evaluate(() => GA.el.classList.contains('on'))), 'still hidden at 3 s');
+  await page.waitForFunction(() => GA.el.classList.contains('on'), null, { timeout: 3000 });
+  assert.ok(Date.now() - t0 >= 3900, 'shown at about 4 s');
+  await f.evaluate(() => say({ ga: 'match-start' })); await page.waitForTimeout(300);
+  await f.evaluate(() => say({ ga: 'match-end' })); await page.waitForTimeout(1200);
+  assert.ok(await page.evaluate(() => MUSIC.title.el.paused && !MUSIC.title.live), 'Music Off respected');
+  // a message from anywhere but the frame is ignored
+  await page.evaluate(() => window.postMessage({ ga: 'exit' }, '*')); await page.waitForTimeout(200);
+  assert.ok(await page.evaluate(() => !!GA.el), 'only the frame can close itself');
+  await page.evaluate(() => { AUD.musicOn = true; musicTick(); });
+  await page.waitForFunction(() => MUSIC.title.live && !MUSIC.title.el.paused, null, { timeout: 3000 });
+  await f.evaluate(() => say({ ga: 'exit' }));
+  await page.waitForFunction(() => !GA.el);
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});
+
+test('screenshot: the real Ground Assault page open in the frame at 667x375', { skip }, async () => {
+  const { page } = await openPage(browser, NARROW, { title: true, menu: 'main' });
+  const root = path.join(__dirname, '..', 'ground-assault');
+  await page.route('**/ground-assault/**', r => {
+    const rel = decodeURIComponent(new URL(r.request().url()).pathname).replace(/^.*?\/ground-assault\//, '').split('/').filter(s => s && s !== '..');
+    const file = path.join(root, ...(rel.length ? rel : ['index.html']));
+    return fs.existsSync(file) && fs.statSync(file).isFile() ? r.fulfill({ path: file }) : r.fulfill({ status: 404, body: '' });
+  });
+  await start(page);
+  await page.click('#bGA');
+  await page.waitForFunction(() => GA.el && GA.el.classList.contains('on'), null, { timeout: 6000 });
+  await page.waitForTimeout(1500);
+  assert.ok(await page.evaluate(() => MUSIC.title.live && !MUSIC.title.el.paused), 'the title music plays under Ground Assault');
+  await page.screenshot({ path: path.join(OUT, 'ga-frame.png') });
+  // its own Back button returns to the main menu at once
+  const f = page.frames().find(x => /ground-assault\/$/.test(x.url()));
+  await f.click('#back');
+  await page.waitForFunction(() => !document.getElementById('gaFrame') && !!document.getElementById('bGA'), null, { timeout: 1000 });
+  assert.ok(await page.evaluate(() => MUSIC.title.live && !MUSIC.title.el.paused), 'music still playing after Back');
+  await page.close();
+});
+
+test('a link out of ground-assault/ (its Back link, href ../) closes the frame instead of loading the RTS inside it', { skip }, async () => {
+  const { page, errors } = await openPage(browser, NARROW, { title: true, menu: 'main' });
+  await page.route('**/ground-assault/**', r => r.fulfill({ contentType: 'text/html', body: STUB.replace('stub', '<a id="back" href="../">Back</a>').replace('</script>', "say({ga:'ready'});</script>") }));
+  await start(page);
+  await page.click('#bGA');
+  const f = await frameOf(page);
+  await page.waitForFunction(() => GA.el.classList.contains('on'));
+  await f.click('#back');
+  await page.waitForFunction(() => !document.getElementById('gaFrame'), null, { timeout: 1000 });
+  assert.ok(await page.evaluate(() => !!document.getElementById('bGA') && MUSIC.title.live && !MUSIC.title.el.paused), 'the main menu, the music playing');
+  assert.strictEqual(page.frames().length, 1, 'no RTS inside a frame');
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});

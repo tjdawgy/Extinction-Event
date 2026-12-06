@@ -110,11 +110,57 @@ function showStart() {
   wireSettings(showStart); // v3.02: Settings replaces the Sound switch
   for (const id of ['bCampaign', 'bMulti']) $(id).addEventListener('click', () => toast(`${$(id).firstChild.textContent}: ${SOON.toLowerCase()}`, 'ok'));
   $('bMC').addEventListener('click', showMC);
-  $('bGA').addEventListener('click', () => { location.href = GA_HREF; }); // v3.12: the separate Ground Assault mode (relative: GitHub Pages and the home-screen app)
+  $('bGA').addEventListener('click', gaOpen); // v3.15: Ground Assault in a frame on top of this page, so the title music carries on (v3.12 left the page)
   $('box').querySelector('.ver').addEventListener('click', showDev); // the dev menu (v2.38): tap the version
   if (!TUT.prompted && !tutLoad().seen) tutFirstPrompt(); // v2.46: first launch only
 }
 const GA_HREF = 'ground-assault/'; // its start page, ground-assault/index.html (served as the folder's index)
+/* v3.15: Ground Assault inside the RTS page. The button adds a full-screen, same-origin frame of GA_HREF on top of everything,
+   invisible until the frame posts {ga:'ready'} (or after GA_FRAME.wait ms). Messages from the frame: {ga:'match-start'} fades the
+   title music out (GA.match: musicTick treats it like an RTS match, MUSIC.fade s), {ga:'match-end'} fades it back in where it
+   was, {ga:'exit'} removes the frame and shows the main menu (the music still playing). The page sends {ga:'insets', t, r, b, l}
+   (its safe-area insets in px) on load and on every resize or rotation. While the frame is open the RTS draws nothing and runs
+   no loop (frame()); the music runs as always, under every music setting. Offline: sw.js serves the frame's page from its own
+   cached copy (the "ga" lines). */
+const GA_FRAME = { wait: 4000 };
+const GA = { el: null, match: false, t: 0 };
+function gaInsets() {
+  const p = document.createElement('div');
+  p.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+  document.body.appendChild(p); const c = getComputedStyle(p), o = { ga: 'insets', t: parseFloat(c.paddingTop) || 0, r: parseFloat(c.paddingRight) || 0, b: parseFloat(c.paddingBottom) || 0, l: parseFloat(c.paddingLeft) || 0 }; p.remove();
+  return o;
+}
+function gaSendInsets() { if (GA.el && GA.el.contentWindow) try { GA.el.contentWindow.postMessage(gaInsets(), location.origin === 'null' ? '*' : location.origin); } catch (_) {} }
+function gaShow() { if (GA.el) { clearTimeout(GA.t); GA.el.classList.add('on'); } }
+const gaOut = href => { try { const u = new URL(href, GA.el.contentWindow.location.href); return u.origin === location.origin && !u.pathname.includes('/ground-assault/'); } catch (_) { return false; } };
+// a link out of ground-assault/ (its "Back to Extinction Event", href ../) closes the frame instead of loading the RTS inside it
+function gaLinks(f) {
+  try { f.contentWindow.document.addEventListener('click', e => { const a = e.target && e.target.closest && e.target.closest('a[href]'); if (a && gaOut(a.getAttribute('href'))) { e.preventDefault(); e.stopPropagation(); gaClose(); } }, true); } catch (_) {}
+}
+// the frame navigated out of ground-assault/ some other way: the same as {ga:'exit'}
+function gaLeft(f) { try { const p = f.contentWindow.location.pathname; if (p && !p.includes('/ground-assault/') && f.contentWindow.location.href !== 'about:blank') { gaClose(); return true; } } catch (_) {} return false; }
+function gaOpen() {
+  if (GA.el) return;
+  const f = document.createElement('iframe');
+  f.id = 'gaFrame'; f.src = GA_HREF; f.title = 'Ground Assault'; f.setAttribute('allow', 'fullscreen; autoplay');
+  f.addEventListener('load', () => { if (gaLeft(f)) return; gaSendInsets(); gaLinks(f); try { f.contentWindow.focus(); } catch (_) {} });
+  GA.el = f; GA.match = false; document.body.appendChild(f);
+  GA.t = setTimeout(gaShow, GA_FRAME.wait);
+}
+function gaClose() {
+  if (!GA.el) return;
+  clearTimeout(GA.t); GA.el.remove(); GA.el = null; GA.match = false;
+  showStart(); last = performance.now(); musicTick();
+}
+window.addEventListener('message', e => {
+  if (!GA.el || e.source !== GA.el.contentWindow || (e.origin !== location.origin && e.origin !== 'null')) return;
+  const m = e.data && e.data.ga;
+  if (m === 'ready') gaShow();
+  else if (m === 'match-start') { GA.match = true; musicTick(); }
+  else if (m === 'match-end') { GA.match = false; musicTick(); }
+  else if (m === 'exit') gaClose();
+});
+for (const t of ['resize', 'orientationchange']) window.addEventListener(t, () => { gaSendInsets(); setTimeout(gaSendInsets, 300); });
 // v3.13: Military Command, the RTS: Resume (a saved match), Play (the match setup: difficulty, your faction and the opponent's here,
 // then the battlefield screen: map, start side, colour, conditions, Shuffle nodes), Test Range, Codex, Back to the main menu
 function showMC() {
