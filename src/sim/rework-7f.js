@@ -59,3 +59,16 @@ function navPath7f(u0, v0, u1, v1) {
   PC7F.m.set(key, { t: NAV.now, p });
   return p && p.slice();
 }
+/* ---- the AI's node distances (ai7a): the walk from its HQ to a node along a path, not the straight line (the map's cliffs are
+   fixed, so each is searched once a map and kept) ---- */
+const PL7F = { map: null, m: new Map() };
+function pathLen7f(s, n) {
+  if (PL7F.map !== MAP) { PL7F.map = MAP; PL7F.m.clear(); }
+  const k = s + ':' + n.id; let d = PL7F.m.get(k);
+  if (d === undefined) {
+    const [u0, v0] = [hqU(s), MAP.bases[s].hq[1] || 0], p = navPath(u0, v0, n.u, n.v);
+    d = 0; let a = [u0, v0]; for (const q of p || [[n.u, n.v]]) { d += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; }
+    PL7F.m.set(k, d);
+  }
+  return d;
+}

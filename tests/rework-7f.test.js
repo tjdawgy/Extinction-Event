@@ -139,6 +139,9 @@ test('7f: with b7f off the open-map rules never run (no spine depth, no shared p
 });
 
 test('7f: the AI plays Dust Basin on Easy, Normal and Hard: it builds, takes nodes by path, leaves its base and fights', () => {
+  { const g = sim.newGame('hard', { seed: 1, map: 'dustbasin' }), n = g.nodes.find(x => x.t7 === 'forge' && x.u < 950), H = g.map.bases[0].hq;
+    const st = Math.hypot(n.u - H[0], n.v - H[1]), pl = sim.pathLen7f(0, n);
+    assert.ok(pl > st * 1.15, `the AI's distance to the Forge behind the cliff is its walk (${Math.round(pl)}), not the line (${Math.round(st)})`); }
   for (const [dk, seed] of [['easy', 3], ['normal', 4], ['hard', 5]]) {
     const g = sim.newGame(dk, { seed, map: 'dustbasin', autoPlayer: true, autoDiff: dk, factions: [['lastfist', 'bloomhost', 'axiarchs'][seed % 3], ['axiarchs', 'lastfist', 'bloomhost'][seed % 3]] });
     g.countdown = 0; let hurt = false;

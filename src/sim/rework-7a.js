@@ -296,7 +296,7 @@ function ai7a(g, s, D, P, mine, theirs, threat, myV) {
   for (const n of g.nodes) {
     if (!n.t7 || n.dp7 || n.owner === s || taken.has(n.id) || (n.type === 'relic') || (g.x7b && doom7b(g, n))) continue; // v3.08 (b7b): a node that will flood
     const nv = near(n) + (g.x7e ? gunNear7e(g, s, n) : 0); if (nv > myV * AI7.odds) continue; // v3.13 (b7e): an enemy Gun covering it counts (src/sim/rework-7e.js)
-    const dh = Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7e(g, P, n.t7) * (g.x7e ? rush7e(g, s, n) : 1) / (1 + dh / AI7.far) / (1 + nv / 400); // v3.13 (b7e): the Vault by personality, a breach's rush
+    const dh = MAP.open ? pathLen7f(s, n) : Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7e(g, P, n.t7) * (g.x7e ? rush7e(g, s, n) : 1) / (1 + dh / AI7.far) / (1 + nv / 400); // v3.13 (b7e): the Vault by personality, a breach's rush
     if (sc > bs + 1e-9) { bs = sc; best = n; }
   }
   if (!best) return;
