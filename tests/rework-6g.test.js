@@ -100,7 +100,8 @@ test('b6g: the Purification Beam may be aimed at an outer lane on Three-Lane and
     for (const f of g.fog) f.exp.fill(1);
     const ln = sim.cur().MAP.lanes.find(l => l.id === 'north'), u = 1200, v = sim.laneY(ln, u);
     sim.directControl(g, 1); const foe = sim.spawnUnit(g, 1, 'tank', u, v); foe.hp = foe.maxHp = 5000; foe.po = { o: 'hold' }; foe.holdU = u; foe.holdV = v;
-    const r = sim.useAbility(g, 0, 'beam', u, v);
+    g.fog[0].vis.fill(1); // v3.16 (b7f2): the Beam needs the spot in view; its strip starts at the spot (so aimed 30 behind the Tank)
+    const r = sim.useAbility(g, 0, 'beam', u - 30, v);
     assert.ok(r.ok, r.msg);
     run(g, A.delay + A.sweep + 0.5);
     assert.ok(Math.abs(5000 - foe.hp - A.dmg * sim.DMG.beam.vehicle) < 1, `the Tank took ${5000 - foe.hp}`);
