@@ -430,7 +430,7 @@ Classic's meteors (`EV7B.T.citadel`, kind 'meteor': 35% of each pool, a giant 70
 Art: src/render/events-7e.js (flat raised wall blocks with hard lines, dark gates with chevrons, flat rubble, the announced wall
 hatched with a dashed outline, the walls on the minimap), the map card's thumbnail, the Vault's icon in src/render/nodes-7a.js.
 
-## 7f: the open-map foundation (7f1 built, v3.14; 7f2 planned)
+## 7f: the open-map foundation (7f1 built, v3.14; 7f2 built, v3.16)
 
 7f1 is the foundation: one open map, Dust Basin, that the owner can play against the computer. One switch, `REWORK.b7f`
 (src/sim/rework-7f.js, per game in `g.rw`, on by default, Test Range switch "Batch 7f open map"). Off: v3.13 exactly (FP_V313)
@@ -508,11 +508,95 @@ and Dust Basin is not listed (newGame refuses it). FP_V314: every switch on, the
 | The lane AI (`aiLanes`, 6e's lane focus, Three-Lane's capture groups) | No lanes: the Classic AI plays along the spine |
 | Forward pads | The map has none |
 
-### 7f2 (planned)
-- A positional AI: where the enemy army is, which approach is open (ramps, crater openings, the ridge chokes), what is undefended,
-  flanks and map control.
-- Review the lane systems above: the beam's direction, forward pads or their open-map counterpart, the base rally point.
-- Balance on the open map, a self-play report.
+### 7f2
+Built in v3.16: see "7f2" below.
+
+## 7f2: open-map AI, traffic, the free-aim Beam, the frame-rate readout, the Citadel Gun (v3.16)
+
+One switch `REWORK.b7f2` (src/sim/rework-7f2.js, UI src/ui/b7f2.js), per game in `g.rw`, on by default, Test Range switch
+"Batch 7f2 open-map AI". Off = v3.14 exactly (FP_V314). Every switch on: FP_V316. The frame-rate readout and the stress test need
+no switch (they change nothing in a match).
+
+### The Citadel's Gun
+- Range 200 → 160 (`B7F2.gun`, `gunR7`; damage 40 every 2 s unchanged). The nearest ground outside either gate is 170 from the
+  Gun, so it covers the courtyard and the gates' insides, not the approach. The node card, the drawn ring, the AI's Gun checks and
+  How to Play read the same number.
+
+### Traffic at chokes (open maps; `q7f2` from moveNav)
+- A cell's corridor width is measured once a map (`ck7f2`: open ground across it in four directions). Where it is at most
+  `B7F2.q.w` (180) wide, a ground unit with a friend just ahead going the same way waits its turn (a column) instead of pushing.
+  A unit coming the other way never makes it wait (no stand-offs; bodies slide past).
+- Blocked by friends for 2 s (`B7F2.q.blk`): near its goal it stops there (it yields its spot to the others); otherwise it drops
+  its path (a fresh one next step) and side-steps once, to the wider side.
+- Burrowed units and aircraft are untouched. Lane maps are untouched (their fingerprints hold with b7f2 on except the Beam).
+- Counters `NAV.st7f2` (wait, side, stop, repath), read only by the reports and tests.
+- 7f1's stopgap `goal7f` (an AI unit kept its goal 4 s) is off with b7f2: the positional AI's spots don't flip, and the column
+  rule handles the crowding the flip used to cause. `pxGuard` (a guarding Parallax stays beside its ally) is kept: it fixes a
+  Parallax rule at the 40-px guard distance, nothing to do with the goals.
+
+### The positional AI (open maps; `ai7f2` after the Classic AI's decision, every difficulty)
+- Positions per map (`POS7F2.dustbasin`, in the west side's frame, turned 180° for the east): the foot of the ramp, the plateau
+  top (high ground), the home field's middle (gate), the two entries (the north choke between the ridge and the crater, the west
+  pass), the north and south fields, the crater's openings and its middle (the Cache).
+- Each decision (Hard every 1 s, Normal 2.5 s with 15% mistakes, Easy 5 s with 35%: a mistake skips the pull-back check and the
+  flank choice) the main army takes one mode, and every unit its own spot round the mode's goal (`u.p7`, a sunflower spread):
+  - **back**: the enemy it can see near its army is clearly stronger (Hard 1.35×, Normal 1.7×, Easy 2.3×; holding a position
+    counts 1.25×): back to its gate or the plateau top, holding fire on the way; an attack is called off and it regroups 18 s.
+  - **defend**: an enemy force (not a lone scout) in its home field: at it if it can win, else on the plateau under the HQ gun.
+  - **attack**: the Classic AI decided to attack: by the shorter route (north or south of the crater), regrouping at the route's
+    first waypoint first (Hard and Normal), then waypoint by waypoint, then the enemy HQ. If the enemy holds that route's entry
+    (a known force there, the other entry weaker) it goes by the other route: a **flank**. Boomer and Trickster now and then take
+    the other route anyway (20%).
+  - **engage**: stronger than the enemy army it knows of (Hard 1.3×, Normal 1.45×, Easy 1.6×) and that army is in the field: at it.
+  - **choke**: an enemy army in the field it can't beat outright: meet it at the entry it comes by.
+  - **contest**: nothing coming and stronger than what it knows of (by personality: Economist 1×, Boomer 1.3×, Turtle 2× and
+    only after 9:00): the crater's middle.
+  - **hold**: Turtle at its ramp; Boomer early beside its own Relay's field; the rest at the gate.
+- **Raids** (`raid7f2`): while holding, contesting or at a choke, up to 6 of its fastest ground units (worth 250 to 650, at most a
+  quarter of the army) go to an enemy node it has seen, where it knows of little defence and far from the enemy army it knows of;
+  60 s at most, called off at half strength. Boomer most often (Hard every 55 s), Economist half as often, never Turtle.
+- Fog only: everything it reads is its fog's intel (units seen, buildings remembered, nodes it has seen: `nodeMem7f2`).
+- The Classic AI's raid (`aiRaid`) is off on an open map (the raid above replaces it).
+- Telemetry `side.f7` (fl flanks, rd raids, bk pull-backs, at attacks, df defences, en engages, ct contests), in audit6a's `f7`.
+
+### The Purification Beam: free aim (every map)
+- A tap on any spot the side can see now (the fog's cell in view) places the strip there; a spot in the fog: "Can't target fog".
+- A drag from the spot sets the sweep's direction; a plain tap sweeps toward the enemy HQ; a tap inside the strip fires.
+- Damage 240, length 220, width 80 (40 each side), the 3 s warning, the 1.5 s sweep, the 100 s cooldown and the cost unchanged.
+- The AI aims from a spot it can see (`aiBeam7f2`: anchors at units it sees and buildings it remembers, 8 directions on Hard,
+  4 otherwise), every map. Lane maps no longer need a spot on a lane (v2.97's rule is off with b7f2).
+- Codex tip and How to Play ("Aiming the Purification Beam") updated.
+
+### Frame-rate readout and stress test (no switch)
+- Settings → Display → **Show frame rate** (off by default, `extinctionEvent.fps`): frames per second and milliseconds a frame in
+  the top-left corner during a match, right of the army column, 4 updates a second; flat text, no glow.
+- Test Range → Setup → **Stress test**: 200 units (100 a side, the three factions' tier 1-2 units mixed) fight on Dust Basin for
+  30 s at 1×, then a card shows the average, the worst frame and the slowest 1% (`stress7f2`, `STRESS7`).
+
+### The open-map minimap
+- 104 × 60 (was 140 × 81, 124 × 72 on short screens), placed just right of the army column whatever its width (`draw7fUi`), above
+  the bottom panel; Home stays 44 pt. On Dust Basin the banners sit at the top and never reach it.
+
+### Lane-based systems on an open map
+| System | On an open map (Dust Basin) | Why |
+|---|---|---|
+| The Attack lane picker | Adapted (7f1): Attack takes a spot | No lanes |
+| The lane column on the left | Adapted: All only | No lanes |
+| Lane-map AI (`aiLanes`, 6e's lane focus, `aiLanes3`) | Adapted: the Classic AI plus the positional AI (7f2) | No lanes; positions instead |
+| Capture groups (`aiCapture`, `aiCapture3`) | Adapted: the Classic AI's node choice by path length (7f1) | No lanes |
+| Forward pads (`aiForward`, `fwdRally`, 6g's turrets on pads) | Left for 7g (stay off) | The map has none; 7g's expansions are their open-map counterpart |
+| The AI's raid (`aiRaid`, along the lane) | Adapted: `raid7f2` | Targets a node it has seen by path |
+| 6e's warp point beside the army (`lane6eWarp`) | Works: the Classic AI's warp point | Not lane-bound on open maps |
+| The base rally point and Retreat | Works | A point, not a lane |
+| Attack's end (`end6f`, `end6g`) | Works | At the enemy HQ and its shield holders |
+| Spine and depth (`laneTv`, `openTv`) | Adapted (7f1) | The spine stands in for a lane |
+| Purification Beam (`beamLane6g`, `onLane6g`) | Adapted (7f2): free aim | Any spot in view, any direction |
+| Emergency Brood (`brood6j`) | Works; refused on a cliff | Open ground anywhere |
+| The aiming tap's depth (`aimV6j`) | Works | The map's whole depth |
+| Watchtower alarm (`LANE3`, Three-Lane) | Left for 7g | Three-Lane only; Dust Basin's watchtowers give sight |
+| Relics, repair depots (Three-Lane) | Left for 7g | Three-Lane only |
+| Battlefield conditions (meteors on lane maps) | Left for 7g | Dust Basin has its own (placeholder) storm |
+| Event lane states (`shut7b`, `laneState7c`, `laneState7d`) | Not used | Their maps only |
 
 ## 7g: a large open map with expansions (planned)
 
