@@ -365,9 +365,70 @@ Stage 2 19:00, Stage 3 23:00.
 Telemetry for self-play (`x7d` in audit6a.js's result): cliff captures by aircraft per side and node type, walk-outs; Rift Canyon's
 `x7c` gains `flR` and the rubble decisions. The report is audit/sim/b7d-report.js.
 
-## 7e: The Citadel (planned)
-- A central fortress holding a Gun Emplacement and rich income; a meteor storm as its event. A hand-made node layout in 7a's types,
-  mirrored, each side's closest node a Refinery.
+## 7e: The Citadel, longer water warnings (built, v3.13)
+
+One switch, `REWORK.b7e` (src/sim/rework-7e.js), stored per game in `g.rw`, on by default, Test Range switch "Batch 7e citadel".
+Off: v3.11 exactly (FP_V311): The Citadel is not listed (newGame refuses it, map select and the Test Range's event picker hide it)
+and the water warnings are 7b's and 7d's 5 s. The map's data is src/sim/maps-citadel.js. With it on, FP_V313 (every switch on;
+Classic, Two-Lane, Rift Canyon, Shattered Isles and a Citadel match). The batch also replaced the main menu (no switch, UI only).
+
+### Longer water warnings (Shattered Isles, Three-Lane)
+
+- The dashed ripple line shows where the water will be **10 s** ahead (`B7E.ahead`; was 5 s): Three-Lane's flood zones (`X.za`,
+  `flood7e`) and Shattered Isles' sea level (`X.Lt`, `sea7e`, `sea7eTick`). The AI's look-ahead uses the same 10 s (its walk-outs
+  and the hazard costs on the navigation grid).
+- On Shattered Isles the banner and the minimap's tide pill announce each high tide 10 s before it starts ("High tide in 10 s: …",
+  the pill "HIGH TIDE IN 0:10" in amber; `ev7eTide`, `tideWarn7e`).
+
+### The map
+
+2300 × 1000, army cap 110, Classic's bases (the east base mirrored across x 1150). Three lanes, 200 wide: the **north** and
+**south** lanes bend out to y ∓330 and run around the fortress; the **centre** lane is straight and the shortest way. Four rock
+outcrops close the ground between the centre lane and the outer lanes from x 680 up to the fortress, so the centre lane meets the
+fortress at its gate.
+
+- **The fortress** (`citadel`: centre 1150, 0; 340 × 280; walls 20 thick): eight wall sections (`walls7e`: the west and east walls
+  each split by a **gate** 90 wide on the centre lane, the north and south walls each split in the middle). Walls are in the
+  navigation grid (`nav7e`: `NAV.w7` the map's own grid, `NAV.b` that plus the walls standing, 10 px padding), so ground units walk
+  round to a gate. A **burrowed** unit (a Gorebore or Ruinmaw underground, `u.bur`) moves on `NAV.w7`, under the walls (`bur7e`,
+  swapped in for its tick). **Aircraft** fly over. Walls are part of the map, never an entity: nothing can target them.
+- **Nodes** (`LAYOUT7A.citadel`, mirrored): each side's home **Refinery** (x 560 / 1740); **Forge** and **Watchtower** on the north
+  lane; **Relay** and **Spring** on the south lane; shared inside the walls the map's one **Gun Emplacement** (1150, −55; range 200,
+  so both gates are in reach) and the **Vault** (1150, 55).
+- **The Vault** (`N7.vault`, a new node type): 2 × a Refinery's income, 2 T (25 s) to capture, its own icon (a vault door) and
+  Codex / How to Play lines. Not in Shuffle's pool.
+- **Shuffle nodes**: the Gun and the Vault are fixed (`fixed: true` → `n.fx7`, `fixed7e`); the lane nodes shuffle as on other maps.
+
+### The meteor storm (the event)
+
+Classic's meteors (`EV7B.T.citadel`, kind 'meteor': 35% of each pool, a giant 70%), with 7b's banners, the Stage 3 HQ bonus and the
+30:00 Draw. Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00.
+
+- **Stage 2:** 30 s ahead (`B7E.ann`) the banner names the wall that breaks (north or south, rolled from the event's stream:
+  `ev7eAnn`). At Stage 2 a giant meteor lands on the middle of each side's half of that wall (markers 4 s ahead, `B7E.brkWarn`;
+  70% of each pool to units under it) and breaks an 80-wide gap (`brk7e`, `breach7e`): mirrored, a second way in for each side.
+- **Stage 3:** 30 s ahead the banner warns; at Stage 3 every wall falls (`collapse7e`): flat rubble, nothing hurt. The Gun and the
+  Vault keep working.
+- Breaks never touch an HQ, a building or a pad (the walls stand away from every base).
+
+### The AI
+
+- Values (`VAL7E`, `val7e`): the Vault and the Gun by personality (Economist and Boomer lean to the Vault, the Turtle to the Gun);
+  an enemy-held Gun covering a node counts against a capture group sent there (`gunNear7e`).
+- Attack lane (`pick7e`, from aiLanes3 when a base attack starts): the centre through the fortress or the outer lane with less of
+  the enemy army. For the centre: holding the Gun, the walls broken, an aggressive personality, siege units, an enemy Vault. Against:
+  an enemy Gun behind standing walls, a cautious personality, a much stronger enemy army seen in the centre.
+- **Gate siege** (`siege7e`, `u.c7e` 'sg'): an attack down the centre into an enemy Gun behind standing walls masses outside the
+  Gun's reach, then goes in when gathered and stronger than the defenders it can see inside (or after 30 s). Called off with the
+  attack.
+- **Infiltration** (`in7e`, `u.c7e` 'in'): while the enemy holds the Vault or the Gun behind standing walls, every 20 s a few
+  aircraft (by personality) and the Gorebores go to the Vault over or under the walls (not on Easy).
+- **Through the walls as they break** (`rushAll7e`, `rush7e`): a breach or the collapse sends each AI's next capture group to the
+  Vault (and the Gun) for 40 s.
+- It sees only what a player could: units in its sight, node owners (shown to everyone), the banners.
+
+Art: src/render/events-7e.js (flat raised wall blocks with hard lines, dark gates with chevrons, flat rubble, the announced wall
+hatched with a dashed outline, the walls on the minimap), the map card's thumbnail, the Vault's icon in src/render/nodes-7a.js.
 
 ## 7f: the open-map foundation (planned)
 
