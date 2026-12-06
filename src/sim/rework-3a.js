@@ -237,7 +237,7 @@ function pxGuard(g, u, d, dt, sp) {
   const G = ctlEnt(g, u.pxG);
   if (!G || G.hp <= 0 || G.side !== u.side) { u.pxG = 0; return false; }
   const dir = dirOf(u.side), tu = clamp(G.u - dir * 22, 0, L), tv = G.v + (u.id % 2 ? 12 : -12);
-  if (Math.hypot(tu - u.u, tv - u.v) <= SWAP.guard) return false;
+  if (Math.hypot(tu - u.u, tv - u.v) <= SWAP.guard) { if (MAP.open) { u.moving = false; return true; } return false; } // v3.14 (b7f): on an open map it stays beside its ally (the army's spot elsewhere pulled it out of reach and back again every tick)
   moveToward(u, d, tu, tv, dt, sp); return true;
 }
 

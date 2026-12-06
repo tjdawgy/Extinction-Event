@@ -15,6 +15,6 @@ try {
     }
     if (fight == null && g.ents.some(e => e.kind === 'u' && e.hp > 0 && e.hp < e.maxHp)) fight = Math.round(g.t);
   }
-  Object.assign(out, { over: !!g.over, winner: g.winner, t: Math.round(g.t), why: g.endWhy || null, fight, stuck: [...stuck.values()], hq: g.sides.map(s => Math.round(s.hq.hp)), nodes: g.nodes.map(n => n.owner == null ? '.' : n.owner).join(''), st7: S.NAV.st7 });
+  Object.assign(out, { over: !!g.over, winner: g.winner, t: Math.round(g.t), why: g.result ? g.result.how : null, fight, stuck: [...stuck.values()], hq: g.sides.map(s => Math.round(s.hq.hp)), nodes: g.nodes.map(n => n.owner == null ? '.' : n.owner).join(''), st7: S.NAV.st7 });
 } catch (e) { out.err = String(e && e.stack || e).slice(0, 400); }
 console.log(JSON.stringify(out));

@@ -430,15 +430,89 @@ Classic's meteors (`EV7B.T.citadel`, kind 'meteor': 35% of each pool, a giant 70
 Art: src/render/events-7e.js (flat raised wall blocks with hard lines, dark gates with chevrons, flat rubble, the announced wall
 hatched with a dashed outline, the walls on the minimap), the map card's thumbnail, the Vault's icon in src/render/nodes-7a.js.
 
-## 7f: the open-map foundation (planned)
+## 7f: the open-map foundation (7f1 built, v3.14; 7f2 planned)
 
-A medium map with no lanes:
-- Pathfinding around obstacles (the NAV grid that lane maps use, for the whole map).
-- A panning camera: two-finger drag pans, one finger draws the box select, a tap on the minimap jumps; still no zoom.
-- A minimap for the whole open map.
-- AI reasoning about space instead of lanes: where the enemy army is, which approach is open, what is undefended.
-- Review every lane-based system: the Attack lane picker (on an open map: attack toward a point or the enemy base), the
-  Purification Beam and its lane targeting, Hold at chokes, the Bloomhost tunnels, forward pads, the base rally point.
+7f1 is the foundation: one open map, Dust Basin, that the owner can play against the computer. One switch, `REWORK.b7f`
+(src/sim/rework-7f.js, per game in `g.rw`, on by default, Test Range switch "Batch 7f open map"). Off: v3.13 exactly (FP_V313)
+and Dust Basin is not listed (newGame refuses it). FP_V314: every switch on, the five lane maps and a Dust Basin match.
+7f1 is v3.14 because main was already v3.13 when it started (the prompt said v3.13).
+
+### The map: Dust Basin (src/sim/maps-dustbasin.js, `MAPS.dustbasin`)
+- 1900 × 1100 world units, about 2.6 screens wide and 2 tall at 667×375 (the view shows about 724 × 532). Army cap 100.
+- `open: true` (the open-map rules), `experimental: true` (the "Experimental" tag on map select), `symmetry: 'rot180'`: every
+  shape, base and node on the east is the west one turned 180° about the centre (950, 0).
+- Bases in opposite corners (west in the south-west, east in the north-east): Classic's base layout moved into the corner.
+- Terrain (`blockers`, the NAV grid's closed cells): each base on a plateau closed by a cliff rim, with a ramp on its north side
+  and a narrow pass east of it; a crater of cliffs in the middle with two openings (north and south); a rock ridge down from
+  each long edge, a choke on the road round the crater. Air flies over everything.
+- Nodes (7a's rules, `LAYOUT7A.dustbasin`): per side a Refinery just outside the ramp (each side's closest node), a Forge and a
+  Spring in the pocket behind the base, a Watchtower over the north road, a Relay forward on the south road; the shared Supply
+  Cache in the crater (fixed: Shuffle keeps it there).
+- A Mid-speed unit walks HQ to HQ (about 1,840 along the path) in about 60 s (tests/rework-7f.test.js).
+- The spine (`MAP.spine`): a line from the west rally point through the centre to the east one. An army's own depth
+  (`u.laneV`, ±110 at spawn) is kept around it (`openTv`, `spineY7f`): the Classic AI's moves, which walk along x, reach a
+  corner base this way, and paths do the rest.
+- Event: the meteor storm as a placeholder (`EV7B.T.dustbasin`: Warning 14:15, Stages 15:00 / 19:00 / 23:00, the Draw at 30:00).
+- Conditions: heavy fog and scarce (Classic's rich centre and the lane-map meteors don't apply).
+
+### Pathfinding and movement
+- Ground units path round every cliff on NAV's 20-px grid (A*, `navPath`), from wherever they stand to any open point.
+- Shared paths (`navPath7f`, `PC7F`): a unit asking for a path from the same 3 × 3 cell block to the same 3 × 3 goal block within
+  3 s gets the first one's path (from the farthest of its early waypoints it can walk to straight, its own goal point last).
+- A budget: at most 12 new searches a tick (`B7F.budget`); past it the unit keeps its old path (or slides straight) and asks
+  again next tick. A unit's path is refreshed every 4 s (`B7F.age`). Counters in `NAV.st7` (searches, shared, deferred, ms).
+- Groups keep 6h's bodies and 6k's settling (no stacking); chokes and the crater openings are wide enough for every body.
+- Standing rules kept: a direct move order is never overridden; units stop to fight unless retreating; nothing dodges.
+
+### Camera, minimap, Home (src/ui/open-7f.js)
+- Two fingers pan (`P7F`): a second finger ends the first one's gesture (no tap, no box) and both move the camera. One finger
+  does what it always did (tap, double-tap, the hold-then-drag box, a quick drag also pans). No zoom: the intro's wide view is
+  skipped on an open map; a pinch or a ctrl-wheel changes nothing.
+- The camera stays inside the map (`clampCam`) and starts on your base (`home7f`).
+- A corner minimap (`#mm7f`, 124 × 72 at 375 high): terrain, nodes in owner colours, units as dots, the camera's view as a
+  rectangle, fog respected (the top bar's `drawMinimap` on a larger canvas). Tap or drag it to move the camera.
+- Home (`#bHome7f`, 44 pt): the camera back on your base.
+- Pings (`ping7f`): an attack on your units off screen marks the minimap (once per 6 s per spot). Buildings and nodes keep their
+  alerts. Lane maps keep their fixed view and have no corner minimap.
+
+### Controls
+- Attack takes a spot: tap Attack, then a spot (the aim banner says so; Cancel or Attack again leaves it). The units
+  attack-move there (`command(…, 'attack', u, v)`, `po.au`/`po.av`), fighting what they meet, then hold there.
+- Retreat: back to the base rally point along a path. Hold: where they stand.
+- Relays: Last Fist pods, Axiarch warp-ins and the Bloomhost tunnel exit at a held Relay (tested for each faction).
+
+### The AI
+- The Classic AI along the spine (builds, rallies, defends, attacks the enemy army and base along real paths), on Easy, Normal and
+  Hard, with fog as a player has it.
+- Node choice by path length (`pathLen7f`: the walk from its HQ, searched once a map), not the straight line.
+- An AI ground unit keeps its goal 4 s unless the new one is within 120 of it (`goal7f`, `u.g7`; never on Retreat). The
+  Classic AI's goals (the push point, the attack's end) can change every decision; on Dust Basin two of them can lie on either
+  side of the crater wall, and units turned round at the wall every second (the first smoke run: 49 units held up over 10 s).
+- An AI Parallax guarding an ally stays beside it (`pxGuard`): it flipped between its guard spot and the army's spot at the
+  40-px guard distance every tick (a 3a rule; on an open map only, so lane maps keep their fingerprints).
+
+### Systems checked on the open map
+| System | On Dust Basin |
+|---|---|
+| Every commander ability (9) | Works (aimed at any visible spot; the usual refusals for fog and enemies) |
+| Purification Beam | Works at a basic level: sweeps along x at the tapped depth (it was built for lanes); 7f2: sweep toward the tap |
+| Emergency Brood | Works; refused on a cliff ("needs open ground, not a cliff") |
+| Ruinmaw tunnel, Gorebore and Ruinmaw burrowing | Work: burrowed units path round cliffs; tunnel exits on open ground |
+| Hold at chokes, settling | Work (6k's rules) |
+| Relays (pods, warp-ins, tunnel exits) | Work |
+
+### Switched off on the open map (`OFF7F`, for 7f2)
+| System | Why |
+|---|---|
+| The Attack lane picker | Attack takes a spot instead |
+| The lane AI (`aiLanes`, 6e's lane focus, Three-Lane's capture groups) | No lanes: the Classic AI plays along the spine |
+| Forward pads | The map has none |
+
+### 7f2 (planned)
+- A positional AI: where the enemy army is, which approach is open (ramps, crater openings, the ridge chokes), what is undefended,
+  flanks and map control.
+- Review the lane systems above: the beam's direction, forward pads or their open-map counterpart, the base rally point.
+- Balance on the open map, a self-play report.
 
 ## 7g: a large open map with expansions (planned)
 

@@ -22,6 +22,7 @@ const B7F = {
   share: 3, keep: 3, age: 4, // shared paths: the start's and the goal's 3 × 3 cell blocks; kept 3 s; a unit's path refreshed every 4 s (NAV.age elsewhere)
   budget: 12,            // new path searches a tick at most (the rest wait a tick, walking their old path)
   ping: 6,               // an off-screen attack on the player's units: a minimap ping, at most once per 6 s per spot (the UI)
+  hold: 4, near: 120,    // an AI ground unit keeps its goal 4 s unless the new one is within 120 of it (goal7f)
 };
 EV7B.T.dustbasin = { kind: 'meteor', name: 'Meteor storm', warn: 855, s1: 900, s2: 1140, s3: 1380 }; // Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00 (provisional)
 LAYOUT7A.dustbasin = { wr: 'ref', er: 'ref', c: 'cache', wf: 'forge', ef: 'forge', wt: 'tower', et: 'tower', ws: 'spring', es: 'spring', wy: 'relay', ey: 'relay' };
@@ -71,4 +72,14 @@ function pathLen7f(s, n) {
     PL7F.m.set(k, d);
   }
   return d;
+}
+/* ---- an AI's ground unit keeps its goal a moment (updateUnit, AI sides on an open map) ----
+   The Classic AI's goals (the push point, the attack's end, the rally) can change every decision. On a lane they lie on one line,
+   so a unit only walks back and forth; here two goals can lie on either side of a cliff (the crater), and the unit turned round
+   at the wall every second without getting anywhere. A new goal more than B7F.near from the kept one waits until the kept one is
+   B7F.hold s old; Retreat is never held (st 'retreat' skips this). u.g7 = [u, v, since], saved with the unit. */
+function goal7f(g, u, tu, tv) {
+  const G = u.g7;
+  if (!G || Math.hypot(tu - G[0], tv - G[1]) <= B7F.near || g.t - G[2] >= B7F.hold) { u.g7 = [tu, tv, G && Math.hypot(tu - G[0], tv - G[1]) <= B7F.near ? G[2] : g.t]; return [tu, tv]; }
+  return [G[0], G[1]];
 }

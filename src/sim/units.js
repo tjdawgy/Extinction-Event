@@ -399,6 +399,7 @@ function updateUnit(g, u, foes, dt) {
   if (u.rmF) { const R = g.t < u.rmF.t ? ctlEnt(g, u.rmF.r) : null; if (R && ruinGate(R)) { tu = u.rmF.u; tv = u.rmF.v; } else u.rmF = undefined; } // v2.83: an AI's unit out of a Ruinmaw's mouth fights around it
   if (u.bkG && d.creepHold && st !== 'attack' && tu === home) tv = u.bkG[1]; // v2.85: its spot on the creep
   if ((MAP_LANED || MAP.open) && tv === u.laneV) tv = laneTv(u, tu); // v3.14 (b7f): an open map's depth along its spine (openTv); v2.63: the lane's depth there (Classic: unchanged)
+  if (MAP.open && !side.direct && !d.air && st !== 'retreat') [tu, tv] = goal7f(g, u, tu, tv); // v3.14 (b7f): an AI's ground unit keeps its goal a moment (src/sim/rework-7f.js)
   if (!(idle6k(g, u, d, tu, tv, dt, sp))) u.face = dir; // v3.05 (b6k): settles at its spot (src/sim/rework-6k.js)
 }
 
