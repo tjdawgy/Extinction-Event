@@ -25,6 +25,11 @@ again within 8 s, it follows a distance map to the player for 6 s (`navField`, `
   or by being pushed. If lava widens or water rises under it, it walks to the nearest
   spot it can stand on (`escapeDir`: rings out to 10 m). Nothing reacts to a warning
   marker (a standing rule).
+  Measured (headless bot, god mode, waves 6-8, 2 runs per faction per map): enemy
+  deaths from lava on Lava Rift 43 before, 0 after; from water on Flooded Ruins 50
+  before, 61 after. The Ruins deaths come at wave 8, when the water reaches 1.6 and
+  the whole floor is deep: the only dry ground is rooftops enemies can't climb, so
+  there is nowhere to walk out to.
 - Stuck backstop (`BACKSTOP` 20 s, `respawn`): an enemy that has got no closer to the
   player for 20 s goes back to a spawn point with its normal spawn effect, keeping its
   health and shield: a Bloomhost enemy rises again at the hive nearest the player, an
