@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.5**
+Version: **GA v0.6**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -60,6 +60,74 @@ automatically.
   rise. Water more than 1 m deep hurts every second (7 to the player, 5 to enemies), so
   the rooftops become key; when the floor is deep, Axiarchs warp onto rooftops. Below the
   water line the view gets a flat blue tint.
+
+- **Plateau Isle** (`isle`, GA v0.6, 120 × 120, the same from all four sides): a round
+  grassy plateau (high, 6 m, 55 across) in a deep sea, with a shallow sandy shelf round it
+  (-0.5, walkable, 0.35 deep). A metal walkway 4 m wide runs round the map's edge at water
+  level, with a larger platform (20 × 12) in the middle of each side; from each platform a
+  straight ramp (7 wide, 16 long) climbs to the plateau, ending in a short flat landing.
+  Second ways up: two jetties per side from the platform to a rock ledge (mid, 3 m) against
+  the cliff, a double jump up, then another double jump onto the plateau. On top: 8
+  standing stones (3.4 high) and a round metal pad (the start). Hazard from wave 6: a storm
+  surge. The sea rises in stages (wave 6 to 0.45, wave 8 to 1.3, wave 10 to 2.0; the
+  walkway goes shallow, then deep), each with a banner ("Storm surge: get up the ramps")
+  and flashing yellow lines on the walkway edges first. The plateau and the ramps' upper
+  halves stay dry; when every spawn spot is under deep water, enemies come up the ramps.
+
+## Levels (GA v0.6)
+The new maps (`lvl: 1`) are built from solids instead of the old round and box obstacles
+(the three old maps keep the old code unchanged; every new function ends in `L`):
+- Heights: ground 0, mid 3 m, high 6 m. A single jump reaches about 1.6 m, a double jump
+  about 3 m. Ramps are walkable slopes. Dropping from any height is allowed, no fall damage.
+- Solids (`LV(D,G)` builds them): a box `{k:'b',x0,x1,z0,z1,b,h}`, a ramp
+  `{k:'r',…,h0,h1,ax,up}` and a disc `{k:'c',cx,cz,r,b,h}`; `nw` marks one nobody stands
+  on (walls, roofs, the spire). A solid with its bottom `b` above the ground can be walked
+  under (bridges). Each has an invisible collision box for bullets and cover; the visible
+  meshes are merged by material. Bucketed in 4 m cells (`solNear`).
+- Movement: `floorL` (the highest surface no more than a step, 0.6, above the feet),
+  `ceilL`, `pushOutL` (a body against every solid taller than a step), `solidAt` (bullets,
+  grenades, spit). The player and enemies walk smoothly up and down ramps (a body on the
+  ground snaps down a slope up to 0.65 below), and bump their heads on what's above.
+- Routing grid (`buildNav`, built once per map): 1 m cells, one node per surface with
+  headroom (a bridge and the ground under it are two nodes). An edge goes to a neighbour's
+  surface up to a step higher, or down any height. A diagonal step needs level ground on
+  both sides (no corner cut over a drop). A node beside a drop is a `wall` node.
+- Distance fields (`navFieldL`, rebuilt every 0.5 s): along the routes from the player, one
+  for small bodies and one for big bodies (radius over 1: Brutes, Bastions) that keep off
+  `wall` nodes. Deep water and lava nodes are blocked (`hzRefreshL`), with an escape field
+  to the nearest dry node (`escL`).
+- Enemy step (`enemyL`): straight at you when the route is about straight on your level,
+  otherwise down the field (`flowL`: the node after next when the line to it stays on open
+  ground). Every enemy uses ramps. Swarmers and Shardlings also leap up a ledge of 3 m or
+  less when within 5.5 m of you; Brutes, Bastions and Lancers never leap. Any enemy drops
+  down. It never steps or is pushed into deep water or lava on its own (it slides along the
+  edge instead), stands on a surface its centre is within 0.3 m of, and walks out when the
+  hazard spreads under it. Lancers and Spitters holding their range never step off a ledge.
+  "Close" needs your level (within 1.3 m of height): an enemy below you isn't in reach.
+- Backstop and last-enemy arrows work on every level: progress is measured as the
+  distance along the routes, not the straight line.
+- Horde pacing (`spotL`): each map has 6 to 8 spawn spots; each spawn (and Axiarch warp-in,
+  and a backstop respawn) picks one out of your line of sight and 35 to 50 m away when it
+  can, otherwise the nearest to 42 m preferring unseen ones; spots under deep water or
+  lava are skipped (the map's dry spots stand in when all are).
+- Crates (`crateSpotL`): only on open sky, dry, reachable from you, flat (not a ramp) and
+  not where a hazard is pending, on any level.
+
+- Measured (GA v0.6, headless bot held on the plateau centre, god mode): Plateau Isle waves
+  1-3 and 6-8 against both factions, no errors; backstop respawns 0 (waves 1-3) and 1-2
+  (waves 6-8, enemies caught by the surge on the walkway); spawn-to-contact (first in your
+  sight within 30 m) 9-13 s on average. Time to reach a player standing on the plateau's
+  centre: Swarmers 8-13 s, Shardlings 7-12 s, Brutes 24-27 s, Bastions 23-46 s, all by the
+  ramps. Frame time about 1.2-1.7 ms headless (the old maps 0.9-1.9).
+
+## PvP-ready map data
+Unused for now. Every new map stores `D.pvp = { a, b, ffa }`: team A's 4 spawn spots, team
+B's 4, and 8 free-for-all spots, each `[x, z, y]`. Design rules for these maps: about 120 m
+across, every high point has at least two ways up, no spot is safe from every angle, and
+long sightlines are broken by cover.
+- Plateau Isle: team A on the north platform, team B on the south one (2 on the platform,
+  2 on the walkway behind it); free-for-all: the four platforms and the four walkway
+  corners. Same from all four sides.
 
 ## Enemy factions
 - **Bloomhost**: a swarm that pours out of four hives. Swarmers (fast melee, leap at
@@ -199,6 +267,10 @@ the Bloomhost.
 - Flat, crisp shapes only: no glow, halos or blur on guns, effects or markers.
 
 ## Version history
+- GA v0.6 — levels (ground, mid 3 m, high 6 m), ramps and height-aware movement and
+  routing for the player and every enemy (the new maps only); horde pacing by spawn spot;
+  Plateau Isle with the storm surge; PvP-ready map data; the map picker in a grid of
+  three. Old maps unchanged.
 - GA v0.5 — the start menu, Settings and Pause in the RTS main menu's style; system fonts
   (no Google Fonts); all maps built and drawn before the menu fades in once; pressed
   states on touch; 30 fps backdrop in menus; HUD written only on change. Enemies route
