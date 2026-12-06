@@ -624,7 +624,8 @@ function validateMap(m) {
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const inBounds = p => p[0] >= 0 && p[0] <= m.size.w && Math.abs(p[1]) <= H;
   const inPoly = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) c = !c; } return c; };
-  const blocked = p => (m.blockers || []).some(b => inPoly(p, b.poly));
+  const blocked = p => m.isles ? !isleOpen(m, p[0], p[1]) : (m.blockers || []).some(b => inPoly(p, b.poly)); // v3.11 (b7d): an islands map's sea and cliffs (src/sim/maps-isles.js)
+  const airOk = n => !!(m.isles && n.air && isleAt(m, n.at[0], n.at[1]) === 2); // v3.11: a node aircraft capture sits on a cliff island
   if (!m.id || !m.display || typeof m.display.name !== 'string' || typeof m.display.desc !== 'string' || !m.display.name || !m.display.desc) bad('display: needs a name and a description');
   if (!m.size || !(m.size.w > 0) || !(m.size.h > 0)) { bad('size: w and h must be positive'); return P; }
   if (!Number.isInteger(m.armyCap) || m.armyCap < R.capMin || m.armyCap > R.capMax) bad(`armyCap ${m.armyCap}: must be a whole number from ${R.capMin} to ${R.capMax}`);
@@ -656,14 +657,14 @@ function validateMap(m) {
   const nr = n => n.r || 70;
   for (let i = 0; i < N.length; i++) {
     if (!isPt(N[i].at)) continue;
-    if (!inBounds(N[i].at) || blocked(N[i].at)) bad(`node ${N[i].id}: off the map or blocked`);
+    if (!inBounds(N[i].at) || (blocked(N[i].at) && !airOk(N[i]))) bad(`node ${N[i].id}: off the map or blocked`);
     for (let j = i + 1; j < N.length; j++) if (isPt(N[j].at) && dist(N[i].at, N[j].at) < nr(N[i]) + nr(N[j])) bad(`nodes ${N[i].id} and ${N[j].id} overlap`);
     for (const [lab, p] of spots) if (!(N[i].pads || []).some(q => q === p) && dist(N[i].at, p) < nr(N[i]) + R.gap / 2) bad(`node ${N[i].id} overlaps ${lab}`);
   }
   // reachability on the ground: a grid of walkable cells (inside a lane, or anywhere on an open map, never in a blocker)
   const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2, 0, 1) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
   const lanes = m.lanes || [];
-  const walk = p => inBounds(p) && !blocked(p) && (!lanes.length || (m.blockers || []).length > 0 || lanes.some(l => l.path.some((a, i) => i && segD(p, l.path[i - 1], a) <= l.width / 2))); // v2.65: with blockers, all open ground is walkable (the blockers are the walls)
+  const walk = p => inBounds(p) && !blocked(p) && (!!m.isles || !lanes.length || (m.blockers || []).length > 0 || lanes.some(l => l.path.some((a, i) => i && segD(p, l.path[i - 1], a) <= l.width / 2))); // v2.65: with blockers, all open ground is walkable (the blockers are the walls)
   const C = R.cell, nx = Math.floor(m.size.w / C) + 1, ny = Math.floor(m.size.h / C) + 1, cellAt = p => [Math.round(p[0] / C), Math.round((p[1] + H) / C)];
   const ok = new Uint8Array(nx * ny); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) ok[j * nx + i] = walk([i * C, j * C - H]) ? 1 : 0;
   const reach = from => { const seen = new Uint8Array(nx * ny), q = []; const [i0, j0] = cellAt(from); if (!ok[j0 * nx + i0]) return seen; seen[j0 * nx + i0] = 1; q.push(j0 * nx + i0);
@@ -673,7 +674,7 @@ function validateMap(m) {
   if (good.length) {
     const seen = reach(good[0].rally);
     for (const b of good) if (!at(seen, b.rally)) bad(`base ${b.id}: its rally point can't be reached on the ground from base ${good[0].id}`);
-    for (const n of N) if (isPt(n.at) && !at(seen, n.at)) bad(`node ${n.id}: can't be reached on the ground`);
+    for (const n of N) if (isPt(n.at) && !airOk(n) && !at(seen, n.at)) bad(`node ${n.id}: can't be reached on the ground`);
   }
   // declared symmetry: every base, node, lane and blocker has its image under the map's transform
   if (!R.symmetry.includes(m.symmetry)) bad(`symmetry: ${m.symmetry} is not one of ${R.symmetry.join(', ')}`);
@@ -842,6 +843,73 @@ MAPS.riftcanyon = (() => {
     ai: { lanes: true },
   };
 })();
+/* ---------- Shattered Isles (v3.11, batch 7d): docs/MAPS.md "7d" ----------
+   Islands in a sea, mirrored across x = 1200. Each side's home island holds its base (Classic's west base, number for number; the
+   east base its mirror) and its closest Refinery. Two lanes of bridges, north and south, each hop across two small islands on each
+   side between the home islands (four small islands a lane). Three cliff islands no bridge reaches: one per side between the lanes
+   near its home, one shared in the centre. Only aircraft get there, and only aircraft capture their nodes (n.air7, updateNodes).
+   Only with REWORK.b7d (src/sim/rework-7d.js): with it off the map is never listed or played.
+   The ground (isles): the walkable ground is the home islands (ellipses), the small islands (discs) and the bridges (a causeway
+   isles.cw wide along each lane between the home islands); everything else is sea, closed for ground units (mapNav), and the cliff
+   islands are closed too (aircraft only). Heights for the rising sea (src/sim/rework-7d.js): a small island is lowest at its edge
+   (he) and highest in its middle (hc), its height falling off with the square of the distance from its centre; a bridge (the
+   causeway, through the islands too) has its lane's height (h); home and cliff islands never flood.
+   Node order: 0 the west Refinery, 1 the centre (the Supply Cache), 2 the east Refinery (the three spots the AI knows from Classic),
+   then the rest. A node with air: true (the cliff islands) is captured by aircraft. */
+MAPS.isles = (() => {
+  const W = 2400, mx = p => [W - p[0], p[1]], wb = MAPS.classic.bases[0];
+  const north = [[0, 0], [440, 0], [560, -160], [820, -290], [1060, -330], [1340, -330], [1580, -290], [1840, -160], [1960, 0], [W, 0]];
+  const south = north.map(([x, y]) => [x, -y]);
+  // the small islands of one lane's west half: [x, y, R, he, hc] (first: nearer home; second: out in the open sea)
+  const isl = (s) => [[820, s * 290, 100, 1.6, 3.4, 'first'], [1060, s * 330, 90, 1.4, 2.6, 'second']];
+  const small = [];
+  for (const s of [-1, 1]) for (const [x, y, R, he, hc, k] of isl(s)) { small.push({ c: [x, y], R, he, hc, k, lane: s < 0 ? 0 : 1 }); small.push({ c: [W - x, y], R, he, hc, k, lane: s < 0 ? 0 : 1 }); }
+  const node = (id, name, x, y, r, air) => [{ id: 'w' + id, name: 'west ' + name, type: 'income', at: [x, y], r, ...(air ? { air: true } : {}) }, { id: 'e' + id, name: 'east ' + name, type: 'income', at: [W - x, y], r, ...(air ? { air: true } : {}) }];
+  const [wr, er] = node('r', 'Refinery', 540, 0, 50), [wf, ef] = node('f', 'Forge', 820, -335, 40), [ws, es] = node('s', 'Spring', 820, 335, 40);
+  const [wy, ey] = node('y', 'Relay', 1060, -375, 40), [wt, et] = node('t', 'Watchtower', 1060, 375, 40), [wk, ek] = node('k', 'cliff Refinery', 860, 0, 70, true);
+  return {
+    id: 'isles', v: 1,
+    display: { name: 'Shattered Isles', desc: 'Islands and narrow bridges; cliff isles only aircraft reach. The sea rises late.', thumb: { style: 'lanes', tint: '#1d3a52' } },
+    size: { w: W, h: 1000 },
+    armyCap: 100,
+    symmetry: 'mirror-x',
+    bases: [
+      { id: 'west', hq: wb.hq, face: [1, 0], sigPad: wb.sigPad, rally: wb.rally, pads: wb.pads },
+      { id: 'east', hq: mx(wb.hq), face: [-1, 0], sigPad: mx(wb.sigPad), rally: mx(wb.rally), pads: wb.pads.map(mx) },
+    ],
+    modes: { '1v1': [['west'], ['east']] },
+    lanes: [
+      { id: 'north', name: 'North', path: north, width: 64 },
+      { id: 'south', name: 'South', path: south, width: 64 },
+    ],
+    blockers: [],
+    isles: {
+      home: [{ c: [290, 0], rx: 330, ry: 275 }, { c: [W - 290, 0], rx: 330, ry: 275 }],
+      small,
+      cliff: [{ c: [860, 0], R: 82, k: 'w' }, { c: [W - 860, 0], R: 82, k: 'e' }, { c: [1200, 0], R: 96, k: 'c' }],
+      cw: 64, x0: 440, x1: W - 440, h: [3.9, 3.4], // the causeway's width, where it runs (between the home islands) and each lane's height
+    },
+    nodes: [
+      wr, { id: 'c', name: 'centre cliff', type: 'income', at: [1200, 0], r: 85, air: true }, er, // the shared Supply Cache on the centre cliff island
+      wf, ef, ws, es, wy, ey, wt, et, wk, ek,
+    ],
+    conditions: ['heavyFog', 'scarce'],
+    fog: 'grid', fogCell: 20, depthW: 1,
+    ai: { lanes: true },
+  };
+})();
+// The ground of an islands map at (u, v): 0 sea, 1 open ground (a home island, a small island or a bridge), 2 a cliff island
+function isleAt(m, u, v) {
+  const I = m.isles;
+  for (const C of I.cliff) if (Math.hypot(u - C.c[0], v - C.c[1]) <= C.R) return 2;
+  for (const H of I.home) { const a = (u - H.c[0]) / H.rx, b = (v - H.c[1]) / H.ry; if (a * a + b * b <= 1) return 1; }
+  for (const S of I.small) if (Math.hypot(u - S.c[0], v - S.c[1]) <= S.R) return 1;
+  if (u >= I.x0 - 40 && u <= I.x1 + 40) for (const ln of m.lanes) if (Math.abs(v - laneYOf(ln, u)) <= I.cw / 2) return 1;
+  return 0;
+}
+// A lane's centre at x (laneY for any map's lane: the islands map asks before it is the current map, in validateMap)
+function laneYOf(ln, x) { const p = ln.path; for (let i = 1; i < p.length; i++) if (x <= p[i][0]) { const [x0, y0] = p[i - 1], [x1, y1] = p[i]; return x1 === x0 ? y1 : y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return p[p.length - 1][1]; }
+const isleOpen = (m, u, v) => isleAt(m, u, v) === 1;
 'use strict';
 const GAME_NAME = 'Extinction Event', VERSION = '3.10'; // bump VERSION with every change
 /* =====================================================================
@@ -1905,12 +1973,15 @@ function nodeOf(i, u) {
   if (d.r && d.r !== NODE_R) n.r = d.r;
   if (d.sight) n.sight = d.sight;
   if (d.heal) n.heal = d.heal; // v2.71: a repair depot's own rate
+  if (d.air) n.air7 = 1; // v3.11 (b7d): a cliff island's node: aircraft capture it (updateNodes)
   if (d.type === 'relic') { n.spent = false; if (d.guards) n.guards = d.guards; if (d.reward) n.reward = d.reward; } // v2.71
   return n;
 }
 const nodeInc = n => n.type ? 0 : (n.mul || 1) * (n.t7 ? N7[n.t7].inc : 1); // v3.07 (b7a): a Refinery pays in full, the other lasting types N7[t].inc of it, a Supply Cache nothing // how many income nodes' worth a node pays (0: a watchtower or forward pad)
 function newGame(diffKey, opts = {}) {
   if (opts.map === 'riftcanyon' && !rwInit(opts.rework).b7c) throw new Error('Rift Canyon needs batch 7c (REWORK.b7c)'); // v3.10
+  if (opts.map === 'isles' && !rwInit(opts.rework).b7d) throw new Error('Shattered Isles needs batch 7d (REWORK.b7d)'); // v3.11
+  if (opts.map === 'riftcanyon') rcVar7d(rwInit(opts.rework).b7d ? 2 : 1); // v3.11 (b7d): Rift Canyon v2 (wider chokes, two-abreast passages) with b7d on
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
     diff: DIFF[diffKey] || DIFF.normal, diffKey, events: [], ...(opts.me === 1 ? { me: 1 } : {}), /* v2.93 (batch 6c, Part C): the player's side when it isn't 0 (the right-hand start); absent = 0, so a default game is v2.92's */ auto: !!opts.autoPlayer, autoDiff: opts.autoDiff || 'normal', shake: 0, front: [null, null], countdown: opts.countdown || 0,
@@ -2268,7 +2339,7 @@ function update(g, dt) {
     statsIncome(g, s, inc.c * dt, inc.e * dt); // v2.51
     side.buff = g.ents.some(b => b.side === s && b.type === 'techlab' && b.hp > 0 && pathMod(b, 'nanoweave')); // v2.15: Support T3 only
   }
-  NAV.x7 = null; R7C.on = rock7c(g) && !g.noStorm; /* v3.10 (b7c) */ if (g.x7b && !g.noStorm) update7b(g, dt); // v3.08 (b7b): the map's extinction event: stages, hazards, dormant nodes (src/sim/rework-7b.js)
+  NAV.x7 = null; R7C.on = rock7c(g) && !g.noStorm; R7C.slow = rwB7d(g) ? B7D.rift.slow : B7C.pass.slow; /* v3.10 (b7c); v3.11 (b7d): two abreast at 75% */ if (g.x7b && !g.noStorm) update7b(g, dt); // v3.08 (b7b): the map's extinction event: stages, hazards, dormant nodes (src/sim/rework-7b.js)
   updateNodes(g, dt);
   updateBunkers(g); // v2.32: right after node ownership changes
   logTick(g, dt);
@@ -2330,7 +2401,8 @@ function updateNodes(g, dt) {
     if (n.dm7) { n.c = [0, 0]; continue; } // v3.08 (b7b): under lava or deep water: dormant, its capture frozen
     let c0 = 0, c1 = 0;
     let w0 = 0, w1 = 0; // capture weight: a Drilled Marine counts 1.5
-    for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (MAP_2D || n.x7 ? Math.hypot(e.u - n.u, e.v - n.v) : Math.abs(e.u - n.u)) <= (n.r || NODE_R)) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
+    if (n.air7) { const r = n.r || NODE_R; for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && e.side <= 1 && UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && Math.hypot(e.u - n.u, e.v - n.v) <= r) { if (e.side === 0) { c0++; w0++; } else { c1++; w1++; } } } // v3.11 (b7d): a cliff island's node: aircraft only, one weight each
+    else for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (MAP_2D || n.x7 ? Math.hypot(e.u - n.u, e.v - n.v) : Math.abs(e.u - n.u)) <= (n.r || NODE_R)) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
     n.c = [c0, c1];
     if (c0 && !c1) n.prog = Math.min(100, n.prog + 8 * Math.sqrt(w0) * dt / (n.t7 ? cap7(n) : 1)); // v3.07 (b7a): a node type's capture time (N7[t].cap × T)
     else if (c1 && !c0) n.prog = Math.max(-100, n.prog - 8 * Math.sqrt(w1) * dt / (n.t7 ? cap7(n) : 1));
@@ -2343,6 +2415,7 @@ function updateNodes(g, dt) {
       n.owner = o;
       if (n.type === 'relic' && o !== null) relicTaken(g, n, o); // v2.71
       if (n.t7) took7(g, n, o); // v3.07 (b7a): counts, a Supply Cache's payout
+      if (n.air7 && o !== null && g.x7b && g.x7b.cc) { g.x7b.cc[o]++; g.x7b.ccK[o][n.t7] = (g.x7b.ccK[o][n.t7] || 0) + 1; } // v3.11 (b7d): a cliff island taken by aircraft (the reports)
     }
   }
 }
@@ -2695,7 +2768,7 @@ function setStance(g, s, v) {
 
 function moveToward(u, d, tu, tv, dt, mul = 1) { // mul: speed multiplier (creep, v2.18)
   if (d.blink) return hopMove(u, d, tu, tv); // v2.86: a batch 4a Wraithwing hops instead of flying
-  if (R7C.on && !d.air && !u.bur && pass7c(u.u, u.v) >= 0) mul *= B7C.pass.slow; // v3.10 (b7c): single file through a Rift Canyon passage at half speed (a burrower at full speed)
+  if (R7C.on && !d.air && !u.bur && pass7c(u.u, u.v) >= 0) mul *= R7C.slow; // v3.10 (b7c): single file through a Rift Canyon passage at half speed (a burrower at full speed)
   if (RDG.list && !RDG.busy && !d.air && !u.bur) return ridgeMove(u, d, tu, tv, dt, mul); // v2.83: a Worldbreaker's ridge in the way (only while one stands)
   return moveToward0(u, d, tu, tv, dt, mul);
 }
@@ -2745,14 +2818,14 @@ const laneTv = (u, x) => !MAP_LANED || u.lane == null ? u.laneV : laneY(MAP.lane
 // shove) is put back on the nearest open cell. Maps without blockers (Classic) never use any of this.
 const NAV = { on: false, cell: 20, pad: 14, re: 40, age: 2, now: 0, nx: 0, ny: 0, y0: 0, b: null, h: null, hOn: false, hCost: 40, x7: null, x7d: null }; // h, hOn, x7, x7d (v3.08, b7b): lava and deep water for paths planned around them (src/sim/rework-7b.js)
 function mapNav() {
-  const bl = MAP.blockers || []; NAV.on = bl.length > 0; NAV.b = null; if (!NAV.on) return;
+  const bl = MAP.blockers || []; NAV.on = bl.length > 0 || !!MAP.isles; NAV.b = null; if (!NAV.on) return; // v3.11 (b7d): an islands map: the sea and the cliff islands closed (src/sim/maps-isles.js)
   const C = NAV.cell; NAV.nx = Math.ceil(MAP.size.w / C); NAV.y0 = -MAP.size.h / 2; NAV.ny = Math.ceil(MAP.size.h / C);
   NAV.b = new Uint8Array(NAV.nx * NAV.ny);
   const inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   const segD = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1) : 0; return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
   for (let j = 0; j < NAV.ny; j++) for (let i = 0; i < NAV.nx; i++) {
     const x = (i + 0.5) * C, y = NAV.y0 + (j + 0.5) * C;
-    NAV.b[j * NAV.nx + i] = bl.some(o => inPoly(x, y, o.poly) || o.poly.some((p, k) => segD(x, y, o.poly[(k || o.poly.length) - 1], p) < NAV.pad)) ? 1 : 0;
+    NAV.b[j * NAV.nx + i] = MAP.isles ? (isleOpen(MAP, x, y) ? 0 : 1) : bl.some(o => inPoly(x, y, o.poly) || o.poly.some((p, k) => segD(x, y, o.poly[(k || o.poly.length) - 1], p) < NAV.pad)) ? 1 : 0;
   }
 }
 mapNav(); MAP_HOOKS.push(mapNav);
@@ -2872,11 +2945,12 @@ function updateUnit(g, u, foes, dt) {
   if (d.tunnel && ruinStep(g, u, d, side, dt, st, cs)) return; // v2.83: an AI's Ruinmaw on its way to, or at, its spot // v2.82: a Gorebore underground on its way, or erupting
   if (u.type === 'artillery') { // v2.82: the Artillery deploys before firing and packs up before moving
     const tb = cs && cs.want ? cs.want : cs && cs.go && best && best.side === NEUTRAL ? null : best;
-    if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t, st === 'hold')) return;
+    if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t || (!!u.ex7 && sea7d(g) && !(u.ex7.at > g.t)), st === 'hold')) return; // v3.11 (b7d): an AI's Artillery packs up to walk out of the rising sea
   }
   if (u.ex7 && ex7b(g, u, d, dt, sp)) return;
   if (R7C.on && g.x7b.rb.length && rub7c(g, u, d, st, best, side, dt, sp)) return; // v3.10 (b7c): clearing rubble (src/sim/rework-7c.js)
   if (R7C.on && u.rb7) u.rb7 = 0;
+  if (u.cl7 !== undefined && !side.direct && cliffMove7d(g, u, d, best, dt, sp)) return; // v3.11 (b7d): an AI aircraft taking or holding a cliff island (src/sim/rework-7d.js)
   // v3.08 (b7b): an AI's group move off a meteor marker or out of lava or deep water (src/sim/rework-7b.js)
   if (g.meteor && g.meteor.at && side.persona && !g.sides[u.side].bot && !d.air && !u.siege && !u.dep && !u.bur) { const p = meteorDodge(g, u); if (p) { u.tgt = 0; u.chT = 0; moveToward(u, d, p[0], p[1], dt, sp); return; } } // v2.72: an AI's unit steps out of a meteor's circle
   if (u.aiBack > g.t && !u.siege) { u.tgt = 0; u.chT = 0; { const bu = side.backU != null ? side.backU : home; moveToward(u, d, bu, laneTv(u, bu), dt, sp); } return; } // v2.38: a Default AI pulls it back for a moment (unit timing)
@@ -8430,7 +8504,7 @@ function shuffle7a(g) {
   let cache = 0, gun = 0;
   for (const sl of S) {
     if (sl.some(n => home.includes(n))) { for (const n of sl) n.t7 = 'ref'; continue; }
-    const ok = N7_KEYS.filter(k => !(k === 'cache' && cache) && !(k === 'gun' && (gun || sl.length > 1)));
+    const ok = N7_KEYS.filter(k => !(k === 'cache' && cache) && !(k === 'gun' && (gun || sl.length > 1)) && !((k === 'relay' || k === 'gun') && sl.some(n => n.air7))); // v3.11 (b7d): never a Relay or a Gun Emplacement on a cliff island
     let tot = 0; for (const k of ok) tot += SHUF7.w[k];
     let x = R() * tot, t = ok[ok.length - 1]; for (const k of ok) { x -= SHUF7.w[k]; if (x < 0) { t = k; break; } }
     if (t === 'cache') cache++; if (t === 'gun') gun++;
@@ -8754,6 +8828,7 @@ function setup7b(g, opts) {
     let hw = 1e9; for (let s = 0; s < 2; s++) { const n = homeRef7b(g, s); if (n) hw = Math.min(hw, Math.abs(X.mid - n.u) - (n.r || NODE_R) - EV7B.keep); }
     X.hw = Math.max(0, Math.round(hw)); // the half-width a hazard never passes (each side's closest Refinery and everything behind it stay dry)
     if (T.kind === 'rock') setup7c(g); // v3.10 (b7c): Rift Canyon's rockslides (src/sim/rework-7c.js)
+    if (T.kind === 'sea') setup7d(g); // v3.11 (b7d): Shattered Isles' rising sea (src/sim/rework-7d.js)
   }
 }
 // The lanes the event takes, and how far (half-width about the middle) at event time t: [{ k: lane, s: shallow, d: deep or lava }]
@@ -8789,6 +8864,7 @@ const haz7b = (g, u, v) => g.x7b ? hazZ7b(g, g.x7b.z, u, v) : 0; // now
 // The lanes the event will close (deep water or lava at the end), once it is announced: the AI keeps out of them
 function shut7b(g) {
   const X = g.x7b; if (!X || X.st < 1) return [];
+  if (X.m === 'sea') return shut7d(g); // v3.11 (b7d): the south lane while its bridges go deep
   if (X.m === 'lava') return X.lane >= 0 ? [X.lane] : [];
   if (X.m === 'flood') return MAP.lanes.map((_, k) => k).filter(k => !(MAP.lanes.length > 2 && k === 1));
   return [];
@@ -8798,6 +8874,7 @@ function doom7b(g, n) {
   const X = g.x7b; if (!X || !n) return false;
   if (n.dm7) return true;
   if (X.m === 'rock') return doom7c(g, n); // v3.10 (b7c): buried, or announced to be
+  if (X.m === 'sea') return !!n.air7 || doom7d(g, n); // v3.11 (b7d): a cliff island (no ground group gets there), or under deep water within 20 s
   if (X.st < 1 || !X.zEnd) return false;
   return hazZ7b(g, X.zEnd, n.u, n.v || 0) >= 2;
 }
@@ -8815,6 +8892,7 @@ function update7b(g, dt) {
     if (st >= 4) ev(g, { type: 'ev7bHq' });
   }
   if (X.m === 'rock') rock7cTick(g, T, t, st, dt); // v3.10 (b7c): rockfalls, slides and rubble (src/sim/rework-7c.js)
+  else if (X.m === 'sea') sea7dTick(g, T, t, st, dt); // v3.11 (b7d): the rising sea and its tides (src/sim/rework-7d.js)
   else if (X.m === 'meteor') { if (st >= 2) meteors7b(g, T, t); }
   else if (st >= 2 || X.z.length) { // (the clock can only go back in a preview; then the water leaves and the nodes come back)
     const had = X.z.length; X.z = st >= 2 ? zones7b(g, t) : []; X.za = st >= 2 ? zones7b(g, t + (X.m === 'lava' ? EV7B.lava.ahead : EV7B.flood.ahead)) : [];
@@ -8846,7 +8924,7 @@ function units7b(g, dt) {
 // One hazard hit, counted (the reports: value lost to hazards per side)
 function hurt7b(g, e, amt, w) {
   const X = g.x7b, h0 = e.hp;
-  damage(g, e, amt, w, -1);
+  if ((w === 'meteor7' || w === 'rock7') && rwB7d(g)) pct7d(g, e, amt); else damage(g, e, amt, w, -1); // v3.11 (b7d): a meteor or rockfall: amt is the share of each pool (src/sim/rework-7d.js)
   if (e.hp <= 0 && h0 > 0 && !e.temp) { const c = rwD(g, e.type).cost, s = e.side; X.loss[s] += c.c + c.e; X.lossN[s]++; X.lossK[s][w] = (X.lossK[s][w] || 0) + c.c + c.e; }
 }
 // The navigation overlay for paths planned around lava and deep water (NAV.h: 1 on a closed cell; the zones a moment ahead)
@@ -8897,7 +8975,7 @@ function impact7b(g, m) {
   for (const e of g.ents.slice()) {
     if (e.kind !== 'u' || e.hp <= 0 || e.side > 1 || e.gone) continue;
     if (Math.hypot(e.u - m.u, e.v - m.v) > m.r) continue;
-    hurt7b(g, e, meteorHit7b2(g, e), 'meteor7'); // v3.09 (b7b2): 50 + 8%, past shields (src/sim/rework-7b2.js)
+    hurt7b(g, e, rwB7d(g) ? met7d(g, m.big) : meteorHit7b2(g, e), 'meteor7'); // v3.09 (b7b2): 50 + 8%, past shields (src/sim/rework-7b2.js); v3.11 (b7d): 35% of each pool, a giant 70%
   }
   ev(g, { type: 'ev7bImpact', u: m.u, v: m.v, r: m.r, big: !!m.big });
 }
@@ -8951,6 +9029,7 @@ function ai7b(g, s, D, mine, theirs, threat, myV, thV) {
   // nodes that will flood: no capture group goes there
   for (const k of ['capT', 'capT2', 'cap7']) if (side[k] && doom7b(g, g.nodes[side[k].node])) { side[k] = null; C.drop = (C.drop || 0) + 1; }
   // lanes being consumed: the army moves to the dry lane (Two-Lane) or the centre (Three-Lane)
+  if (X.m === 'sea') ai7d(g, s, D, mine, theirs); // v3.11 (b7d): off ground about to go deep (src/sim/rework-7d.js)
   const shut = shut7b(g);
   if (MAP_LANED && shut.length) {
     const dry = MAP.lanes.map((_, k) => k).filter(k => !shut.includes(k));
@@ -8965,7 +9044,7 @@ function ai7b(g, s, D, mine, theirs, threat, myV, thV) {
   // its units in lava or deep water: out, after its reaction time
   if (X.m !== 'meteor' && X.st >= 2) {
     const dl = EV7B.ai.delay[D.label] ?? 1;
-    for (const u of mine) if (u.wt7 >= 2 && !u.ex7) { const p = out7b(g, u); if (p) { u.ex7 = { u: p[0], v: p[1], t: g.t + 12, at: g.t + dl, dry: 1 }; C.out++; } }
+    for (const u of mine) if (u.wt7 >= 2 && !u.ex7) { const p = X.m === 'sea' ? out7d(g, u) : out7b(g, u); /* v3.11 (b7d) */ if (p) { u.ex7 = { u: p[0], v: p[1], t: g.t + 12, at: g.t + dl, dry: 1 }; C.out++; } }
   }
   // Classic on Hard: the army spreads across the lane's depth while meteors fall
   if (X.m === 'meteor' && D.label === 'Hard') for (const u of mine) if (!u.sp7 && !UDEF[u.type].air) { u.sp7 = 1; u.laneV = clamp(((u.id * 47) % 9 - 4) * EV7B.ai.spread, -LANE_V + 8, LANE_V - 8); }
@@ -8976,10 +9055,11 @@ function ai7b(g, s, D, mine, theirs, threat, myV, thV) {
   }
 }
 // A spot a pod, warp-in or tunnel exit may use: not in lava or deep water
-const dry7b = (g, u, v) => !g.x7b || haz7b(g, u, v) < 2;
+const dry7b = (g, u, v) => !g.x7b || (g.x7b.m === 'sea' ? seaAt7d(g, u, v) : haz7b(g, u, v)) < 2; // v3.11 (b7d): the rising sea
 // The player's Attack lane picker: 0 dry, 1 being consumed (announced), 2 closed (deep water or lava across it)
 function laneState7b(g, k) {
   const X = g.x7b; if (X && X.m === 'rock') return laneState7c(g, k); // v3.10 (b7c): rubble on Rift Canyon
+  if (X && X.m === 'sea') return laneState7d(g, k); // v3.11 (b7d): the south lane at high tide
   if (!X || X.st < 1) return 0;
   if (!shut7b(g).includes(k)) return 0;
   const Z = X.z.find(z => z.k === k), H = X.hw;
@@ -8991,6 +9071,7 @@ function ev7bText(g, st) {
   const ln = X.lane >= 0 && MAP.lanes[X.lane] ? MAP.lanes[X.lane].id : '', lead = T.s1 - T.warn, gap = Math.round((T.s2 - T.s1) / 60);
   const hq = 'Both HQs now take 25% more damage';
   if (X.m === 'rock') return ev7cText(g, st); // v3.10 (b7c)
+  if (X.m === 'sea') return ev7dText(g, st); // v3.11 (b7d)
   if (X.m === 'meteor') return ['', `Meteor storm in ${lead} s: meteors will fall across the battlefield. Keep moving`, 'Meteor storm: a meteor every 6 s. Watch the ground markers', 'The meteor storm grows: a meteor every 3 s', `Final stage: meteors every 1.5 s, a giant one every 20 s. ${hq}`][st] || '';
   if (X.m === 'lava') return ['', `Lava will flood the ${ln} lane in ${lead} s`, `Lava flows: the ${ln} lane is burning from the middle`, `The lava spreads faster along the ${ln} lane`, `Final stage: the ${ln} lane is lava up to the Refineries. ${hq}`][st] || '';
   if (X.m === 'flood') return ['', `The sea rises in ${lead} s: the north and south lanes will flood`, 'Rising flood: shallow water slows the north and south lanes', 'Deep water in the north and south lanes; the shallows spread', `Final stage: the outer lanes are under deep water, the centre floods. ${hq}`][st] || '';
@@ -9062,7 +9143,7 @@ const B7C = {
 EV7B.T.riftcanyon = { kind: 'rock', name: 'Rockslides', warn: 855, s1: 900, s2: 1140, s3: 1380 }; // Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00
 LAYOUT7A.riftcanyon = { wr: 'ref', er: 'ref', c: 'cache', ws: 'spring', es: 'spring', wy: 'relay', ey: 'relay', wt: 'tower', et: 'tower' };
 DMG.rock7 = { light: 1, heavy: 1, vehicle: 1, air: 1, building: 0 }; // a rockfall or a slide: units only (aircraft too), past shields (damage1)
-const R7C = { on: false }; // this tick's game is a rockslide map (update; moveToward reads it)
+const R7C = { on: false, slow: 0.5 }; // slow (v3.11): a passage's speed this game (b7d: 75%, two abreast) // this tick's game is a rockslide map (update; moveToward reads it)
 const FLOOR7C = 1, RIM7C = 0;
 const rock7c = g => !!(g && g.x7b && g.x7b.m === 'rock');
 const rockHit7c = (g, e) => B7C.meteor.flat + B7C.meteor.pct * e.maxHp;
@@ -9081,6 +9162,7 @@ const spot7c = k => spots7c().find(p => p.k === k);
 // At setup7b on a rockslide map: the event's own state
 function setup7c(g) {
   const X = g.x7b;
+  if (rwB7d(g)) X.flR = [0, 0]; // v3.11 (b7d): flank units that crossed into the other lane
   Object.assign(X, { rb: [], sl: {}, ann: [], pn: 0, cx: [{ n: 0, b: 0 }, { n: 0, b: 0 }], clr: [0, 0], rbD: [0, 0], use: [[0, 0], [0, 0]], pick: [[0, 0], [0, 0]], fl: [0, 0], aiR: [{}, {}], ut: 0 });
 }
 // Rubble may land here: never on an HQ, a building, a pad, inside a base (an HQ's cover) or on a side's closest Refinery
@@ -9117,7 +9199,7 @@ function rock7cTick(g, T, t, st, dt) {
     if (e.kind !== 'u' || e.hp <= 0 || e.side > 1 || UDEF[e.type].air) continue;
     const k = pass7c(e.u, e.v);
     if (k >= 0) { if (!e.ps7) { const P = C.pass[k]; e.ps7 = [k, e.v < (P.y0 + P.y1) / 2 ? -1 : 1]; } }
-    else if (e.ps7) { const P = C.pass[e.ps7[0]], sg = e.v < (P.y0 + P.y1) / 2 ? -1 : 1; if (sg !== e.ps7[1]) { X.cx[e.side].n++; if (e.bur) X.cx[e.side].b++; } e.ps7 = undefined; }
+    else if (e.ps7) { const P = C.pass[e.ps7[0]], sg = e.v < (P.y0 + P.y1) / 2 ? -1 : 1; if (sg !== e.ps7[1]) { X.cx[e.side].n++; if (e.bur) X.cx[e.side].b++; if (e.fl7 !== undefined && X.flR) X.flR[e.side]++; /* v3.11 (b7d): a flank unit that reached the other lane */ } e.ps7 = undefined; }
     if (sec && e.u > 620 && e.u < L - 620 && MAP_LANED) X.use[e.side][laneOfPt(e.u, e.v)]++;
   }
 }
@@ -9135,7 +9217,7 @@ function slide7c(g, k, big) {
   const p = { i: ++X.pn, k, kind: S.kind, u: S.u, v: S.v, r, hp, max: hp, big: big ? 1 : 0, t: g.t, dm: [0, 0] };
   X.rb.push(p); X.sl[k] = { big: p.big, c: null, n: ((X.sl[k] && X.sl[k].n) || 0) + 1 };
   const w = P(p.u, p.v, 0); fxBoom(g, w.x, w.y, big ? 90 : 60); g.shake = Math.max(g.shake || 0, big ? 7 : 4);
-  for (const e of g.ents.slice()) if (e.kind === 'u' && e.hp > 0 && e.side <= 1 && !e.gone && Math.hypot(e.u - p.u, e.v - p.v) <= r) hurt7b(g, e, rockHit7c(g, e), 'rock7');
+  for (const e of g.ents.slice()) if (e.kind === 'u' && e.hp > 0 && e.side <= 1 && !e.gone && Math.hypot(e.u - p.u, e.v - p.v) <= r) hurt7b(g, e, rwB7d(g) ? met7d(g, false) : rockHit7c(g, e), 'rock7'); // v3.11 (b7d): 35% of each pool
   nav7c(g);
   ev(g, { type: 'ev7cPile', k, kind: S.kind, big: !!big, u: p.u, v: p.v });
   return p;
@@ -9198,7 +9280,7 @@ function impact7c(g, m) {
   for (const e of g.ents.slice()) {
     if (e.kind !== 'u' || e.hp <= 0 || e.side > 1 || e.gone) continue;
     if (Math.hypot(e.u - m.u, e.v - m.v) > m.r) continue;
-    hurt7b(g, e, rockHit7c(g, e), 'rock7');
+    hurt7b(g, e, rwB7d(g) ? met7d(g, false) : rockHit7c(g, e), 'rock7'); // v3.11 (b7d): 35% of each pool
   }
   ev(g, { type: 'ev7cImpact', u: m.u, v: m.v, r: m.r });
 }
@@ -9318,9 +9400,9 @@ function ai7c(g, s, D, army) {
     if (grp.length < 2) continue;
     let cu = 0, cv = 0; for (const u of grp) { cu += u.u; cv += u.v; } cu /= grp.length; cv /= grp.length;
     const tu = p.u + dir * (p.r + 80), tv = p.v, path = NAV.on ? navPath(cu, cv, tu, tv) : null;
-    const spd = grp.map(u => rwD(g, u.type).speed).sort((a, b) => a - b)[grp.length >> 1] || 30;
+    const spd = rwB7d(g) ? B7D.ai.spd : grp.map(u => rwD(g, u.type).speed).sort((a, b) => a - b)[grp.length >> 1] || 30; // v3.11 (b7d): the way around priced at one speed for every faction
     let len = 0, slow = 0; if (path) { let a = [cu, cv]; for (const q of path) { const l = Math.hypot(q[0] - a[0], q[1] - a[1]); len += l; if (pass7c(q[0], q[1]) >= 0) slow += l; a = q; } }
-    const extra = path ? (len + slow * (1 / B7C.pass.slow - 1) - Math.hypot(tu - cu, tv - cv)) / spd : 1e9;
+    const extra = path ? (len + slow * (1 / R7C.slow - 1) - Math.hypot(tu - cu, tv - cv)) / spd : 1e9;
     R[p.i] = extra > B7C.ai.detour ? 'clear' : 'go';
     if (R[p.i] === 'go') for (const u of grp) u.lane = RIM7C;
   }
@@ -9333,6 +9415,263 @@ function ai7c(g, s, D, army) {
       for (const u of army) if (!u.ex7 && pass7c(u.u, u.v) === +k[1]) { u.ex7 = { u: P.x, v: u.v < mid ? P.y0 - 30 : P.y1 + 30, t: g.t + B7C.ai.out, at: g.t + dl }; (side.x7 || (side.x7 = { dodge: 0, out: 0 })).out++; }
     }
   }
+}
+/* ---------- Batch 7d (v3.11, docs/MAPS.md "7d", docs/BALANCE_AUDIT.md section 24): Shattered Isles, the rising sea, fair meteors ----------
+   One switch, REWORK.b7d (rwB7d), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7d isles"). Off: v3.10
+   exactly (FP_V310): Shattered Isles is never listed and can't be played (newGame refuses it), meteors and rockfalls are 7c's
+   40 + 12%, Rift Canyon is its v1 map, and nothing below runs.
+   On:
+   - Meteors and rockfalls (impact7b, impact7c, slide7c through hurt7b and pct7d): each hit takes B7D.met.pct (35%) of the unit's max
+     health off its health and the same share of its max shields off its shields, each from its own pool, nothing else counted
+     (no armour, cover, brace or corrosion); a giant meteor B7D.met.big (70%) of each.
+   - Rift Canyon v2 (RC7D below, chosen per game: rcVar7d): both Floor chokes 20 px wider (open y 20 to 125), and each burrow passage
+     two navigation cells wide (two abreast) at B7D.rift.slow (75%) speed (R7C.slow); everything else is v1's.
+   - The Rift Canyon AI's rubble rule (ai7c) prices the way around at one speed for every faction (B7D.ai.spd), so a swarm of fast
+     units clears a pile exactly when a slow army would; the flank count (X.flR) counts units that crossed into the other lane.
+   - Shattered Isles (src/sim/maps-isles.js): islands and bridges; the cliff islands only aircraft reach, their nodes captured by
+     aircraft (n.air7 in updateNodes; enemy aircraft on the island pause it). Its layout LAYOUT7A.isles; Shuffle never puts a Relay
+     or a Gun Emplacement on a cliff island (shuffle7a).
+   - The rising sea (EV7B.T.isles, kind 'sea', 7b's framework: banners, countdown, Stage 3 HQ damage, the 30:00 Draw): every spot has
+     a height (height7d: home and cliff islands never flood; a small island low at its edge, high in its middle; the bridges higher
+     still, the south ones lower than the north). The sea level (level7d) rises one step at each stage, and a tide every
+     B7D.sea.tide s adds one more step for its second half (low tide first), each change taking B7D.sea.ramp s. Water deeper than 0
+     slows ground units 40% (Three-Lane's flood), deeper than B7D.sea.deep hurts them 8% of max health a second; a node under deep
+     water is dormant until the water drops; aircraft are untouched. Stage 1 high tide: the small islands' low edges; Stage 2 high
+     tide: the outer (second) small islands' nodes under deep water, uncovered at low tide; Stage 3 high tide: the south bridges deep
+     (the south lane closed until low tide), the first islands' nodes too.
+   - The AI (ai7d, from ai7b): aircraft take and hold the cliff islands by personality and contest the enemy's it can see; nodes about
+     to flood dropped (doom7d), units pulled off ground about to go deep (out7d), the south lane left while it closes (shut7d). */
+REWORK.b7d = true; RW_KEYS.push('b7d');
+const rwB7d = g => !!(g && g.rw && g.rw.b7d);
+const B7D = {
+  met: { pct: 0.35, big: 0.70 },
+  rift: { slow: 0.75 },
+  sea: { tide: 90, half: 45, ramp: 10, deep: 0.5, ahead: 5, doom: 20 },
+  ai: { spd: 35, air: { boomer: 1, economist: 2, turtle: 2 }, cut: 0.7, every: 3, hold: 40, flee: 1.6 },
+};
+EV7B.T.isles = { kind: 'sea', name: 'Rising sea', warn: 855, s1: 900, s2: 1140, s3: 1380 }; // Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00
+LAYOUT7A.isles = { wr: 'ref', er: 'ref', c: 'cache', wf: 'forge', ef: 'forge', ws: 'spring', es: 'spring', wy: 'relay', ey: 'relay', wt: 'tower', et: 'tower', wk: 'ref', ek: 'ref' };
+// One meteor or rockfall hit under b7d: frac of max health off health, frac of max shields off shields (damage()'s guards kept)
+function pct7d(g, e, frac) {
+  if (e.shielded || e.gone || e.phT > g.t || !(e.hp > 0)) return;
+  const sh0 = e.shp || 0;
+  if (e.maxShp && e.shp > 0) { e.shp = Math.max(0, e.shp - frac * e.maxShp); e.shpT = g.t; e.shpHit = g.t; if (e.rsH && e.shp <= 0) e.rsBrk = 1; }
+  const hit = frac * e.maxHp;
+  statsDamage(g, e, sh0 - (e.shp || 0) + Math.min(hit, Math.max(0, e.hp)), -1);
+  e.hp -= hit; e.hitT = 0.12; e.lastHurt = g.t;
+  if (e.hp <= 0) kill(g, e, -1, 'meteor7');
+}
+const met7d = (g, big) => big ? B7D.met.big : B7D.met.pct;
+/* ---- Rift Canyon v2 (b7d): wider chokes, two-abreast passages ---- */
+const RC7D = (() => {
+  const m = JSON.parse(JSON.stringify(MAPS.riftcanyon)), W = m.size.w, mx = p => [W - p[0], p[1]];
+  m.v = 2;
+  const wallW = m.blockers.find(b => b.id === 'wallW').poly.map(([x, y]) => [x === 750 ? 730 : x, y]); // the passage two cells wide (open x 740 to 780)
+  m.blockers.find(b => b.id === 'wallW').poly = wallW;
+  m.blockers.find(b => b.id === 'wallE').poly = wallW.map(mx).reverse();
+  const S = m.blockers.find(b => b.id === 'south'); S.poly = S.poly.map(([x, y]) => [x, y === 105 ? 125 : y]); // both chokes open to y 125
+  m.canyon.pass = [{ x: 760, y0: -130, y1: 20, w: 40 }, { x: W - 760, y0: -130, y1: 20, w: 40 }];
+  return m;
+})();
+const RC_VAR = { 1: MAPS.riftcanyon, 2: RC7D };
+// The Rift Canyon a game plays: v2 with b7d on, v1 off (newGame; a save's map version, deserialize)
+function rcVar7d(v) { const m = RC_VAR[v]; if (m) MAPS.riftcanyon = m; return !!m; }
+/* ---- The rising sea ---- */
+const sea7d = g => !!(g && g.x7b && g.x7b.m === 'sea');
+// The sea level at event time t, in steps: 0 before Stage 1; one more step at each stage; the tide one more for the second half of
+// each B7D.sea.tide s cycle from Stage 1 (low first); every change over B7D.sea.ramp s
+function level7d(T, t) {
+  if (!T || t < T.s1) return 0;
+  const S = B7D.sea, r = S.ramp;
+  let b = 0; for (const a of [T.s1, T.s2, T.s3]) b += clamp((t - a) / r, 0, 1);
+  const c = t - T.s1, k = Math.floor(c / S.half), p = c - k * S.half;
+  return b + (k % 2 ? Math.min(1, p / r) : k > 0 ? Math.max(0, 1 - p / r) : 0);
+}
+// The tide at event time t: hi (high now), and the seconds to the next high and the next low tide (null before the Warning)
+function tide7d(T, t) {
+  const S = B7D.sea;
+  if (t < T.s1) return { hi: false, toHi: T.s1 + S.half - t, toLo: T.s1 - t, pre: true };
+  const c = t - T.s1, k = Math.floor(c / S.half), nb = T.s1 + (k + 1) * S.half - t, hi = k % 2 === 1;
+  return { hi, toHi: hi ? nb + S.half : nb, toLo: hi ? nb : nb + S.half, k };
+}
+// Every spot's height (steps): home and cliff islands never flood (99); a small island he at its edge to hc in its middle (falling
+// with the square of the distance); a bridge (the causeway along each lane) its lane's height; the open sea -9
+function height7d(u, v) {
+  const I = MAP.isles; if (!I) return 99;
+  for (const C of I.cliff) if (Math.hypot(u - C.c[0], v - C.c[1]) <= C.R) return 99;
+  for (const H of I.home) { const a = (u - H.c[0]) / H.rx, b = (v - H.c[1]) / H.ry; if (a * a + b * b <= 1) return 99; }
+  let h = -9;
+  for (const S of I.small) { const d = Math.hypot(u - S.c[0], v - S.c[1]); if (d <= S.R) { const q = d / S.R; h = Math.max(h, S.he + (S.hc - S.he) * (1 - q * q)); } }
+  if (u >= I.x0 - 40 && u <= I.x1 + 40) for (let k = 0; k < MAP.lanes.length; k++) if (Math.abs(v - laneY(MAP.lanes[k], u)) <= I.cw / 2) h = Math.max(h, I.h[k]);
+  return h;
+}
+const wet7d = (Lv, h) => Lv - h > B7D.sea.deep ? 2 : Lv - h > 0 ? 1 : 0; // 0 dry, 1 shallow, 2 deep
+const seaAt7d = (g, u, v, Lv = g.x7b.L) => Lv > 0 ? wet7d(Lv, height7d(u, v)) : 0;
+// The heights of the navigation grid's cells, once per map (NAV.hg)
+function navHg7d() {
+  if (NAV.hgM === MAP && NAV.hg) return NAV.hg;
+  const C = NAV.cell, hg = new Float32Array(NAV.nx * NAV.ny);
+  for (let j = 0; j < NAV.ny; j++) for (let i = 0; i < NAV.nx; i++) hg[j * NAV.nx + i] = height7d((i + 0.5) * C, NAV.y0 + (j + 0.5) * C);
+  NAV.hg = hg; NAV.hgM = MAP; return hg;
+}
+// At setup7b on a sea map: the event's own state
+function setup7d(g) {
+  Object.assign(g.x7b, { L: 0, La: 0, Lt: 0, tp: -1, cc: [0, 0], ccK: [{}, {}], air: [0, 0], low: [0, 0], ex: [0, 0] });
+}
+// Once a tick on a sea map (update7b): the level, the tide's events, dormant nodes and units in the water (every EV7B.tick s),
+// the navigation overlay for AI paths around deep water
+function sea7dTick(g, T, t, st, dt) {
+  const X = g.x7b, S = B7D.sea;
+  X.L = level7d(T, t); X.La = level7d(T, t + S.ahead);
+  const lr = level7d(T, t + S.ramp);
+  if (Math.abs(lr - X.L) > 0.005) X.Lt = lr; else { const td = tide7d(T, t); X.Lt = level7d(T, t + Math.min(td.toHi, td.toLo) + S.ramp); }
+  if (t >= T.s1) { const k = Math.floor((t - T.s1) / S.half); if (k !== X.tp) { const was = X.tp; X.tp = k; if (was >= 0 || k > 0) { const td = tide7d(T, t); ev(g, { type: 'ev7dTide', hi: td.hi, st, toHi: td.toHi, toLo: td.toLo }); } } }
+  if (Math.floor(t / EV7B.tick) !== Math.floor((t - dt) / EV7B.tick)) { nodes7d(g); units7d(g, EV7B.tick); }
+  if (X.La > 0 && NAV.on) { navSea7d(g); NAV.x7 = X; NAV.x7d = [!!g.sides[0].direct, !!g.sides[1].direct]; }
+}
+function nodes7d(g) {
+  const X = g.x7b;
+  for (const n of g.nodes) {
+    const h = !n.air7 && seaAt7d(g, n.u, n.v || 0) >= 2;
+    if (h && !n.dm7) { n.dm7 = 1; n.dmO = n.owner; n.owner = null; ev(g, { type: 'ev7bNode', n: n.id, on: 0 }); }
+    else if (!h && n.dm7) { n.owner = n.dmO === undefined ? null : n.dmO; delete n.dm7; delete n.dmO; ev(g, { type: 'ev7bNode', n: n.id, on: 1 }); }
+  }
+}
+function units7d(g, dt) {
+  const X = g.x7b;
+  for (const e of g.ents.slice()) {
+    if (e.kind !== 'u' || e.hp <= 0 || e.side > 1) continue;
+    if (UDEF[e.type].air || e.gone) { if (e.wt7) delete e.wt7; continue; }
+    const h = seaAt7d(g, e.u, e.v);
+    if (!h) { if (e.wt7) delete e.wt7; continue; }
+    e.wt7 = h;
+    if (h >= 2) hurt7b(g, e, e.maxHp * EV7B.flood.dps * dt, 'haz7');
+  }
+}
+// NAV.h: the cells under deep water a moment ahead (AI paths plan around them; a player's on Retreat)
+function navSea7d(g) {
+  const X = g.x7b, key = Math.round(X.La * 40);
+  if (NAV.h && NAV.hk7 === key && NAV.hm === MAP.id + ':sea') return;
+  NAV.hk7 = key; NAV.hm = MAP.id + ':sea';
+  const N = NAV.nx * NAV.ny, hg = navHg7d(); if (!NAV.h || NAV.h.length !== N) NAV.h = new Uint8Array(N);
+  const lim = X.La - B7D.sea.deep; for (let q = 0; q < N; q++) NAV.h[q] = hg[q] < lim ? 1 : 0;
+}
+// Where a ground unit about to be (or already) in deep water walks: the nearest open cell that stays out of deep water at level Lv
+function out7d(g, e, Lv) {
+  if (!NAV.on) return null;
+  const hg = navHg7d(), [i0, j0] = navCell(e.u, e.v), C = NAV.cell, lim = (Lv === undefined ? Math.max(g.x7b.L, g.x7b.La) : Lv) - B7D.sea.deep;
+  for (let r = 1; r < 16; r++) {
+    let best = null, bd = 1e9;
+    for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+      const i = i0 + di, j = j0 + dj; if (i < 0 || j < 0 || i >= NAV.nx || j >= NAV.ny) continue;
+      const q = j * NAV.nx + i; if (NAV.b[q] || hg[q] < lim + 0.05) continue;
+      const x = (i + 0.5) * C, y = NAV.y0 + (j + 0.5) * C, dd = Math.hypot(x - e.u, y - e.v); if (dd < bd) { bd = dd; best = [x, y]; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+// A node dormant now, or under deep water within B7D.sea.doom s (a capture group won't start for it)
+function doom7d(g, n) {
+  if (n.dm7) return true; if (n.air7) return false;
+  const T = EV7B.T[MAP.id]; return wet7d(level7d(T, te7b(g) + B7D.sea.doom), height7d(n.u, n.v || 0)) >= 2;
+}
+// The south lane is deep across its bridges now or within 15 s (the AI keeps out of it)
+function shut7d(g) {
+  const T = EV7B.T[MAP.id], I = MAP.isles, t = te7b(g), out = [];
+  for (let k = 0; k < MAP.lanes.length; k++) if (Math.max(g.x7b.L, level7d(T, t + 15)) - I.h[k] > B7D.sea.deep) out.push(k);
+  return out;
+}
+// The lane picker (laneState7b): 2 closed now (the lane's bridges deep), 1 it closes at the next high tide, 0 open
+function laneState7d(g, k) {
+  const X = g.x7b, I = MAP.isles, T = EV7B.T[MAP.id]; if (!I || X.st < 1) return 0;
+  const lim = I.h[k] + B7D.sea.deep, t = te7b(g);
+  if (X.L > lim) return 2;
+  const td = tide7d(T, t);
+  return level7d(T, t + td.toHi + B7D.sea.ramp) > lim ? 1 : 0;
+}
+// What the banners say (the tide's own line from ev7dTide: tideText7d)
+function ev7dText(g, st) {
+  const T = EV7B.T[MAP.id], hq = 'Both HQs now take 25% more damage', S = B7D.sea;
+  return ['', `The sea rises in ${T.s1 - T.warn} s: tides every ${S.tide} s will flood the islands' low ground`, `Rising sea: at high tide the small islands' edges flood. High tide in ${S.half} s`, `The sea rises: at high tide the outer islands' nodes go under deep water`, `Final stage: at high tide the south bridges flood deep and the south lane closes. ${hq}`][st] || '';
+}
+function tideText7d(e) {
+  const m = s => fmtTime(Math.ceil(s));
+  if (e.hi) return `High tide${e.st >= 4 ? ': the south bridges are flooding' : e.st >= 3 ? ': the outer islands\' nodes go under' : ': the island edges flood'}. Low tide in ${m(e.toLo)}`;
+  return `Low tide: the water falls. High tide in ${m(e.toHi)}`;
+}
+/* ---- The AI on Shattered Isles (ai7b calls ai7d; nothing runs on any other map) ---- */
+// Its aircraft: a cliff group (side.cl7: node id, unit ids) takes a neutral or enemy cliff node it can see the way to, by personality
+// how many aircraft (B7D.ai.air), its own first, then the centre, then the enemy's; called off when enemy aircraft there are much
+// stronger. Its ground units: off ground going deep within B7D.sea.ahead s (after its reaction time).
+function ai7d(g, s, D, mine, theirs) {
+  const X = g.x7b, side = g.sides[s], C = side.x7 || (side.x7 = { dodge: 0, out: 0 });
+  // ground units about to stand in deep water: out, after the reaction time
+  if (X.st >= 2 && X.La > X.L + 0.01) {
+    const dl = EV7B.ai.delay[D.label] ?? 1;
+    for (const u of mine) if (!u.ex7 && !UDEF[u.type].air && !u.gone && seaAt7d(g, u.u, u.v, X.La) >= 2) { const p = out7d(g, u, X.La); if (p) { u.ex7 = { u: p[0], v: p[1], t: g.t + 12, at: g.t + dl, dry: 1 }; C.out++; X.ex[s]++; } }
+  }
+}
+// The cliff groups (aiUpdate on an islands map, every decision): only aircraft. One group at a time (side.cl7: node, unit ids)
+// takes the nearest cliff island it doesn't hold (its own first, then the centre, then the enemy's) when the enemy aircraft it can see
+// there are weaker than B7D.ai.cut of its own; it is called off when they are B7D.ai.flee × stronger. Once the node is held for
+// B7D.ai.hold s one aircraft stays on as its guard (side.cg7) and the rest are free again. How many aircraft: by personality
+// (B7D.ai.air), one more on Hard, one on Easy.
+const want7d = (side, D) => D.label === 'Easy' ? 1 : (B7D.ai.air[(side.persona && side.persona.kind) || 'economist'] || 1) + (D.label === 'Hard' ? 1 : 0);
+function aiCliff7d(g, s, D, mine, theirs) {
+  const side = g.sides[s], A = B7D.ai, cl = g.nodes.filter(n => n.air7 && !n.dp7);
+  if (!cl.length) return;
+  const air = mine.filter(u => UDEF[u.type].air && !UDEF[u.type].noCap && !u.noCap && u.hp > 0);
+  const foeAir = n => theirs.filter(e => UDEF[e.type].air && visibleTo(g, s, e) && Math.hypot(e.u - n.u, e.v - n.v) <= (n.r || NODE_R) + 60);
+  const G = side.cg7 || (side.cg7 = {});
+  for (const k in G) if (!air.some(u => u.id === G[k])) delete G[k]; // a guard lost
+  const T = side.cl7;
+  if (T) {
+    const n = g.nodes[T.node], live = air.filter(u => T.ids.includes(u.id));
+    const held = n.owner === s && Math.abs(n.prog) >= 100;
+    if (held && T.hT === undefined) T.hT = g.t;
+    const lose = !live.length || armyValue(foeAir(n)) > Math.max(armyValue(live), 1) * A.flee;
+    if (lose || (held && g.t - T.hT >= A.hold)) {
+      const keep = !lose && !G[n.id] ? live[0] : null; if (keep) G[n.id] = keep.id;
+      for (const u of live) if (u !== keep) u.cl7 = undefined;
+      side.cl7 = null; side.cl7At = g.t;
+    } else { T.ids = live.map(u => u.id); return; }
+  }
+  if (g.t - (side.cl7At ?? -99) < A.every || !air.length) return;
+  const home = MAP.bases[s].hq, own = n => Math.hypot(n.u - home[0], n.v - home[1]);
+  const free = air.filter(u => u.cl7 === undefined && !(side.raid && side.raid.ids.includes(u.id)) && !(side.rz6 && side.rz6.ids && side.rz6.ids.includes(u.id)));
+  if (!free.length) return;
+  const pick = cl.slice().sort((a, b) => own(a) - own(b)).find(n => (n.owner !== s || n.c[1 - s] > 0) && armyValue(foeAir(n)) <= armyValue(free) * A.cut);
+  if (!pick) return;
+  // the nearest free aircraft: at least its personality's number, more while the enemy aircraft seen there outweigh them
+  const need = armyValue(foeAir(pick)) / A.cut, grp = [];
+  for (const u of free.sort((a, b) => Math.hypot(a.u - pick.u, a.v - pick.v) - Math.hypot(b.u - pick.u, b.v - pick.v) || a.id - b.id)) { if (grp.length >= want7d(side, D) && armyValue(grp) >= need) break; grp.push(u); }
+  side.cl7 = { node: pick.id, ids: grp.map(u => u.id) }; side.cl7At = g.t;
+  for (const u of grp) u.cl7 = pick.id;
+  g.x7b && g.x7b.air && g.x7b.air[s]++;
+}
+// A unit in a cliff group or a guard flies to its island and stays over it (updateUnit, before its normal orders); over the island it
+// fights what it can reach from there and otherwise holds
+function cliffMove7d(g, u, d, best, dt, sp) {
+  const n = g.nodes[u.cl7]; if (!n || !d.air) { u.cl7 = undefined; return false; }
+  const a = (u.id % 7) * 0.9, r = (n.r || NODE_R) * 0.45, tu = n.u + Math.cos(a) * r, tv = n.v + Math.sin(a) * r;
+  if (Math.hypot(tu - u.u, tv - u.v) > 12) { moveToward(u, d, tu, tv, dt, sp); return true; }
+  if (best && Math.hypot(best.u - u.u, best.v - u.v) <= (d.range || 0) + (best.half || 0) + 10) return false; // in reach: its normal tick fires
+  u.moving = false; u.tgt = 0; u.chT = 0; return true;
+}
+// The plan on Shattered Isles: an air building (the 'techlab' role of every faction) after its first production buildings
+function plan7d(g, p) {
+  if (!MAP.isles || !rwB7d(g) || !p || p.includes('techlab')) return p;
+  const k = Math.min(p.length, Math.max(3, p.indexOf('factory') + 1));
+  return p.slice(0, k).concat('techlab', p.slice(k));
+}
+// Aircraft for the cliff islands: while it has fewer than its cliff group and guards need, the cheapest aircraft it can train
+function air7d(g, s, D, types, mine) {
+  const side = g.sides[s], have = mine.filter(u => UDEF[u.type].air && !UDEF[u.type].noCap && !u.noCap).length;
+  if (have >= want7d(side, D) + 1) return null;
+  const c = types.filter(t => UDEF[t].air && !UDEF[t].noCap && !UDEF[t].support && UDEF[t].weapon).sort((a, b) => (UDEF[a].cost.c + UDEF[a].cost.e) - (UDEF[b].cost.c + UDEF[b].cost.e) || (a < b ? -1 : 1));
+  return c[0] || null;
 }
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
@@ -9427,7 +9766,7 @@ function aiUpdate(g, s, dt) {
   // Under real pressure every personality drops its style and plays the standard defense (the safety floor)
   const pressed = threat && (infantryRush || myV < thV * 0.8);
   const sig = SIG.on && bdS(g, s, 'sigA') ? (sig7a(g, s, P)) : null; // v2.43: a preset can name its signature building (dial sig)
-  const sigLate = aiFix(P, 'sig'), planBase = pressed ? AI_PLAN : plan6i(g, s, P); // v2.99 (b6i): a Bloomhost Turtle grows a Bloomspire too (plan6i) // v2.40 (sig): the plan keeps its economy; the signature building comes later
+  const sigLate = aiFix(P, 'sig'), planBase = pressed ? AI_PLAN : plan7d(g, plan6i(g, s, P)); /* v3.11 (b7d): an air building on Shattered Isles (plan7d) */ // v2.99 (b6i): a Bloomhost Turtle grows a Bloomspire too (plan6i) // v2.40 (sig): the plan keeps its economy; the signature building comes later
   const sigPad = sigPadOn(); // v2.43: the signature building has its own pad: no plan pad given up for it
   const plan = sigLate || sigPad ? planBase : aiPlanWith(planBase, sig);
   const sigDup = sigLate && sig ? planBase[aiPlanWith(planBase, '#').indexOf('#')] : null; // the duplicate it trades for the signature building once that pays
@@ -9558,6 +9897,7 @@ function aiUpdate(g, s, dt) {
     if (c && tryTrain(g, s, c).ok) { log.trained[c] = (log.trained[c] || 0) + 1; used = popUsed(g, s); }
   }
   const turtle = theirs.length > 2 && theirs.filter(u => Math.abs(u.u - hqU(opp)) < 560).length / theirs.length > 0.6;
+  if (MAP.isles && rwB7d(g)) { const c = air7d(g, s, D, types, mine); if (c && tryTrain(g, s, c).ok) { log.trained[c] = (log.trained[c] || 0) + 1; used = popUsed(g, s); } } // v3.11 (b7d): aircraft for the cliff islands (src/sim/rework-7d.js)
   if (types.length) {
     const comp = { light: 0, heavy: 0, vehicle: 0, air: 0 };
     let tot = 0;
@@ -9836,6 +10176,7 @@ function aiUpdate(g, s, dt) {
   if (MAP_LANED) aiLanes(g, s, D, mine, theirs, threat, myV, thV); // v2.67: a lane map (never on Classic)
   aiNode6g(g, s, D, mine, theirs, threat, myV); // v2.97 (b6g): node memory; the Bloomhost AI's node assaults (src/sim/rework-6g.js)
   if (g.x7b && !g.noStorm) ai7b(g, s, D, mine, theirs, threat, myV, thV); // v3.08 (b7b): the map's event: consumed lanes, flooded nodes, out of lava and water, the Stage 3 push (src/sim/rework-7b.js)
+  if (MAP.isles && rwB7d(g)) aiCliff7d(g, s, D, mine, theirs); // v3.11 (b7d): aircraft take and hold the cliff islands (src/sim/rework-7d.js)
   if (g.n7) ai7a(g, s, D, P, mine, theirs, threat, myV); // v3.07 (b7a): node types: capture groups by personality, Relays, defend and punish (src/sim/rework-7a.js)
   if (BREAK.ai.on) aiBreak(g, s, mine); // v2.69 (a)
   aiAbility(g, s, P, { mine, theirs, threat, myV, thV });
@@ -10455,6 +10796,7 @@ function deserialize(str) {
   const o = JSON.parse(str);
   if (!o || !SAVE_OK.includes(o.v)) return null;
   const m = o.map || { id: 'classic', v: 1 }; // v2.63: a save before v31 was played on Classic v1
+  if (m.id === 'riftcanyon') rcVar7d(m.v); // v3.11 (b7d): the Rift Canyon version the save played
   if (!MAPS[m.id] || MAPS[m.id].v !== m.v) return null; // a map this build doesn't have, or another version of it: it can't be resumed or replayed
   useMap(m.id); // v2.65: the save's map becomes the current one
   const g = newGame(o.diffKey, o.me === 1 ? { me: 1 } : {}); // v2.93: a match started from the right resumes there
@@ -11838,6 +12180,7 @@ function drawRelic(c, n, time) {
   c.restore();
 }
 function drawNode(c, n, time) {
+  if (n.air7 && !c.cl7) { c.save(); c.translate(0, -CLIFF7D.h); c.cl7 = 1; try { drawNode(c, n, time); } finally { c.cl7 = 0; c.restore(); } return; } // v3.11 (b7d): a cliff island's node, on top of the cliff
   if (n.dm7 && !c.dm7) { c.save(); c.globalAlpha *= 0.4; c.dm7 = 1; try { drawNode(c, n, time); } finally { c.dm7 = 0; c.restore(); } return; } // v3.08 (b7b): a dormant node, dimmed
   if (n.t7 && n.t7 !== 'ref' && n.type !== 'watchtower') return drawNode7(c, n, time); // v3.07 (b7a): a typed node's prop (src/render/nodes-7a.js)
   if (n.type === 'watchtower') return drawTower(c, n, time);
@@ -16307,6 +16650,7 @@ function drawHaz7b(c, g, time) {
   const X = g.x7b; if (!X || g.noStorm) return;
   if (X.m === 'meteor') return drawMeteors7b(c, g, time);
   if (X.m === 'rock') return drawRock7c(c, g, time); // v3.10 (b7c): rockslides (src/render/events-7c.js)
+  if (X.m === 'sea') return drawSea7d(c, g, time); // v3.11 (b7d): the rising sea (src/render/events-7d.js)
   const mid = X.mid;
   c.save(); c.lineJoin = 'round';
   for (const Z of X.z) { // shallow first (wider), then deep or lava
@@ -16376,6 +16720,7 @@ function drawMinimap7b(c, g, w, h, mx, my) {
     }
   }
   if (X.m === 'rock') drawMinimap7c(c, g, mx, deep ? my : (v => my(v * 0.5))); // v3.10 (b7c)
+  if (X.m === 'sea') drawMinimap7d(c, g, w, h, mx, my); // v3.11 (b7d): flooded ground, a closed lane, the tide's countdown
   if (X.m === 'meteor') for (const m of X.mt) { c.fillStyle = m.big ? '#dc2626' : '#f87171'; c.beginPath(); c.arc(mx(m.u), deep ? my(m.v) : my(m.v * 0.5), m.big ? 3.5 : 2, 0, 7); c.fill(); }
   if (g.over) return;
   const N = next7b(g), T = EV7B.T[MAP.id]; if (!N || !T || te7b(g) < T.warn - 120) return;
@@ -16403,8 +16748,8 @@ function drawCanyon7c(c) {
   c.lineCap = 'butt'; c.lineJoin = 'miter';
   for (const b of MAP.blockers) cliff7c(c, b.poly);
   for (const Q of C.pass) { // a dark slot through the wall, chevrons at both mouths
-    const [x0, y0] = gp(Q.x - 12, Q.y0 - 2), [, y1] = gp(Q.x, Q.y1 + 2);
-    c.fillStyle = '#1a1411'; c.fillRect(x0, y0, 24, y1 - y0);
+    const qw = Q.w || 24, [x0, y0] = gp(Q.x - qw / 2, Q.y0 - 2), [, y1] = gp(Q.x, Q.y1 + 2); // v3.11 (b7d): Rift Canyon v2's passages are two abreast (Q.w 40)
+    c.fillStyle = '#1a1411'; c.fillRect(x0, y0, qw, y1 - y0);
     c.strokeStyle = RK7.edge; c.lineWidth = 2;
     for (const [y, s] of [[y0 - 4, -1], [y1 + 4, 1]]) { c.beginPath(); c.moveTo(Q.x - 8, y + s * 4); c.lineTo(Q.x, y); c.lineTo(Q.x + 8, y + s * 4); c.stroke(); }
   }
@@ -16474,6 +16819,139 @@ function drawMinimap7c(c, g, mx, my) {
   for (const p of X.rb) { const s = p.big ? 5 : 4; c.fillStyle = '#8b735f'; c.fillRect(mx(p.u) - s / 2, my(p.v) - s / 2, s, s); c.strokeStyle = '#1a1411'; c.lineWidth = 1; c.strokeRect(mx(p.u) - s / 2, my(p.v) - s / 2, s, s); }
   c.fillStyle = RK7.mark; for (const m of X.mt) { c.beginPath(); c.arc(mx(m.u), my(m.v), 1.8, 0, 7); c.fill(); }
 }
+/* ---------- Batch 7d (v3.11): Shattered Isles' look and the rising sea on the field and the minimap ----------
+   Flat, crisp shapes only (no glow, blur, halos, gradients or filters): the sea as one flat colour with short crisp wave strokes; a
+   small island as flat rings by height (a sandy low edge, grass toward its higher middle) with a dark outline; a home island as a
+   low flat plateau with a short face toward the viewer; the bridges as plank decks with dark rails; a cliff island as a tall flat
+   column of rock (a dark face with strata lines, a lit top) so it reads at once as out of reach. The water over the land as flat
+   shallow and deep fills with a crisp edge, and where it is heading (a rise or a fall under way, else the next tide) as a dashed
+   ripple line. Everyone sees the sea (the world, not a unit): no fog check. */
+const IS7 = { sea: '#16364f', wave: '#285a7a', sand: '#8c7f5a', grass: '#56703f', top: '#6d8a4b', line: '#26331f', home: '#4c6640', face: '#3a3226', deck: '#7a5a3a', rail: '#3b2a1c', plank: '#5e4329', cface: '#4a4038', ctop: '#7c705f', cedge: '#a99a83', cline: '#2f2822', cgrass: '#5f744a', H: 26 };
+const CLIFF7D = { h: IS7.H };
+// The causeway's water-facing stretch per lane (outside the home islands), sampled once per map: [[x, y], ...] per lane
+let CW7D = null;
+function cwPath7d() {
+  if (CW7D && CW7D.m === MAP) return CW7D.p;
+  const I = MAP.isles, out = [];
+  for (const ln of MAP.lanes) {
+    const pts = []; for (let x = I.x0; x <= I.x1; x += 10) { const y = laneY(ln, x); if (!I.home.some(H => ((x - H.c[0]) / H.rx) ** 2 + ((y - H.c[1]) / H.ry) ** 2 <= 0.92)) pts.push([x, y]); }
+    out.push(pts);
+  }
+  CW7D = { m: MAP, p: out }; return out;
+}
+const ell7d = (c, x, y, rx, ry) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); };
+function strip7d(c, pts, w) { c.beginPath(); pts.forEach(([x, y], i) => { const [px, py] = gp(x, y); i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.lineWidth = w; c.stroke(); }
+// The ground (drawGround on an islands map, cached with the ground): sea, bridges, islands, cliffs
+function drawIsles7d(c) {
+  const I = MAP.isles, R = mulberry(77);
+  c.fillStyle = IS7.sea; c.fillRect(GB.x0, GB.y0, GB.x1 - GB.x0, GB.y1 - GB.y0);
+  c.strokeStyle = IS7.wave; c.lineWidth = 1.5; c.beginPath();
+  for (let i = 0; i < 420; i++) { const u = R() * MAP.size.w, v = (R() - 0.5) * MAP.size.h, [x, y] = gp(u, v), l = 6 + R() * 10; if (isleAt(MAP, u, v)) continue; c.moveTo(x - l, y); c.lineTo(x + l, y); }
+  c.stroke();
+  // bridges: a plank deck with rails over the water
+  c.lineCap = 'butt'; c.lineJoin = 'round';
+  for (const pts of cwPath7d()) { if (pts.length < 2) continue; c.strokeStyle = IS7.rail; strip7d(c, pts, (I.cw + 8) * DY); c.strokeStyle = IS7.deck; strip7d(c, pts, (I.cw - 4) * DY); }
+  c.strokeStyle = IS7.plank; c.lineWidth = 1; c.beginPath();
+  for (const pts of cwPath7d()) for (let i = 1; i < pts.length; i += 2) { const [x, y] = gp(pts[i][0], pts[i][1]); c.moveTo(x, y - I.cw * DY * 0.42); c.lineTo(x, y + I.cw * DY * 0.42); }
+  c.stroke();
+  // home islands: a low plateau
+  for (const H of I.home) {
+    const [x, y] = gp(H.c[0], H.c[1]);
+    c.fillStyle = IS7.face; ell7d(c, x, y + 7, H.rx, H.ry * DY); c.fill();
+    c.fillStyle = IS7.sand; ell7d(c, x, y, H.rx, H.ry * DY); c.fill();
+    c.fillStyle = IS7.home; ell7d(c, x, y, H.rx - 12, (H.ry - 12) * DY); c.fill();
+    c.strokeStyle = IS7.line; c.lineWidth = 1.5; ell7d(c, x, y, H.rx, H.ry * DY); c.stroke();
+  }
+  // small islands: rings by height (low sandy edge, grass toward the middle)
+  for (const S of I.small) {
+    const [x, y] = gp(S.c[0], S.c[1]);
+    c.fillStyle = IS7.sand; ell7d(c, x, y, S.R, S.R * DY); c.fill();
+    c.fillStyle = IS7.grass; ell7d(c, x, y, S.R * 0.78, S.R * 0.78 * DY); c.fill();
+    c.fillStyle = IS7.top; ell7d(c, x, y, S.R * 0.45, S.R * 0.45 * DY); c.fill();
+    c.strokeStyle = IS7.line; c.lineWidth = 1.5; ell7d(c, x, y, S.R, S.R * DY); c.stroke();
+  }
+  // the causeway across the islands: a worn track
+  c.strokeStyle = 'rgba(122,96,62,0.55)'; c.lineCap = 'round';
+  for (const ln of MAP.lanes) strip7d(c, ln.path.filter(p => p[0] >= I.x0 && p[0] <= I.x1), I.cw * 0.7 * DY);
+  c.lineCap = 'butt';
+  // tufts on the land (seeded, crisp strokes)
+  c.strokeStyle = '#7f9b5a'; c.lineWidth = 1; c.beginPath();
+  for (let i = 0; i < 900; i++) { const u = R() * MAP.size.w, v = (R() - 0.5) * MAP.size.h; if (isleAt(MAP, u, v) !== 1 || height7d(u, v) < 2) continue; const [x, y] = gp(u, v); c.moveTo(x, y); c.lineTo(x - 1.5, y - 4); c.moveTo(x, y); c.lineTo(x + 1.3, y - 3.4); }
+  c.stroke();
+  for (const C of I.cliff) cliff7d(c, C);
+}
+// A cliff island: a tall column of rock, the face toward the viewer with strata lines, a lit top with a grass patch
+function cliff7d(c, C) {
+  const H = IS7.H, [x, y] = gp(C.c[0], C.c[1]), ry = C.R * DY;
+  c.fillStyle = 'rgba(0,0,0,0.3)'; ell7d(c, x + 8, y + 6, C.R, ry); c.fill();
+  c.fillStyle = IS7.cface; ell7d(c, x, y, C.R, ry); c.fill(); c.fillRect(x - C.R, y - H, C.R * 2, H);
+  c.strokeStyle = IS7.cline; c.lineWidth = 1;
+  for (const f of [0.3, 0.6]) { c.beginPath(); c.ellipse(x, y - H * f, C.R, ry, 0, 0.05, Math.PI - 0.05); c.stroke(); }
+  c.beginPath(); for (let a = 0.35; a < Math.PI; a += 0.5) { const px = x + Math.cos(a) * C.R, py = y + Math.sin(a) * ry; c.moveTo(px, py); c.lineTo(px, py - H); } c.stroke();
+  c.fillStyle = IS7.ctop; ell7d(c, x, y - H, C.R, ry); c.fill();
+  c.fillStyle = IS7.cgrass; ell7d(c, x - C.R * 0.1, y - H - ry * 0.1, C.R * 0.62, ry * 0.62); c.fill();
+  c.strokeStyle = IS7.cedge; c.lineWidth = 2; ell7d(c, x, y - H, C.R, ry); c.stroke();
+}
+// The radius share q (0..1) of a small island where its height equals level Lv: 1 dry to the edge, 0 under water to the middle
+const q7d = (S, Lv) => Lv <= S.he ? 1 : Lv >= S.hc ? 0 : Math.sqrt(1 - (Lv - S.he) / (S.hc - S.he));
+function ring7d(c, S, q, col) { // the water from q × R out to the island's edge
+  if (q >= 1) return;
+  const x = S.c[0], y = S.c[1] * DY;
+  c.beginPath(); c.ellipse(x, y, S.R, S.R * DY, 0, 0, 7); if (q > 0) c.ellipse(x, y, S.R * q, S.R * q * DY, 0, 7, 0, true);
+  c.fillStyle = col; c.fill('evenodd');
+}
+// The rising sea on the field (drawHaz7b on a sea map): water over the islands' low ground and the bridges, the ripple line
+function drawSea7d(c, g, time) {
+  const X = g.x7b, I = MAP.isles, D = B7D.sea.deep, Lv = X.L; if (!I) return;
+  c.save(); c.lineJoin = 'round';
+  if (Lv > 0) {
+    for (const S of I.small) {
+      ring7d(c, S, q7d(S, Lv), HZ7.shallow.fill);
+      ring7d(c, S, q7d(S, Lv - D), HZ7.deep.fill);
+      const q = q7d(S, Lv); if (q < 1) { c.strokeStyle = HZ7.shallow.edge; c.lineWidth = 1.5; ell7d(c, S.c[0], S.c[1] * DY, S.R * Math.max(q, 0.02), S.R * Math.max(q, 0.02) * DY); c.stroke(); }
+    }
+    MAP.lanes.forEach((ln, k) => { // a lane's bridges under water: the whole causeway between the home islands
+      const dp = Lv - I.h[k]; if (dp <= 0) return;
+      const pts = cwPath7d()[k].map(([x, y]) => [x, y]);
+      c.lineCap = 'butt'; c.strokeStyle = dp > D ? HZ7.deep.fill : HZ7.shallow.fill; strip7d(c, pts, I.cw * DY); c.lineCap = 'butt';
+      if (dp > D) { c.strokeStyle = HZ7.deep.top; c.lineWidth = 2; c.beginPath(); const p2 = cwPath7d()[k]; for (let i = 0; i < p2.length; i += 7) { const xx = p2[i][0] + ((time * 16) % 40) - 20, y = laneY(ln, xx) * DY; c.moveTo(xx - 6, y); c.lineTo(xx + 6, y); } c.stroke(); }
+    });
+  }
+  // where the water is heading: a dashed ripple line on each island (and on a lane's bridges when they are about to go under or come up)
+  const Lt = X.Lt;
+  if (Math.abs(Lt - Lv) > 0.02) {
+    c.strokeStyle = '#9fd0f5'; c.lineWidth = 2; c.setLineDash([7, 5]); c.lineDashOffset = -time * 12;
+    for (const S of I.small) { const q = q7d(S, Lt), q0 = q7d(S, Lv); if (q < 1 && Math.abs(q - q0) > 0.01) { ell7d(c, S.c[0], S.c[1] * DY, S.R * Math.max(q, 0.03), S.R * Math.max(q, 0.03) * DY); c.stroke(); } }
+    MAP.lanes.forEach((ln, k) => {
+      if ((Lt > I.h[k]) === (Lv > I.h[k]) && (Lt > I.h[k] + D) === (Lv > I.h[k] + D)) return;
+      for (const sg of [-1, 1]) { c.beginPath(); cwPath7d()[k].forEach(([x, y], i) => { const yy = (y + sg * I.cw / 2) * DY; i ? c.lineTo(x, yy) : c.moveTo(x, yy); }); c.stroke(); }
+    });
+    c.setLineDash([]); c.lineDashOffset = 0;
+  }
+  c.restore();
+}
+// The minimap's islands (drawMinimap, an islands map): homes and small islands as flat shapes, cliffs dark with a light ring
+function drawMinimapIsles7d(c, mx, my) {
+  const I = MAP.isles, k = mx(1) - mx(0), ky = Math.abs(my(100) - my(0)) / 100;
+  c.fillStyle = 'rgba(30,70,100,0.45)'; c.fillRect(mx(0), my(-MAP.size.h / 2), mx(MAP.size.w) - mx(0), my(MAP.size.h / 2) - my(-MAP.size.h / 2));
+  c.fillStyle = 'rgba(120,150,95,0.6)';
+  for (const H of I.home) { c.beginPath(); c.ellipse(mx(H.c[0]), my(H.c[1]), H.rx * k, H.ry * ky, 0, 0, 7); c.fill(); }
+  for (const S of I.small) { c.beginPath(); c.ellipse(mx(S.c[0]), my(S.c[1]), Math.max(1.5, S.R * k), Math.max(1.5, S.R * ky), 0, 0, 7); c.fill(); }
+  for (const C of I.cliff) { c.fillStyle = '#5a4e42'; c.beginPath(); c.ellipse(mx(C.c[0]), my(C.c[1]), Math.max(2, C.R * k), Math.max(2, C.R * ky), 0, 0, 7); c.fill(); c.strokeStyle = '#c7b79c'; c.lineWidth = 1; c.stroke(); }
+}
+// The minimap's sea (drawMinimap7b): flooded island ground as blue, a closed lane's bridges deep blue, the tide's countdown pill
+function drawMinimap7d(c, g, w, h, mx, my) {
+  const X = g.x7b, I = MAP.isles, k = mx(1) - mx(0), ky = Math.abs(my(100) - my(0)) / 100;
+  if (X.L > 0) {
+    for (const S of I.small) { const q = q7d(S, X.L - B7D.sea.deep); if (q < 1) { c.fillStyle = '#1d4ed8'; c.beginPath(); c.ellipse(mx(S.c[0]), my(S.c[1]), Math.max(1.5, S.R * k), Math.max(1.5, S.R * ky), 0, 0, 7); if (q > 0) c.ellipse(mx(S.c[0]), my(S.c[1]), S.R * k * q, S.R * ky * q, 0, 7, 0, true); c.fill('evenodd'); } }
+    MAP.lanes.forEach((ln, j) => { if (X.L - I.h[j] > B7D.sea.deep) { c.strokeStyle = '#1d4ed8'; c.lineWidth = 2.5; c.beginPath(); cwPath7d()[j].forEach(([x, y], i) => i ? c.lineTo(mx(x), my(y)) : c.moveTo(mx(x), my(y))); c.stroke(); } });
+  }
+  const T = EV7B.T[MAP.id]; if (g.over || !T || te7b(g) < T.warn) return;
+  const td = tide7d(T, te7b(g)), txt = td.hi || td.pre && false ? `▼ LOW ${fmtTime(Math.ceil(td.toLo))}` : `▲ HIGH ${fmtTime(Math.ceil(td.toHi))}`;
+  c.font = '800 9px -apple-system,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const tw = c.measureText(txt).width + 10; c.fillStyle = td.hi ? '#1e3a8a' : '#0f3a52'; rr(c, w / 2 - tw / 2, h - 13.5, tw, 12, 5); c.fill();
+  c.fillStyle = '#dbeafe'; c.fillText(txt, w / 2, h - 7.5); c.textBaseline = 'alphabetic';
+}
 /* ---------- Backdrop: sky, mountains and the ground plane ---------- */
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let BG; const mapBackdrop = () => { BG = (() => {
@@ -16500,32 +16978,33 @@ function drawGround(c) {
   const tg = c.createLinearGradient(0, A[1], 0, C[1]);
   tg.addColorStop(0, '#2a2a4c'); tg.addColorStop(0.1, '#232c40'); tg.addColorStop(0.3, '#1f2e2d'); tg.addColorStop(0.65, '#182523'); tg.addColorStop(1, '#0d1413');
   c.fillStyle = tg; c.fillRect(GB.x0, GB.y0, GB.x1 - GB.x0, GB.y1 - GB.y0);
-  for (const p of BG.blobs) {
+  if (MAP.isles) drawIsles7d(c); // v3.11 (b7d): Shattered Isles draws its own sea, islands, bridges and cliffs (src/render/events-7d.js)
+  else for (const p of BG.blobs) {
     const [x, y] = gp(p.u, p.v);
     c.save(); c.translate(x, y); c.scale(1, DY);
     const rg = c.createRadialGradient(0, 0, 0, 0, 0, p.r);
     rg.addColorStop(0, p.col); rg.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = rg; c.beginPath(); c.arc(0, 0, p.r, 0, 7); c.fill(); c.restore();
   }
-  if (MAP.canyon) { /* v3.10 (b7c): Rift Canyon draws its own Floor and walls (drawCanyon7c, below) */ }
+  if (MAP.canyon || MAP.isles) { /* v3.10 (b7c): Rift Canyon draws its own Floor and walls (drawCanyon7c, below); v3.11: the isles their own ground */ }
   else if (MAP_LANED) drawLaneTracks(c); // v2.65: each lane's worn track
   else { // worn track between the bases
     const r0 = -138 * DY, r1 = 138 * DY, lg = c.createLinearGradient(0, r0, 0, r1);
     lg.addColorStop(0, 'rgba(150,135,110,0)'); lg.addColorStop(0.18, 'rgba(150,135,110,0.07)'); lg.addColorStop(0.82, 'rgba(150,135,110,0.07)'); lg.addColorStop(1, 'rgba(150,135,110,0)');
     c.fillStyle = lg; c.fillRect(GB.x0, r0, GB.x1 - GB.x0, r1 - r0);
   }
-  for (const k of BG.craters) {
+  if (!MAP.isles) for (const k of BG.craters) {
     const [x, y] = gp(k.u, k.v);
     c.fillStyle = 'rgba(6,8,14,0.4)'; c.beginPath(); c.ellipse(x, y, k.r, k.r * DY, 0, 0, 7); c.fill();
     c.strokeStyle = 'rgba(160,160,200,0.14)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(x, y + 1, k.r, k.r * DY, 0, 0.1, Math.PI - 0.1); c.stroke();
   }
-  for (const t of BG.tufts) {
+  if (!MAP.isles) for (const t of BG.tufts) {
     const [x, y] = gp(t.u, t.v), k = 0.5 + 0.5 * (t.v - GV0) / (GV1 - GV0), h = t.h * k;
     c.strokeStyle = t.g ? '#4f7d5b' : '#3c6650'; c.globalAlpha = t.a; c.lineWidth = 0.9 * k + 0.3;
     c.beginPath(); c.moveTo(x, y); c.lineTo(x - 1.5 * k, y - h); c.moveTo(x, y); c.lineTo(x + 1.3 * k, y - h * 0.8); c.moveTo(x, y); c.lineTo(x + 0.2, y - h * 1.15); c.stroke();
   }
   c.globalAlpha = 1;
-  for (const r of BG.rocks) {
+  if (!MAP.isles) for (const r of BG.rocks) {
     const [x, y] = gp(r.u, r.v), k = 0.6 + 0.6 * (r.v - GV0) / (GV1 - GV0), s = r.r * k;
     c.fillStyle = '#0b0f17'; c.beginPath(); c.ellipse(x, y, s * 1.5, s * 0.6, 0, 0, 7); c.fill();
     c.fillStyle = '#3c4258'; c.beginPath(); c.ellipse(x - s * 0.3, y - s * 0.3, s, s * 0.45, 0, 0, 7); c.fill();
@@ -18428,6 +18907,7 @@ function drawMinimap(c, g, w, h) {
   const k = (w - 8) / (UMAX - UMIN), mx = u => 4 + (u - UMIN) * k, my = v => mmY(v, h);
   const F = g && viewFog(g);
   if (MAP_LANED || MAP.blockers.length) { // v2.65: the lanes and the blockers (the Two-Lane ridge)
+    if (MAP.isles) drawMinimapIsles7d(c, mx, my); // v3.11 (b7d): the islands (src/render/events-7d.js)
     c.lineCap = 'round'; c.lineJoin = 'round';
     for (const ln of MAP.lanes) { c.strokeStyle = 'rgba(150,170,200,0.22)'; c.lineWidth = Math.max(2, ln.width / mmDepth() * (h / 2 - 4)); c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(mx(x), my(y)) : c.moveTo(mx(x), my(y))); c.stroke(); }
     c.fillStyle = 'rgba(10,12,20,0.75)';
@@ -19443,15 +19923,17 @@ function ext7bLine(g) {
 // The lane picker's line for lane k: '' (dry), a warning, or closed
 function pickNote7b(k) {
   const st = game && game.x7b ? laneState7b(game, k) : 0;
+  if (st && game.x7b.m === 'sea') return st === 2 ? { cls: 'shut7', txt: 'high tide: closed' } : { cls: 'warn7', txt: 'closes at high tide' }; // v3.11 (b7d)
   if (st && game.x7b.m === 'rock') return st === 2 ? { cls: 'shut7', txt: 'rubble: blocked' } : { cls: 'warn7', txt: 'rockslide warning' }; // v3.10 (b7c)
   return st === 2 ? { cls: 'shut7', txt: game.x7b.m === 'lava' ? 'lava: closed' : 'flooded: closed' } : st === 1 ? { cls: 'warn7', txt: game.x7b.m === 'lava' ? 'lava coming' : 'flooding' } : null;
 }
 // The Test Range's event preview: an AI-vs-AI match (spectated) on the map picked, the event's clock started just before the stage
-const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon'], ev7bMaps = () => EV7B_ALL.filter(k => k !== 'riftcanyon' || REWORK.b7c), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
+const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles'], ev7bMaps = () => EV7B_ALL.filter(k => (k !== 'riftcanyon' || REWORK.b7c) && (k !== 'isles' || REWORK.b7d)), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
 const TR7B = { map: 'classic', at: 'warn' };
 function startEvent7b() {
   const rw = Object.assign({}, trRw(0));
   if (TR7B.map === 'riftcanyon' && !rw.b7c) return toast('Rift Canyon needs row 1\'s Batch 7c switch on', 'warn'); // v3.10
+  if (TR7B.map === 'isles' && !rw.b7d) return toast('Shattered Isles needs row 1\'s Batch 7d switch on', 'warn'); // v3.11
   const g0 = TR.games[0], f = g0 ? [g0.sides[0].faction, g0.sides[1].faction] : ['lastfist', 'bloomhost'];
   tutOff(); trOff();
   clearTimeout(endTimer); endTimer = null;
@@ -19472,6 +19954,11 @@ function ev7cUi(e) {
   if (e.type === 'ev7cAnn') { UI7B.txt = ann7cText(e); UI7B.until = game.t + UI7B.show; sndPlay('siren'); }
   else if (e.type === 'ev7cPile') sndPlay('rumble');
   else if (e.type === 'ev7cClear' && e.side === myS()) toast(`Rubble cleared: ${spotName7c(e.k)} is open`, 'ok');
+}
+// v3.11 (b7d): the tide turning on Shattered Isles (a banner with the next high or low tide, the rumble at high tide)
+function ev7dUi(e) {
+  if (!game.x7b) return;
+  UI7B.txt = tideText7d(e); UI7B.until = game.t + UI7B.show; if (e.hi) sndPlay('rumble');
 }
 /* ---------- Building panel: tap a building to upgrade or sell it ---------- */
 function openPanel(b) { sel = b; selPad = -1; sellArm = 0; upArm = 0; bpPath = null; $('bp').classList.remove('hide'); refreshPanel(); placeToasts(); }
@@ -19679,6 +20166,7 @@ function handleEvents() {
     else if (e.type === 'ev7b') ev7bUi(e); // v3.08 (b7b): the map's event: a banner and a cue (src/ui/events-7b.js)
     else if (e.type === 'ev7bNode') ev7bNodeUi(e);
     else if (e.type === 'ev7cAnn' || e.type === 'ev7cPile' || e.type === 'ev7cClear') ev7cUi(e); // v3.10 (b7c): rockslides
+    else if (e.type === 'ev7dTide') ev7dUi(e); // v3.11 (b7d): the tide
     else if (e.type === 'shieldDown' && e.side === foeS() && !e.seen) continue;
     else if (e.type === 'shieldDown') toast(e.side === foeS() ? 'Enemy HQ shield is down. Finish it!' : 'Your HQ shield is down', e.side === foeS() ? 'ok' : 'bad');
   }
@@ -19909,8 +20397,8 @@ function showStart() {
 /* ---------- Map select (v2.65, docs/TWO_LANE.md) ----------
    Before each new match: one card per map, from its display fields, with a thumbnail the game draws from the map data
    (lanes, blockers, bases, nodes), so it can't disagree with the map. Classic is the default; the choice is remembered. */
-const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon'];
-const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c); // v3.10: Rift Canyon only with batch 7c
+const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles'];
+const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c) && (k !== 'isles' || !!REWORK.b7d); // v3.10: Rift Canyon only with batch 7c; v3.11: Shattered Isles only with batch 7d
 let mapPick = 'classic';
 try { const k = localStorage.getItem(MAP_KEY); if (k && mapOn(k) && MAP_ORDER.includes(k)) mapPick = k; } catch (e) {}
 function drawMapThumb(cv, m) {
@@ -19921,8 +20409,14 @@ function drawMapThumb(cv, m) {
   const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, m.display.thumb && m.display.thumb.tint || '#24324a'); bg.addColorStop(1, '#0b1220');
   c.fillStyle = bg; rr(c, 0, 0, w, h, 8); c.fill();
   c.lineCap = 'round'; c.lineJoin = 'round';
-  for (const ln of m.lanes) { c.strokeStyle = 'rgba(190,175,140,0.35)'; c.lineWidth = ln.width * k; c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke(); }
+  if (m.isles) { // v3.11 (b7d): Shattered Isles: sea, islands, bridges (the lanes below), cliff islands
+    c.fillStyle = 'rgba(30,80,120,0.55)'; c.fillRect(X(0), Y(-m.size.h / 2), m.size.w * k, m.size.h * k);
+    c.fillStyle = '#5d7046'; for (const H of m.isles.home) { c.beginPath(); c.ellipse(X(H.c[0]), Y(H.c[1]), H.rx * k, H.ry * k, 0, 0, 7); c.fill(); }
+    c.fillStyle = '#8c7f5a'; for (const S of m.isles.small) { c.beginPath(); c.ellipse(X(S.c[0]), Y(S.c[1]), S.R * k, S.R * k, 0, 0, 7); c.fill(); }
+  }
+  for (const ln of m.lanes) { c.strokeStyle = m.isles ? '#7a5a3a' : 'rgba(190,175,140,0.35)'; c.lineWidth = ln.width * k; c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke(); }
   for (const b of m.blockers || []) { c.fillStyle = '#3a4054'; c.strokeStyle = 'rgba(200,210,240,0.35)'; c.lineWidth = 1; c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); c.stroke(); }
+  if (m.isles) for (const C of m.isles.cliff) { c.fillStyle = '#4a4038'; c.strokeStyle = '#d6c7aa'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(X(C.c[0]), Y(C.c[1]), C.R * k, C.R * k, 0, 0, 7); c.fill(); c.stroke(); } // v3.11: cliff islands (aircraft only)
   if (m.canyon) { c.strokeStyle = '#e7c9a0'; c.lineWidth = 2; for (const Q of m.canyon.pass) { c.beginPath(); c.moveTo(X(Q.x), Y(Q.y0) - 1); c.lineTo(X(Q.x), Y(Q.y1) + 1); c.stroke(); } } // v3.10: Rift Canyon's burrow passages
   m.bases.forEach((b, s) => { const you = startPick === 'right' ? 1 : startPick === 'left' ? 0 : -1; c.fillStyle = you < 0 ? '#9aa6bd' : s === you ? '#39c8ff' : '#ff4d4d'; /* v2.93: your start base in blue */ for (const p of b.pads) c.fillRect(X(p[0]) - 1.5, Y(p[1]) - 1.5, 3, 3); c.fillRect(X(b.hq[0]) - 4, Y(b.hq[1]) - 4, 8, 8); });
   for (const n of m.nodes) {
@@ -21028,7 +21522,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
+const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
@@ -21671,7 +22165,7 @@ CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>H
   (`<h3 id="cx-nodes7">Node types</h3><p>Field nodes come in types, each with its own icon: ${N7_KEYS.map(t => `<b>${N7[t].name}</b> (${capS7(t)} s)`).join(', ')}. Your closest node is always a Refinery, which pays full income; every other type pays half of it (a Supply Cache pays once). Tap any node to see what it gives. ${cxLink('tab:nodes', 'Node Types')}</p>`) +
   `<h3 id="cx-special">Repair depots and relics (Three-Lane)</h3><p>A <b>repair depot</b> is captured like a node: your units near it heal ${REPAIR.heal}% of their health a second once unhurt for ${REPAIR.calm} s: move damaged units there (or to the rally point) to save them. A <b>relic</b> is a neutral camp off the lanes: its gold guards never move and fire at anyone who comes close. Destroy them and stand on the relic to take it, once, for ${RELIC.reward.c} credits.</p>` +
   `<h3 id="cx-cond">Battlefield conditions</h3><p>On the map screen you can add conditions to a match (or let <b>Random</b> pick one): ${COND_KEYS.map(k => `<b>${COND_UI[k].name}</b>: ${COND_UI[k].line()}`).join(' ')} Each map lists the ones it allows; a match shows its conditions as small icons on the minimap's right edge.</p>` +
-  (`<h3 id="cx-events7">Extinction events</h3><p>Every map ends in its own disaster, in a warning and three stages, and at <b>${mmss(EV7B.limit)}</b> the match is a <b>Draw</b> for both sides. A banner says what comes and where, and the countdown to the next stage sits in the minimap. ${ev7bMaps().map(m => `<b>${MAPS[m].display.name}</b>: ${EV7B.T[m].name.toLowerCase()} from ${mmss(EV7B.T[m].s1)}`).join('; ')}. Meteors hit any unit under their marker${REWORK.b7b2 ? ', straight past shields' : ''}; lava burns ground units ${Math.round(EV7B.lava.dps * 100)}% of their health a second; shallow water slows, deep water slows and hurts. Buildings and HQs are never hurt, and your closest Refinery always stays clear. A node under lava or deep water goes dormant (no income, no capture) until it is uncovered. Your units only move when you tell them; Retreat finds a dry way home when there is one. In the final stage both HQs take ${Math.round((EV7B.hqMul - 1) * 100)}% more damage.${REWORK.b7c ? ` On <b>Rift Canyon</b> rocks fall at the Floor's chokes and the two passages, and rubble piles block the ground (and bury a node under them): select units and tap a pile to clear it; units on Attack clear rubble in their way, units on Hold never do. Ground units cross a passage single file at half speed; burrowers cross at full speed.` : ''}</p>`) +
+  (`<h3 id="cx-events7">Extinction events</h3><p>Every map ends in its own disaster, in a warning and three stages, and at <b>${mmss(EV7B.limit)}</b> the match is a <b>Draw</b> for both sides. A banner says what comes and where, and the countdown to the next stage sits in the minimap. ${ev7bMaps().map(m => `<b>${MAPS[m].display.name}</b>: ${EV7B.T[m].name.toLowerCase()} from ${mmss(EV7B.T[m].s1)}`).join('; ')}. Meteors hit any unit under their marker${REWORK.b7b2 ? ', straight past shields' : ''}; lava burns ground units ${Math.round(EV7B.lava.dps * 100)}% of their health a second; shallow water slows, deep water slows and hurts. Buildings and HQs are never hurt, and your closest Refinery always stays clear. A node under lava or deep water goes dormant (no income, no capture) until it is uncovered. Your units only move when you tell them; Retreat finds a dry way home when there is one. In the final stage both HQs take ${Math.round((EV7B.hqMul - 1) * 100)}% more damage.${REWORK.b7c ? ` On <b>Rift Canyon</b> rocks fall at the Floor's chokes and the two passages, and rubble piles block the ground (and bury a node under them): select units and tap a pile to clear it; units on Attack clear rubble in their way, units on Hold never do. ${REWORK.b7d ? 'Ground units cross a passage two abreast at three-quarter speed; burrowers cross at full speed.' : 'Ground units cross a passage single file at half speed; burrowers cross at full speed.'}` : ''}${REWORK.b7d ? ` Meteors and rockfalls take ${Math.round(B7D.met.pct * 100)}% of a unit's health and ${Math.round(B7D.met.pct * 100)}% of its shields (a giant meteor ${Math.round(B7D.met.big * 100)}%). On <b>Shattered Isles</b> the sea rises a step each stage and a tide every ${B7D.sea.tide} s lifts it one more for half the cycle: high tide floods the islands' low edges, then the outer islands' nodes, and in the final stage the south bridges (the south lane closes until low tide). The minimap counts down to the next high or low tide. Only aircraft reach the cliff islands, and only aircraft capture their nodes.` : ''}</p>`) +
   `<h3 id="cx-break">Breaking a base</h3><p>${`Your HQ is shielded while any other finished building stands in your base (node bunkers and forward pads don't count; one still being built doesn't either): destroy them all and the HQ is open. The number on the shield shows how many hold it up.`} A destroyed building leaves <b>rubble</b>: nothing can be built on its pad for ${BREAK.rubble.t} s. From ${mmss(BREAK.power.from)} the base guns (HQ, turrets, bunkers) lose ${Math.round(BREAK.power.step * 100)}% of their power every minute as the Extinction Event nears, the same for both sides: <b>Power failing</b>.</p>`; }; // v2.66; v2.69: base-breaking; v2.74: the army controls (docs/CONTROLS.md)
 // First launch: offer the tutorial once (the answer is remembered; without storage, once per page load)
 function tutFirstPrompt() {

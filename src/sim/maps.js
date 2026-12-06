@@ -68,7 +68,8 @@ function validateMap(m) {
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const inBounds = p => p[0] >= 0 && p[0] <= m.size.w && Math.abs(p[1]) <= H;
   const inPoly = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) c = !c; } return c; };
-  const blocked = p => (m.blockers || []).some(b => inPoly(p, b.poly));
+  const blocked = p => m.isles ? !isleOpen(m, p[0], p[1]) : (m.blockers || []).some(b => inPoly(p, b.poly)); // v3.11 (b7d): an islands map's sea and cliffs (src/sim/maps-isles.js)
+  const airOk = n => !!(m.isles && n.air && isleAt(m, n.at[0], n.at[1]) === 2); // v3.11: a node aircraft capture sits on a cliff island
   if (!m.id || !m.display || typeof m.display.name !== 'string' || typeof m.display.desc !== 'string' || !m.display.name || !m.display.desc) bad('display: needs a name and a description');
   if (!m.size || !(m.size.w > 0) || !(m.size.h > 0)) { bad('size: w and h must be positive'); return P; }
   if (!Number.isInteger(m.armyCap) || m.armyCap < R.capMin || m.armyCap > R.capMax) bad(`armyCap ${m.armyCap}: must be a whole number from ${R.capMin} to ${R.capMax}`);
@@ -100,14 +101,14 @@ function validateMap(m) {
   const nr = n => n.r || 70;
   for (let i = 0; i < N.length; i++) {
     if (!isPt(N[i].at)) continue;
-    if (!inBounds(N[i].at) || blocked(N[i].at)) bad(`node ${N[i].id}: off the map or blocked`);
+    if (!inBounds(N[i].at) || (blocked(N[i].at) && !airOk(N[i]))) bad(`node ${N[i].id}: off the map or blocked`);
     for (let j = i + 1; j < N.length; j++) if (isPt(N[j].at) && dist(N[i].at, N[j].at) < nr(N[i]) + nr(N[j])) bad(`nodes ${N[i].id} and ${N[j].id} overlap`);
     for (const [lab, p] of spots) if (!(N[i].pads || []).some(q => q === p) && dist(N[i].at, p) < nr(N[i]) + R.gap / 2) bad(`node ${N[i].id} overlaps ${lab}`);
   }
   // reachability on the ground: a grid of walkable cells (inside a lane, or anywhere on an open map, never in a blocker)
   const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2, 0, 1) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
   const lanes = m.lanes || [];
-  const walk = p => inBounds(p) && !blocked(p) && (!lanes.length || (m.blockers || []).length > 0 || lanes.some(l => l.path.some((a, i) => i && segD(p, l.path[i - 1], a) <= l.width / 2))); // v2.65: with blockers, all open ground is walkable (the blockers are the walls)
+  const walk = p => inBounds(p) && !blocked(p) && (!!m.isles || !lanes.length || (m.blockers || []).length > 0 || lanes.some(l => l.path.some((a, i) => i && segD(p, l.path[i - 1], a) <= l.width / 2))); // v2.65: with blockers, all open ground is walkable (the blockers are the walls)
   const C = R.cell, nx = Math.floor(m.size.w / C) + 1, ny = Math.floor(m.size.h / C) + 1, cellAt = p => [Math.round(p[0] / C), Math.round((p[1] + H) / C)];
   const ok = new Uint8Array(nx * ny); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) ok[j * nx + i] = walk([i * C, j * C - H]) ? 1 : 0;
   const reach = from => { const seen = new Uint8Array(nx * ny), q = []; const [i0, j0] = cellAt(from); if (!ok[j0 * nx + i0]) return seen; seen[j0 * nx + i0] = 1; q.push(j0 * nx + i0);
@@ -117,7 +118,7 @@ function validateMap(m) {
   if (good.length) {
     const seen = reach(good[0].rally);
     for (const b of good) if (!at(seen, b.rally)) bad(`base ${b.id}: its rally point can't be reached on the ground from base ${good[0].id}`);
-    for (const n of N) if (isPt(n.at) && !at(seen, n.at)) bad(`node ${n.id}: can't be reached on the ground`);
+    for (const n of N) if (isPt(n.at) && !airOk(n) && !at(seen, n.at)) bad(`node ${n.id}: can't be reached on the ground`);
   }
   // declared symmetry: every base, node, lane and blocker has its image under the map's transform
   if (!R.symmetry.includes(m.symmetry)) bad(`symmetry: ${m.symmetry} is not one of ${R.symmetry.join(', ')}`);

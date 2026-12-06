@@ -84,7 +84,7 @@ function shuffle7a(g) {
   let cache = 0, gun = 0;
   for (const sl of S) {
     if (sl.some(n => home.includes(n))) { for (const n of sl) n.t7 = 'ref'; continue; }
-    const ok = N7_KEYS.filter(k => !(k === 'cache' && cache) && !(k === 'gun' && (gun || sl.length > 1)));
+    const ok = N7_KEYS.filter(k => !(k === 'cache' && cache) && !(k === 'gun' && (gun || sl.length > 1)) && !((k === 'relay' || k === 'gun') && sl.some(n => n.air7))); // v3.11 (b7d): never a Relay or a Gun Emplacement on a cliff island
     let tot = 0; for (const k of ok) tot += SHUF7.w[k];
     let x = R() * tot, t = ok[ok.length - 1]; for (const k of ok) { x -= SHUF7.w[k]; if (x < 0) { t = k; break; } }
     if (t === 'cache') cache++; if (t === 'gun') gun++;

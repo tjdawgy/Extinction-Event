@@ -10,6 +10,7 @@ function drawMinimap(c, g, w, h) {
   const k = (w - 8) / (UMAX - UMIN), mx = u => 4 + (u - UMIN) * k, my = v => mmY(v, h);
   const F = g && viewFog(g);
   if (MAP_LANED || MAP.blockers.length) { // v2.65: the lanes and the blockers (the Two-Lane ridge)
+    if (MAP.isles) drawMinimapIsles7d(c, mx, my); // v3.11 (b7d): the islands (src/render/events-7d.js)
     c.lineCap = 'round'; c.lineJoin = 'round';
     for (const ln of MAP.lanes) { c.strokeStyle = 'rgba(150,170,200,0.22)'; c.lineWidth = Math.max(2, ln.width / mmDepth() * (h / 2 - 4)); c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(mx(x), my(y)) : c.moveTo(mx(x), my(y))); c.stroke(); }
     c.fillStyle = 'rgba(10,12,20,0.75)';

@@ -103,7 +103,7 @@ function setStance(g, s, v) {
 
 function moveToward(u, d, tu, tv, dt, mul = 1) { // mul: speed multiplier (creep, v2.18)
   if (d.blink) return hopMove(u, d, tu, tv); // v2.86: a batch 4a Wraithwing hops instead of flying
-  if (R7C.on && !d.air && !u.bur && pass7c(u.u, u.v) >= 0) mul *= B7C.pass.slow; // v3.10 (b7c): single file through a Rift Canyon passage at half speed (a burrower at full speed)
+  if (R7C.on && !d.air && !u.bur && pass7c(u.u, u.v) >= 0) mul *= R7C.slow; // v3.10 (b7c): single file through a Rift Canyon passage at half speed (a burrower at full speed)
   if (RDG.list && !RDG.busy && !d.air && !u.bur) return ridgeMove(u, d, tu, tv, dt, mul); // v2.83: a Worldbreaker's ridge in the way (only while one stands)
   return moveToward0(u, d, tu, tv, dt, mul);
 }
@@ -153,14 +153,14 @@ const laneTv = (u, x) => !MAP_LANED || u.lane == null ? u.laneV : laneY(MAP.lane
 // shove) is put back on the nearest open cell. Maps without blockers (Classic) never use any of this.
 const NAV = { on: false, cell: 20, pad: 14, re: 40, age: 2, now: 0, nx: 0, ny: 0, y0: 0, b: null, h: null, hOn: false, hCost: 40, x7: null, x7d: null }; // h, hOn, x7, x7d (v3.08, b7b): lava and deep water for paths planned around them (src/sim/rework-7b.js)
 function mapNav() {
-  const bl = MAP.blockers || []; NAV.on = bl.length > 0; NAV.b = null; if (!NAV.on) return;
+  const bl = MAP.blockers || []; NAV.on = bl.length > 0 || !!MAP.isles; NAV.b = null; if (!NAV.on) return; // v3.11 (b7d): an islands map: the sea and the cliff islands closed (src/sim/maps-isles.js)
   const C = NAV.cell; NAV.nx = Math.ceil(MAP.size.w / C); NAV.y0 = -MAP.size.h / 2; NAV.ny = Math.ceil(MAP.size.h / C);
   NAV.b = new Uint8Array(NAV.nx * NAV.ny);
   const inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   const segD = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1) : 0; return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
   for (let j = 0; j < NAV.ny; j++) for (let i = 0; i < NAV.nx; i++) {
     const x = (i + 0.5) * C, y = NAV.y0 + (j + 0.5) * C;
-    NAV.b[j * NAV.nx + i] = bl.some(o => inPoly(x, y, o.poly) || o.poly.some((p, k) => segD(x, y, o.poly[(k || o.poly.length) - 1], p) < NAV.pad)) ? 1 : 0;
+    NAV.b[j * NAV.nx + i] = MAP.isles ? (isleOpen(MAP, x, y) ? 0 : 1) : bl.some(o => inPoly(x, y, o.poly) || o.poly.some((p, k) => segD(x, y, o.poly[(k || o.poly.length) - 1], p) < NAV.pad)) ? 1 : 0;
   }
 }
 mapNav(); MAP_HOOKS.push(mapNav);
@@ -280,11 +280,12 @@ function updateUnit(g, u, foes, dt) {
   if (d.tunnel && ruinStep(g, u, d, side, dt, st, cs)) return; // v2.83: an AI's Ruinmaw on its way to, or at, its spot // v2.82: a Gorebore underground on its way, or erupting
   if (u.type === 'artillery') { // v2.82: the Artillery deploys before firing and packs up before moving
     const tb = cs && cs.want ? cs.want : cs && cs.go && best && best.side === NEUTRAL ? null : best;
-    if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t, st === 'hold')) return;
+    if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t || (!!u.ex7 && sea7d(g) && !(u.ex7.at > g.t)), st === 'hold')) return; // v3.11 (b7d): an AI's Artillery packs up to walk out of the rising sea
   }
   if (u.ex7 && ex7b(g, u, d, dt, sp)) return;
   if (R7C.on && g.x7b.rb.length && rub7c(g, u, d, st, best, side, dt, sp)) return; // v3.10 (b7c): clearing rubble (src/sim/rework-7c.js)
   if (R7C.on && u.rb7) u.rb7 = 0;
+  if (u.cl7 !== undefined && !side.direct && cliffMove7d(g, u, d, best, dt, sp)) return; // v3.11 (b7d): an AI aircraft taking or holding a cliff island (src/sim/rework-7d.js)
   // v3.08 (b7b): an AI's group move off a meteor marker or out of lava or deep water (src/sim/rework-7b.js)
   if (g.meteor && g.meteor.at && side.persona && !g.sides[u.side].bot && !d.air && !u.siege && !u.dep && !u.bur) { const p = meteorDodge(g, u); if (p) { u.tgt = 0; u.chT = 0; moveToward(u, d, p[0], p[1], dt, sp); return; } } // v2.72: an AI's unit steps out of a meteor's circle
   if (u.aiBack > g.t && !u.siege) { u.tgt = 0; u.chT = 0; { const bu = side.backU != null ? side.backU : home; moveToward(u, d, bu, laneTv(u, bu), dt, sp); } return; } // v2.38: a Default AI pulls it back for a moment (unit timing)

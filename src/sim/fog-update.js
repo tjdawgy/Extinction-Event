@@ -95,7 +95,7 @@ function update(g, dt) {
     statsIncome(g, s, inc.c * dt, inc.e * dt); // v2.51
     side.buff = g.ents.some(b => b.side === s && b.type === 'techlab' && b.hp > 0 && pathMod(b, 'nanoweave')); // v2.15: Support T3 only
   }
-  NAV.x7 = null; R7C.on = rock7c(g) && !g.noStorm; /* v3.10 (b7c) */ if (g.x7b && !g.noStorm) update7b(g, dt); // v3.08 (b7b): the map's extinction event: stages, hazards, dormant nodes (src/sim/rework-7b.js)
+  NAV.x7 = null; R7C.on = rock7c(g) && !g.noStorm; R7C.slow = rwB7d(g) ? B7D.rift.slow : B7C.pass.slow; /* v3.10 (b7c); v3.11 (b7d): two abreast at 75% */ if (g.x7b && !g.noStorm) update7b(g, dt); // v3.08 (b7b): the map's extinction event: stages, hazards, dormant nodes (src/sim/rework-7b.js)
   updateNodes(g, dt);
   updateBunkers(g); // v2.32: right after node ownership changes
   logTick(g, dt);
@@ -157,7 +157,8 @@ function updateNodes(g, dt) {
     if (n.dm7) { n.c = [0, 0]; continue; } // v3.08 (b7b): under lava or deep water: dormant, its capture frozen
     let c0 = 0, c1 = 0;
     let w0 = 0, w1 = 0; // capture weight: a Drilled Marine counts 1.5
-    for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (MAP_2D || n.x7 ? Math.hypot(e.u - n.u, e.v - n.v) : Math.abs(e.u - n.u)) <= (n.r || NODE_R)) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
+    if (n.air7) { const r = n.r || NODE_R; for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && e.side <= 1 && UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && Math.hypot(e.u - n.u, e.v - n.v) <= r) { if (e.side === 0) { c0++; w0++; } else { c1++; w1++; } } } // v3.11 (b7d): a cliff island's node: aircraft only, one weight each
+    else for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (MAP_2D || n.x7 ? Math.hypot(e.u - n.u, e.v - n.v) : Math.abs(e.u - n.u)) <= (n.r || NODE_R)) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
     n.c = [c0, c1];
     if (c0 && !c1) n.prog = Math.min(100, n.prog + 8 * Math.sqrt(w0) * dt / (n.t7 ? cap7(n) : 1)); // v3.07 (b7a): a node type's capture time (N7[t].cap × T)
     else if (c1 && !c0) n.prog = Math.max(-100, n.prog - 8 * Math.sqrt(w1) * dt / (n.t7 ? cap7(n) : 1));
@@ -170,6 +171,7 @@ function updateNodes(g, dt) {
       n.owner = o;
       if (n.type === 'relic' && o !== null) relicTaken(g, n, o); // v2.71
       if (n.t7) took7(g, n, o); // v3.07 (b7a): counts, a Supply Cache's payout
+      if (n.air7 && o !== null && g.x7b && g.x7b.cc) { g.x7b.cc[o]++; g.x7b.ccK[o][n.t7] = (g.x7b.ccK[o][n.t7] || 0) + 1; } // v3.11 (b7d): a cliff island taken by aircraft (the reports)
     }
   }
 }

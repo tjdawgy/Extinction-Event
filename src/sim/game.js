@@ -129,12 +129,15 @@ function nodeOf(i, u) {
   if (d.r && d.r !== NODE_R) n.r = d.r;
   if (d.sight) n.sight = d.sight;
   if (d.heal) n.heal = d.heal; // v2.71: a repair depot's own rate
+  if (d.air) n.air7 = 1; // v3.11 (b7d): a cliff island's node: aircraft capture it (updateNodes)
   if (d.type === 'relic') { n.spent = false; if (d.guards) n.guards = d.guards; if (d.reward) n.reward = d.reward; } // v2.71
   return n;
 }
 const nodeInc = n => n.type ? 0 : (n.mul || 1) * (n.t7 ? N7[n.t7].inc : 1); // v3.07 (b7a): a Refinery pays in full, the other lasting types N7[t].inc of it, a Supply Cache nothing // how many income nodes' worth a node pays (0: a watchtower or forward pad)
 function newGame(diffKey, opts = {}) {
   if (opts.map === 'riftcanyon' && !rwInit(opts.rework).b7c) throw new Error('Rift Canyon needs batch 7c (REWORK.b7c)'); // v3.10
+  if (opts.map === 'isles' && !rwInit(opts.rework).b7d) throw new Error('Shattered Isles needs batch 7d (REWORK.b7d)'); // v3.11
+  if (opts.map === 'riftcanyon') rcVar7d(rwInit(opts.rework).b7d ? 2 : 1); // v3.11 (b7d): Rift Canyon v2 (wider chokes, two-abreast passages) with b7d on
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
     diff: DIFF[diffKey] || DIFF.normal, diffKey, events: [], ...(opts.me === 1 ? { me: 1 } : {}), /* v2.93 (batch 6c, Part C): the player's side when it isn't 0 (the right-hand start); absent = 0, so a default game is v2.92's */ auto: !!opts.autoPlayer, autoDiff: opts.autoDiff || 'normal', shake: 0, front: [null, null], countdown: opts.countdown || 0,

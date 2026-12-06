@@ -15,8 +15,8 @@ function drawCanyon7c(c) {
   c.lineCap = 'butt'; c.lineJoin = 'miter';
   for (const b of MAP.blockers) cliff7c(c, b.poly);
   for (const Q of C.pass) { // a dark slot through the wall, chevrons at both mouths
-    const [x0, y0] = gp(Q.x - 12, Q.y0 - 2), [, y1] = gp(Q.x, Q.y1 + 2);
-    c.fillStyle = '#1a1411'; c.fillRect(x0, y0, 24, y1 - y0);
+    const qw = Q.w || 24, [x0, y0] = gp(Q.x - qw / 2, Q.y0 - 2), [, y1] = gp(Q.x, Q.y1 + 2); // v3.11 (b7d): Rift Canyon v2's passages are two abreast (Q.w 40)
+    c.fillStyle = '#1a1411'; c.fillRect(x0, y0, qw, y1 - y0);
     c.strokeStyle = RK7.edge; c.lineWidth = 2;
     for (const [y, s] of [[y0 - 4, -1], [y1 + 4, 1]]) { c.beginPath(); c.moveTo(Q.x - 8, y + s * 4); c.lineTo(Q.x, y); c.lineTo(Q.x + 8, y + s * 4); c.stroke(); }
   }

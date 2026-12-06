@@ -159,6 +159,7 @@ function deserialize(str) {
   const o = JSON.parse(str);
   if (!o || !SAVE_OK.includes(o.v)) return null;
   const m = o.map || { id: 'classic', v: 1 }; // v2.63: a save before v31 was played on Classic v1
+  if (m.id === 'riftcanyon') rcVar7d(m.v); // v3.11 (b7d): the Rift Canyon version the save played
   if (!MAPS[m.id] || MAPS[m.id].v !== m.v) return null; // a map this build doesn't have, or another version of it: it can't be resumed or replayed
   useMap(m.id); // v2.65: the save's map becomes the current one
   const g = newGame(o.diffKey, o.me === 1 ? { me: 1 } : {}); // v2.93: a match started from the right resumes there

@@ -33,15 +33,17 @@ function ext7bLine(g) {
 // The lane picker's line for lane k: '' (dry), a warning, or closed
 function pickNote7b(k) {
   const st = game && game.x7b ? laneState7b(game, k) : 0;
+  if (st && game.x7b.m === 'sea') return st === 2 ? { cls: 'shut7', txt: 'high tide: closed' } : { cls: 'warn7', txt: 'closes at high tide' }; // v3.11 (b7d)
   if (st && game.x7b.m === 'rock') return st === 2 ? { cls: 'shut7', txt: 'rubble: blocked' } : { cls: 'warn7', txt: 'rockslide warning' }; // v3.10 (b7c)
   return st === 2 ? { cls: 'shut7', txt: game.x7b.m === 'lava' ? 'lava: closed' : 'flooded: closed' } : st === 1 ? { cls: 'warn7', txt: game.x7b.m === 'lava' ? 'lava coming' : 'flooding' } : null;
 }
 // The Test Range's event preview: an AI-vs-AI match (spectated) on the map picked, the event's clock started just before the stage
-const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon'], ev7bMaps = () => EV7B_ALL.filter(k => k !== 'riftcanyon' || REWORK.b7c), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
+const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles'], ev7bMaps = () => EV7B_ALL.filter(k => (k !== 'riftcanyon' || REWORK.b7c) && (k !== 'isles' || REWORK.b7d)), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
 const TR7B = { map: 'classic', at: 'warn' };
 function startEvent7b() {
   const rw = Object.assign({}, trRw(0));
   if (TR7B.map === 'riftcanyon' && !rw.b7c) return toast('Rift Canyon needs row 1\'s Batch 7c switch on', 'warn'); // v3.10
+  if (TR7B.map === 'isles' && !rw.b7d) return toast('Shattered Isles needs row 1\'s Batch 7d switch on', 'warn'); // v3.11
   const g0 = TR.games[0], f = g0 ? [g0.sides[0].faction, g0.sides[1].faction] : ['lastfist', 'bloomhost'];
   tutOff(); trOff();
   clearTimeout(endTimer); endTimer = null;
@@ -62,4 +64,9 @@ function ev7cUi(e) {
   if (e.type === 'ev7cAnn') { UI7B.txt = ann7cText(e); UI7B.until = game.t + UI7B.show; sndPlay('siren'); }
   else if (e.type === 'ev7cPile') sndPlay('rumble');
   else if (e.type === 'ev7cClear' && e.side === myS()) toast(`Rubble cleared: ${spotName7c(e.k)} is open`, 'ok');
+}
+// v3.11 (b7d): the tide turning on Shattered Isles (a banner with the next high or low tide, the rumble at high tide)
+function ev7dUi(e) {
+  if (!game.x7b) return;
+  UI7B.txt = tideText7d(e); UI7B.until = game.t + UI7B.show; if (e.hi) sndPlay('rumble');
 }

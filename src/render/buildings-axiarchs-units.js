@@ -248,6 +248,7 @@ function drawRelic(c, n, time) {
   c.restore();
 }
 function drawNode(c, n, time) {
+  if (n.air7 && !c.cl7) { c.save(); c.translate(0, -CLIFF7D.h); c.cl7 = 1; try { drawNode(c, n, time); } finally { c.cl7 = 0; c.restore(); } return; } // v3.11 (b7d): a cliff island's node, on top of the cliff
   if (n.dm7 && !c.dm7) { c.save(); c.globalAlpha *= 0.4; c.dm7 = 1; try { drawNode(c, n, time); } finally { c.dm7 = 0; c.restore(); } return; } // v3.08 (b7b): a dormant node, dimmed
   if (n.t7 && n.t7 !== 'ref' && n.type !== 'watchtower') return drawNode7(c, n, time); // v3.07 (b7a): a typed node's prop (src/render/nodes-7a.js)
   if (n.type === 'watchtower') return drawTower(c, n, time);

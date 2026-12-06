@@ -24,32 +24,33 @@ function drawGround(c) {
   const tg = c.createLinearGradient(0, A[1], 0, C[1]);
   tg.addColorStop(0, '#2a2a4c'); tg.addColorStop(0.1, '#232c40'); tg.addColorStop(0.3, '#1f2e2d'); tg.addColorStop(0.65, '#182523'); tg.addColorStop(1, '#0d1413');
   c.fillStyle = tg; c.fillRect(GB.x0, GB.y0, GB.x1 - GB.x0, GB.y1 - GB.y0);
-  for (const p of BG.blobs) {
+  if (MAP.isles) drawIsles7d(c); // v3.11 (b7d): Shattered Isles draws its own sea, islands, bridges and cliffs (src/render/events-7d.js)
+  else for (const p of BG.blobs) {
     const [x, y] = gp(p.u, p.v);
     c.save(); c.translate(x, y); c.scale(1, DY);
     const rg = c.createRadialGradient(0, 0, 0, 0, 0, p.r);
     rg.addColorStop(0, p.col); rg.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = rg; c.beginPath(); c.arc(0, 0, p.r, 0, 7); c.fill(); c.restore();
   }
-  if (MAP.canyon) { /* v3.10 (b7c): Rift Canyon draws its own Floor and walls (drawCanyon7c, below) */ }
+  if (MAP.canyon || MAP.isles) { /* v3.10 (b7c): Rift Canyon draws its own Floor and walls (drawCanyon7c, below); v3.11: the isles their own ground */ }
   else if (MAP_LANED) drawLaneTracks(c); // v2.65: each lane's worn track
   else { // worn track between the bases
     const r0 = -138 * DY, r1 = 138 * DY, lg = c.createLinearGradient(0, r0, 0, r1);
     lg.addColorStop(0, 'rgba(150,135,110,0)'); lg.addColorStop(0.18, 'rgba(150,135,110,0.07)'); lg.addColorStop(0.82, 'rgba(150,135,110,0.07)'); lg.addColorStop(1, 'rgba(150,135,110,0)');
     c.fillStyle = lg; c.fillRect(GB.x0, r0, GB.x1 - GB.x0, r1 - r0);
   }
-  for (const k of BG.craters) {
+  if (!MAP.isles) for (const k of BG.craters) {
     const [x, y] = gp(k.u, k.v);
     c.fillStyle = 'rgba(6,8,14,0.4)'; c.beginPath(); c.ellipse(x, y, k.r, k.r * DY, 0, 0, 7); c.fill();
     c.strokeStyle = 'rgba(160,160,200,0.14)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(x, y + 1, k.r, k.r * DY, 0, 0.1, Math.PI - 0.1); c.stroke();
   }
-  for (const t of BG.tufts) {
+  if (!MAP.isles) for (const t of BG.tufts) {
     const [x, y] = gp(t.u, t.v), k = 0.5 + 0.5 * (t.v - GV0) / (GV1 - GV0), h = t.h * k;
     c.strokeStyle = t.g ? '#4f7d5b' : '#3c6650'; c.globalAlpha = t.a; c.lineWidth = 0.9 * k + 0.3;
     c.beginPath(); c.moveTo(x, y); c.lineTo(x - 1.5 * k, y - h); c.moveTo(x, y); c.lineTo(x + 1.3 * k, y - h * 0.8); c.moveTo(x, y); c.lineTo(x + 0.2, y - h * 1.15); c.stroke();
   }
   c.globalAlpha = 1;
-  for (const r of BG.rocks) {
+  if (!MAP.isles) for (const r of BG.rocks) {
     const [x, y] = gp(r.u, r.v), k = 0.6 + 0.6 * (r.v - GV0) / (GV1 - GV0), s = r.r * k;
     c.fillStyle = '#0b0f17'; c.beginPath(); c.ellipse(x, y, s * 1.5, s * 0.6, 0, 0, 7); c.fill();
     c.fillStyle = '#3c4258'; c.beginPath(); c.ellipse(x - s * 0.3, y - s * 0.3, s, s * 0.45, 0, 0, 7); c.fill();

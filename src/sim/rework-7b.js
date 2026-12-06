@@ -68,6 +68,7 @@ function setup7b(g, opts) {
     let hw = 1e9; for (let s = 0; s < 2; s++) { const n = homeRef7b(g, s); if (n) hw = Math.min(hw, Math.abs(X.mid - n.u) - (n.r || NODE_R) - EV7B.keep); }
     X.hw = Math.max(0, Math.round(hw)); // the half-width a hazard never passes (each side's closest Refinery and everything behind it stay dry)
     if (T.kind === 'rock') setup7c(g); // v3.10 (b7c): Rift Canyon's rockslides (src/sim/rework-7c.js)
+    if (T.kind === 'sea') setup7d(g); // v3.11 (b7d): Shattered Isles' rising sea (src/sim/rework-7d.js)
   }
 }
 // The lanes the event takes, and how far (half-width about the middle) at event time t: [{ k: lane, s: shallow, d: deep or lava }]
@@ -103,6 +104,7 @@ const haz7b = (g, u, v) => g.x7b ? hazZ7b(g, g.x7b.z, u, v) : 0; // now
 // The lanes the event will close (deep water or lava at the end), once it is announced: the AI keeps out of them
 function shut7b(g) {
   const X = g.x7b; if (!X || X.st < 1) return [];
+  if (X.m === 'sea') return shut7d(g); // v3.11 (b7d): the south lane while its bridges go deep
   if (X.m === 'lava') return X.lane >= 0 ? [X.lane] : [];
   if (X.m === 'flood') return MAP.lanes.map((_, k) => k).filter(k => !(MAP.lanes.length > 2 && k === 1));
   return [];
@@ -112,6 +114,7 @@ function doom7b(g, n) {
   const X = g.x7b; if (!X || !n) return false;
   if (n.dm7) return true;
   if (X.m === 'rock') return doom7c(g, n); // v3.10 (b7c): buried, or announced to be
+  if (X.m === 'sea') return !!n.air7 || doom7d(g, n); // v3.11 (b7d): a cliff island (no ground group gets there), or under deep water within 20 s
   if (X.st < 1 || !X.zEnd) return false;
   return hazZ7b(g, X.zEnd, n.u, n.v || 0) >= 2;
 }
@@ -129,6 +132,7 @@ function update7b(g, dt) {
     if (st >= 4) ev(g, { type: 'ev7bHq' });
   }
   if (X.m === 'rock') rock7cTick(g, T, t, st, dt); // v3.10 (b7c): rockfalls, slides and rubble (src/sim/rework-7c.js)
+  else if (X.m === 'sea') sea7dTick(g, T, t, st, dt); // v3.11 (b7d): the rising sea and its tides (src/sim/rework-7d.js)
   else if (X.m === 'meteor') { if (st >= 2) meteors7b(g, T, t); }
   else if (st >= 2 || X.z.length) { // (the clock can only go back in a preview; then the water leaves and the nodes come back)
     const had = X.z.length; X.z = st >= 2 ? zones7b(g, t) : []; X.za = st >= 2 ? zones7b(g, t + (X.m === 'lava' ? EV7B.lava.ahead : EV7B.flood.ahead)) : [];
@@ -160,7 +164,7 @@ function units7b(g, dt) {
 // One hazard hit, counted (the reports: value lost to hazards per side)
 function hurt7b(g, e, amt, w) {
   const X = g.x7b, h0 = e.hp;
-  damage(g, e, amt, w, -1);
+  if ((w === 'meteor7' || w === 'rock7') && rwB7d(g)) pct7d(g, e, amt); else damage(g, e, amt, w, -1); // v3.11 (b7d): a meteor or rockfall: amt is the share of each pool (src/sim/rework-7d.js)
   if (e.hp <= 0 && h0 > 0 && !e.temp) { const c = rwD(g, e.type).cost, s = e.side; X.loss[s] += c.c + c.e; X.lossN[s]++; X.lossK[s][w] = (X.lossK[s][w] || 0) + c.c + c.e; }
 }
 // The navigation overlay for paths planned around lava and deep water (NAV.h: 1 on a closed cell; the zones a moment ahead)
@@ -211,7 +215,7 @@ function impact7b(g, m) {
   for (const e of g.ents.slice()) {
     if (e.kind !== 'u' || e.hp <= 0 || e.side > 1 || e.gone) continue;
     if (Math.hypot(e.u - m.u, e.v - m.v) > m.r) continue;
-    hurt7b(g, e, meteorHit7b2(g, e), 'meteor7'); // v3.09 (b7b2): 50 + 8%, past shields (src/sim/rework-7b2.js)
+    hurt7b(g, e, rwB7d(g) ? met7d(g, m.big) : meteorHit7b2(g, e), 'meteor7'); // v3.09 (b7b2): 50 + 8%, past shields (src/sim/rework-7b2.js); v3.11 (b7d): 35% of each pool, a giant 70%
   }
   ev(g, { type: 'ev7bImpact', u: m.u, v: m.v, r: m.r, big: !!m.big });
 }
@@ -265,6 +269,7 @@ function ai7b(g, s, D, mine, theirs, threat, myV, thV) {
   // nodes that will flood: no capture group goes there
   for (const k of ['capT', 'capT2', 'cap7']) if (side[k] && doom7b(g, g.nodes[side[k].node])) { side[k] = null; C.drop = (C.drop || 0) + 1; }
   // lanes being consumed: the army moves to the dry lane (Two-Lane) or the centre (Three-Lane)
+  if (X.m === 'sea') ai7d(g, s, D, mine, theirs); // v3.11 (b7d): off ground about to go deep (src/sim/rework-7d.js)
   const shut = shut7b(g);
   if (MAP_LANED && shut.length) {
     const dry = MAP.lanes.map((_, k) => k).filter(k => !shut.includes(k));
@@ -279,7 +284,7 @@ function ai7b(g, s, D, mine, theirs, threat, myV, thV) {
   // its units in lava or deep water: out, after its reaction time
   if (X.m !== 'meteor' && X.st >= 2) {
     const dl = EV7B.ai.delay[D.label] ?? 1;
-    for (const u of mine) if (u.wt7 >= 2 && !u.ex7) { const p = out7b(g, u); if (p) { u.ex7 = { u: p[0], v: p[1], t: g.t + 12, at: g.t + dl, dry: 1 }; C.out++; } }
+    for (const u of mine) if (u.wt7 >= 2 && !u.ex7) { const p = X.m === 'sea' ? out7d(g, u) : out7b(g, u); /* v3.11 (b7d) */ if (p) { u.ex7 = { u: p[0], v: p[1], t: g.t + 12, at: g.t + dl, dry: 1 }; C.out++; } }
   }
   // Classic on Hard: the army spreads across the lane's depth while meteors fall
   if (X.m === 'meteor' && D.label === 'Hard') for (const u of mine) if (!u.sp7 && !UDEF[u.type].air) { u.sp7 = 1; u.laneV = clamp(((u.id * 47) % 9 - 4) * EV7B.ai.spread, -LANE_V + 8, LANE_V - 8); }
@@ -290,10 +295,11 @@ function ai7b(g, s, D, mine, theirs, threat, myV, thV) {
   }
 }
 // A spot a pod, warp-in or tunnel exit may use: not in lava or deep water
-const dry7b = (g, u, v) => !g.x7b || haz7b(g, u, v) < 2;
+const dry7b = (g, u, v) => !g.x7b || (g.x7b.m === 'sea' ? seaAt7d(g, u, v) : haz7b(g, u, v)) < 2; // v3.11 (b7d): the rising sea
 // The player's Attack lane picker: 0 dry, 1 being consumed (announced), 2 closed (deep water or lava across it)
 function laneState7b(g, k) {
   const X = g.x7b; if (X && X.m === 'rock') return laneState7c(g, k); // v3.10 (b7c): rubble on Rift Canyon
+  if (X && X.m === 'sea') return laneState7d(g, k); // v3.11 (b7d): the south lane at high tide
   if (!X || X.st < 1) return 0;
   if (!shut7b(g).includes(k)) return 0;
   const Z = X.z.find(z => z.k === k), H = X.hw;
@@ -305,6 +311,7 @@ function ev7bText(g, st) {
   const ln = X.lane >= 0 && MAP.lanes[X.lane] ? MAP.lanes[X.lane].id : '', lead = T.s1 - T.warn, gap = Math.round((T.s2 - T.s1) / 60);
   const hq = 'Both HQs now take 25% more damage';
   if (X.m === 'rock') return ev7cText(g, st); // v3.10 (b7c)
+  if (X.m === 'sea') return ev7dText(g, st); // v3.11 (b7d)
   if (X.m === 'meteor') return ['', `Meteor storm in ${lead} s: meteors will fall across the battlefield. Keep moving`, 'Meteor storm: a meteor every 6 s. Watch the ground markers', 'The meteor storm grows: a meteor every 3 s', `Final stage: meteors every 1.5 s, a giant one every 20 s. ${hq}`][st] || '';
   if (X.m === 'lava') return ['', `Lava will flood the ${ln} lane in ${lead} s`, `Lava flows: the ${ln} lane is burning from the middle`, `The lava spreads faster along the ${ln} lane`, `Final stage: the ${ln} lane is lava up to the Refineries. ${hq}`][st] || '';
   if (X.m === 'flood') return ['', `The sea rises in ${lead} s: the north and south lanes will flood`, 'Rising flood: shallow water slows the north and south lanes', 'Deep water in the north and south lanes; the shallows spread', `Final stage: the outer lanes are under deep water, the centre floods. ${hq}`][st] || '';
