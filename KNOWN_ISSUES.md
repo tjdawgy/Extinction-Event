@@ -2,6 +2,17 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## The open-map AI, traffic at chokes, the free-aim Beam, the frame-rate readout, the Citadel Gun (v3.16, batch 7f2): docs/MAPS.md "7f2", docs/BALANCE_AUDIT.md section 26
+- **What:** one switch `REWORK.b7f2` (src/sim/rework-7f2.js, UI src/ui/b7f2.js), on by default, Test Range "Batch 7f2 open-map AI": the Citadel Gun 200 → 160, columns and yields at chokes on open maps, the positional AI on open maps, the free-aim Purification Beam on every map. No switch: Settings' Show frame rate, the Test Range's Stress test, the smaller open-map minimap. Off = v3.14 (FP_V314); every switch on FP_V316 (v3.16 because main was already v3.15).
+- **Self-play (108 Dust Basin + 54 The Citadel):** 0 errors; every bar met but stuck units. Dust Basin 54 / 39 / 54%, 2 draws, median 16:11, sides 50 / 50%; The Citadel first Gun taker 69% (was 79%), Axiarchs 61%.
+- **Open (flags):**
+  - Stuck units: a ground unit stood still over 10 s on a move order in 12 of 108 Dust Basin matches (bar 2; 22 units, longest 28 s), 15 of them Bloomhost at the crater's openings. Suggested fix in BALANCE_AUDIT 26.2.
+  - A column of 60 through the east ramp takes about 83 s (7f1's test bar was 80; the 7f2 counterpart test allows 100 s): the column waits instead of pushing.
+  - Frame time with 200 units, headless: Dust Basin 67-70 ms, Classic 56-57 ms a frame. Needs a real iPhone (the Stress test is in the Test Range for that).
+  - The Axiarchs take 63% of The Citadel's hazard losses (no bar on that map).
+  - Forward pads and expansions stay off on open maps (batch 7g).
+- Not verified on a real iPhone: the frame-rate readout's numbers, the Stress test, the Beam's drag feel, the minimap beside the All column with real insets, the Settings header row at other phone widths.
+
 ## The open-map foundation, Dust Basin (v3.14, batch 7f1): docs/MAPS.md "7f"
 - **What:** one switch `REWORK.b7f` (src/sim/rework-7f.js), on by default, Test Range "Batch 7f open map". It adds Dust Basin (src/sim/maps-dustbasin.js), the first open map (no lanes; "Experimental" on map select), with paths round cliffs shared between units and capped at 12 searches a tick, a two-finger pan, a corner minimap and a Home button (src/ui/open-7f.js), Attack to a spot, and the Classic AI along a spine with node choices by path length. Off = v3.13 (FP_V313); every switch on FP_V314. v3.14, not v3.13: main was already v3.13.
 - **Smoke run (18 Hard vs Hard on Dust Basin, audit/logs-p1/b7f/):** 0 errors; 14 HQ kills, 4 draws at 30:00; median 25:29; every match fought by 4:06.

@@ -568,7 +568,7 @@ no switch (they change nothing in a match).
 - Codex tip and How to Play ("Aiming the Purification Beam") updated.
 
 ### Frame-rate readout and stress test (no switch)
-- Settings → Display → **Show frame rate** (off by default, `extinctionEvent.fps`): frames per second and milliseconds a frame in
+- Settings → **Show frame rate** (the header row, beside Reset) (off by default, `extinctionEvent.fps`): frames per second and milliseconds a frame in
   the top-left corner during a match, right of the army column, 4 updates a second; flat text, no glow.
 - Test Range → Setup → **Stress test**: 200 units (100 a side, the three factions' tier 1-2 units mixed) fight on Dust Basin for
   30 s at 1×, then a card shows the average, the worst frame and the slowest 1% (`stress7f2`, `STRESS7`).
@@ -608,6 +608,11 @@ no switch (they change nothing in a match).
 - Twists: the Hive Bud spreads creep and extends the tunnels; Axiarch buildings there need the anchor alive; the Outpost
   doubles as a Last Fist Relay.
 - Lane maps keep no expansions.
+
+### Self-play (v3.16)
+108 Dust Basin + 54 The Citadel, Hard vs Hard, every switch on (docs/BALANCE_AUDIT.md section 26): Dust Basin 54 / 39 / 54%, 2
+draws, median 16:11, start sides 50 / 50%; units stuck over 10 s in 12 matches (bar 2, missed); The Citadel's first Gun taker 69%
+(7e 79%), Axiarchs 61%. Stress test frame time (headless): Dust Basin 67-70 ms, Classic 56-57 ms.
 
 ## Later
 

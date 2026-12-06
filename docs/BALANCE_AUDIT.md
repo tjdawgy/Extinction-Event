@@ -1726,3 +1726,69 @@ no event, median 16.7 ms both; mean 17.40 → 17.76, 17.63 → 18.61, 17.67 → 
   outer nodes the Watchtower losers hold.
 - **Few gate sieges by Bloomhost and the Axiarchs** (3 and 2): they mostly hold the Gun or go in with air and warp-ins, so the siege
   rule (an enemy Gun behind standing walls) rarely applies to them.
+
+## 26. After batch 7f2 (v3.16): the open-map AI, traffic at chokes, the free-aim Beam, the Citadel Gun
+
+One switch, `REWORK.b7f2` (src/sim/rework-7f2.js, UI src/ui/b7f2.js), on by default, Test Range switch "Batch 7f2 open-map AI".
+Off = v3.14 exactly (FP_V314; v3.15 changed no SIM). FP_V316 (every switch on). The prompt called it FP_V315, but main was already
+v3.15 (Ground Assault in a frame), so this batch is v3.16. What it does is in docs/MAPS.md "7f2". The one number change: the
+Citadel's Gun 200 → 160 (it covers the courtyard, not the ground outside the gates). The Beam's numbers are unchanged.
+
+### 26.1 Self-play (108 Dust Basin + 54 The Citadel, Hard vs Hard, persona-balanced, every switch on, `--maxT 1810`)
+
+One run, no tuning: audit/logs-p1/selfplay7f2-dust600, -dust1000, -cit600; report audit/sim/b7f2-report.js →
+audit/logs-p1/b7f2/report7f2.md (the full tables). 0 errors.
+
+| bar | result | |
+|---|---|---|
+| Dust Basin: a unit stuck over 10 s in at most 2 matches | 12 matches (22 units, longest 28 s) | **missed** |
+| Dust Basin: every faction 30-65% | 54 / 39 / 54% | met |
+| Dust Basin: at most 8 draws | 2 | met |
+| Dust Basin: median at most 20:00 | 16:11 | met |
+| Dust Basin: each start side 40-60% | 50 / 50% | met |
+| Dust Basin: no faction over 50% of hazard losses | 46 / 13 / 41% | met |
+| The Citadel: first Gun taker at most 70% | 69% (36 of 52) | met |
+| The Citadel: Axiarchs at most 65% | 61% | met |
+
+Win rates (95% intervals):
+
+| | Last Fist | Bloomhost | Axiarchs | Boomer | Economist | Turtle |
+|---|---|---|---|---|---|---|
+| Dust Basin | 54% (43-65) | 39% (28-50) | 54% (43-65) | 53% | 51% | 43% |
+| The Citadel | 47% (32-63) | 42% (27-58) | 61% (45-75) | 47% | 42% | 61% |
+
+Pairings on Dust Basin (first named): Last Fist vs Bloomhost 56%, Last Fist vs Axiarchs 53%, Bloomhost vs Axiarchs 33%. On The
+Citadel: 61%, 33%, 44%.
+
+| map | median | longest | draws | Warning | Stage 1 | Stage 2 | Stage 3 |
+|---|---|---|---|---|---|---|---|
+| Dust Basin (7f1 smoke run: 25:29, 4 draws of 18) | 16:11 | 30:00 | 2 | 68 | 63 | 38 | 14 |
+| The Citadel | 13:47 | 26:35 | 0 | 26 | 26 | 20 | 6 |
+
+The Citadel against 7e (108 matches): first Gun taker 79 → 69%, first Vault taker 54 → 57%, Turtle 65 → 61%, Economist 35 → 42%;
+the Purification Beam 3,054 damage a match with the Axiarchs (7e 2,792), 4.0 casts; on Dust Basin 4.4 casts and 3,043 damage.
+
+The positional AI on Dust Basin, per side per match: flanks Boomer 3.7, Economist 3.3, Turtle 1.7; raids 0.8 / 0.4 / 0 (the Turtle
+never raids); pull-backs 11.2 / 9.6 / 14.7. Bloomhost pulls back most (15.5) and contests the crater most (7.6). Node hold time,
+winner over loser: Refinery +342 s, Relay +266, Forge +102, Watchtower +78, Spring +14. The traffic rule per match: about 300 side
+steps, 59 yields, 318 re-paths.
+
+Frame time (tests/rework-7f2-perf.js, the Stress test, 200 units, 30 s, 2 runs, headless Chromium with software drawing,
+audit/logs-p1/b7f2/perf7f2.txt): Dust Basin 67-70 ms a frame (14-15 fps), Classic with the same 200 units 56-57 ms (17-18 fps);
+worst frame about 285-300 ms on both. Dust Basin costs about 20% more than Classic here; neither number says what a phone does.
+
+### 26.2 The missed bar and the flags (best guesses; no more matches run)
+
+- **Stuck units in 12 of 108 matches** (bar 2). Better than 7f1 (5 of 18, longest 36 s) but missed. 15 of the 22 are Bloomhost and
+  almost all stand at the crater's two openings (about 795,190 and 1150,-150, mirrors of each other) or the east ramp, 10-21 minutes
+  in. Guess: Bloomhost brings the biggest crowds and contests the crater most; its back rows wait in the column behind friends who
+  have stopped to fight in the opening, so they stand still on a move order. Suggested: a unit that has waited 4 s behind a friend
+  who is fighting (not moving) joins the fight or spreads out beside the opening, and the contest spot for a big army sits just
+  outside the crater, not in the opening.
+- **Bloomhost 39% on Dust Basin, 33% against the Axiarchs** (inside the bar). Linked to the item above: its swarm loses time in
+  the openings. Its Turtle and Economist are weakest here.
+- **The Turtle 43% on Dust Basin but 61% on The Citadel.** On the open map it holds the ramp and gives the crater away; on The
+  Citadel its walls and Gun carry it.
+- **The Axiarchs take 63% of The Citadel's hazard losses** (the bar is for new maps and events; The Citadel isn't new). The
+  breach-and-rush into the courtyard puts their army under the Stage 2 giant meteors. Suggested: none yet; watch it.
+- **Raids are rare** (0.4-0.8 a side a match): a raid needs a seen, weakly held enemy node, and fog hides most of them.

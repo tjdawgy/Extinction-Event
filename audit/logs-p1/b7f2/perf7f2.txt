@@ -1,0 +1,4 @@
+dustbasin  avg 14.9 fps (67 ms)  worst 3.5 fps (283.4 ms)  slowest 1% 4.2 fps  frames 450  units left 81
+classic    avg 17.8 fps (56.2 ms)  worst 3.5 fps (283.3 ms)  slowest 1% 4.2 fps  frames 535  units left 80
+dustbasin  avg 14.2 fps (70.2 ms)  worst 3.3 fps (300 ms)  slowest 1% 3.7 fps  frames 429  units left 81
+classic    avg 17.5 fps (57 ms)  worst 3.5 fps (283.4 ms)  slowest 1% 4.3 fps  frames 527  units left 80
