@@ -23,7 +23,7 @@ const isDraw = m => !winF(m);
 const mmss = t => { if (t == null || !isFinite(t)) return '-'; t = Math.round(t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const med = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
 const rec = (ms, f) => { const mine = ms.filter(m => m.f.includes(f)), w = mine.filter(m => winF(m) === f).length, d = mine.filter(m => !winF(m)).length; return { n: mine.length, w, d, l: mine.length - w - d }; };
-const XE = m => (m.x7b && m.x7b.x7e) || null;
+const XE = m => m.x7e || (m.x7b && m.x7b.x7e) || null;
 const perF = (ms, get) => { const o = Object.fromEntries(F.map(f => [f, 0])); for (const m of ms) m.f.forEach((f, s) => { o[f] += get(m, s) || 0; }); return o; };
 const loss = ms => perF(ms, (m, s) => { const L7 = m.sides[s].loss7; return L7 ? L7.v : 0; });
 const sum = o => F.reduce((a, f) => a + o[f], 0);
