@@ -140,7 +140,10 @@ test('the Codex has a Node Types page (icon, effect, capture time, each faction\
   const { page, errors } = await openPage(browser, NARROW);
   await page.evaluate(() => openCodex('nodes'));
   const r = await page.evaluate(() => ({ tab: CX.tab, cards: document.querySelectorAll('#cxBody .cxcard').length, icons: document.querySelectorAll('#cxBody canvas.cxn7').length, txt: $('cxBody').textContent }));
-  assert.strictEqual(r.tab, 'nodes'); assert.strictEqual(r.cards, 7); assert.strictEqual(r.icons, 7);
+  assert.strictEqual(r.tab, 'nodes'); assert.strictEqual(r.cards, 8); assert.strictEqual(r.icons, 8); // v3.13 (b7e): and the Vault
+  assert.ok(r.txt.includes('Vault · capture 25 s'), 'the Vault (b7e)');
+  const off = await page.evaluate(() => { REWORK.b7e = false; openCodex('nodes'); const n = document.querySelectorAll('#cxBody .cxcard').length; REWORK.b7e = true; return n; });
+  assert.strictEqual(off, 7, 'b7e off: the seven 7a types');
   for (const s of ['Supply Cache · capture 37.5 s', 'Gun Emplacement · capture 25 s', 'Last Fist:', 'Axiarchs:', 'Bloomhost:']) assert.ok(r.txt.includes(s), s);
   await snap(page, 'codex');
   assert.deepStrictEqual(errors, []);

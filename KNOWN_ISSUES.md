@@ -2,6 +2,18 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## The Citadel, longer water warnings, the new main menu (v3.13, batch 7e): docs/MAPS.md "7e", docs/BALANCE_AUDIT.md section 25
+- **What:** one switch `REWORK.b7e` (src/sim/rework-7e.js), on by default, Test Range "Batch 7e citadel". It adds The Citadel (src/sim/maps-citadel.js: three lanes, a walled fortress on the centre lane with the Gun Emplacement and a new Vault node, 2 × Refinery income, 2 T), its meteor storm (Stage 2 breaks one wall a side, Stage 3 brings all walls down) and the AI on it; the water warnings on Shattered Isles and Three-Lane look 10 s ahead (was 5 s) and Shattered Isles announces each high tide 10 s before. Off = v3.11 (FP_V311); every switch on FP_V313. v3.13, not v3.12: main was already v3.12.
+- **Main menu (no switch, UI only):** Campaign and Multiplayer (dimmed, "Coming soon": a tap shows a toast), Military Command, Ground Assault, Settings. Military Command holds the match setup (difficulty, you, opponent), Play / Resume match / New match, Test Range, Codex and Back. The pause menu's and end screen's "Main menu" go to the main menu; the Test Range's exit, the battlefield screen's Back and the tutorial's end go to Military Command. Tests start on Military Command (`openPage`'s `menu: 'mc'`; `menu: 'main'` for the main menu).
+- **Self-play (108 Citadel + 54 Isles):** Citadel Last Fist 50%, Bloomhost 39%, Axiarchs 60%, 1 draw, start sides 51 / 49%, first Vault taker wins 54%. Isles 58 / 33 / 53%.
+- **Open (flags):**
+  - Last Fist takes 67% of Shattered Isles' sea losses (bar 50%; 73% with the 5 s warning): its slow heavy units still can't walk out in time.
+  - The first side to take the Citadel's Gun wins 79% of decided matches (no bar).
+  - On The Citadel the Economist wins 35%, the Turtle 65% (no bar).
+  - Walls are never attackable: "attacks through the walls as they break" is the AI's Vault rush through a breach or the fallen walls.
+  - music-ui's crossfade check (playlist test) fails when the machine is heavily loaded (a real-time audio timing check); it passes on an idle machine.
+- Not verified on a real iPhone: the main menu's two-column layout with the insets, the Coming soon toast, the Ground Assault link from the home-screen app, the wall art and the hatched breach warning, the HIGH TIDE pill colour, frame time on a phone.
+
 ## Shattered Isles, the rising sea, fair meteors, Rift Canyon v2 (v3.11, batch 7d): docs/MAPS.md "7d", docs/BALANCE_AUDIT.md section 24
 - **What:** one switch `REWORK.b7d` (src/sim/rework-7d.js), on by default, Test Range "Batch 7d isles". It adds Shattered Isles (src/sim/maps-isles.js), its rising sea and tides, air capture on cliff islands and the AI on it; meteors and rockfalls take 35% of max health and 35% of max shields (giant 70%); Rift Canyon v2 (wider chokes, passages two abreast at 75%); one rubble rule for every faction. Off: v3.10 exactly (FP_V310) and Shattered Isles is not listed.
 - **Self-play (108 Isles + 54 Rift Canyon):** Isles Last Fist 49%, Bloomhost 46%, Axiarchs 50%, 4 draws, start sides 47 / 53%. Rift Canyon 56 / 58 / 36% (v3.10 76 / 40 / 31%).

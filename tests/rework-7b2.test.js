@@ -54,5 +54,5 @@ test('B2: the Lancer fires 12 a bolt with the switch, 14 without; the Codex read
 });
 
 test('the Test Range has the switch', () => {
-  assert.match(readHtml(), /const TR_RW = \[\['b7b2', 'Batch 7b2 fixes'\], \['b7c', 'Batch 7c canyon'\], \['b7d', 'Batch 7d isles'\]\]/); // v3.10: and 7c's; v3.11: and 7d's
+  assert.match(readHtml(), /const TR_RW = \[\['b7b2', 'Batch 7b2 fixes'\], \['b7c', 'Batch 7c canyon'\], \['b7d', 'Batch 7d isles'\], \['b7e', 'Batch 7e citadel'\]\]/); // v3.10: and 7c's; v3.11: and 7d's; v3.13: and 7e's
 });

@@ -1663,3 +1663,66 @@ Rift Canyon v2: passage crossings per match Last Fist 34.5 → 48.1, Bloomhost 3
   around cheap, so the shared rule mostly chose to go around (13 decisions: 3 clear, 10 go around). Only 17 of 54 matches reached
   Stage 2. The rule is now the same for all three; it is the map that removed the reason to clear. Suggested: lower the detour cost
   (`B7C.ai.detour`, 20 s) or count the slow passage crossing in it.
+
+## 25. After batch 7e (v3.13): The Citadel, longer water warnings
+
+One switch, `REWORK.b7e` (src/sim/rework-7e.js), on by default, Test Range switch "Batch 7e citadel". Off = v3.11 exactly (FP_V311)
+and The Citadel cannot be picked; FP_V313 (every switch on) adds a Citadel match to Classic, Two-Lane, Rift Canyon and Shattered
+Isles. (The version is v3.13, not v3.12: main was already v3.12 with the Ground Assault menu button.) The map, the walls, the event
+and the AI are in docs/MAPS.md "7e". One number change elsewhere: the water warnings on Shattered Isles and Three-Lane look 10 s
+ahead (was 5 s), the ripple line, the AI's walk-outs and the hazard costs on its paths alike; Shattered Isles announces each high
+tide 10 s before it starts.
+
+### 25.1 Self-play (108 The Citadel + 54 Shattered Isles, Hard vs Hard, persona-balanced, every switch on, `--maxT 1810`)
+
+The Citadel: two runs of `--maps citadel`, `--seedBase 600` and `1000`; Shattered Isles: `--seedBase 600` (v3.11's seeds). 0 errors;
+`--rw` respected (b7e on in every match, no switch off). One run, no tuning. Tables: audit/logs-p1/b7e/report7e.md
+(audit/sim/b7e-report.js); logs audit/logs-p1/selfplay7e-cit600/, -cit1000/, -isles600/.
+
+| bar | result | |
+|---|---|---|
+| **Isles: Last Fist at most 50% of sea losses (value)** | **67%** (v3.11 same seeds 73%) | **missed** |
+| Citadel: every faction 30-65% | Last Fist 50%, Bloomhost 39%, Axiarchs 60% | met |
+| Citadel: at most 8 draws in 108 | 1 | met |
+| Citadel: each start side 40-60% | left 51%, right 49% (of 107 decided) | met |
+| Citadel: every node type captured | Refinery, Forge, Watchtower, Relay, Spring, Gun, Vault | met |
+| Citadel: the first Vault taker wins at most 75% | 54% (57 of 106 decided) | met |
+| Citadel: no faction above 50% of hazard losses (value) | Last Fist 44%, Bloomhost 43%, Axiarchs 13% | met |
+
+| map | Last Fist | Bloomhost | Axiarchs | Boomer / Economist / Turtle | draws | median | longest | start side L / R |
+|---|---|---|---|---|---|---|---|---|
+| The Citadel (108) | 50% (39-61) | 39% (28-50) | 60% (48-70) | 49 / 35 / 65% | 1 | 13:17 | 30:00 | 51 / 49% |
+| Shattered Isles (54) | 58% (42-73) | 33% (20-50) | 53% (37-68) | 53 / 33 / 58% | 2 | 15:04 | 30:00 | 42 / 58% |
+
+Pairings on The Citadel (first named): Last Fist vs Bloomhost 58%, Last Fist vs Axiarchs 42%, Bloomhost vs Axiarchs 36%.
+Stages reached on The Citadel: the Warning 48, Stage 1 46, Stage 2 (the breach) 33, Stage 3 (the collapse) 8, 30:00 1.
+
+The Citadel's Vault and Gun: the Vault was taken in 107 of 108 matches, first at a median 2:54, changing hands a median 2 times (5 at
+most). The first Gun taker won 79% of decided matches (no bar). Node hold time, winner / loser (s per match): Refinery +391, Gun
++337, Vault +307; the Watchtower −189 and the Forge −100 (the losers hold the outer lanes longer). First to the Vault: Axiarchs 64,
+Bloomhost 30, Last Fist 13; first to the Gun about a third each.
+
+Ways in (unit entries over all matches): by a gate Last Fist 5,576, Bloomhost 5,043, Axiarchs 2,889; by air 1,107 / 2,049 / 505;
+underground (Bloomhost) 344; through a breach or fallen wall 4 / 142 / 134; made inside (warp-ins, Mites) 0 / 661 / 1,344. The AI's
+attack lane picks (north / centre / south): Last Fist 776 / 727 / 248, Bloomhost 324 / 1,042 / 85, Axiarchs 502 / 854 / 265. Gate
+sieges: Last Fist 44, the others 3 and 2. Infiltration groups 261 / 417 / 112; Vault rushes after a breach 28 / 22 / 32.
+
+Shattered Isles with 10 s warnings against v3.11's 5 s (the same 54 seeds): win rates the same within a match or two (Last Fist
+56 → 58%, Bloomhost 33 → 33%, Axiarchs 53 → 53%); sea-loss shares 73 / 20 / 7% → 67 / 30 / 3%.
+
+Frame time (tests/rework-7e-perf.js, 82 units at the west gate, 3 runs, idle machine, audit/logs-p1/b7e/perf7e.txt): Stage 3 against
+no event, median 16.7 ms both; mean 17.40 → 17.76, 17.63 → 18.61, 17.67 → 18.37 ms (+2 to +6%, under the 10% flag).
+
+### 25.2 The missed bar and the flags (best guesses; no more matches run)
+
+- **Last Fist 67% of Shattered Isles' sea losses** (bar 50%). The longer warning helped a little (73 → 67%) but did not fix it.
+  Guess: as in 7d, Last Fist's heaviest units (Titans, Tanks, Artillery) are the slowest and shallow water slows them a further 40%,
+  so even 10 s is too short from the middle of a small island. Suggested: warn each unit by its own speed (more seconds for slow
+  units), or have the AI keep slow units off ground that floods this tide.
+- **The first Gun taker wins 79%** (no bar). The Gun sits beside the Vault and both gates, so it probably marks the side already
+  winning the centre, not a cause. Worth watching on a real phone: if a player who takes the Gun early can't be shifted, lower its
+  damage on The Citadel or let walls stop its shells.
+- **The Economist 35% and the Turtle 65% on The Citadel** (no bar). Guess: a Turtle holds its walls and Gun; an Economist reaches for the
+  outer nodes the Watchtower losers hold.
+- **Few gate sieges by Bloomhost and the Axiarchs** (3 and 2): they mostly hold the Gun or go in with air and warp-ins, so the siege
+  rule (an enemy Gun behind standing walls) rarely applies to them.

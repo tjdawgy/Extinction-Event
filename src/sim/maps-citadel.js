@@ -19,7 +19,7 @@ MAPS.citadel = (() => {
   const [wy, ey] = node('y', 'Relay', 760, 330, 45), [ws, es] = node('s', 'Spring', 1000, 330, 45);
   return {
     id: 'citadel', v: 1,
-    display: { name: 'The Citadel', desc: 'Three lanes; the centre runs through a walled fortress with a Gun and a rich Vault. Meteors break the walls late.', thumb: { style: 'lanes', tint: '#3a3446' } },
+    display: { name: 'The Citadel', desc: 'A walled fortress on the centre lane holds a Gun and a rich Vault. Meteors break the walls late.', thumb: { style: 'lanes', tint: '#3a3446' } },
     size: { w: W, h: 1000 },
     armyCap: 110,
     symmetry: 'mirror-x',

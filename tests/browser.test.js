@@ -353,7 +353,7 @@ test('effects: pools stay within their caps in a big battle, and quality steps d
 });
 
 test('sound: Sound Effects Off in Settings (main menu and pause menu) mutes the effects, remembered under its own key; save keys untouched', { skip }, async () => {
-  const { page, errors } = await openPage(browser, PHONE);
+  const { page, errors } = await openPage(browser, PHONE, { menu: 'main' }); // v3.13: Settings is on the main menu
   assert.strictEqual(await page.$('#bSound'), null, 'v3.02: the old Sound switch is gone (Settings has it)');
   await page.click('#bSettings');
   await page.click('#t_sfx button[data-v="0"]');
@@ -361,7 +361,7 @@ test('sound: Sound Effects Off in Settings (main menu and pause menu) mutes the 
   await page.reload(); await page.waitForTimeout(300);
   await page.click('#bSettings');
   assert.strictEqual(await page.textContent('#t_sfx button.on'), 'Off', 'remembered after a reload');
-  await page.click('#bSetBack');
+  await page.click('#bSetBack'); await page.click('#bMC'); // v3.13: back on the main menu, then Military Command
   await page.click('#bPlay'); await page.click('#bMapGo'); await page.waitForTimeout(200); // v2.65: through map select (Classic, the default)
   assert.strictEqual(await page.evaluate(() => sndPlay('built')), false, 'muted: nothing plays');
   await page.evaluate(() => pauseGame());
