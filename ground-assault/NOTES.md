@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.3.1**
+Version: **GA v0.4**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -76,6 +76,46 @@ automatically.
     Axiarchs 27.7; waves 5-6 about 28-33 against 29-32 in clean Axiarch runs, with some
     slow outliers where the bot failed to get round a Bastion.
 
+## Weapons (GA v0.4)
+Two slots: a light gun and a standard gun (`GUNS`, `L`). You start with the Pistol and the
+Assault Rifle, holding the rifle. Ammo is unlimited: only magazines reload, and each gun
+keeps its own magazine when you swap away. Holding Fire works for every gun (a
+semi-automatic gun fires at its top rate). Every bullet gun gets the light touch aim assist;
+the Flamer and the Grenade Launcher don't.
+- Swap: the SWAP button left of Reload (touch), or Q, 1 / 2 or the mouse wheel (desktop).
+  The gun lowers and raises over 0.4 s (`SWAP_T`); swapping cancels a reload, and a swap
+  during a swap goes back. The HUD shows both gun names, the one in hand highlighted, and
+  its magazine.
+
+| Gun | Slot | Damage | Rate (/s) | Magazine | Reload (s) | Notes |
+|---|---|---|---|---|---|---|
+| Pistol | light | 22 | 5 | 12 | 0.9 | accurate |
+| Machine Pistol | light | 7 | 16 | 30 | 1.2 | wide spread (0.06 rad), aim jitters |
+| Hand Cannon | light | 70 | 1.5 | 6 | 1.5 | pierces one enemy, big kick |
+| Assault Rifle | standard | 14 | 9 | 30 | 1.4 | as before |
+| Scattergun | standard | 8 × 12 | 1.3 | 6 | 1.8 | full damage to 8 m, none past 18 m; knocks Swarmers and Shardlings back about 1 m |
+| Flamer | standard | 6 a tick | 20 ticks | 100 fuel | 2 | 7.5 m cone; burn 6/s for 1.5 s; half damage to shields; stopped by cover and barriers |
+| Gauss Rifle | standard | 130 | 0.9 | 4 | 2 | pierces every enemy, passes Bastion barriers, double damage to shields, thin fading tracer |
+| Grenade Launcher | standard | 100 | 1 | 6 | 2.2 | lobbed, bursts on impact, radius 3.5 m (half damage at the edge); 30% to you |
+
+Measured damage a second on one tough target at each gun's best range, reloads included
+(headless, 3 s): standard guns 83-130 (rifle 107), light guns 70-93. Against shields the
+Gauss Rifle does 260, the Flamer 60.
+
+Each gun has its own flat first-person model with the Last Fist blue stripe, its own
+sound (`SNZ`), kick and muzzle flash (none for the Flamer: a stream of flat flame chips).
+No glow.
+
+## Weapon crates
+After every cleared wave from wave 2, a crate lands: a flat blue square marker for 1.5 s,
+then the crate drops (`CR`, `spawnCrate`, `crateSpot`). It lands 6-26 m from you on
+ground enemies can walk to (the distance map), never in lava (nor in a channel that is
+widened or flashing its warning) or deep water; when the Ruins floor is deep it lands on a rooftop. It holds a
+random gun you don't carry. Within 15 m its gun's name shows above it; standing on it
+shows "Take [gun]" above SWAP (E on desktop). Taking it puts the gun in its slot (light or
+standard), replacing the one there, and switches to it. It stays until the next crate
+lands. A later lava widening or water rise can cover a crate; it can still be taken.
+
 ## Files
 - `index.html` — the whole game (HTML, CSS and JavaScript in one file). With `?test` in the
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
@@ -104,8 +144,8 @@ start screen's Map and Enemy choices (an unknown value falls back to Scorched Ou
 Bloomhost). An `auto` value saved by GA v0.2
 is ignored and dropped on the next save.
 - Aim speed: 0.5× to 2× of the base look speed (touch and mouse), default 1×.
-- Touch aim assist (light): when you fire on touch and the crosshair is within about
-  4 degrees of an enemy that no cover hides, the shot goes to that enemy.
+- Touch aim assist (light, bullet guns only): when you fire on touch and the crosshair is
+  within about 4 degrees of an enemy that no cover hides, the shot goes to that enemy.
 
 ## Best waves
 Saved per map and enemy pairing in localStorage key `ga-bests` (JSON, e.g.
@@ -114,9 +154,12 @@ chosen pairing. GA v0.2's single `ga-best` number is read as Scorched Outpost ag
 the Bloomhost.
 
 ## Design rules
-- No auto-fire. Aim assist stays light.
+- No auto-fire. Aim assist stays light, and only for bullet guns.
+- Flat, crisp shapes only: no glow, halos or blur on guns, effects or markers.
 
 ## Version history
+- GA v0.4 — weapons: two slots (light and standard), eight guns, Swap (button, Q, 1/2,
+  wheel), a two-gun HUD, weapon crates after every wave from wave 2 with a Take button.
 - GA v0.3.1 — stuck backstop (20 s, back to a spawn point); arrows to the last 3 enemies
   of a wave; a corner past the arena edge is never chosen when steering round a box.
 - GA v0.3 — auto-fire removed (setting, code and switch); start screen Map and Enemy
