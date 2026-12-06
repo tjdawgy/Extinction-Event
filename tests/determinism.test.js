@@ -72,7 +72,13 @@ test('v3.11 baseline: with batch 7e off Classic, Two-Lane, Rift Canyon and Shatt
   assert.deepStrictEqual(modern({ b7e: false }, { b7b2: true, b7c: true, b7d: true }, [...MATCHES2, RIFT, ISLES]), FP_V311); // v3.13 (batch 7e): with b7e off (the save's switch record as v3.11 wrote it)
 });
 const FP_V313 = ["c117d4b8ed28a63ae2554b65a8509c7531cc43ad637194a7751710331d1a1cfd","c17c1ae1538545ab0a995f00597a6d7a738d29c39a54ae200173ae22a81c16d2","bc3c8d6742ce9494581f60fdb43f3cedd0e59a725195ae6233a782165a3b5648","d21168f4f6b75fa3254033906e3e5c3cd2084eaf299b062a4947d52440a8cffd","bcc272defd2df2484f3d9dcaf843aa7651fac93c1eb6383436dd70f5ecc5f433"]; // recorded on v3.13 (every switch on; The Citadel added)
-test('v3.13: every switch on, Classic, Two-Lane, Rift Canyon, Shattered Isles and The Citadel reproduce FP_V313 exactly', () => {
-  assert.deepStrictEqual(modern({}, null, [...MATCHES2, RIFT, ISLES, CIT]), FP_V313);
+test('v3.13 baseline: with batch 7f off Classic, Two-Lane, Rift Canyon, Shattered Isles and The Citadel reproduce FP_V313 exactly', () => {
+  assert.deepStrictEqual(modern({ b7f: false }, { b7b2: true, b7c: true, b7d: true, b7e: true }, [...MATCHES2, RIFT, ISLES, CIT]), FP_V313); // v3.14 (batch 7f1): with b7f off (the save's switch record as v3.13 wrote it)
 });
-if (require.main === module && process.argv[2] === '--print') console.log(JSON.stringify(modern({}, null, [...MATCHES2, RIFT, ISLES, CIT])));
+// v3.14 (batch 7f1): every switch on (b7f too): the five maps and a Dust Basin match, hashed as recorded
+const DUST = ['dustbasin', ['bloomhost', 'axiarchs']];
+const FP_V314 = ["ad635b469a5d17f340c7bbcc4752ba707a072e1783d480aa2ad3558774486dc5","349396cab26d95b977ced317508299d27824c135d8a057ec094bcf8e8c31a200","73c5c59752729033465ea5baa4b408c7c8d1583e6345d71e5dcdb54d82050b58","8d0079fe001d0b9c8acb446724842999f82f7b19372433cf019287caab91eecd","7744647848ef36373d6a35064309184af9216d83e178078e9a17b62417d58f9c","d3edd4c2ed3ceb3c4245f822e32c337d0c513ba43111e8cf5f617e4d9592dba2"]; // recorded on v3.14 (every switch on; Dust Basin added)
+test('v3.14: every switch on, Classic, Two-Lane, Rift Canyon, Shattered Isles, The Citadel and Dust Basin reproduce FP_V314 exactly', () => {
+  assert.deepStrictEqual(modern({}, null, [...MATCHES2, RIFT, ISLES, CIT, DUST]), FP_V314);
+});
+if (require.main === module && process.argv[2] === '--print') console.log(JSON.stringify(modern({}, null, [...MATCHES2, RIFT, ISLES, CIT, DUST])));
