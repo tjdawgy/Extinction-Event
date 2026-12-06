@@ -71,7 +71,7 @@ const FP_V311 = ['c1770bacdf7f5f598f143cc718c6031bb0143585200f1c463ae4964985b4ed
 test('v3.11 baseline: with batch 7e off Classic, Two-Lane, Rift Canyon and Shattered Isles reproduce FP_V311 exactly', () => {
   assert.deepStrictEqual(modern({ b7e: false }, { b7b2: true, b7c: true, b7d: true }, [...MATCHES2, RIFT, ISLES]), FP_V311); // v3.13 (batch 7e): with b7e off (the save's switch record as v3.11 wrote it)
 });
-const FP_V313 = 'PENDING'; // recorded on v3.13 (every switch on; The Citadel added)
+const FP_V313 = ["c117d4b8ed28a63ae2554b65a8509c7531cc43ad637194a7751710331d1a1cfd","c17c1ae1538545ab0a995f00597a6d7a738d29c39a54ae200173ae22a81c16d2","bc3c8d6742ce9494581f60fdb43f3cedd0e59a725195ae6233a782165a3b5648","d21168f4f6b75fa3254033906e3e5c3cd2084eaf299b062a4947d52440a8cffd","bcc272defd2df2484f3d9dcaf843aa7651fac93c1eb6383436dd70f5ecc5f433"]; // recorded on v3.13 (every switch on; The Citadel added)
 test('v3.13: every switch on, Classic, Two-Lane, Rift Canyon, Shattered Isles and The Citadel reproduce FP_V313 exactly', () => {
   assert.deepStrictEqual(modern({}, null, [...MATCHES2, RIFT, ISLES, CIT]), FP_V313);
 });
