@@ -78,7 +78,7 @@ const dirOf = s => MAP.bases[s].face[0]; // v2.59: the map's bases (sim/maps.js)
 const hqU = s => MAP.bases[s].hq[0];
 const tilePos = (s, i, j) => ({ u: hqU(s) + dirOf(s) * (i + j) * TILE * IX, v: (j - i) * TILE * IY / DY });
 const mapPt = p => ({ u: p[0], v: p[1] });
-const slotPos = (s, k) => k >= FWD_SLOT ? mapPt(FWD_PADS[k - FWD_SLOT].at) : mapPt(k === SIG_SLOT ? MAP.bases[s].sigPad : MAP.bases[s].pads[k]); // v2.59: the map's pads (the same numbers tilePos gave); v2.65: forward pads
+const slotPos = (s, k) => k >= EXP7 && MAP.sites ? exPos7(k) : k >= FWD_SLOT ? mapPt(FWD_PADS[k - FWD_SLOT].at) : mapPt(k === SIG_SLOT ? MAP.bases[s].sigPad : MAP.bases[s].pads[k]); // v2.59: the map's pads (the same numbers tilePos gave); v2.65: forward pads
 // v2.65: the map's forward pads, in order: { node (its index in g.nodes), at, allow }; build slot FWD_SLOT + k
 let FWD_PADS = [];
 const mapFwd = () => { FWD_PADS = []; MAP.nodes.forEach((n, i) => { if (n.type === 'forwardPad') for (const p of n.pads) FWD_PADS.push({ node: i, at: p, allow: n.allow }); }); };
@@ -140,6 +140,7 @@ function newGame(diffKey, opts = {}) {
   if (opts.map === 'isles' && !rwInit(opts.rework).b7d) throw new Error('Shattered Isles needs batch 7d (REWORK.b7d)'); // v3.11
   if (opts.map === 'citadel' && !rwInit(opts.rework).b7e) throw new Error('The Citadel needs batch 7e (REWORK.b7e)'); // v3.13
   if (opts.map === 'dustbasin' && !rwInit(opts.rework).b7f) throw new Error('Dust Basin needs batch 7f (REWORK.b7f)'); // v3.14
+  if (opts.map === 'frontier' && !(rwInit(opts.rework).b7g && rwInit(opts.rework).b7f)) throw new Error('Frontier needs batches 7f and 7g (REWORK.b7f, REWORK.b7g)'); // v3.17
   if (opts.map === 'riftcanyon') rcVar7d(rwInit(opts.rework).b7d ? 2 : 1); // v3.11 (b7d): Rift Canyon v2 (wider chokes, two-abreast passages) with b7d on
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
@@ -166,7 +167,7 @@ function newGame(diffKey, opts = {}) {
   g.stats = newStats(0); // v2.51: the stats tracker (never read by the SIM)
   setupConds(g, opts.cond); // v2.72: battlefield conditions (none unless asked for)
   setup7a(g, opts); // v3.07 (b7a): node types (src/sim/rework-7a.js; nothing with b7a off)
-  setup7b(g, opts); setup7e(g); // v3.13 (b7e): The Citadel's walls (src/sim/rework-7e.js; nothing on another map or with b7e off) // v3.08 (b7b): the map's extinction event and the 30-minute limit (src/sim/rework-7b.js; nothing with b7b off)
+  setup7b(g, opts); setup7e(g); setup7g(g); /* v3.17 (b7g): Frontier's expansion sites (src/sim/rework-7g.js) */ // v3.13 (b7e): The Citadel's walls (src/sim/rework-7e.js; nothing on another map or with b7e off) // v3.08 (b7b): the map's extinction event and the 30-minute limit (src/sim/rework-7b.js; nothing with b7b off)
   spawnGuards(g); // v2.71: the relics' neutral guards (none on a map without relics)
   g.fog = [newFog(g, 0), newFog(g, 1)];
   updateVision(g);
@@ -187,13 +188,13 @@ function mkBuilding(g, s, type, slot) {
 const WAIT_GO = { ok: false, msg: 'Wait for GO' }; // nothing can be queued or paid for during GET READY
 function ev(g, o) { g.events.push(o); if (g.events.length > 60) g.events.shift(); }
 const alive = (g, s, type) => g.ents.filter(e => e.kind === 'b' && e.side === s && e.type === type && e.hp > 0);
-const hasBuilt = (g, s, type) => g.ents.some(e => e.kind === 'b' && e.side === s && e.type === type && e.built && e.hp > 0);
-const hasTier = (g, s, type, t) => g.ents.some(e => e.kind === 'b' && e.side === s && e.type === type && e.built && e.hp > 0 && e.tier >= t);
+const hasBuilt = (g, s, type) => g.ents.some(e => e.kind === 'b' && e.side === s && e.type === type && e.built && e.hp > 0 && !e.off7); // v3.17 (b7g): a shut-down expansion building counts for nothing
+const hasTier = (g, s, type, t) => g.ents.some(e => e.kind === 'b' && e.side === s && e.type === type && e.built && e.hp > 0 && e.tier >= t && !e.off7);
 const countB = (g, s, type) => alive(g, s, type).length;
 
 function popCap(g, s) {
   let c = 0;
-  for (const e of g.ents) if (e.kind === 'b' && e.side === s && e.built && e.hp > 0 && bdOf(e).pop) c += bdOf(e).pop[e.tier];
+  for (const e of g.ents) if (e.kind === 'b' && e.side === s && e.built && e.hp > 0 && !e.off7 && bdOf(e).pop) c += bdOf(e).pop[e.tier]; // v3.17 (b7g): not a shut-down expansion building
   return Math.min(POP_MAX, c);
 }
 function popUsed(g, s) {
@@ -210,7 +211,7 @@ function popUsed(g, s) {
 function income(g, s) {
   let c = 0, e = 0;
   for (const b of g.ents) {
-    if (b.kind !== 'b' || b.side !== s || !b.built || b.hp <= 0 || !bdOf(b).inc) continue;
+    if (b.kind !== 'b' || b.side !== s || !b.built || b.hp <= 0 || !bdOf(b).inc || b.off7) continue; // v3.17 (b7g): b.off7, a shut-down expansion building
     const inc = bdOf(b).inc[b.tier], m = b.type === 'refinery' ? payMul(g, 'refinery') : 1; c += inc.c * m; e += inc.e * m; // v2.72: scarce
   }
   for (const n of g.nodes) if (n.owner === s && !n.type && !(n.t7 && !N7[n.t7].inc)) { const k = (n.mul || 1) * (n.t7 ? N7[n.t7].inc : 1) * payMul(g, 'node'); c += NODE_INC.c * k; e += NODE_INC.e * k; } // v2.65: income nodes only, × yieldMul
@@ -228,7 +229,8 @@ function tryBuild(g, s, type, want = -1) {
   if (d.req && !hasBuilt(g, s, d.req)) return { ok: false, msg: `Requires a finished ${bdS(g, s, d.req).name}` };
   if (d.sig && countB(g, s, type)) return { ok: false, msg: `${d.name}: already built (one at a time)` }; // v2.32: at most one of each signature building
   let slot;
-  if (sigPadOn() && d.sig) { // v2.43: a signature building goes on the signature pad, and only there; one of the two at a time
+  if (want >= EXP7 && ex7On(g)) { const f = exPadOk7(g, s, type, want); if (!f.ok) return f; slot = want; } // v3.17 (b7g): an expansion pad (src/sim/rework-7g.js)
+  else if (sigPadOn() && d.sig) { // v2.43: a signature building goes on the signature pad, and only there; one of the two at a time
     const on = sigOnPad(g, s) || g.ents.find(e => e.kind === 'b' && e.side === s && e.hp > 0 && (e.type === 'sigA' || e.type === 'sigB')); // (an older save's one on a regular pad counts too)
     if (on) return { ok: false, msg: `The signature pad holds your ${bdOf(on).name}: sell it to build this` };
     slot = SIG_SLOT;
@@ -254,7 +256,7 @@ function trySell(g, s, b) {
   const d = bdOf(b), side = g.sides[s];
   if (g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;
-  if (b.type === 'hq') return { ok: false, msg: `The ${d.name} can’t be sold` };
+  if (b.type === 'hq' || d.exp7) return { ok: false, msg: `The ${d.name} can’t be sold` }; // v3.17 (b7g): nor an expansion structure
   if (d.noPad) return { ok: false, msg: `The ${d.name} comes with the Fortification Depot` };
   if (b.hp <= 0) return { ok: false, msg: 'That building is gone' };
   const r = sellValue(b);

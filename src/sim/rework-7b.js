@@ -74,6 +74,7 @@ function setup7b(g, opts) {
 // The lanes the event takes, and how far (half-width about the middle) at event time t: [{ k: lane, s: shallow, d: deep or lava }]
 function zones7b(g, t) {
   const X = g.x7b, T = EV7B.T[MAP.id]; if (!T || t < T.s1) return [];
+  if (X.m === 'fl7g') return zones7g(t, T); // v3.17 (b7g): Frontier's flood levels (src/sim/rework-7g.js)
   if (X.m === 'lava') {
     if (X.lane < 0) return [];
     const V = EV7B.lava.v, h = EV7B.lava.h0 + V[0] * (Math.min(t, T.s2) - T.s1) + V[1] * Math.max(0, Math.min(t, T.s3) - T.s2) + V[2] * Math.max(0, t - T.s3);
@@ -92,6 +93,7 @@ function zones7b(g, t) {
 // The hazard at (u, v) in zones z: 0 dry, 1 shallow, 2 deep water, 3 lava
 function hazZ7b(g, z, u, v) {
   if (!z.length) return 0;
+  if (g.x7b.m === 'fl7g') return hz7g(z, u, v); // v3.17 (b7g)
   const X = g.x7b, dx = Math.abs(u - X.mid); let out = 0;
   for (const Z of z) {
     if (dx > Math.max(Z.s, Z.d)) continue;
@@ -174,7 +176,7 @@ function navHaz7b(g) {
   if (NAV.h && X.hk === key && NAV.hm === MAP.id) return;
   X.hk = key; NAV.hm = MAP.id;
   const N = NAV.nx * NAV.ny; if (!NAV.h || NAV.h.length !== N) NAV.h = new Uint8Array(N); else NAV.h.fill(0);
-  const C = NAV.cell, dz = X.za.filter(Z => Z.d > 0).map(Z => ({ k: Z.k, s: 0, d: Z.d + C }));
+  const C = NAV.cell, dz = X.m === 'fl7g' ? X.za.filter(Z => Z.d > 0).map(Z => ({ k: -1, s: 0, d: Z.d })) : X.za.filter(Z => Z.d > 0).map(Z => ({ k: Z.k, s: 0, d: Z.d + C })); // v3.17 (b7g): Frontier's zones are level masks
   const H = C * 0.75; // a cell counts when any part of it (and a little beyond) is in lava or deep water, so a dry path keeps clear of the edge
   for (let j = 0; j < NAV.ny; j++) for (let i = 0; i < NAV.nx; i++) { const x = (i + 0.5) * C, y = NAV.y0 + (j + 0.5) * C; if ([[0, 0], [-H, -H], [H, -H], [-H, H], [H, H]].some(([a, b]) => hazZ7b(g, dz, x + a, y + b) >= 2)) NAV.h[j * NAV.nx + i] = 1; }
 }
@@ -251,6 +253,7 @@ function ex7b(g, u, d, dt, sp) {
 // Where a unit standing in lava or deep water walks to get out: the nearer end of the hazard along its lane
 function out7b(g, e) {
   const X = g.x7b; let best = null;
+  if (X.m === 'fl7g') return out7g(g, e); // v3.17 (b7g): the Frontier flood (src/sim/rework-7g.js)
   for (const Z of X.za) {
     if (Z.d <= 0) continue;
     const ln = MAP.lanes[Z.k]; if (Math.abs(e.v - laneY(ln, e.u)) > ln.width / 2 + EV7B.band) continue;
@@ -316,6 +319,7 @@ function ev7bText(g, st) {
   if (g.x7e) return ev7eText(g, st); // v3.13 (b7e): The Citadel
   if (X.m === 'meteor') return ['', `Meteor storm in ${lead} s: meteors will fall across the battlefield. Keep moving`, 'Meteor storm: a meteor every 6 s. Watch the ground markers', 'The meteor storm grows: a meteor every 3 s', `Final stage: meteors every 1.5 s, a giant one every 20 s. ${hq}`][st] || '';
   if (X.m === 'lava') return ['', `Lava will flood the ${ln} lane in ${lead} s`, `Lava flows: the ${ln} lane is burning from the middle`, `The lava spreads faster along the ${ln} lane`, `Final stage: the ${ln} lane is lava up to the Refineries. ${hq}`][st] || '';
+  if (X.m === 'fl7g') return ['', `The flood comes in ${lead} s: the basin in the middle fills first. High ground stays dry`, 'Rising flood: shallow water in the basin', 'Deep water in the basin; the contested sites are shallow', `Final stage: deep water around the contested sites and their approaches. ${hq}`][st] || ''; // v3.17 (b7g): Frontier
   if (X.m === 'flood') return ['', `The sea rises in ${lead} s: the north and south lanes will flood`, 'Rising flood: shallow water slows the north and south lanes', 'Deep water in the north and south lanes; the shallows spread', `Final stage: the outer lanes are under deep water, the centre floods. ${hq}`][st] || '';
   return '';
 }

@@ -188,8 +188,8 @@ function showMC() {
 /* ---------- Map select (v2.65, docs/TWO_LANE.md) ----------
    Before each new match: one card per map, from its display fields, with a thumbnail the game draws from the map data
    (lanes, blockers, bases, nodes), so it can't disagree with the map. Classic is the default; the choice is remembered. */
-const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin'];
-const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c) && (k !== 'isles' || !!REWORK.b7d) && (k !== 'citadel' || !!REWORK.b7e) && (k !== 'dustbasin' || !!REWORK.b7f); // v3.14: Dust Basin only with batch 7f; v3.13: The Citadel only with batch 7e; v3.10: Rift Canyon only with batch 7c; v3.11: Shattered Isles only with batch 7d
+const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin', 'frontier'];
+const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c) && (k !== 'isles' || !!REWORK.b7d) && (k !== 'citadel' || !!REWORK.b7e) && (k !== 'dustbasin' || !!REWORK.b7f) && (k !== 'frontier' || (!!REWORK.b7g && !!REWORK.b7f)); /* v3.17: Frontier only with batch 7g (and 7f) */ // v3.14: Dust Basin only with batch 7f; v3.13: The Citadel only with batch 7e; v3.10: Rift Canyon only with batch 7c; v3.11: Shattered Isles only with batch 7d
 let mapPick = 'classic';
 try { const k = localStorage.getItem(MAP_KEY); if (k && mapOn(k) && MAP_ORDER.includes(k)) mapPick = k; } catch (e) {}
 function drawMapThumb(cv, m) {
@@ -210,6 +210,8 @@ function drawMapThumb(cv, m) {
   for (const b of m.blockers || []) { c.fillStyle = '#3a4054'; c.strokeStyle = 'rgba(200,210,240,0.35)'; c.lineWidth = 1; c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); c.stroke(); }
   if (m.isles) for (const C of m.isles.cliff) { c.fillStyle = '#4a4038'; c.strokeStyle = '#d6c7aa'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(X(C.c[0]), Y(C.c[1]), C.R * k, C.R * k, 0, 0, 7); c.fill(); c.stroke(); } // v3.11: cliff islands (aircraft only)
   if (m.citadel) { const F = m.citadel; c.fillStyle = '#2c2a33'; c.fillRect(X(F.c[0] - F.hx), Y(F.c[1] - F.hy), 2 * F.hx * k, 2 * F.hy * k); c.fillStyle = '#d6cfe2'; for (const q of walls7e(m)) { const [a, b, d, e] = q.r; c.fillRect(X(a), Y(b), Math.max(1.5, (d - a) * k), Math.max(1.5, (e - b) * k)); } } // v3.13: The Citadel's fortress
+  if (m.flood) { c.fillStyle = 'rgba(70,130,180,0.4)'; for (const L of m.flood) if (L.lvl === 1) { c.beginPath(); L.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); } } // v3.17 (b7g): Frontier's basin (floods late)
+  if (m.sites) for (const S of m.sites) { c.strokeStyle = S.kind === 'safe' ? '#c8d7aa' : '#f0c878'; c.lineWidth = 1.5; c.beginPath(); c.arc(X(S.at[0]), Y(S.at[1]), Math.max(3, 110 * k), 0, 7); c.stroke(); } // v3.17: expansion sites
   if (m.canyon) { c.strokeStyle = '#e7c9a0'; c.lineWidth = 2; for (const Q of m.canyon.pass) { c.beginPath(); c.moveTo(X(Q.x), Y(Q.y0) - 1); c.lineTo(X(Q.x), Y(Q.y1) + 1); c.stroke(); } } // v3.10: Rift Canyon's burrow passages
   m.bases.forEach((b, s) => { const you = startPick === 'right' ? 1 : startPick === 'left' ? 0 : -1; c.fillStyle = you < 0 ? '#9aa6bd' : s === you ? '#39c8ff' : '#ff4d4d'; /* v2.93: your start base in blue */ for (const p of b.pads) c.fillRect(X(p[0]) - 1.5, Y(p[1]) - 1.5, 3, 3); c.fillRect(X(b.hq[0]) - 4, Y(b.hq[1]) - 4, 8, 8); });
   for (const n of m.nodes) {

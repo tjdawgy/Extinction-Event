@@ -466,6 +466,7 @@ function drawBuilding(c, b, time) {
     scaffold(c, b, T, b.upProg, bottom, top);
   } else drawArt(c, b, T, b.anim, b.tier);
   if (b.path && treeOf(b.fac, b.type) && b.built) drawPathMark(c, b.path, T, d, b.fac); // which path this building took (v2.13; ghosts remember it)
+  if (b.off7 && b.built) drawOff7g(c, d, time, b.id); // v3.17 (b7g): its expansion's structure is gone: shut down
   if (d.gun && b.built && b.hp > 0 && typeof game !== 'undefined' && game && !game.over && powMul(game) < 1) drawPowerFail(c, d, time, b.id, 1 - powMul(game)); // v2.69 (b)
   if (b.shielded) {
     const a = 0.3 + 0.15 * Math.sin(time * 2.5 + b.side);

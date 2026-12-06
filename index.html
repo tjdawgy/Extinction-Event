@@ -1064,6 +1064,81 @@ MAPS.dustbasin = (() => {
     ai: { open: true },
   };
 })();
+/* ---------- Frontier (v3.17, batch 7g): docs/MAPS.md "7g" (a large open map with base expansions) ----------
+   About 4 screens wide and 3 tall at 667×375 (the view shows about 724 × 532 of the world): 2900 × 1600. Point-symmetric (rotated
+   180° about the centre, 1450, 0): every shape, base, node, site and flood level on the east is the west one turned. Bases in opposite
+   corners (west in the south-west, east in the north-east) on cliff plateaus with a wide ramp each.
+   Per side (the west's, turned for the east):
+   - the home field in front of the base ramp, with the side's closest node, a Refinery;
+   - safe expansion site A: high ground on a plateau behind its own ramp, near home (north of the home field), a Spring beside it;
+   - safe expansion site B: high ground on a mesa further out (the south middle), behind its ramp, a Forge beside it;
+   - contested site C: low ground in the middle (north-west of the centre for the west), a Refinery beside it, closed from the north
+     road by a rock ridge;
+   - a rock ridge west of the middle (a choke with the plateau's rim on the way to the north road), a Watchtower on the north road and
+     a Relay at the basin's edge.
+   The centre is the lowest ground (a basin with the shared Supply Cache). Roads: north (west to east, past the far mesa's choke) and
+   south (its image), both on dry ground; the direct way across the basin floods (the event, EV7B.T.frontier, kind 'fl7g').
+   flood: level polygons (1 the basin, the lowest ground; 2 each contested site's surroundings; 3 their approaches): the event's
+   stages read them (src/sim/rework-7g.js, hz7g). sites: the expansion sites (Part 2). Only with REWORK.b7g: off, the map is never
+   listed or played. Node order: 0 the west Refinery, 1 the centre (the Cache), 2 the east Refinery (the three spots the AI knows). */
+MAPS.frontier = (() => {
+  const W = 2900, H = 1600, R = p => [Math.round((W - p[0]) * 100) / 100, -p[1]];
+  const band = (P, w) => { // a polyline drawn w wide, as a polygon (ends squared off)
+    const h = w / 2, A = [], B = [];
+    for (let i = 0; i < P.length; i++) {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy), nx = -dy / d * h, ny = dx / d * h;
+      A.push([Math.round(P[i][0] + nx), Math.round(P[i][1] + ny)]); B.push([Math.round(P[i][0] - nx), Math.round(P[i][1] - ny)]);
+    }
+    return A.concat(B.reverse());
+  };
+  const ring = (c, rx, ry, n) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.round(c[0] + rx * Math.cos(a)), Math.round(c[1] + ry * Math.sin(a))]; });
+  const west = { // each shape on the west half, and its image on the east
+    homeN: { k: 'cliff', poly: band([[-20, 230], [380, 230]], 60) },                                 // the home plateau's north rim (the ramp east of it, 380..560)
+    homeE: { k: 'cliff', poly: band([[560, 230], [700, 290], [760, 440], [760, 820]], 60) },          // its east rim
+    aS: { k: 'cliff', poly: band([[-20, -150], [300, -150]], 60) },                                   // site A's plateau, south rim (its ramp east of it, 300..460)
+    aE: { k: 'cliff', poly: band([[460, -150], [620, -210], [640, -480], [640, -820]], 60) },         // its east rim
+    ridge: { k: 'rock', poly: band([[880, -120], [880, -400]], 70) },                                 // the ridge west of the middle (a choke with site A's rim)
+    bN: { k: 'cliff', poly: band([[740, 470], [1000, 440]], 60) },                                    // site B's mesa, north rim (its ramp 1000..1160)
+    bE: { k: 'cliff', poly: band([[1160, 440], [1280, 470], [1280, 820]], 60) },                      // its east rim
+    cRidge: { k: 'rock', poly: band([[1040, -560], [1250, -590], [1400, -545]], 60) },                // the ridge between the contested site and the north road
+  };
+  const blockers = [];
+  for (const [k, b] of Object.entries(west)) blockers.push({ id: k + 'W', kind: b.k, poly: b.poly }, { id: k + 'E', kind: b.k, poly: b.poly.map(R).reverse() });
+  const cb = MAPS.classic.bases[0], sh = p => [Math.round((p[0] + 20) * 100) / 100, p[1] + 580]; // Classic's west base, moved into the south-west corner
+  const west0 = { id: 'west', hq: sh(cb.hq), face: [1, 0], sigPad: sh(cb.sigPad), rally: [470, 320], pads: cb.pads.map(sh) };
+  const east0 = { id: 'east', hq: R(west0.hq), face: [-1, 0], sigPad: R(west0.sigPad), rally: R(west0.rally), pads: west0.pads.map(R) };
+  const node = (id, name, at, r) => [{ id: 'w' + id, name: 'west ' + name, type: 'income', at, r }, { id: 'e' + id, name: 'east ' + name, type: 'income', at: R(at), r }];
+  const [wr, er] = node('r', 'Refinery', [620, 40], 55), [wa, ea] = node('a', 'Spring', [210, -620], 45), [wb, eb] = node('b', 'Forge', [1180, 700], 40);
+  const [wc, ec] = node('c', 'contested Refinery', [1100, -200], 45), [wt, et] = node('t', 'Watchtower', [900, -680], 40), [wy, ey] = node('y', 'Relay', [1000, 250], 45);
+  // expansion sites: at (the structure), kind (safe: high ground, never floods; contested: low ground), the node beside it, near (the side it's safe for)
+  const site = (id, name, at, kind, nd, s) => [{ id: 'w' + id, name: 'west ' + name, at, kind, node: 'w' + nd, near: kind === 'safe' ? s : -1 }, { id: 'e' + id, name: 'east ' + name, at: R(at), kind, node: 'e' + nd, near: kind === 'safe' ? 1 - s : -1 }];
+  const [sa, sa2] = site('A', 'high site', [450, -500], 'safe', 'a', 0), [sb, sb2] = site('B', 'far site', [1030, 650], 'safe', 'b', 0), [sc, sc2] = site('C', 'contested site', [1250, -320], 'contested', 'c', 0);
+  // flood levels (the west's; the basin is its own image)
+  const L3w = [[900, -200], [960, -430], [1100, -520], [1300, -520], [1410, -460], [1440, -300], [1450, -150], [1200, -60], [980, -80]];
+  const flood = [
+    { lvl: 1, poly: ring([1450, 0], 360, 230, 28) },
+    { lvl: 2, poly: ring(sc.at, 200, 200, 20) }, { lvl: 2, poly: ring(sc2.at, 200, 200, 20) },
+    { lvl: 3, poly: L3w }, { lvl: 3, poly: L3w.map(R) },
+  ];
+  return {
+    id: 'frontier', v: 1, open: true, experimental: true,
+    display: { name: 'Frontier', desc: 'A big open map with base expansions: claim sites for 4 more pads. High ground stays dry; the middle floods late.', thumb: { style: 'open', tint: '#2f3a2c' } },
+    size: { w: W, h: H },
+    armyCap: 110,
+    symmetry: 'rot180',
+    bases: [west0, east0],
+    modes: { '1v1': [['west'], ['east']] },
+    lanes: [{ id: 'open', name: 'Field', path: [[0, 0], [W, 0]], width: H }], // one lane over the whole field: the engine's depth limit (LANE_V), never followed (MAP_LANED stays false)
+    spine: [[0, west0.rally[1]], [west0.rally[0], west0.rally[1]], [1450, 0], [east0.rally[0], east0.rally[1]], [W, east0.rally[1]]],
+    blockers,
+    nodes: [wr, { id: 'c', name: 'Supply Cache', type: 'income', at: [1450, 0], r: 50, fixed: true }, er, wa, ea, wb, eb, wc, ec, wt, et, wy, ey],
+    sites: [sa, sa2, sb, sb2, sc, sc2],
+    flood,
+    conditions: ['heavyFog', 'scarce'],
+    fog: 'grid', fogCell: 20, depthW: 1,
+    ai: { open: true },
+  };
+})();
 'use strict';
 const GAME_NAME = 'Extinction Event', VERSION = '3.16'; // bump VERSION with every change
 /* =====================================================================
@@ -2077,7 +2152,7 @@ const dirOf = s => MAP.bases[s].face[0]; // v2.59: the map's bases (sim/maps.js)
 const hqU = s => MAP.bases[s].hq[0];
 const tilePos = (s, i, j) => ({ u: hqU(s) + dirOf(s) * (i + j) * TILE * IX, v: (j - i) * TILE * IY / DY });
 const mapPt = p => ({ u: p[0], v: p[1] });
-const slotPos = (s, k) => k >= FWD_SLOT ? mapPt(FWD_PADS[k - FWD_SLOT].at) : mapPt(k === SIG_SLOT ? MAP.bases[s].sigPad : MAP.bases[s].pads[k]); // v2.59: the map's pads (the same numbers tilePos gave); v2.65: forward pads
+const slotPos = (s, k) => k >= EXP7 && MAP.sites ? exPos7(k) : k >= FWD_SLOT ? mapPt(FWD_PADS[k - FWD_SLOT].at) : mapPt(k === SIG_SLOT ? MAP.bases[s].sigPad : MAP.bases[s].pads[k]); // v2.59: the map's pads (the same numbers tilePos gave); v2.65: forward pads
 // v2.65: the map's forward pads, in order: { node (its index in g.nodes), at, allow }; build slot FWD_SLOT + k
 let FWD_PADS = [];
 const mapFwd = () => { FWD_PADS = []; MAP.nodes.forEach((n, i) => { if (n.type === 'forwardPad') for (const p of n.pads) FWD_PADS.push({ node: i, at: p, allow: n.allow }); }); };
@@ -2139,6 +2214,7 @@ function newGame(diffKey, opts = {}) {
   if (opts.map === 'isles' && !rwInit(opts.rework).b7d) throw new Error('Shattered Isles needs batch 7d (REWORK.b7d)'); // v3.11
   if (opts.map === 'citadel' && !rwInit(opts.rework).b7e) throw new Error('The Citadel needs batch 7e (REWORK.b7e)'); // v3.13
   if (opts.map === 'dustbasin' && !rwInit(opts.rework).b7f) throw new Error('Dust Basin needs batch 7f (REWORK.b7f)'); // v3.14
+  if (opts.map === 'frontier' && !(rwInit(opts.rework).b7g && rwInit(opts.rework).b7f)) throw new Error('Frontier needs batches 7f and 7g (REWORK.b7f, REWORK.b7g)'); // v3.17
   if (opts.map === 'riftcanyon') rcVar7d(rwInit(opts.rework).b7d ? 2 : 1); // v3.11 (b7d): Rift Canyon v2 (wider chokes, two-abreast passages) with b7d on
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
@@ -2165,7 +2241,7 @@ function newGame(diffKey, opts = {}) {
   g.stats = newStats(0); // v2.51: the stats tracker (never read by the SIM)
   setupConds(g, opts.cond); // v2.72: battlefield conditions (none unless asked for)
   setup7a(g, opts); // v3.07 (b7a): node types (src/sim/rework-7a.js; nothing with b7a off)
-  setup7b(g, opts); setup7e(g); // v3.13 (b7e): The Citadel's walls (src/sim/rework-7e.js; nothing on another map or with b7e off) // v3.08 (b7b): the map's extinction event and the 30-minute limit (src/sim/rework-7b.js; nothing with b7b off)
+  setup7b(g, opts); setup7e(g); setup7g(g); /* v3.17 (b7g): Frontier's expansion sites (src/sim/rework-7g.js) */ // v3.13 (b7e): The Citadel's walls (src/sim/rework-7e.js; nothing on another map or with b7e off) // v3.08 (b7b): the map's extinction event and the 30-minute limit (src/sim/rework-7b.js; nothing with b7b off)
   spawnGuards(g); // v2.71: the relics' neutral guards (none on a map without relics)
   g.fog = [newFog(g, 0), newFog(g, 1)];
   updateVision(g);
@@ -2186,13 +2262,13 @@ function mkBuilding(g, s, type, slot) {
 const WAIT_GO = { ok: false, msg: 'Wait for GO' }; // nothing can be queued or paid for during GET READY
 function ev(g, o) { g.events.push(o); if (g.events.length > 60) g.events.shift(); }
 const alive = (g, s, type) => g.ents.filter(e => e.kind === 'b' && e.side === s && e.type === type && e.hp > 0);
-const hasBuilt = (g, s, type) => g.ents.some(e => e.kind === 'b' && e.side === s && e.type === type && e.built && e.hp > 0);
-const hasTier = (g, s, type, t) => g.ents.some(e => e.kind === 'b' && e.side === s && e.type === type && e.built && e.hp > 0 && e.tier >= t);
+const hasBuilt = (g, s, type) => g.ents.some(e => e.kind === 'b' && e.side === s && e.type === type && e.built && e.hp > 0 && !e.off7); // v3.17 (b7g): a shut-down expansion building counts for nothing
+const hasTier = (g, s, type, t) => g.ents.some(e => e.kind === 'b' && e.side === s && e.type === type && e.built && e.hp > 0 && e.tier >= t && !e.off7);
 const countB = (g, s, type) => alive(g, s, type).length;
 
 function popCap(g, s) {
   let c = 0;
-  for (const e of g.ents) if (e.kind === 'b' && e.side === s && e.built && e.hp > 0 && bdOf(e).pop) c += bdOf(e).pop[e.tier];
+  for (const e of g.ents) if (e.kind === 'b' && e.side === s && e.built && e.hp > 0 && !e.off7 && bdOf(e).pop) c += bdOf(e).pop[e.tier]; // v3.17 (b7g): not a shut-down expansion building
   return Math.min(POP_MAX, c);
 }
 function popUsed(g, s) {
@@ -2209,7 +2285,7 @@ function popUsed(g, s) {
 function income(g, s) {
   let c = 0, e = 0;
   for (const b of g.ents) {
-    if (b.kind !== 'b' || b.side !== s || !b.built || b.hp <= 0 || !bdOf(b).inc) continue;
+    if (b.kind !== 'b' || b.side !== s || !b.built || b.hp <= 0 || !bdOf(b).inc || b.off7) continue; // v3.17 (b7g): b.off7, a shut-down expansion building
     const inc = bdOf(b).inc[b.tier], m = b.type === 'refinery' ? payMul(g, 'refinery') : 1; c += inc.c * m; e += inc.e * m; // v2.72: scarce
   }
   for (const n of g.nodes) if (n.owner === s && !n.type && !(n.t7 && !N7[n.t7].inc)) { const k = (n.mul || 1) * (n.t7 ? N7[n.t7].inc : 1) * payMul(g, 'node'); c += NODE_INC.c * k; e += NODE_INC.e * k; } // v2.65: income nodes only, × yieldMul
@@ -2227,7 +2303,8 @@ function tryBuild(g, s, type, want = -1) {
   if (d.req && !hasBuilt(g, s, d.req)) return { ok: false, msg: `Requires a finished ${bdS(g, s, d.req).name}` };
   if (d.sig && countB(g, s, type)) return { ok: false, msg: `${d.name}: already built (one at a time)` }; // v2.32: at most one of each signature building
   let slot;
-  if (sigPadOn() && d.sig) { // v2.43: a signature building goes on the signature pad, and only there; one of the two at a time
+  if (want >= EXP7 && ex7On(g)) { const f = exPadOk7(g, s, type, want); if (!f.ok) return f; slot = want; } // v3.17 (b7g): an expansion pad (src/sim/rework-7g.js)
+  else if (sigPadOn() && d.sig) { // v2.43: a signature building goes on the signature pad, and only there; one of the two at a time
     const on = sigOnPad(g, s) || g.ents.find(e => e.kind === 'b' && e.side === s && e.hp > 0 && (e.type === 'sigA' || e.type === 'sigB')); // (an older save's one on a regular pad counts too)
     if (on) return { ok: false, msg: `The signature pad holds your ${bdOf(on).name}: sell it to build this` };
     slot = SIG_SLOT;
@@ -2253,7 +2330,7 @@ function trySell(g, s, b) {
   const d = bdOf(b), side = g.sides[s];
   if (g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;
-  if (b.type === 'hq') return { ok: false, msg: `The ${d.name} can’t be sold` };
+  if (b.type === 'hq' || d.exp7) return { ok: false, msg: `The ${d.name} can’t be sold` }; // v3.17 (b7g): nor an expansion structure
   if (d.noPad) return { ok: false, msg: `The ${d.name} comes with the Fortification Depot` };
   if (b.hp <= 0) return { ok: false, msg: 'That building is gone' };
   const r = sellValue(b);
@@ -2498,6 +2575,7 @@ function update(g, dt) {
     side.buff = g.ents.some(b => b.side === s && b.type === 'techlab' && b.hp > 0 && pathMod(b, 'nanoweave')); // v2.15: Support T3 only
   }
   NAV.x7 = null; R7C.on = rock7c(g) && !g.noStorm; R7C.slow = rwB7d(g) ? B7D.rift.slow : B7C.pass.slow; /* v3.10 (b7c); v3.11 (b7d): two abreast at 75% */ if (g.x7b && !g.noStorm) update7b(g, dt); // v3.08 (b7b): the map's extinction event: stages, hazards, dormant nodes (src/sim/rework-7b.js)
+  if (g.ex7) update7g(g); // v3.17 (b7g): expansion sites: owners, shut-down buildings (src/sim/rework-7g.js)
   if (g.x7e) update7e(g, dt); // v3.13 (b7e): The Citadel's walls, breaches and entries (src/sim/rework-7e.js)
   updateNodes(g, dt);
   updateBunkers(g); // v2.32: right after node ownership changes
@@ -2518,7 +2596,7 @@ function update(g, dt) {
   RDG.list = null; update2b(g); update3a(g); /* v2.84: remains */ update3b(g, dt); /* v2.85: barriers, knocks, Bulwark regen */ update4a(g); /* v2.86: marked targets */ update4b(g, dt); update5b(g); /* v2.88: swarm surge */ /* v2.87: pustules */ // v2.83: Titan cover, Worldbreaker cracks and ridges (RDG.list: this game's ridges, while its units move)
   update6i(g, dt); // v2.99 (batch 6i): flocks, Gnatclouds, snatched and dragged units, Skywyrms (src/sim/rework-6i.js)
   update6h(g, dt); // v2.98 (batch 6h): Warden auras, Bile Blooms, swallowed units, Queens' Mites (src/sim/rework-6h.js)
-  const n = g.ents.length; NAV.now = g.t; NAV.g6 = true; NAV.q7 = MAP.open && rwB7f2(g); /* v3.16 (b7f2): columns, yielding and the positional AI's goals (src/sim/rework-7f2.js) */ // v2.97 (b6g): moveNav's guard below // v2.65: the clock the navigation paths age by
+  const n = g.ents.length; NAV.now = g.t; NAV.g6 = true; NAV.q7 = MAP.open && rwB7f2(g); NAV.g7 = NAV.q7 && rwB7g(g) ? g : null; /* v3.17 (b7g): the crowd fix and files (src/sim/rework-7g.js) */ /* v3.16 (b7f2): columns, yielding and the positional AI's goals (src/sim/rework-7f2.js) */ // v2.97 (b6g): moveNav's guard below // v2.65: the clock the navigation paths age by
   for (let i = 0; i < n; i++) {
     const e = g.ents[i];
     if (e.hp <= 0) continue;
@@ -2642,6 +2720,7 @@ function updateBuilding(g, b, foes, dt) {
   const d = bdOf(b);
   b.anim += dt;
   if (b.hitT > 0) b.hitT -= dt;
+  if (b.off7) return; // v3.17 (b7g): an expansion's building with its structure gone: shut down (no building, repair, upgrades, production or gun)
   if (!b.built) {
     const dp = dt / d.time;
     b.progress = Math.min(1, b.progress + dp);
@@ -2678,12 +2757,12 @@ function updateBuilding(g, b, foes, dt) {
       if (n === 2) b.queue.shift();
       for (let i = 0; i < n; i++) {
         const fr = fwdRally(g, b.side, b); // v2.68: a forward Barracks sends its units to its lane's Forward flag
-        if (facOf(b.fac) === 'axiarchs') { startWarp(g, b.side, ut, undefined, b); continue; } // Axiarchs (v2.26): the unit warps in at the warp point instead (v2.97, b6g: a forward Gate's too, at a safe spot)
-        if (g.n7 && !fr && pod7(g, b, ut, ut === 'rifle' && pathMod(b, 'drill'))) continue; // v3.07 (b7a): Last Fist production drops by pod at a held Relay
+        if (facOf(b.fac) === 'axiarchs') { if (b.slot >= EXP7 && g.ex7) exWarp7g(g, b.side, ut, b); else startWarp(g, b.side, ut, undefined, b); continue; } // v3.17 (b7g): an expansion's Gate warps in beside it // Axiarchs (v2.26): the unit warps in at the warp point instead (v2.97, b6g: a forward Gate's too, at a safe spot)
+        if (g.n7 && !fr && !(b.slot >= EXP7 && g.ex7) && pod7(g, b, ut, ut === 'rifle' && pathMod(b, 'drill'))) continue; // v3.07 (b7a): Last Fist production drops by pod at a held Relay
         const nu = fr ? spawnUnit(g, b.side, ut, fr.u + rand(-12, 12), fr.v + rand(-20, 20)) : spawnUnit(g, b.side, ut, b.u + dirOf(b.side) * (b.half + 10), b.v + rand(-12, 12) + (br ? (i - 1.5) * 9 : ut === 'razor6' ? (i - 1) * 14 : i * 16));
         if (fr) { nu.lane = fr.lane; nu.fwdHome = { u: fr.u, n: fr.n }; nu.laneV = clamp(nu.v - fr.v, -LANE_V, LANE_V); }
         if (b.rm6) rally6h(g, b, nu); // v2.98 (b6h): its rally is on a surfaced Ruinmaw: the unit tunnels there
-        if (g.sides[b.side].direct && !nu.tn) ctlTrained(g, nu, fr); // v2.73: to the base rally point (or beside a forward Barracks), each in its own space (v2.76), then Hold
+        if (g.sides[b.side].direct && !nu.tn) ctlTrained(g, nu, fr || (b.slot >= EXP7 && g.ex7 ? exFr7g(b) : null)); // v3.17 (b7g): a player's units from an expansion hold beside it // v2.73: to the base rally point (or beside a forward Barracks), each in its own space (v2.76), then Hold
         if (ut === 'rifle' && pathMod(b, 'drill')) { nu.vet = 1; nu.maxHp = nu.hp = UDEF.rifle.hp * DRILL.hp; } // Drilled Marines
         if (g.log) { logAdd(g.log.tot[b.side].trained, ut); lgUnit(g, b.side, 'T', ut); }
       }
@@ -2741,7 +2820,7 @@ function updateShields(g, dt) {
     if (!e.maxShp || e.hp <= 0 || e.shp >= e.maxShp || !(e.kind === 'u' || e.built) || e.exT) continue; // v2.82: an exiled unit's shields wait
     if (e.surgeT > g.t) { e.shp = Math.min(e.maxShp, e.shp + e.maxShp * UDEF[e.type].surge.rate * dt); continue; } // P6 (v2.37): a Bastion's shield surge, even under fire
     if (e.ovT > g.t) { const s0 = e.shp; e.shp = Math.min(e.maxShp, e.shp + e.maxShp * ABIL.overcharge.regen * dt); logEffect(g, e.side, 'overcharge', 0, e.shp - s0); continue; } // Shield Overcharge (v2.28): fast regen even under fire; shields only, never HP
-    if (g.t - e.shpT >= SHIELD.delay) e.shp = Math.min(e.maxShp, e.shp + e.maxShp * (onField(g, e.side, e.u, e.v) ? FIELD.regen : SHIELD.rate) * dt); // faster inside the field (v2.26)
+    if (g.t - e.shpT >= SHIELD.delay) e.shp = Math.min(e.maxShp, e.shp + e.maxShp * (onField(g, e.side, e.u, e.v) ? FIELD.regen : SHIELD.rate) * (g.ex7 ? anchor7g(g, e) : 1) * dt); // v3.17 (b7g): faster near a Power Anchor // faster inside the field (v2.26)
   }
 }
 
@@ -3201,7 +3280,7 @@ function updateUnit(g, u, foes, dt) {
   if (cs && cs.go) { if ((cs.chase && d.melee) && melee6k(g, u, d, cs.chase, dt, sp)) return; /* v3.05 (b6k): a melee unit's target: its own contact spot */ if (!moveToward(u, d, cs.go[0], cs.go[1], dt, sp)) u.face = dir; return; } // v2.76: on its way (nothing to fight right here)
   let tu = home, tv = u.laneV;
   if (u.id === side.scoutId && side.scoutU != null && st !== 'retreat') tu = side.scoutU; // v2.38: a Default AI's scout
-  else if (st === 'run' && capBusy(side, u.id)) { const T = side.capT && side.capT.ids.includes(u.id) ? side.capT : side.capT2 && side.capT2.ids.includes(u.id) ? side.capT2 : side.capN && side.capN.ids.includes(u.id) ? side.capN : side.cap7 && side.cap7.ids.includes(u.id) ? side.cap7 : side.relicG; /* v3.07: cap7 (b7a) */ /* v2.97: capN (b6g) */ tu = T.u + ((u.id * 37) % 5 - 2) * 10; tv = T.v + ((u.id * 53) % 5 - 2) * 8; } // v2.67: a capture group stands on its node (v2.70: either group)
+  else if (st === 'run' && capBusy(side, u.id)) { const T = side.capT && side.capT.ids.includes(u.id) ? side.capT : side.capT2 && side.capT2.ids.includes(u.id) ? side.capT2 : side.capN && side.capN.ids.includes(u.id) ? side.capN : side.cap7 && side.cap7.ids.includes(u.id) ? side.cap7 : side.xg7 && side.xg7.ids.includes(u.id) ? side.xg7 : side.relicG; /* v3.17: xg7 (b7g), an expansion claim group */ /* v3.07: cap7 (b7a) */ /* v2.97: capN (b6g) */ tu = T.u + ((u.id * 37) % 5 - 2) * 10; tv = T.v + ((u.id * 53) % 5 - 2) * 8; } // v2.67: a capture group stands on its node (v2.70: either group)
   else if (st === 'run') tu = side.raid.u; // v2.60: a raider heads for its target (fighting what it meets on the way)
   else if (st === 'move') [tu, tv] = slotOf(u, ord); // Regroup: walk to the flag, then hold there
   else if (st === 'hold' && u.holdU !== undefined) { tu = u.holdU; tv = u.holdV; }
@@ -3635,6 +3714,7 @@ function updateField(g, dt) {
       const hq = g.sides[s].hq;
       if (hq.hp > 0) { const n = g.ents.filter(b => b.kind === 'b' && b.side === s && b.type === 'habitat' && b.built && b.hp > 0).length; want.set('axis', { u: hq.u, v: hq.v, R: Math.min(FIELD.maxR, FIELD.axisR + FIELD.spireAdd * n), node: false }); }
       for (const n of g.nodes) if (n.owner === s) want.set('n' + n.id, { u: n.u, v: n.v || 0, R: FIELD.nodeR, node: true });
+      if (g.ex7) for (const b of g.ents) if (b.kind === 'b' && b.type === 'exp7' && b.side === s && b.built && b.hp > 0) want.set('x' + b.id, { u: b.u, v: b.v, R: FIELD.nodeR * 1.2, node: true }); // v3.17 (b7g): a Power Anchor holds a power field
       for (const e of g.ents) if (e.kind === 'u' && e.side === s && e.hp > 0 && UDEF[e.type].node) want.set('vc' + e.id, { u: e.u, v: clamp(e.v, -LANE_V, LANE_V), R: UDEF[e.type].node.r, node: true }); // P9 (v2.37): a Voidcarrier's field
       const bk = beaconOf(g, s); // the Phase Beacon's bubble (v2.34): wanted unless collapsed; it forms at the anchor
       if (bk && !(bk.col > g.t)) { if (bk.au === undefined) beaconAnchor(g, s, bk); want.set('beacon', { u: bk.au, v: bk.av, R: FIELD.nodeR * (bk.tier >= 2 ? BEACON.r2 : 1), node: true }); }
@@ -3817,7 +3897,7 @@ function updateCreep(g, dt) {
     const want = new Map();
     if (bh) {
       const k = rootOf(g, s) ? ROOT.reach : 1; // the Rootheart (v2.33)
-      for (const b of g.ents) if (b.kind === 'b' && b.side === s && b.built && b.hp > 0) want.set('b' + b.id, { u: b.u, v: b.v, R: (b.type === 'hq' ? CREEP.hiveR : CREEP.bldR) * k, node: false });
+      for (const b of g.ents) if (b.kind === 'b' && b.side === s && b.built && b.hp > 0 && !b.off7) want.set('b' + b.id, { u: b.u, v: b.v, R: (b.type === 'hq' || b.type === 'exp7' ? CREEP.hiveR : CREEP.bldR) * k, node: false }); // v3.17 (b7g): a Hive Bud spreads as far as the Hive; a shut-down expansion building none
       for (const n of g.nodes) if (n.owner === s) want.set('n' + n.id, { u: n.u, v: n.v, R: CREEP.nodeR * k, node: true });
     }
     g.creep[s] = zoneStep(list, want, bh && rootOf(g, s) ? CREEP_ROOT : CREEP, dt);
@@ -8751,7 +8831,7 @@ function gun7(g, n, dt) {
   fxBoom(g, b.x, b.y, 14);
 }
 /* ---- the Relay, by faction ---- */
-const relay7 = (g, s, i) => { const n = g.nodes[i]; return n && n.t7 === 'relay' && n.owner === s ? n : null; };
+const relay7 = (g, s, i) => { if (i >= EXR7) return exRelay7g(g, s, i); /* v3.17 (b7g): an Outpost or Hive Bud */ const n = g.nodes[i]; return n && n.t7 === 'relay' && n.owner === s ? n : null; };
 // Last Fist: a trained unit drops by pod at the side's chosen held Relay (side.rl7) after N7.relay.pod s, a marker where it lands
 function pod7(g, b, ut, vet) {
   const sd = g.sides[b.side]; if (sd.rl7 === undefined || sd.rl7 === null || facOf(b.fac) !== 'lastfist') return false;
@@ -8818,7 +8898,7 @@ function tunnel7(g, s, us) {
   return { ok: true, n: go.length, msg: `${go.length} unit${go.length === 1 ? '' : 's'}: tunnelling to the Relay${off ? ` (${off} not on creep stayed)` : ''}` };
 }
 function tunnelOut7(g, e) {
-  const T = e.tn7, n = g.nodes[T.n]; e.tn7 = undefined; e.gone = 0;
+  const T = e.tn7, n = T.n >= EXR7 ? exRelay7g(g, e.side, T.n) : g.nodes[T.n]; e.tn7 = undefined; e.gone = 0; // v3.17 (b7g): out at a Hive Bud
   if (n && n.owner === e.side && !(g.x7b && !dry7b(g, n.u, n.v))) { const k = e.id % 9, a = k * 2.39996, r = 10 + (k % 3) * 10; e.u = clamp(n.u + Math.cos(a) * r, 0, L); e.v = n.v + Math.sin(a) * r * 0.7; } // v3.08 (b7b): never out into lava or deep water
   else { e.u = T.eu; e.v = T.ev; } // the Relay was lost on the way: back up where it went down
   if (NAV.on && navShut(e.u, e.v)) [e.u, e.v] = navOpen(e.u, e.v);
@@ -8919,6 +8999,7 @@ function group7(pool, n, need, max) {
 function relayAi7(g, s, side, mine, theirs) {
   const f = facOf(side.faction), opp = hqU(1 - s), att = side.stance === 'attack';
   let R = null; for (const n of g.nodes) if (n.t7 === 'relay' && n.owner === s && !n.c[1 - s] && (!R || Math.abs(n.u - opp) < Math.abs(R.u - opp))) R = n;
+  if (g.ex7 && f !== 'axiarchs') R = exRelayPick7g(g, s, R, opp); // v3.17 (b7g): an Outpost (pods) or a Hive Bud (tunnel exit)
   if (f === 'lastfist') side.rl7 = att && R ? R.id : null;
   else if (f === 'axiarchs') side.wr7 = att && R ? R.id : null;
   else if (f === 'bloomhost') {
@@ -9020,6 +9101,7 @@ function setup7b(g, opts) {
 // The lanes the event takes, and how far (half-width about the middle) at event time t: [{ k: lane, s: shallow, d: deep or lava }]
 function zones7b(g, t) {
   const X = g.x7b, T = EV7B.T[MAP.id]; if (!T || t < T.s1) return [];
+  if (X.m === 'fl7g') return zones7g(t, T); // v3.17 (b7g): Frontier's flood levels (src/sim/rework-7g.js)
   if (X.m === 'lava') {
     if (X.lane < 0) return [];
     const V = EV7B.lava.v, h = EV7B.lava.h0 + V[0] * (Math.min(t, T.s2) - T.s1) + V[1] * Math.max(0, Math.min(t, T.s3) - T.s2) + V[2] * Math.max(0, t - T.s3);
@@ -9038,6 +9120,7 @@ function zones7b(g, t) {
 // The hazard at (u, v) in zones z: 0 dry, 1 shallow, 2 deep water, 3 lava
 function hazZ7b(g, z, u, v) {
   if (!z.length) return 0;
+  if (g.x7b.m === 'fl7g') return hz7g(z, u, v); // v3.17 (b7g)
   const X = g.x7b, dx = Math.abs(u - X.mid); let out = 0;
   for (const Z of z) {
     if (dx > Math.max(Z.s, Z.d)) continue;
@@ -9120,7 +9203,7 @@ function navHaz7b(g) {
   if (NAV.h && X.hk === key && NAV.hm === MAP.id) return;
   X.hk = key; NAV.hm = MAP.id;
   const N = NAV.nx * NAV.ny; if (!NAV.h || NAV.h.length !== N) NAV.h = new Uint8Array(N); else NAV.h.fill(0);
-  const C = NAV.cell, dz = X.za.filter(Z => Z.d > 0).map(Z => ({ k: Z.k, s: 0, d: Z.d + C }));
+  const C = NAV.cell, dz = X.m === 'fl7g' ? X.za.filter(Z => Z.d > 0).map(Z => ({ k: -1, s: 0, d: Z.d })) : X.za.filter(Z => Z.d > 0).map(Z => ({ k: Z.k, s: 0, d: Z.d + C })); // v3.17 (b7g): Frontier's zones are level masks
   const H = C * 0.75; // a cell counts when any part of it (and a little beyond) is in lava or deep water, so a dry path keeps clear of the edge
   for (let j = 0; j < NAV.ny; j++) for (let i = 0; i < NAV.nx; i++) { const x = (i + 0.5) * C, y = NAV.y0 + (j + 0.5) * C; if ([[0, 0], [-H, -H], [H, -H], [-H, H], [H, H]].some(([a, b]) => hazZ7b(g, dz, x + a, y + b) >= 2)) NAV.h[j * NAV.nx + i] = 1; }
 }
@@ -9197,6 +9280,7 @@ function ex7b(g, u, d, dt, sp) {
 // Where a unit standing in lava or deep water walks to get out: the nearer end of the hazard along its lane
 function out7b(g, e) {
   const X = g.x7b; let best = null;
+  if (X.m === 'fl7g') return out7g(g, e); // v3.17 (b7g): the Frontier flood (src/sim/rework-7g.js)
   for (const Z of X.za) {
     if (Z.d <= 0) continue;
     const ln = MAP.lanes[Z.k]; if (Math.abs(e.v - laneY(ln, e.u)) > ln.width / 2 + EV7B.band) continue;
@@ -9262,6 +9346,7 @@ function ev7bText(g, st) {
   if (g.x7e) return ev7eText(g, st); // v3.13 (b7e): The Citadel
   if (X.m === 'meteor') return ['', `Meteor storm in ${lead} s: meteors will fall across the battlefield. Keep moving`, 'Meteor storm: a meteor every 6 s. Watch the ground markers', 'The meteor storm grows: a meteor every 3 s', `Final stage: meteors every 1.5 s, a giant one every 20 s. ${hq}`][st] || '';
   if (X.m === 'lava') return ['', `Lava will flood the ${ln} lane in ${lead} s`, `Lava flows: the ${ln} lane is burning from the middle`, `The lava spreads faster along the ${ln} lane`, `Final stage: the ${ln} lane is lava up to the Refineries. ${hq}`][st] || '';
+  if (X.m === 'fl7g') return ['', `The flood comes in ${lead} s: the basin in the middle fills first. High ground stays dry`, 'Rising flood: shallow water in the basin', 'Deep water in the basin; the contested sites are shallow', `Final stage: deep water around the contested sites and their approaches. ${hq}`][st] || ''; // v3.17 (b7g): Frontier
   if (X.m === 'flood') return ['', `The sea rises in ${lead} s: the north and south lanes will flood`, 'Rising flood: shallow water slows the north and south lanes', 'Deep water in the north and south lanes; the shallows spread', `Final stage: the outer lanes are under deep water, the centre floods. ${hq}`][st] || '';
   return '';
 }
@@ -10243,7 +10328,7 @@ function ck7f2(u, v) { // the corridor width at (u, v): small in a choke or ramp
 }
 const bodyR7 = e => BODY6H_R[bodyClass6h(e.type)] || 10;
 // A friend just ahead of u (along mx, mv) walking the same way, or waiting in the same column: from the last body pass's grid
-function ahead7f2(u, mx, mv) {
+function ahead7f2(u, mx, mv, files) { // files (v3.17, b7g): the corridor fits files abreast: only a friend in u's own file counts
   const C = BODY6.cell, gx = Math.floor(u.u / C), gy = Math.floor(u.v * DY / C), r0 = bodyR7(u), Q = B7F2.q, now = NAV.now;
   for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
     const cell = B6GRID.get((gx + dx) * 400003 + gy + dy); if (!cell) continue;
@@ -10252,7 +10337,8 @@ function ahead7f2(u, mx, mv) {
       const gu = e.u - u.u, gv = (e.v - u.v) * DY, dd = Math.hypot(gu, gv);
       if (dd < 1e-6 || dd > r0 + it.r + Q.gap) continue;
       if ((gu * mx + gv * mv * DY) / dd < Q.al) continue; // not ahead
-      if (e.m7 && e.m7[0] * mx + e.m7[1] * mv > Q.same && ((e.w7 !== undefined && now - e.w7 < 0.05) || e.moving)) return e; // the same way: moving, or waiting its own turn (never a unit coming the other way: no stand-offs)
+      if (files && !inFile7g(u, e, mx, mv)) continue; // v3.17 (b7g): another file across the ramp
+      if (e.m7 && e.m7[0] * mx + e.m7[1] * mv > Q.same && ((e.w7 !== undefined && now - e.w7 < 0.05) || (NAV.g7 ? !e.moving : e.moving))) return e; // v3.17 (b7g): follow a friend walking ahead (bodies keep the spacing); wait behind one waiting or stopped (fighting) // the same way: moving, or waiting its own turn (never a unit coming the other way: no stand-offs)
     }
   }
   return null;
@@ -10272,6 +10358,7 @@ NAV.st7f2 = { wait: 0, side: 0, stop: 0, repath: 0 };
 function q7f2(u, wu, wv, tu, tv) {
   const Q = B7F2.q, now = NAV.now, du = wu - u.u, dv = wv - u.v, dd = Math.hypot(du, dv);
   if (dd < 1e-6) return null;
+  if (NAV.g7) { const k = keep7g(u, tu, tv); if (k) return k; } // v3.17 (b7g): joining a fight, or standing aside beside the opening (src/sim/rework-7g.js)
   if (u.s7) { if (Math.abs(u.s7[0] - tu) + Math.abs(u.s7[1] - tv) < 20 && Math.hypot(tu - u.u, tv - u.v) <= u.s7[2]) return 'stop'; u.s7 = undefined; } // it yielded at this goal: it stays (until pushed well away, or a new goal)
   const mx = du / dd, mv = dv / dd; u.m7 = [Math.round(mx * 100) / 100, Math.round(mv * 100) / 100];
   if (u.y7) { if (now < u.y7[2] && Math.hypot(u.y7[0] - u.u, u.y7[1] - u.v) > 4) return [u.y7[0], u.y7[1]]; u.y7 = undefined; }
@@ -10287,10 +10374,13 @@ function q7f2(u, wu, wv, tu, tv) {
     if (best) { u.y7 = [best[0], best[1], now + Q.side]; NAV.st7f2.side++; return best; }
     return null;
   }
+  const fw = NAV.g7 ? lane7g(u, wu, wv, tu, tv, mx, mv) : null; // v3.17 (b7g): files across a wide corridor (src/sim/rework-7g.js)
   if (ck7f2(u.u, u.v) <= Q.w || ck7f2(u.u + mx * 24, u.v + mv * 24) <= Q.w) { // in a choke or about to enter one: a column
-    if (ahead7f2(u, mx, mv)) { u.w7 = now; NAV.st7f2.wait++; return 'wait'; }
+    const e = ahead7f2(u, mx, mv, fw && fw[2] > 1);
+    if (e) { if (NAV.g7) { const c = crowd7g(u, e, tu, tv, mx, mv); if (c) return c; } u.w7 = now; NAV.st7f2.wait++; return 'wait'; } // v3.17 (b7g): behind a friend fighting 4 s: join the fight or stand aside
+    if (NAV.g7) { u.f7 = undefined; u.wf7 = 0; }
   }
-  return null;
+  return fw && fw[2] > 1 ? [fw[0], fw[1]] : null;
 }
 
 /* ---- 3. The positional AI (open maps) ----
@@ -10357,6 +10447,7 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   for (const u of mine) {
     const d = UDEF[u.type];
     if (d.support || d.tunnel || u.temp || capBusy(side, u.id) || u.id === side.scoutId || u.c7e || u.cl7 !== undefined || rIds.includes(u.id)) { u.p7 = undefined; continue; }
+    if (side.xg7 && side.xg7.ids.includes(u.id)) continue; // v3.17 (b7g): on its way to claim an expansion site (ai7g)
     army.push(u);
   }
   const fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), myPow = aiPower(army), thPow = aiPower(fresh);
@@ -10364,12 +10455,13 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const home = [hqU(s), MAP.bases[s].hq[1] || 0], gate = pos7f2(s, 'gate');
   // 1. the raid: kept, ended, or started
   if (raid) {
-    const live = raid.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), n = g.nodes.find(q => q.id === raid.n);
+    const live = raid.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), n = raid.x !== undefined ? exRaid7g(g, s, raid) : g.nodes.find(q => q.id === raid.n); // v3.17 (b7g): a strike at an enemy expansion (src/sim/rework-7g.js)
     if (!live.length || g.t > raid.end || armyValue(live) < raid.v0 * 0.5 || !n || n.owner === s) { side.r7 = null; for (const u of live) u.p7 = undefined; }
     else for (const u of live) u.p7 = spot7f2(u, [n.u, n.v], live.indexOf(u), 0);
   }
   // 2. the main army's mode
-  const atHome = fresh.filter(e => Math.hypot(e.u - home[0], e.v - home[1]) < A.homeR || Math.hypot(e.u - gate[0], e.v - gate[1]) < A.gateR);
+  const xh = g.ex7 ? exHomes7g(g, s) : null; // v3.17 (b7g): its expansions count as home (src/sim/rework-7g.js)
+  const atHome = fresh.filter(e => Math.hypot(e.u - home[0], e.v - home[1]) < A.homeR || Math.hypot(e.u - gate[0], e.v - gate[1]) < A.gateR || (xh && xh.some(p => Math.hypot(e.u - p[0], e.v - p[1]) < 320)));
   const local = near7(fresh, c0, A.near), myLocal = near7(army, c0, A.near);
   const onPos = ['ramp', 'top', 'gate', 'nck', 'pass'].some(k => { const p = pos7f2(s, k); return Math.hypot(c0[0] - p[0], c0[1] - p[1]) < 90; });
   const wantAtk = side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !(kind === 'turtle' && g.t < 540 && myV < thV * 2);
@@ -10402,6 +10494,7 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
     goal = kind === 'turtle' ? pos7f2(s, 'ramp') : kind === 'boomer' && g.t < 420 && rl && nm[rl.id] === s ? pos7f2(s, 'south') : gate;
   }
   else if (m === 'attack') goal = atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X);
+  if (rwB7g(g) && m !== 'back' && m !== 'defend' && Array.isArray(goal)) goal = stage7g(g, s, sp, goal, c0, army.filter(u => !UDEF[u.type].air)); // v3.17 (b7g): a big army gathers outside a narrow opening first (src/sim/rework-7g.js)
   sp.m = m; sp.at = goal;
   if (goal === 'end') { let i = 0; for (const u of army) u.p7 = spotEnd7f2(g, u, i++); }
   else if (goal) { if (NAV.on && navShut(goal[0], goal[1])) goal = navOpen(goal[0], goal[1]); let i = 0; for (const u of army) u.p7 = spot7f2(u, goal, i++, back); }
@@ -10532,6 +10625,415 @@ function aiBeam7f2(g, s, kind, lvl, seen, ctx) {
     if (sc > bs) { bs = sc; best = { u, v, du: Math.round(du * 1e4) / 1e4, dv: Math.round(dv * 1e4) / 1e4, def, score: sc / [Infinity, 340, 300][lvl] }; }
   }
   return best;
+}
+/* ---------- Batch 7g (v3.17, docs/MAPS.md "7g"): the crowd fix, wider columns, Frontier, base expansions, the Frontier flood ----------
+   One switch, REWORK.b7g (rwB7g), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7g frontier"). Off: v3.16
+   exactly (FP_V316): Frontier is never listed and can't be played (newGame refuses it), and nothing below runs.
+   On:
+   1. Crowds at openings (open maps, with b7f2's traffic rule; q7f2 asks crowd7g/lane7g, NAV.g7):
+      - A unit that has waited B7G.crowd.join s in a column behind a friend who is fighting joins the fight if it can reach a target
+        (a free spot in its reach of a visible enemy, straight from where it stands: u.j7), otherwise it spreads out beside the
+        opening (a free spot outside the narrow ground, beside or behind it: u.sx7) and stands there B7G.crowd.hold s.
+      - Columns: where the corridor fits two or three bodies abreast (ramps), each unit keeps its own file across it (u.id), and only a
+        friend in its own file ahead makes it wait (lane7g).
+      - The positional AI (ai7f2): a big army (B7G.stage.n units or more) sent to a spot in or behind a narrow opening gathers just
+        outside the opening first (stage7g: B7G.stage.share of it within B7G.stage.r, or B7G.stage.max s), then goes in.
+   2. Frontier (src/sim/maps-frontier.js) and base expansions (below, Part 2).
+   3. The Frontier flood (EV7B.T.frontier, kind 'fl7g': the 7b framework's banners, ripple line, dormant nodes, Stage 3 HQ bonus, the
+      Draw at 30:00; src/sim/rework-7b.js asks hz7g). */
+REWORK.b7g = true; RW_KEYS.push('b7g');
+const rwB7g = g => !!(g && g.rw && g.rw.b7g);
+const B7G = {
+  crowd: { join: 4, fight: 1.2, reach: 160, hold: 6, tries: [40, 70, 100], free: 15, back: 0.35 }, // waited 4 s behind a friend that fired in the last 1.2 s: join (an enemy within reach + 160) or spread (spots 40/70/100 out, no friend within 15, no further into the opening than 0.35) for 6 s
+  file: { max: 3, gap: 6, lat: 0.85, near: 60 }, // files across a corridor: up to 3; bodies + 6 apart; a friend blocks only within 0.85 of both bodies across; none within 60 of the goal
+  stage: { n: 12, w: 140, tail: 420, before: 70, share: 0.7, r: 160, max: 20 }, // the AI's gathering spot: 12+ units; an opening is ground at most 140 wide within the path's last 420; the spot 70 before it; go on with 70% within 160, or after 20 s
+};
+NAV.st7g = { join: 0, spread: 0, file: 0, stage: 0 }; // counters (read only by the reports and tests)
+NAV.g7 = null; // the game while the crowd rules run (fog-update sets it each tick: open map, b7f2 and b7g on)
+
+/* ---- files across a wide corridor ----
+   The corridor's width at the unit (ck7f2) in its body's terms across its heading: k files fit (at most B7G.file.max). Its file is its
+   id mod k; the waypoint moves sideways to that file's line (a point it can walk to straight, in the open). Returns [wu, wv, k]. */
+function lane7g(u, wu, wv, tu, tv, mx, mv) {
+  const w = Math.min(ck7f2(u.u, u.v), ck7f2(u.u + mx * 24, u.v + mv * 24)), F = B7G.file;
+  if (w >= 65535 || w > B7F2.q.w || Math.hypot(tu - u.u, tv - u.v) < F.near) return [wu, wv, 1];
+  const pu = -mv, pv = mx, sc = Math.hypot(pu, pv * DY) || 1, r0 = bodyR7(u); // the corridor across the heading, in body terms
+  const k = Math.max(1, Math.min(F.max, Math.floor(w * sc / (2 * r0 + F.gap))));
+  if (k < 2) return [wu, wv, 1];
+  const off = ((u.id % k) - (k - 1) / 2) * (w / k) * 0.8;
+  for (const f of [1, 0.5]) {
+    const x = clamp(wu + pu * off * f, 0, L), y = wv + pv * off * f;
+    if (!navShut(x, y) && navClear(u.u, u.v, x, y)) { NAV.st7g.file++; return [x, y, k]; }
+  }
+  return [wu, wv, k];
+}
+// Is the friend ahead in u's own file (close across its heading, in body terms)?
+function inFile7g(u, e, mx, mv) {
+  const bu = e.u - u.u, bv = (e.v - u.v) * DY, hu = mx, hv = mv * DY, hl = Math.hypot(hu, hv) || 1;
+  return Math.abs(-bu * hv + bv * hu) / hl < (bodyR7(u) + bodyR7(e)) * B7G.file.lat;
+}
+/* ---- the crowd fix: waiting behind a friend who is fighting ----
+   q7f2 calls this when u would wait behind friend e. Returns a point to step to (join or spread), 'stop' (standing aside) or null
+   (wait as before). u.f7 = when it began waiting behind fighting friends; u.j7 = [u, v, until] its way into the fight; u.sx7 = [u, v,
+   tu, tv, until] its spot beside the opening for the goal (tu, tv). */
+const fighting7g = (e, now) => // fired in the last B7G.crowd.fight s
+  e.lastAct !== undefined && now - e.lastAct < B7G.crowd.fight;
+function crowd7g(u, e, tu, tv, mx, mv) {
+  const g = NAV.g7, now = NAV.now, C = B7G.crowd;
+  u.wf7 = fighting7g(e, now) || (e.wf7 && e.w7 !== undefined && now - e.w7 < 0.05) ? 1 : 0; // behind a fight: the friend ahead fights, or waits behind one
+  if (!g || !u.wf7) { u.f7 = undefined; return null; }
+  if (u.f7 === undefined) u.f7 = now;
+  if (now - u.f7 < C.join) return null;
+  u.f7 = undefined;
+  const d = UDEF[u.type], R = (d.weapon ? d.range : 0) || 20;
+  // join: a free spot in reach of a visible enemy within reach + C.reach, straight from here, nearest first
+  if (d.weapon && d.hitsGround !== false) {
+    let best = null, bd = 1e9;
+    for (const f of g.ents) {
+      if (f.side === u.side || f.side > 1 || f.hp <= 0 || f.gone || (f.kind === 'u' && UDEF[f.type].air) || !visibleTo(g, u.side, f)) continue;
+      const df = Math.hypot(f.u - u.u, f.v - u.v); if (df > R + C.reach + (f.half || 0)) continue;
+      const rr = Math.max(14, (R + (f.half || 0)) * 0.85);
+      for (let k = 0; k < 12; k++) {
+        const a = k * Math.PI / 6, x = clamp(f.u + Math.cos(a) * rr, 0, L), y = f.v + Math.sin(a) * rr, dd = Math.hypot(x - u.u, y - u.v);
+        if (dd >= bd || navShut(x, y) || !navClear(u.u, u.v, x, y) || friend7g(g, u, x, y)) continue;
+        bd = dd; best = [x, y];
+      }
+    }
+    if (best) { u.j7 = [best[0], best[1], now + 5]; NAV.st7g.join++; return best; }
+  }
+  // spread: a free spot outside the narrow ground, beside or behind (never further into the opening)
+  let best = null, bd = 1e9;
+  for (const r of C.tries) for (let k = 0; k < 16; k++) {
+    const a = k * Math.PI / 8, cu = Math.cos(a), cv = Math.sin(a), x = clamp(u.u + cu * r, 0, L), y = u.v + cv * r;
+    if (cu * mx + cv * mv > C.back || navShut(x, y) || ck7f2(x, y) <= B7F2.q.w || !navClear(u.u, u.v, x, y) || friend7g(g, u, x, y)) continue;
+    if (r < bd) { bd = r; best = [x, y]; }
+  }
+  if (best) { u.sx7 = [best[0], best[1], tu, tv, now + C.hold]; NAV.st7g.spread++; return best; }
+  return null;
+}
+function friend7g(g, u, x, y) { // a friend (or a friend's spread spot) within B7G.crowd.free of (x, y)
+  const F = B7G.crowd.free;
+  for (const e of g.ents) if (e !== u && e.kind === 'u' && e.side === u.side && e.hp > 0 && (Math.hypot(e.u - x, (e.v - y) * DY) < F || (e.sx7 && Math.hypot(e.sx7[0] - x, (e.sx7[1] - y) * DY) < F))) return true;
+  return false;
+}
+// Before q7f2's rules: a unit joining a fight or standing aside keeps doing so. Returns a point, 'stop' or null
+function keep7g(u, tu, tv) {
+  const now = NAV.now;
+  if (u.j7) { if (now < u.j7[2] && Math.hypot(u.j7[0] - u.u, u.j7[1] - u.v) > 6) return [u.j7[0], u.j7[1]]; u.j7 = undefined; }
+  if (u.sx7) {
+    const S = u.sx7;
+    if (now >= S[4] || Math.abs(S[2] - tu) + Math.abs(S[3] - tv) > 40) { u.sx7 = undefined; return null; }
+    return Math.hypot(S[0] - u.u, S[1] - u.v) > 5 ? [S[0], S[1]] : 'stop';
+  }
+  return null;
+}
+
+/* ---- the AI's gathering spot outside a narrow opening (ai7f2, a big army) ----
+   The path from the army's middle to the goal: if ground at most B7G.stage.w wide lies within its last B7G.stage.tail (or the goal is in
+   it), the army first gathers B7G.stage.before short of where that narrow stretch begins. side.p7.g7 = { k, st, t0, go }. */
+function stage7g(g, s, sp, goal, c0, army) {
+  const S = B7G.stage;
+  if (!NAV.on || army.length < S.n || !goal || goal === 'end') return goal;
+  const k = Math.round(goal[0] / 30) + ',' + Math.round(goal[1] / 30);
+  let G7 = sp.g7;
+  if (!G7 || G7.k !== k) {
+    G7 = sp.g7 = { k, st: null, t0: g.t, go: 1 };
+    const p = navPath(c0[0], c0[1], goal[0], goal[1]);
+    if (p && p.length) {
+      const pts = [[c0[0], c0[1]]]; let a = pts[0]; // the path every 10 px, with its distance from the start
+      const dist = [0];
+      for (const q of p) { const dd = Math.hypot(q[0] - a[0], q[1] - a[1]), n = Math.max(1, Math.ceil(dd / 10)); for (let i = 1; i <= n; i++) { pts.push([a[0] + (q[0] - a[0]) * i / n, a[1] + (q[1] - a[1]) * i / n]); dist.push(dist[dist.length - 1] + dd / n); } a = q; }
+      const tot = dist[dist.length - 1]; let ent = -1;
+      for (let i = pts.length - 1; i >= 0 && tot - dist[i] <= S.tail; i--) if (ck7f2(pts[i][0], pts[i][1]) <= S.w) ent = i; // the narrow stretch nearest the start within the tail
+      if (ent > 0) { let j = ent; while (j > 0 && dist[ent] - dist[j] < S.before) j--; if (j > 0 || dist[ent] >= S.before * 0.5) { G7.st = pts[j]; G7.go = 0; NAV.st7g.stage++; } }
+    }
+  }
+  if (G7.go) return goal;
+  const v = armyValue(army), at = armyValue(army.filter(u => Math.hypot(u.u - G7.st[0], u.v - G7.st[1]) <= S.r));
+  if ((v > 0 && at >= v * S.share) || g.t - G7.t0 > S.max) { G7.go = 1; return goal; }
+  return G7.st;
+}
+
+/* ---- Part 2: base expansions (Frontier: MAP.sites) ----
+   Each site i holds the structure on build slot EXP7 + 5i and four pads on EXP7 + 5i + 1..4 (B7G.ex.pads around it). The structure is
+   the faction's 'exp7' building (Last Fist Outpost, Bloomhost Hive Bud, Axiarch Power Anchor: BDEF*.exp7, noPad: never on a regular pad).
+   - Claiming (tryExpand): an empty site (no structure standing, no enemy building on its pads), a ground unit of the side within
+     B7G.ex.r of it, no enemy unit there, dry ground; the cost B7G.ex.cost; it builds over the definition's time like any building and
+     can be attacked while building. The owner rebuilds a lost structure the same way while any of its buildings on the pads stand;
+     until they are all gone nobody else can claim the site.
+   - The pads (tryBuild with the pad's slot): any building but a signature building, while the side's structure there is finished.
+     Units made there come out at the expansion (Axiarch warp-ins beside it; no drop pods) and a player's hold beside it.
+   - The structure gone or unfinished: its pads' buildings shut down (b.off7: no production, upgrades, building, guns, income, supply,
+     creep or power) and stand; finished again, they switch back on (update7g).
+   - Twists: the Outpost is a Relay for Last Fist drop pods and the Hive Bud a tunnel exit (relay7 with i = EXR7 + site: exRelay7g); the
+     Hive Bud spreads creep as far as a Hive (updateCreep); the Power Anchor is a power-field source and Axiarch units and buildings
+     within B7G.ex.anchorR recharge shields B7G.ex.anchor× as fast (updateShields).
+   g.ex7: per site { o: the side whose structure or buildings stand there (null: free), b: the structure's id, on: finished }; g.ex7s:
+   counters for the reports (first finished, built, lost, rebuilt, by kind). */
+const EXP7 = 200, EXR7 = 1000; // build slots EXP7 + 5 × site + k (k 0: the structure, 1-4: the pads); Relay index EXR7 + site
+Object.assign(B7G, {
+  ex: { cost: { c: 200, e: 50 }, r: 110, pads: [[-82, -62], [82, -62], [-82, 62], [82, 62]], out: 120, anchorR: 300, anchor: 1.5, creepR: 1.0 },
+});
+// The three structures (one role, exp7, per faction; drawn by the art's exp7 entries)
+BDEF.exp7 = { name: 'Outpost', desc: 'An expansion structure: claim an expansion site with a ground unit there and build it for 4 more building pads. It also works as a Relay for your drop pods.', cost: B7G.ex.cost, hp: 1000, half: 30, h: 50, time: 30, noPad: true, exp7: true, up: [null, null, null, null] };
+BDEF_BH.exp7 = { name: 'Hive Bud', desc: 'An expansion structure: claim an expansion site with a ground unit there and grow it for 4 more building pads. It spreads creep around the site and works as a tunnel exit.', cost: B7G.ex.cost, hp: 1050, half: 30, h: 24, time: 30, noPad: true, exp7: true, up: [null, null, null, null] };
+BDEF_AX.exp7 = { name: 'Power Anchor', desc: 'An expansion structure: claim an expansion site with a ground unit there and form it for 4 more building pads. It holds a power field, and your units and buildings near it recharge shields 50% faster.', cost: B7G.ex.cost, hp: 800, shp: 300, half: 30, h: 58, time: 30, noPad: true, exp7: true, up: [null, null, null, null] };
+const ex7On = g => !!(g && g.ex7);
+const exSite7 = k => Math.floor((k - EXP7) / 5), exK7 = k => (k - EXP7) % 5;
+const exPos7 = k => { const S = MAP.sites[exSite7(k)], j = exK7(k); return j ? { u: S.at[0] + B7G.ex.pads[j - 1][0], v: S.at[1] + B7G.ex.pads[j - 1][1] } : { u: S.at[0], v: S.at[1] }; };
+const exAt7 = (g, k) => g.ents.find(e => e.kind === 'b' && e.hp > 0 && e.slot === k) || null; // what stands on that slot
+const exB7g = (g, i) => exAt7(g, EXP7 + 5 * i); // site i's structure
+const exPadsOf7 = (g, i) => { const a = []; for (const e of g.ents) if (e.kind === 'b' && e.hp > 0 && e.slot > EXP7 + 5 * i && e.slot <= EXP7 + 5 * i + 4) a.push(e); return a; };
+function setup7g(g) {
+  if (!rwB7g(g) || !MAP.sites) return;
+  g.ex7 = MAP.sites.map(() => ({ o: null, b: 0, on: 0 }));
+  g.ex7s = { first: [null, null], built: [0, 0], lost: [0, 0], rebuilt: [0, 0], safe: [0, 0], cont: [0, 0], sites: [[], []] };
+}
+// The site's state for side s: { ok, msg } whether s may claim (or rebuild) it now
+function expandCheck(g, s, i) {
+  const S = MAP.sites && MAP.sites[i]; if (!ex7On(g) || !S) return { ok: false, msg: 'No expansion site here' };
+  if (g.over) return { ok: false, msg: 'The match is over' };
+  if (g.countdown > 0) return WAIT_GO;
+  if (exB7g(g, i)) return { ok: false, msg: exB7g(g, i).side === s ? 'Your expansion already stands here' : 'The enemy holds this site' };
+  const pads = exPadsOf7(g, i);
+  if (pads.some(b => b.side !== s)) return { ok: false, msg: 'Enemy buildings still stand on this site: destroy them first' };
+  const [u, v] = S.at, R = B7G.ex.r;
+  let mine = false;
+  for (const e of g.ents) {
+    if (e.kind !== 'u' || e.hp <= 0 || e.gone || UDEF[e.type].air || Math.hypot(e.u - u, e.v - v) > R) continue;
+    if (e.side === s) { if (!e.temp) mine = true; } else if (e.side === 1 - s) return { ok: false, msg: 'Enemy units stand on the site' };
+  }
+  if (!mine) return { ok: false, msg: 'Send a ground unit to the site first' };
+  if (g.x7b && !dry7b(g, u, v)) return { ok: false, msg: 'The site is under deep water' };
+  const d = bdS(g, s, 'exp7'), side = g.sides[s];
+  if (side.res.c < d.cost.c) return { ok: false, msg: `Need ${Math.ceil(d.cost.c - side.res.c)} more credits` };
+  if (side.res.e < d.cost.e) return { ok: false, msg: `Need ${Math.ceil(d.cost.e - side.res.e)} more energy` };
+  return { ok: true, rebuild: pads.length > 0 };
+}
+function tryExpand(g, s, i) {
+  const c = expandCheck(g, s, i); if (!c.ok) return c;
+  const d = bdS(g, s, 'exp7'), side = g.sides[s];
+  side.res.c -= d.cost.c; side.res.e -= d.cost.e;
+  const nb = mkBuilding(g, s, 'exp7', EXP7 + 5 * i); nb.spent = { c: d.cost.c, e: d.cost.e }; nb.ex7 = i;
+  logSpend(g, s, 'b', d.cost.c, d.cost.e); lg(g, s, 'B', 'exp7', nb.id);
+  if (c.rebuild) g.ex7s.rebuilt[s]++;
+  ev(g, { type: 'ex7', side: s, i, k: c.rebuild ? 'rebuild' : 'claim' });
+  return { ok: true, msg: `${c.rebuild ? 'Rebuilding' : 'Building'} the ${d.name}` };
+}
+// tryBuild's check for an expansion pad (k: the slot)
+function exPadOk7(g, s, type, k) {
+  const i = exSite7(k), j = exK7(k);
+  if (!ex7On(g) || !MAP.sites[i] || j < 1) return { ok: false, msg: 'No such pad' };
+  const d = bdS(g, s, type);
+  if (d.sig) return { ok: false, msg: 'Signature buildings go on your base\'s signature pad, not an expansion pad' };
+  const b = exB7g(g, i);
+  if (!b || b.side !== s) return { ok: false, msg: 'Claim this expansion site first' };
+  if (!b.built) return { ok: false, msg: `The ${bdOf(b).name} is still building` };
+  if (exAt7(g, k)) return { ok: false, msg: 'That pad is in use' };
+  return { ok: true };
+}
+// Once a tick: each site's owner, its buildings switched on or off, the counters
+function update7g(g) {
+  const X = g.ex7, C = g.ex7s;
+  for (let i = 0; i < X.length; i++) {
+    const S = X[i], b = exB7g(g, i), pads = exPadsOf7(g, i), on = !!(b && b.built);
+    if (S.b && (!b || b.id !== S.b) && S.on) { const was = S.o; if (was === 0 || was === 1) { C.lost[was]++; ev(g, { type: 'ex7', side: was, i, k: 'lost' }); } }
+    if (b && on && !S.on) { // finished
+      const s = b.side; C.built[s]++; if (C.first[s] === null) C.first[s] = Math.round(g.t); C.sites[s].push(MAP.sites[i].kind[0]);
+      if (MAP.sites[i].kind === 'safe') C.safe[s]++; else C.cont[s]++;
+      ev(g, { type: 'ex7', side: s, i, k: 'built' });
+    }
+    S.b = b ? b.id : 0; S.on = on ? 1 : 0; S.o = b ? b.side : pads.length ? pads[0].side : null;
+    for (const p of pads) { if (on && p.side === b.side) { if (p.off7) delete p.off7; } else p.off7 = 1; }
+  }
+}
+// The Outpost (pods) and the Hive Bud (tunnel exit) as a Relay: relay7 with i >= EXR7. A point beside the structure, out of its pads
+function exOut7(i) {
+  const S = MAP.sites[i]; let u = S.at[0], v = S.at[1] + B7G.ex.out;
+  if (Math.abs(v) > MAP.size.h / 2 - 20 || (NAV.on && navShut(u, v))) v = S.at[1] - B7G.ex.out;
+  if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
+  return [u, v];
+}
+function exRelay7g(g, s, i) {
+  if (!ex7On(g) || i < EXR7) return null;
+  const k = i - EXR7, b = exB7g(g, k); if (!b || b.side !== s || !b.built) return null;
+  const f = facOf(g.sides[s].faction); if (f === 'axiarchs') return null;
+  const [u, v] = exOut7(k), c = [0, 0];
+  for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && (e.side === 0 || e.side === 1) && !UDEF[e.type].air && Math.hypot(e.u - u, e.v - v) < B7G.ex.r) c[e.side]++;
+  return { id: i, u, v, owner: s, c, t7: 'relay', ex7: k };
+}
+// relayAi7: the AI's pick among its held Relays and its Outposts or Hive Buds: the one nearest the enemy HQ
+function exRelayPick7g(g, s, R, opp) {
+  let best = R;
+  for (let i = 0; i < g.ex7.length; i++) { const n = exRelay7g(g, s, EXR7 + i); if (n && !n.c[1 - s] && (!best || Math.abs(n.u - opp) < Math.abs(best.u - opp))) best = n; }
+  return best;
+}
+// Units made on an expansion pad: Axiarch warp-ins beside the site (startWarp's spot search from there)
+function exWarp7g(g, s, type, b) {
+  const [u, v] = exOut7(exSite7(b.slot)), p = warpSpot(g, s, u, v);
+  g.warps.push({ side: s, type, u: p.u, v: p.v, t0: g.t, end: g.t + WARP.ch, r7: 1 }); // r7: kept where it is (a Relay warp's rule)
+}
+// The Power Anchor: Axiarch shields recharge faster within its reach
+function anchor7g(g, e) {
+  for (const b of g.ents) if (b.kind === 'b' && b.type === 'exp7' && b.side === e.side && b.built && b.hp > 0 && b.fac === 'axiarchs' && Math.hypot(b.u - e.u, b.v - e.v) <= B7G.ex.anchorR) return B7G.ex.anchor;
+  return 1;
+}
+// A direct side's units trained on an expansion pad: they hold beside the site (ctlTrained's spot)
+const exFr7g = b => { const [u, v] = exOut7(exSite7(b.slot)); return { u, v }; };
+
+/* ---- Part 3: the Frontier flood (EV7B.T.frontier, kind 'fl7g'; the 7b framework) ----
+   The map's flood levels (MAP.flood: 1 the basin, the lowest ground; 2 each contested site's surroundings; 3 their approaches). Each
+   change comes B7G.fl.rise s after its stage starts (the stage's banner and the ripple line, 10 s ahead, announce it):
+     Stage 1: level 1 shallow. Stage 2: level 1 deep, level 2 shallow. Stage 3: levels 1, 2 and 3 deep.
+   High ground (the plateaus, the mesas, the roads) and the safe sites never flood. Water hurts and slows units only (7b's rules:
+   shallow 40% slower, deep 8% of max health a second, nodes under deep water dormant); buildings and expansion structures are never
+   hurt. A zone (zones7b's entry) is { k: -1, s: shallow levels, d: deep levels } as bit masks (1 << level). */
+EV7B.T.frontier = { kind: 'fl7g', name: 'Rising flood', warn: 975, s1: 1020, s2: 1260, s3: 1500 }; // Warning 16:15, Stage 1 17:00, Stage 2 21:00, Stage 3 25:00 (provisional)
+B7G.fl = { rise: 10 };
+LAYOUT7A.frontier = { wr: 'ref', er: 'ref', c: 'cache', wa: 'spring', ea: 'spring', wb: 'forge', eb: 'forge', wc: 'ref', ec: 'ref', wt: 'tower', et: 'tower', wy: 'relay', ey: 'relay' };
+function zones7g(t, T) {
+  const r = B7G.fl.rise, S1 = t >= T.s1 + r, S2 = t >= T.s2 + r, S3 = t >= T.s3 + r;
+  const d = (S2 ? 2 : 0) | (S3 ? 4 | 8 : 0), s = (S1 ? 2 : 0) | (S2 ? 4 : 0);
+  return d || s ? [{ k: -1, s, d }] : [];
+}
+const inPoly7g = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const BB7G = { map: null, bb: null }; // each level polygon's bounding box (kept per map)
+function hz7g(z, u, v) { // 0 dry, 1 shallow, 2 deep
+  if (!z.length || !MAP.flood) return 0;
+  if (BB7G.map !== MAP) { BB7G.map = MAP; BB7G.bb = MAP.flood.map(F => { const xs = F.poly.map(p => p[0]), ys = F.poly.map(p => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; }); }
+  let h = 0;
+  for (const Z of z) for (let i = 0; i < MAP.flood.length; i++) {
+    const F = MAP.flood[i], bit = 1 << F.lvl, w = Z.d & bit ? 2 : Z.s & bit ? 1 : 0; if (w <= h) continue;
+    const B = BB7G.bb[i]; if (u < B[0] || u > B[1] || v < B[2] || v > B[3] || !inPoly7g(u, v, F.poly)) continue;
+    h = w; if (h >= 2) return 2;
+  }
+  return h;
+}
+// The positional AI's places on Frontier (7f2's names, in the west side's frame; the east's turned 180°): ramp the foot of the home
+// ramp, top the plateau inside it, gate the home field, nck the choke north of the home field (the ridge and site A's rim), pass the
+// field's south-east way out, north the north road, south the field beyond the pass, sck the far mesa's choke at the south road's
+// end (the north road's end, for the enemy), cache the side's contested site (contest), cN, cS the two contested sites.
+POS7F2.frontier = {
+  ramp: [470, 150], top: [470, 330], gate: [700, 0], nck: [760, -260], pass: [980, 150], north: [1000, -690], south: [1150, 250], sck: [1400, 600],
+  cN: [1250, -320], cS: [1650, 320], cache: [1250, -320],
+  routes: { n: [['m', 'nck'], ['m', 'north'], ['e', 'sck'], ['e', 'pass'], ['e', 'gate'], ['e', 'ramp']], s: [['m', 'pass'], ['m', 'sck'], ['e', 'north'], ['e', 'nck'], ['e', 'gate'], ['e', 'ramp']] },
+  entry: { n: 'pass', s: 'nck' },
+};
+
+/* ---- Part 4: the AI's expansions (ai7g from aiUpdate, after the positional AI; Frontier, every difficulty) ----
+   By personality (B7G.ai.pk): when it starts (from), how many it keeps (max), how often it starts another (gap), which kinds it takes
+   (contested sites too or safe only) and in what order, and how it fills the pads (first). A claim (side.xg7) sends a group of its own
+   fighting units (one or two for a safe site, more for a contested one) to the site; on arrival it claims (tryExpand), the group
+   guards the building and then rejoins the army. It rebuilds a lost structure first while its buildings stand there. It fills its
+   finished expansions' pads one building at a time. Its army defends an expansion as it defends home (ai7f2's defend), and it strikes
+   enemy expansions it knows of with little defence (side.r7 with x: the site; ai7f2's raid). It only uses what it could see: its
+   fog's remembered buildings (ghosts) and units in view; a site it can't see and thinks free may turn out held (the claim fails and
+   it remembers the site as held for B7G.ai.held s). After the flood's Warning it claims no site that will go under. */
+B7G.ai = {
+  pk: {
+    boomer:    { from: 120, max: 4, gap: 75,  kinds: ['safe', 'contested'], order: 'near', first: ['refinery', 'refinery', 'reactor', 'barracks'] },
+    economist: { from: 240, max: 3, gap: 150, kinds: ['safe', 'contested'], order: 'safe', cont: 720, first: ['refinery', 'reactor', 'refinery', 'turret'] },
+    turtle:    { from: 540, max: 2, gap: 180, kinds: ['safe'], order: 'safe', first: ['turret', 'refinery', 'turret', 'reactor'] },
+    aggressor: { from: 300, max: 2, gap: 180, kinds: ['safe', 'contested'], order: 'safe', cont: 600, first: ['barracks', 'refinery', 'turret', 'reactor'] },
+    trickster: { from: 180, max: 3, gap: 120, kinds: ['safe', 'contested'], order: 'near', first: ['refinery', 'turret', 'reactor', 'barracks'] },
+  },
+  grp: { safe: 1, contested: 4 }, guard: 40, dur: 90, held: 120, reserve: 60, padEvery: 8, strike: { every: { Hard: 45, Normal: 80, Easy: 140 }, weak: 0.6, n: 8 },
+};
+// What the side knows of site i: 'mine' (its structure or buildings stand there), 'theirs' (it remembers enemy buildings there), or 'free'
+function exKnow7g(g, s, i) {
+  const S = g.ex7[i]; if (S.o === s) return 'mine';
+  const base = EXP7 + 5 * i, f = g.fog[s];
+  for (const id in f.ghosts) { const gh = f.ghosts[id]; if (gh.side === 1 - s && gh.slot >= base && gh.slot <= base + 4) return 'theirs'; }
+  const M = g.sides[s].x7h; if (M && M[i] > g.t) return 'theirs';
+  return 'free';
+}
+function ai7g(g, s, D, P, mine, theirs, myV, thV) {
+  const side = g.sides[s], kind = (P && P.kind) || 'economist', K = B7G.ai.pk[kind] || B7G.ai.pk.economist, A = B7G.ai, L0 = D.label in A.strike.every ? D.label : 'Normal';
+  // 1. the claim under way: walk, claim, guard, done
+  const J = side.xg7;
+  if (J) {
+    const live = J.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), S = MAP.sites[J.i], st = exB7g(g, J.i);
+    if (!live.length || g.t > J.end || (st && st.side === s && st.built && g.t > (J.at || 0) + A.guard) || (st && st.side !== s)) { side.xg7 = null; }
+    else {
+      if (!st) {
+        const c = expandCheck(g, s, J.i);
+        if (c.ok) { tryExpand(g, s, J.i); J.at = g.t; }
+        else if (/Enemy (units|buildings)/.test(c.msg)) { const near = theirs.filter(e => e.fresh && Math.hypot(e.u - S.at[0], e.v - S.at[1]) < 300); if (aiPower(near) > aiPower(live) * 0.8 || /buildings/.test(c.msg)) { (side.xg7h || (side.xg7h = {}))[J.i] = g.t + A.held; side.xg7 = null; } }
+      }
+    }
+  }
+  // 2. fill the pads of finished expansions (one building every padEvery s)
+  if (g.t - (side.x7p || -1e9) >= A.padEvery) {
+    for (let i = 0; i < g.ex7.length; i++) {
+      const b = exB7g(g, i); if (!b || b.side !== s || !b.built) continue;
+      const have = exPadsOf7(g, i), free = [1, 2, 3, 4].filter(k => !exAt7(g, EXP7 + 5 * i + k)); if (!free.length) continue;
+      const order = MAP.sites[i].kind === 'contested' ? ['turret'].concat(K.first) : K.first, want = order[Math.min(have.length, order.length - 1)];
+      const d = bdS(g, s, want); if (!d || (d.req && !hasBuilt(g, s, d.req))) continue;
+      if (side.res.c < d.cost.c + A.reserve || side.res.e < d.cost.e) continue;
+      if (tryBuild(g, s, want, EXP7 + 5 * i + free[0]).ok) { side.x7p = g.t; break; }
+    }
+  }
+  // 3. a new claim (or a rebuild): personality, money, a free site it can reach dry
+  const X = g.x7b, own = g.ex7.filter((S, i) => S.o === s).length;
+  if (!side.xg7 && g.t >= K.from && (own < K.max || g.ex7.some(S => S.o === s && !S.b)) && g.t - (side.xg7t || -1e9) >= (own ? K.gap : 0) && side.res.c >= B7G.ex.cost.c + A.reserve && side.res.e >= B7G.ex.cost.e) {
+    const home = [hqU(s), MAP.bases[s].hq[1] || 0];
+    let best = null, bs = -1e9;
+    for (let i = 0; i < g.ex7.length; i++) {
+      const S = MAP.sites[i], kn = exKnow7g(g, s, i), rebuild = g.ex7[i].o === s && !g.ex7[i].b;
+      if (exB7g(g, i) && exB7g(g, i).side === s) continue;
+      if (!rebuild && (kn !== 'free' || own >= K.max)) continue;
+      if (!K.kinds.includes(S.kind) || (S.kind === 'safe' && S.near !== s && S.near !== -1)) continue; // its own safe sites (and the contested ones)
+      if (S.kind === 'contested' && K.cont && g.t < K.cont) continue;
+      if (X && X.st >= 1 && X.zEnd && hazZ7b(g, X.zEnd, S.at[0], S.at[1]) >= 2) continue; // it will go under
+      const near = theirs.filter(e => e.fresh && Math.hypot(e.u - S.at[0], e.v - S.at[1]) < 350); if (near.length && aiPower(near) > 0) continue;
+      const d = len7f2(home, S.at);
+      let sc = rebuild ? 1e5 : 0;
+      sc += K.order === 'safe' ? (S.kind === 'safe' ? 5000 : 0) - d : -d + (S.kind === 'contested' ? 300 : 0);
+      if (sc > bs) { bs = sc; best = i; }
+    }
+    if (best !== null) {
+      const S = MAP.sites[best], n = A.grp[S.kind] || 1, busy = id => capBusy(side, id) || id === side.scoutId || (side.r7 && side.r7.ids.includes(id));
+      const pool = mine.filter(u => { const d = UDEF[u.type]; return !d.air && !d.support && !d.tunnel && !u.temp && !busy(u.id) && !d.siege; }).sort((a, b) => Math.hypot(a.u - S.at[0], a.v - S.at[1]) - Math.hypot(b.u - S.at[0], b.v - S.at[1]) || a.id - b.id);
+      if (pool.length >= n + (S.kind === 'contested' ? 4 : 1)) {
+        const ids = pool.slice(0, n).map(u => u.id);
+        side.xg7 = { i: best, ids, end: g.t + A.dur, u: S.at[0], v: S.at[1] + 30 }; side.xg7t = g.t; // u, v: where the group stands (updateUnit's capture-group rule)
+      }
+    }
+  }
+  // 4. a strike at an enemy expansion it knows of, little defended (the raid slot)
+  if (!side.r7 && ai7f2On(g) && g.t - (side.x7s || -1e9) >= A.strike.every[L0] && kind !== 'turtle') {
+    side.x7s = g.t;
+    const f = g.fog[s], fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), army = mine.filter(u => !UDEF[u.type].air && !UDEF[u.type].support && !u.temp && !capBusy(side, u.id) && !(side.xg7 && side.xg7.ids.includes(u.id)));
+    let best = null, bs = 0;
+    for (let i = 0; i < g.ex7.length; i++) {
+      if (exKnow7g(g, s, i) !== 'theirs') continue;
+      const S = MAP.sites[i], def = aiPower(near7(fresh, S.at, 350), guns7f2(g, s, S.at, 0));
+      const grp = army.slice().sort((a, b) => Math.hypot(a.u - S.at[0], a.v - S.at[1]) - Math.hypot(b.u - S.at[0], b.v - S.at[1]) || a.id - b.id).slice(0, A.strike.n);
+      if (grp.length < 3 || def > aiPower(grp) * A.strike.weak) continue;
+      const sc = 1 / (1 + def) + (S.kind === 'safe' ? 0.2 : 0);
+      if (sc > bs) { bs = sc; best = { i, grp }; }
+    }
+    if (best) { side.r7 = { ids: best.grp.map(u => u.id), x: best.i, n: null, end: g.t + 70, v0: armyValue(best.grp) }; x7f2(side).rd++; (side.x7k || (side.x7k = [0])) [0]++; }
+  }
+}
+// The raid's target when it strikes an expansion (ai7f2 asks): the site while the side still knows enemy buildings there
+const exRaid7g = (g, s, raid) => raid.x !== undefined && exKnow7g(g, s, raid.x) === 'theirs' ? { u: MAP.sites[raid.x].at[0], v: MAP.sites[raid.x].at[1], owner: 1 - s } : null;
+// Expansions as home for the positional AI's defend: its own sites with a structure or buildings there
+const exHomes7g = (g, s) => g.ex7 ? g.ex7.map((S, i) => S.o === s ? MAP.sites[i].at : null).filter(Boolean) : [];
+// out7b on the Frontier flood: a unit on ground about to go deep: the nearest spot that stays dry or shallow, on open ground
+function out7g(g, e) {
+  const X = g.x7b; if (hz7g(X.za, e.u, e.v) < 2) return null;
+  const H = MAP.size.h / 2 - 16;
+  for (let r = 60; r <= 600; r += 40) {
+    let best = null;
+    for (let k = 0; k < 16; k++) {
+      const a = k / 16 * Math.PI * 2, cu = clamp(e.u + Math.cos(a) * r, 10, L - 10), cv = e.v + Math.sin(a) * r;
+      if (Math.abs(cv) > H || (NAV.on && navShut(cu, cv)) || hz7g(X.za, cu, cv) >= 2) continue;
+      const d = Math.hypot(cu - e.u, cv - e.v); if (!best || d < best[2]) best = [cu, cv, d];
+    }
+    if (best) return [best[0], best[1]];
+  }
+  return null;
 }
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
@@ -11039,6 +11541,7 @@ function aiUpdate(g, s, dt) {
   if (MAP.isles && rwB7d(g)) aiCliff7d(g, s, D, mine, theirs); // v3.11 (b7d): aircraft take and hold the cliff islands (src/sim/rework-7d.js)
   if (g.n7) ai7a(g, s, D, P, mine, theirs, threat, myV); // v3.07 (b7a): node types: capture groups by personality, Relays, defend and punish (src/sim/rework-7a.js)
   if (ai7f2On(g)) ai7f2(g, s, D, P, mine, theirs, myV, thV); // v3.16 (b7f2): an open map's positional AI (src/sim/rework-7f2.js)
+  if (g.ex7) ai7g(g, s, D, P, mine, theirs, myV, thV); // v3.17 (b7g): expansions: claims, rebuilds, pads, strikes (src/sim/rework-7g.js)
   if (BREAK.ai.on) aiBreak(g, s, mine); // v2.69 (a)
   aiAbility(g, s, P, { mine, theirs, threat, myV, thV });
   aiMicro(g, s, D, mine);
@@ -11315,7 +11818,7 @@ function aiCapture3(g, s, mine, theirs, easy) {
   aiCapture(g, s, mine, theirs, easy, 'capT', 'capAt', side.capT2);
   if (!easy && !lane6eOn(g, s)) aiCapture(g, s, mine, theirs, easy, 'capT2', 'capAt2', side.capT); // v2.95 (b6elane): an Axiarch army keeps one capture group
 }
-const capBusy = (side, id) => (side.capT && side.capT.ids.includes(id)) || (side.capT2 && side.capT2.ids.includes(id)) || (side.relicG && side.relicG.ids.includes(id)) || (side.capN && side.capN.ids.includes(id)) || (side.cap7 && side.cap7.ids.includes(id)); // v3.07 (b7a): or a node-type capture group (cap7, never set with b7a off); v2.97 (b6g): or a Bloomhost node assault (capN, never set with b6g off) // v2.71: or the relic group
+const capBusy = (side, id) => (side.capT && side.capT.ids.includes(id)) || (side.capT2 && side.capT2.ids.includes(id)) || (side.relicG && side.relicG.ids.includes(id)) || (side.capN && side.capN.ids.includes(id)) || (side.cap7 && side.cap7.ids.includes(id)) || (side.xg7 && side.xg7.ids.includes(id)); /* v3.17 (b7g): or an expansion claim group (x7, Frontier only) */ // v3.07 (b7a): or a node-type capture group (cap7, never set with b7a off); v2.97 (b6g): or a Bloomhost node assault (capN, never set with b6g off) // v2.71: or the relic group
 // v2.71 (Proposal E): a guarded relic. With no push on, nothing threatening at home and nothing it knows of near the relic,
 // and its army at least RELIC_AI.edge × the guards, a group worth RELIC_AI.group × the guards (its nearest ground units)
 // goes to kill them and stand on the relic; it gives up when hurt to half, after RELIC_AI.dur seconds, or when the army attacks.
@@ -17410,6 +17913,115 @@ function dmgLive5(c, b, t) { // stage 2 only, at the first mark
 }
 const BART5_ID = new Map();
 function bArtKey(fn, T) { let id = BART5_ID.get(fn); if (id === undefined) { id = BART5_ID.size; BART5_ID.set(fn, id); } return '|' + id + T.main + T.hull + T.light + T.glow; } // which art and which colours a cached body was drawn with
+/* ---------- Batch 7g (v3.17): the expansion structures (src/sim/rework-7g.js, BDEF*.exp7), the sites and the Frontier flood ----------
+   Flat, crisp shapes in each faction's 5d building language (no glow, blur or shadowBlur):
+   - Last Fist Outpost: a prefab command block on a gunmetal plinth, a landing pad for drop pods (it is a pod Relay), a comms mast;
+   - Bloomhost Hive Bud: a young carapace mound on its creep bed, a tunnel orifice in front (it is a tunnel exit), sacs and spines;
+   - Axiarch Power Anchor: a tall team obelisk over an obsidian plinth, three floating shards and a ring (its shield field).
+   A structure shut down (b.off7 never set on the structure itself; the buildings on its pads) is drawn dark with a broken-link mark. */
+function outpostBody7g(c, T, tier) {
+  const F = tf5(T);
+  fr5(c, 0, 0, 30, 30, 27, 27, 0, 5, G5);
+  pad5(c, 12, 12, 11, 5);
+  ib5(c, -8, -8, 13, 13, 5, 16, F); fr5(c, -8, -8, 14, 14, 11, 11, 21, 3, G5, 0.6);
+  slit5(c, T, fL5(-8, -8, 13, -6, 6, 13, 15.5));
+  haz5(c, fR5(-8, -8, 13, -10, 10, 6, 9), 6);
+  barrier5(c, T, 18, -14, 5, 3); barrier5(c, T, -18, 16, 3, 5);
+  mast5(c, -14, -14, 24, 22); lampH5(c, -2, -14, 22);
+}
+function outpostLive7g(c, T, t, b) {
+  const [x, y] = pt(-14, -14, 47), k = blink(t, b ? b.id : 0);
+  c.fillStyle = `rgba(${T.glow},${0.45 + 0.5 * k})`; c.beginPath(); c.arc(x, y, 1.8, 0, 7); c.fill();
+  const [px, py] = pt(12, 12, 6), q = (t * 0.5) % 1; // the pad's ring: a pod lands here
+  c.strokeStyle = `rgba(242,194,58,${0.7 * (1 - q)})`; c.lineWidth = 0.9; c.beginPath(); c.ellipse(px, py, 13.5 * (0.4 + 0.6 * q), 8.3 * (0.4 + 0.6 * q), 0, 0, 7); c.stroke();
+}
+function budBody7g(c, T, tier) {
+  bbed5(c, 26, T, 1);
+  bm5(c, T, 0, -2, 24, 0, 12, false);
+  bm5(c, T, -2, -4, 17, 6, 22, true); bseams5(c, -2, -4, 17, 6, 22, 2);
+  for (const [u, v, h, l] of [[-14, -10, 18, -3], [8, -16, 15, 3], [-18, 6, 12, -4]]) bsp5(c, u, v, 8, h, 2.2, l);
+  bsac5(c, T, 10, 6, 6, 4.5, 0.55); bsac5(c, T, -10, 12, 4, 3.6, 0.5);
+  const [x, y] = pt(12, 16, 1); c.fillStyle = SW_DARK; c.beginPath(); c.ellipse(x, y, 8, 4.6, 0, 0, 7); c.fill(); outline(c, 0.7); // the tunnel orifice
+  c.strokeStyle = SW_BONE; c.lineWidth = 0.9; for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; c.beginPath(); c.moveTo(x + Math.cos(a) * 8, y + Math.sin(a) * 4.6); c.lineTo(x + Math.cos(a) * 5.5, y + Math.sin(a) * 3.2); c.stroke(); }
+}
+function budLive7g(c, T, t, b) {
+  const [x, y] = pt(12, 16, 1), k = 0.5 + 0.5 * Math.sin(t * 2.2 + (b ? b.id : 0));
+  c.fillStyle = `rgba(${T.glow},${0.35 + 0.4 * k})`; c.beginPath(); c.ellipse(x, y + 0.3, 4.6 * (0.6 + 0.4 * k), 2.6 * (0.6 + 0.4 * k), 0, 0, 7); c.fill();
+}
+function anchorBody7g(c, T, tier) {
+  aplinth5(c, T, 28, 1);
+  as5(c, T, 0, 0, 14, 14, 6, 5, false, 12, 12);
+  aob5(c, T, 0, 0, 6, 14, 40, true); aline5(c, T, [[[0, 0, 11], [0, 0, 14]]]);
+  for (const [u, v] of [[-20, 4], [16, -14], [10, 20]]) { aob5(c, T, u, v, 3, 10, 14, false); aline5(c, T, [[[u, v, 5], [u, v, 10]]]); }
+}
+function anchorLive7g(c, T, t, b) {
+  const q = (t * 0.35 + (b ? b.id * 0.13 : 0)) % 1, [x, y] = pt(0, 0, 8), r = 22 + q * 14; // the field's ring going out
+  c.strokeStyle = `rgba(${T.glow},${0.6 * (1 - q)})`; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y, r * 1.2247, r * 0.7071, 0, 0, 7); c.stroke();
+  const [cx, cy] = pt(-4, 4, 34); c.fillStyle = `rgba(${T.glow},${0.6 + 0.3 * Math.sin(t * 2.5)})`; poly(c, [[cx, cy - 4], [cx + 2.4, cy], [cx, cy + 4], [cx - 2.4, cy]]); c.fill();
+}
+BART.exp7 = [outpostBody7g, outpostLive7g]; BART_BH.exp7 = [budBody7g, budLive7g]; BART_AX.exp7 = [anchorBody7g, anchorLive7g];
+for (const [D, A] of [[DRAW_B, BART], [DRAW_B_BH, BART_BH], [DRAW_B_AX, BART_AX]]) D.exp7 = (c, T, t, b, tier) => { A.exp7[0](c, T, tier); A.exp7[1](c, T, t, b, tier); };
+
+/* ---- a building shut down (its expansion's structure gone, or not finished): dark, with a broken-link mark (drawBuilding) ---- */
+function drawOff7g(c, d, time, id) {
+  c.fillStyle = 'rgba(6,8,12,0.5)'; c.beginPath(); c.ellipse(0, -d.h * 0.45, d.half * 1.5, d.h * 0.6 + d.half * 0.4, 0, 0, 7); c.fill();
+  const y = -d.h * 0.35, a = 0.7 + 0.3 * Math.sin(time * 4 + id);
+  c.save(); c.translate(d.half * 1.35, 0);
+  c.fillStyle = 'rgba(12,8,8,0.82)'; c.beginPath(); c.arc(0, y, 12, 0, 7); c.fill();
+  c.strokeStyle = `rgba(240,90,70,${a})`; c.lineWidth = 2; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-6, y + 3); c.lineTo(-2, y - 1); c.moveTo(2, y + 1); c.lineTo(6, y - 3); c.moveTo(-1.5, y - 5); c.lineTo(1.5, y + 5); c.stroke(); c.lineCap = 'butt';
+  c.restore();
+}
+
+/* ---- the sites on the ground (drawn with the nodes): a flat ring with four pad marks; claimed: the owner's colour; the claim
+   building up: a ring filling ---- */
+function drawSites7g(c, g, time, selPad) {
+  if (!g.ex7 || !MAP.sites) return;
+  const me = myS(), F = g.fog && g.fog[me], R = B7G.ex.r;
+  for (let i = 0; i < MAP.sites.length; i++) {
+    const S = MAP.sites[i], [su, sv] = S.at, w = P(su, sv), st = exB7g(g, i);
+    const known = st && (st.side === me || visibleTo(g, me, st) || (F && F.ghosts && F.ghosts[st.id]));
+    const col = known ? TEAM[st.side].glow : S.kind === 'safe' ? '200,215,170' : '240,200,120';
+    c.strokeStyle = `rgba(${col},${selPad === EXP7 + i * 5 ? 0.95 : 0.7})`; c.lineWidth = 2; c.setLineDash(S.kind === 'safe' ? [] : [10, 7]);
+    c.beginPath(); c.ellipse(w.x, w.y, R, R * DY, 0, 0, 7); c.stroke(); c.setLineDash([]);
+    for (let k = 1; k <= 4; k++) { // the four pads (a flat square each; a pad with a building on it shows the building)
+      const slot = EXP7 + i * 5 + k, ps = exPos7(slot), q = P(ps.u, ps.v), h = PAD_H * 0.8;
+      if (g.ents.some(e => e.kind === 'b' && e.slot === slot && e.hp > 0 && (e.side === me || visibleTo(g, me, e)))) continue;
+      const P4 = [pt(-h, -h), pt(h, -h), pt(h, h), pt(-h, h)].map(([a, b]) => [q.x + a, q.y + b]);
+      poly(c, P4); c.fillStyle = 'rgba(26,30,44,0.45)'; c.fill();
+      c.strokeStyle = selPad === slot ? 'rgba(255,211,77,0.95)' : `rgba(${col},0.55)`; c.lineWidth = 1.4; c.stroke();
+    }
+    if (!st) { // an empty site: a flag in the middle
+      c.fillStyle = `rgba(${col},0.9)`; c.fillRect(w.x - 1, w.y - 26, 2, 24);
+      c.beginPath(); c.moveTo(w.x + 1, w.y - 26); c.lineTo(w.x + 15, w.y - 21); c.lineTo(w.x + 1, w.y - 16); c.closePath(); c.fill();
+    }
+  }
+}
+
+/* ---- the Frontier flood (EV7B.T.frontier, kind 'fl7g'): its levels as flat polygons; shallow light, deep dark; the next stage's
+   ground a dashed outline (the ripple line) 10 s before it fills ---- */
+function drawFlood7g(c, g, time) {
+  const E = g.x7b; if (!E || !MAP.flood || !(EV7B.T[MAP.id] && EV7B.T[MAP.id].kind === 'fl7g')) return;
+  const z = E.z[0] || { s: 0, d: 0 }, A = E.za[0] || { s: 0, d: 0 }; // now, and 10 s ahead (update7b)
+  for (const L of MAP.flood) {
+    const bit = 1 << L.lvl, deep = z.d & bit, sh = z.s & bit, next = (A.d & bit && !deep) || (A.s & bit && !sh && !deep);
+    if (!deep && !sh && !next) continue;
+    c.beginPath(); L.poly.forEach((p, j) => { const q = P(p[0], p[1]); j ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); }); c.closePath();
+    if (deep) { c.fillStyle = 'rgba(28,62,104,0.62)'; c.fill(); }
+    else if (sh) { c.fillStyle = 'rgba(70,130,180,0.36)'; c.fill(); }
+    if (next) { c.strokeStyle = `rgba(150,205,255,${0.6 + 0.3 * Math.sin(time * 5)})`; c.lineWidth = 2; c.setLineDash([9, 7]); c.lineDashOffset = -time * 20; c.stroke(); c.setLineDash([]); c.lineDashOffset = 0; }
+    else { c.strokeStyle = deep ? 'rgba(120,170,220,0.55)' : 'rgba(170,210,240,0.5)'; c.lineWidth = 1.2; c.stroke(); }
+  }
+}
+// the minimap: shallow and deep water as flat polygons (drawMinimap7b)
+function drawMinimap7g(c, g, mx, my) {
+  const z = g.x7b.z[0]; if (!z || !MAP.flood) return;
+  for (const L of MAP.flood) {
+    const bit = 1 << L.lvl, deep = z.d & bit; if (!deep && !(z.s & bit)) continue;
+    c.fillStyle = deep ? '#1d4ed8' : 'rgba(96,165,250,0.75)';
+    c.beginPath(); L.poly.forEach((p, j) => j ? c.lineTo(mx(p[0]), my(p[1])) : c.moveTo(mx(p[0]), my(p[1]))); c.closePath(); c.fill();
+  }
+}
 /* ---------- Batch 7a (v3.07): node types drawn (b7a; nothing here runs without n.t7) ----------
    Each typed node: its own prop on the ground, and a badge above it with the type's icon in its holder's colour, so the type reads
    at a glance; the Gun's and Spring's reach as a faint ring while held; Last Fist drop pods on their way (a marker that closes on the
@@ -17522,6 +18134,7 @@ function drawHaz7b(c, g, time) {
   if (X.m === 'meteor') return drawMeteors7b(c, g, time);
   if (X.m === 'rock') return drawRock7c(c, g, time); // v3.10 (b7c): rockslides (src/render/events-7c.js)
   if (X.m === 'sea') return drawSea7d(c, g, time); // v3.11 (b7d): the rising sea (src/render/events-7d.js)
+  if (X.m === 'fl7g') return drawFlood7g(c, g, time); // v3.17 (b7g): the Frontier flood (src/render/expansions-7g.js)
   const mid = X.mid;
   c.save(); c.lineJoin = 'round';
   for (const Z of X.z) { // shallow first (wider), then deep or lava
@@ -17582,7 +18195,8 @@ function drawDormant7b(c, g) {
 function drawMinimap7b(c, g, w, h, mx, my) {
   const X = g.x7b; if (!X || g.noStorm) return;
   const deep = mmDeep();
-  for (const Z of X.z) {
+  if (X.m === 'fl7g') drawMinimap7g(c, g, mx, deep ? my : (v => my(v * 0.5))); // v3.17 (b7g): the Frontier flood (src/render/expansions-7g.js)
+  else for (const Z of X.z) {
     const ln = MAP.lanes[Z.k], lw = Math.max(3, ln.width / mmDepth() * (h / 2 - 4));
     for (const [hw, col] of [[Z.s, 'rgba(96,165,250,0.75)'], [Z.d, X.m === 'lava' ? '#f97316' : '#1d4ed8']]) {
       if (!(hw > 0)) continue;
@@ -18354,6 +18968,7 @@ function drawBuilding(c, b, time) {
     scaffold(c, b, T, b.upProg, bottom, top);
   } else drawArt(c, b, T, b.anim, b.tier);
   if (b.path && treeOf(b.fac, b.type) && b.built) drawPathMark(c, b.path, T, d, b.fac); // which path this building took (v2.13; ghosts remember it)
+  if (b.off7 && b.built) drawOff7g(c, d, time, b.id); // v3.17 (b7g): its expansion's structure is gone: shut down
   if (d.gun && b.built && b.hp > 0 && typeof game !== 'undefined' && game && !game.over && powMul(game) < 1) drawPowerFail(c, d, time, b.id, 1 - powMul(game)); // v2.69 (b)
   if (b.shielded) {
     const a = 0.3 + 0.15 * Math.sin(time * 2.5 + b.side);
@@ -19668,6 +20283,7 @@ function render0(c, g, time, sel, selPad) {
     if (!cellsLit(F.seen, Q.at[0], PAD_H, Q.at[1]) && !(b && b.side === myS())) continue;
     drawFwdPad(c, k, owner, !(b && seen(b)), time, selPad === FWD_SLOT + k || (sel && sel === b));
   }
+  if (g.ex7) drawSites7g(c, g, time, selPad); // v3.17 (b7g): expansion sites and their pads (src/render/expansions-7g.js)
   if (MAP.citadel) drawCitadel7e(c, g, time); // v3.13 (b7e): The Citadel's floor, walls, gates and breaches (src/render/events-7e.js)
   if (g.x7b) { drawHaz7b(c, g, time); drawDormant7b(c, g); } // v3.08 (b7b): lava, water, meteor markers, dormant nodes (src/render/events-7b.js)
   for (const n of g.nodes) drawNodeZone(c, n, time, lit(n.u, n.v));
@@ -20902,7 +21518,7 @@ function pickNote7b(k) {
   return st === 2 ? { cls: 'shut7', txt: game.x7b.m === 'lava' ? 'lava: closed' : 'flooded: closed' } : st === 1 ? { cls: 'warn7', txt: game.x7b.m === 'lava' ? 'lava coming' : 'flooding' } : null;
 }
 // The Test Range's event preview: an AI-vs-AI match (spectated) on the map picked, the event's clock started just before the stage
-const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin'], ev7bMaps = () => EV7B_ALL.filter(k => (k !== 'riftcanyon' || REWORK.b7c) && (k !== 'isles' || REWORK.b7d) && (k !== 'citadel' || REWORK.b7e) && (k !== 'dustbasin' || REWORK.b7f)), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
+const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin', 'frontier'], ev7bMaps = () => EV7B_ALL.filter(k => (k !== 'riftcanyon' || REWORK.b7c) && (k !== 'isles' || REWORK.b7d) && (k !== 'citadel' || REWORK.b7e) && (k !== 'dustbasin' || REWORK.b7f) && (k !== 'frontier' || (REWORK.b7g && REWORK.b7f))), EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
 const TR7B = { map: 'classic', at: 'warn' };
 function startEvent7b() {
   const rw = Object.assign({}, trRw(0));
@@ -20910,6 +21526,7 @@ function startEvent7b() {
   if (TR7B.map === 'isles' && !rw.b7d) return toast('Shattered Isles needs row 1\'s Batch 7d switch on', 'warn'); // v3.11
   if (TR7B.map === 'citadel' && !rw.b7e) return toast('The Citadel needs row 1\'s Batch 7e switch on', 'warn'); // v3.13
   if (TR7B.map === 'dustbasin' && !rw.b7f) return toast('Dust Basin needs row 1\'s Batch 7f switch on', 'warn'); // v3.14
+  if (TR7B.map === 'frontier' && !(rw.b7g && rw.b7f)) return toast('Frontier needs row 1\'s Batch 7f and 7g switches on', 'warn'); // v3.17
   const g0 = TR.games[0], f = g0 ? [g0.sides[0].faction, g0.sides[1].faction] : ['lastfist', 'bloomhost'];
   tutOff(); trOff();
   clearTimeout(endTimer); endTimer = null;
@@ -20958,6 +21575,7 @@ function refreshPanel() {
   $('bpPick').classList.add('hide'); $('bp').classList.remove('wide'); // shown again below for a building choosing its path
   $('bp').classList.toggle('shp', !!(selPad < 0 && sel && sel.maxShp)); // v2.36
   if (selPad >= 0) {
+    if (selPad >= EXP7 && game && game.ex7) { exPanel7g(); return; } // v3.17 (b7g): an expansion site or pad (src/ui/expansions-7g.js)
     if (!game || (selPad >= FWD_SLOT ? fwdAt(game, selPad) || game.nodes[FWD_PADS[selPad - FWD_SLOT].node].owner !== myS() : selPad === SIG_SLOT ? sigOnPad(game, myS()) : game.sides[myS()].slots[selPad])) { closePanel(); return; }
     if (selPad >= FWD_SLOT) { // v2.65: a forward pad you hold
       const al = FWD_PADS[selPad - FWD_SLOT].allow.map(t => BD(pFac(), t).name).join(' or ');
@@ -20977,6 +21595,7 @@ function refreshPanel() {
   if (!sel) return;
   if (!game || sel.hp <= 0 || !game.ents.includes(sel)) { closePanel(); return; }
   const b = sel, d = bdOf(b), res = game.sides[myS()].res, up = $('bpUp'), sell = $('bpSell');
+  if (b.type === 'exp7') { exStrPanel7g(b); return; } // v3.17 (b7g): an expansion structure
   $('bpName').textContent = d.name; $('bpPad').textContent = padLabel(b);
   if (d.noPad) { // a node bunker (v2.32): nothing to buy; it follows the Depot
     setHTML($('bpPips'), [1, 2, 3].map(i => `<i class="${i <= b.tier ? 'on' : ''}"></i>`).join(''));
@@ -21037,6 +21656,7 @@ function padLabel(b, k) {
   if (!b) return k === SIG_SLOT ? 'Signature pad' : `Pad ${k + 1}`;
   if (b.type === 'hq') return 'HQ pad';
   if (b.slot === SIG_SLOT) return 'Signature pad'; // v2.43
+  if (b.slot >= EXP7) return b.type === 'exp7' ? 'Expansion' : 'Expansion pad'; // v3.17 (b7g)
   if (b.slot >= FWD_SLOT) return 'Forward pad'; // v2.65
   if (bdOf(b).noPad) return `${NODE_NAME[b.node] ? NODE_NAME[b.node][0].toUpperCase() + NODE_NAME[b.node].slice(1) : 'Field'} node`;
   return b.slot >= 0 ? `Pad ${b.slot + 1}` : '';
@@ -21059,6 +21679,7 @@ let bpPath = null; // the path picked in the panel, not yet confirmed
 for (const el of $('bpPick').children) el.addEventListener('click', () => { if (!sel || paused) return; bpPath = bpPath === el.dataset.p ? null : el.dataset.p; upArm = 0; refreshPanel(); });
 $('bpX').addEventListener('click', closePanel);
 $('bpUp').addEventListener('click', () => {
+  if (exUp7g()) return; // v3.17 (b7g): claim a site, or use an expansion as the Relay
   if (!sel || !game || paused) return;
   const T = treeOf(sel.fac, sel.type);
   if (T && sel.tier === 1 && !bpPath) { toast('Pick a path first: tap A or B', 'bad'); shake($('bp')); return; }
@@ -21151,6 +21772,7 @@ function handleEvents() {
     else if (e.type === 'extStart') sndPlay('rumble');
     else if (e.type === 'ev7b') ev7bUi(e); // v3.08 (b7b): the map's event: a banner and a cue (src/ui/events-7b.js)
     else if (e.type === 'ev7bNode') ev7bNodeUi(e);
+    else if (e.type === 'ex7') ex7Ui(e); // v3.17 (b7g): expansions
     else if (e.type === 'ev7cAnn' || e.type === 'ev7cPile' || e.type === 'ev7cClear') ev7cUi(e); // v3.10 (b7c): rockslides
     else if (e.type === 'ev7dTide') ev7dUi(e); // v3.11 (b7d): the tide
     else if (e.type === 'ev7eAnn' || e.type === 'ev7eTide' || e.type === 'ev7eBreak' || e.type === 'ev7eCollapse') ev7eUi(e); // v3.13 (b7e): The Citadel's walls; high tide 10 s ahead
@@ -21185,6 +21807,7 @@ function handleTap(x, y) {
   if (ctlFieldTap(x, y)) return; // v2.74: a unit selects it; with units selected, the ground is where they go
   if (game.n7 && nodeTap7(x, y)) return; // v3.07 (b7a): a typed node's info card (src/ui/nodes-7a.js)
   if (FWD_PADS.length && fwdTap(x, y)) return; // v2.66: a forward pad under the tap
+  if (game.ex7 && exTap7g(x, y)) return; // v3.17 (b7g): an expansion site or one of its free pads
   const w = toWorld(x, y), hits = [];
   for (const b of game.ents) {
     if (b.kind !== 'b' || b.side !== myS()) continue;
@@ -21452,6 +22075,88 @@ function beamDrag7f2(G, x, y) { // a drag from the spot (gest G): the strip from
   [aim.du, aim.dv] = beamDir7f2(game, myS(), u0, v0, [u1 - u0, v1 - v0]);
   if (aim.ok) $('aimTxt').textContent = ': tap inside the strip to fire it';
 }
+/* ---------- Batch 7g (v3.17): expansions in the UI (src/sim/rework-7g.js) ----------
+   - A tap on an expansion site's middle (nothing selected): its panel: the kind of site, who holds it, and a Claim button with the
+     cost (tryExpand; the SIM checks a ground unit of yours stands on the site and no enemy does). Rebuild when your structure fell
+     and your buildings still stand on its pads.
+   - A tap on a free pad of your finished expansion: the build panel (the cards build there; signature buildings stay at home).
+   - The structure's panel: health, what it does, Sell refused (it is the site), Repair as any building, and for the Outpost and the
+     Hive Bud a button to use it as the Relay (drop pods, the tunnel exit).
+   - Toasts: claimed, built, lost. */
+function exTap7g(x, y) {
+  if (!game || !game.ex7 || !MAP.sites) return false;
+  const w = toWorld(x, y), me = myS();
+  for (let i = 0; i < MAP.sites.length; i++) {
+    const b = exB7g(game, i);
+    for (let k = 1; k <= 4; k++) {
+      const slot = EXP7 + i * 5 + k, p = exPos7(slot), q = P(p.u, p.v);
+      if (!inDiamond(w.x, w.y, q.x, q.y, PAD_H) || exAt7(game, slot)) continue;
+      if (b && b.side === me && b.built) { openPad(slot); return true; }
+      toast(b && b.side === me ? `The ${bdOf(b).name} is still building` : 'Claim this expansion site first: tap its middle', ''); closePanel(); return true;
+    }
+    const S = MAP.sites[i], q = P(S.at[0], S.at[1]);
+    if (!b && Math.hypot((w.x - q.x) / B7G.ex.r, (w.y - q.y) / (B7G.ex.r * DY)) <= 0.45) { openPad(EXP7 + i * 5); return true; }
+  }
+  return false;
+}
+const exName7g = i => { const S = MAP.sites[i]; return S.kind === 'safe' ? 'High-ground site' : 'Contested site'; };
+// refreshPanel for an expansion slot: the site (k 0) or one of its pads
+function exPanel7g() {
+  const i = exSite7(selPad), j = exK7(selPad), me = myS(), b = exB7g(game, i), d = BD(pFac(), 'exp7');
+  const hide = () => { $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); $('bpHp').textContent = ''; setHTML($('bpPips'), ''); setHTML($('bpNext'), ''); };
+  if (j > 0) { // a pad
+    if (!b || b.side !== me || !b.built || exAt7(game, selPad)) { closePanel(); return; }
+    $('bpName').textContent = 'Expansion pad'; $('bpPad').textContent = `${exName7g(i)}, pad ${j}`;
+    $('bpNow').textContent = 'Pick a building below to build it here. Units made here come out at the expansion. Signature buildings stay at home.';
+    $('bpUp').classList.add('hide'); hide(); return;
+  }
+  if (b) { closePanel(); return; }
+  const c = expandCheck(game, me, i), mine = exPadsOf7(game, i).some(e => e.side === me), res = game.sides[me].res;
+  $('bpName').textContent = exName7g(i); $('bpPad').textContent = MAP.sites[i].kind === 'safe' ? 'High ground: never floods' : 'Low ground: floods late';
+  hide();
+  $('bpNow').textContent = `${mine ? 'Rebuild' : 'Build'} ${/^[AEIOU]/.test(d.name) ? 'an' : 'a'} ${d.name} here for 4 more building pads. You need a ground unit on the site and no enemy units there.` + (c.ok ? '' : ` ${c.msg}.`);
+  setHTML($('bpNext'), costHTML(d.cost, res) + `<span>${d.time}s</span>`);
+  const up = $('bpUp'); up.classList.remove('hide', 'arm', 'soon'); up.disabled = false;
+  up.textContent = `${mine ? 'Rebuild' : 'Claim'} · ${d.cost.c}/${d.cost.e}`; up.classList.toggle('poor', !c.ok);
+}
+// refreshPanel for the structure itself
+function exStrPanel7g(b) {
+  const d = bdOf(b), me = myS(), f = facOf(game.sides[me].faction), up = $('bpUp');
+  $('bpName').textContent = d.name; $('bpPad').textContent = exName7g(b.ex7);
+  setHTML($('bpPips'), ''); $('bpSell').classList.add('hide');
+  $('bpHp').textContent = `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}` + (b.maxShp ? ` · ${Math.ceil(b.shp)} sh` : '');
+  const rep = $('bpRep'), hurt = b.built && b.hp < b.maxHp - 1; rep.classList.toggle('hide', !hurt);
+  if (hurt) { if (b.repair > 0 && repairCost(b) < 1) { rep.disabled = true; rep.textContent = 'Repairing…'; } else { rep.disabled = false; rep.textContent = `Repair ${repairCost(b)}`; } }
+  const twist = f === 'lastfist' ? 'A Relay for drop pods.' : f === 'bloomhost' ? 'Spreads creep; a tunnel exit.' : `Shields near it recharge ${Math.round((B7G.ex.anchor - 1) * 100)}% faster; a power field.`;
+  $('bpNow').textContent = b.built ? `4 building pads. ${twist} If it falls, its buildings shut down until you rebuild it.` : `Under construction, ${Math.round(b.progress * 100)}%`;
+  setHTML($('bpNext'), '');
+  if (f === 'axiarchs' || !b.built || b.side !== me) { up.classList.add('hide'); return; }
+  const key = f === 'lastfist' ? 'rl7' : 'tr7', on = game.sides[me][key] === EXR7 + b.ex7;
+  up.classList.remove('hide', 'poor', 'arm', 'soon'); up.disabled = false;
+  up.textContent = on ? (f === 'lastfist' ? 'Units: back to base' : 'Tunnel: back to the Ruinmaw') : (f === 'lastfist' ? 'Drop new units here' : 'Tunnel exits here');
+}
+// the panel's main button on an expansion: claim, or the Relay (true: handled)
+function exUp7g() {
+  if (!game || paused || !game.ex7) return false;
+  if (selPad >= EXP7) {
+    if (exK7(selPad)) return true;
+    const r = tryExpand(game, myS(), exSite7(selPad));
+    if (r.ok) { toast(r.msg, 'ok'); closePanel(); } else { toast(r.msg, 'bad'); shake($('bp')); }
+    refreshUI(true); return true;
+  }
+  if (sel && sel.type === 'exp7') {
+    const r = setRelay7(game, myS(), EXR7 + sel.ex7); toast(r.msg, r.ok ? 'ok' : 'bad'); refreshUI(true); return true;
+  }
+  return false;
+}
+function ex7Ui(e) {
+  if (!game.ex7) return;
+  const me = myS(), nm = MAP.sites[e.i] ? exName7g(e.i).toLowerCase() : 'site', d = BD(facOf(game.sides[e.side].faction), 'exp7');
+  if (e.side === me) {
+    if (e.k === 'built') toast(`${d.name} ready: 4 new pads at the ${nm}`, 'ok');
+    else if (e.k === 'lost') toast(`Your ${d.name} at the ${nm} fell: its buildings shut down`, 'bad');
+  }
+}
 /* ---------- Menus ---------- */
 function overlay(html) { $('box').className = 'box'; $('box').innerHTML = html; $('ov').classList.remove('hide'); $('box').scrollTop = 0; } // each screen starts at its top (set once shown: a hidden box ignores it)
 function hideOverlay() { $('ov').classList.add('hide'); }
@@ -21642,8 +22347,8 @@ function showMC() {
 /* ---------- Map select (v2.65, docs/TWO_LANE.md) ----------
    Before each new match: one card per map, from its display fields, with a thumbnail the game draws from the map data
    (lanes, blockers, bases, nodes), so it can't disagree with the map. Classic is the default; the choice is remembered. */
-const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin'];
-const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c) && (k !== 'isles' || !!REWORK.b7d) && (k !== 'citadel' || !!REWORK.b7e) && (k !== 'dustbasin' || !!REWORK.b7f); // v3.14: Dust Basin only with batch 7f; v3.13: The Citadel only with batch 7e; v3.10: Rift Canyon only with batch 7c; v3.11: Shattered Isles only with batch 7d
+const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin', 'frontier'];
+const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c) && (k !== 'isles' || !!REWORK.b7d) && (k !== 'citadel' || !!REWORK.b7e) && (k !== 'dustbasin' || !!REWORK.b7f) && (k !== 'frontier' || (!!REWORK.b7g && !!REWORK.b7f)); /* v3.17: Frontier only with batch 7g (and 7f) */ // v3.14: Dust Basin only with batch 7f; v3.13: The Citadel only with batch 7e; v3.10: Rift Canyon only with batch 7c; v3.11: Shattered Isles only with batch 7d
 let mapPick = 'classic';
 try { const k = localStorage.getItem(MAP_KEY); if (k && mapOn(k) && MAP_ORDER.includes(k)) mapPick = k; } catch (e) {}
 function drawMapThumb(cv, m) {
@@ -21664,6 +22369,8 @@ function drawMapThumb(cv, m) {
   for (const b of m.blockers || []) { c.fillStyle = '#3a4054'; c.strokeStyle = 'rgba(200,210,240,0.35)'; c.lineWidth = 1; c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); c.stroke(); }
   if (m.isles) for (const C of m.isles.cliff) { c.fillStyle = '#4a4038'; c.strokeStyle = '#d6c7aa'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(X(C.c[0]), Y(C.c[1]), C.R * k, C.R * k, 0, 0, 7); c.fill(); c.stroke(); } // v3.11: cliff islands (aircraft only)
   if (m.citadel) { const F = m.citadel; c.fillStyle = '#2c2a33'; c.fillRect(X(F.c[0] - F.hx), Y(F.c[1] - F.hy), 2 * F.hx * k, 2 * F.hy * k); c.fillStyle = '#d6cfe2'; for (const q of walls7e(m)) { const [a, b, d, e] = q.r; c.fillRect(X(a), Y(b), Math.max(1.5, (d - a) * k), Math.max(1.5, (e - b) * k)); } } // v3.13: The Citadel's fortress
+  if (m.flood) { c.fillStyle = 'rgba(70,130,180,0.4)'; for (const L of m.flood) if (L.lvl === 1) { c.beginPath(); L.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); } } // v3.17 (b7g): Frontier's basin (floods late)
+  if (m.sites) for (const S of m.sites) { c.strokeStyle = S.kind === 'safe' ? '#c8d7aa' : '#f0c878'; c.lineWidth = 1.5; c.beginPath(); c.arc(X(S.at[0]), Y(S.at[1]), Math.max(3, 110 * k), 0, 7); c.stroke(); } // v3.17: expansion sites
   if (m.canyon) { c.strokeStyle = '#e7c9a0'; c.lineWidth = 2; for (const Q of m.canyon.pass) { c.beginPath(); c.moveTo(X(Q.x), Y(Q.y0) - 1); c.lineTo(X(Q.x), Y(Q.y1) + 1); c.stroke(); } } // v3.10: Rift Canyon's burrow passages
   m.bases.forEach((b, s) => { const you = startPick === 'right' ? 1 : startPick === 'left' ? 0 : -1; c.fillStyle = you < 0 ? '#9aa6bd' : s === you ? '#39c8ff' : '#ff4d4d'; /* v2.93: your start base in blue */ for (const p of b.pads) c.fillRect(X(p[0]) - 1.5, Y(p[1]) - 1.5, 3, 3); c.fillRect(X(b.hq[0]) - 4, Y(b.hq[1]) - 4, 8, 8); });
   for (const n of m.nodes) {
@@ -22567,7 +23274,7 @@ const cxArmor = a => ({ light: 'Light', heavy: 'Heavy', vehicle: 'Vehicle', air:
 // A faction's buildings: the pad buildings (HQ first, Build tab order), its signature pair, and anything else it has (the bunker)
 function cxRoles(fac) {
   const B = BDEFS[fac], main = ['hq', ...BUILD_ORDER.filter(t => B[t] && !B[t].sig)], sig = Object.keys(B).filter(t => B[t].sig);
-  return { main, sig, other: Object.keys(B).filter(t => !main.includes(t) && !sig.includes(t)) };
+  return { main, sig, other: Object.keys(B).filter(t => !main.includes(t) && !sig.includes(t) && (!B[t].exp7 || REWORK.b7g)) }; // v3.17: the expansion structure with batch 7g
 }
 // A faction's units: by building (Barracks, Factory, Tech Lab, then the rest), then path, then tier
 function cxUnits(fac) {
@@ -22599,9 +23306,9 @@ function cxOverview(fac) {
 }
 function cxBuilding(fac, type) {
   const d = BD(fac, type), req = d.req ? BD(fac, d.req) : null;
-  const facts = [type === 'hq' ? 'Starts built' : d.noPad ? 'Free' : `Cost ${cxCost(d.cost)}`, `HP <b>${cxN(d.hp)}</b>`, d.shp ? `Shields <b>${cxN(d.shp)}</b>` : '',
-    type === 'hq' || d.noPad ? '' : `Build <b>${cxN(d.time)} s</b>`, req ? `Requires ${cxLink('b:' + d.req, req.name)}` : ''].filter(Boolean);
-  return `<article class="cxcard" id="cx-b-${type}"><canvas class="cxi" data-k="b" data-f="${fac}" data-t="${type}"></canvas><div class="cxt"><h3>${cxEsc(d.name)}</h3><p>${cxEsc(d.desc || '')}</p><div class="cxfacts">${facts.map(x => `<span>${x}</span>`).join('')}</div></div></article>` + cxTree(fac, type);
+  const facts = [type === 'hq' ? 'Starts built' : d.noPad && !d.exp7 ? 'Free' : `Cost ${cxCost(d.cost)}`, `HP <b>${cxN(d.hp)}</b>`, d.shp ? `Shields <b>${cxN(d.shp)}</b>` : '', /* v3.17 (b7g): the expansion structure has a price */
+    type === 'hq' || (d.noPad && !d.exp7) ? '' : `Build <b>${cxN(d.time)} s</b>`, d.exp7 ? 'Frontier\'s expansion sites only' : '', req ? `Requires ${cxLink('b:' + d.req, req.name)}` : ''].filter(Boolean);
+  return `<article class="cxcard" id="cx-b-${type}"><canvas class="cxi" data-k="b" data-f="${fac}" data-t="${type}"></canvas><div class="cxt"><h3>${cxEsc(d.name)}</h3><p>${cxEsc(d.desc || '')}</p><div class="cxfacts">${facts.map(x => `<span>${x}</span>`).join('')}</div></div></article>` + (d.exp7 ? '' : cxTree(fac, type)); // v3.17: no tiers
 }
 const cxUpCost = (d, t) => d.up && d.up[t] ? `<span class="cxco">${cxCost(d.up[t])} · ${cxN(d.up[t].time)} s</span>` : '';
 // The upgrade tree under a building: T1, then the two paths side by side (a building with a tree), or a T1-T3 chain
@@ -22770,7 +23477,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles'], ['b7e', 'Batch 7e citadel'], ['b7f', 'Batch 7f open map'], ['b7f2', 'Batch 7f2 open-map AI']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
+const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles'], ['b7e', 'Batch 7e citadel'], ['b7f', 'Batch 7f open map'], ['b7f2', 'Batch 7f2 open-map AI'], ['b7g', 'Batch 7g frontier']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
@@ -23416,6 +24123,7 @@ CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>H
   (REWORK.b7f2 ? `<h3 id="cx-beam7">Aiming the Purification Beam</h3><p>The Axiarchs' Purification Beam can start at <b>any spot you can see</b>, on every map (a spot in the fog says "Can't target fog"). Tap its button, then <b>tap a spot</b>: the strip sweeps from there toward the enemy HQ. Or <b>drag from the spot</b> to point the sweep any way you like. Tap inside the strip to fire. After ${ABIL.beam.delay} s it sweeps ${ABIL.beam.len} over ${ABIL.beam.sweep} s: ${ABIL.beam.dmg} damage to everything it crosses.</p>` : '') +
   (`<h3 id="cx-nodes7">Node types</h3><p>Field nodes come in types, each with its own icon: ${N7_KEYS.map(t => `<b>${N7[t].name}</b> (${capS7(t)} s)`).join(', ')}. Your closest node is always a Refinery, which pays full income; every other type pays half of it (a Supply Cache pays once). Tap any node to see what it gives.${REWORK.b7e ? ` On The Citadel the fortress holds a <b>Vault</b> (${capS7('vault')} s), which pays ${N7.vault.inc} times a Refinery's income.` : ''} ${cxLink('tab:nodes', 'Node Types')}</p>`) +
   (REWORK.b7e ? `<h3 id="cx-citadel">The Citadel</h3><p>Three lanes. The north and south lanes run around a walled fortress; the centre lane runs straight through it, the shortest way, through a gate on each side. Inside are the map's <b>Gun Emplacement</b>, which ${REWORK.b7f2 ? 'covers the courtyard (not the ground outside the gates)' : 'covers both gates'}, and the <b>Vault</b>. Walls stop ground units; aircraft fly over them, and burrowed Bloomhost units (a Gorebore or Ruinmaw underground) pass under them. Walls can't be attacked: in the meteor storm (from ${mmss(EV7B.T.citadel.s1)}) a giant meteor breaks one wall on each side at Stage 2 (the banner says which, ${B7E.ann} s ahead), and at Stage 3 every wall falls.</p>` : '') +
+  (REWORK.b7g ? `<h3 id="cx-expand7">Expansions (Frontier)</h3><p>Frontier has <b>expansion sites</b>, rings on the ground: two high-ground sites near each base that never flood, and two contested sites on the low ground in the middle. Move a ground unit onto an empty site with no enemy units on it, tap the site's middle and <b>Claim</b> it for ${B7G.ex.cost.c} credits and ${B7G.ex.cost.e} energy: your expansion structure builds over ${BDEF.exp7.time} s and can be attacked while it builds. Once built it gives <b>4 more building pads</b> (no signature buildings); units made there come out at the expansion. Last Fist's <b>Outpost</b> also works as a Relay for drop pods, the Bloomhost <b>Hive Bud</b> spreads creep and is a tunnel exit, and the Axiarch <b>Power Anchor</b> holds a power field where shields recharge ${Math.round((B7G.ex.anchor - 1) * 100)}% faster. If the structure falls its buildings shut down but stand: rebuild it while any of them stand. Once all are gone, anyone can claim the site.</p>` : '') + // v3.17 (batch 7g)
   `<h3 id="cx-special">Repair depots and relics (Three-Lane)</h3><p>A <b>repair depot</b> is captured like a node: your units near it heal ${REPAIR.heal}% of their health a second once unhurt for ${REPAIR.calm} s: move damaged units there (or to the rally point) to save them. A <b>relic</b> is a neutral camp off the lanes: its gold guards never move and fire at anyone who comes close. Destroy them and stand on the relic to take it, once, for ${RELIC.reward.c} credits.</p>` +
   `<h3 id="cx-cond">Battlefield conditions</h3><p>On the map screen you can add conditions to a match (or let <b>Random</b> pick one): ${COND_KEYS.map(k => `<b>${COND_UI[k].name}</b>: ${COND_UI[k].line()}`).join(' ')} Each map lists the ones it allows; a match shows its conditions as small icons on the minimap's right edge.</p>` +
   (`<h3 id="cx-events7">Extinction events</h3><p>Every map ends in its own disaster, in a warning and three stages, and at <b>${mmss(EV7B.limit)}</b> the match is a <b>Draw</b> for both sides. A banner says what comes and where, and the countdown to the next stage sits in the minimap. ${ev7bMaps().map(m => `<b>${MAPS[m].display.name}</b>: ${EV7B.T[m].name.toLowerCase()} from ${mmss(EV7B.T[m].s1)}`).join('; ')}. Meteors hit any unit under their marker${REWORK.b7b2 ? ', straight past shields' : ''}; lava burns ground units ${Math.round(EV7B.lava.dps * 100)}% of their health a second; shallow water slows, deep water slows and hurts. Buildings and HQs are never hurt, and your closest Refinery always stays clear. A node under lava or deep water goes dormant (no income, no capture) until it is uncovered. Your units only move when you tell them; Retreat finds a dry way home when there is one. In the final stage both HQs take ${Math.round((EV7B.hqMul - 1) * 100)}% more damage.${REWORK.b7c ? ` On <b>Rift Canyon</b> rocks fall at the Floor's chokes and the two passages, and rubble piles block the ground (and bury a node under them): select units and tap a pile to clear it; units on Attack clear rubble in their way, units on Hold never do. ${REWORK.b7d ? 'Ground units cross a passage two abreast at three-quarter speed; burrowers cross at full speed.' : 'Ground units cross a passage single file at half speed; burrowers cross at full speed.'}` : ''}${REWORK.b7d ? ` Meteors and rockfalls take ${Math.round(B7D.met.pct * 100)}% of a unit's health and ${Math.round(B7D.met.pct * 100)}% of its shields (a giant meteor ${Math.round(B7D.met.big * 100)}%). On <b>Shattered Isles</b> the sea rises a step each stage and a tide every ${B7D.sea.tide} s lifts it one more for half the cycle: high tide floods the islands' low edges, then the outer islands' nodes, and in the final stage the south bridges (the south lane closes until low tide). The minimap counts down to the next high or low tide. Only aircraft reach the cliff islands, and only aircraft capture their nodes.` : ''}${REWORK.b7e ? ` A dashed ripple line on the water (Shattered Isles, Three-Lane's flood) shows where the water will be in ${B7E.ahead} s, and on Shattered Isles a banner warns ${B7E.ahead} s before each high tide.` : ''}</p>`) +

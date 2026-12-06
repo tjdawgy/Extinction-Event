@@ -19,6 +19,7 @@ function drawHaz7b(c, g, time) {
   if (X.m === 'meteor') return drawMeteors7b(c, g, time);
   if (X.m === 'rock') return drawRock7c(c, g, time); // v3.10 (b7c): rockslides (src/render/events-7c.js)
   if (X.m === 'sea') return drawSea7d(c, g, time); // v3.11 (b7d): the rising sea (src/render/events-7d.js)
+  if (X.m === 'fl7g') return drawFlood7g(c, g, time); // v3.17 (b7g): the Frontier flood (src/render/expansions-7g.js)
   const mid = X.mid;
   c.save(); c.lineJoin = 'round';
   for (const Z of X.z) { // shallow first (wider), then deep or lava
@@ -79,7 +80,8 @@ function drawDormant7b(c, g) {
 function drawMinimap7b(c, g, w, h, mx, my) {
   const X = g.x7b; if (!X || g.noStorm) return;
   const deep = mmDeep();
-  for (const Z of X.z) {
+  if (X.m === 'fl7g') drawMinimap7g(c, g, mx, deep ? my : (v => my(v * 0.5))); // v3.17 (b7g): the Frontier flood (src/render/expansions-7g.js)
+  else for (const Z of X.z) {
     const ln = MAP.lanes[Z.k], lw = Math.max(3, ln.width / mmDepth() * (h / 2 - 4));
     for (const [hw, col] of [[Z.s, 'rgba(96,165,250,0.75)'], [Z.d, X.m === 'lava' ? '#f97316' : '#1d4ed8']]) {
       if (!(hw > 0)) continue;

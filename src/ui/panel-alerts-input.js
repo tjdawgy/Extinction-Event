@@ -11,6 +11,7 @@ function refreshPanel() {
   $('bpPick').classList.add('hide'); $('bp').classList.remove('wide'); // shown again below for a building choosing its path
   $('bp').classList.toggle('shp', !!(selPad < 0 && sel && sel.maxShp)); // v2.36
   if (selPad >= 0) {
+    if (selPad >= EXP7 && game && game.ex7) { exPanel7g(); return; } // v3.17 (b7g): an expansion site or pad (src/ui/expansions-7g.js)
     if (!game || (selPad >= FWD_SLOT ? fwdAt(game, selPad) || game.nodes[FWD_PADS[selPad - FWD_SLOT].node].owner !== myS() : selPad === SIG_SLOT ? sigOnPad(game, myS()) : game.sides[myS()].slots[selPad])) { closePanel(); return; }
     if (selPad >= FWD_SLOT) { // v2.65: a forward pad you hold
       const al = FWD_PADS[selPad - FWD_SLOT].allow.map(t => BD(pFac(), t).name).join(' or ');
@@ -30,6 +31,7 @@ function refreshPanel() {
   if (!sel) return;
   if (!game || sel.hp <= 0 || !game.ents.includes(sel)) { closePanel(); return; }
   const b = sel, d = bdOf(b), res = game.sides[myS()].res, up = $('bpUp'), sell = $('bpSell');
+  if (b.type === 'exp7') { exStrPanel7g(b); return; } // v3.17 (b7g): an expansion structure
   $('bpName').textContent = d.name; $('bpPad').textContent = padLabel(b);
   if (d.noPad) { // a node bunker (v2.32): nothing to buy; it follows the Depot
     setHTML($('bpPips'), [1, 2, 3].map(i => `<i class="${i <= b.tier ? 'on' : ''}"></i>`).join(''));
@@ -90,6 +92,7 @@ function padLabel(b, k) {
   if (!b) return k === SIG_SLOT ? 'Signature pad' : `Pad ${k + 1}`;
   if (b.type === 'hq') return 'HQ pad';
   if (b.slot === SIG_SLOT) return 'Signature pad'; // v2.43
+  if (b.slot >= EXP7) return b.type === 'exp7' ? 'Expansion' : 'Expansion pad'; // v3.17 (b7g)
   if (b.slot >= FWD_SLOT) return 'Forward pad'; // v2.65
   if (bdOf(b).noPad) return `${NODE_NAME[b.node] ? NODE_NAME[b.node][0].toUpperCase() + NODE_NAME[b.node].slice(1) : 'Field'} node`;
   return b.slot >= 0 ? `Pad ${b.slot + 1}` : '';
@@ -112,6 +115,7 @@ let bpPath = null; // the path picked in the panel, not yet confirmed
 for (const el of $('bpPick').children) el.addEventListener('click', () => { if (!sel || paused) return; bpPath = bpPath === el.dataset.p ? null : el.dataset.p; upArm = 0; refreshPanel(); });
 $('bpX').addEventListener('click', closePanel);
 $('bpUp').addEventListener('click', () => {
+  if (exUp7g()) return; // v3.17 (b7g): claim a site, or use an expansion as the Relay
   if (!sel || !game || paused) return;
   const T = treeOf(sel.fac, sel.type);
   if (T && sel.tier === 1 && !bpPath) { toast('Pick a path first: tap A or B', 'bad'); shake($('bp')); return; }
@@ -204,6 +208,7 @@ function handleEvents() {
     else if (e.type === 'extStart') sndPlay('rumble');
     else if (e.type === 'ev7b') ev7bUi(e); // v3.08 (b7b): the map's event: a banner and a cue (src/ui/events-7b.js)
     else if (e.type === 'ev7bNode') ev7bNodeUi(e);
+    else if (e.type === 'ex7') ex7Ui(e); // v3.17 (b7g): expansions
     else if (e.type === 'ev7cAnn' || e.type === 'ev7cPile' || e.type === 'ev7cClear') ev7cUi(e); // v3.10 (b7c): rockslides
     else if (e.type === 'ev7dTide') ev7dUi(e); // v3.11 (b7d): the tide
     else if (e.type === 'ev7eAnn' || e.type === 'ev7eTide' || e.type === 'ev7eBreak' || e.type === 'ev7eCollapse') ev7eUi(e); // v3.13 (b7e): The Citadel's walls; high tide 10 s ahead
@@ -238,6 +243,7 @@ function handleTap(x, y) {
   if (ctlFieldTap(x, y)) return; // v2.74: a unit selects it; with units selected, the ground is where they go
   if (game.n7 && nodeTap7(x, y)) return; // v3.07 (b7a): a typed node's info card (src/ui/nodes-7a.js)
   if (FWD_PADS.length && fwdTap(x, y)) return; // v2.66: a forward pad under the tap
+  if (game.ex7 && exTap7g(x, y)) return; // v3.17 (b7g): an expansion site or one of its free pads
   const w = toWorld(x, y), hits = [];
   for (const b of game.ents) {
     if (b.kind !== 'b' || b.side !== myS()) continue;

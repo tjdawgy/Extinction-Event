@@ -504,6 +504,7 @@ function aiUpdate(g, s, dt) {
   if (MAP.isles && rwB7d(g)) aiCliff7d(g, s, D, mine, theirs); // v3.11 (b7d): aircraft take and hold the cliff islands (src/sim/rework-7d.js)
   if (g.n7) ai7a(g, s, D, P, mine, theirs, threat, myV); // v3.07 (b7a): node types: capture groups by personality, Relays, defend and punish (src/sim/rework-7a.js)
   if (ai7f2On(g)) ai7f2(g, s, D, P, mine, theirs, myV, thV); // v3.16 (b7f2): an open map's positional AI (src/sim/rework-7f2.js)
+  if (g.ex7) ai7g(g, s, D, P, mine, theirs, myV, thV); // v3.17 (b7g): expansions: claims, rebuilds, pads, strikes (src/sim/rework-7g.js)
   if (BREAK.ai.on) aiBreak(g, s, mine); // v2.69 (a)
   aiAbility(g, s, P, { mine, theirs, threat, myV, thV });
   aiMicro(g, s, D, mine);
@@ -780,7 +781,7 @@ function aiCapture3(g, s, mine, theirs, easy) {
   aiCapture(g, s, mine, theirs, easy, 'capT', 'capAt', side.capT2);
   if (!easy && !lane6eOn(g, s)) aiCapture(g, s, mine, theirs, easy, 'capT2', 'capAt2', side.capT); // v2.95 (b6elane): an Axiarch army keeps one capture group
 }
-const capBusy = (side, id) => (side.capT && side.capT.ids.includes(id)) || (side.capT2 && side.capT2.ids.includes(id)) || (side.relicG && side.relicG.ids.includes(id)) || (side.capN && side.capN.ids.includes(id)) || (side.cap7 && side.cap7.ids.includes(id)); // v3.07 (b7a): or a node-type capture group (cap7, never set with b7a off); v2.97 (b6g): or a Bloomhost node assault (capN, never set with b6g off) // v2.71: or the relic group
+const capBusy = (side, id) => (side.capT && side.capT.ids.includes(id)) || (side.capT2 && side.capT2.ids.includes(id)) || (side.relicG && side.relicG.ids.includes(id)) || (side.capN && side.capN.ids.includes(id)) || (side.cap7 && side.cap7.ids.includes(id)) || (side.xg7 && side.xg7.ids.includes(id)); /* v3.17 (b7g): or an expansion claim group (x7, Frontier only) */ // v3.07 (b7a): or a node-type capture group (cap7, never set with b7a off); v2.97 (b6g): or a Bloomhost node assault (capN, never set with b6g off) // v2.71: or the relic group
 // v2.71 (Proposal E): a guarded relic. With no push on, nothing threatening at home and nothing it knows of near the relic,
 // and its army at least RELIC_AI.edge × the guards, a group worth RELIC_AI.group × the guards (its nearest ground units)
 // goes to kill them and stand on the relic; it gives up when hurt to half, after RELIC_AI.dur seconds, or when the army attacks.

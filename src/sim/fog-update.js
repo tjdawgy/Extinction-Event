@@ -96,6 +96,7 @@ function update(g, dt) {
     side.buff = g.ents.some(b => b.side === s && b.type === 'techlab' && b.hp > 0 && pathMod(b, 'nanoweave')); // v2.15: Support T3 only
   }
   NAV.x7 = null; R7C.on = rock7c(g) && !g.noStorm; R7C.slow = rwB7d(g) ? B7D.rift.slow : B7C.pass.slow; /* v3.10 (b7c); v3.11 (b7d): two abreast at 75% */ if (g.x7b && !g.noStorm) update7b(g, dt); // v3.08 (b7b): the map's extinction event: stages, hazards, dormant nodes (src/sim/rework-7b.js)
+  if (g.ex7) update7g(g); // v3.17 (b7g): expansion sites: owners, shut-down buildings (src/sim/rework-7g.js)
   if (g.x7e) update7e(g, dt); // v3.13 (b7e): The Citadel's walls, breaches and entries (src/sim/rework-7e.js)
   updateNodes(g, dt);
   updateBunkers(g); // v2.32: right after node ownership changes
@@ -116,7 +117,7 @@ function update(g, dt) {
   RDG.list = null; update2b(g); update3a(g); /* v2.84: remains */ update3b(g, dt); /* v2.85: barriers, knocks, Bulwark regen */ update4a(g); /* v2.86: marked targets */ update4b(g, dt); update5b(g); /* v2.88: swarm surge */ /* v2.87: pustules */ // v2.83: Titan cover, Worldbreaker cracks and ridges (RDG.list: this game's ridges, while its units move)
   update6i(g, dt); // v2.99 (batch 6i): flocks, Gnatclouds, snatched and dragged units, Skywyrms (src/sim/rework-6i.js)
   update6h(g, dt); // v2.98 (batch 6h): Warden auras, Bile Blooms, swallowed units, Queens' Mites (src/sim/rework-6h.js)
-  const n = g.ents.length; NAV.now = g.t; NAV.g6 = true; NAV.q7 = MAP.open && rwB7f2(g); /* v3.16 (b7f2): columns, yielding and the positional AI's goals (src/sim/rework-7f2.js) */ // v2.97 (b6g): moveNav's guard below // v2.65: the clock the navigation paths age by
+  const n = g.ents.length; NAV.now = g.t; NAV.g6 = true; NAV.q7 = MAP.open && rwB7f2(g); NAV.g7 = NAV.q7 && rwB7g(g) ? g : null; /* v3.17 (b7g): the crowd fix and files (src/sim/rework-7g.js) */ /* v3.16 (b7f2): columns, yielding and the positional AI's goals (src/sim/rework-7f2.js) */ // v2.97 (b6g): moveNav's guard below // v2.65: the clock the navigation paths age by
   for (let i = 0; i < n; i++) {
     const e = g.ents[i];
     if (e.hp <= 0) continue;
@@ -240,6 +241,7 @@ function updateBuilding(g, b, foes, dt) {
   const d = bdOf(b);
   b.anim += dt;
   if (b.hitT > 0) b.hitT -= dt;
+  if (b.off7) return; // v3.17 (b7g): an expansion's building with its structure gone: shut down (no building, repair, upgrades, production or gun)
   if (!b.built) {
     const dp = dt / d.time;
     b.progress = Math.min(1, b.progress + dp);
@@ -276,12 +278,12 @@ function updateBuilding(g, b, foes, dt) {
       if (n === 2) b.queue.shift();
       for (let i = 0; i < n; i++) {
         const fr = fwdRally(g, b.side, b); // v2.68: a forward Barracks sends its units to its lane's Forward flag
-        if (facOf(b.fac) === 'axiarchs') { startWarp(g, b.side, ut, undefined, b); continue; } // Axiarchs (v2.26): the unit warps in at the warp point instead (v2.97, b6g: a forward Gate's too, at a safe spot)
-        if (g.n7 && !fr && pod7(g, b, ut, ut === 'rifle' && pathMod(b, 'drill'))) continue; // v3.07 (b7a): Last Fist production drops by pod at a held Relay
+        if (facOf(b.fac) === 'axiarchs') { if (b.slot >= EXP7 && g.ex7) exWarp7g(g, b.side, ut, b); else startWarp(g, b.side, ut, undefined, b); continue; } // v3.17 (b7g): an expansion's Gate warps in beside it // Axiarchs (v2.26): the unit warps in at the warp point instead (v2.97, b6g: a forward Gate's too, at a safe spot)
+        if (g.n7 && !fr && !(b.slot >= EXP7 && g.ex7) && pod7(g, b, ut, ut === 'rifle' && pathMod(b, 'drill'))) continue; // v3.07 (b7a): Last Fist production drops by pod at a held Relay
         const nu = fr ? spawnUnit(g, b.side, ut, fr.u + rand(-12, 12), fr.v + rand(-20, 20)) : spawnUnit(g, b.side, ut, b.u + dirOf(b.side) * (b.half + 10), b.v + rand(-12, 12) + (br ? (i - 1.5) * 9 : ut === 'razor6' ? (i - 1) * 14 : i * 16));
         if (fr) { nu.lane = fr.lane; nu.fwdHome = { u: fr.u, n: fr.n }; nu.laneV = clamp(nu.v - fr.v, -LANE_V, LANE_V); }
         if (b.rm6) rally6h(g, b, nu); // v2.98 (b6h): its rally is on a surfaced Ruinmaw: the unit tunnels there
-        if (g.sides[b.side].direct && !nu.tn) ctlTrained(g, nu, fr); // v2.73: to the base rally point (or beside a forward Barracks), each in its own space (v2.76), then Hold
+        if (g.sides[b.side].direct && !nu.tn) ctlTrained(g, nu, fr || (b.slot >= EXP7 && g.ex7 ? exFr7g(b) : null)); // v3.17 (b7g): a player's units from an expansion hold beside it // v2.73: to the base rally point (or beside a forward Barracks), each in its own space (v2.76), then Hold
         if (ut === 'rifle' && pathMod(b, 'drill')) { nu.vet = 1; nu.maxHp = nu.hp = UDEF.rifle.hp * DRILL.hp; } // Drilled Marines
         if (g.log) { logAdd(g.log.tot[b.side].trained, ut); lgUnit(g, b.side, 'T', ut); }
       }
@@ -339,7 +341,7 @@ function updateShields(g, dt) {
     if (!e.maxShp || e.hp <= 0 || e.shp >= e.maxShp || !(e.kind === 'u' || e.built) || e.exT) continue; // v2.82: an exiled unit's shields wait
     if (e.surgeT > g.t) { e.shp = Math.min(e.maxShp, e.shp + e.maxShp * UDEF[e.type].surge.rate * dt); continue; } // P6 (v2.37): a Bastion's shield surge, even under fire
     if (e.ovT > g.t) { const s0 = e.shp; e.shp = Math.min(e.maxShp, e.shp + e.maxShp * ABIL.overcharge.regen * dt); logEffect(g, e.side, 'overcharge', 0, e.shp - s0); continue; } // Shield Overcharge (v2.28): fast regen even under fire; shields only, never HP
-    if (g.t - e.shpT >= SHIELD.delay) e.shp = Math.min(e.maxShp, e.shp + e.maxShp * (onField(g, e.side, e.u, e.v) ? FIELD.regen : SHIELD.rate) * dt); // faster inside the field (v2.26)
+    if (g.t - e.shpT >= SHIELD.delay) e.shp = Math.min(e.maxShp, e.shp + e.maxShp * (onField(g, e.side, e.u, e.v) ? FIELD.regen : SHIELD.rate) * (g.ex7 ? anchor7g(g, e) : 1) * dt); // v3.17 (b7g): faster near a Power Anchor // faster inside the field (v2.26)
   }
 }
 

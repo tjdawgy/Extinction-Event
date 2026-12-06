@@ -146,7 +146,7 @@ function gun7(g, n, dt) {
   fxBoom(g, b.x, b.y, 14);
 }
 /* ---- the Relay, by faction ---- */
-const relay7 = (g, s, i) => { const n = g.nodes[i]; return n && n.t7 === 'relay' && n.owner === s ? n : null; };
+const relay7 = (g, s, i) => { if (i >= EXR7) return exRelay7g(g, s, i); /* v3.17 (b7g): an Outpost or Hive Bud */ const n = g.nodes[i]; return n && n.t7 === 'relay' && n.owner === s ? n : null; };
 // Last Fist: a trained unit drops by pod at the side's chosen held Relay (side.rl7) after N7.relay.pod s, a marker where it lands
 function pod7(g, b, ut, vet) {
   const sd = g.sides[b.side]; if (sd.rl7 === undefined || sd.rl7 === null || facOf(b.fac) !== 'lastfist') return false;
@@ -213,7 +213,7 @@ function tunnel7(g, s, us) {
   return { ok: true, n: go.length, msg: `${go.length} unit${go.length === 1 ? '' : 's'}: tunnelling to the Relay${off ? ` (${off} not on creep stayed)` : ''}` };
 }
 function tunnelOut7(g, e) {
-  const T = e.tn7, n = g.nodes[T.n]; e.tn7 = undefined; e.gone = 0;
+  const T = e.tn7, n = T.n >= EXR7 ? exRelay7g(g, e.side, T.n) : g.nodes[T.n]; e.tn7 = undefined; e.gone = 0; // v3.17 (b7g): out at a Hive Bud
   if (n && n.owner === e.side && !(g.x7b && !dry7b(g, n.u, n.v))) { const k = e.id % 9, a = k * 2.39996, r = 10 + (k % 3) * 10; e.u = clamp(n.u + Math.cos(a) * r, 0, L); e.v = n.v + Math.sin(a) * r * 0.7; } // v3.08 (b7b): never out into lava or deep water
   else { e.u = T.eu; e.v = T.ev; } // the Relay was lost on the way: back up where it went down
   if (NAV.on && navShut(e.u, e.v)) [e.u, e.v] = navOpen(e.u, e.v);
@@ -314,6 +314,7 @@ function group7(pool, n, need, max) {
 function relayAi7(g, s, side, mine, theirs) {
   const f = facOf(side.faction), opp = hqU(1 - s), att = side.stance === 'attack';
   let R = null; for (const n of g.nodes) if (n.t7 === 'relay' && n.owner === s && !n.c[1 - s] && (!R || Math.abs(n.u - opp) < Math.abs(R.u - opp))) R = n;
+  if (g.ex7 && f !== 'axiarchs') R = exRelayPick7g(g, s, R, opp); // v3.17 (b7g): an Outpost (pods) or a Hive Bud (tunnel exit)
   if (f === 'lastfist') side.rl7 = att && R ? R.id : null;
   else if (f === 'axiarchs') side.wr7 = att && R ? R.id : null;
   else if (f === 'bloomhost') {

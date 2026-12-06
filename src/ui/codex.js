@@ -19,7 +19,7 @@ const cxArmor = a => ({ light: 'Light', heavy: 'Heavy', vehicle: 'Vehicle', air:
 // A faction's buildings: the pad buildings (HQ first, Build tab order), its signature pair, and anything else it has (the bunker)
 function cxRoles(fac) {
   const B = BDEFS[fac], main = ['hq', ...BUILD_ORDER.filter(t => B[t] && !B[t].sig)], sig = Object.keys(B).filter(t => B[t].sig);
-  return { main, sig, other: Object.keys(B).filter(t => !main.includes(t) && !sig.includes(t)) };
+  return { main, sig, other: Object.keys(B).filter(t => !main.includes(t) && !sig.includes(t) && (!B[t].exp7 || REWORK.b7g)) }; // v3.17: the expansion structure with batch 7g
 }
 // A faction's units: by building (Barracks, Factory, Tech Lab, then the rest), then path, then tier
 function cxUnits(fac) {
@@ -51,9 +51,9 @@ function cxOverview(fac) {
 }
 function cxBuilding(fac, type) {
   const d = BD(fac, type), req = d.req ? BD(fac, d.req) : null;
-  const facts = [type === 'hq' ? 'Starts built' : d.noPad ? 'Free' : `Cost ${cxCost(d.cost)}`, `HP <b>${cxN(d.hp)}</b>`, d.shp ? `Shields <b>${cxN(d.shp)}</b>` : '',
-    type === 'hq' || d.noPad ? '' : `Build <b>${cxN(d.time)} s</b>`, req ? `Requires ${cxLink('b:' + d.req, req.name)}` : ''].filter(Boolean);
-  return `<article class="cxcard" id="cx-b-${type}"><canvas class="cxi" data-k="b" data-f="${fac}" data-t="${type}"></canvas><div class="cxt"><h3>${cxEsc(d.name)}</h3><p>${cxEsc(d.desc || '')}</p><div class="cxfacts">${facts.map(x => `<span>${x}</span>`).join('')}</div></div></article>` + cxTree(fac, type);
+  const facts = [type === 'hq' ? 'Starts built' : d.noPad && !d.exp7 ? 'Free' : `Cost ${cxCost(d.cost)}`, `HP <b>${cxN(d.hp)}</b>`, d.shp ? `Shields <b>${cxN(d.shp)}</b>` : '', /* v3.17 (b7g): the expansion structure has a price */
+    type === 'hq' || (d.noPad && !d.exp7) ? '' : `Build <b>${cxN(d.time)} s</b>`, d.exp7 ? 'Frontier\'s expansion sites only' : '', req ? `Requires ${cxLink('b:' + d.req, req.name)}` : ''].filter(Boolean);
+  return `<article class="cxcard" id="cx-b-${type}"><canvas class="cxi" data-k="b" data-f="${fac}" data-t="${type}"></canvas><div class="cxt"><h3>${cxEsc(d.name)}</h3><p>${cxEsc(d.desc || '')}</p><div class="cxfacts">${facts.map(x => `<span>${x}</span>`).join('')}</div></div></article>` + (d.exp7 ? '' : cxTree(fac, type)); // v3.17: no tiers
 }
 const cxUpCost = (d, t) => d.up && d.up[t] ? `<span class="cxco">${cxCost(d.up[t])} · ${cxN(d.up[t].time)} s</span>` : '';
 // The upgrade tree under a building: T1, then the two paths side by side (a building with a tree), or a T1-T3 chain

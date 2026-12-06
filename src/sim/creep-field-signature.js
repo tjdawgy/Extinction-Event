@@ -40,6 +40,7 @@ function updateField(g, dt) {
       const hq = g.sides[s].hq;
       if (hq.hp > 0) { const n = g.ents.filter(b => b.kind === 'b' && b.side === s && b.type === 'habitat' && b.built && b.hp > 0).length; want.set('axis', { u: hq.u, v: hq.v, R: Math.min(FIELD.maxR, FIELD.axisR + FIELD.spireAdd * n), node: false }); }
       for (const n of g.nodes) if (n.owner === s) want.set('n' + n.id, { u: n.u, v: n.v || 0, R: FIELD.nodeR, node: true });
+      if (g.ex7) for (const b of g.ents) if (b.kind === 'b' && b.type === 'exp7' && b.side === s && b.built && b.hp > 0) want.set('x' + b.id, { u: b.u, v: b.v, R: FIELD.nodeR * 1.2, node: true }); // v3.17 (b7g): a Power Anchor holds a power field
       for (const e of g.ents) if (e.kind === 'u' && e.side === s && e.hp > 0 && UDEF[e.type].node) want.set('vc' + e.id, { u: e.u, v: clamp(e.v, -LANE_V, LANE_V), R: UDEF[e.type].node.r, node: true }); // P9 (v2.37): a Voidcarrier's field
       const bk = beaconOf(g, s); // the Phase Beacon's bubble (v2.34): wanted unless collapsed; it forms at the anchor
       if (bk && !(bk.col > g.t)) { if (bk.au === undefined) beaconAnchor(g, s, bk); want.set('beacon', { u: bk.au, v: bk.av, R: FIELD.nodeR * (bk.tier >= 2 ? BEACON.r2 : 1), node: true }); }
@@ -222,7 +223,7 @@ function updateCreep(g, dt) {
     const want = new Map();
     if (bh) {
       const k = rootOf(g, s) ? ROOT.reach : 1; // the Rootheart (v2.33)
-      for (const b of g.ents) if (b.kind === 'b' && b.side === s && b.built && b.hp > 0) want.set('b' + b.id, { u: b.u, v: b.v, R: (b.type === 'hq' ? CREEP.hiveR : CREEP.bldR) * k, node: false });
+      for (const b of g.ents) if (b.kind === 'b' && b.side === s && b.built && b.hp > 0 && !b.off7) want.set('b' + b.id, { u: b.u, v: b.v, R: (b.type === 'hq' || b.type === 'exp7' ? CREEP.hiveR : CREEP.bldR) * k, node: false }); // v3.17 (b7g): a Hive Bud spreads as far as the Hive; a shut-down expansion building none
       for (const n of g.nodes) if (n.owner === s) want.set('n' + n.id, { u: n.u, v: n.v, R: CREEP.nodeR * k, node: true });
     }
     g.creep[s] = zoneStep(list, want, bh && rootOf(g, s) ? CREEP_ROOT : CREEP, dt);

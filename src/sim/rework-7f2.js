@@ -61,7 +61,7 @@ function ck7f2(u, v) { // the corridor width at (u, v): small in a choke or ramp
 }
 const bodyR7 = e => BODY6H_R[bodyClass6h(e.type)] || 10;
 // A friend just ahead of u (along mx, mv) walking the same way, or waiting in the same column: from the last body pass's grid
-function ahead7f2(u, mx, mv) {
+function ahead7f2(u, mx, mv, files) { // files (v3.17, b7g): the corridor fits files abreast: only a friend in u's own file counts
   const C = BODY6.cell, gx = Math.floor(u.u / C), gy = Math.floor(u.v * DY / C), r0 = bodyR7(u), Q = B7F2.q, now = NAV.now;
   for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
     const cell = B6GRID.get((gx + dx) * 400003 + gy + dy); if (!cell) continue;
@@ -70,7 +70,8 @@ function ahead7f2(u, mx, mv) {
       const gu = e.u - u.u, gv = (e.v - u.v) * DY, dd = Math.hypot(gu, gv);
       if (dd < 1e-6 || dd > r0 + it.r + Q.gap) continue;
       if ((gu * mx + gv * mv * DY) / dd < Q.al) continue; // not ahead
-      if (e.m7 && e.m7[0] * mx + e.m7[1] * mv > Q.same && ((e.w7 !== undefined && now - e.w7 < 0.05) || e.moving)) return e; // the same way: moving, or waiting its own turn (never a unit coming the other way: no stand-offs)
+      if (files && !inFile7g(u, e, mx, mv)) continue; // v3.17 (b7g): another file across the ramp
+      if (e.m7 && e.m7[0] * mx + e.m7[1] * mv > Q.same && ((e.w7 !== undefined && now - e.w7 < 0.05) || (NAV.g7 ? !e.moving : e.moving))) return e; // v3.17 (b7g): follow a friend walking ahead (bodies keep the spacing); wait behind one waiting or stopped (fighting) // the same way: moving, or waiting its own turn (never a unit coming the other way: no stand-offs)
     }
   }
   return null;
@@ -90,6 +91,7 @@ NAV.st7f2 = { wait: 0, side: 0, stop: 0, repath: 0 };
 function q7f2(u, wu, wv, tu, tv) {
   const Q = B7F2.q, now = NAV.now, du = wu - u.u, dv = wv - u.v, dd = Math.hypot(du, dv);
   if (dd < 1e-6) return null;
+  if (NAV.g7) { const k = keep7g(u, tu, tv); if (k) return k; } // v3.17 (b7g): joining a fight, or standing aside beside the opening (src/sim/rework-7g.js)
   if (u.s7) { if (Math.abs(u.s7[0] - tu) + Math.abs(u.s7[1] - tv) < 20 && Math.hypot(tu - u.u, tv - u.v) <= u.s7[2]) return 'stop'; u.s7 = undefined; } // it yielded at this goal: it stays (until pushed well away, or a new goal)
   const mx = du / dd, mv = dv / dd; u.m7 = [Math.round(mx * 100) / 100, Math.round(mv * 100) / 100];
   if (u.y7) { if (now < u.y7[2] && Math.hypot(u.y7[0] - u.u, u.y7[1] - u.v) > 4) return [u.y7[0], u.y7[1]]; u.y7 = undefined; }
@@ -105,10 +107,13 @@ function q7f2(u, wu, wv, tu, tv) {
     if (best) { u.y7 = [best[0], best[1], now + Q.side]; NAV.st7f2.side++; return best; }
     return null;
   }
+  const fw = NAV.g7 ? lane7g(u, wu, wv, tu, tv, mx, mv) : null; // v3.17 (b7g): files across a wide corridor (src/sim/rework-7g.js)
   if (ck7f2(u.u, u.v) <= Q.w || ck7f2(u.u + mx * 24, u.v + mv * 24) <= Q.w) { // in a choke or about to enter one: a column
-    if (ahead7f2(u, mx, mv)) { u.w7 = now; NAV.st7f2.wait++; return 'wait'; }
+    const e = ahead7f2(u, mx, mv, fw && fw[2] > 1);
+    if (e) { if (NAV.g7) { const c = crowd7g(u, e, tu, tv, mx, mv); if (c) return c; } u.w7 = now; NAV.st7f2.wait++; return 'wait'; } // v3.17 (b7g): behind a friend fighting 4 s: join the fight or stand aside
+    if (NAV.g7) { u.f7 = undefined; u.wf7 = 0; }
   }
-  return null;
+  return fw && fw[2] > 1 ? [fw[0], fw[1]] : null;
 }
 
 /* ---- 3. The positional AI (open maps) ----
@@ -175,6 +180,7 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   for (const u of mine) {
     const d = UDEF[u.type];
     if (d.support || d.tunnel || u.temp || capBusy(side, u.id) || u.id === side.scoutId || u.c7e || u.cl7 !== undefined || rIds.includes(u.id)) { u.p7 = undefined; continue; }
+    if (side.xg7 && side.xg7.ids.includes(u.id)) continue; // v3.17 (b7g): on its way to claim an expansion site (ai7g)
     army.push(u);
   }
   const fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), myPow = aiPower(army), thPow = aiPower(fresh);
@@ -182,12 +188,13 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const home = [hqU(s), MAP.bases[s].hq[1] || 0], gate = pos7f2(s, 'gate');
   // 1. the raid: kept, ended, or started
   if (raid) {
-    const live = raid.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), n = g.nodes.find(q => q.id === raid.n);
+    const live = raid.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), n = raid.x !== undefined ? exRaid7g(g, s, raid) : g.nodes.find(q => q.id === raid.n); // v3.17 (b7g): a strike at an enemy expansion (src/sim/rework-7g.js)
     if (!live.length || g.t > raid.end || armyValue(live) < raid.v0 * 0.5 || !n || n.owner === s) { side.r7 = null; for (const u of live) u.p7 = undefined; }
     else for (const u of live) u.p7 = spot7f2(u, [n.u, n.v], live.indexOf(u), 0);
   }
   // 2. the main army's mode
-  const atHome = fresh.filter(e => Math.hypot(e.u - home[0], e.v - home[1]) < A.homeR || Math.hypot(e.u - gate[0], e.v - gate[1]) < A.gateR);
+  const xh = g.ex7 ? exHomes7g(g, s) : null; // v3.17 (b7g): its expansions count as home (src/sim/rework-7g.js)
+  const atHome = fresh.filter(e => Math.hypot(e.u - home[0], e.v - home[1]) < A.homeR || Math.hypot(e.u - gate[0], e.v - gate[1]) < A.gateR || (xh && xh.some(p => Math.hypot(e.u - p[0], e.v - p[1]) < 320)));
   const local = near7(fresh, c0, A.near), myLocal = near7(army, c0, A.near);
   const onPos = ['ramp', 'top', 'gate', 'nck', 'pass'].some(k => { const p = pos7f2(s, k); return Math.hypot(c0[0] - p[0], c0[1] - p[1]) < 90; });
   const wantAtk = side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !(kind === 'turtle' && g.t < 540 && myV < thV * 2);
@@ -220,6 +227,7 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
     goal = kind === 'turtle' ? pos7f2(s, 'ramp') : kind === 'boomer' && g.t < 420 && rl && nm[rl.id] === s ? pos7f2(s, 'south') : gate;
   }
   else if (m === 'attack') goal = atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X);
+  if (rwB7g(g) && m !== 'back' && m !== 'defend' && Array.isArray(goal)) goal = stage7g(g, s, sp, goal, c0, army.filter(u => !UDEF[u.type].air)); // v3.17 (b7g): a big army gathers outside a narrow opening first (src/sim/rework-7g.js)
   sp.m = m; sp.at = goal;
   if (goal === 'end') { let i = 0; for (const u of army) u.p7 = spotEnd7f2(g, u, i++); }
   else if (goal) { if (NAV.on && navShut(goal[0], goal[1])) goal = navOpen(goal[0], goal[1]); let i = 0; for (const u of army) u.p7 = spot7f2(u, goal, i++, back); }
