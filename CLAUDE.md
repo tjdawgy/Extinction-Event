@@ -17,6 +17,7 @@
 A mobile real-time strategy game (formerly Colony Mobile) in a single self-contained HTML file (index.html). It plays in landscape on iPhone with no dependencies and no network once loaded. Since v2.57 the source is in src/ and `npm run build` (build.js, no dependencies) joins it into index.html: edit src/, never index.html directly, then build and commit both (tests/build.test.js checks they match). The code is organized into marked sections: SIM (rules, combat, AI), RENDER (drawing) and UI (HUD, input, menus).
 
 ## Ground Assault (ground-assault/)
+- Ground Assault (ground-assault/) is a separate mode built in another chat: never read, edit, test or report on that folder unless the prompt asks.
 - A separate first-person game mode built in its own Claude Code chat; its rules are in ground-assault/NOTES.md. It never shares a match with the RTS.
 - RTS sessions never edit anything inside ground-assault/.
 - Ground Assault sessions only edit files inside ground-assault/.
@@ -43,6 +44,7 @@ Every batch prompt may say "follow the batch rules in CLAUDE.md"; these apply to
 - Run npm test and the full npm run test:slow on a clean tree before merging, every batch. Both must pass.
 - Test tiers (v3.10): `npm test` (fast), `npm run test:slow` (slow: the long match tests and the tutorial test) and `npm run test:balance [map]` (tests/balance: spawn-balance and ai-stats, unchanged; one map, or every map one after another when none is named, e.g. `npm run test:balance -- riftcanyon`). test:balance (all maps) runs only in balance batches and before an App Store release. Map batches (v3.11) no longer run it: instead the self-play report gives each map's win rate by start side, and a side above 60% or below 40% on a map is flagged.
 - Screenshots at 667x375 in docs/screenshots/, named after the batch (for example map7b-*.png).
+- Hazard-loss bar (v3.13): no faction above 50% of hazard losses by value (meteors, rockfalls, lava, water), on every map with an event.
 - Self-play: the 162-match persona-balanced Hard-vs-Hard harness (audit/sim/selfplay-6c.js), every switch on, with 95% intervals. Confirm --rw is respected (the fix from 7a). Its --maxT must allow the longest match (30:00 since v3.08: pass --maxT 1810).
 - Don't touch music files or faction symbols. The owner changes those in other sessions.
 - Standing design rules (never violate): no auto-dodging of shells or hazard markers; no camera or pinch zoom; select-then-command controls, with Attack, Retreat and Hold the only automated commands; no auto-assigning units to lanes; nothing overrides a direct move order; the Marine rush stays a legit play style; greedy openings carry real risk.
