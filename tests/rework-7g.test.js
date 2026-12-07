@@ -211,3 +211,16 @@ test('7g (6): the AI expands by personality: a Boomer early (contested sites too
   assert.strictEqual(first[1], null, 'the Turtle has not expanded by 8:55');
   assert.strictEqual(sim.B7G.ai.pk.turtle.kinds.join(), 'safe', 'the Turtle takes safe sites only');
 });
+
+test('7g (counterpart of rework-7f2 "a group leaves the base by its ramp in a column"): all through, none stuck 10 s, files counted', () => {
+  const g = quiet('dustbasin'), us = [], pos = {}; let worst = 0;
+  for (let i = 0; i < 18; i++) us.push(put(g, 0, 'rifle', 200 + (i % 6) * 20, 300 + Math.floor(i / 6) * 20));
+  for (let i = 0; i < 6; i++) us.push(put(g, 0, 'tank', 220 + (i % 3) * 28, 380 + Math.floor(i / 3) * 28));
+  sim.NAV.st7g.file = 0;
+  assert.ok(sim.command(g, 0, us.map(e => e.id), 'go', 420, -260).ok);
+  steps(g, 70, gg => { for (const e of us) { const p = pos[e.id]; if (!p || !e.moving || Math.hypot(p.u - e.u, p.v - e.v) > 8) { pos[e.id] = { u: e.u, v: e.v, t: gg.t }; continue; } worst = Math.max(worst, gg.t - p.t); } });
+  assert.strictEqual(us.filter(e => e.v > 40).length, 0, 'all off the plateau');
+  assert.ok(worst <= 10, `longest still with a move order ${worst.toFixed(1)} s`);
+  assert.ok(sim.NAV.st7g.file > 0, 'units kept files abreast in the ramp');
+  for (const e of us) assert.ok(Math.hypot(e.u - 420, e.v + 260) < 220, `${e.type} ${e.id} at ${Math.round(e.u)},${Math.round(e.v)}`);
+});

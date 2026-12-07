@@ -92,6 +92,7 @@ function q7f2(u, wu, wv, tu, tv) {
   const Q = B7F2.q, now = NAV.now, du = wu - u.u, dv = wv - u.v, dd = Math.hypot(du, dv);
   if (dd < 1e-6) return null;
   if (NAV.g7) { const k = keep7g(u, tu, tv); if (k) return k; } // v3.17 (b7g): joining a fight, or standing aside beside the opening (src/sim/rework-7g.js)
+  if (u.s7 && NAV.g7 && Math.hypot(tu - u.u, tv - u.v) > 30 && now - (u.s7[3] || 0) > 3) { u.s7 = undefined; u.b7 = undefined; } // v3.17 (b7g): every 3 s a unit that yielded short of its spot tries the rest of the way (blocked 2 s, it yields again)
   if (u.s7) { if (Math.abs(u.s7[0] - tu) + Math.abs(u.s7[1] - tv) < 20 && Math.hypot(tu - u.u, tv - u.v) <= u.s7[2]) return 'stop'; u.s7 = undefined; } // it yielded at this goal: it stays (until pushed well away, or a new goal)
   const mx = du / dd, mv = dv / dd; u.m7 = [Math.round(mx * 100) / 100, Math.round(mv * 100) / 100];
   if (u.y7) { if (now < u.y7[2] && Math.hypot(u.y7[0] - u.u, u.y7[1] - u.v) > 4) return [u.y7[0], u.y7[1]]; u.y7 = undefined; }
@@ -100,7 +101,7 @@ function q7f2(u, wu, wv, tu, tv) {
   if (now - b[2] > Q.blk && crowd7f2(u)) { // blocked by friends for 2 s
     u.b7 = [u.u, u.v, now];
     const dg = Math.hypot(tu - u.u, tv - u.v);
-    if (dg <= Q.near + 10 * Math.sqrt(crowd7f2(u))) { NAV.st7f2.stop++; u.w7 = undefined; u.s7 = [tu, tv, dg + 30]; return 'stop'; }
+    if (dg <= Q.near + 10 * Math.sqrt(crowd7f2(u))) { NAV.st7f2.stop++; u.w7 = undefined; u.s7 = NAV.g7 ? [tu, tv, dg + 30, now] : [tu, tv, dg + 30]; return 'stop'; }
     u.nav = undefined; NAV.st7f2.repath++;
     let best = null, bn = 1e9;
     for (const sg of [1, -1]) { const x = clamp(u.u - mv * Q.step * sg, 0, L), y = u.v + mx * Q.step * sg; if (navShut(x, y) || !navClear(u.u, u.v, x, y)) continue; const n = ck7f2(x, y) < Q.w ? 1 : 0; if (n < bn) { bn = n; best = [x, y]; } }
@@ -194,7 +195,8 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   }
   // 2. the main army's mode
   const xh = g.ex7 ? exHomes7g(g, s) : null; // v3.17 (b7g): its expansions count as home (src/sim/rework-7g.js)
-  const atHome = fresh.filter(e => Math.hypot(e.u - home[0], e.v - home[1]) < A.homeR || Math.hypot(e.u - gate[0], e.v - gate[1]) < A.gateR || (xh && xh.some(p => Math.hypot(e.u - p[0], e.v - p[1]) < 320)));
+  const atk0 = side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege'); // v3.17 (b7g): attacking, a threat at an expansion doesn't call the army back (the base and its gate still do)
+  const atHome = fresh.filter(e => Math.hypot(e.u - home[0], e.v - home[1]) < A.homeR || Math.hypot(e.u - gate[0], e.v - gate[1]) < A.gateR || (xh && !atk0 && xh.some(p => Math.hypot(e.u - p[0], e.v - p[1]) < 320)));
   const local = near7(fresh, c0, A.near), myLocal = near7(army, c0, A.near);
   const onPos = ['ramp', 'top', 'gate', 'nck', 'pass'].some(k => { const p = pos7f2(s, k); return Math.hypot(c0[0] - p[0], c0[1] - p[1]) < 90; });
   const wantAtk = side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !(kind === 'turtle' && g.t < 540 && myV < thV * 2);

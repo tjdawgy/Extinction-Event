@@ -17,7 +17,7 @@ REWORK.b7g = true; RW_KEYS.push('b7g');
 const rwB7g = g => !!(g && g.rw && g.rw.b7g);
 const B7G = {
   crowd: { join: 4, fight: 1.2, reach: 160, hold: 6, tries: [40, 70, 100], free: 15, back: 0.35 }, // waited 4 s behind a friend that fired in the last 1.2 s: join (an enemy within reach + 160) or spread (spots 40/70/100 out, no friend within 15, no further into the opening than 0.35) for 6 s
-  file: { max: 3, gap: 6, lat: 0.85, near: 60 }, // files across a corridor: up to 3; bodies + 6 apart; a friend blocks only within 0.85 of both bodies across; none within 60 of the goal
+  file: { max: 3, gap: 6, lat: 0.85, near: 60, on: 120, keep: 0.25 }, // files across a corridor: up to 3; bodies + 6 apart; a friend blocks only within 0.85 of both bodies across; none within 60 of the goal; friends coming the other way within 120 ahead: one column 0.25 of the width to its own side
   stage: { n: 12, w: 140, tail: 420, before: 70, share: 0.7, r: 160, max: 20 }, // the AI's gathering spot: 12+ units; an opening is ground at most 140 wide within the path's last 420; the spot 70 before it; go on with 70% within 160, or after 20 s
 };
 NAV.st7g = { join: 0, spread: 0, file: 0, stage: 0 }; // counters (read only by the reports and tests)
@@ -30,14 +30,29 @@ function lane7g(u, wu, wv, tu, tv, mx, mv) {
   const w = Math.min(ck7f2(u.u, u.v), ck7f2(u.u + mx * 24, u.v + mv * 24)), F = B7G.file;
   if (w >= 65535 || w > B7F2.q.w || Math.hypot(tu - u.u, tv - u.v) < F.near) return [wu, wv, 1];
   const pu = -mv, pv = mx, sc = Math.hypot(pu, pv * DY) || 1, r0 = bodyR7(u); // the corridor across the heading, in body terms
-  const k = Math.max(1, Math.min(F.max, Math.floor(w * sc / (2 * r0 + F.gap))));
-  if (k < 2) return [wu, wv, 1];
-  const off = ((u.id % k) - (k - 1) / 2) * (w / k) * 0.8;
+  const on = oncoming7g(u, mx, mv);
+  const k = on ? 1 : Math.max(1, Math.min(F.max, Math.floor(w * sc / (2 * r0 + F.gap))));
+  if (k < 2 && !on) return [wu, wv, 1];
+  const off = on ? w * F.keep : ((u.id % k) - (k - 1) / 2) * (w / k) * 0.8; // friends coming the other way: one column on its own side (each way keeps to its right)
   for (const f of [1, 0.5]) {
     const x = clamp(wu + pu * off * f, 0, L), y = wv + pv * off * f;
-    if (!navShut(x, y) && navClear(u.u, u.v, x, y)) { NAV.st7g.file++; return [x, y, k]; }
+    if (!navShut(x, y) && navClear(u.u, u.v, x, y)) { NAV.st7g.file++; return [x, y, on ? 2 : k]; } // (on: its own side's line, as a file)
   }
-  return [wu, wv, k];
+  return [wu, wv, on ? 1 : k];
+}
+// A friend coming the other way within B7G.file.on ahead (moving, heading against u's): both keep to their own side
+function oncoming7g(u, mx, mv) {
+  const C = BODY6.cell, R = B7G.file.on, n = Math.ceil(R / C), gx = Math.floor(u.u / C), gy = Math.floor(u.v * DY / C);
+  for (let dx = -n; dx <= n; dx++) for (let dy = -n; dy <= n; dy++) {
+    const cell = B6GRID.get((gx + dx) * 400003 + gy + dy); if (!cell) continue;
+    for (const it of cell) {
+      const e = it.e; if (e === u || it.air || e.side !== u.side || e.hp <= 0 || !e.moving || !e.m7) continue;
+      if (e.m7[0] * mx + e.m7[1] * mv > -0.3) continue;
+      const gu = e.u - u.u, gv = (e.v - u.v) * DY, a = gu * mx + gv * mv * DY;
+      if (a > 0 && a < R && Math.abs(-gu * mv * DY + gv * mx) < R * 0.6) return e;
+    }
+  }
+  return null;
 }
 // Is the friend ahead in u's own file (close across its heading, in body terms)?
 function inFile7g(u, e, mx, mv) {

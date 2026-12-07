@@ -46,7 +46,7 @@ test('7f2 (1): The Citadel\'s Gun covers its courtyard, not the ground outside t
 });
 
 test('7f2 (2): a group leaves the base by its ramp in a column: all through, none stuck 10 s, the column waits counted', () => {
-  const g = quiet('dustbasin'), W = stuckWatch(), us = [];
+  const g = quiet('dustbasin', null, { b7g: false }), W = stuckWatch(), us = []; // v3.17: b7g held off (intended: files abreast, nobody waits); counterpart in tests/rework-7g.test.js
   for (let i = 0; i < 18; i++) us.push(put(g, 0, 'rifle', 200 + (i % 6) * 20, 300 + Math.floor(i / 6) * 20));
   for (let i = 0; i < 6; i++) us.push(put(g, 0, 'tank', 220 + (i % 3) * 28, 380 + Math.floor(i / 3) * 28));
   sim.NAV.st7f2.wait = 0;

@@ -154,9 +154,9 @@ test('a column through Dust Basin\'s ramp; the open-map AI\'s flank; The Citadel
     const us = []; for (let i = 0; i < 20; i++) { const e = spawnUnit(game, myS(), i % 4 ? 'rifle' : 'tank', 200 + (i % 5) * 22, 300 + Math.floor(i / 5) * 22); ctlHold(e, e.u, e.v); us.push(e); }
     command(game, myS(), us.map(e => e.id), 'go', 420, -260); NAV.st7f2.wait = 0;
     for (const f of game.fog) { f.vis.fill(1); f.exp.fill(1); }
-    __run(9); camJump(400, 40); __draw(); return NAV.st7f2.wait;
+    NAV.st7g.file = 0; __run(9); camJump(400, 40); __draw(); return NAV.st7f2.wait + NAV.st7g.file;
   });
-  assert.ok(n > 0, 'units waited their turn');
+  assert.ok(n > 0, 'units waited their turn (v3.17, b7g: or kept their files abreast)');
   await snap(page, 'ramp');
   // the AI's flank: its direct route's entry held by our army, it goes by the other route
   const fl = await page.evaluate(() => {
