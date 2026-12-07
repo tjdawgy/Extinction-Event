@@ -316,7 +316,7 @@ function exKnow7g(g, s, i) {
   const S = g.ex7[i]; if (S.o === s) return 'mine';
   const base = EXP7 + 5 * i, f = g.fog[s];
   for (const id in f.ghosts) { const gh = f.ghosts[id]; if (gh.side === 1 - s && gh.slot >= base && gh.slot <= base + 4) return 'theirs'; }
-  const M = g.sides[s].x7h; if (M && M[i] > g.t) return 'theirs';
+  const M = g.sides[s].xg7h; if (M && M[i] > g.t) return 'theirs';
   return 'free';
 }
 function ai7g(g, s, D, P, mine, theirs, myV, thV) {
