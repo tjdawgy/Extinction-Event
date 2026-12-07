@@ -84,7 +84,14 @@ test('v3.14 baseline: with batch 7f2 off Classic, Two-Lane, Rift Canyon, Shatter
 });
 // v3.16 (batch 7f2): every switch on (b7f2 too), hashed as recorded
 const FP_V316 = ["f2ea828de5f51dafd61fabefef7bb5587aff38bf1dbaaffd776e1ae46ea41282","9cc9970a73d74f168c1af6be39a1ce60148569d712ab1db418f3321969a75409","bb7068949846d4de32c42936a27277c520707ad5ed5a9b887d2988628ed90bf2","ec050883e9a7ceadcf349c209b9951ceb46672f72bac1d81a075b8d6999f5c8c","518060016efe96131d15a6db8330cbc964ebe9d4006b231ff2c90336e37c36af","179275364f4fe1d2aaa2cb168474f1cb3b1d7c18bb782281105ab17d534ece44"]; // recorded on v3.16 (every switch on)
-test('v3.16: every switch on, the six matches reproduce FP_V316 exactly', () => {
-  assert.deepStrictEqual(modern({}, null, [...MATCHES2, RIFT, ISLES, CIT, DUST]), FP_V316);
+// v3.17 (batch 7g): with b7g off the six matches reproduce FP_V316 (the save's switch record as v3.16 wrote it)
+test('v3.16 baseline: with batch 7g off the six matches reproduce FP_V316 exactly', () => {
+  assert.deepStrictEqual(modern({ b7g: false }, { b7b2: true, b7c: true, b7d: true, b7e: true, b7f: true, b7f2: true }, [...MATCHES2, RIFT, ISLES, CIT, DUST]), FP_V316);
 });
-if (require.main === module && process.argv[2] === '--print') console.log(JSON.stringify(modern({}, null, [...MATCHES2, RIFT, ISLES, CIT, DUST])));
+// v3.17 (batch 7g): every switch on (b7g too), the six matches and a Frontier match, hashed as recorded
+const FRONT = ['frontier', ['lastfist', 'bloomhost']];
+const FP_V317 = ["c1840216275f0092cc792d06d9f926b15fb1af35f9d6a20da75811a2f852bd77","61e85d38629587239af89649aedc1308efd8d9e6dc6c0e627f2fe49d18a8b895","7ffaa17f3ad4310a4c42757a7cdf31d74707f114d656542b8d707f36edf7ddca","b5265201a0323f4475117510d2ef1f58f2e8ca8e00dc73ad11819115a8c1b19c","9593cc57a2b40c24864c9ff9fe074fc0b6ae23579285c8ae085a034edb48cfd1","ff4a62e81cdce81a6ea30fd1ff8d20fae3dfbb805069e2d14a264d6b91b53856","12dfced54d81767e81541b2cb303d2e4ad0edbe25439f9e189eeb9b963b498f0"]; // recorded on v3.17 (every switch on; Frontier added)
+test('v3.17: every switch on, the six matches and Frontier reproduce FP_V317 exactly', () => {
+  assert.deepStrictEqual(modern({}, null, [...MATCHES2, RIFT, ISLES, CIT, DUST, FRONT]), FP_V317);
+});
+if (require.main === module && process.argv[2] === '--print') console.log(JSON.stringify(modern({}, null, [...MATCHES2, RIFT, ISLES, CIT, DUST, FRONT])));

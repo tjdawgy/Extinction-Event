@@ -598,16 +598,87 @@ no switch (they change nothing in a match).
 | Battlefield conditions (meteors on lane maps) | Left for 7g | Dust Basin has its own (placeholder) storm |
 | Event lane states (`shut7b`, `laneState7c`, `laneState7d`) | Not used | Their maps only |
 
-## 7g: a large open map with expansions (planned)
+## 7g: Frontier, base expansions, the flood, the crowd fix (v3.17)
 
-- Two safer expansion sites per side and one or two contested sites in the middle.
-- Each faction's expansion structure, about the cost of a mid-tier unit: Last Fist **Outpost**, Bloomhost **Hive Bud**,
-  Axiarch **power anchor**. Each gives 4 extra pads besides the base's 8, for any building except a signature building.
-- The structure dies: buildings on its pads shut down (no production, turrets stop) but stand; rebuilding it switches them
-  back on.
-- Twists: the Hive Bud spreads creep and extends the tunnels; Axiarch buildings there need the anchor alive; the Outpost
-  doubles as a Last Fist Relay.
-- Lane maps keep no expansions.
+One switch `REWORK.b7g` (src/sim/rework-7g.js; map src/sim/maps-frontier.js; art src/render/expansions-7g.js; UI
+src/ui/expansions-7g.js), per game in `g.rw`, on by default, Test Range switch "Batch 7g frontier". Off = v3.16 exactly (FP_V316)
+and Frontier is not listed (newGame refuses it). Every switch on: FP_V317. With b7g on, Classic and Two-Lane play exactly as v3.16
+(the same hashes once the save's switch record is set aside); the crowd rules act only on open maps, expansions only on Frontier.
+
+### Crowds at openings (open maps, with 7f2's traffic rule)
+- Join or spread (`crowd7g`): a unit that has waited `B7G.crowd.join` (4 s) in a column behind a friend who is fighting either joins
+  the fight (a free spot in its reach of a visible enemy within reach + 160, straight from where it stands: `u.j7`) or, with nothing
+  in reach, steps aside to a free spot beside or behind the opening (never further in: `u.sx7`) and stands there 6 s.
+- Files (`lane7g`): where the corridor fits two or three bodies abreast (a ramp), each unit keeps its own file (its id mod the
+  number that fit) and only a friend in its own file ahead makes it wait. 60 Marines leave Dust Basin's plateau through its ramp in
+  40.5 s (v3.16: 62.0 s; audit/sim/b7g-ramp.js; the two ramps are each other's image, so the east ramp is the same).
+- Two ways (`oncoming7g`): with friends coming the other way within 120 ahead, a unit drops its file and walks one column a
+  quarter of the corridor's width to its own side, so two groups pass each other (each keeps to its right).
+- Yielding (7f2's rule) retries: a unit that stopped short of its spot because friends blocked it tries the rest of the way every
+  3 s (blocked 2 s again, it yields again).
+- Gathering (`stage7g`, the positional AI): an army of 12 or more sent into or past an opening at most 140 wide gathers 70 short of
+  it first, then goes on when 70% of its value stands within 160 of the spot, or after 20 s.
+- Counters `NAV.st7g` (join, spread, file, stage).
+
+### Speed-up (no gameplay change, no switch)
+- Unit sprites: recoil kept in quarter steps so the pose cache hits (`sprPose`, `airPose`); the Voidcarrier uses the aircraft pose
+  cache.
+- `rwD` caches the plain definition per tick too.
+- Units off screen (with a margin) are not drawn (`render0`; the Test Range draws everything).
+- Stress test (200 units, Dust Basin, headless, 3 runs): v3.16 44.8 ms a frame (22.3 fps) → 37.5 ms (26.7 fps), 16% less. The
+  30% goal was missed: about half the frame is the canvas filling pixels in headless Chromium, and target search is a quarter of a
+  tick but every unit needs it every tick.
+
+### Frontier
+- 2900 × 1600 (about 4 × 3 screens at 667 × 375), cap 110, `open: true`, `experimental: true` (the "Experimental" tag),
+  `symmetry: 'rot180'`, flat art. Bases in opposite corners on cliff plateaus, each with a wide ramp.
+- Per side: safe site A on a plateau north of the home field (a Spring beside it), safe site B on a mesa further out (a Forge),
+  contested site C on the low ground in the middle (a Refinery; two in the middle in all). The basin in the centre holds the shared
+  Supply Cache. A Watchtower on the north road, a Relay at the basin's edge; each side's closest node is a Refinery
+  (`LAYOUT7A.frontier`).
+- Chokes: the ridge west of the middle against site A's rim, the far mesa's choke at the end of each road, the ramps.
+- HQ to HQ by path 2,695, about 96 s at the median ground speed (28).
+- Listed on map select and in the Test Range's event preview (`EV7B_ALL`); positions for the positional AI in `POS7F2.frontier`.
+
+### Base expansions (Frontier only)
+- A site is a ring on the ground (solid: safe; dashed: contested) with four pad marks. Claim (`tryExpand`, `expandCheck`): an own
+  ground unit (not a temporary one) within 110 of the middle, no enemy ground unit there, no enemy building on its pads, dry ground.
+  Cost **200 credits and 50 energy** (`B7G.ex.cost`; a mid-tier unit is about 150-250 credits). The structure builds over 30 s and
+  can be attacked while it builds.
+- Structures (`BDEF*.exp7`, never on a regular pad): Last Fist **Outpost** (1000 health; a Relay for drop pods: `EXR7` + site in
+  `relay7`, chosen on its panel), Bloomhost **Hive Bud** (1050; spreads creep, a tunnel exit), Axiarch **Power Anchor** (800 + 300
+  shields; a power field, and shields of Axiarch units and buildings within 300 recharge 50% faster: `anchor7g`).
+- Each gives 4 pads (slots `EXP7` + 5 × site + 1..4) for any building but a signature building. Units made there come out at the
+  expansion (Axiarch warp-ins beside it; a player's units hold beside it).
+- The structure gone or unfinished: its buildings shut down (`b.off7`: no production, upgrades, guns, income, supply, creep or
+  power) and stand, drawn dark with a broken-link mark. The owner rebuilds while any stand (the same claim, "Rebuild"); once all are
+  gone anyone can claim the site.
+- Expansion buildings never hold the HQ shield (slot past `FWD_SLOT`, as forward pads).
+- Counters `g.ex7s` (first, built, lost, rebuilt, safe, cont, sites), toasts on built and lost.
+- Codex: each faction's structure on its buildings page; How to Play "Expansions (Frontier)".
+
+### The flood (`EV7B.T.frontier`, kind `fl7g`, the 7b framework)
+- Warning 16:15, Stage 1 17:00, Stage 2 21:00, Stage 3 25:00, the Draw at 30:00; each change 10 s after its stage starts, the
+  ripple line 10 s ahead.
+- Stage 1: the basin shallow. Stage 2: the basin deep, each contested site's surroundings shallow. Stage 3: the contested sites
+  and their approaches deep (`zones7g`, `hz7g`, the map's `flood` polygons).
+- High ground (plateaus, mesas, roads) and the safe sites never flood. Water hurts and slows units only (7b's rules: shallow 40%
+  slower, deep 8% of max health a second); buildings and expansion structures are never hurt; units walk out of ground about to go
+  deep (`out7g`).
+- Banners: "The flood comes in 45 s: the basin in the middle fills first. High ground stays dry", then one per stage. Flat polygons
+  on the field and the minimap (`drawFlood7g`, `drawMinimap7g`).
+
+### The AI's expansions (`ai7g`, every difficulty, Frontier)
+- By personality (`B7G.ai.pk`): Boomer from 2:00, up to 4, near sites first, contested too; Economist from 4:00, up to 3, safe
+  first, contested from 12:00; Turtle from 9:00, up to 2, safe only; Aggressor and Trickster in between.
+- A claim group walks to the site (1 unit for a safe site, 4 for a contested one), claims, guards it 40 s; it fills the pads one
+  building at a time by personality; it rebuilds a fallen structure while its buildings stand.
+- It defends its expansions as it defends home (`ai7f2`'s defend), except while its army is attacking: then only a threat at its
+  base or its gate calls the army back (in a first self-play run, expansion alarms called off most attacks and half the matches
+  were draws) and raids enemy expansions it knows of that are weakly held
+  (`side.r7` with the site).
+- Fog only: it uses its remembered buildings and units in view; a claim that finds the site held is remembered for 120 s
+  (`side.xg7h`). After the flood's Warning it claims no site that will go under.
 
 ### Self-play (v3.16)
 108 Dust Basin + 54 The Citadel, Hard vs Hard, every switch on (docs/BALANCE_AUDIT.md section 26): Dust Basin 54 / 39 / 54%, 2
