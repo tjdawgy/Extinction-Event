@@ -13,7 +13,7 @@ window.botRun=function(sec,o){o=o||{};const B=BOT,dt=1/30,V=new GA.THREE.Vector3
  for(let i=0;i<n&&GA.state==='play';i++){GA.P.hp=100;
   if(o.posts&&((B.postT-=dt)<=0||(GA.map.lvl&&GA.hzAtL(GA.P.x,GA.P.z,GA.P.y)&&B.postT<28))){B.postT=o.hold||30;const p=o.posts[Math.random()*o.posts.length|0];GA.P.x=p[0];GA.P.z=p[1];GA.P.y=p[2];GA.P.vy=0}
   if(o.fixed){GA.P.x=o.fixed[0];GA.P.z=o.fixed[1];GA.P.y=o.fixed[2];GA.P.vy=0}
-  if((B.acc+=dt)>=.1){B.acc=0;let best=null,bd=o.range||18;for(const e of GA.E){if(e.rise<1)continue;const d=Math.hypot(e.x-GA.P.x,e.z-GA.P.z,e.y-GA.P.y);if(d<bd&&GA.losTo(e)){bd=d;best=e}}
+  if((B.acc+=dt)>=.1){B.acc=0;let best=null,bd=o.range||26;for(const e of GA.E){if(e.rise<1)continue;const d=Math.hypot(e.x-GA.P.x,e.z-GA.P.z,e.y-GA.P.y);if(d<bd&&(GA.losTo(e)||e.see||e.seeP)){bd=d;best=e}}
    if(best){GA.P.yaw=Math.atan2(GA.P.x-best.x,GA.P.z-best.z);GA.hurtEnemy(best,(o.dps||110)*.1,V.set(best.x,best.y+1,best.z));if(best.hp<=0)B.kills++}}
   const w=GA.W.n;GA.step(1,dt);if(GA.W.n!==w)B.ws[GA.W.n]=GA.t}
  return {t:GA.t,wave:GA.W.n,left:GA.W.q.length+GA.E.length+GA.WP.length}}`;
