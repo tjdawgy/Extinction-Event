@@ -627,7 +627,9 @@ and Frontier is not listed (newGame refuses it). Every switch on: FP_V317. With 
 - Units off screen (with a margin) are not drawn (`render0`; the Test Range draws everything).
 - Stress test (200 units, Dust Basin, headless, 3 runs): v3.16 44.8 ms a frame (22.3 fps) → 37.5 ms (26.7 fps), 16% less. The
   30% goal was missed: about half the frame is the canvas filling pixels in headless Chromium, and target search is a quarter of a
-  tick but every unit needs it every tick.
+  tick but every unit needs it every tick. Measured again at the end on a quiet machine (tests/rework-7g-perf.js, 2 runs each):
+  v3.16 45.2 ms, v3.17 34.3 ms a frame (24% less; this includes b7g's crowd rules, which change how the 200 units move). A late
+  Frontier match (25:20, 68 units, the flood at Stage 3): 19.1-19.6 ms a frame (about 52 fps), worst frame 100 ms.
 
 ### Frontier
 - 2900 × 1600 (about 4 × 3 screens at 667 × 375), cap 110, `open: true`, `experimental: true` (the "Experimental" tag),
