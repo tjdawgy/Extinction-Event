@@ -874,7 +874,7 @@ const SPR = { scale: 0, map: new Map(), budget: 0 };
 function sprPose(u) { // a stand-in unit snapped to one of the cached poses, with its cache key; null = draw live
   const box = SPR_BOX[u.type];
   if (!box) return typeof airPose === 'function' ? airPose(u) : null; // v2.89: aircraft poses (src/render/units-rework-5a.js)
-  if (u.recoil > 0.02) return null;
+  const rc = u.recoil > 0.02 ? Math.ceil(u.recoil * 4) / 4 : 0; // v3.17 (batch 7g, step 2): firing poses cached in four recoil steps (they were drawn live for 0.2 s after every shot)
   if (u.type === 'worldbreaker' && u.slamT != null && VFX.g && VFX.lastT - u.slamT < 0.6) return null; // v2.83: its slam draws live
   let q = 0, anim = 0, dpk = 0, k = '', sk = 0, gk = 0;
   const spin = typeof SPR_SPIN !== 'undefined' && SPR_SPIN[u.type]; // v2.82: always turning (the Severance's ring)
@@ -895,7 +895,8 @@ function sprPose(u) { // a stand-in unit snapped to one of the cached poses, wit
   else if ((u.type === 'shardling' && VFX.g) && VFX.lastT >= (u.prT || 0)) { pr = 1; k += 'p'; }
   else if (u.type === 'bulwark') { if (u.braceT > VFX.lastT) { br = 1; k += 'b'; } if (VFX.lastT - (u.bkRg ?? -9) < 0.3) { hl = 1 + (Math.floor(VFX.lastT * 4) % 3); k += 'h' + hl; } }
   let ch = 0; if (u.type === 'marksman' && VFX.g && u.chT > VFX.lastT) { ch = 1; k += 'c'; } // v2.86 (batch 4a): a Marksman charging, its lance alight
-  return { key: u.type + u.side + '.' + q + (u.aimAir ? 'a' : '') + k, box, u: { anim, moving: !spin && q > 0, recoil: 0, aimAir: u.aimAir, dpk, sk, gk, rvS, dvT, lt, ltF, crg, dz, pr, br, hl, ch } }; // a Hydra's guns up or level
+  if (rc) k += 'f' + rc;
+  return { key: u.type + u.side + '.' + q + (u.aimAir ? 'a' : '') + k, box, u: { anim, moving: !spin && q > 0, recoil: rc, aimAir: u.aimAir, dpk, sk, gk, rvS, dvT, lt, ltF, crg, dz, pr, br, hl, ch } }; // a Hydra's guns up or level
 }
 function drawUnitArt(c, u, T) {
   const p = sprPose(u);

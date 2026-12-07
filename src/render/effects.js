@@ -1020,7 +1020,9 @@ function render0(c, g, time, sel, selPad) {
   if (g) { drawSelection(c, g, time); drawBuildingSel(c, g, time, false); }
   drawWrecks(c, time);
   // everything on the field, back to front
-  const list = g.ents.filter(seen);
+  // v3.17 (batch 7g, step 2): units well off screen aren't drawn (a margin for tall art, aircraft and what a unit draws around it)
+  const vx0 = cam.x - V.cw / 2 / V.S - 260, vx1 = cam.x + V.cw / 2 / V.S + 260, vy0 = YB() - V.A / V.S - 300, vy1 = YB() + (V.ch - V.A) / V.S + 200, onV = e => { if (e.kind !== 'u') return true; const w = P(e.u, e.v); return w.x >= vx0 && w.x <= vx1 && w.y - (e.z || 0) >= vy0 && w.y - (e.z || 0) <= vy1; };
+  const list = g.range || !(V.S > 0) ? g.ents.filter(seen) : g.ents.filter(e => seen(e) && onV(e)); // not in the Test Range (its rows draw their own views)
   for (const gh of ghosts) list.push({ kind: 'ghost', u: gh.u, v: gh.v, gh });
   for (const n of g.nodes) list.push({ kind: 'node', u: n.u, v: n.v - 1, n });
   for (const x of g.guards || []) if (x.hp > 0 && (g.spectate || visibleTo(g, myS(), x))) list.push(x); // v2.71: relic guards (neutral gold)

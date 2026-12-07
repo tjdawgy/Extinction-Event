@@ -478,15 +478,17 @@ const ART5_WR = 0.7, ART5_SOV = 0.88; // relative to batch 4b's drawn size
    common cycle and still draw live, as does any aircraft mid-recoil, a landing Worldrender and a charging Sovereign.
    The Leviathan's open bay is a pose of its own. The cache key carries the art (sprArtKey: which draw function) and the
    colours drawn, so changing either draws fresh poses; a zoom change clears it (SPR.scale), as before. */
-const AIR_CYC = { aircraft: [30, 6], interceptor: [34, 6], leviathan: [26, 6], medic: [28, 6], drone: [4, 16], razorwing: [15, 8], needlewing: [42, 4], broodtyrant: [3.5, 16], wraithwing: [3, 16], prismwing: [9, 8], shardstorm: [2.2, 24] };
-const AIR_BOX = { aircraft: [-35, -18, 61, 35], interceptor: [-34, -15, 65, 29], leviathan: [-45, -31, 90, 50], medic: [-24, -14, 45, 28], drone: [-14, -12, 26, 20], razorwing: [-28, -31, 54, 46], needlewing: [-26, -11, 48, 28], broodtyrant: [-30, -45, 63, 68], wraithwing: [-25, -23, 48, 46], prismwing: [-15, -14, 30, 26], shardstorm: [-19, -14, 38, 24] };
+const AIR_CYC = { aircraft: [30, 6], interceptor: [34, 6], leviathan: [26, 6], medic: [28, 6], drone: [4, 16], razorwing: [15, 8], needlewing: [42, 4], broodtyrant: [3.5, 16], wraithwing: [3, 16], prismwing: [9, 8], shardstorm: [2.2, 24], voidcarrier: [1.1, 16] }; // v3.17 (batch 7g, step 2): the Voidcarrier cached too (it was drawn live every frame)
+const AIR_BOX = { aircraft: [-35, -18, 61, 35], interceptor: [-34, -15, 65, 29], leviathan: [-45, -31, 90, 50], medic: [-24, -14, 45, 28], drone: [-14, -12, 26, 20], razorwing: [-28, -31, 54, 46], needlewing: [-26, -11, 48, 28], broodtyrant: [-30, -45, 63, 68], wraithwing: [-25, -23, 48, 46], prismwing: [-15, -14, 30, 26], shardstorm: [-19, -14, 38, 24] , voidcarrier: [-38, -24, 76, 46] };
 function airPose(u) {
   const cy = AIR_CYC[u.type], box = AIR_BOX[u.type];
-  if (!cy || !box || (u.recoil || 0) > 0.02) return null;
+  if (!cy || !box) return null;
+  const rc = (u.recoil || 0) > 0.02 ? Math.ceil(u.recoil * 4) / 4 : 0; // v3.17 (batch 7g, step 2): firing poses cached in four recoil steps
   const [k, n] = cy, P = 2 * Math.PI / k, q = ((Math.round((u.anim || 0) / P * n) % n) + n) % n, lvB = u.type === 'leviathan' && u.lvB ? 1 : 0;
   let s = lvB ? 'b' : '';
   if (u.exT > VFX.lastT) s += 'x'; // exiled: drawn in its washed-out colours
-  return { key: 'A' + u.type + u.side + '.' + q + s, box, u: { anim: q * P / n, moving: false, recoil: 0, lvB, side: u.side } };
+  if (rc) s += 'f' + rc;
+  return { key: 'A' + u.type + u.side + '.' + q + s, box, u: { anim: q * P / n, moving: false, recoil: rc, lvB, side: u.side } };
 }
 const ART_ID = new Map();
 function sprArtKey(type, T) { // which art and which colours a cached pose was drawn with

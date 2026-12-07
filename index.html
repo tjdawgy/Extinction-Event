@@ -5046,7 +5046,8 @@ const RW2B_D = {
 };
 const RWD_C = { g: null, t: -1, m: {} };
 function rwD(g, t) { // the definition a unit of type t plays by in game g
-  const f = (RW2B_D[t]) || (RW3A_D[t]) || (RW3B_D[t]) || (RW4A_D[t]) || (RW4B_D[t]) || (RW5B_D[t]) || (RW6A_D[t]), o6 = rwOver6(g, t); if (!f && !o6) return UDEF[t]; // v2.95: and batch 6e's Axiarch costs (rwOver6) // v2.94: batch 6d's values on top (rw6dUnit) // v2.92: batch 6b's Artillery; // v2.87: batch 4b's five; // v2.84: batch 3a's four too; v2.85: 3b's
+  if (g && RWD_C.g === g && RWD_C.t === g.t) { const c = RWD_C.m[t]; if (c) return c; } // v3.17 (batch 7g, step 2): this tick's answer before working it out again (the plain definition is kept too)
+  const f = (RW2B_D[t]) || (RW3A_D[t]) || (RW3B_D[t]) || (RW4A_D[t]) || (RW4B_D[t]) || (RW5B_D[t]) || (RW6A_D[t]), o6 = rwOver6(g, t); if (!f && !o6) { if (g) { if (RWD_C.g !== g || RWD_C.t !== g.t) { RWD_C.g = g; RWD_C.t = g.t; RWD_C.m = {}; } RWD_C.m[t] = UDEF[t]; } return UDEF[t]; } // v2.95: and batch 6e's Axiarch costs (rwOver6) // v2.94: batch 6d's values on top (rw6dUnit) // v2.92: batch 6b's Artillery; // v2.87: batch 4b's five; // v2.84: batch 3a's four too; v2.85: 3b's
   if (RWD_C.g !== g || RWD_C.t !== g.t) { RWD_C.g = g; RWD_C.t = g.t; RWD_C.m = {}; }
   return RWD_C.m[t] || (RWD_C.m[t] = o6 ? Object.assign({}, f ? f(g) : UDEF[t], o6) : f(g)); // v2.93: the game, for batch 6c's per-game numbers
 }
@@ -14174,7 +14175,7 @@ const SPR = { scale: 0, map: new Map(), budget: 0 };
 function sprPose(u) { // a stand-in unit snapped to one of the cached poses, with its cache key; null = draw live
   const box = SPR_BOX[u.type];
   if (!box) return typeof airPose === 'function' ? airPose(u) : null; // v2.89: aircraft poses (src/render/units-rework-5a.js)
-  if (u.recoil > 0.02) return null;
+  const rc = u.recoil > 0.02 ? Math.ceil(u.recoil * 4) / 4 : 0; // v3.17 (batch 7g, step 2): firing poses cached in four recoil steps (they were drawn live for 0.2 s after every shot)
   if (u.type === 'worldbreaker' && u.slamT != null && VFX.g && VFX.lastT - u.slamT < 0.6) return null; // v2.83: its slam draws live
   let q = 0, anim = 0, dpk = 0, k = '', sk = 0, gk = 0;
   const spin = typeof SPR_SPIN !== 'undefined' && SPR_SPIN[u.type]; // v2.82: always turning (the Severance's ring)
@@ -14195,7 +14196,8 @@ function sprPose(u) { // a stand-in unit snapped to one of the cached poses, wit
   else if ((u.type === 'shardling' && VFX.g) && VFX.lastT >= (u.prT || 0)) { pr = 1; k += 'p'; }
   else if (u.type === 'bulwark') { if (u.braceT > VFX.lastT) { br = 1; k += 'b'; } if (VFX.lastT - (u.bkRg ?? -9) < 0.3) { hl = 1 + (Math.floor(VFX.lastT * 4) % 3); k += 'h' + hl; } }
   let ch = 0; if (u.type === 'marksman' && VFX.g && u.chT > VFX.lastT) { ch = 1; k += 'c'; } // v2.86 (batch 4a): a Marksman charging, its lance alight
-  return { key: u.type + u.side + '.' + q + (u.aimAir ? 'a' : '') + k, box, u: { anim, moving: !spin && q > 0, recoil: 0, aimAir: u.aimAir, dpk, sk, gk, rvS, dvT, lt, ltF, crg, dz, pr, br, hl, ch } }; // a Hydra's guns up or level
+  if (rc) k += 'f' + rc;
+  return { key: u.type + u.side + '.' + q + (u.aimAir ? 'a' : '') + k, box, u: { anim, moving: !spin && q > 0, recoil: rc, aimAir: u.aimAir, dpk, sk, gk, rvS, dvT, lt, ltF, crg, dz, pr, br, hl, ch } }; // a Hydra's guns up or level
 }
 function drawUnitArt(c, u, T) {
   const p = sprPose(u);
@@ -16517,15 +16519,17 @@ const ART5_WR = 0.7, ART5_SOV = 0.88; // relative to batch 4b's drawn size
    common cycle and still draw live, as does any aircraft mid-recoil, a landing Worldrender and a charging Sovereign.
    The Leviathan's open bay is a pose of its own. The cache key carries the art (sprArtKey: which draw function) and the
    colours drawn, so changing either draws fresh poses; a zoom change clears it (SPR.scale), as before. */
-const AIR_CYC = { aircraft: [30, 6], interceptor: [34, 6], leviathan: [26, 6], medic: [28, 6], drone: [4, 16], razorwing: [15, 8], needlewing: [42, 4], broodtyrant: [3.5, 16], wraithwing: [3, 16], prismwing: [9, 8], shardstorm: [2.2, 24] };
-const AIR_BOX = { aircraft: [-35, -18, 61, 35], interceptor: [-34, -15, 65, 29], leviathan: [-45, -31, 90, 50], medic: [-24, -14, 45, 28], drone: [-14, -12, 26, 20], razorwing: [-28, -31, 54, 46], needlewing: [-26, -11, 48, 28], broodtyrant: [-30, -45, 63, 68], wraithwing: [-25, -23, 48, 46], prismwing: [-15, -14, 30, 26], shardstorm: [-19, -14, 38, 24] };
+const AIR_CYC = { aircraft: [30, 6], interceptor: [34, 6], leviathan: [26, 6], medic: [28, 6], drone: [4, 16], razorwing: [15, 8], needlewing: [42, 4], broodtyrant: [3.5, 16], wraithwing: [3, 16], prismwing: [9, 8], shardstorm: [2.2, 24], voidcarrier: [1.1, 16] }; // v3.17 (batch 7g, step 2): the Voidcarrier cached too (it was drawn live every frame)
+const AIR_BOX = { aircraft: [-35, -18, 61, 35], interceptor: [-34, -15, 65, 29], leviathan: [-45, -31, 90, 50], medic: [-24, -14, 45, 28], drone: [-14, -12, 26, 20], razorwing: [-28, -31, 54, 46], needlewing: [-26, -11, 48, 28], broodtyrant: [-30, -45, 63, 68], wraithwing: [-25, -23, 48, 46], prismwing: [-15, -14, 30, 26], shardstorm: [-19, -14, 38, 24] , voidcarrier: [-38, -24, 76, 46] };
 function airPose(u) {
   const cy = AIR_CYC[u.type], box = AIR_BOX[u.type];
-  if (!cy || !box || (u.recoil || 0) > 0.02) return null;
+  if (!cy || !box) return null;
+  const rc = (u.recoil || 0) > 0.02 ? Math.ceil(u.recoil * 4) / 4 : 0; // v3.17 (batch 7g, step 2): firing poses cached in four recoil steps
   const [k, n] = cy, P = 2 * Math.PI / k, q = ((Math.round((u.anim || 0) / P * n) % n) + n) % n, lvB = u.type === 'leviathan' && u.lvB ? 1 : 0;
   let s = lvB ? 'b' : '';
   if (u.exT > VFX.lastT) s += 'x'; // exiled: drawn in its washed-out colours
-  return { key: 'A' + u.type + u.side + '.' + q + s, box, u: { anim: q * P / n, moving: false, recoil: 0, lvB, side: u.side } };
+  if (rc) s += 'f' + rc;
+  return { key: 'A' + u.type + u.side + '.' + q + s, box, u: { anim: q * P / n, moving: false, recoil: rc, lvB, side: u.side } };
 }
 const ART_ID = new Map();
 function sprArtKey(type, T) { // which art and which colours a cached pose was drawn with
@@ -20300,7 +20304,9 @@ function render0(c, g, time, sel, selPad) {
   if (g) { drawSelection(c, g, time); drawBuildingSel(c, g, time, false); }
   drawWrecks(c, time);
   // everything on the field, back to front
-  const list = g.ents.filter(seen);
+  // v3.17 (batch 7g, step 2): units well off screen aren't drawn (a margin for tall art, aircraft and what a unit draws around it)
+  const vx0 = cam.x - V.cw / 2 / V.S - 260, vx1 = cam.x + V.cw / 2 / V.S + 260, vy0 = YB() - V.A / V.S - 300, vy1 = YB() + (V.ch - V.A) / V.S + 200, onV = e => { if (e.kind !== 'u') return true; const w = P(e.u, e.v); return w.x >= vx0 && w.x <= vx1 && w.y - (e.z || 0) >= vy0 && w.y - (e.z || 0) <= vy1; };
+  const list = g.range || !(V.S > 0) ? g.ents.filter(seen) : g.ents.filter(e => seen(e) && onV(e)); // not in the Test Range (its rows draw their own views)
   for (const gh of ghosts) list.push({ kind: 'ghost', u: gh.u, v: gh.v, gh });
   for (const n of g.nodes) list.push({ kind: 'node', u: n.u, v: n.v - 1, n });
   for (const x of g.guards || []) if (x.hp > 0 && (g.spectate || visibleTo(g, myS(), x))) list.push(x); // v2.71: relic guards (neutral gold)

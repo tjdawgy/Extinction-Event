@@ -37,7 +37,8 @@ const RW2B_D = {
 };
 const RWD_C = { g: null, t: -1, m: {} };
 function rwD(g, t) { // the definition a unit of type t plays by in game g
-  const f = (RW2B_D[t]) || (RW3A_D[t]) || (RW3B_D[t]) || (RW4A_D[t]) || (RW4B_D[t]) || (RW5B_D[t]) || (RW6A_D[t]), o6 = rwOver6(g, t); if (!f && !o6) return UDEF[t]; // v2.95: and batch 6e's Axiarch costs (rwOver6) // v2.94: batch 6d's values on top (rw6dUnit) // v2.92: batch 6b's Artillery; // v2.87: batch 4b's five; // v2.84: batch 3a's four too; v2.85: 3b's
+  if (g && RWD_C.g === g && RWD_C.t === g.t) { const c = RWD_C.m[t]; if (c) return c; } // v3.17 (batch 7g, step 2): this tick's answer before working it out again (the plain definition is kept too)
+  const f = (RW2B_D[t]) || (RW3A_D[t]) || (RW3B_D[t]) || (RW4A_D[t]) || (RW4B_D[t]) || (RW5B_D[t]) || (RW6A_D[t]), o6 = rwOver6(g, t); if (!f && !o6) { if (g) { if (RWD_C.g !== g || RWD_C.t !== g.t) { RWD_C.g = g; RWD_C.t = g.t; RWD_C.m = {}; } RWD_C.m[t] = UDEF[t]; } return UDEF[t]; } // v2.95: and batch 6e's Axiarch costs (rwOver6) // v2.94: batch 6d's values on top (rw6dUnit) // v2.92: batch 6b's Artillery; // v2.87: batch 4b's five; // v2.84: batch 3a's four too; v2.85: 3b's
   if (RWD_C.g !== g || RWD_C.t !== g.t) { RWD_C.g = g; RWD_C.t = g.t; RWD_C.m = {}; }
   return RWD_C.m[t] || (RWD_C.m[t] = o6 ? Object.assign({}, f ? f(g) : UDEF[t], o6) : f(g)); // v2.93: the game, for batch 6c's per-game numbers
 }
