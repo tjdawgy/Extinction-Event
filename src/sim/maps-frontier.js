@@ -56,7 +56,7 @@ MAPS.frontier = (() => {
   ];
   return {
     id: 'frontier', v: 1, open: true, experimental: true,
-    display: { name: 'Frontier', desc: 'A big open map with base expansions: claim sites for 4 more pads. High ground stays dry; the middle floods late.', thumb: { style: 'open', tint: '#2f3a2c' } },
+    display: { name: 'Frontier', desc: 'A big open map with expansion sites for more pads. High ground stays dry; the middle floods late.', thumb: { style: 'open', tint: '#2f3a2c' } },
     size: { w: W, h: H },
     armyCap: 110,
     symmetry: 'rot180',

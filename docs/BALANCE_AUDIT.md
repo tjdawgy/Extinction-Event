@@ -1792,3 +1792,57 @@ worst frame about 285-300 ms on both. Dust Basin costs about 20% more than Class
 - **The Axiarchs take 63% of The Citadel's hazard losses** (the bar is for new maps and events; The Citadel isn't new). The
   breach-and-rush into the courtyard puts their army under the Stage 2 giant meteors. Suggested: none yet; watch it.
 - **Raids are rare** (0.4-0.8 a side a match): a raid needs a seen, weakly held enemy node, and fog hides most of them.
+
+## 27. After batch 7g (v3.17): Frontier, base expansions, the Frontier flood, the crowd fix
+
+One switch, `REWORK.b7g` (src/sim/rework-7g.js; map src/sim/maps-frontier.js), on by default, Test Range switch "Batch 7g frontier".
+Off = v3.16 exactly (FP_V316) and Frontier is not listed. FP_V317 (every switch on). What it does is in docs/MAPS.md "7g". New
+numbers: an expansion costs 200 credits and 50 energy and builds over 30 s (Outpost 1000 health, Hive Bud 1050, Power Anchor 800 +
+300 shields); the Power Anchor recharges shields 50% faster within 300. No existing unit or building number changed.
+
+### 27.1 Self-play (108 Frontier + 54 Dust Basin, Hard vs Hard, persona-balanced, every switch on, `--maxT 1810`)
+
+audit/logs-p1/selfplay7g-fr600, -fr1000, -dust600; report audit/sim/b7g-report.js → audit/logs-p1/b7g/report7g.md (the full
+tables). 0 errors. A first run (77 Frontier matches on an earlier build) had 37 draws and a median of 29:21: expansion alarms called
+the AI's attacks off. The fix (attacking, only a threat at the base or its gate calls the army back), the head-on rule and the yield
+retry went in, and the whole run was redone on the final build; that first run is not in the tables.
+
+| bar | result | |
+|---|---|---|
+| Frontier: at most 8 draws | 21 of 108 | **missed** |
+| Frontier: median at most 22:00 | 22:18 | **missed** |
+| Frontier: a unit stuck over 10 s in at most 2 matches | 5 matches (6 units, longest 24 s) | **missed** |
+| Dust Basin: a unit stuck over 10 s in at most 2 matches | 5 of 54 (7f2: 12 of 108) | **missed** |
+| Frontier: every faction 30-65% | 36 / 35 / 50% | met |
+| Frontier: each start side 40-60% (of decided) | 48 / 52% | met |
+| Frontier: most matches expanding, every faction | 70, 71, 71 of 72 | met |
+| Frontier: first expander wins at most 70% (of decided) | 63% (54 of 86) | met |
+| Frontier: no faction over 50% of hazard (flood) losses | 39 / 49 / 12% | met |
+| Dust Basin: no faction below 30% | 42 / 44 / 64% | met |
+
+Win rates (95% intervals):
+
+| | Last Fist | Bloomhost | Axiarchs | Boomer | Economist | Turtle |
+|---|---|---|---|---|---|---|
+| Frontier | 36% (26-48) | 35% (25-46) | 50% (39-61) | 56% | 35% | 31% |
+| Dust Basin | 42% (27-58) | 44% (30-60) | 64% (48-78) | 50% | 44% | 56% |
+
+Pairings on Frontier (first named): Last Fist vs Bloomhost 36% (9 draws), Last Fist vs Axiarchs 36%, Bloomhost vs Axiarchs 31%.
+Dust Basin: 44%, 39%, 33%. Bloomhost on Dust Basin: 44% (7f2: 39%); against the Axiarchs 33% (7f2: 33%).
+
+| map | median | longest | draws | Warning | Stage 1 | Stage 2 | Stage 3 |
+|---|---|---|---|---|---|---|---|
+| Frontier | 22:18 | 30:00 | 21 | 86 | 83 | 60 | 39 |
+| Dust Basin | 15:17 | 26:58 | 0 | 30 | 28 | 22 | 3 |
+
+Expansions per side per match: Last Fist 3.5 built (2.3 safe, 1.2 contested, 1.7 lost), Bloomhost 3.2, Axiarchs 3.3; by
+personality Boomer 5.3 (first at 4:10, 2.8 contested), Economist 2.9 (4:58), Turtle 1.9 (10:03, never contested). Rebuilds are rare
+(0.0-0.1 a match): a structure that falls usually loses its pads' buildings soon after.
+
+### 27.2 Flags
+- Frontier draws (21) and length: about one match in five reaches 30:00. The Boomer wins 56%, the Turtle 31%: the expansion
+  economy favours the early expander, and a Turtle's two late safe sites make a base that two AIs rarely break before the Draw.
+- Dust Basin: the Axiarchs 64% (7f2: 54%), Dust Basin's west start 59% (in the band), Bloomhost 51% of the meteor losses (not a
+  Dust Basin bar this batch).
+- Stuck units: down on Dust Basin (12 of 108 → 5 of 54, about the same rate per match), still above the bar on both maps; on
+  Frontier most are at the east plateau's ramp foot (2315, -200).

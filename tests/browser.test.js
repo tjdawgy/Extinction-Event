@@ -261,7 +261,7 @@ test('a resumed match keeps its personality (and still does not show it)', { ski
   await page.close();
 });
 
-test('unit sprite cache: every cached pose fits its box (aircraft too, v2.89); recoil and mixed-cycle aircraft draw live', { skip }, async () => {
+test('unit sprite cache: every cached pose fits its box (aircraft too, v2.89); recoil in quarter steps is cached (v3.17), mixed-cycle aircraft draw live', { skip }, async () => {
   const { page, errors } = await openPage(browser, PHONE);
   const r = await page.evaluate(() => {
     const out = [], b = 2.5, pad = 40;
@@ -280,10 +280,10 @@ test('unit sprite cache: every cached pose fits its box (aircraft too, v2.89); r
     return { out, live: sprPose({ type: 'rifle', side: 0, anim: 0, moving: false, recoil: 0.5 }), air: sprPose({ type: 'aircraft', side: 0, anim: 0, moving: true, recoil: 0 }), mixed: ['cloudwing', 'worldrender', 'voidcarrier', 'sovereign'].map(type => sprPose({ type, side: 0, anim: 0, moving: true, recoil: 0 })), airRecoil: sprPose({ type: 'aircraft', side: 0, anim: 0, recoil: 0.5 }) };
   });
   assert.deepStrictEqual(r.out, []);
-  assert.strictEqual(r.live, null, 'a unit mid-recoil is drawn live');
+  assert.notStrictEqual(r.live, null, 'a unit mid-recoil: its quarter-step pose is cached (v3.17; v3.16 drew it live)');
   assert.ok(r.air && r.air.key[0] === 'A', 'a Gunship is drawn from the cache (v2.89)');
-  assert.deepStrictEqual(r.mixed, [null, null, null, null], 'the Cloudwing, Worldrender, Voidcarrier and Sovereign draw live');
-  assert.strictEqual(r.airRecoil, null, 'an aircraft mid-recoil is drawn live');
+  assert.deepStrictEqual(r.mixed.map(x => x === null), [true, true, false, true], 'the Cloudwing, Worldrender and Sovereign draw live; the Voidcarrier is cached (v3.17)');
+  assert.notStrictEqual(r.airRecoil, null, 'an aircraft mid-recoil: its quarter-step pose is cached (v3.17)');
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

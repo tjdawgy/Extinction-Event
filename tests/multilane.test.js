@@ -18,7 +18,7 @@ test('the test map is valid, and only the test kit can load it: the game ships C
   assert.strictEqual(sim.MAP.id, 'twolane-test');
   assert.ok(sim.MAP_2D && sim.MAP_LANED);
   assert.ok(!classic.MAP_2D && !classic.MAP_LANED && classic.MAP.id === 'classic');
-  assert.strictEqual(Object.keys(classic.MAPS).join(), 'classic,twolane,threelane,riftcanyon,isles,citadel,dustbasin', 'the game has Classic, Two-Lane (v2.65), Three-Lane (v2.70), Rift Canyon (v3.10), Shattered Isles (v3.11) The Citadel (v3.13) and Dust Basin (v3.14), never the test map');
+  assert.strictEqual(Object.keys(classic.MAPS).join(), 'classic,twolane,threelane,riftcanyon,isles,citadel,dustbasin,frontier', 'the game has Classic, Two-Lane (v2.65), Three-Lane (v2.70), Rift Canyon (v3.10), Shattered Isles (v3.11) The Citadel (v3.13), Dust Basin (v3.14) and Frontier (v3.17), never the test map');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(!html.includes('twolane-test'), 'the test map is not in index.html');
 });

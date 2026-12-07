@@ -1,5 +1,5 @@
 /* ---------- Batch 7g (v3.17): the expansion structures (src/sim/rework-7g.js, BDEF*.exp7), the sites and the Frontier flood ----------
-   Flat, crisp shapes in each faction's 5d building language (no glow, blur or shadowBlur):
+   Flat, crisp shapes in each faction's 5d building language (no glow, blur or soft shadows):
    - Last Fist Outpost: a prefab command block on a gunmetal plinth, a landing pad for drop pods (it is a pod Relay), a comms mast;
    - Bloomhost Hive Bud: a young carapace mound on its creep bed, a tunnel orifice in front (it is a tunnel exit), sacs and spines;
    - Axiarch Power Anchor: a tall team obelisk over an obsidian plinth, three floating shards and a ring (its shield field).

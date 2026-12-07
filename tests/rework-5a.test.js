@@ -30,7 +30,7 @@ test('aircraft poses: each cached type has a cycle and a box; the cache key carr
   const cyc = RENDER.match(/const AIR_CYC = \{([^}]*)\}/)[1], box = RENDER.match(/const AIR_BOX = \{([^}]*)\}/)[1];
   const types = [...cyc.matchAll(/(\w+): \[/g)].map(m => m[1]);
   for (const t of ['aircraft', 'interceptor', 'leviathan', 'medic', 'drone']) assert.ok(types.includes(t), `${t} is cached`);
-  for (const t of ['cloudwing', 'worldrender', 'voidcarrier', 'sovereign']) assert.ok(!types.includes(t), `${t} draws live (no common cycle)`);
+  for (const t of ['cloudwing', 'worldrender', 'sovereign']) assert.ok(!types.includes(t), `${t} draws live (no common cycle)`); assert.ok(types.includes('voidcarrier'), 'the Voidcarrier is cached (v3.17: one cycle, its box)');
   for (const t of types) assert.ok(new RegExp(`\\b${t}: \\[-`).test(box), `${t} has a box`);
   assert.match(RENDER, /const key = p\.key \+ sprArtKey\(u\.type, T\);/);
   assert.match(RENDER, /return '\|' \+ id \+ T\.main \+ T\.hull \+ T\.light \+ T\.glow;/);

@@ -162,9 +162,14 @@ Object.assign(B7G, {
   ex: { cost: { c: 200, e: 50 }, r: 110, pads: [[-82, -62], [82, -62], [-82, 62], [82, 62]], out: 120, anchorR: 300, anchor: 1.5, creepR: 1.0 },
 });
 // The three structures (one role, exp7, per faction; drawn by the art's exp7 entries)
-BDEF.exp7 = { name: 'Outpost', desc: 'An expansion structure: claim an expansion site with a ground unit there and build it for 4 more building pads. It also works as a Relay for your drop pods.', cost: B7G.ex.cost, hp: 1000, half: 30, h: 50, time: 30, noPad: true, exp7: true, up: [null, null, null, null] };
-BDEF_BH.exp7 = { name: 'Hive Bud', desc: 'An expansion structure: claim an expansion site with a ground unit there and grow it for 4 more building pads. It spreads creep around the site and works as a tunnel exit.', cost: B7G.ex.cost, hp: 1050, half: 30, h: 24, time: 30, noPad: true, exp7: true, up: [null, null, null, null] };
-BDEF_AX.exp7 = { name: 'Power Anchor', desc: 'An expansion structure: claim an expansion site with a ground unit there and form it for 4 more building pads. It holds a power field, and your units and buildings near it recharge shields 50% faster.', cost: B7G.ex.cost, hp: 800, shp: 300, half: 30, h: 58, time: 30, noPad: true, exp7: true, up: [null, null, null, null] };
+BDEF.exp7 = { name: 'Outpost', cost: B7G.ex.cost, hp: 1000, half: 30, h: 50, time: 30, noPad: true, exp7: true, up: [null, null, null, null] };
+BDEF_BH.exp7 = { name: 'Hive Bud', cost: B7G.ex.cost, hp: 1050, half: 30, h: 24, time: 30, noPad: true, exp7: true, up: [null, null, null, null] };
+BDEF_AX.exp7 = { name: 'Power Anchor', cost: B7G.ex.cost, hp: 800, shp: 300, half: 30, h: 58, time: 30, noPad: true, exp7: true, up: [null, null, null, null] };
+// Live texts (v2.45's rule: no number written into a description): the pad count and the Anchor's recharge read from B7G.ex
+for (const [D, verb, more] of [[BDEF.exp7, 'build', () => 'It also works as a Relay for your drop pods.'], [BDEF_BH.exp7, 'grow', () => 'It spreads creep around the site and works as a tunnel exit.'], [BDEF_AX.exp7, 'form', () => `It holds a power field, and your units and buildings near it recharge shields ${Math.round((B7G.ex.anchor - 1) * 100)}% faster.`]]) {
+  Object.defineProperty(D, 'desc', { get: () => `An expansion structure: claim an expansion site with a ground unit there and ${verb} it for ${B7G.ex.pads.length} more building pads. ${more()}`, enumerable: true, configurable: true });
+  const t = () => `${B7G.ex.pads.length} expansion pads`; D.tiers = [null]; for (let k = 1; k <= 3; k++) Object.defineProperty(D.tiers, k, { get: t, enumerable: true });
+}
 const ex7On = g => !!(g && g.ex7);
 const exSite7 = k => Math.floor((k - EXP7) / 5), exK7 = k => (k - EXP7) % 5;
 const exPos7 = k => { const S = MAP.sites[exSite7(k)], j = exK7(k); return j ? { u: S.at[0] + B7G.ex.pads[j - 1][0], v: S.at[1] + B7G.ex.pads[j - 1][1] } : { u: S.at[0], v: S.at[1] }; };
