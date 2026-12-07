@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.6.2**
+Version: **GA v0.7.2**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -30,36 +30,67 @@ again within 8 s, it follows a distance map to the player for 6 s (`navField`, `
   before, 61 after. The Ruins deaths come at wave 8, when the water reaches 1.6 and
   the whole floor is deep: the only dry ground is rooftops enemies can't climb, so
   there is nowhere to walk out to.
-- Stuck backstop (`BACKSTOP` 20 s, `respawn`): an enemy that has got no closer to the
-  player for 20 s goes back to a spawn point with its normal spawn effect, keeping its
-  health and shield: a Bloomhost enemy rises again at the hive nearest the player, an
-  Axiarch warps in again (a 1.5 s ring, at least 15 m away). Not counted as stuck: an
-  enemy within melee reach, a Lancer within 24 m or a Spitter within 19 m (holding its
-  range on purpose), or one chasing you in sight (it moved at least 40% of its speed in
-  the last second and sees you within 14 m), so kiting an enemy never teleports it.
+- Stuck backstop (GA v0.7, `STUCK`, `stuckTick`, `respawn`): an enemy that has made no
+  progress along its route for 10 s goes back to a spawn point when you can't see it (off
+  screen, or behind cover: `inSight`), and after 20 s even when you can. It respawns with
+  its normal spawn effect, keeping its health and shield: a Bloomhost enemy rises again at
+  a spawn point (the hive nearest you on the round maps), an Axiarch warps in again (a
+  1.5 s ring, at least 15 m away). Progress is measured against a checkpoint, the spot
+  where it last made progress, in the current route field: an enemy you outrun is never
+  "stuck" (GA v0.6.2 compared against the best distance it ever had, so moving away made
+  chasers look stuck). Not counted as stuck: an enemy within melee reach on your level, a
+  Lancer within 24 m that sees you or a Spitter within 19 m (holding range on purpose), one
+  chasing you in sight, and one waiting at the spot nearest you that it can reach when the
+  routes can't reach you (you on a crate, a standing stone or in deep water). Every stall
+  of 6 s is logged for the test bot (`SLOG`: map, spot, type, cause).
 - Last enemies: when 3 or fewer are left in a wave (nothing still to spawn or warp in),
   a small flat pink arrow points to each one: at the screen edge for one off screen, or
   pointing down above one on screen (`lastArrows`, `.earw`). No glow. Every hazard starts at wave 6
 (`HZ.from`), shows a flat, crisp warning first, hurts enemies too, and nothing dodges it
 automatically.
-- **Scorched Outpost** (`outpost`): the GA v0.2 arena (round, radius 41, concrete cover,
-  four towers). Hazard: meteors. A red ring (radius 3.2, with a shrinking inner ring as
-  the countdown) on the ground for 2 s, then an impact that hits anything inside: 30 to
-  the player, 60 to enemies. One every 7 s at wave 6, down to one every 2.8 s; aimed near
-  the player (`HZ.met`).
-- **Lava Rift** (`rift`): a canyon 38 × 80 between cliffs. Two raised paths (0.8 high, walk
-  onto them) with two lava channels between them, crossed by rock bridges at z -14, 0 and
-  14; the outer floor holds four high rock ledges (3.1, a double jump) and low rocks.
-  Lava hurts once on entry and every second you stand in it (12 to the player, 15 to
-  enemies). Hazard: one channel widens over the centre strip and its bridges for 14 s,
-  marked first by flashing yellow stripes for 3.5 s and a banner (`HZ.lava`).
-- **Flooded Ruins** (`ruins`): broken buildings with flat rooftops (1.5 to 3.2 high) and low
-  broken walls, all in shallow water (0.35) that slows everyone in it by 40%. Hazard: the
-  water rises in stages (wave 6 to 0.95, wave 8 to 1.6, wave 10 to 2.2; `HZ.wat`), each
-  with a banner and flashing yellow waterline bands on the buildings for 5 s, then a 6 s
-  rise. Water more than 1 m deep hurts every second (7 to the player, 5 to enemies), so
-  the rooftops become key; when the floor is deep, Axiarchs warp onto rooftops. Below the
-  water line the view gets a flat blue tint.
+- **Scorched Outpost** (`outpost`, rebuilt in GA v0.7.1 on the levelled system, 120 × 120,
+  turned 180° for two teams, north and south): a fortified Last Fist outpost under the
+  burning sky. A square perimeter wall (outer faces at ±40, 4 m thick, 3 m high) whose top
+  is a walkway (mid) with a parapet with gaps; a 10 m gate in each side, bridged at walkway
+  height; ramps up to the walkway inside (two on the north and south walls, one on the east
+  and west) and step blocks as double-jump routes. Two watchtowers (high, 6 m, 9 × 9) in
+  opposite corners (south-east and north-west), each up a ramp from the walkway or a 4.5 m
+  step block on the other walkway. In the centre a command bunker you can walk into (doors
+  north and south, windows east and west, consoles and a map table) with a ramp up to its
+  roof (mid) on the east and west, sandbags on the roof. Trenches (1 m deep, ramps at their
+  ends) with sandbags on their lips, sandbag rings, crates, a wrecked tank and fuel drums
+  inside; rocks and slabs outside. 8 spawn spots outside the walls, 35-55 m out. Hazard
+  from wave 6: meteors, as before (a red ring of 3.2 m with a shrinking inner ring for 2 s,
+  then an impact: 30 to the player, 60 to enemies, one every 7 s at wave 6 down to one
+  every 2.8 s, aimed near the player; `HZ.met`). The ring lies on the highest surface at its spot
+  (ground, walkway, tower or bunker roof), and the impact hits only what is under open sky
+  from 1.5 m below the ring to 4 m above it: inside the bunker you are safe.
+- **Lava Rift** (`rift`, rebuilt in GA v0.7.1, 120 × 120, turned 180° for two teams, west and
+  east): a deep canyon with the lava river (10 m wide, 1.2 m below the banks) down the
+  middle. On each side a bank (0, 17 m wide), a mid shelf (3) and a high shelf (6) against
+  the canyon wall. Ramps bank to mid shelf (two a side), caves (covered ramps through the
+  rock) mid to high shelf (two a side), step blocks (1.5 and 4.5) as double-jump routes.
+  Three rock bridges: a high arch in the centre (6 m, 6 wide, shelf to shelf, with low cover
+  on it) and two low ones over the river (z ±30). Boulders on the banks and outcrops on
+  the shelves. Lava hurts on entry and every second (12 to the player, 15 to enemies).
+  Hazard from wave 6: the river widens over one bank's inner half (x 5 to 12) for 14 s,
+  marked first by flashing yellow stripes for 3.5 s and a banner (`HZ.lava`, `MAP.lavaH`).
+  8 spawn spots: the banks' far ends and the high shelves' corners.
+- **Flooded Ruins** (`ruins`, rebuilt in GA v0.7.1, 120 × 120, turned 180° for two teams): a
+  ruined city block in shallow water (0.35, 40% slower). Seven broken two-storey buildings
+  (a centre one and three a side): ground floor, a second floor at 3 m and a roof at 6 m
+  with parapets; doors (5 m) on two sides, windows on both floors, a stair inside up to the
+  second floor and another up through a hole in the roof, a broken patch in each roof, and
+  two rubble ramps outside up to breaches (5 m) in the walls at the second floor.
+  Skywalks (6 m, 5 wide) join the roofs into two rings through the centre building
+  (centre to west and east buildings, west to north, north to east, and the turn). Hazard
+  from wave 6: the water rises in stages (wave 6 to 0.95, wave 8 to 1.6, wave 10 to 2.2;
+  `HZ.wat`), each with a banner and flashing yellow waterline bands round every building
+  for 5 s, then a 6 s rise. Water more than 1 m deep hurts every second (7 to the player,
+  5 to enemies); the second floors and roofs stay dry. Enemies route round deep water and
+  walk up the rubble ramps and stairs out of it; once the street is deep (or about to be),
+  Bloomhost burst up through the roofs' broken patches and Axiarchs warp onto the roofs
+  (`D.spawnDry`: two spots on each outer roof, never the centre one).
 
 - **Plateau Isle** (`isle`, GA v0.6, 120 × 120, the same from all four sides): a round
   grassy plateau (high, 6 m, 55 across) in a deep sea, with a shallow sandy shelf round it
@@ -114,10 +145,215 @@ automatically.
   Brutes 22-28 s, Bastions 35-50 s; on a bridge: Shardlings 10-12 s, Brutes 22-29 s; on a
   perch: Swarmers 15-17 s, Bastions 45-54 s. Under a bridge, enemies on the ground reach
   you there; on the bridge, an enemy below can't hit you (checked).
+- **Arcology** (`arcology`, GA v0.7.2, 100 × 100, turned 180° for two teams): a Last Fist
+  arcology block, indoors. Floors at 0, 4 and 8 m and a walkable roof at 12 m (a double
+  jump reaches about 3.5 m, so only the stairs go up a floor). Six stairwells, one in each
+  corner and two by the centre: switchback flights 5.5 wide with a landing at each half
+  storey, a door 6 wide on every floor and a hut on the roof. On every floor two corridor
+  rings (the balconies round the atrium, an outer ring 6 wide) joined by a radial corridor
+  and by rooms with doors 5 wide on both sides. Rooms (the same plan turned for the other
+  half): two hangars two storeys high on the ground floor (a dropship, crates, drums; a
+  gantry across each on the 4 m floor), armories (weapon racks, counters), server halls
+  (rows of racks as cover), labs (benches, specimen tanks), offices (desk islands with a
+  screen), security, storage and a workshop. The atrium (20 × 20) is open from the ground
+  to a glass skylight you can walk on, with balconies and rails on the 4 and 8 m floors and
+  one bridge across on the 4 m floor; a planter in the middle. The roof: air handlers, a
+  mast, a landing pad's markings, a parapet. Windows in the outer wall look over a city of
+  flat dark towers. Look: flat panelled metal, the Last Fist blue stripe on edges (door
+  lintels, balconies, the bridge, stairs, the parapet), flat white ceiling panels, crisp
+  yellow-and-black hazard stripes; no glow, halos or blur. Enemies arrive from the
+  stairwells' half landings, the vents at the outer ring's dead ends and the service shafts
+  at the radial corridors' ends (36 spots), never in sight (`MAP.hidden`: a spot you can see
+  is never used while another isn't; an Axiarch warp you can see by the time it lands moves
+  to a hidden spot). Start: on the bridge. Hazard from wave 6: the lockdown (below).
+
+## Stuck enemies (GA v0.7)
+A headless bot (god mode, 20 s steps of game time, moving between random reachable spots
+every 30 s and off any spot that floods) played 10 waves on every map against both
+factions, twice, on GA v0.6.2 (with the same stall logging and progress check added) and on
+GA v0.7. Stalls are enemies with no progress along their route for 6 s.
+| Map | Faction | Stalls v0.6.2 → v0.7 | Respawns v0.6.2 → v0.7 |
+|---|---|---|---|
+| Scorched Outpost | Bloomhost | 2 → 0 | 1 → 0 |
+| Scorched Outpost | Axiarchs | 0 → 0 | 0 → 0 |
+| Lava Rift | Bloomhost | 60 → 67 | 4 → 35 |
+| Lava Rift | Axiarchs | 11 → 19 | 3 → 4 |
+| Flooded Ruins | Bloomhost | 10 → 16 | 4 → 8 |
+| Flooded Ruins | Axiarchs | 457 → 507 | 283 → 390 |
+| Plateau Isle | Bloomhost | 14 → 33 | 3 → 11 |
+| Plateau Isle | Axiarchs | 18 → 17 | 3 → 8 |
+| Cliff Station | Bloomhost | 34 → 12 | 19 → 6 |
+| Cliff Station | Axiarchs | 28 → 4 | 17 → 0 |
+| The Spire | Bloomhost | 25 → 6 | 12 → 1 |
+| The Spire | Axiarchs | 33 → 4 | 11 → 1 |
+(Respawns and repeat stalls go up wherever an enemy is cut off for good, because the
+backstop now fires at 10 s instead of 20 s. Plateau Isle against the Bloomhost, 6 more runs
+each with the backstop held at 20 s: 15.8 stalls and 1.7 respawns a run on v0.7, 15.3 and
+4.3 on v0.6.2: the same, within noise.)
+Causes found and fixed (all in the levelled maps' code):
+- The player where the routes don't reach (in deep water or lava, on a crate, a standing
+  stone, or a ledge only a jump reaches): no enemy had a route, so they walked straight at
+  the player into walls. Now the routes lead to the open ground nearest the player
+  (`navFieldL`'s fallback, `F.fb`: every open node within 30 m seeds it at its distance
+  plus twice its height difference), and an enemy waiting there is holding, not stuck.
+- A body beside a cliff whose 1 m cell had only the other level's surface was put on the
+  wrong node (`nodeOf`): an enemy on Plateau Isle's rim "was" on the shelf below and stood
+  still above a player there. Now `nodeOf` takes the surface the body stands on, from a
+  neighbouring cell if needed, and an enemy whose route drops off an edge walks on over it
+  (`flowL`).
+- The shortcut "straight at the player when the route is about straight" walked enemies into
+  the side of a ramp (Cliff Station, the catwalk ramps) and the routes walked them back, over
+  and over. Now it needs a walkable straight line (`walkLine`).
+- Routes stepped onto a ramp from its side where the side was almost a step high; a body
+  coming at it diagonally was pushed off and tried again (The Spire's mid-to-top ramps).
+  Now a route steps onto a ramp from its side only where it's within 0.3 m (`buildNav`).
+- Cliff Station: two low walls at x ±46 and ±40 on the catwalk front left a 1 m gap no
+  enemy fits through, which the routes used. Moved to ±47 and ±39 (a 3 m gap).
+- Lava Rift and Flooded Ruins (the old round-obstacle maps): enemies cut off on a raised
+  path while a lava channel is widened, and Axiarchs warped onto rooftops they can't leave
+  once the floor is deep water. These are the maps' layouts; both maps are rebuilt in Part 2
+  of GA v0.7.
+Left: short jams of several enemies on a narrow ramp or jetty (Plateau Isle's surge waves,
+Cliff Station's Bastions), which clear on their own or through the backstop.
+After the rebuild (GA v0.7.1; the same survey, two runs of 10 waves each, the bot now
+shooting out to 26 m and at anything that sees it, so Lancers holding range at 22 m don't
+stall a wave):
+| Map | Faction | Stalls | Respawns | Waves |
+|---|---|---|---|---|
+| Scorched Outpost | Bloomhost | 0 | 0 | 20 |
+| Scorched Outpost | Axiarchs | 2 | 1 | 20 |
+| Lava Rift | Bloomhost | 0 | 0 | 20 |
+| Lava Rift | Axiarchs | 1 | 1 | 20 |
+| Flooded Ruins | Bloomhost | 2 | 2 | 20 |
+| Flooded Ruins | Axiarchs | 0 | 0 | 20 |
+| Plateau Isle | Bloomhost | 15 | 7 | 20 |
+| Plateau Isle | Axiarchs | 3 | 2 | 20 |
+| Cliff Station | Bloomhost | 0 | 0 | 20 |
+| Cliff Station | Axiarchs | 0 | 0 | 20 |
+| The Spire | Bloomhost | 0 | 0 | 20 |
+| The Spire | Axiarchs | 11 | 10 | 20 |
+Left: Plateau Isle's surge jams on the jetties (Bloomhost), and The Spire at wave 10 with the
+bot parked on a crate in the lava-filled ground floor (one run: the enemies wait on the
+mid ring's edge, the nearest dry spot, and the backstop moves them).
+
+## Rebuilt maps (GA v0.7.1)
+Scorched Outpost, Lava Rift and Flooded Ruins are levelled maps now (`lvl: 1`), built with
+the same builder as the GA v0.6 maps plus: walls with openings (`B.wall`: doors, windows and
+breaches; the part under an opening is walkable, the rest nobody stands on), floors with
+holes (`B.holes`), a 180° turn for the two halves (`MR`), textures scaled to the world
+(`wuv`), Lava Rift's own lava shape (`MAP.lavaH`) and meteors on levelled maps. The old
+round-obstacle code is still in the file but no map uses it.
+Routing fixes found while testing them (they apply to every levelled map):
+- A drop needs the column it falls down to be open (`buildNav`'s `fall`): routes went off a
+  roof over its parapet onto the second floor below.
+- A body falling more than a step takes its own cell's surface (`nodeOf`): one dropping
+  through a hole in a roof flipped between the roof's route and the floor's and hung there.
+- A no-standing solid wholly below a node (a building's wall under its roof) no longer
+  makes the node a wall node or blocks `freeAt`: the roofs' skywalk joins were closed to big
+  bodies.
+- Swarmers and Shardlings leap up to you only through open air (`leapOk`): under you on the
+  floor below they leapt into the ceiling over and over.
+- Progress for the backstop starts afresh when a body is back on the routes after being
+  off them (big bodies brushing a wall node), so it isn't counted as stuck while it walks.
+- Big bodies keep off wall and edge nodes, so every door, breach, stair, ramp and skywalk on
+  the rebuilt maps is at least 4-6 m wide; ramps' low ends open onto the room; the bunker's
+  ramps end on a lip past its wall.
+Measured (GA v0.7.1, headless, 844 × 390 with touch; `dev/maptest.js`: the bot in god mode
+held on the map's highest spot, shooting anything within 30 m it sees or that sees it):
+| Map | Faction | Waves 1-3 | Waves 6-8 | Waves 10-12 | Respawns (1-3 / 6-8 / 10-12) | Spawn to contact, s (1-3 / 6-8) | Errors |
+|---|---|---|---|---|---|---|---|
+| Scorched Outpost | Bloomhost | done | done | - | 0 / 0 / - | 4.4 / 6 | 0 |
+| Scorched Outpost | Axiarchs | done | done | - | 0 / 0 / - | 4.2 / 5.3 | 0 |
+| Lava Rift | Bloomhost | done | done | done | 0 / 0 / 0 | 14.1 / 18.9 | 0 |
+| Lava Rift | Axiarchs | done | done | done | 0 / 0 / 0 | 15.8 / 18.2 | 0 |
+| Flooded Ruins | Bloomhost | done | done | done | 0 / 0 / 0 | 21.8 / 13.4 | 0 |
+| Flooded Ruins | Axiarchs | done | done | done | 0 / 0 / 0 | 19.9 / 11.8 | 0 |
+| Plateau Isle | Bloomhost | done | done | done | 0 / 0 / 0 | 9 / 6.2 | 0 |
+| Plateau Isle | Axiarchs | done | done | done | 0 / 0 / 0 | 8.7 / 5.4 | 0 |
+| Cliff Station | Bloomhost | done | done | done | 0 / 0 / 0 | 13.2 / 16 | 0 |
+| Cliff Station | Axiarchs | done | done | done | 0 / 0 / 0 | 11.1 / 14.5 | 0 |
+| The Spire | Bloomhost | done | done | done | 0 / 0 / 0 | 14.8 / 10.4 | 0 |
+| The Spire | Axiarchs | done | done | done | 0 / 0 / 0 | 9.9 / 10.5 | 0 |
+Time to reach the highest spot (one enemy at a time from the 4 spawn spots farthest from
+it; melee: in reach on its level, Spitters and Lancers: in firing range with you in sight):
+| Map | Faction | Fast melee | Ranged | Big |
+|---|---|---|---|---|
+| Scorched Outpost | Bloomhost | Swarmers 18.9-26 s | Spitters 31.9-46.7 s | Brutes 36.6-50.4 s |
+| Scorched Outpost | Axiarchs | Shardlings 17.3-23.7 s | Lancers 26.3-39.4 s | Bastions 57.5-79.2 s |
+| Lava Rift | Bloomhost | Swarmers 13.5-13.7 s | Spitters 20.4-20.5 s | Brutes 25.5-25.6 s |
+| Lava Rift | Axiarchs | Shardlings 12.4-12.4 s | Lancers 16.2-16.3 s | Bastions 40.1-40.3 s |
+| Flooded Ruins | Bloomhost | Swarmers 16.5-25.4 s | Spitters 26.6-51.2 s | Brutes 32.1-49.5 s |
+| Flooded Ruins | Axiarchs | Shardlings 15.1-23.1 s | Lancers 21.4-44.3 s | Bastions 50.4-77.6 s |
+| Plateau Isle | Bloomhost | Swarmers 7.9-7.9 s | Spitters 8.7-8.7 s | Brutes 14.8-14.8 s |
+| Plateau Isle | Axiarchs | Shardlings 7.2-7.2 s | Lancers 5.9-5.9 s | Bastions 23.3-23.3 s |
+| Cliff Station | Bloomhost | Swarmers 9-14.4 s | Spitters 13.3-22 s | Brutes 16.9-27.3 s |
+| Cliff Station | Axiarchs | Shardlings 8.2-13.1 s | Lancers 11.7-16.8 s | Bastions 26.5-42.9 s |
+| The Spire | Bloomhost | Swarmers 12-16.1 s | Spitters 20.3-28.8 s | Brutes 23-30.8 s |
+| The Spire | Axiarchs | Shardlings 10.9-14.7 s | Lancers 16.5-24.5 s | Bastions 36.1-48.4 s |
+Late hazard (waves 10-12, the hazard at full: Ruins' water at 2.2, Rift's widening, Plateau
+Isle's surge at 2, The Spire's lava over the whole ground floor): every run finished waves
+10-12 against both factions with the bot on the highest spot; spawns move to the dry spots
+when every spawn spot is under (or about to be under) deep water or lava (Ruins' roofs,
+Isle's and Spire's upper levels), never where they'd die at once.
+Enemy deaths in water on Flooded Ruins: 0 in waves 6-8 (and 0 over 10 waves of the random-
+post bot, both factions, twice) against 50-61 in waves 6-8 on GA v0.5's version: the
+street is never the only way, the rubble ramps lead up out of it.
+
+## Arcology (GA v0.7.2)
+Built with the levelled builder (`MAPDEF.arcology`): `stair` (one stairwell, three storeys
+and the hut), `room` (four walls with doors and windows, a blue stripe over each door, and
+what's in it from `fill`: armory, server, lab, office, storage, workshop, security; anything
+over a metre high is cover nobody stands on, and contents stay 3.5 m clear of the walls so
+big bodies get round), the floors as slabs with holes (`B.holes`: the atrium, the stair
+cores, the hangars on the 4 m floor), the outer wall a storey at a time. Walls stop 0.1 m
+under the slab above (no flicker; a wall reaching the next floor's top would block it).
+- The lockdown (`LOCK`, `LK`, `lockTick`, `doorSet`, `lkOk`): 120 blast doors: every room
+  door, and three corridor seals on each floor in each half (`D.doors`: a solid nobody stands on, moved
+  out of the way while open; its hidden cover mesh is in the sight and shot lines only
+  while shut). From wave 6 a group of doors is picked; their striped frames flash for 4 s
+  with a banner ("Lockdown! Blast doors sealing"), then they drop (a 0.7 s shutter) and
+  stay shut 60 s; meanwhile the next group is picked, flashes, and the two swap: the old
+  group opens as the new one shuts. Group size: 4 doors at waves 6-7, 7 at 8-9, 10 from 10.
+  A door joins a group only if, with the whole group shut, every routing node that reaches
+  the atrium and back with all doors open still does, for small and for big bodies, both
+  ways (`lkOk`; one candidate every 0.2 s, about 6 ms each headless). So the player and
+  every enemy always keep a route. A shut door's nodes are blocked in the routes
+  (`hzRefreshL`, the door key in `hazKey`), so enemies re-route at once; a body in the
+  doorway is pushed out to either side. Nothing walks out of a flashing doorway on its own.
+- Out of view: the merged meshes are split by floor and quarter (`mergeMeshes`' chunk key,
+  `D.chunk`), so the camera culls what's off screen, and `D.cull` hides those two or more
+  floors from the camera's (what's round the atrium and in the stairwells always shows).
+  Lab tanks and drums are boxes and the city is one mesh, so they merge too.
+- Spawns indoors: 36 spots (`D.spawns`, `k` 1: no hive mound), the 28-46 m band preferred
+  (`MAP.spawnR`); weapon crates may be under a ceiling (`MAP.indoor`, 2.5 m headroom).
+- Routing fix found here (every levelled map): a drop is also checked for a rail or
+  parapet where it crosses between the two cells (one between two cell centres: the
+  bridge's rails and the centre stairs' roof rails let routes "drop" through them). The
+  six other maps' routing grids are node for node the same as GA v0.7.1's (checked). Tried
+  and reverted: not marking a node beside a blocked drop as an edge node; it let small
+  enemies route along parapets, where they jittered (Flooded Ruins, Bloomhost: 4 to 76
+  backstop respawns in 10 waves against 0 to 6 on GA v0.7.1).
+Measured (GA v0.7.2, headless, 844 × 390 with touch):
+| Test | Bloomhost | Axiarchs |
+|---|---|---|
+| Waves 1-3, bot held on the roof (12 m) | done, 0 respawns, 0 stalls | done, 0 respawns, 0 stalls |
+| Waves 6-8 (lockdown on) | done, 0 / 0 | done, 0 / 0 |
+| Waves 10-12 (10 doors a group) | done, 1 respawn (a Spitter waiting under the roof in a service shaft) | done, 0 / 0 |
+| Spawn to contact, s (1-3 / 6-8 / 10-12) | 15.1 / 18 / 19.5 | 11.1 / 18.6 / 19.8 |
+| Roaming bot, waves 6-12, every floor (`locktest.js`) | 11 door swaps, up to 10 shut, 0 enemies without a route in 656 checks, 0 stalls, 0 respawns | 15 swaps, up to 10 shut, 0 of 916, 0, 0 |
+| Spawns in the player's sight (roaming bot, waves 1-8) | 0 of 195 | 0 of 137 |
+| Errors | 0 | 0 |
+Time to reach the roof (one enemy at a time from the 4 spawn spots farthest from it):
+Swarmers 15.9-26.3 s, Spitters 26-49.8 s, Brutes 30.7-52.9 s; Shardlings 14.6-24 s, Lancers
+21.2-42.1 s, Bastions 48.1-82.7 s (all by the stairs).
+Frame time (headless, the average over 3 s at each spot): atrium 1.21 ms, bridge 0.97,
+4 m corridor 1.33, hangar 0.95, server hall 1.72, roof 0.89 (The Spire 0.92, Flooded Ruins
+1.0). Draw calls 61-126 (the other maps about 26): more pieces, worth watching on a phone.
+The lockdown's route test costs about 6 ms (one door every 0.2 s while a group is picked).
 
 ## Levels (GA v0.6)
 The new maps (`lvl: 1`) are built from solids instead of the old round and box obstacles
-(the three old maps keep the old code unchanged; every new function ends in `L`):
+(since GA v0.7.1 every map; every function for them ends in `L`):
 - Heights: ground 0, mid 3 m, high 6 m. A single jump reaches about 1.6 m, a double jump
   about 3 m. Ramps are walkable slopes. Dropping from any height is allowed, no fall damage.
 - Solids (`LV(D,G)` builds them): a box `{k:'b',x0,x1,z0,z1,b,h}`, a ramp
@@ -268,6 +504,14 @@ reports zero safe areas. Only messages from the parent window and our origin are
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
 - `three.min.js` — three.js r128, bundled locally.
 - `screenshots/` — headless-browser screenshots.
+- `dev/` (GA v0.7) — the headless test bot, not part of the game: `kit.js` (serves this folder,
+  opens a page at 844x390 with touch, deploys, drives the game fast through `GA.step`, a
+  god-mode bot that shoots what it sees), `stuck.js` (10 waves per map and faction, stall
+  log), `multi.js`, `probe.js` (one enemy and a fixed player), `ctrl.js` (jump while firing),
+  `back.js` (backstop timings); GA v0.7.1: `maptest.js` (one map: every enemy type to the
+  highest spot, waves 1-3, 6-8 and 10-12 with the bot held there), `perf.js` (frame time),
+  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). Needs Node and Playwright with Chromium; run from `dev/`,
+  e.g. `node stuck.js isle,spire bloomhost 10`.
 
 ## Rules for working on it
 - Only edit files inside `ground-assault/`. Do not touch CLAUDE.md, sw.js, src/, the
@@ -319,7 +563,31 @@ the Bloomhost.
 - No auto-fire. Aim assist stays light, and only for bullet guns.
 - Flat, crisp shapes only: no glow, halos or blur on guns, effects or markers.
 
+## Controls
+- Touch: left thumb moves (a joystick where it lands), drag on the right to aim, hold Fire
+  (and drag it) to shoot, Jump (tap twice for a double jump), Reload, Swap, Pause.
+- No jumping while shooting (GA v0.7): while Fire is held, Jump does nothing. Slide-to-jump
+  from the Fire button (GA v0.2) is gone. Let go of Fire to jump.
+- Desktop: WASD, mouse to aim, click to shoot, Space to jump (nothing while the mouse button
+  is held), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause.
+
 ## Version history
+- GA v0.7.2 — Arcology: a 100 m indoor arcology (floors at 0, 4, 8, roof at 12; six
+  stairwells; atrium with a glass skylight, balconies and a bridge; hangars, armories,
+  server halls, labs, offices), spawns never in sight, the lockdown hazard (blast doors
+  in stages, a route always kept), culling by floor and tile; the map picker in two rows
+  of four; routing fixes (blocked drops aren't edges; drops checked between cells);
+  `dev/locktest.js`.
+- GA v0.7.1 — Scorched Outpost, Lava Rift and Flooded Ruins rebuilt on the levelled system
+  (about 120 m, heights 0/3/6, two ways up to every high point, turned 180° for two teams,
+  stored team and free-for-all spawns); walls with openings, floors with holes and the
+  turn in the builder; routing fixes (drops need an open column, falling bodies keep
+  their cell, walls under roofs no longer block, leaps need open air, the backstop's
+  checkpoint restarts on the routes); dev scripts `dev/maptest.js`, `dev/perf.js`,
+  `dev/shots.js`, `dev/hzshot.js`.
+- GA v0.7 — no jumping while Fire is held (touch and desktop), slide-to-jump removed; stuck
+  enemies: stall logging, the causes above fixed, the backstop at 10 s out of sight and
+  20 s in sight; Cliff Station's two 1 m catwalk gaps widened; `GA.step` test hook.
 - GA v0.6.2 — The Spire: stacked floors (bridges over the ground and the mid ring), sniper
   perches, the lava spreading from the pools. The map picker holds all six maps.
 - GA v0.6.1 — Cliff Station with rockfalls on the upper deck. Routing: tall solids thinner
@@ -347,6 +615,6 @@ the Bloomhost.
   distance map).
 - GA v0.2 — this notes file and a version label on the start screen; Settings panel
   (Aim speed, Auto-fire); auto-fire; Pause button and pause screen (Resume, Settings,
-  Quit); slide from Fire onto Jump to jump without lifting the thumb.
+  Quit); slide from Fire onto Jump to jump without lifting the thumb (removed in GA v0.7).
 - GA v0.1 — first prototype: one arena, waves from four hives, three Bloomhost enemy
   types, jump and double jump.
