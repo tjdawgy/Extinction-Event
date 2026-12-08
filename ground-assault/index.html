@@ -43,6 +43,7 @@ body.desk #ammo{right:max(16px,var(--sa-r))}
 #xh i:nth-child(1){left:12px;top:0;width:2px;height:8px}#xh i:nth-child(2){left:12px;bottom:0;width:2px;height:8px}
 #xh i:nth-child(3){top:12px;left:0;height:2px;width:8px}#xh i:nth-child(4){top:12px;right:0;height:2px;width:8px}
 #xh.hit i{background:var(--mag)}
+#chg{position:absolute;left:50%;top:50%;width:56px;height:7px;margin:22px 0 0 -28px;border:1px solid rgba(238,243,255,.8);background:rgba(0,0,0,.45);display:none}#chg b{display:block;height:100%;width:0;background:var(--blue)}#chg.full b{background:#eef3ff}
 #banner{position:absolute;left:50%;top:30%;transform:translateX(-50%);font-size:32px;font-weight:800;letter-spacing:.02em;opacity:0;transition:opacity .4s;text-shadow:0 2px 12px #000;white-space:nowrap}
 #banner.show{opacity:1}
 #guns{margin-top:3px;white-space:nowrap}#guns span{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;margin-left:5px;border:1px solid rgba(238,243,255,.35);color:var(--dim);background:rgba(0,0,0,.3)}
@@ -67,6 +68,7 @@ body.desk #ammo{right:max(16px,var(--sa-r))}
   <div class="tr"><div class="lbl">Kills</div><div class="big" id="kills">0</div></div>
   <div id="ammo"><div class="big" id="ammot">30 / 30</div><div id="guns"><span id="g0">Pistol</span><span id="g1" class="on">Assault Rifle</span></div></div>
   <div id="xh"><i></i><i></i><i></i><i></i></div>
+  <div id="chg"><b></b></div>
   <div id="banner"></div>
 </div>
 
@@ -170,7 +172,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.8.4';
+const GA_VERSION='GA v0.8.5';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -932,6 +934,12 @@ model('arc',-.66,part=>{part(gm,.14,.15,.4,0,0,.04);for(const z of [-.18,-.28,-.
  part(gd,.025,.025,.2,-.05,.01,-.52);part(gd,.025,.025,.2,.05,.01,-.52);part(arcM,.02,.02,.04,-.05,.01,-.63);part(arcM,.02,.02,.04,.05,.01,-.63);part(gd,.08,.2,.09,0,-.16,.1).rotation.x=.25;part(gl,.06,.07,.14,0,.12,.05)});
 model('flare',-.4,part=>{part(gm,.11,.13,.28,0,0,-.06);part(stripe,.115,.035,.14,0,.045,-.06);part(gd,.065,.18,.065,0,.01,-.22,cylG).rotation.x=Math.PI/2;part(orM,.05,.02,.05,0,.01,-.32,cylG).rotation.x=Math.PI/2;
  part(gd,.08,.17,.09,0,-.13,.04).rotation.x=.25;part(gl,.03,.05,.05,0,.1,.03)});
+// (GA v0.8.5) the Ricochet Disc, the Cryo Projector, the Charge Pistol
+const iceM=new THREE.MeshBasicMaterial({color:0xcfefff});
+model('disc',-.55,part=>{part(gm,.16,.12,.44,0,0,.02);part(stripe,.165,.04,.24,0,.03,.02);part(gd,.22,.03,.22,0,.08,-.22,cylG);part(stripe,.12,.035,.12,0,.085,-.22,cylG);part(gd,.04,.1,.3,-.09,.02,-.25);part(gd,.04,.1,.3,.09,.02,-.25);part(gd,.08,.2,.09,0,-.16,.1).rotation.x=.25});
+model('cryo',-.62,part=>{part(gm,.13,.13,.44,0,0,-.05);part(iceM,.1,.36,.1,0,-.15,-.02,cylG).rotation.x=Math.PI/2;part(stripe,.105,.07,.105,0,-.15,-.02,cylG).rotation.x=Math.PI/2;part(gd,.06,.06,.22,0,.01,-.38);
+ part(gl,.11,.05,.11,0,.01,-.52,cylG).rotation.x=Math.PI/2;part(iceM,.07,.02,.07,0,.01,-.555,cylG).rotation.x=Math.PI/2;part(gd,.08,.2,.09,0,-.17,.14).rotation.x=.25});
+model('charge',-.42,part=>{part(gm,.1,.12,.32,0,0,-.07);part(stripe,.105,.03,.18,0,.04,-.08);part(gd,.05,.05,.12,0,.01,-.28);for(const z of [-.13,-.19,-.25])part(arcM,.06,.012,.06,0,.01,z,cylG).rotation.x=Math.PI/2;part(gd,.07,.17,.08,0,-.12,.03).rotation.x=.25});
 const flash=new THREE.Mesh(new THREE.SphereGeometry(.08,8,6),new THREE.MeshBasicMaterial({color:0xffd36b}));flash.visible=false;gun.add(flash);
 const GX=.27,GY=-.27,GZ=-.55;gun.position.set(GX,GY,GZ);gun.scale.setScalar(.85);cam.add(gun);
 // enemies
@@ -1041,7 +1049,7 @@ function enemyL(e,dt){const T=e.T,dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,n
  const hzW=hzOnL(e);
  if(hzW){const f=escL(e);if(f){mx=f[0];mz=f[1]}}
  else if(mx||mz){const L=Math.hypot(mx,mz),px=e.x+mx/L*(T.r+.8),pz=e.z+mz/L*(T.r+.8);if(hzAtL(px,pz,floorL(px,pz,e.y+1.2))){let f=null,f1=null;if(app)for(let lv=1;lv<=2&&!f;lv++){f=flowL(e,F,u,lv);if(lv===1)f1=f;if(f){const qx=e.x+f[0]*(T.r+.8),qz=e.z+f[1]*(T.r+.8);if(lv<2&&hzAtL(qx,qz,floorL(qx,qz,e.y+1.2)))f=null}}f=f||f1;if(f){mx=f[0];mz=f[1]}else mx=mz=0}}
- const sp=T.spd*(inWater(e)?HZ.slow:1),ox=e.x,oz=e.z,want=Math.hypot(mx,mz)*sp*dt;e.x+=mx*sp*dt;e.z+=mz*sp*dt;const ax=e.x,az=e.z;
+ const sp=T.spd*(inWater(e)?HZ.slow:1)*chillMul(e),ox=e.x,oz=e.z,want=Math.hypot(mx,mz)*sp*dt;e.x+=mx*sp*dt;e.z+=mz*sp*dt;const ax=e.x,az=e.z;
  for(const o of E)if(o!==e&&o.rise>=1&&Math.abs(o.y-e.y)<1.5){const qx=e.x-o.x,qz=e.z-o.z,od=Math.hypot(qx,qz),mm=T.r+o.T.r;if(od<mm&&od>0){const p=(mm-od)/2;e.x+=qx/od*p;e.z+=qz/od*p}}
  const crowd=Math.hypot(e.x-ax,e.z-az);pushOutL(e,T.r);let rev=0;
  if(!hzW){const na=u>=0?downL(F.dist,u):-1,drop=!e.gr||dy<-1.3||(na>=0&&MAP.NV.H[na]<MAP.NV.H[u]-STEP),bad=(x,z)=>{const f=floorL(x,z,e.y,.3);return hzAtL(x,z,f)||(!drop&&f<e.y-1)};if(bad(e.x,e.z)){rev=1;if(!bad(e.x,oz))e.z=oz;else if(!bad(ox,e.z))e.x=ox;else{e.x=ox;e.z=oz}}}
@@ -1091,7 +1099,11 @@ const GUNS={
  shredder:{slot:1,name:'Shredder',mag:200,rof:25,dmg:5,spin:.5,spread:.015,spreadUp:.03,spreadMax:.075,slow:.5,reload:3.6,assist:1,kick:.2,pk:.002,jit:.004,snd:'shred',fl:[.9,0xffd36b]},
  breacher:{slot:1,name:'Breacher',mag:2,rof:.8,dmg:170,radius:6,self:.3,rocket:1,speed:30,knockR:2.5,barDrop:4,reload:2.6,assist:0,kick:1.8,pk:.05,snd:'breach',fl:[1.6,0xffb04a,1.4]},
  arc:{slot:1,name:'Arc Caster',mag:16,rof:2,dmg:50,arc:1,range:20,chain:3,chainR:6,shStop:3,reload:1.8,assist:0,kick:.6,pk:.012,snd:'arc',fl:[1,0xbfe6ff]},
- flare:{slot:0,name:'Flare Pistol',mag:4,rof:1.6,dmg:20,flare:1,markR:3,markT:8,fburn:4,fburnT:3,reload:1.6,assist:1,kick:.9,pk:.03,snd:'flare',fl:[1,0xff9a3d]}};
+ flare:{slot:0,name:'Flare Pistol',mag:4,rof:1.6,dmg:50,flare:1,markR:3,markT:8,fburn:6,fburnT:3,reload:1.6,assist:1,kick:.9,pk:.03,snd:'flare',fl:[1,0xff9a3d]},
+ // GA v0.8.5
+ disc:{slot:1,name:'Ricochet Disc',mag:3,rof:1.6,dmg:70,disc:1,speed:18,bounces:3,reload:1.6,assist:1,kick:.7,pk:.02,snd:'disc',fl:[.8,0xbfe6ff]},
+ cryo:{slot:1,name:'Cryo Projector',mag:100,rof:20,dmg:4,cryo:1,range:6,cone:.3,frz:1.5,frzT:2,slow:.6,shMul:1,reload:2,assist:0,kick:.1,pk:0,snd:'cryo'},
+ charge:{slot:0,name:'Charge Pistol',mag:12,rof:4,dmg:18,charge:1,full:1,heavy:90,reload:1.4,assist:1,kick:.5,pk:.01,snd:'cpistol',fl:[.7,0x9fd8ff]}};
 const GUN_IDS=Object.keys(GUNS),SWAP_T=.4;
 const L={slots:['pistol','rifle'],ammo:{},cur:1,swapT:0,swapTo:1};
 const curId=()=>L.slots[L.cur],curGun=()=>GUNS[curId()];
@@ -1142,7 +1154,7 @@ function shootBullets(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);const
     const hd=G.head&&isHead(e,h.point);if(hd)LS.heads++;hurtEnemy(e,G.dmg*k*(hd?G.head:1),h.point,G.shMul);if(left--<=0){end=h.point;break}}
    else if(u.bar){if(G.thruBar){spark(h.point);continue}spark(h.point);hitT=.06;if(!pinged++)snd('ping');end=h.point;break}
    else{burst(h.point.x,h.point.y,h.point.z,0xbbb3aa,2,3);end=h.point;break}}}
- if(G===GUNS.gauss||G.sniper){flash.getWorldPosition(mz);const to=end?end.clone():cam.position.clone().addScaledVector(base,80),dir=to.clone().sub(mz),len=dir.length();dir.normalize();
+ if(G===GUNS.gauss||G.sniper||G.tracer){flash.getWorldPosition(mz);const to=end?end.clone():cam.position.clone().addScaledVector(base,80),dir=to.clone().sub(mz),len=dir.length();dir.normalize();
   const t=strip(tracerM.clone(),mz,dir,len,.025);FX.push({m:t,life:.18,fade:.18})}}
 // (GA v0.8.4) a Bastion's barrier can be dropped (the Breacher): `barT` counts down while it is down
 const barOn=e=>!!e.bar&&!(e.barT>0);
@@ -1194,6 +1206,38 @@ function flareShot(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);const ba
  burst(end.x,end.y,end.z,0xff9a3d,6,4);const u=h.object.userData;if(u.bar){spark(end);return}
  if(u.e){u.e.fbT=G.fburnT;hurtEnemy(u.e,G.dmg,end,G.shMul)}
  for(const e of E)if(e.rise>=1&&(e===u.e||Math.hypot(e.x-end.x,e.z-end.z,(e.y+e.T.size)-end.y)<G.markR+e.T.r*.5)){markEnemy(e,G.markT);LS.marks=(LS.marks||0)+1}}
+// (GA v0.8.5) the Ricochet Disc: a spinning blade at 18 m/s that bounces off walls (and barriers, floors, ceilings) up to 3 times
+// and passes through enemies, hitting each once a throw
+const DK=[],dkG=new THREE.CylinderGeometry(.22,.22,.03,12),dkM=M(0x8a939e),dkS=new THREE.CylinderGeometry(.12,.12,.035,10);
+function throwDisc(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);const base=sv.clone();if(touch&&!ZM.on){const a=aimTarget(true);if(a.assisted)base.copy(a.pt).sub(cam.position).normalize()}
+ flash.getWorldPosition(mz);const g=new THREE.Group();g.add(new THREE.Mesh(dkG,dkM),new THREE.Mesh(dkS,stripe));g.position.copy(cam.position).addScaledVector(base,.4);g.position.y-=.12;scene.add(g);
+ DK.push({m:g,v:base.multiplyScalar(G.speed),life:3.5,b:0,hit:new Set()})}
+const dkN=new THREE.Vector3(),dkP=new THREE.Vector3();
+function updateDiscs(dt){const G=GUNS.disc;for(const k of DK.slice()){const p=k.m.position;k.m.rotation.y+=dt*30;k.life-=dt;let step=k.v.length()*dt,gone=k.life<=0;
+  for(let it=0;it<3&&step>1e-4&&!gone;it++){rd.copy(k.v).normalize();ray.set(p,rd);ray.far=step+.15;const h=ray.intersectObjects(obMeshes.concat(E.filter(barOn).map(e=>e.bar)),false)[0];
+   const go=h?Math.max(0,h.distance-.15):step;dkP.copy(p);p.addScaledVector(rd,go);step-=go;
+   for(const e of E){if(k.hit.has(e)||e.rise<1||e.hp<=0)continue;for(const t of [0,.5,1]){const x=dkP.x+(p.x-dkP.x)*t,y=dkP.y+(p.y-dkP.y)*t,z=dkP.z+(p.z-dkP.z)*t;
+     if(Math.hypot(x-e.x,z-e.z)<e.T.r+.3&&y>e.y-.2&&y<e.y+e.T.size*2+.3){k.hit.add(e);hurtEnemy(e,G.dmg,tmp.set(x,y,z));break}}}
+   if(h){if(++k.b>G.bounces){gone=true;break}dkN.copy(h.face.normal).transformDirection(h.object.matrixWorld);if(dkN.dot(k.v)>0)dkN.negate();k.v.reflect(dkN);LS.bounce=(LS.bounce||0)+1;snd('ping');spark(h.point)}}
+  if(!gone&&(p.y<floorL(p.x,p.z,p.y+.3)-.05||!MAP.inArena(p.x,p.z,-2)))gone=true;
+  if(gone){scene.remove(k.m);DK.splice(DK.indexOf(k),1);burst(p.x,p.y,p.z,0x8a939e,4,3)}}}
+// (GA v0.8.5) the Cryo Projector: a short cone that chills what it touches; steady spray (1.5 s) freezes it for 2 s, and a frozen
+// enemy takes double damage from the next hit by any gun; Brutes and Bastions only slow (60% at most); Axiarch shields halve the
+// chill until they break; chill fades 0.25 s after the spray leaves
+function cryoTick(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);flash.getWorldPosition(mz);
+ for(let i=0;i<2;i++){const c=[0xcfefff,0x9fd8ff][i],m=ptM[c]||(ptM[c]=new THREE.MeshBasicMaterial({color:c})),p=new THREE.Mesh(ptG,m);p.position.copy(mz);scene.add(p);
+  const v=sv.clone().multiplyScalar(11+Math.random()*3);v.x+=(Math.random()-.5)*3;v.y+=(Math.random()-.5)*2.4;v.z+=(Math.random()-.5)*3;PT.push({m:p,vx:v.x,vy:v.y,vz:v.z,life:.4,l0:.4,ng:1,sc:1.3})}
+ const objs=obMeshes.concat(E.filter(barOn).map(e=>e.bar));
+ for(const e of E.slice()){if(e.rise<1||e.hp<=0)continue;tmp.set(e.x,e.y+e.T.size,e.z).sub(cam.position);const Ld=tmp.length();if(Ld>G.range+e.T.r||sv.angleTo(tmp)>G.cone)continue;
+  ray.set(cam.position,tmp.clone().normalize());ray.far=Ld;const h=ray.intersectObjects(objs,false)[0];if(h&&h.distance<Ld-e.T.r*.8)continue;
+  const big=e.type==='brute'||e.type==='bastion';e.chS=simT;if(!(e.frz>0)){e.chl=(e.chl||0)+(1/G.rof)*(e.sh>0?.5:1);if(big)e.chl=Math.min(e.chl,G.frz*.999);else if(e.chl>=G.frz){e.frz=G.frzT;e.chl=0;LS.frz=(LS.frz||0)+1;if(e.line){scene.remove(e.line);e.line=null;e.aim=0}}}
+  hurtEnemy(e,G.dmg,tmp.set(e.x,e.y+e.T.size,e.z),G.shMul,1)}}
+const chillMul=e=>e.frz>0?0:e.chl>0?1-GUNS.cryo.slow*Math.min(1,e.chl/GUNS.cryo.frz):1;
+// (GA v0.8.5) the Charge Pistol: a tap fires a quick light shot when you let go; holding 1 s charges a heavy shot that pierces
+// every enemy on its line, fired on release (a small bar under the crosshair fills while you hold)
+const CH={t:0,on:0};
+function chargeShot(G,heavy){const id=curId();if(L.ammo[id]<=0){reload();return}L.ammo[id]--;P.fcd=1/G.rof;flashT=.05;P.kick=heavy?1.4:G.kick;P.pitch+=(heavy?.03:G.pk)*(.8+Math.random()*.4);
+ if(heavy){snd('gauss');LS.heavy=(LS.heavy||0)+1;shootBullets({dmg:G.heavy,pierce:99,spread:0,assist:1,tracer:1})}else{snd(G.snd);shootBullets(G)}if(L.ammo[id]===0)reload()}
 // (GA v0.8.3) the Scattergun: 10 pellets in a wide cone, each its own shot with a 0.3 m hit radius (`pr`), so one blast can hit
 // several enemies; full damage to `near` (6 m), then it falls off fast (the square of what's left) to nothing at `range` (15 m).
 // A pellet hits the nearest enemy whose body (a vertical capsule) passes within its radius, short of any cover or barrier.
@@ -1242,7 +1286,7 @@ function startWarp(type){const [x,z,y]=warpSpot(),g=new THREE.Group(),o=new THRE
 let AC,NB;
 function initAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}}catch(e){}}
 // gun and effect sounds: [lowpass Hz, seconds, volume, low thump Hz]
-const SNZ={pistol:[2800,.07,.26],mpistol:[2100,.045,.16],hcannon:[750,.3,.42,90],scatter:[1050,.24,.42,70],launch:[420,.12,.3,140],boom:[320,.6,.5,55],flame:[900,.12,.05],swap:[3200,.04,.08],reload:[2600,.05,.07],longshot:[1250,.42,.46,95],shred:[2500,.035,.11],breach:[360,.3,.36,80],flare:[1600,.16,.22]};
+const SNZ={pistol:[2800,.07,.26],mpistol:[2100,.045,.16],hcannon:[750,.3,.42,90],scatter:[1050,.24,.42,70],launch:[420,.12,.3,140],boom:[320,.6,.5,55],flame:[900,.12,.05],swap:[3200,.04,.08],reload:[2600,.05,.07],longshot:[1250,.42,.46,95],shred:[2500,.035,.11],breach:[360,.3,.36,80],flare:[1600,.16,.22],disc:[3000,.09,.16],cryo:[4200,.1,.045],cpistol:[3000,.06,.2]};
 function snd(k){if(!AC)return;try{const t=AC.currentTime,g=AC.createGain();g.connect(AC.destination);
  if(k==='shot'){const s=AC.createBufferSource(),f=AC.createBiquadFilter();s.buffer=NB;f.type='lowpass';f.frequency.value=1700;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);s.connect(f);f.connect(g);s.start(t);s.stop(t+.13)}
  else if(SNZ[k]){const [f,d,v,th]=SNZ[k],s=AC.createBufferSource(),fl=AC.createBiquadFilter();s.buffer=NB;s.loop=d>.2;fl.type='lowpass';fl.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);s.start(t);s.stop(t+d+.02);
@@ -1268,7 +1312,7 @@ function startWave(){W.n++;const n=W.n,q=[];
  for(let i=q.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}
  W.q=q;W.spawnT=.5;banner('Wave '+n)}
 function reset(){E.slice().forEach(dropEnemy);FX.splice(0).forEach(f=>scene.remove(f.m));WP.splice(0).forEach(w=>{scene.remove(w.g);if(w.keep)scene.remove(w.keep.sb)});respawns=0;GL.splice(0).forEach(g=>scene.remove(g.m));PT.splice(0).forEach(p=>scene.remove(p.m));
- Object.assign(P,{y:0,vy:0,jumps:0,ground:true,x:0,z:0,yaw:0,pitch:0,hp:100,rel:0,lastHurt:9,fcd:0,kills:0,hzT:0});if(MAP.start)[P.x,P.z,P.y,P.yaw]=MAP.start;CT.length=0;RLOG.length=0;for(const k in RAMP)delete RAMP[k];resetHaz();resetGuns();clearCrate();GR.splice(0).forEach(g=>scene.remove(g.m));RK.splice(0).forEach(r=>scene.remove(r.m));zoomSet(0);SP.spin=SP.hold=0;Object.assign(W,{n:0,q:[],spawnT:0,brk:2})}
+ Object.assign(P,{y:0,vy:0,jumps:0,ground:true,x:0,z:0,yaw:0,pitch:0,hp:100,rel:0,lastHurt:9,fcd:0,kills:0,hzT:0});if(MAP.start)[P.x,P.z,P.y,P.yaw]=MAP.start;CT.length=0;RLOG.length=0;for(const k in RAMP)delete RAMP[k];resetHaz();resetGuns();clearCrate();GR.splice(0).forEach(g=>scene.remove(g.m));RK.splice(0).forEach(r=>scene.remove(r.m));DK.splice(0).forEach(k=>scene.remove(k.m));CH.on=0;CH.t=0;zoomSet(0);SP.spin=SP.hold=0;Object.assign(W,{n:0,q:[],spawnT:0,brk:2})}
 function hurtPlayer(d){if(state!=='play')return;P.hp-=d;P.lastHurt=0;hurtA=Math.min(1,hurtA+.5+d/40);snd('hurt');if(P.hp<=0){P.hp=0;gameOver()}}
 function gameOver(){zoomSet(0);state='dead';firing=false;try{document.exitPointerLock()}catch(e){}toParent('match-end');
  saveBest(W.n);
@@ -1277,7 +1321,8 @@ function gameOver(){zoomSet(0);state='dead';firing=false;try{document.exitPointe
 function jump(){if(state!=='play'||firing)return false;if(P.ground){P.vy=8.5;P.jumps=1;P.ground=false}else if(P.jumps<2){P.vy=9;P.jumps=2}else return false;return true}
 function reload(){const G=curGun();if(P.rel>0||L.swapT>0||L.ammo[curId()]>=G.mag||state!=='play')return;zoomSet(0);P.rel=P.relMax=G.reload;snd('reload')}
 const ray=new THREE.Raycaster(),fwd=new THREE.Vector3(),tmp=new THREE.Vector3();
-function hurtEnemy(e,d,pt,shMul){e.flash=.08;hitT=.12;
+function hurtEnemy(e,d,pt,shMul,soft){e.flash=.08;hitT=.12;
+ if(e.frz>0&&!soft){d*=2;e.frz=0;e.chl=0;LS.shat=(LS.shat||0)+1;burst(e.x,e.y+e.T.size,e.z,0xcfefff,10,6)} // (GA v0.8.5) a frozen enemy shatters: double damage from the next hit
  if(e.shMax){e.shT=0;if(e.sh>0){const m=shMul||1,a=Math.min(e.sh,d*m);e.sh-=a;d-=a/m;spark(pt);if(d<=1e-4)return}}
  e.hp-=d;burst(pt.x,pt.y,pt.z,e.T.col,3,4);if(e.ax)burst(pt.x,pt.y,pt.z,0xd9c27a,1,4);
  if(e.hp<=0){dropEnemy(e);const s=e.T.size;burst(e.x,e.y+s,e.z,e.T.col,12,7);burst(e.x,e.y+s,e.z,e.ax?0xd9c27a:0x9dff4a,4,5);P.kills++;snd('kill')}}
@@ -1293,7 +1338,7 @@ function aimTarget(assist){cam.updateMatrixWorld();ray.setFromCamera({x:0,y:0},c
 function fire(){if(L.swapT>0||P.rel>0||P.fcd>0)return;const id=curId(),G=GUNS[id];if(L.ammo[id]<=0){reload();return}
  if(G.spin&&SP.spin<G.spin)return; // the Shredder fires only once spun up
  L.ammo[id]--;P.fcd+=1/G.rof;if(P.fcd<0)P.fcd=1/G.rof;P.kick=G.kick;P.pitch+=G.pk*(.8+Math.random()*.4);if(G.jit)P.yaw+=(Math.random()-.5)*G.jit;
- if(G.flame){flameTick(G);if((L.ammo[id]%3)===0)snd('flame')}else{flashT=.05;if(!G.spin||L.ammo[id]%2===0)snd(G.snd);if(G.lob)throwGrenade(G);else if(G.rocket)fireRocket(G);else if(G.arc)arcShot(G);else if(G.flare)flareShot(G);else if(G.scat)scatterShot(G);else shootBullets(G);if(G.sniper&&L.ammo[id]>0)setTimeout(()=>snd('bolt'),450)}
+ if(G.flame||G.cryo){if(G.cryo){cryoTick(G);if((L.ammo[id]%4)===0)snd('cryo')}else{flameTick(G);if((L.ammo[id]%3)===0)snd('flame')}}else{flashT=.05;if(!G.spin||L.ammo[id]%2===0)snd(G.snd);if(G.lob)throwGrenade(G);else if(G.rocket)fireRocket(G);else if(G.arc)arcShot(G);else if(G.flare)flareShot(G);else if(G.disc)throwDisc(G);else if(G.scat)scatterShot(G);else shootBullets(G);if(G.sniper&&L.ammo[id]>0)setTimeout(()=>snd('bolt'),450)}
  if(L.ammo[id]===0)reload()}
 function spit(e){const s=e.T.size,m=new THREE.Mesh(geo.eye,poolM.clone());m.material.color.setHex(0x9dff4a);m.scale.setScalar(1.8);m.position.set(e.x,e.y+s*1.5,e.z);scene.add(m);
  tmp.set(P.x-e.x,P.y+1.35-(e.y+s*1.5),P.z-e.z).normalize().multiplyScalar(13);GL.push({m,v:tmp.clone(),life:3});snd('spit')}
@@ -1531,9 +1576,10 @@ function update(dt){simT+=dt;
  // weapon
  if(P.fcd>0)P.fcd-=dt;else if(!firing)P.fcd=0;if(P.rel>0){P.rel-=dt;if(P.rel<=0){P.rel=0;L.ammo[curId()]=curGun().mag}}
  if(L.swapT>0){const was=L.swapT;L.swapT=Math.max(0,L.swapT-dt);if(was>SWAP_T/2&&L.swapT<=SWAP_T/2){L.cur=L.swapTo;showModel()}}
- updateGrenades(dt);updateRockets(dt);updateCrate(dt);
+ updateGrenades(dt);updateRockets(dt);updateDiscs(dt);updateCrate(dt);
  {const G=curGun();if(G.spin){if(firing&&L.swapT<=0&&P.rel<=0&&L.ammo[curId()]>0){SP.spin=Math.min(G.spin,SP.spin+dt);if(SP.spin>=G.spin)SP.hold+=dt}else{SP.spin=Math.max(0,SP.spin-dt*1.5);SP.hold=0}GM.shredder.userData.rot.rotation.z+=dt*45*SP.spin/G.spin}else SP.spin=SP.hold=0}
- if(firing)fire();
+ if(curGun().charge){const G=curGun();if(firing&&L.swapT<=0&&P.rel<=0&&P.fcd<=0&&L.ammo[curId()]>0){CH.on=1;CH.t+=dt}else if(CH.on&&!firing){if(L.swapT<=0&&P.rel<=0)chargeShot(G,CH.t>=G.full);CH.on=0;CH.t=0}else if(L.swapT>0||P.rel>0){CH.on=0;CH.t=0}}
+ else{CH.on=0;CH.t=0;if(firing)fire()}
  P.kick=Math.max(0,P.kick-dt*10);flashT-=dt;flash.visible=flashT>0;flash.rotation.z=Math.random()*3;
  const rl=P.rel>0?Math.sin(Math.PI*(1-P.rel/(P.relMax||1))):0,sw=L.swapT>0?Math.sin(Math.PI*(1-L.swapT/SWAP_T)):0; // reload tilt; swap: lower and raise
  gun.position.set(GX+Math.sin(P.walk*.5)*.012,GY+Math.abs(Math.cos(P.walk*.5))*.01-.18*rl-.38*sw,GZ+P.kick*.06);
@@ -1552,11 +1598,13 @@ function update(dt){simT+=dt;
  for(const e of E.slice()){const T=e.T,s=T.size;e.t+=dt;
   if(e.barT>0){e.barT-=dt;if(e.barT<=0)e.bar.visible=true}
   if(e.mkT>0){e.mkT-=dt;if(e.mkT<=0)unmark(e)}
-  if(e.fbT>0){e.fbT-=dt;e.fbA=(e.fbA||0)+GUNS.flare.fburn*dt;if(e.fbA>=2){const h=hitT;hurtEnemy(e,e.fbA,tmp.set(e.x,e.y+e.T.size,e.z));hitT=h;e.fbA=0;if(e.hp<=0)continue}}
+  if(e.fbT>0){e.fbT-=dt;e.fbA=(e.fbA||0)+GUNS.flare.fburn*dt;if(e.fbA>=2){const h=hitT;hurtEnemy(e,e.fbA,tmp.set(e.x,e.y+e.T.size,e.z),1,1);hitT=h;e.fbA=0;if(e.hp<=0)continue}}
   if(e.arcT>0){e.arcT-=dt;e.shT=0} // the Arc Caster: no shield recharge
+  if(e.chl>0&&simT-(e.chS||0)>.25)e.chl=Math.max(0,e.chl-dt*.8); // the Cryo's chill fades
+  if(e.frz>0){e.frz-=dt;e.mat.emissive.setHex(0x6fb4dc);if(e.shMax){e.sb.position.set(e.x,e.y+e.hh,e.z);e.sb.quaternion.copy(cam.quaternion)}continue} // frozen: no moving, no attacks
   if(e.shMax){e.shT+=dt;if(e.shT>=SH_WAIT&&e.sh<e.shMax)e.sh=Math.min(e.shMax,e.sh+e.shMax*SH_RATE*dt);
    e.sb.position.set(e.x,e.y+e.hh*Math.max(.01,e.rise),e.z);e.sb.quaternion.copy(cam.quaternion);e.fill.scale.x=Math.max(.001,e.bw*e.sh/e.shMax)}
-  if(e.burnT>0){e.burnT-=dt;e.bAcc=(e.bAcc||0)+GUNS.flamer.burn*dt;if(e.bAcc>=3){const h=hitT;tmp.set(e.x,e.y+e.T.size,e.z);hurtEnemy(e,e.bAcc,tmp,GUNS.flamer.shMul);hitT=h;e.bAcc=0;burst(e.x,e.y+e.T.size*1.3,e.z,0xff9a3d,2,3);if(e.hp<=0)continue}} // the Flamer's burn: 6 a second for 1.5 s after the last lick
+  if(e.burnT>0){e.burnT-=dt;e.bAcc=(e.bAcc||0)+GUNS.flamer.burn*dt;if(e.bAcc>=3){const h=hitT;tmp.set(e.x,e.y+e.T.size,e.z);hurtEnemy(e,e.bAcc,tmp,GUNS.flamer.shMul,1);hitT=h;e.bAcc=0;burst(e.x,e.y+e.T.size*1.3,e.z,0xff9a3d,2,3);if(e.hp<=0)continue}} // the Flamer's burn: 6 a second for 1.5 s after the last lick
   if(e.rise<1){e.np=0;e.bd=1e9;if(e.ax){e.rise=Math.min(1,e.rise+dt*3);e.g.scale.setScalar(Math.max(.01,e.rise));e.g.position.set(e.x,e.y,e.z);e.g.rotation.y=e.face}else{e.rise=Math.min(1,e.rise+dt*1.4);e.g.position.set(e.x,e.y+(e.rise-1)*2*s,e.z)}continue}
   let dx,dz,d,nx,nz,mx=0,mz=0;if(MAP.lvl){const r=enemyL(e,dt);if(!r)continue;({dx,dz,mx,mz}=r)}else{
   dx=P.x-e.x;dz=P.z-e.z;d=Math.hypot(dx,dz)||1;nx=dx/d;nz=dz/d;e.cd-=dt;
@@ -1580,7 +1628,7 @@ function update(dt){simT+=dt;
   else if(e.wps&&e.wps.length){e.wpT-=dt;const [wx,wz]=e.wps[0],wdx=wx-e.x,wdz=wz-e.z,wd=Math.hypot(wdx,wdz);if(wd<.5||e.wpT<=0){e.wps.shift();if(e.wpT<=0)e.wps.length=0}else{mx=wdx/wd;mz=wdz/wd}}
   else if(e.stk>0){e.stk-=dt;mx+=-nz*e.side*1.2;mz+=nx*e.side*1.2} // slide round round cover it walked into
   const hzW=MAP.haz!=='meteor'&&(hzOn(e)||hzCell(e.x,e.z)); // already in it (it widened or rose under it): free to walk out
-  const sp=T.spd*(inWater(e)?HZ.slow:1),ox=e.x,oz=e.z,want=Math.hypot(mx,mz)*sp*dt;e.x+=mx*sp*dt;e.z+=mz*sp*dt;
+  const sp=T.spd*(inWater(e)?HZ.slow:1)*chillMul(e),ox=e.x,oz=e.z,want=Math.hypot(mx,mz)*sp*dt;e.x+=mx*sp*dt;e.z+=mz*sp*dt;
   for(const o of E)if(o!==e&&o.rise>=1){const ox=e.x-o.x,oz=e.z-o.z,od=Math.hypot(ox,oz),mm=T.r+o.T.r;if(od<mm&&od>0){const p=(mm-od)/2;e.x+=ox/od*p;e.z+=oz/od*p}}
   pushOut(e,T.r);let rev=0;
   if(MAP.haz!=='meteor'&&!hzW&&hzCell(e.x,e.z)){e.x=ox;e.z=oz;rev=1} // never steps (or is pushed) into lava or deep water on its own
@@ -1603,7 +1651,7 @@ function update(dt){simT+=dt;
    e.g.position.set(e.x,e.y+.1+Math.sin(e.t*2.2)*.06,e.z);e.g.rotation.y=e.face;e.flt.forEach((f,i)=>{f.position.y+=Math.sin(e.t*2.6+i*2)*.004})}
   else{e.g.position.set(e.x,e.y+Math.abs(Math.sin(e.t*(T.ranged?5:11)))*.12*s,e.z);e.g.lookAt(P.x,e.g.position.y,P.z)}
   e.legs.forEach((l,i)=>l.rotation.x=Math.sin(e.t*14+i*1.6)*.5*Math.min(1,Math.hypot(mx,mz)));
-  e.flash-=dt;e.mat.emissive.setHex(e.flash>0?(e.ax?0x554466:0x884455):0)}
+  e.flash-=dt;e.mat.emissive.setHex(e.flash>0?(e.ax?0x554466:0x884455):e.chl>0?0x1c3a4c:0)}
  for(const f of FX.slice()){f.life-=dt;if(f.fade)f.m.material.opacity=Math.max(0,f.life/f.fade);if(f.grow)f.m.scale.setScalar(.3+f.grow*(1-f.life/f.fade));if(f.life<=0){scene.remove(f.m);FX.splice(FX.indexOf(f),1)}}
  // spit globs
  for(const g of GL.slice()){g.m.position.addScaledVector(g.v,dt);g.life-=dt;const p=g.m.position;let dead=g.life<=0||p.y<(MAP.lvl?MAP.g0:0);
@@ -1643,7 +1691,7 @@ function frame(){requestAnimationFrame(frame);const f0=performance.now();
  banT-=dt;if(banT<=0&&banT>-dt-.001)$('banner').classList.remove('show');
  put($('hpt'),'text',String(Math.ceil(P.hp)));put($('hpfill'),'width',Math.ceil(P.hp)+'%');put($('hpfill'),'background',P.hp<30?'var(--mag)':'var(--blue)');
  {const G=curGun();put($('ammot'),'text',L.swapT>0?'Swapping':P.rel>0?'Reloading':L.ammo[curId()]+' / '+G.mag);put($('g0'),'text',GUNS[L.slots[0]].name);put($('g1'),'text',GUNS[L.slots[1]].name);
-  const a=L.swapT>0?L.swapTo:L.cur;put($('g0'),'.on',a===0);put($('g1'),'.on',a===1);put($('zoom'),'display',state==='play'&&curId()==='longshot'&&L.swapT<=0?'grid':'none');if(ZM.on&&(curId()!=='longshot'||state!=='play'))zoomSet(0)}
+  const a=L.swapT>0?L.swapTo:L.cur;put($('g0'),'.on',a===0);put($('g1'),'.on',a===1);put($('zoom'),'display',state==='play'&&curId()==='longshot'&&L.swapT<=0?'grid':'none');{const G=curGun(),k=G.charge?Math.min(1,CH.t/G.full):0;put($('chg'),'display',CH.on&&CH.t>.08?'block':'none');put($('chg').firstChild,'width',Math.round(k*100)+'%');put($('chg'),'.full',k>=1)}if(ZM.on&&(curId()!=='longshot'||state!=='play'))zoomSet(0)}
  crateHud();put($('kills'),'text',String(P.kills));
  put($('wave'),'text','Wave '+Math.max(1,W.n));put($('left'),'text',W.n?(W.q.length+E.length+WP.length)+' '+FOES[foe].name+' left':'Get ready');
  if(MAP.cull)MAP.cull();renderer.render(scene,cam);RC++;
@@ -1655,7 +1703,7 @@ frame();
 // shown once, when it is ready: the first frame is drawn, then the menu and the arena fade in together
 requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('ready');
  const done=()=>{if(READY)return;READY=true;onReady()};$('ov').addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')done()},{once:true});setTimeout(done,1500)}));
-if(/[?&]test\b/.test(location.search))window.GA={step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,LS,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK};
+if(/[?&]test\b/.test(location.search))window.GA={step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK};
 })();
 </script>
 </body>

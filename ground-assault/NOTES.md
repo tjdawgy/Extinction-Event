@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.8.4**
+Version: **GA v0.8.5**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -484,11 +484,36 @@ the Flamer and the Grenade Launcher don't.
 | Shredder (GA v0.8.4) | standard | 5 | 25 | 200 | 3.6 | minigun: spins up 0.5 s first; spread 0.015 rad widening 0.03 a second held, to 0.09; you walk at half speed while it fires |
 | Breacher (GA v0.8.4) | standard | 170 | 0.8 | 2 | 2.6 | rocket launcher: a visible rocket (30 m/s, straight), 6 m blast, half damage at the edge, 30% to you; knocks Swarmers and Shardlings up to 2.5 m away from it; a hit on a Bastion's barrier drops it for 4 s |
 | Arc Caster (GA v0.8.4) | standard | 50 a target | 2 | 16 | 1.8 | lightning to the first enemy within 20 m (on the crosshair, else the nearest within 8° you can see), then on to up to 3 more, each within 6 m of the last and in sight of it; every enemy it hits keeps its shields from recharging 3 s longer |
-| Flare Pistol (GA v0.8.4) | light | 20, then 4/s for 3 s | 1.6 | 4 | 1.6 | marks the enemy it hits and any within 3 m of where it lands for 8 s: a crisp orange outline you see through walls |
+| Flare Pistol (GA v0.8.4) | light | 50, then 6/s for 3 s (GA v0.8.5; was 20 and 4/s) | 1.6 | 4 | 1.6 | marks the enemy it hits and any within 3 m of where it lands for 8 s: a crisp orange outline you see through walls |
+| Ricochet Disc (GA v0.8.5) | standard | 70 an enemy | 1.6 | 3 | 1.6 | a spinning blade (18 m/s) that passes through enemies, hitting each once a throw, and bounces off walls, floors and barriers up to 3 times; gone after 3.5 s or the 4th wall |
+| Cryo Projector (GA v0.8.5) | standard | 4 a tick | 20 ticks | 100 | 2 | 6 m cone of frost: chills (slower, down to 40% speed), and 1.5 s of steady spray freezes for 2 s: no moving, no attacking, and the next hit from any gun does double; Brutes and Bastions only slow; Axiarch shields halve the chill until they break; a Bastion's barrier stops the spray |
+| Charge Pistol (GA v0.8.5) | light | 18 tap, 90 held | 4 taps | 12 | 1.4 | fires when you let go: a tap is a quick light shot, holding 1 s charges a heavy shot that pierces every enemy in line; a small bar under the crosshair fills while you hold |
 
-Measured damage a second on one tough target at each gun's best range, reloads included
-(headless, 3 s): standard guns 83-130 (rifle 107), light guns 70-93. Against shields the
-Gauss Rifle does 260, the Flamer 60.
+Damage a second, sustained over 12 s with reloads, at each gun's best range (`dev/dps.js`, headless; the bot aims at the
+middle of the target; normal = a Brute, shields = a Bastion from the front with its barrier held down and its shields kept
+from recharging, so it measures what a gun does to shields, not how fast they come back). GA v0.8.5:
+| Gun | Range (m) | Normal | Shields |
+|---|---|---|---|
+| Pistol | 10 | 88 | 88 |
+| Machine Pistol | 10 | 70 | 70 |
+| Hand Cannon | 10 | 93 | 93 |
+| Flare Pistol | 10 | 69 | 69 |
+| Charge Pistol (full charges) | 10 | 62 | 62 |
+| Assault Rifle | 10 | 99 | 99 |
+| Scattergun | 4 | 108 | 108 |
+| Flamer | 4 | 106 | 53 |
+| Gauss Rifle | 10 | 108 | 217 |
+| Grenade Launcher | 10 | 84 | 84 |
+| Longshot (zoomed, body) | 15 | 113 | 113 |
+| Shredder | 10 | 83 | 82 |
+| Breacher | 10 | 91 | 96 |
+| Arc Caster | 10 | 92 | 92 |
+| Ricochet Disc | 10 | 76 | 76 |
+| Cryo Projector | 4 | 67 | 67 |
+Light guns 62-93, standard 67-113 (Gauss 217 on shields, Flamer half). The table leaves out what a number can't: the Charge
+Pistol tapped does about 72; the Longshot on heads doubles; the Disc, Breacher, Arc Caster, Scattergun and Shredder hit
+several enemies; a frozen enemy takes double from the next hit, so the Cryo Projector is a partner gun (a frozen Swarmer
+hit by the rifle: 28 against 14).
 
 Each gun has its own flat first-person model with the Last Fist blue stripe, its own
 sound (`SNZ`), kick and muzzle flash (none for the Flamer: a stream of flat flame chips).
@@ -515,10 +540,57 @@ reloading and by swapping; head 300 against body 150 on a Brute (6 shots each); 
 0.7 s, 3.5 m walked in 1 s while firing against 7 m idle; a Breacher rocket at a Bastion facing you: barrier down for 3.97 s,
 then back; Swarmers knocked 1.7 and 2.5 m; a rocket into the ground 2 m ahead: 44 damage to you; the Arc Caster on five
 Shardlings 4 m apart: four hit (50 each), shields of a hit one back at 7 s against 4 s for one hit by another gun; a flare
-marks the enemy it hits and one 2 m away, not one 5 m away, burns 10.7 more over 3 s, marks gone by 9 s; Jump does nothing
+marks the enemy it hits and one 2 m away, not one 5 m away, burns 10.7 more over 3 s (GA v0.8.5: hits 50, burns 17.6 more), marks gone by 9 s; Jump does nothing
 while Fire is held with each of the 13 guns; a crate of each new gun swaps it into the right slot. Screenshots:
 `screenshots/gun-longshot.png`, `gun-longshot-scope.png`, `gun-shredder.png`, `gun-breacher.png`, `gun-arc.png`,
 `gun-arc-chain.png`, `gun-flare.png`, `gun-flare-outline.png` (Arcology, a marked Brute and Swarmer behind a wall).
+
+### Ricochet Disc, Cryo Projector, Charge Pistol (GA v0.8.5)
+- Ricochet Disc (`DK`, `throwDisc`, `updateDiscs`): a flat spinning blade; each tick its path is a ray against enemies
+  (each hit once a throw: `d.hit`) and against walls, floors, ceilings and barriers, where it reflects off the face it
+  hits (the 4th surface ends it). The magazine holds 3 discs; the HUD counts them.
+- Cryo Projector (`CH`, `cryoTick`, `chillMul`): each tick of spray adds chill to every enemy in the cone in sight
+  (`e.chl`, 0-1; half while Axiarch shields hold), chill fades 0.25 s after the spray leaves it; speed × (1 − 0.6 × chill).
+  1.5 s of spray in a row (`e.chS`) freezes for 2 s (`e.frz`: no moving, no attacking, pale ice colour); the first hit on a
+  frozen enemy from any gun does double and ends the freeze (burn ticks don't: `soft`). Brutes and Bastions never freeze.
+- Charge Pistol (`CH`, `chargeShot`): Fire down starts the charge, letting go fires: under 1 s held a light shot (18),
+  1 s or more the heavy one (90, pierces every enemy in line, a thicker tracer). A reload or swap cancels the charge.
+  The bar (`#chg`) sits under the crosshair, clear of every control, and turns solid when the heavy shot is ready.
+Checked (`dev/guncheck5.js`, headless 844 × 390 with touch): a disc thrown down a line of three Brutes hit each once
+(70 each); in an Arcology corridor it bounced 3 times from 5 of 6 spots; the Cryo froze a Swarmer at 1.5 s and a Shardling
+at 1.67 s (shields), the next rifle hit did 28 against 14, the one after 14; a Brute slowed to 0.4 and never froze; a
+Bastion facing you blocked the spray; a frozen enemy moved 0 m and thawed at 3.16 s; the Charge Pistol: a tap did 18 on
+release, a 1 s hold did 90 through three Brutes in a line, 4 taps in 1.33 s 72; Jump does nothing while Fire is held with
+the three; a crate of each swaps it in. Screenshots: `screenshots/gun-disc.png`, `gun-disc-thrown.png`, `gun-cryo.png`,
+`gun-cryo-freeze.png`, `gun-charge.png`, `gun-charge-full.png`.
+
+### Playing with the guns (GA v0.8.5)
+`dev/gunplay.js map foe waves`: god mode at the start spot, the bot aims at the nearest enemy in sight within 30 m (any
+within 15 m) and holds Fire; after each cleared wave it takes a crate (one it hasn't used first) and swaps to it. A helper
+hurts the nearest enemy only after 30 s with nothing in reach, or one it has fired at for 20 s with no kill (stuck or
+shielded behind a barrier). 4 waves each, 0 console errors:
+| Map, foe | Crates taken | Gun ticks firing | Helper damage |
+|---|---|---|---|
+| Outpost, Bloomhost | Shredder, Machine Pistol, Breacher | rifle 463, Shredder 299, MP 595 | 0 |
+| Arcology, Axiarchs | Hand Cannon, Flare Pistol, Cryo | rifle 455, HC 168, Flare 1753 | 282 |
+| Spire, Bloomhost | Scattergun, Flamer, Scattergun | rifle 174, Scattergun 500 | 1038 |
+| Lava Rift, Bloomhost | Ricochet Disc, Scattergun, Grenade | rifle 178, Disc 534, Scattergun 619 | 198 |
+| Lava Rift, Axiarchs | Grenade, Breacher, Cryo | rifle 217, Grenade 1099, Breacher 1289 | 192 |
+| Flooded Ruins, Axiarchs | Ricochet Disc, Longshot, Grenade | rifle 1320, Disc 954, Longshot 1087 | 648 |
+| Arcology, Bloomhost (an earlier run) | Hand Cannon, Flare Pistol, Grenade | rifle 214, HC 175, Flare 404 | 0 |
+(The last gun of each run is taken after the 4th wave, so it isn't fired.)
+
+Frame time while firing (`dev/gunperf.js`, headless 844 × 390, real frames: update and render, wave 7 refilled to 6+ enemies,
+8 s a gun, the bot aiming 30 times a second):
+| Map, foe | Idle (start / end) | Shredder | Breacher | Arc Caster |
+|---|---|---|---|---|
+| Arcology, Bloomhost | 2.81 / 2.57 | 3.35 | 2.39 | 2.22 |
+| Arcology, Axiarchs | 2.13 / 2.94 | 2.85 | 2.15 | 2.19 |
+| Outpost, Bloomhost | 2.13 / 2.10 | 2.37 | 2.11 | 1.83 |
+| Cliff Station, Axiarchs | 2.02 / 2.06 | 2.29 | 2.08 | 1.79 |
+(ms a frame.) The Shredder costs up to about 0.5 ms a frame (its rounds and tracers; the most in Arcology against the
+Bloomhost, 24 enemies); Breacher blasts and Arc chains stay within the idle runs' spread (enemy count matters more: the
+guns kill, so fewer are left). 0 console errors.
 
 ### Scattergun rework (GA v0.8.3)
 Damage per blast against one enemy straight ahead (`dev/guntest.js scatter`, 20 blasts each, shields counted as health):
@@ -572,7 +644,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   log), `multi.js`, `probe.js` (one enemy and a fixed player), `ctrl.js` (jump while firing),
   `back.js` (backstop timings); GA v0.7.1: `maptest.js` (one map: every enemy type to the
   highest spot, waves 1-3, 6-8 and 10-12 with the bot held there), `perf.js` (frame time),
-  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). GA v0.8.3: `guntest.js` (damage per shot by distance and enemy). GA v0.8.4: `guncheck.js` (the new guns' behaviour with real touch events), `gunshots.js` (gun screenshots). Needs Node and Playwright with Chromium; run from `dev/`,
+  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). GA v0.8.3: `guntest.js` (damage per shot by distance and enemy). GA v0.8.4: `guncheck.js` (the new guns' behaviour with real touch events), `gunshots.js` (gun screenshots). GA v0.8.5: `guncheck5.js` (Disc, Cryo, Charge Pistol), `dps.js` (damage a second per gun), `gunplay.js` (waves with crates and the guns), `gunperf.js` (frame time while firing). Needs Node and Playwright with Chromium; run from `dev/`,
   e.g. `node stuck.js isle,spire bloomhost 10`.
 
 ## Rules for working on it
@@ -634,6 +706,9 @@ the Bloomhost.
   is held), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause.
 
 ## Version history
+- GA v0.8.5 — three more guns: Ricochet Disc (bounces, passes through), Cryo Projector (chill, freeze, double hit),
+  Charge Pistol (tap or hold); Flare Pistol 50 + 6/s (was 20 + 4/s); damage-a-second table for all 16 guns; `dev/guncheck5.js`,
+  `dps.js`, `gunplay.js`, `gunperf.js`.
 - GA v0.8.4 — five new guns: Longshot (zoom, fine aim, head shots), Shredder, Breacher (drops a Bastion's barrier),
   Arc Caster (chains, stops shield recharge), Flare Pistol (outlines through walls); `dev/guncheck.js`, `dev/gunshots.js`.
 - GA v0.8.3 — the Scattergun reworked: 10 pellets in a wide cone, each with a 0.3 m hit radius and its own hit (several
