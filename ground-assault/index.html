@@ -163,7 +163,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap{display:none}
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.8';
+const GA_VERSION='GA v0.8.1';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -305,9 +305,17 @@ function buildNav(D){const [x0,x1,z0,z1]=D.ext,nx=Math.round(x1-x0)+1,nz=Math.ro
  const fall=(c0,c,lo,hi)=>{const xa=x0+c0%nx,za=z0+(c0-c0%nx)/nx,xb=x0+c%nx,zb=z0+(c-c%nx)/nx; // (GA v0.7.2: and a rail or parapet where it crosses between the cells, one between two cell centres)
   for(const s of solNear(xb,zb,D))if(sIn(s,xb,zb,.01)&&s.b<hi+HEAD&&sTop(s,xb,zb)>lo+.05)return false;
   const xm=(xa+xb)/2,zm=(za+zb)/2;for(const s of solNear(xm,zm,D))if(s.nw&&sIn(s,xm,zm,.01)&&s.b<hi+HEAD&&sTop(s,xm,zm)>hi+.05)return false;return true};
+ // (GA v0.8, maps with D.tw: Arcology) a neighbour whose column is filled from this floor to over head height (a wall standing on
+ // this floor, with open floor under it a storey down), or holds a desk or crate too high to step onto, is a wall, not a drop: else every
+ // node beside an upper-floor wall or desk was an edge node
+ const tall=(c,h)=>{const x=x0+c%nx,z=z0+(c-c%nx)/nx;for(const s of solNear(x,z,D))if(sIn(s,x,z,.01)&&s.b<h+.3&&sTop(s,x,z)>h+(s.nw?HEAD:STEP))return true;return false};
+ // (GA v0.8, D.tw) a step between two cells also checks the line between them for a rail or thin wall (a ramp's side rail sits
+ // between two cell centres), with a quarter metre to spare (no cutting round a rail's end): else routes crossed the rail onto the
+ // ramp and small bodies pressed against it
+ const rail=(xa,za,xb,zb,t0)=>{for(let k=1;k<8;k++){const t=k/8,x=xa+(xb-xa)*t,z=za+(zb-za)*t;for(const s of solNear(x,z,D))if(s.nw&&sIn(s,x,z,.25)&&s.b<t0+HEAD&&sTop(s,x,z)>t0+.05)return true}return false};
  for(let u=0;u<n;u++){es[u]=ed.length;const c=cell[u],i=c%nx,j=(c-i)/nx,h=H[u];
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const a=i+di,b=j+dj,v=a>=0&&b>=0&&a<nx&&b<nz?land(b*nx+a,h):-1;
-   if(v<0){wall[u]=1;continue}if(H[v]<h-STEP){edge[u]=1;if(!fall(c,b*nx+a,H[v],h)){wall[u]=1;continue}}if(ramp[v]&&!ramp[u]&&H[v]>h+.3)continue; /* (GA v0.7) onto a ramp from its side only where it is nearly level */if(di&&dj&&!(lev(j*nx+a,h)&&lev(b*nx+i,h)))continue;ed.push(v);dg.push(di&&dj?1:0)}
+   if(v<0){wall[u]=1;continue}if(H[v]<h-STEP){if(D.tw&&tall(b*nx+a,h)){wall[u]=1;continue}edge[u]=1;if(!fall(c,b*nx+a,H[v],h)){wall[u]=1;continue}}else if(D.tw&&rail(x0+i,z0+j,x0+a,z0+b,Math.max(h,H[v]))){wall[u]=1;continue}if(ramp[v]&&!ramp[u]&&H[v]>h+.3)continue; /* (GA v0.7) onto a ramp from its side only where it is nearly level */if(di&&dj&&!(lev(j*nx+a,h)&&lev(b*nx+i,h)))continue;ed.push(v);dg.push(di&&dj?1:0)}
   // a tall solid (a low wall, a pillar) anywhere in the cell's square makes it a wall node too (GA v0.7.1: not one wholly below the node, a wall under a roof): thinner than a cell, it can sit
   // between two cell centres, and big bodies don't fit past it
   if(!wall[u]){const x=x0+i,z=z0+j;for(const s of solNear(x,z,D)){if(!sIn(s,x,z,.55)||s.b>=h+HEAD)continue;const t=sTop(s,Math.max(s.x0??-1e9,Math.min(s.x1??1e9,x)),Math.max(s.z0??-1e9,Math.min(s.z1??1e9,z)));if(t>h+(s.nw?.05:STEP)){wall[u]=1;break}}}}
@@ -361,6 +369,10 @@ function navFieldL(r){const NV=MAP.NV,k=r>1?'big':'small';let F=NV.F[k];if(!F)F=
 function downL(D,u,ok){const NV=MAP.NV;let best=-1,bd=D[u];for(let k=NV.es[u];k<NV.es[u+1];k++){const v=NV.ed[k];if(ok&&!ok(v))continue;const d=D[v]+(NV.dg[k]?.4:0);if(d<bd){bd=d;best=v}}return best}
 // (the node after next only when the straight line to it stays on open ground; lv 1: the next node only; lv 2: back to the centre
 // of its own node, for a body that stands off its node's centre beside a drop or deep water)
+// (GA v0.8, maps with tw: Arcology) does the body's straight line to a spot brush a rail, wall or tall box? (then the smoother line
+// two nodes ahead isn't taken: it ran along a ramp's rail end and pinned small bodies there)
+function lineHit(e,x1,z1){const L=Math.hypot(x1-e.x,z1-e.z),n=Math.ceil(L/.4),r=e.T.r*.8;for(let k=1;k<=n;k++){const t=k/n,x=e.x+(x1-e.x)*t,z=e.z+(z1-e.z)*t;
+ for(const s of solNear(x,z))if(s.b<e.y+HEAD&&sIn(s,x,z,r)&&sTop(s,Math.max(s.x0??-1e9,Math.min(s.x1??1e9,x)),Math.max(s.z0??-1e9,Math.min(s.z1??1e9,z)))>e.y+(s.nw?.05:STEP))return true}return false}
 function flowL(e,F,u,lv){if(u<0)return null;const NV=MAP.NV;let t;
  if(F.bl[u]||F.dist[u]>=NOPATH){ // off the routes (a big body squeezed beside a wall or a ramp's side): back to the nearest routed node on its level
   const c=NV.cell[u],i0=c%NV.nx,j0=(c-i0)/NV.nx;let bs=1e9;t=-1;
@@ -369,7 +381,7 @@ function flowL(e,F,u,lv){if(u<0)return null;const NV=MAP.NV;let t;
   if(t<0)return null}
  else if(lv===2)t=u;else{const a=downL(F.dist,u);if(a<0)return null;t=a;
   if(NV.H[a]<NV.H[u]-STEP){const dx=ncx(a)-ncx(u),dz=ncz(a)-ncz(u),L=Math.hypot(dx,dz);if(L>.05)return [dx/L,dz/L]} // a drop: walk on over the edge (GA v0.7), not back to the next cell's centre
-  if(!lv){const b=downL(F.dist,a);if(b>=0&&!F.bl[b]&&Math.abs(NV.H[b]-NV.H[a])<1){const m=nodeOf((e.x+ncx(b))/2,(e.z+ncz(b))/2,NV.H[a]);if(m>=0&&!F.bl[m]&&Math.abs(NV.H[m]-NV.H[a])<1)t=b}}}
+  if(!lv){const b=downL(F.dist,a);if(b>=0&&!F.bl[b]&&Math.abs(NV.H[b]-NV.H[a])<1){const m=nodeOf((e.x+ncx(b))/2,(e.z+ncz(b))/2,NV.H[a]);if(m>=0&&!F.bl[m]&&Math.abs(NV.H[m]-NV.H[a])<1&&!(MAP.tw&&lineHit(e,ncx(b),ncz(b))))t=b}}}
  const dx=ncx(t)-e.x,dz=ncz(t)-e.z,L=Math.hypot(dx,dz);return L<.05?null:[dx/L,dz/L]}
 function escL(e){hzRefreshL();const u=nodeOf(e.x,e.z,e.y);if(u<0)return null;const a=downL(MAP.NV.esc,u);if(a<0)return null;const dx=ncx(a)-e.x,dz=ncz(a)-e.z,L=Math.hypot(dx,dz);return L<.05?null:[dx/L,dz/L]}
 // horde pacing: each spawn takes one of the map's 6 to 8 spawn spots, out of the player's sight and 35 to 50 m away when it can
@@ -396,22 +408,29 @@ function crateSpotL(){const NV=MAP.NV,F=navFieldL(.6);
 // shots and sight lines hit), then the buckets and the routing grid
 function wedgeGeo(s,yf){const g=new THREE.BoxGeometry(1,1,1).toNonIndexed(),p=g.attributes.position;
  for(let i=0;i<p.count;i++){const x=s.x0+(p.getX(i)+.5)*(s.x1-s.x0),z=s.z0+(p.getZ(i)+.5)*(s.z1-s.z0);p.setXYZ(i,x,yf(x,z,p.getY(i)>0),z)}g.computeVertexNormals();return g}
-function mergeMeshes(G,list,ck){const by=new Map(); // (GA v0.7.2) ck: a chunk key per mesh (Arcology: floor and tile), so the merged meshes can be culled
- for(const m of list){m.updateMatrix();const k=ck?ck(m):0,g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);const key=m.material.uuid+'|'+k;if(!by.has(key))by.set(key,{mat:m.material,k,gs:[]});by.get(key).gs.push(g)}
- for(const {mat,k:ckey,gs} of by.values()){const n=gs.reduce((a,g)=>a+g.attributes.position.count,0),pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);let o=0;
-  for(const g of gs){pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);if(g.attributes.uv)uv.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;g.dispose()}
+// (GA v0.8) vc: plain-colour materials (one colour, no texture, opaque) share one vertex-coloured material per chunk, lit and unlit,
+// so a room's dozen colours cost one draw call instead of a dozen (Arcology)
+const VCM={l:new THREE.MeshLambertMaterial({vertexColors:true}),b:new THREE.MeshBasicMaterial({vertexColors:true})};
+const vcKind=m=>!m.map&&!m.transparent&&m.side===THREE.FrontSide&&!m.vertexColors?(m.type==='MeshLambertMaterial'&&!m.flatShading&&m.emissive.getHex()===0?'l':m.type==='MeshBasicMaterial'&&m.fog!==false?'b':null):null;
+function mergeMeshes(G,list,ck,vc){const by=new Map(); // (GA v0.7.2) ck: a chunk key per mesh (Arcology: floor and tile), so the merged meshes can be culled
+ for(const m of list){m.updateMatrix();const k=ck?ck(m):0,g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);const vk=vc&&vcKind(m.material),key=(vk?'vc'+vk:m.material.uuid)+'|'+k;if(!by.has(key))by.set(key,{mat:vk?VCM[vk]:m.material,k,gs:[],cs:[]});const e=by.get(key);e.gs.push(g);e.cs.push(m.material.color)}
+ for(const {mat,k:ckey,gs,cs} of by.values()){const n=gs.reduce((a,g)=>a+g.attributes.position.count,0),pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),col=mat.vertexColors?new Float32Array(n*3):null;let o=0;
+  gs.forEach((g,gi)=>{const c=g.attributes.position.count;pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);if(g.attributes.uv)uv.set(g.attributes.uv.array,o*2);if(col){const C=cs[gi];for(let i=o;i<o+c;i++){col[i*3]=C.r;col[i*3+1]=C.g;col[i*3+2]=C.b}}o+=c;g.dispose()});
   const w=mat.userData&&mat.userData.wuv;if(w)for(let i=0;i<n;i++){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],ny=Math.abs(nor[i*3+1]),nx=Math.abs(nor[i*3]);uv[i*2]=(ny>.7?x:nx>.7?z:x)/w;uv[i*2+1]=(ny>.7?z:y)/w} // (GA v0.7) texture by world position, so a big box isn't stretched
-  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));const mm=new THREE.Mesh(bg,mat);if(ck)mm.userData.ck=ckey;G.add(mm)}}
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col)bg.setAttribute('color',new THREE.BufferAttribute(col,3));const mm=new THREE.Mesh(bg,mat);if(ck)mm.userData.ck=ckey;G.add(mm)}}
 function LV(D,G){D.SL=[];D.lvl=1;const V=[];
  const hid=(s,m)=>{D.SL.push(s);if(!s.nr){const c=new THREE.Mesh(m.geometry,m.material);c.position.copy(m.position);c.scale.copy(m.scale);c.visible=false;G.add(c);D.ob.push(c)}return s};
  const B={
   box(x0,x1,z0,z1,b,h,mat,o){const s=Object.assign({k:'b',x0,x1,z0,z1,b,h},o),m=new THREE.Mesh(boxG,mat);m.scale.set(x1-x0,h-b,z1-z0);m.position.set((x0+x1)/2,(b+h)/2,(z0+z1)/2);V.push(m);return hid(s,m)},
   ramp(x0,x1,z0,z1,b,h0,h1,ax,up,mat,o){const s=Object.assign({k:'r',x0,x1,z0,z1,b,h0,h1,ax,up},o),m=new THREE.Mesh(wedgeGeo(s,(x,z,t)=>t?sTop(s,x,z):s.b),mat);V.push(m);
-   for(const side of [0,1]){const q=s.ax==='z'?{x0:(side?x1:x0)-.05,x1:(side?x1:x0)+.05,z0,z1}:{x0,x1,z0:(side?z1:z0)-.05,z1:(side?z1:z0)+.05}; // a sloped blue stripe on each side
+   if(!s.ns)for(const side of [0,1]){const q=s.ax==='z'?{x0:(side?x1:x0)-.05,x1:(side?x1:x0)+.05,z0,z1}:{x0,x1,z0:(side?z1:z0)-.05,z1:(side?z1:z0)+.05}; // a sloped blue stripe on each side
     V.push(new THREE.Mesh(wedgeGeo(q,(x,z,t)=>sTop(s,Math.max(x0,Math.min(x1,x)),Math.max(z0,Math.min(z1,z)))+(t?.03:-.13)),stripe))}
    return hid(s,m)},
   disc(cx,cz,r,b,h,side,top,o){const s=Object.assign({k:'c',cx,cz,r,b,h},o),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h-b,48,1),[side,top,side]);m.position.set(cx,(b+h)/2,cz);G.add(m);return hid(s,m)},
   part(mat,sx,sy,sz,x,y,z){const m=new THREE.Mesh(boxG,mat);m.scale.set(sx,sy,sz);m.position.set(x,y,z);V.push(m);return m},
+  // (GA v0.8) any geometry merged with the rest (a round wall, a cap), turned by ry; and a solid with no mesh of its own (collision only)
+  mesh(geo,mat,x,y,z,ry){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.y=ry||0;V.push(m);return m},
+  sol(s){D.SL.push(s);return s},
   // the Last Fist blue stripe along the top of a deck's edges ('n' z0, 's' z1, 'w' x0, 'e' x1)
   edge(x0,x1,z0,z1,h,sides){for(const c of sides){if(c==='n'||c==='s')B.part(stripe,x1-x0,.14,.06,(x0+x1)/2,h-.08,c==='n'?z0-.02:z1+.02);else B.part(stripe,.06,.14,z1-z0,c==='w'?x0-.02:x1+.02,h-.08,(z0+z1)/2)}},
   // (GA v0.7) a wall with openings, along its longer side: ops [[a0,a1,bottom,top],...] in that side's coordinates. Full-height parts
@@ -424,13 +443,13 @@ function LV(D,G){D.SL=[];D.lvl=1;const V=[];
    const U=a=>[...new Set(a.map(v=>+v.toFixed(3)))].sort((p,q)=>p-q),X=U(xs),Z=U(zs);
    for(let j=0;j<Z.length-1;j++){let st=-1;for(let i=0;i<=X.length-1;i++){const cx=(X[i]+X[i+1])/2,cz=(Z[j]+Z[j+1])/2,open=i<X.length-1&&!hs.some(q=>cx>q[0]&&cx<q[1]&&cz>q[2]&&cz<q[3]);
     if(open&&st<0)st=i;if(!open&&st>=0){B.box(X[st],X[i],Z[j],Z[j+1],b,h,mat,o);st=-1}}}},
-  done(){mergeMeshes(G,V,D.chunk);solBuckets(D);D.NV=buildNav(D);D.hives=D.spawns.map(s=>[s[0],s[1]])}};
+  done(){mergeMeshes(G,V,D.chunk,D.vc);solBuckets(D);D.NV=buildNav(D);D.hives=D.spawns.map(s=>[s[0],s[1]])}};
  return B}
 // (GA v0.7) the same builder turned 180 degrees about the map's centre (s -1): the two teams' halves of a mirrored map
 function MR(B,s){if(s>0)return B;const R=(x0,x1,z0,z1)=>[-x1,-x0,-z1,-z0],F={n:'s',s:'n',w:'e',e:'w'};
  return {box:(x0,x1,z0,z1,...a)=>B.box(...R(x0,x1,z0,z1),...a),ramp:(x0,x1,z0,z1,b,h0,h1,ax,up,...a)=>B.ramp(...R(x0,x1,z0,z1),b,h0,h1,ax,-up,...a),
   wall:(x0,x1,z0,z1,b,h,ops,...a)=>B.wall(...R(x0,x1,z0,z1),b,h,(ops||[]).map(([p,q,ob,ot])=>[-q,-p,ob,ot]),...a),holes:(x0,x1,z0,z1,b,h,hs,...a)=>B.holes(...R(x0,x1,z0,z1),b,h,hs.map(q=>R(...q)),...a),
-  edge:(x0,x1,z0,z1,h,sd)=>B.edge(...R(x0,x1,z0,z1),h,[...sd].map(c=>F[c]).join('')),part:(m,sx,sy,sz,x,y,z)=>B.part(m,sx,sy,sz,-x,y,-z),disc:(cx,cz,...a)=>B.disc(-cx,-cz,...a)}}
+  edge:(x0,x1,z0,z1,h,sd)=>B.edge(...R(x0,x1,z0,z1),h,[...sd].map(c=>F[c]).join('')),mesh:(g,m,x,y,z,ry)=>B.mesh(g,m,-x,y,-z,(ry||0)+Math.PI),sol:o=>B.sol(o.k==='c'?Object.assign({},o,{cx:-o.cx,cz:-o.cz}):Object.assign({},o,{x0:-o.x1,x1:-o.x0,z0:-o.z1,z1:-o.z0})),part:(m,sx,sy,sz,x,y,z)=>B.part(m,sx,sy,sz,-x,y,-z),disc:(cx,cz,...a)=>B.disc(-cx,-cz,...a)}}
 // spawn spots on a levelled map: a small hive mound (Bloomhost) or a small obelisk (Axiarchs); spots in the sea or a tunnel have none
 function addSpawnersL(D,G){D.hiveGrp=new THREE.Group();D.obeGrp=new THREE.Group();D.obeFloat=[];G.add(D.hiveGrp,D.obeGrp);
  const mG=new THREE.SphereGeometry(1.5,12,8),cG=new THREE.CircleGeometry(3,20),cM=new THREE.MeshLambertMaterial({color:0x4a1530,transparent:true,opacity:.7}),oG=new THREE.CylinderGeometry(.3,.85,4.4,4),bG=new THREE.CylinderGeometry(1.6,1.9,.4,8);
@@ -681,107 +700,160 @@ const MAPDEF={
   // PvP-ready (unused for now): a team on each side (west, east), 8 free-for-all spots
   D.pvp={a:[[-47,-6,6],[-46,-26,0],[-46,26,0],[-30,0,0]],b:[[47,-6,6],[46,-26,0],[46,26,0],[30,0,0]],ffa:D.spawns.map(s=>s.slice())};
   B.done();addSpawnersL(D,G)},
- // Arcology (GA v0.7.2): a Last Fist arcology block, about 100 m square, turned 180 degrees for two teams. Floors at 0, 4 and 8 m
- // and a walkable roof at 12 m (a double jump reaches 3.5 m, so only the stairs go up): stairwells in all four corners and two by the
- // centre (switchback flights, a landing at each half storey, a hut on the roof). On every floor two corridor rings (the balconies round
- // the atrium, an outer ring) joined by rooms and radial corridors: two hangars two storeys high (with a gantry across on the 4 m
- // floor), armories, server halls (rows of racks), labs and offices; vents and service shafts at the corridors' dead ends. The atrium
- // is open from the ground to a glass skylight, with balconies on every floor and one bridge across on the 4 m floor.
- // Enemies arrive from the stairwells, the vents and the service shafts, never in sight. Hazard from wave 6: the lockdown (blast doors).
- arcology(G,D){Object.assign(D,sqArena(49.5),{lvl:1,g0:0,haz:'lockdown',hidden:1,indoor:1,spawnR:[28,46],sky:0x1a2230,hemi:[0xe4ecf8,0x3c434c],sunC:0xf0f4fa,start:[0,-6,4,0],cam0:[0,6.2,0]});
-  const B=LV(D,G),rt=(s,r)=>s>0?r:[-r[1],-r[0],-r[3],-r[2]];
-  const pT=flatTex((x,n)=>{x.fillStyle='#727b87';x.fillRect(0,0,n,n);x.fillStyle='#5b636e';x.fillRect(0,0,n,5);x.fillRect(0,0,5,n);x.fillStyle='#838c98';x.fillRect(5,5,n-5,3);x.fillStyle='#4d545e';for(const [a,b] of [[16,16],[n-12,16],[16,n-12],[n-12,n-12]])x.fillRect(a-2,b-2,4,4)},128);
-  const fT=flatTex((x,n)=>{x.fillStyle='#454b54';x.fillRect(0,0,n,n);x.fillStyle='#383d45';x.fillRect(0,0,n,3);x.fillRect(0,0,3,n);x.fillStyle='#50565f';x.fillRect(n/2-10,n/2-1,20,2)},64);
+ // Arcology (GA v0.8 rework; first built in GA v0.7.2): a Last Fist arcology block, about 100 m square, turned 180 degrees for two
+ // teams. Two floors and the roof, each its own place: the ground floor (0 m, industrial, amber) with a vehicle bay and its ramp up,
+ // loading docks on a raised platform, a sunken maintenance pit, a machine shop round a tool crib and a two-storey hangar; the upper
+ // floor (5 m, research, teal) with glass-walled labs on a service corridor, an L-shaped lab round the vehicle lift, a split-level lab,
+ // the server hall and the hangar's gantry and mezzanine; the roof (10 m, command, red) with a round war room, an observation deck,
+ // masts, a landing pad and low walls. The atrium runs from the ground to a walkable skylight: a fountain and pillars below, a grand
+ // ramp up each side, glass balconies with a bridge and two bays on the upper floor, the skylight's frame and curb on the roof.
+ // Ways up: ground to upper by the atrium ramps and the vehicle ramps, upper to roof by the long hall's ramps and the server halls'
+ // ramps (four of each, every one 6 m wide). Enemies arrive from vents, closets and corners, never in sight. Hazard: the lockdown.
+ arcology(G,D){Object.assign(D,sqArena(49.5),{lvl:1,tw:1,vc:1,g0:-1.5,haz:'lockdown',hidden:1,indoor:1,spawnR:[28,46],sky:0x1a2230,hemi:[0xe4ecf8,0x3c434c],sunC:0xf0f4fa,start:[0,-6,5,0],cam0:[0,7.4,0],lkRoot:[0,-6,0]});
+  const B=LV(D,G),rt=(s,r)=>s>0?r:[-r[1],-r[0],-r[3],-r[2]],U=5,R=10,NW={nw:1},GL={nw:1,nr:1};
+  const pan=(base,dk,lt)=>flatTex((x,n)=>{x.fillStyle=base;x.fillRect(0,0,n,n);x.fillStyle=dk;x.fillRect(0,0,n,5);x.fillRect(0,0,5,n);x.fillStyle=lt;x.fillRect(5,5,n-5,3);x.fillStyle=dk;for(const [a,b] of [[16,16],[n-12,16],[16,n-12],[n-12,n-12]])x.fillRect(a-2,b-2,4,4)},128);
+  const tile=(base,dk,mark)=>flatTex((x,n)=>{x.fillStyle=base;x.fillRect(0,0,n,n);x.fillStyle=dk;x.fillRect(0,0,n,3);x.fillRect(0,0,3,n);if(mark){x.fillStyle=mark;x.fillRect(n/2-10,n/2-1,20,2)}},64);
   const rT=flatTex((x,n)=>{x.fillStyle='#1c2129';x.fillRect(0,0,n,n);x.fillStyle='#2b313a';for(let y=0;y<n;y+=8)x.fillRect(0,y,n,2);for(let y=4;y<n;y+=8)for(let k=0;k<4;k++){x.fillStyle=['#45d17a','#3d8bff','#ffc23d','#45d17a'][(y+k*3)%4];x.fillRect(6+k*6,y,3,2)}},64);
   const dT=flatTex((x,n)=>{x.fillStyle='#2e343c';x.fillRect(0,0,n,n);x.fillStyle='#3a414a';for(let y=0;y<n*.62;y+=12)x.fillRect(0,y,n,2);x.fillStyle='#ffc23d';x.fillRect(0,n*.66,n,n*.34);x.fillStyle='#14171b';for(let i=-n;i<n*2;i+=16){x.beginPath();x.moveTo(i,n*.66);x.lineTo(i+8,n*.66);x.lineTo(i+8-n*.34,n);x.lineTo(i-n*.34,n);x.closePath();x.fill()}},64);
   const hzT=flatTex((x,n)=>{x.fillStyle='#14171b';x.fillRect(0,0,n,n);x.fillStyle='#ffc23d';for(let i=-n;i<n*2;i+=16){x.beginPath();x.moveTo(i,0);x.lineTo(i+8,0);x.lineTo(i+8-n,n);x.lineTo(i-n,n);x.closePath();x.fill()}},64);
-  const wM=new THREE.MeshLambertMaterial({map:pT});wM.userData.wuv=4;const rmM=new THREE.MeshLambertMaterial({map:pT,color:0xc9d2de});rmM.userData.wuv=4;
-  const fM=new THREE.MeshLambertMaterial({map:fT});fM.userData.wuv=3;const trM=M(0x2a3038),ltM=new THREE.MeshBasicMaterial({color:0xdde8f6}),glM=new THREE.MeshLambertMaterial({color:0x8fc4e6,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide}),
-   rkM=new THREE.MeshLambertMaterial({map:rT}),dkM=M(0x8d96a2),bnM=M(0xcdd4dc),drM=M(0x3d6a8f),vnM=M(0x23282f),hzM=new THREE.MeshBasicMaterial({map:hzT}),doorM=new THREE.MeshLambertMaterial({map:dT}),shM=M(0x55606c),sh2M=M(0x4a535e),vhM=M(0x4a5a46),acM=M(0x7d8794);
-  const NW={nw:1},HS=[0,4,8];
-  // stairwells [ox,oz,su]: a 12 m square, u along x from ox (su the direction), v along z from oz; the door side at u 0
-  const ST=[[36,36,1],[-36,36,-1],[17.5,-6,1]],stairR=[],core=[];
-  for(const s of [1,-1])for(const [ox,oz,su] of ST){const U=(a,b)=>su>0?[ox+a,ox+b]:[ox-b,ox-a];stairR.push(rt(s,[...U(-.5,12.5),oz-.5,oz+12.5]));core.push(rt(s,[...U(3,12),oz,oz+12]))}
-  D.stairR=stairR;
-  function stair(Q,ox,oz,su){const U=(a,b)=>su>0?[ox+a,ox+b]:[ox-b,ox-a];
-   for(const h of HS){
-    Q.ramp(...U(3,9),oz,oz+5.5,h,h,h+2,'x',su,fM);Q.box(...U(9,12),oz,oz+12,h?h+1.6:0,h+2,fM);Q.ramp(...U(3,9),oz+6.5,oz+12,h?h+2:0,h+2,h+4,'x',-su,fM);
-    Q.box(...U(3,9),oz+5.5,oz+6.5,h,h+4,wM,NW);Q.edge(...U(9,12),oz,oz+12,h+2,su>0?'w':'e')}
-   for(const h of [...HS,12]){const t=h<12?h+3.9:15;
-    Q.wall(...U(-.5,0),oz-.5,oz+12.5,h,t,[[oz+3,oz+9,h,h+2.6]],wM,NW);Q.wall(...U(-.5,12.5),oz-.5,oz,h,t,null,wM,NW);Q.wall(...U(-.5,12.5),oz+12,oz+12.5,h,t,null,wM,NW);Q.wall(...U(12,12.5),oz,oz+12,h,t,null,wM,NW);
-    const [a,b]=U(-.55,.05);Q.part(stripe,b-a,.12,6.2,(a+b)/2,h+2.68,oz+6)}
-   Q.box(...U(-.5,12.5),oz-.5,oz+12.5,15,15.4,wM,NW);Q.box(...U(3,3.2),oz,oz+5.5,12,13.1,railM,NW)} // the hut's roof; a rail at the top of the last flight
-  // the floors: slabs with holes (the atrium, the stairwells, the hangars on the 4 m floor; the bridge across the atrium on it)
-  const HG=[-29.5,-3.5,16.5,48],hang=[];for(const s of [1,-1])hang.push(rt(s,[HG[0],HG[1],HG[2],30]),rt(s,[HG[0],HG[1],36,HG[3]]));
-  const at1=[[-10,-2.5,-10,10],[2.5,10,-10,10]],at=[[-10,10,-10,10]];
-  B.holes(-48.5,48.5,-48.5,48.5,3.6,4,[...at1,...core,...hang],fM);B.holes(-48.5,48.5,-48.5,48.5,7.6,8,[...at,...core],fM);B.holes(-48.5,48.5,-48.5,48.5,11.6,12,[...at,...core],fM);
-  {const g=new THREE.Mesh(new THREE.PlaneGeometry(100,100),fM);g.rotation.x=-Math.PI/2;const p=g.geometry.attributes.uv;for(let i=0;i<p.count;i++)p.setXY(i,p.getX(i)*100/3,p.getY(i)*100/3);G.add(g)}
-  B.box(-10,10,-10,10,11.8,12,glM,{nr:1});for(let k=-6;k<=6;k+=4){B.part(trM,20,.12,.16,0,11.86,k);B.part(trM,.16,.12,20,k,11.86,0)}B.edge(-10,10,-10,10,12.02,'nswe');
-  // the atrium: pillars, balcony rails (blue stripe on top), the bridge on the 4 m floor, a planter and benches on the ground
-  const rail=(x0,x1,z0,z1,h)=>{B.box(x0,x1,z0,z1,h,h+1.1,railM,NW);B.part(stripe,x1-x0+.02,.06,z1-z0+.02,(x0+x1)/2,h+1.13,(z0+z1)/2)};
-  for(const [x,z] of [[-10.5,-10.5],[10.5,-10.5],[-10.5,10.5],[10.5,10.5]])B.box(x-.6,x+.6,z-.6,z+.6,0,11.9,wM,NW);
-  rail(-9.9,-2.5,-10.2,-10,4);rail(2.5,9.9,-10.2,-10,4);rail(-9.9,-2.5,10,10.2,4);rail(2.5,9.9,10,10.2,4);rail(-10.2,-10,-9.9,9.9,4);rail(10,10.2,-9.9,9.9,4);rail(-2.5,-2.3,-10,10,4);rail(2.3,2.5,-10,10,4);
-  rail(-9.9,9.9,-10.2,-10,8);rail(-9.9,9.9,10,10.2,8);rail(-10.2,-10,-9.9,9.9,8);rail(10,10.2,-9.9,9.9,8);B.edge(-2.5,2.5,-10,10,4,'we');
-  B.disc(0,0,2.6,0,.9,M(0x5a6470),M(0x3f6a3a));B.disc(0,0,.5,.9,3.2,M(0x5a4a3a),M(0x5a4a3a),NW);B.disc(0,0,1.7,2.6,3.6,M(0x3f7a44),M(0x3f7a44),NW);
-  for(const [x,z,w,d] of [[-6,-6,3,.8],[6,6,3,.8],[-6,6,.8,3],[6,-6,.8,3]])B.box(x-w/2,x+w/2,z-d/2,z+d/2,0,.5,dkM);
-  // the outer wall, a storey at a time (windows over the city; the hangars' big doors), the roof's parapet
-  const win=(lo,hi,h,skip)=>{const o=[];for(let a=-42;a<=38;a+=8)if(!(skip&&a+4>skip[0]&&a<skip[1]))o.push([a,a+3.5,h+1,h+3.2]);return o};
-  for(const h of HS){B.wall(-49.5,49.5,48.5,49.5,h,h+4,win(0,0,h,h<8?HG:null),wM,NW);B.wall(-49.5,49.5,-49.5,-48.5,h,h+4,win(0,0,h,h<8?[-HG[1],-HG[0]]:null),wM,NW);
-   B.wall(48.5,49.5,-48.5,48.5,h,h+4,win(0,0,h),wM,NW);B.wall(-49.5,-48.5,-48.5,48.5,h,h+4,win(0,0,h),wM,NW)}
-  B.wall(-49.5,49.5,48.5,49.5,12,13.1,null,wM,NW);B.wall(-49.5,49.5,-49.5,-48.5,12,13.1,null,wM,NW);B.wall(48.5,49.5,-48.5,48.5,12,13.1,null,wM,NW);B.wall(-49.5,-48.5,-48.5,48.5,12,13.1,null,wM,NW);
-  B.part(stripe,97,.08,.3,0,13.14,48.7);B.part(stripe,97,.08,.3,0,13.14,-48.7);B.part(stripe,.3,.08,97,48.7,13.14,0);B.part(stripe,.3,.08,97,-48.7,13.14,0);
-  // ceiling lights: flat panels on a 6 m grid under every slab (not over a hole); the hangars' under their roof
-  const inR=(x,z,r,m)=>x>r[0]-m&&x<r[1]+m&&z>r[2]-m&&z<r[3]+m;
-  for(const [h,hs] of [[0,[...at,...core,...hang]],[4,[...at,...core]],[8,[...at,...core]]])for(let x=-45;x<=45;x+=6)for(let z=-45;z<=45;z+=6)if(!hs.some(r=>inR(x,z,r,1.2)))B.part(ltM,1.8,.04,.5,x,h+3.57,z);
-  for(const r of hang)for(let x=r[0]+3;x<r[1]-1;x+=6)for(let z=r[2]+3;z<r[3]-1;z+=6)B.part(ltM,2.4,.04,.6,x,7.57,z);
-  // the blast doors (the lockdown): every room door and the corridor seals, registered here, built after the walls
+  const wuv=(m,w)=>{m.userData.wuv=w;return m},LM=(t,c)=>new THREE.MeshLambertMaterial({map:t,color:c||0xffffff});
+  // each level its own colours: warm grey walls, concrete and amber below; pale walls, white tiles and teal above; dark plate and red on the roof
+  const wG=wuv(LM(pan('#7d776c','#625d55','#8d877c')),4),fG=wuv(LM(tile('#5d5850','#4b4740','#6a655b')),3),amb=new THREE.MeshBasicMaterial({color:0xffa630});
+  const wU=wuv(LM(pan('#8e9aa3','#717c85','#a3aeb7')),4),fU=wuv(LM(tile('#78838b','#646e76')),3),teal=new THREE.MeshBasicMaterial({color:0x2fd6b0});
+  const wR=wuv(LM(pan('#5a5458','#454044','#686266')),4),fR=wuv(LM(tile('#3e4146','#33363a','#4a4d52')),4),red=new THREE.MeshBasicMaterial({color:0xe5484d}),
+   wrM=new THREE.MeshLambertMaterial({map:pan('#5a5458','#454044','#686266'),side:THREE.DoubleSide});
+  const trM=M(0x2a3038),ltM=new THREE.MeshBasicMaterial({color:0xdde8f6}),glM=new THREE.MeshLambertMaterial({color:0x8fc4e6,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide}),
+   rkM=new THREE.MeshLambertMaterial({map:rT}),dkM=M(0x8d96a2),bnM=M(0xcdd4dc),drM=M(0x3d6a8f),vhM=M(0x4a5a46),acM=M(0x7d8794),hzM=new THREE.MeshBasicMaterial({map:hzT}),doorM=new THREE.MeshLambertMaterial({map:dT}),
+   shM=M(0x55606c),sh2M=M(0x4a535e),liqM=new THREE.MeshBasicMaterial({color:0x2f9e7a}),cnM=M(0x77736c);
+  // the blast doors (the lockdown): every room door and the corridor seals, registered here (in the half's own coordinates), built after the walls
   const DR=[];const door=(s,r,b,t)=>DR.push({r:rt(s,r),b,t});
-  // a room: walls 0.5 thick inside x0..x1 × z0..z1 on the floor at h; per side ('n' z0, 's' z1, 'w' x0, 'e' x1) its openings [a0,a1,win]
-  function room(Q,s,x0,x1,z0,z1,h,o,kind){const t=.5;
-   const side=(k,r,ax)=>{if(!o[k]&&o.skip&&o.skip.includes(k))return;const ops=[];
-    for(const [a,b,w] of o[k]||[]){if(w){ops.push([a,b,h+1.1,h+2.4]);continue}ops.push([a,b,h,h+2.6]);const dr=ax==='x'?[a,b,r[2],r[3]]:[r[0],r[1],a,b];door(s,dr,h,h+2.6);
-     ax==='x'?Q.part(stripe,b-a,.12,t+.06,(a+b)/2,h+2.68,(r[2]+r[3])/2):Q.part(stripe,t+.06,.12,b-a,(r[0]+r[1])/2,h+2.68,(a+b)/2)}
-    Q.wall(r[0],r[1],r[2],r[3],h,h+3.9,ops,rmM,NW)} // (under the slab's top: no flicker; low enough not to block the floor above);
-   if(!(o.skip||'').includes('n'))side('n',[x0,x1,z0,z0+t],'x');if(!(o.skip||'').includes('s'))side('s',[x0,x1,z1-t,z1],'x');
-   const sk=o.skip||'',za=sk.includes('n')?z0:z0+t,zb=sk.includes('s')?z1:z1-t;side('w',[x0,x0+t,za,zb],'z');side('e',[x1-t,x1,za,zb],'z');
-   fill(Q,kind,x0+t,x1-t,z0+t,z1-t,h)}
-  // what's in a room, 3.5 m clear of its walls (a big body gets round); anything over a metre high is cover nobody stands on
-  function fill(Q,k,X0,X1,Z0,Z1,h){const m=3.5,a0=X0+m,a1=X1-m,b0=Z0+m,b1=Z1-m;if(a1-a0<1||b1-b0<.6)return;const lx=a1-a0>=b1-b0,L0=lx?a0:b0,L1=lx?a1:b1,S0=lx?b0:a0,S1=lx?b1:a1,sm=(S0+S1)/2;
-   const bx=(l0,l1,s0,s1,y0,y1,mat,o)=>lx?Q.box(l0,l1,s0,s1,h+y0,h+y1,mat,o):Q.box(s0,s1,l0,l1,h+y0,h+y1,mat,o);
-   const segs=(len,gap)=>{const n=Math.max(1,Math.floor((L1-L0+gap)/(len+gap))),tot=n*len+(n-1)*gap,st=(L0+L1-tot)/2,o=[];for(let i=0;i<n;i++)o.push(st+i*(len+gap));return o};
-   if(k==='server'){for(const l of segs(1,2.6))bx(l,l+1,S0,S1,0,2.3,rkM,NW);}
-   else if(k==='armory'){for(const l of segs(5,3)){bx(l,l+5,sm-.35,sm+.35,0,2,trM,NW);bx(l+.3,l+4.7,sm-.4,sm+.4,1.2,1.3,stripe,NW)}if(S1-S0>3)for(const l of segs(3,3.5)){bx(l,l+3,S0,S0+.9,0,1,dkM);bx(l,l+3,S1-.9,S1,0,1,dkM)}}
-   else if(k==='lab'){for(const [i,l] of segs(3.5,3).entries()){bx(l,l+3.5,sm-.6,sm+.6,0,1,bnM);if(i%2===0){const c=l+1.75,[x,z]=lx?[c,S0+.8]:[S0+.8,c];if(S1-S0>2.5){Q.box(x-.6,x+.6,z-.6,z+.6,h+.3,h+2.2,glM,NW);Q.box(x-.7,x+.7,z-.7,z+.7,h,h+.3,trM,NW);Q.part(trM,1.3,.12,1.3,x,h+2.26,z)}}}}
-   else if(k==='office'){const w=Math.min(1,(S1-S0)/2-.05);for(const l of segs(4,3)){bx(l,l+4,sm-w,sm+w,0,.8,dkM);bx(l,l+4,sm-.06,sm+.06,.8,1.45,rmM,NW)}} // desk islands, a screen down the middle
-   else if(k==='storage'){for(const [i,l] of segs(1.6,2.4).entries()){bx(l,l+1.6,S0,S0+1.6,0,i%2?2.4:1.2,boxM,i%2?NW:undefined);if(S1-S0>3)bx(l,l+1.6,S1-1.6,S1,0,i%2?1.2:2.4,boxM,i%2?undefined:NW)}}
-   else if(k==='workshop'){const c=(L0+L1)/2;bx(c-3,c+3,sm-1.2,sm+1.2,0,1.6,vhM,NW);bx(c-3,c-1,sm-1.1,sm+1.1,1.6,2.5,vhM,NW);for(const l of segs(1.6,8))if(Math.abs(l-c)>4)bx(l,l+1.6,S0,S0+1.6,0,1.2,boxM)}
-   else if(k==='security'){for(const l of segs(2.5,3))bx(l,l+2.5,sm-.5,sm+.5,0,.9,dkM);if(S1-S0>3)bx(L0,L1,S1-.6,S1,0,2,trM,NW)}}
+  // a wall along its longer side from h to under the slab above, with openings [a0,a1,kind]: 'd' a door (blast door, 2.8 m), 'D' a corridor
+  // seal (blast door, 3.6 m), 'o' an open archway (3.4 m), 'w' a window; an accent stripe over each opening
+  const wl=(Q,s,x0,x1,z0,z1,h,ops,mat,acc,o,top)=>{const ax=x1-x0>=z1-z0?'x':'z',op=[];
+   for(const [a,b,k] of ops||[]){if(k==='w'){op.push([a,b,h+1.1,h+2.7]);continue}const t=h+(k==='D'?3.6:k==='o'?3.4:2.8);op.push([a,b,h,t]);
+    if(k!=='o')door(s,ax==='x'?[a,b,z0,z1]:[x0,x1,a,b],h,t);
+    if(acc)ax==='x'?Q.part(acc,b-a,.14,z1-z0+.06,(a+b)/2,t+.1,(z0+z1)/2):Q.part(acc,x1-x0+.06,.14,b-a,(x0+x1)/2,t+.1,(a+b)/2)}
+   Q.wall(x0,x1,z0,z1,h,top||h+4.5,op,mat,o||NW)};
+  const rail=(Q,x0,x1,z0,z1,h,m,top)=>{Q.box(x0,x1,z0,z1,h,h+1.1,m||trM,m===glM?GL:NW);Q.part(top||teal,x1-x0+.04,.06,z1-z0+.04,(x0+x1)/2,h+1.13,(z0+z1)/2)};
+  // a ramp 6 m wide with sloped rails (sides 'a' the low-coordinate side, 'b' the high one)
+  const ramp=(Q,x0,x1,z0,z1,b,h0,h1,ax,up,mat,sides)=>{Q.ramp(x0,x1,z0,z1,b,h0,h1,ax,up,mat);
+   for(const c of sides||''){const q=ax==='x'?(c==='a'?[x0,x1,z0,z0+.2]:[x0,x1,z1-.2,z1]):(c==='a'?[x0,x0+.2,z0,z1]:[x1-.2,x1,z0,z1]);Q.ramp(...q,b,h0+1.1,h1+1.1,ax,up,trM,{nw:1,ns:1})}};
+  const ed=(Q,x0,x1,z0,z1,h,sides,m)=>{for(const c of sides){if(c==='n'||c==='s')Q.part(m,x1-x0,.14,.06,(x0+x1)/2,h-.08,c==='n'?z0-.02:z1+.02);else Q.part(m,.06,.14,z1-z0,c==='w'?x0-.02:x1+.02,h-.08,(z0+z1)/2)}};
+  const bx=(Q,x,z,w,d,b,h,m,o)=>Q.box(x-w/2,x+w/2,z-d/2,z+d/2,b,h,m,o);
+  const tank=(Q,x,z,h)=>{Q.box(x-.7,x+.7,z-.7,z+.7,h,h+.3,trM,NW);Q.box(x-.6,x+.6,z-.6,z+.6,h+.3,h+2.3,glM,GL);Q.part(liqM,.9,1.3,.9,x,h+.95,z);Q.part(trM,1.3,.14,1.3,x,h+2.37,z)};
+
+  // ---- the slabs: the ground (over the pit's 1.5 m), the upper floor, the roof; holes for the atrium, the hangars, the lifts and the ramps
+  const H2=(r)=>[rt(1,r),rt(-1,r)];
+  const pit=[24,40,4,12],hang=[[16.5,48.5,16.5,29],[16.5,42.5,35,48.5]],slot=[-48.5,-42.5,20,34],rA=[-44,-30,.5,6.5],rB=[-14,0,42.5,48.5];
+  const atU=[[-10,-8,-10,-7],[-4,-2.5,-10,-7],[-10,-2.5,-7,10],[2.5,10,-10,7],[2.5,4,7,10],[8,10,7,10]]; // the atrium on the upper floor: the bridge and the two bays left in
+  B.holes(-49.5,49.5,-49.5,49.5,-1.5,0,H2(pit),fG);
+  B.holes(-48.5,48.5,-48.5,48.5,U-.4,U,[...atU,...H2(hang[0]),...H2(hang[1]),...H2(slot)],fU);
+  B.holes(-48.5,48.5,-48.5,48.5,R-.4,R,[[-10,10,-10,10],...H2(rA),...H2(rB)],fR);
+  // the skylight (walkable glass), its frame and a curb round it
+  B.box(-10,10,-10,10,R-.2,R,glM,{nr:1});for(let k=-6;k<=6;k+=4){B.part(trM,20,.12,.16,0,R-.14,k);B.part(trM,.16,.12,20,k,R-.14,0)}
+  for(const [x0,x1,z0,z1] of [[-10.6,10.6,-10.6,-10],[-10.6,10.6,10,10.6],[-10.6,-10,-10,10],[10,10.6,-10,10]]){B.box(x0,x1,z0,z1,R,R+.35,cnM);B.part(red,x1-x0+.02,.05,z1-z0+.02,(x0+x1)/2,R+.37,(z0+z1)/2)}
+  // the outer wall: blank industrial plate below (painted bay doors), windows above, a parapet with a red stripe on the roof
+  const win=h=>{const o=[];for(let a=-42;a<=38;a+=8)o.push([a,a+3.5,h+1.1,h+3.3]);return o};
+  for(const [h,m,w] of [[0,wG,null],[U,wU,win(U)]])for(const r of [[-49.5,49.5,48.5,49.5],[-49.5,49.5,-49.5,-48.5],[48.5,49.5,-48.5,48.5],[-49.5,-48.5,-48.5,48.5]])B.wall(...r,h-(h?0:1.5),h+4.5,w,m,NW);
+  for(const r of [[-49.5,49.5,48.5,49.5],[-49.5,49.5,-49.5,-48.5],[48.5,49.5,-48.5,48.5],[-49.5,-48.5,-48.5,48.5]])B.wall(...r,R-.4,R+1.1,null,wR,NW);
+  B.part(red,97,.08,.3,0,R+1.14,48.7);B.part(red,97,.08,.3,0,R+1.14,-48.7);B.part(red,.3,.08,97,48.7,R+1.14,0);B.part(red,.3,.08,97,-48.7,R+1.14,0);
+  B.part(amb,97,.12,.06,0,4.4,48.46);B.part(amb,97,.12,.06,0,4.4,-48.46);B.part(amb,.06,.12,97,48.46,4.4,0);B.part(amb,.06,.12,97,-48.46,4.4,0);
+  B.part(teal,97,.12,.06,0,U+4.4,48.46);B.part(teal,97,.12,.06,0,U+4.4,-48.46);B.part(teal,.06,.12,97,48.46,U+4.4,0);B.part(teal,.06,.12,97,-48.46,U+4.4,0);
+  // the atrium's ground floor: pillars, a fountain, a striped ring; its upper floor: glass balconies with teal rails, the bridge, two bays
+  for(const [x,z] of [[-10.6,-10.6],[10.6,-10.6],[-10.6,10.6],[10.6,10.6]]){B.box(x-.6,x+.6,z-.6,z+.6,0,R-.4,wG,NW);B.part(amb,1.26,.14,1.26,x,2.9,z)}
+  B.disc(0,0,3,0,.7,M(0x5a6470),liqM);B.box(-.5,.5,-.5,.5,.7,2.4,trM,NW);B.box(-1.2,1.2,-.25,.25,2.2,2.5,trM,NW);
+  for(const r of [[-6,6,-6.3,-6],[-6,6,6,6.3],[-6.3,-6,-6,6],[6,6.3,-6,6]])B.part(amb,r[1]-r[0],.03,r[3]-r[2],(r[0]+r[1])/2,.02,(r[2]+r[3])/2);
   for(const s of [1,-1]){const Q=MR(B,s);
-   for(const [ox,oz,su] of ST)stair(Q,ox,oz,su);
-   // the hangar: two storeys, doors on the ground floor, the gantry's doors on the 4 m floor; a dropship, crates and drums
-   Q.wall(-30,-3,16,16.5,0,7.9,[[-13,-7,0,2.6],[-14,-8,5,6.8]],rmM,NW);Q.wall(-3.5,-3,16.5,48.5,0,7.9,[[20,25,0,2.6],[40,45,0,2.6],[30.5,35.5,4,6.6]],rmM,NW);Q.wall(-30,-29.5,16.5,48.5,0,7.9,[[30.5,35.5,0,2.6],[40,45,0,2.6],[30.5,35.5,4,6.6]],rmM,NW);
-   door(s,[-13,-7,16,16.5],0,2.6);door(s,[-3.5,-3,20,25],0,2.6);door(s,[-3.5,-3,40,45],0,2.6);door(s,[-30,-29.5,30.5,35.5],0,2.6);door(s,[-30,-29.5,40,45],0,2.6);door(s,[-3.5,-3,30.5,35.5],4,6.6);door(s,[-30,-29.5,30.5,35.5],4,6.6);
-   Q.box(-29.5,-3.5,30,30.2,4,5.1,railM,NW);Q.box(-29.5,-3.5,35.8,36,4,5.1,railM,NW);Q.edge(-29.5,-3.5,30,36,4,'ns');
-   Q.box(-23,-11,37.6,42.4,0,2.8,shM,NW);Q.box(-11,-8,38.4,41.6,0,2.2,shM,NW);Q.box(-10.4,-8.4,38.8,41.2,2.2,2.6,glM,NW);Q.box(-20,-15,33.4,46.6,2,2.35,sh2M,NW);Q.box(-23,-22,39.6,40.4,2.8,4.6,sh2M,NW);
-   Q.part(stripe,12.04,.3,.2,-17,2,37.5);Q.part(stripe,12.04,.3,.2,-17,2,42.5);Q.part(hzM,20,6.4,.06,-16.5,3.3,48.44);
-   for(const [x,z,hh] of [[-27,19.5,1.2],[-25.4,19.5,2.4],[-27,46,2.4],[-6.5,46.2,1.2]])Q.box(x-.8,x+.8,z-.8,z+.8,0,hh,boxM,hh>1.5?NW:undefined);for(const [x,z] of [[-26.5,26],[-27.6,24.6]])Q.box(x-.45,x+.45,z-.45,z+.45,0,1.1,drM);
-   // the rooms on each floor (the hangar takes the north-west rooms on the ground and 4 m floors)
-   for(const [f,h] of HS.entries()){
-    if(f===2){room(Q,s,-30,-3,16,30,h,{n:[[-14,-9],[-26,-21,1]],e:[[21,26]],s:[[-24,-19]]},'office');room(Q,s,-30,-3,36,48.5,h,{n:[[-24,-19],[-14,-9,1]],e:[[40,45]],skip:'s'},'lab')}
-    room(Q,s,3,30,16,30,h,{n:[[9,14],[20,25,1]],w:[[21,26]],s:[[22,27],[8,12,1]],e:[[21,26]]},['armory','lab','server'][f]);
-    room(Q,s,3,30,36,48.5,h,{n:[[8,13],[19,24,1]],w:[[40,45]],e:[[40,45]],skip:'s'},['workshop','server','office'][f]);
-    room(Q,s,16,30,6.5,16,h,{w:[[9,14]],e:[[9,14]],skip:'s'},['security','office','lab'][f]);
-    room(Q,s,16,30,-16,-6.5,h,{w:[[-14,-9]],e:[[-14,-9]],skip:'n'},['storage','lab','office'][f]);
-    room(Q,s,36,48.5,-30,30,h,{w:[[-24,-19],[19,24],[-4,4,1]],skip:'e'},['storage','server','lab'][f]);
-    // corridor seals: the outer ring's two sides and the radial corridor
-    door(s,[30,36,17,17.5],h,h+3.6);door(s,[15,15.5,30,36],h,h+3.6);door(s,[-3,3,27.5,28],h,h+3.6);
-    // vents at the outer ring's dead ends and a service shaft at the radial corridor's end
-    for(const z of [33,-33]){Q.part(vnM,.12,1.4,3.4,48.44,h+.8,z);for(let k=-1.4;k<=1.4;k+=.35)Q.part(trM,.14,1.3,.06,48.4,h+.8,z+k);Q.part(stripe,.14,.1,3.6,48.4,h+1.55,z)}
-    Q.part(vnM,4.4,3,.12,0,h+1.5,48.44);Q.part(hzM,4.6,.3,.14,0,h+3.1,48.4)}
-   // the roof: air handlers, a mast, a landing pad's markings (nobody stands on the units: they are cover)
-   for(const [x,z,w,d] of [[-24,-26,3,4],[24,-40,4,3],[-40,-8,3,3],[30,-14,3,5],[-16,-40,4,2.5]]){Q.box(x-w/2,x+w/2,z-d/2,z+d/2,12,13.6,acM,NW);Q.part(trM,w-.6,.06,d-.6,x,13.64,z)}
-   Q.box(-30.5,-29.5,-30.5,-29.5,12,18,trM,NW);Q.part(stripe,1.06,.3,1.06,-30,17.6,-30);
-   Q.part(warnM,12,.03,.4,22,12.02,26);Q.part(warnM,.4,.03,12,16.2,12.02,26);Q.part(warnM,.4,.03,12,27.8,12.02,26);Q.part(warnM,12,.03,.4,22,12.02,20.2);Q.part(warnM,12,.03,.4,22,12.02,31.8)}
+   ramp(Q,-10,-4,-3,10,0,0,U,'z',1,fG,'ab'); // the grand ramp up the atrium's side
+   rail(Q,-4,-2.5,10,10.2,U,glM);rail(Q,2.5,4,10,10.2,U,glM);rail(Q,8,10,10,10.2,U,glM);rail(Q,4,8,7,7.2,U,glM);rail(Q,4,4.2,7.2,10,U,glM);rail(Q,7.8,8,7.2,10,U,glM); // the north balcony and its bay
+   rail(Q,10,10.2,0,10,U,glM);rail(Q,-10.2,-10,0,10,U,glM);rail(Q,-2.5,-2.3,0,10,U,glM);rail(Q,2.3,2.5,0,10,U,glM); // the side balconies and the bridge
+   ed(Q,-2.5,2.5,0,10,U,'we',teal);bx(Q,6,8.6,1.6,.6,U,U+.5,dkM)}
+  // ceiling lights: flat panels on a 6 m grid under each slab, not over a hole
+  const inR=(x,z,r,m)=>x>r[0]-m&&x<r[1]+m&&z>r[2]-m&&z<r[3]+m,hsU=[[-10,10,-10,10],...H2(hang[0]),...H2(hang[1]),...H2(slot)],hsR=[[-10,10,-10,10],...H2(rA),...H2(rB),...H2([16,48.5,16,48.5])];
+  for(const [h,hs] of [[0,hsU],[U,hsR]])for(let x=-45;x<=45;x+=6)for(let z=-45;z<=45;z+=6)if(!hs.some(r=>inR(x,z,r,1.2)))B.part(ltM,1.8,.04,.5,x,h+4.57,z);
+  for(const s of [1,-1])for(let x=20;x<47;x+=6)for(let z=20;z<47;z+=6)MR(B,s).part(ltM,2.4,.04,.6,x,R-.43,z); // the hangar's lights under the roof
+
+  for(const s of [1,-1]){const Q=MR(B,s);
+   // ======== GROUND FLOOR (industrial) ========
+   // the vehicle bay (north-west): APCs, a fuel truck, crates; a 6 m vehicle ramp up the west wall through a slot to the labs' lobby
+   wl(Q,s,-48.5,-16,16,16.5,0,[[-30,-24,'d']],wG,amb);wl(Q,s,-16.5,-16,16.5,48.5,0,[[22,28,'d']],wG,amb);
+   ramp(Q,...slot,0,0,U,'z',1,fG,'b');rail(Q,-42.5,-42.3,20,34,U);rail(Q,-48.5,-42.5,19.8,20,U);
+   for(const [x,z,w,d,hh] of [[-33,28,5,8,2.4],[-23,40,5,8,2.4]]){bx(Q,x,z,w,d,0,hh,vhM,NW);bx(Q,x,z+1.5,2.4,2.4,hh,hh+.9,vhM,NW);Q.part(amb,w+.04,.2,.4,x,hh-.4,z-d/2+.6);Q.part(trM,w+.1,.5,.1,x,.45,z-d/2)} // two APCs
+   bx(Q,-36,42,4,7,0,2.8,sh2M,NW);bx(Q,-36,46.3,3.6,1.6,0,2.2,shM,NW); // the fuel truck
+   for(const [x,z,hh] of [[-20,19.5,1.2],[-18.4,19.5,2.4],[-21,46,1.2],[-45.5,38,2.4]])bx(Q,x,z,1.6,1.6,0,hh,boxM,hh>1.5?NW:undefined);
+   for(const [x0,x1,z0,z1] of [[-41,-40.7,18,47],[-29.3,-29,18,47]])Q.part(amb,x1-x0,.02,z1-z0,(x0+x1)/2,.02,(z0+z1)/2);Q.part(hzM,14,3.8,.06,-30,2.2,48.44); // lane lines, the painted bay door
+   // the loading docks (north): a raised dock along the outer wall, a ramp up its middle, containers, truck doors
+   wl(Q,s,-16,16,16,16.5,0,[[-12,-7,'d'],[7,12,'d']],wG,amb);
+   Q.box(-16,16,40,48.5,0,1.2,fG);ed(Q,-16,-3,40,48.5,1.2,'n',amb);ed(Q,3,16,40,48.5,1.2,'n',amb);Q.ramp(-3,3,34,40,0,0,1.2,'z',1,fG,{ns:1});
+   for(const [x,z,w,d,b] of [[-10.5,26,2.6,7,0],[9.5,30,2.6,7,0],[-9,44.2,6,2.6,1.2],[10,44.2,5,2.6,1.2]]){bx(Q,x,z,w,d,b,b+2.6,drM,NW);Q.part(trM,w+.04,.12,d+.04,x,b+2.66,z)}
+   for(const x of [-8,8])Q.part(hzM,7,3,.06,x,2.7,48.44);for(const x of [-13,-4.5,4.5,13])bx(Q,x,40.3,.5,.5,1.2,1.9,amb,NW);
+   // the hangar (north-east), two storeys: a dropship, crates and drums; the gantry and mezzanine above (upper floor)
+   wl(Q,s,16,48.5,16,16.5,0,[[22,28,'d']],wG,amb);wl(Q,s,16,16.5,16.5,48.5,0,[[22,28,'d']],wG,amb);
+   bx(Q,32,41,16,5.6,0,2.6,shM,NW);bx(Q,41.5,41,3,4,0,2.2,shM,NW);bx(Q,41.8,41,1.6,3,2.2,2.6,glM,GL);bx(Q,31,41,6,13,2,2.35,sh2M,NW);bx(Q,24.5,41,1,1,2.6,4.4,sh2M,NW);
+   Q.part(amb,16.04,.3,.2,32,2,38.1);Q.part(amb,16.04,.3,.2,32,2,43.9);Q.part(hzM,20,6,.06,32,3.2,48.44);
+   for(const [x,z,hh] of [[20,20,1.2],[21.6,20,2.4],[46,20,2.4],[20,46.4,1.2]])bx(Q,x,z,1.6,1.6,0,hh,boxM,hh>1.5?NW:undefined);for(const [x,z] of [[44.5,26],[45.6,24.6]])bx(Q,x,z,.9,.9,0,1.1,drM);
+   // the maintenance wing (east): the sunken pit (1.5 m, a ramp down at each end, an engine block in it), a press and a generator, a crane rail
+   wl(Q,s,16,16.5,.5,16,0,[[3,9,'d']],wG,amb);wl(Q,s,16,48.5,0,.5,0,[[30,36,'d']],wG,amb);
+   Q.ramp(24,28.5,4,12,-1.5,-1.5,0,'x',-1,fG,{ns:1});Q.ramp(35.5,40,4,12,-1.5,-1.5,0,'x',1,fG,{ns:1});bx(Q,32,8,2.4,3,-1.5,.6,vhM,NW);bx(Q,32,8,1.6,1.4,.6,1.1,trM,NW);
+   for(const z of [3.9,12.1])Q.part(hzM,16,.03,.3,32,.02,z);
+   bx(Q,45,3.2,4,3.4,0,3.6,vhM,NW);bx(Q,45,3.2,4.4,.4,3.2,3.6,amb,NW);bx(Q,45,13,4,3.4,0,2.8,sh2M,NW);for(const z of [12,14])Q.part(trM,4.2,.3,.2,45,1.6,z);
+   Q.part(trM,30,.4,.4,32,4.2,1.6);Q.part(trM,30,.4,.4,32,4.2,14.4);Q.part(amb,.6,.5,13,30,3.9,8);
+   // the machine shop (west), L-shaped round a tool crib in its corner: lathes, a workbench, crates
+   wl(Q,s,-16.5,-16,0,16,0,[[4,10,'d']],wG,amb);wl(Q,s,-40,-39.5,9,16,0,[[10,15,'d']],wG,amb);wl(Q,s,-48.5,-39.5,9,9.5,0,[[-46,-43,'w']],wG,amb);
+   for(const [x,z] of [[-32,5],[-24,11]]){bx(Q,x,z,4,1.4,0,1.2,vhM,NW);bx(Q,x-1.4,z,1,1.2,1.2,1.9,trM,NW)}bx(Q,-26,3,5,1.2,0,.9,dkM);
+   for(const [x,z,hh] of [[-46.5,14.5,2.4],[-44.7,14.5,1.2],[-36,14.5,1.2],[-20,1.5,2.4]])bx(Q,x,z,1.6,1.6,0,hh,boxM,hh>1.5?NW:undefined);
+   Q.part(trM,.4,.4,15,-30,4.2,8);Q.part(amb,1.2,.6,1,-30,3.9,6);
+   // ======== UPPER FLOOR (research) ========
+   // the long hall (west) with its ramp to the roof, and two side rooms north of it
+   wl(Q,s,-16.5,-16,0,10.5,U,[[2,8,'d']],wU,teal);wl(Q,s,-48.5,-16,10,10.5,U,[[-42,-37,'d'],[-34,-30,'o'],[-27,-22,'d']],wU,teal);
+   ramp(Q,...rA,U,U,R,'x',1,fU,'ab');wl(Q,s,-34.5,-34,10.5,16,U,[],wU);wl(Q,s,-30,-29.5,10.5,16,U,[],wU);wl(Q,s,-16.5,-16,10.5,16,U,[[11,15.5,'d']],wU,teal);
+   for(const x of [-45,-39])bx(Q,x,15.6,2.6,.8,U,U+.8,dkM);bx(Q,-23,15.4,10,.8,U,U+2.2,rkM,NW);bx(Q,-20,11.5,2.2,1,U,U+.8,dkM);
+   // the labs (north-west): a glass-walled service corridor, the L-shaped lab round the vehicle lift, the lobby where the ramp arrives, two labs
+   wl(Q,s,-48.5,-16,16,16.5,U,[[-34,-30,'D']],wU,teal);
+   wl(Q,s,-34.5,-34,16.5,48.5,U,[[24,28,'d'],[40,44,'d']],glM,teal,GL);wl(Q,s,-30,-29.5,16.5,48.5,U,[[20,24,'d'],[38,42,'d']],glM,teal,GL);
+   wl(Q,s,-42.5,-34.5,34,34.5,U,[],wU);wl(Q,s,-29.5,-16,32,32.5,U,[[-25,-21,'d']],glM,teal,GL);
+   for(const z of [17,48])Q.part(teal,4,.06,.06,-32,U+3.3,z);
+   for(const [x,z] of [[-39,20],[-37,24.5],[-39,29]])tank(Q,x,z,U); // the L-lab
+   for(const x of [-26,-23,-20])tank(Q,x,24.5,U);bx(Q,-23,19.6,9,1,U,U+.9,bnM); // lab A: a row of specimen tanks
+   for(const x of [-26,-20.5])bx(Q,x,40,1.4,4,U,U+.9,bnM);bx(Q,-20,46.5,4,1.2,U,U+1.6,rkM,NW); // lab B: benches
+   for(const [x,z,hh] of [[-38,46.5,2.4],[-36.4,46.5,1.2],[-40,41,1.2]])bx(Q,x,z,1.6,1.6,U,U+hh,boxM,hh>1.5?NW:undefined); // the lobby: crates off the lift
+   // the server hall (north): rows of racks, the ramp to the roof along the outer wall
+   wl(Q,s,-16,16,16,16.5,U,[[-12,-7,'d'],[7,12,'d']],wU,teal);wl(Q,s,-16.5,-16,16.5,48.5,U,[[24,29,'d']],wU,teal);
+   for(const x of [-12,-8,-4,4,8,12])bx(Q,x,29.5,1,17,U,U+2.3,rkM,NW);ramp(Q,...rB,U,U,R,'x',-1,fU,'a');
+   // the hangar's gantry (z 29-35) and the mezzanine along its east wall, with rails; the gantry's door into the server hall
+   wl(Q,s,16,16.5,16.5,48.5,U,[[29,35,'D']],wU,teal);wl(Q,s,16,48.5,16,16.5,U,[],wU);
+   rail(Q,16.5,48.5,28.8,29,U);rail(Q,16.5,42.5,35,35.2,U);rail(Q,42.3,42.5,35.2,48.5,U);bx(Q,47.7,40,1.6,3,U,U+1.1,dkM);Q.part(teal,1.64,.06,3.04,47.7,U+1.13,40);
+   // the split-level lab (east): a raised deck (1.6 m) with tanks, reached by its own ramp; benches below
+   wl(Q,s,16,16.5,.5,16,U,[[3,9,'d']],wU,teal);wl(Q,s,16,48.5,0,.5,U,[[20,25,'d']],wU,teal);
+   Q.box(36,48.5,.5,16,U-.4,U+1.6,fU);Q.ramp(30,36,5,11,U,U,U+1.6,'x',1,fU,{ns:1});ed(Q,36,48.5,.5,16,U+1.6,'w',teal);
+   rail(Q,36,36.2,.5,5,U+1.6);rail(Q,36,36.2,11,16,U+1.6);Q.ramp(30,36,4.8,5,U,U+1.1,U+2.7,'x',1,trM,{nw:1,ns:1});Q.ramp(30,36,11,11.2,U,U+1.1,U+2.7,'x',1,trM,{nw:1,ns:1});
+   for(const [x,z] of [[41,4.5],[41,11.5],[45,8]])tank(Q,x,z,U+1.6);for(const x of [21,26])bx(Q,x,8,1.4,5,U,U+.9,bnM);
+   // ======== ROOF (command) ========
+   // the round war room (16 m across, two doors, a holo table); its wall is smooth to look at and a ring of 1 m cells to walk into
+   {const cx=32,cz=30,r=8,hw=2.6;const gate=(x,z)=>(x<cx&&Math.abs(z-cz)<hw)||(z<cz&&Math.abs(x-cx)<hw);
+    for(let j=cz-10;j<=cz+10;j++){let a=null;for(let i=cx-10;i<=cx+11;i++){const on=i<=cx+10&&Math.abs(Math.hypot(i-cx,j-cz)-r)<=.5&&!gate(i,j);
+      if(on&&a==null)a=i;if(!on&&a!=null){Q.sol({k:'b',x0:a-.5,x1:i-.5,z0:j-.5,z1:j+.5,b:R,h:R+3.4,nw:1});a=null}}}
+    const ga=Math.asin(hw/r),arcs=[[Math.PI+ga,Math.PI/2-2*ga],[1.5*Math.PI+ga,1.5*Math.PI-2*ga]];
+    for(const [t0,tl] of arcs){for(const rr of [r+.6,r-.6])Q.mesh(new THREE.CylinderGeometry(rr,rr,3.4,40,1,true,t0,tl),wrM,cx,R+1.7,cz);
+     const c=new THREE.Mesh(new THREE.CylinderGeometry(r+.6,r+.6,3.4,40,1,true,t0,tl),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));const p=s>0?[cx,cz]:[-cx,-cz];c.position.set(p[0],R+1.7,p[1]);if(s<0)c.rotation.y=Math.PI;c.visible=false;G.add(c);c.updateMatrixWorld();D.ob.push(c)}
+    for(const [x,z,w,d] of [[cx-r,cz-hw-.3,1.4,.6],[cx-r,cz+hw+.3,1.4,.6],[cx-hw-.3,cz-r,.6,1.4],[cx+hw+.3,cz-r,.6,1.4]])Q.part(wR,w,3.4,d,x,R+1.7,z);
+    Q.sol({k:'c',cx,cz,r:r+.7,b:R+3.4,h:R+3.8,nw:1});Q.mesh(new THREE.CylinderGeometry(r+.7,r+.7,.4,40),wR,cx,R+3.6,cz);Q.mesh(new THREE.CylinderGeometry(r+.75,r+.75,.12,40,1,true),red,cx,R+3.3,cz);
+    door(s,[cx-r-.6,cx-r+1,cz-hw,cz+hw],R,R+2.8);door(s,[cx-hw,cx+hw,cz-r-.6,cz-r+1],R,R+2.8);
+    Q.sol({k:'c',cx,cz,r:2,b:R,h:R+1});Q.mesh(new THREE.CylinderGeometry(2,2,1,24),trM,cx,R+.5,cz);Q.mesh(new THREE.CylinderGeometry(1.7,1.7,.05,24),red,cx,R+1.03,cz);
+    for(const k of [0,1,2])Q.mesh(new THREE.CylinderGeometry(1.2-k*.35,1.2-k*.35,.04,24,1,true),red,cx,R+1.5+k*.35,cz);
+    for(let k=0;k<6;k++){const a=k/6*Math.PI*2+.4,x=cx+Math.cos(a)*5.6,z=cz+Math.sin(a)*5.6;if(gate(x,z))continue;bx(Q,x,z,.9,.9,R,R+.9,dkM);Q.part(red,.7,.04,.7,x,R+.92,z)}}
+   // the observation deck (north-west): 1.6 m up a ramp, rails round it, telescopes; looks over the city
+   Q.box(-46,-30,30,46,R-.4,R+1.6,fR);ed(Q,-46,-30,30,46,R+1.6,'swe',red);Q.ramp(-41,-35,24,30,R,R,R+1.6,'z',1,fR,{ns:1});
+   rail(Q,-46,-41,30,30.2,R+1.6,trM,red);rail(Q,-35,-30,30,30.2,R+1.6,trM,red);rail(Q,-46,-45.8,30.2,45.8,R+1.6,trM,red);rail(Q,-30.2,-30,30.2,45.8,R+1.6,trM,red);rail(Q,-46,-30,45.8,46,R+1.6,trM,red);
+   for(const x of [-43,-38,-33]){Q.part(trM,.2,1.2,.2,x,R+2.2,44.5);Q.part(acM,.4,.4,1.4,x,R+2.9,44.6)}
+   // masts with dishes, the landing pad's markings, low walls (cover you can stand on), air handlers, an access shed
+   for(const [x,z,hh] of [[-47,22,9],[44,6,7],[-22,46.5,8]]){bx(Q,x,z,.6,.6,R,R+hh,trM,NW);for(let y=R+2;y<R+hh;y+=2)Q.part(acM,1.6,.08,.08,x,y,z);Q.part(red,.7,.3,.7,x,R+hh+.15,z);Q.part(acM,1.8,1.8,.1,x,R+hh-1.5,z+.5)}
+   Q.box(-4,8,22,34,R,R+.2,fR);ed(Q,-4,8,22,34,R+.2,'nswe',red);for(const [a,b,c,d] of [[-1.2,-.4,25,31],[4.4,5.2,25,31],[-.4,4.4,27.6,28.4]])Q.part(ltM,b-a,.03,d-c,(a+b)/2,R+.22,(c+d)/2);
+   for(const [x,z,w,d] of [[-20,30,.8,5],[13,18,5,.8],[-26,14,5,.8],[22,11,.8,5],[40,16,5,.8],[-14,38,5,.8]]){bx(Q,x,z,w,d,R,R+1,cnM);Q.part(red,w+.02,.05,d+.02,x,R+1.02,z)}
+   for(const [x,z,w,d] of [[-12,20,3,2],[34,12,3,3]]){bx(Q,x,z,w,d,R,R+1.6,acM,NW);Q.part(trM,w-.6,.06,d-.6,x,R+1.64,z)}
+   wl(Q,s,17,23,48,48.5,R,[],wR,null,null,R+3);wl(Q,s,17,17.5,44,48,R,[],wR,null,null,R+3);wl(Q,s,22.5,23,44,48,R,[],wR,null,null,R+3);Q.box(16.8,23.2,43.8,48.5,R+3,R+3.3,wR,NW);Q.part(red,6.44,.2,.08,20,R+2.8,43.76);
+   rail(Q,-44,-30,.3,.5,R,trM,red);rail(Q,-44,-30,6.5,6.7,R,trM,red);rail(Q,-44.2,-44,.3,6.7,R,trM,red);rail(Q,-14,0,42.3,42.5,R,trM,red);rail(Q,0,.2,42.3,48.5,R,trM,red)}
+
   // the city round the arcology: flat dark towers against the sky
   const twM=new THREE.MeshBasicMaterial({color:0x0f141c,fog:false}),twL=new THREE.MeshBasicMaterial({color:0x2a3446,fog:false});
   {const TW=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2+.2,r=95+(i*37%40),w=14+(i*13%12),h=30+(i*29%55),o=new THREE.Mesh(boxG,twM);o.scale.set(w,h,w);o.position.set(Math.cos(a)*r,h/2-4,Math.sin(a)*r);TW.push(o);
@@ -794,17 +866,22 @@ const MAPDEF={
    const f=new THREE.Group(),fp=(sx,sy,sz,x,y,z)=>{const o=new THREE.Mesh(boxG,hzM);o.scale.set(sx,sy,sz);o.position.set(x,y,z);f.add(o)},th=.62;
    if(ax){fp(w,.3,th,cx,t-.15,cz);fp(.3,hh,th,r[0]+.15,(b+t)/2,cz);fp(.3,hh,th,r[1]-.15,(b+t)/2,cz)}else{fp(th,.3,w,cx,t-.15,cz);fp(th,hh,.3,cx,(b+t)/2,r[2]+.15);fp(th,hh,.3,cx,(b+t)/2,r[3]-.15)}
    f.visible=false;G.add(f);return {i,s,c,p,f,b,t,cl:0,k:0,r,nd:null}});
+  // spawn spots: vents, closets and corners on every level (k 1: no hive mound), never used while you can see them
   D.spawns=[];for(const s of [1,-1]){const sp=(x,z,y)=>{const [a,,c]=rt(s,[x,x,z,z]);D.spawns.push([a,c,y,1])};
-   for(const h of HS){sp(46.5,42,h+2);sp(-46.5,42,h+2);sp(28,0,h+2);sp(45,33,h);sp(45,-33,h);sp(0,46,h)}}
+   sp(-45.5,44,0);sp(-44.5,11.5,0);sp(-13.8,46.6,1.2);sp(46,46,0);sp(46.2,8,0);sp(-47,2.5,0); // the bay's pocket, the tool crib, behind a dock container, the hangar's corner, by the press, a vent
+   sp(-46,46,U);sp(-45.5,18,U);sp(45.5,46.5,U);sp(46.5,2.5,U+1.6);sp(-46,13,U);sp(14,46,U); // the lobby, the L-lab's corner, the mezzanine, the raised deck, a side room, the server hall's corner
+   sp(20,46.3,R);sp(45.5,45.5,R);sp(-46.5,16,R)} // the roof's shed, behind the war room, by the west mast
   D.spawnDry=D.spawns;
-  // PvP-ready (unused for now): team A in the north (+z) half, team B the turn; free-for-all spots on every floor and the roof
-  D.pvp={a:[[0,46,0],[-46.5,42,6],[46.5,42,10],[22,26,12]],b:[[0,-46,0],[46.5,-42,6],[-46.5,-42,10],[-22,-26,12]],ffa:[[0,-4,4],[0,6,0],[33,0,4],[-33,0,8],[33,-40,0],[-33,40,8],[22,26,12],[-22,-26,12]]};
-  D.chunk=m=>{const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();const c=g.boundingBox.getCenter(new THREE.Vector3()).multiply(m.scale).add(m.position);
-   if(stairR.some(r=>inR(c.x,c.z,r,.6)))return 99;if(Math.abs(c.x)<17&&Math.abs(c.z)<17)return 98;const cl=(v,n)=>Math.max(0,Math.min(n,Math.floor(v)));return cl(c.y/4,3)*4+cl((c.z+50)/50,1)*2+cl((c.x+50)/50,1)};
+  // PvP-ready (unused for now): team A in the north (+z) half on every level, team B the turn; free-for-all spots on every level
+  D.pvp={a:[[0,30,0],[-45.5,44,0],[-32,40,U],[-38,38,R+1.6]],b:[[0,-30,0],[45.5,-44,0],[32,-40,U],[38,-38,R+1.6]],ffa:[[0,-6,U],[0,6,0],[32,8,-1.5],[-32,-8,-1.5],[-23,30,U],[23,-30,U],[32,30,R],[-32,-30,R]]};
+  const ramps=[...H2(slot),...H2(rA),...H2(rB)];
+  D.chunk=m=>{const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();const c=g.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(new THREE.Matrix4().makeRotationY(m.rotation.y)).multiply(m.scale).add(m.position);
+   if(ramps.some(r=>inR(c.x,c.z,r,.8)))return 99;const lv=m.material===fU||m.material===fR?1:null; // (the upper floor and the roof's slabs: ceilings too, never hidden)
+   if(Math.abs(c.x)<17&&Math.abs(c.z)<17)return 98;const cl=(v,n)=>Math.max(0,Math.min(n,Math.floor(v)));return (lv??cl((c.y-.5)/5,2))*4+cl((c.z+50)/50,1)*2+cl((c.x+50)/50,1)};
   B.done();addSpawnersL(D,G);
-  // the doors' routing nodes (blocked while a door is shut); the merged meshes by floor and quarter (hidden two floors or more away; round the atrium and the stairwells always shown)
+  // the doors' routing nodes (blocked while a door is shut); the merged meshes by level and quarter (hidden two levels away; round the atrium and the ramps always shown)
   {const NV=D.NV;for(const d of D.doors){d.nd=[];const [x0,x1,z0,z1]=d.r;for(let x=Math.ceil(x0-.5);x<=Math.floor(x1+.5);x++)for(let z=Math.ceil(z0-.5);z<=Math.floor(z1+.5);z++){const i=Math.round(x-NV.x0),j=Math.round(z-NV.z0);if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;for(let n=NV.cs[c];n<NV.cs[c+1];n++)if(NV.H[n]>d.b-.4&&NV.H[n]<d.b+1.5)d.nd.push(n)}}}
-  D.cull=()=>{const Lp=Math.max(0,Math.min(3,Math.floor((cam.position.y-.6)/4)));if(Lp===D.cLp)return;D.cLp=Lp;
+  D.cull=()=>{const Lp=Math.max(0,Math.min(2,Math.floor((cam.position.y-.6)/5)));if(Lp===D.cLp)return;D.cLp=Lp;
    for(const m of G.children){const k=m.userData.ck;if(k==null||k>=98)continue;m.visible=Math.abs((k>>2)-Lp)<=1}}}};
 const MAPC={};let MAP=null,OB=[],obMeshes=[],HIVES=[];
 function useMap(id){if(!MAPC[id]){const G=new THREE.Group(),D={id,OB:[],ob:[],G};MAPDEF[id](G,D);scene.add(G);MAPC[id]=D}
@@ -1231,7 +1308,7 @@ function lkBfs(J,max){const NV=MAP.NV,q=LK.q,bl=J.bl,out=J.out;let h=J.h,tl=J.tl
  while(h<tl&&c<max){c++;const v=q[h++];if(J.fwd){if(NV.edge[v])continue;for(let k=NV.es[v];k<NV.es[v+1];k++){const u=NV.ed[k];if(out[u]||bl[u])continue;out[u]=1;q[tl++]=u}} // (an edge node is only left by a drop: counted reached, not walked on from)
   else for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(out[u]||bl[u]||(NV.edge[u]&&NV.H[u]-NV.H[v]<=STEP))continue;out[u]=1;q[tl++]=u}}
  J.h=h;J.tl=tl;return c}
-function lkJob(kind,set){const NV=MAP.NV,n=NV.n;if(kind==='base'){LK.root=nodeOf(-6,0,0);LK.q=new Int32Array(n);LK.bl=[new Uint8Array(n),Uint8Array.from(NV.wall)];LK.r=new Uint8Array(n);LK.nd=new Uint8Array(n);LK.tb=new Uint8Array(n);LK.a=new Uint8Array(n);LK.need=[]}
+function lkJob(kind,set){const NV=MAP.NV,n=NV.n;if(kind==='base'){LK.root=nodeOf(...(MAP.lkRoot||[-6,0,0]));LK.q=new Int32Array(n);LK.bl=[new Uint8Array(n),Uint8Array.from(NV.wall)];LK.r=new Uint8Array(n);LK.nd=new Uint8Array(n);LK.tb=new Uint8Array(n);LK.a=new Uint8Array(n);LK.need=[]}
  else{LK.nd.fill(0);for(const d of set)for(const k of d.nd)LK.nd[k]=1}
  return {kind,set,v:0,f:0,ph:0,c:0,h:0,tl:0,L:kind==='base'?[]:null,res:null}}
 function lkStep(J,b){const NV=MAP.NV,n=NV.n,base=J.kind==='base';

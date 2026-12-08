@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.8**
+Version: **GA v0.8.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -145,27 +145,27 @@ automatically.
   Brutes 22-28 s, Bastions 35-50 s; on a bridge: Shardlings 10-12 s, Brutes 22-29 s; on a
   perch: Swarmers 15-17 s, Bastions 45-54 s. Under a bridge, enemies on the ground reach
   you there; on the bridge, an enemy below can't hit you (checked).
-- **Arcology** (`arcology`, GA v0.7.2, 100 × 100, turned 180° for two teams): a Last Fist
-  arcology block, indoors. Floors at 0, 4 and 8 m and a walkable roof at 12 m (a double
-  jump reaches about 3.5 m, so only the stairs go up a floor). Six stairwells, one in each
-  corner and two by the centre: switchback flights 5.5 wide with a landing at each half
-  storey, a door 6 wide on every floor and a hut on the roof. On every floor two corridor
-  rings (the balconies round the atrium, an outer ring 6 wide) joined by a radial corridor
-  and by rooms with doors 5 wide on both sides. Rooms (the same plan turned for the other
-  half): two hangars two storeys high on the ground floor (a dropship, crates, drums; a
-  gantry across each on the 4 m floor), armories (weapon racks, counters), server halls
-  (rows of racks as cover), labs (benches, specimen tanks), offices (desk islands with a
-  screen), security, storage and a workshop. The atrium (20 × 20) is open from the ground
-  to a glass skylight you can walk on, with balconies and rails on the 4 and 8 m floors and
-  one bridge across on the 4 m floor; a planter in the middle. The roof: air handlers, a
-  mast, a landing pad's markings, a parapet. Windows in the outer wall look over a city of
-  flat dark towers. Look: flat panelled metal, the Last Fist blue stripe on edges (door
-  lintels, balconies, the bridge, stairs, the parapet), flat white ceiling panels, crisp
-  yellow-and-black hazard stripes; no glow, halos or blur. Enemies arrive from the
-  stairwells' half landings, the vents at the outer ring's dead ends and the service shafts
-  at the radial corridors' ends (36 spots), never in sight (`MAP.hidden`: a spot you can see
-  is never used while another isn't; an Axiarch warp you can see by the time it lands moves
-  to a hidden spot). Start: on the bridge. Hazard from wave 6: the lockdown (below).
+- **Arcology** (`arcology`, GA v0.7.2, reworked in GA v0.8.1; 100 × 100, turned 180° for two
+  teams): a Last Fist arcology block, indoors, two floors and a walkable roof, each its own
+  place and colour: the ground floor (0 m, industrial, amber trim), the upper floor (5 m,
+  research, teal) and the roof (10 m, command, red). Rooms (each half the same, turned):
+  ground: a vehicle bay (APCs, a fuel truck, a vehicle ramp up its side slot), loading docks
+  on a raised dock with a ramp and containers, a two-storey hangar with a dropship, a
+  maintenance wing with a sunken pit (two ramps down, an engine, a press, a generator) and
+  an L-shaped machine shop round a tool crib. Upper: a long hall with two side rooms, a glass
+  service corridor, an L-shaped lab round the vehicle ramp's slot, labs with specimen tanks
+  and benches, the server hall (rows of racks), the hangar's gantry and a mezzanine strip
+  looking down into it, a split-level lab (a 1.6 m deck with its own ramp). Roof: a round
+  walk-in war room (a holo table, consoles), an observation deck up a ramp (11.6 m, the
+  highest spot), antenna masts, a landing pad, a shed, air handlers and low walls. The
+  atrium runs from the ground to a walkable skylight and looks different on each level: a
+  fountain and pillars and the two grand ramps on the ground, glass balconies with bays and a
+  bridge across on the upper floor, the skylight's frame and curb on the roof. Ways up: ground
+  to upper by the two atrium ramps and the two vehicle ramps; upper to roof by the long
+  halls' ramps and the server halls' ramps (four each way, every one 6 m wide). Enemies
+  arrive from vents, closets and corners (30 spots), never in sight (`MAP.hidden`). Start:
+  on the bridge. Hazard from wave 6: the lockdown (below).
+
 
 ## Stuck enemies (GA v0.7)
 A headless bot (god mode, 20 s steps of game time, moving between random reachable spots
@@ -315,57 +315,46 @@ Enemy deaths in water on Flooded Ruins: 0 in waves 6-8 (and 0 over 10 waves of t
 post bot, both factions, twice) against 50-61 in waves 6-8 on GA v0.5's version: the
 street is never the only way, the rubble ramps lead up out of it.
 
-## Arcology (GA v0.7.2)
-Built with the levelled builder (`MAPDEF.arcology`): `stair` (one stairwell, three storeys
-and the hut), `room` (four walls with doors and windows, a blue stripe over each door, and
-what's in it from `fill`: armory, server, lab, office, storage, workshop, security; anything
-over a metre high is cover nobody stands on, and contents stay 3.5 m clear of the walls so
-big bodies get round), the floors as slabs with holes (`B.holes`: the atrium, the stair
-cores, the hangars on the 4 m floor), the outer wall a storey at a time. Walls stop 0.1 m
-under the slab above (no flicker; a wall reaching the next floor's top would block it).
-- The lockdown (`LOCK`, `LK`, `lockTick`, `doorSet`, `lkOk`): 120 blast doors: every room
-  door, and three corridor seals on each floor in each half (`D.doors`: a solid nobody stands on, moved
-  out of the way while open; its hidden cover mesh is in the sight and shot lines only
-  while shut). From wave 6 a group of doors is picked; their striped frames flash for 4 s
-  with a banner ("Lockdown! Blast doors sealing"), then they drop (a 0.7 s shutter) and
-  stay shut 60 s; meanwhile the next group is picked, flashes, and the two swap: the old
-  group opens as the new one shuts. Group size: 4 doors at waves 6-7, 7 at 8-9, 10 from 10.
-  A door joins a group only if, with the whole group shut, every routing node that reaches
-  the atrium and back with all doors open still does, for small and for big bodies, both
-  ways (`lkOk`). So the player and
-  every enemy always keep a route. A shut door's nodes are blocked in the routes
-  (`hzRefreshL`, the door key in `hazKey`), so enemies re-route at once; a body in the
-  doorway is pushed out to either side. Nothing walks out of a flashing doorway on its own.
-- Out of view: the merged meshes are split by floor and quarter (`mergeMeshes`' chunk key,
-  `D.chunk`), so the camera culls what's off screen, and `D.cull` hides those two or more
-  floors from the camera's (what's round the atrium and in the stairwells always shows).
-  Lab tanks and drums are boxes and the city is one mesh, so they merge too.
-- Spawns indoors: 36 spots (`D.spawns`, `k` 1: no hive mound), the 28-46 m band preferred
-  (`MAP.spawnR`); weapon crates may be under a ceiling (`MAP.indoor`, 2.5 m headroom).
-- Routing fix found here (every levelled map): a drop is also checked for a rail or
-  parapet where it crosses between the two cells (one between two cell centres: the
-  bridge's rails and the centre stairs' roof rails let routes "drop" through them). The
-  six other maps' routing grids are node for node the same as GA v0.7.1's (checked). Tried
-  and reverted: not marking a node beside a blocked drop as an edge node; it let small
-  enemies route along parapets, where they jittered (Flooded Ruins, Bloomhost: 4 to 76
-  backstop respawns in 10 waves against 0 to 6 on GA v0.7.1).
-Measured (GA v0.7.2, headless, 844 × 390 with touch):
+## Arcology (GA v0.8.1 rework)
+Built with the levelled builder (`MAPDEF.arcology`, half the map written once and turned by `MR`): helpers for walls with
+doors, seals, arches and windows (`wl`; every door and seal is a lockdown door), rails, ramps with sloped side rails, boxes
+and tanks; floors as slabs with holes (the atrium, the ramps' slots, the hangar, the pit). The round war room collides as
+rows of boxes (a digital circle) and draws as cylinder arcs.
+- Look: flat panelled metal and tiles, one accent per level (amber ground, teal upper, red roof), the Last Fist blue
+  stripe on lintels and edges, yellow-and-black hazard stripes, glass as flat pale panels; no glow, halos or blur.
+- Draw calls: plain-colour pieces share one vertex-coloured material per chunk (`mergeMeshes`' fourth argument, `D.vc`,
+  Arcology only), so a room's dozen colours cost one call. 60 sampled spots × 4 headings (`dev/calls.js`): 56 on average,
+  90% under 77, at most 89 (GA v0.7.2's Arcology: 70, 115, 162).
+- Routing (Arcology only, `D.tw`; the six other maps' grids are unchanged): a neighbour whose column is filled from the
+  floor to over head height, or holds a box too high to step onto, is a wall, not a drop (else every node beside an upper
+  wall or desk counted as a ledge over the floor below); a link between two cells also checks the line between them for a
+  rail or thin wall, with a quarter metre to spare (the ramps' side rails sit between cell centres); and the smoother line
+  two nodes ahead (`flowL`) is only taken when the body's straight line to it brushes nothing (`lineHit`). Before the last
+  two, Swarmers and Shardlings pinned themselves on the end of a ramp's rail: 160-180 backstop respawns in 3 waves.
+- The lockdown (`LOCK`, `LK`, `lockTick`, `doorSet`, `lkOk`): 56 blast doors (room doors and corridor seals). From wave 6 a
+  group of doors is picked; their striped frames flash for 4 s with a banner ("Lockdown! Blast doors sealing"), then they
+  drop (a 0.7 s shutter) and stay shut 60 s; meanwhile the next group is picked, flashes, and the two swap. Group size: 4
+  doors at waves 6-7, 7 at 8-9, 10 from 10. A door joins a group only if, with the whole group shut, every routing node that
+  reaches the atrium and back with all doors open still does, for small and for big bodies, both ways (`lkOk`). A shut
+  door's nodes are blocked in the routes, so enemies re-route at once; a body in the doorway is pushed out to either side.
+- Out of view: the merged meshes are split by level and quarter (`D.chunk`; the ramps and the atrium their own chunks), and
+  `D.cull` hides levels more than one away from the camera's.
+- Spawns indoors: 30 spots, the 28-46 m band preferred (`MAP.spawnR`); all 30 reached by small and big bodies.
+Measured (GA v0.8.1, headless, 844 × 390 with touch; `dev/maptest.js arcology <foe> -36,40,11.6` with LATE=1, `dev/locktest.js`):
 | Test | Bloomhost | Axiarchs |
 |---|---|---|
-| Waves 1-3, bot held on the roof (12 m) | done, 0 respawns, 0 stalls | done, 0 respawns, 0 stalls |
+| Waves 1-3, bot held on the observation deck (11.6 m) | done, 0 respawns, 0 stalls | done, 0 / 0 |
 | Waves 6-8 (lockdown on) | done, 0 / 0 | done, 0 / 0 |
-| Waves 10-12 (10 doors a group) | done, 1 respawn (a Spitter waiting under the roof in a service shaft) | done, 0 / 0 |
-| Spawn to contact, s (1-3 / 6-8 / 10-12) | 15.1 / 18 / 19.5 | 11.1 / 18.6 / 19.8 |
-| Roaming bot, waves 6-12, every floor (`locktest.js`) | 11 door swaps, up to 10 shut, 0 enemies without a route in 656 checks, 0 stalls, 0 respawns | 15 swaps, up to 10 shut, 0 of 916, 0, 0 |
-| Spawns in the player's sight (roaming bot, waves 1-8) | 0 of 195 | 0 of 137 |
+| Waves 10-12 (10 doors a group) | done, 0 / 0 | done, 0 / 0 |
+| Spawn to contact, s (1-3 / 6-8 / 10-12) | 21.5 / 25.4 / 26.8 | 22.5 / 26.1 / 25.7 |
+| Roaming bot, waves 6-12 (`locktest.js`) | 10 swaps, up to 10 shut, 0 enemies without a route in 615 checks, 2 stalls, 0 respawns | 13 swaps, up to 10 shut, 0 of 814, 0, 0 |
 | Errors | 0 | 0 |
-Time to reach the roof (one enemy at a time from the 4 spawn spots farthest from it):
-Swarmers 15.9-26.3 s, Spitters 26-49.8 s, Brutes 30.7-52.9 s; Shardlings 14.6-24 s, Lancers
-21.2-42.1 s, Bastions 48.1-82.7 s (all by the stairs).
-Frame time (headless, the average over 3 s at each spot): atrium 1.21 ms, bridge 0.97,
-4 m corridor 1.33, hangar 0.95, server hall 1.72, roof 0.89 (The Spire 0.92, Flooded Ruins
-1.0). Draw calls 61-126 (the other maps about 26): more pieces, worth watching on a phone.
-The lockdown's route test costs about 6 ms (one door every 0.2 s while a group is picked).
+Time to reach the observation deck (one enemy at a time from the 4 spawn spots farthest from it): Swarmers 23.9-27.4 s,
+Spitters 46.9-54.9 s, Brutes 47.7-54.2 s; Shardlings 21.9-25.1 s, Lancers 41.6-48.5 s, Bastions 74.9-85 s.
+Frame time (headless, the average over 3 s at each spot): atrium ground 1.21 ms, atrium upper 1.13, roof 1.07, vehicle
+bay 1.06, labs 1.01, server hall 1.04, hangar 1.27, war room 1.12 (The Spire 1.06). Spawn to contact is longer than
+GA v0.7.2's (15-20 s): the map is bigger inside and the bot stood on the highest spot.
+The lockdown's route test cost about 6 ms at once in GA v0.7.2 (one door every 0.2 s while a group is picked).
 GA v0.8 spreads that test over frames (`lkJob`, `lkStep`, `lkRun`): one candidate door at a time, worked on in
 slices of about 0.6 ms a frame with no allocations, the next candidate 0.2 s after the last one finished. The answer
 is the same as testing at once: 300 random door sets, the sliced test against GA v0.7.2's whole test, 300 the same
@@ -533,7 +522,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   log), `multi.js`, `probe.js` (one enemy and a fixed player), `ctrl.js` (jump while firing),
   `back.js` (backstop timings); GA v0.7.1: `maptest.js` (one map: every enemy type to the
   highest spot, waves 1-3, 6-8 and 10-12 with the bot held there), `perf.js` (frame time),
-  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). Needs Node and Playwright with Chromium; run from `dev/`,
+  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). Needs Node and Playwright with Chromium; run from `dev/`,
   e.g. `node stuck.js isle,spire bloomhost 10`.
 
 ## Rules for working on it
@@ -595,6 +584,10 @@ the Bloomhost.
   is held), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause.
 
 ## Version history
+- GA v0.8.1 — Arcology rework: two floors and a roof (0, 5, 10 m), each with its own rooms and colour (industrial,
+  research, command), the atrium different on each level, four ramps each way between levels, 6 m wide; vertex-coloured
+  merging (fewer draw calls than GA v0.7.2); Arcology-only routing fixes (walls over open floor, rails between cells,
+  the smoothed line checked); `dev/navmap.js` (the routing grid as a picture).
 - GA v0.8 — housekeeping: the lockdown's door test spread over frames (about 0.6 ms a frame, the same answers;
   `dev/lockslice.js`); two stuck cases fixed (queued behind friends, waiting at the nearest dry edge);
   `dev/calls.js` (draw calls over sampled spots); this file's v0.7.2 entry corrected.
