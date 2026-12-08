@@ -163,7 +163,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap{display:none}
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.7.2';
+const GA_VERSION='GA v0.8';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -912,8 +912,13 @@ function enemyL(e,dt){const T=e.T,dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,n
  // progress (GA v0.7) is measured against a checkpoint, the spot where it last made progress, in today's field: moving away from it
  // never looks like a stall (a checkpoint off the routes, the body back on them, starts afresh), and an enemy waiting right under a spot it can't reach (a crate, a ledge) is holding, not stuck
  if(e.cpx==null){e.cpx=e.x;e.cpz=e.z;e.cpy=e.y}
- const prog=pd??d,cn=pd!=null?nodeOf(e.cpx,e.cpz,e.cpy):-1,cprog=cn>=0&&F.dist[cn]<NOPATH?F.dist[cn]:Math.hypot(P.x-e.cpx,P.z-e.cpz),close=(d<T.r+1.6&&same)||(F.fb&&pd!=null&&((pd<=3&&dy>0&&d<6)||downL(F.dist,u)<0)); // (or, with you where the routes don't reach, at the nearest spot it can get to)
- if(e.chase||prog<cprog-.5||close||(pd!=null&&!(cn>=0&&F.dist[cn]<NOPATH))||(T.lancer&&d<24&&e.see)||(T.ranged&&d<19&&e.seeP)){e.cpx=e.x;e.cpz=e.z;e.cpy=e.y;e.np=0;e.sc=null}
+ const prog=pd??d,cn=pd!=null?nodeOf(e.cpx,e.cpz,e.cpy):-1,cprog=cn>=0&&F.dist[cn]<NOPATH?F.dist[cn]:Math.hypot(P.x-e.cpx,P.z-e.cpz),close=(d<T.r+1.6&&same)||(F.fb&&pd!=null&&((pd<=3&&dy>0&&d<6)||downL(F.dist,u)<0));
+ // (GA v0.8) also holding, not stuck: queued behind friends within 12 m of you along the routes (Plateau Isle's Spitters behind the
+ // Swarmers round you), and, with you where the routes don't reach, jostling within 2 of the best spot it has reached (The Spire's
+ // perches with you on a crate in the lava: they took turns at the nearest edge and the backstop kept sending them away)
+ if(F.fb&&pd!=null){if(e.fbB==null||pd<e.fbB)e.fbB=pd}else e.fbB=null;
+ const queued=(e.crw&&pd!=null&&pd<=12)||(F.fb&&pd!=null&&d<30&&pd<=e.fbB+2); // (or, with you where the routes don't reach, at the nearest spot it can get to)
+ if(e.chase||prog<cprog-.5||close||queued||(pd!=null&&!(cn>=0&&F.dist[cn]<NOPATH))||(T.lancer&&d<24&&e.see)||(T.ranged&&d<19&&e.seeP)){e.cpx=e.x;e.cpz=e.z;e.cpy=e.y;e.np=0;e.sc=null}
  else if(stuckTick(e,dt)){respawn(e);return null}
  if(T.lancer){if(e.aim>0){e.aim-=dt;if(e.aim<=0)lancerFire(e)}
   else{e.lt=(e.lt||0)-dt;if(e.lt<=0){e.lt=.5;e.see=lancerSees(e)}e.blind=e.see?0:(e.blind||0)+dt;
@@ -933,6 +938,7 @@ function enemyL(e,dt){const T=e.T,dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,n
  for(const o of E)if(o!==e&&o.rise>=1&&Math.abs(o.y-e.y)<1.5){const qx=e.x-o.x,qz=e.z-o.z,od=Math.hypot(qx,qz),mm=T.r+o.T.r;if(od<mm&&od>0){const p=(mm-od)/2;e.x+=qx/od*p;e.z+=qz/od*p}}
  const crowd=Math.hypot(e.x-ax,e.z-az);pushOutL(e,T.r);let rev=0;
  if(!hzW){const na=u>=0?downL(F.dist,u):-1,drop=!e.gr||dy<-1.3||(na>=0&&MAP.NV.H[na]<MAP.NV.H[u]-STEP),bad=(x,z)=>{const f=floorL(x,z,e.y,.3);return hzAtL(x,z,f)||(!drop&&f<e.y-1)};if(bad(e.x,e.z)){rev=1;if(!bad(e.x,oz))e.z=oz;else if(!bad(ox,e.z))e.x=ox;else{e.x=ox;e.z=oz}}}
+ {const mv=Math.hypot(e.x-ox,e.z-oz);e.crw=want>1e-4&&crowd>want*.5&&mv<want*.3}
  if(e.np>0){const mv=Math.hypot(e.x-ox,e.z-oz);stuckNote(e,u<0?'offnav':pd==null?(dy>1.3?'below':'nopath'):want<1e-4?(hzW?'hazard':'idle'):rev&&mv<want*.3?'ledge':crowd>want*.5&&mv<want*.3?'crowd':e.hitB&&mv<want*.3?'wall':mv<want*.3?'blocked':'osc')} // never steps (or is pushed) into deep water or lava on its own, nor off a ledge its route doesn't go down: it slides along the edge
  hazTick(e,dt,[HZ.lava.dmgE,HZ.wat.dmgE],v=>{H.eDmg+=v;hurtEnemy(e,v,tmp.set(e.x,e.y+e.T.size,e.z));if(e.hp<=0)H.eKill++});if(e.hp<=0)return null;
  e.leap-=dt;const fl=floorL(e.x,e.z,e.y);if(leaper&&e.y<=fl+.01&&dy>.8&&dy<=3.4&&d<5.5&&e.leap<=0&&leapOk(e)){e.vy=12;e.leap=1.2}
@@ -1215,20 +1221,39 @@ const LOCK={warn:4,hold:60,anim:.7,size:[[10,10],[8,7],[6,4]]};
 const LK={st:'idle',t:0,cur:[],nx:[],key:'',base:null,told:0};
 const lkSize=()=>{for(const [w,n] of LOCK.size)if(W.n>=w)return n;return 0};
 function doorSet(d,cl){if(d.cl===cl)return;d.cl=cl;d.s.b=cl?d.b:1e10;const i=MAP.ob.indexOf(d.c);if(cl&&i<0)MAP.ob.push(d.c);if(!cl&&i>=0)MAP.ob.splice(i,1)}
-function lockReset(){if(!MAP||!MAP.doors)return;for(const d of MAP.doors){doorSet(d,0);d.a=0;d.p.visible=false;d.f.visible=false}Object.assign(LK,{st:'idle',t:0,cur:[],nx:[],key:'',told:0,tt:0})}
+function lockReset(){if(!MAP||!MAP.doors)return;for(const d of MAP.doors){doorSet(d,0);d.a=0;d.p.visible=false;d.f.visible=false}Object.assign(LK,{st:'idle',t:0,cur:[],nx:[],key:'',told:0,tt:0,job:null})}
 // the routes' reach from the atrium: rev (who can get there) or forward (where it gets to), with nodes blocked
-function lkReach(bl,out,fwd){const NV=MAP.NV,q=NV.q,r=LK.root;out.fill(0);if(bl[r])return;out[r]=1;let h=0,tl=0;q[tl++]=r;
- while(h<tl){const v=q[h++];if(fwd){if(NV.edge[v])continue;for(let k=NV.es[v];k<NV.es[v+1];k++){const u=NV.ed[k];if(out[u]||bl[u])continue;out[u]=1;q[tl++]=u}} // (an edge node is only left by a drop: counted reached, not walked on from)
-  else for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(out[u]||bl[u]||(NV.edge[u]&&NV.H[u]-NV.H[v]<=STEP))continue;out[u]=1;q[tl++]=u}}}
-function lkBase(){const NV=MAP.NV,n=NV.n;LK.root=nodeOf(-6,0,0);LK.bl=[new Uint8Array(n),Uint8Array.from(NV.wall)];LK.r=new Uint8Array(n);LK.need=[];
- for(const bl of LK.bl){const a=new Uint8Array(n),b=new Uint8Array(n);lkReach(bl,a,0);lkReach(bl,b,1);const L=[];for(let k=0;k<n;k++)if(a[k]&&b[k])L.push(k);LK.need.push(Int32Array.from(L))}LK.base=1}
-function lkOk(set){const nd=new Set();for(const d of set)for(const n of d.nd)nd.add(n);
- for(let v=0;v<2;v++){const bl=LK.bl[v].slice();for(const n of nd)bl[n]=1;
-  for(const fwd of [0,1]){lkReach(bl,LK.r,fwd);for(const k of LK.need[v])if(!LK.r[k]&&!nd.has(k))return false}}
- return true}
-function lkTry(){if(!LK.base)lkBase();const D=MAP.doors,c=D[Math.random()*D.length|0];if(c.cl||LK.nx.includes(c))return;const set=LK.nx.concat([c]);if(lkOk(set))LK.nx.push(c)}
+// (GA v0.8) a test is a job worked on in slices (`lkStep`, `lkRun`: about 0.6 ms a frame, no allocations), so no frame pays for a
+// whole test; the answer is the same as testing at once. A job: 'base' (who reaches the atrium with every door open, once a map)
+// or 'ok' (a candidate door with the next group: is every one of those still connected?)
+function lkInit(J,bl,out,fwd){J.bl=bl;J.out=out;J.fwd=fwd;out.fill(0);J.h=J.tl=0;const r=LK.root;if(!bl[r]){out[r]=1;LK.q[J.tl++]=r}}
+function lkBfs(J,max){const NV=MAP.NV,q=LK.q,bl=J.bl,out=J.out;let h=J.h,tl=J.tl,c=0;
+ while(h<tl&&c<max){c++;const v=q[h++];if(J.fwd){if(NV.edge[v])continue;for(let k=NV.es[v];k<NV.es[v+1];k++){const u=NV.ed[k];if(out[u]||bl[u])continue;out[u]=1;q[tl++]=u}} // (an edge node is only left by a drop: counted reached, not walked on from)
+  else for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(out[u]||bl[u]||(NV.edge[u]&&NV.H[u]-NV.H[v]<=STEP))continue;out[u]=1;q[tl++]=u}}
+ J.h=h;J.tl=tl;return c}
+function lkJob(kind,set){const NV=MAP.NV,n=NV.n;if(kind==='base'){LK.root=nodeOf(-6,0,0);LK.q=new Int32Array(n);LK.bl=[new Uint8Array(n),Uint8Array.from(NV.wall)];LK.r=new Uint8Array(n);LK.nd=new Uint8Array(n);LK.tb=new Uint8Array(n);LK.a=new Uint8Array(n);LK.need=[]}
+ else{LK.nd.fill(0);for(const d of set)for(const k of d.nd)LK.nd[k]=1}
+ return {kind,set,v:0,f:0,ph:0,c:0,h:0,tl:0,L:kind==='base'?[]:null,res:null}}
+function lkStep(J,b){const NV=MAP.NV,n=NV.n,base=J.kind==='base';
+ while(b>0){
+  if(J.ph===0){if(base)lkInit(J,LK.bl[J.v],J.f?LK.r:LK.a,J.f);else{if(J.f===0){LK.tb.set(LK.bl[J.v]);for(const d of J.set)for(const k of d.nd)LK.tb[k]=1}lkInit(J,LK.tb,LK.r,J.f)}J.ph=1;b-=64}
+  else if(J.ph===1){b-=lkBfs(J,b)+1;if(J.h>=J.tl){J.ph=2;J.c=0}}
+  else{let next=false;
+   if(base){if(J.f===0)next=true;else{const e=Math.min(n,J.c+b*8);for(let k=J.c;k<e;k++)if(LK.a[k]&&LK.r[k])J.L.push(k);b-=(e-J.c)/8+1;J.c=e;if(e>=n){LK.need.push(Int32Array.from(J.L));J.L=[];next=true}}}
+   else{const N=LK.need[J.v],e=Math.min(N.length,J.c+b*8);for(let i=J.c;i<e;i++){const k=N[i];if(!LK.r[k]&&!LK.nd[k]){J.res=false;return true}}b-=(e-J.c)/8+1;J.c=e;if(e>=N.length)next=true}
+   if(next){J.ph=0;if(J.f===0)J.f=1;else{J.f=0;if(++J.v>=2){if(base)LK.base=1;else J.res=true;return true}}}}}
+ return false}
+const LKMS=.6,LKB=256;const LKP={n:0,max:0,big:[],step:0}; // LKP: slices run and the longest one, ms (test hook)
+function lkRun(){const J=LK.job;if(!J)return;const t0=performance.now();let done=false,t1=t0;do{done=lkStep(J,LKB);const t2=performance.now();if(t2-t1>LKP.step)LKP.step=t2-t1;t1=t2}while(!done&&t1-t0<LKMS);
+ const ms=performance.now()-t0;LKP.n++;if(ms>LKP.max)LKP.max=ms;if(ms>1&&LKP.big.length<50)LKP.big.push([LKP.n,+ms.toFixed(2)]);
+ if(!done)return;LK.job=null;if(J.kind==='ok'&&J.res&&LK.nx===J.nx&&!J.c0.cl&&!J.nx.includes(J.c0))J.nx.push(J.c0)}
+// one candidate door: picked at once, tested over the next frames; dropped if the doors swap meanwhile
+function lkTry(){if(!LK.base){LK.job=lkJob('base');return}const D=MAP.doors,c=D[Math.random()*D.length|0];if(c.cl||LK.nx.includes(c))return;const J=lkJob('ok',LK.nx.concat([c]));J.c0=c;J.nx=LK.nx;LK.job=J}
+// the whole test at once (test hook: the answer the slices must match)
+function lkOk(set){if(!LK.base){const B=lkJob('base');while(!lkStep(B,1e9));}const J=lkJob('ok',set);while(!lkStep(J,1e9));return J.res}
 function lockTick(dt){if(!MAP.doors)return;const C=LOCK,n=lkSize();
- if(n&&LK.st!=='warn'&&LK.nx.length<n&&(LK.tt=(LK.tt||0)-dt)<=0){LK.tt=.2;lkTry()} // (a test costs a few ms: one every 0.2 s)
+ if(LK.st==='warn')LK.job=null;else if(n&&!LK.job&&LK.nx.length<n&&(LK.tt=(LK.tt||0)-dt)<=0){LK.tt=.2;lkTry()} // (GA v0.8: one candidate at a time, spread over frames)
+ lkRun();
  const ready=n&&LK.nx.length>=Math.min(n,2);
  if(LK.st==='idle'){if(ready&&waveOn()){LK.st='warn';LK.t=C.warn;snd('aim');banner(LK.told++?'Blast doors moving: watch the flashing stripes':'Lockdown! Blast doors sealing: watch the flashing stripes',3)}}
  else if(LK.st==='warn'){LK.t-=dt;const on=(LK.t*4|0)%2===0;for(const d of LK.nx)d.f.visible=on;
@@ -1362,7 +1387,8 @@ function update(dt){simT+=dt;
   for(const o of E)if(o!==e&&o.rise>=1){const ox=e.x-o.x,oz=e.z-o.z,od=Math.hypot(ox,oz),mm=T.r+o.T.r;if(od<mm&&od>0){const p=(mm-od)/2;e.x+=ox/od*p;e.z+=oz/od*p}}
   pushOut(e,T.r);let rev=0;
   if(MAP.haz!=='meteor'&&!hzW&&hzCell(e.x,e.z)){e.x=ox;e.z=oz;rev=1} // never steps (or is pushed) into lava or deep water on its own
-  if(e.np>0){const mv=Math.hypot(e.x-ox,e.z-oz);stuckNote(e,want<1e-4?(hzA?'hazard':'idle'):rev&&mv<want*.3?'hazard':e.hitB&&mv<want*.3?'wall':mv<want*.3?'blocked':'osc')}
+  {const mv=Math.hypot(e.x-ox,e.z-oz);e.crw=want>1e-4&&crowd>want*.5&&mv<want*.3}
+ if(e.np>0){const mv=Math.hypot(e.x-ox,e.z-oz);stuckNote(e,want<1e-4?(hzA?'hazard':'idle'):rev&&mv<want*.3?'hazard':e.hitB&&mv<want*.3?'wall':mv<want*.3?'blocked':'osc')}
   const toward=mx*nx+mz*nz>0;
   if(want>.002&&Math.hypot(e.x-ox,e.z-oz)<want*.3&&!(e.stk>0)&&(toward||(e.wps&&e.wps.length))&&(e.pm>0||(e.wps&&e.wps.length)||simT-(e.wpAt||-99)<8)){e.wps=null;e.pm=6} // stuck again: follow the distance map
   else if(want>.002&&Math.hypot(e.x-ox,e.z-oz)<want*.3&&!(e.stk>0)&&!(e.pm>0)&&!(e.wps&&e.wps.length)){const b=e.hitB;
@@ -1436,7 +1462,7 @@ frame();
 // shown once, when it is ready: the first frame is drawn, then the menu and the arena fade in together
 requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('ready');
  const done=()=>{if(READY)return;READY=true;onReady()};$('ov').addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')done()},{once:true});setTimeout(done,1500)}));
-if(/[?&]test\b/.test(location.search))window.GA={step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CR,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet};
+if(/[?&]test\b/.test(location.search))window.GA={step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CR,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,get LKP(){return LKP},LOCK};
 })();
 </script>
 </body>

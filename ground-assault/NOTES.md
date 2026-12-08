@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.7.2**
+Version: **GA v0.8**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -236,6 +236,22 @@ Left: Plateau Isle's surge jams on the jetties (Bloomhost), and The Spire at wav
 bot parked on a crate in the lava-filled ground floor (one run: the enemies wait on the
 mid ring's edge, the nearest dry spot, and the backstop moves them).
 
+Stuck pass (GA v0.8): Plateau Isle against the Bloomhost and The Spire against the Axiarchs (7 and 10 backstop
+respawns over 20 waves on GA v0.7.2):
+- The Spire: with the bot on a crate in the lava-filled ground floor (waves 10+), the routes lead to the nearest dry
+  edge (the perches' and mid ring's edges); several enemies took turns at that spot, none ever "progressed", so
+  the backstop sent them away and they walked back. Now, while the player is where the routes don't reach, an
+  enemy within 30 m and within 2 nodes of the best spot it has reached is holding, not stuck.
+- Plateau Isle: Spitters behind the Swarmers round you (no sight line past the standing stones), pushed back by
+  them. Now an enemy blocked by its friends within 12 m of you along the routes is queued, not stuck.
+- Left (the map's layout, not a fault): Brutes jamming each other on the 7 m ramps when the surge drives every
+  wave up them, a Swarmer or Spitter left on a jetty or a ledge the surge cuts off (an island: the backstop is
+  the right answer), and two Swarmers abreast on a 3 m jetty (one routing lane wide).
+| Run (2 × 10 waves) | GA v0.7.2 | GA v0.8 |
+|---|---|---|
+| Plateau Isle, Bloomhost: stalls / respawns | 15 / 7 | 6 / 2 |
+| The Spire, Axiarchs: stalls / respawns | 11 / 10 | 0 / 0 |
+
 ## Rebuilt maps (GA v0.7.1)
 Scorched Outpost, Lava Rift and Flooded Ruins are levelled maps now (`lvl: 1`), built with
 the same builder as the GA v0.6 maps plus: walls with openings (`B.wall`: doors, windows and
@@ -316,7 +332,7 @@ under the slab above (no flicker; a wall reaching the next floor's top would blo
   group opens as the new one shuts. Group size: 4 doors at waves 6-7, 7 at 8-9, 10 from 10.
   A door joins a group only if, with the whole group shut, every routing node that reaches
   the atrium and back with all doors open still does, for small and for big bodies, both
-  ways (`lkOk`; one candidate every 0.2 s, about 6 ms each headless). So the player and
+  ways (`lkOk`). So the player and
   every enemy always keep a route. A shut door's nodes are blocked in the routes
   (`hzRefreshL`, the door key in `hazKey`), so enemies re-route at once; a body in the
   doorway is pushed out to either side. Nothing walks out of a flashing doorway on its own.
@@ -350,6 +366,13 @@ Frame time (headless, the average over 3 s at each spot): atrium 1.21 ms, bridge
 4 m corridor 1.33, hangar 0.95, server hall 1.72, roof 0.89 (The Spire 0.92, Flooded Ruins
 1.0). Draw calls 61-126 (the other maps about 26): more pieces, worth watching on a phone.
 The lockdown's route test costs about 6 ms (one door every 0.2 s while a group is picked).
+GA v0.8 spreads that test over frames (`lkJob`, `lkStep`, `lkRun`): one candidate door at a time, worked on in
+slices of about 0.6 ms a frame with no allocations, the next candidate 0.2 s after the last one finished. The answer
+is the same as testing at once: 300 random door sets, the sliced test against GA v0.7.2's whole test, 300 the same
+(`dev/lockslice.js`). Waves 10-13 with the bot on the roof: about 400 slices, a group of 10 doors picked and swapped
+as before; a handful of slices measured 1-4 ms headless, and every one of those was a single 256-node step taking
+that long, which is a garbage-collection pause landing in the slice (the step itself is microseconds: a bare loop
+timed the same way shows the same rare spikes).
 
 ## Levels (GA v0.6)
 The new maps (`lvl: 1`) are built from solids instead of the old round and box obstacles
@@ -510,7 +533,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   log), `multi.js`, `probe.js` (one enemy and a fixed player), `ctrl.js` (jump while firing),
   `back.js` (backstop timings); GA v0.7.1: `maptest.js` (one map: every enemy type to the
   highest spot, waves 1-3, 6-8 and 10-12 with the bot held there), `perf.js` (frame time),
-  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). Needs Node and Playwright with Chromium; run from `dev/`,
+  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). Needs Node and Playwright with Chromium; run from `dev/`,
   e.g. `node stuck.js isle,spire bloomhost 10`.
 
 ## Rules for working on it
@@ -572,12 +595,15 @@ the Bloomhost.
   is held), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause.
 
 ## Version history
+- GA v0.8 — housekeeping: the lockdown's door test spread over frames (about 0.6 ms a frame, the same answers;
+  `dev/lockslice.js`); two stuck cases fixed (queued behind friends, waiting at the nearest dry edge);
+  `dev/calls.js` (draw calls over sampled spots); this file's v0.7.2 entry corrected.
 - GA v0.7.2 — Arcology: a 100 m indoor arcology (floors at 0, 4, 8, roof at 12; six
   stairwells; atrium with a glass skylight, balconies and a bridge; hangars, armories,
   server halls, labs, offices), spawns never in sight, the lockdown hazard (blast doors
   in stages, a route always kept), culling by floor and tile; the map picker in two rows
-  of four; routing fixes (blocked drops aren't edges; drops checked between cells);
-  `dev/locktest.js`.
+  of four; a routing fix (drops checked between cells; a second change, blocked drops not
+  counted as edges, was tried and undone before release); `dev/locktest.js`.
 - GA v0.7.1 — Scorched Outpost, Lava Rift and Flooded Ruins rebuilt on the levelled system
   (about 120 m, heights 0/3/6, two ways up to every high point, turned 180° for two teams,
   stored team and free-for-all spawns); walls with openings, floors with holes and the
