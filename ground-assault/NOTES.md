@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.8.3**
+Version: **GA v0.8.4**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -480,6 +480,11 @@ the Flamer and the Grenade Launcher don't.
 | Flamer | standard | 6 a tick | 20 ticks | 100 fuel | 2 | 7.5 m cone; burn 6/s for 1.5 s; half damage to shields; stopped by cover and barriers |
 | Gauss Rifle | standard | 130 | 0.9 | 4 | 2 | pierces every enemy, passes Bastion barriers, double damage to shields, thin fading tracer |
 | Grenade Launcher | standard | 100 | 1 | 6 | 2.2 | lobbed, bursts on impact, radius 3.5 m (half damage at the edge); 30% to you |
+| Longshot (GA v0.8.4) | standard | 150 (head 300) | 0.83 (a 1.2 s bolt) | 5 | 2.4 | sniper: Zoom (only while you hold it) gives 3.5×; hip fire spreads 0.07 rad; double damage on the head zone (the top 30% of any enemy), this gun only |
+| Shredder (GA v0.8.4) | standard | 5 | 25 | 200 | 3.6 | minigun: spins up 0.5 s first; spread 0.015 rad widening 0.03 a second held, to 0.09; you walk at half speed while it fires |
+| Breacher (GA v0.8.4) | standard | 170 | 0.8 | 2 | 2.6 | rocket launcher: a visible rocket (30 m/s, straight), 6 m blast, half damage at the edge, 30% to you; knocks Swarmers and Shardlings up to 2.5 m away from it; a hit on a Bastion's barrier drops it for 4 s |
+| Arc Caster (GA v0.8.4) | standard | 50 a target | 2 | 16 | 1.8 | lightning to the first enemy within 20 m (on the crosshair, else the nearest within 8° you can see), then on to up to 3 more, each within 6 m of the last and in sight of it; every enemy it hits keeps its shields from recharging 3 s longer |
+| Flare Pistol (GA v0.8.4) | light | 20, then 4/s for 3 s | 1.6 | 4 | 1.6 | marks the enemy it hits and any within 3 m of where it lands for 8 s: a crisp orange outline you see through walls |
 
 Measured damage a second on one tough target at each gun's best range, reloads included
 (headless, 3 s): standard guns 83-130 (rifle 107), light guns 70-93. Against shields the
@@ -488,6 +493,32 @@ Gauss Rifle does 260, the Flamer 60.
 Each gun has its own flat first-person model with the Last Fist blue stripe, its own
 sound (`SNZ`), kick and muzzle flash (none for the Flamer: a stream of flat flame chips).
 No glow.
+
+### New guns (GA v0.8.4)
+- Longshot zoom (`ZM`, `zoomSet`, `toggleZoom`): the ZOOM button shows only while the Longshot is in your hands, beside Jump
+  and above Reload (right 112-170 px, bottom 162-220 px: clear of the ammo readout and the top strip); Z or the right mouse
+  button on desktop. Zoomed: field of view 75° → 24.7° (3.5×), the gun hidden, a flat scope (`#scope`: a black ring round a
+  clear circle, a thin crosshair, a small centre square); you can't move; the right side aims at 1/3.5 of its speed and the
+  left thumb becomes a fine-aim pad at 0.4 of that (no joystick shows); no aim assist. Tapping ZOOM again, swapping,
+  reloading, taking a crate, pausing or dying leaves zoom; a shot doesn't (the bolt clicks 0.45 s after).
+- Head zone (`isHead`): the top 30% of the enemy's hit parts, measured where it stands; only the Longshot doubles on it.
+- Shredder (`SP`): spin-up while Fire is held (the six barrels turn, faster as it spins), down 1.5× as fast when released.
+- Breacher (`RK`, `fireRocket`, `updateRockets`, `blast`): the rocket's path is a ray each tick against enemies, barriers and
+  cover; a barrier hit sets `e.barT` (the barrier hidden and out of every shot list: `barOn`).
+- Arc Caster (`arcShot`, `zig`): flat zigzag strips, pale blue, 0.12 s; the shield stop is `e.arcT` (holds `shT` at 0, so the
+  usual 3 s wait starts after it: shields come back 6 s after the last arc instead of 3).
+- Flare Pistol (`flareShot`, `markEnemy`): the outline is two copies of each hit part drawn over everything: one into the
+  stencil only, then one 14% bigger in orange where the stencil isn't set, so it's a ring, not a filled shape (`mkS`, `mkM`).
+Checked (`dev/guncheck.js`, headless 844 × 390 with touch, real touch events): zoom on from the button, fov 24.7, movement
+locked (0 m in 1 s of joystick), right-side aim 0.286 of normal (1/3.5), left thumb 0.4 of that, off by tapping again, by
+reloading and by swapping; head 300 against body 150 on a Brute (6 shots each); Shredder no rounds in the first 0.4 s, 5 by
+0.7 s, 3.5 m walked in 1 s while firing against 7 m idle; a Breacher rocket at a Bastion facing you: barrier down for 3.97 s,
+then back; Swarmers knocked 1.7 and 2.5 m; a rocket into the ground 2 m ahead: 44 damage to you; the Arc Caster on five
+Shardlings 4 m apart: four hit (50 each), shields of a hit one back at 7 s against 4 s for one hit by another gun; a flare
+marks the enemy it hits and one 2 m away, not one 5 m away, burns 10.7 more over 3 s, marks gone by 9 s; Jump does nothing
+while Fire is held with each of the 13 guns; a crate of each new gun swaps it into the right slot. Screenshots:
+`screenshots/gun-longshot.png`, `gun-longshot-scope.png`, `gun-shredder.png`, `gun-breacher.png`, `gun-arc.png`,
+`gun-arc-chain.png`, `gun-flare.png`, `gun-flare-outline.png` (Arcology, a marked Brute and Swarmer behind a wall).
 
 ### Scattergun rework (GA v0.8.3)
 Damage per blast against one enemy straight ahead (`dev/guntest.js scatter`, 20 blasts each, shields counted as health):
@@ -541,7 +572,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   log), `multi.js`, `probe.js` (one enemy and a fixed player), `ctrl.js` (jump while firing),
   `back.js` (backstop timings); GA v0.7.1: `maptest.js` (one map: every enemy type to the
   highest spot, waves 1-3, 6-8 and 10-12 with the bot held there), `perf.js` (frame time),
-  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). GA v0.8.3: `guntest.js` (damage per shot by distance and enemy). Needs Node and Playwright with Chromium; run from `dev/`,
+  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). GA v0.8.3: `guntest.js` (damage per shot by distance and enemy). GA v0.8.4: `guncheck.js` (the new guns' behaviour with real touch events), `gunshots.js` (gun screenshots). Needs Node and Playwright with Chromium; run from `dev/`,
   e.g. `node stuck.js isle,spire bloomhost 10`.
 
 ## Rules for working on it
@@ -603,6 +634,8 @@ the Bloomhost.
   is held), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause.
 
 ## Version history
+- GA v0.8.4 — five new guns: Longshot (zoom, fine aim, head shots), Shredder, Breacher (drops a Bastion's barrier),
+  Arc Caster (chains, stops shield recharge), Flare Pistol (outlines through walls); `dev/guncheck.js`, `dev/gunshots.js`.
 - GA v0.8.3 — the Scattergun reworked: 10 pellets in a wide cone, each with a 0.3 m hit radius and its own hit (several
   enemies a blast), full damage to 6 m, falling off fast to nothing at 15 m; `dev/guntest.js` (damage by distance).
 - GA v0.8.2 — weapon crates in sets: 2 after each cleared wave from wave 2, 3 from wave 6, each a different gun, 20 m

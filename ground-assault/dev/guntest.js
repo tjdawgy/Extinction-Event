@@ -9,7 +9,7 @@ const K=require('./kit');const guns=(process.argv[2]||'scatter').split(','),dist
   for(const g of guns){const G=GA.GUNS[g];GA.L.slots[G.slot]=g;GA.L.cur=G.slot;GA.L.swapT=0;GA.showModel();out[g]={};
    for(const t of types){out[g][t]=[];for(const d of dists){let sum=0;for(let i=0;i<N;i++){Object.assign(GA.P,{x:P0.x,z:P0.z,y:GA.floorL(P0.x,P0.z,1),yaw:0,pitch:0,vy:0,hp:100,rel:0,fcd:0});
      const e=GA.makeEnemy(t,P0.x,P0.z-d,GA.floorL(P0.x,P0.z-d,1));e.rise=1;GA.step(1);e.x=P0.x;e.z=P0.z-d;e.g.position.set(e.x,e.y,e.z);e.g.scale.setScalar(1);e.g.rotation.y=Math.PI;GA.scene.updateMatrixWorld();GA.cam.position.set(GA.P.x,GA.P.y+1.6,GA.P.z);const pit=Math.atan2(e.y+e.T.size-(GA.P.y+1.6),d);GA.P.pitch=pit;GA.cam.rotation.set(pit,0,0);GA.cam.updateMatrixWorld();
-     e.hp=1e5;if(e.shMax)e.sh=e.shMax;const h0=e.hp+(e.sh||0);GA.L.ammo[g]=G.mag;GA.P.fcd=0;GA.P.rel=0;GA.fire();if(GA.shotTick)GA.shotTick(g);const left=GA.E.includes(e)?e.hp+(e.sh||0):0;sum+=h0-left;GA.drop(e)}
+     e.hp=1e5;if(e.shMax)e.sh=e.shMax;const h0=e.hp+(e.sh||0);GA.L.ammo[g]=G.mag;GA.P.fcd=0;GA.P.rel=0;if(G.spin){GA.SP.spin=G.spin;GA.SP.hold=0}GA.fire();for(let k=0;k<90&&GA.RK.length;k++){e.x=P0.x;e.z=P0.z-d;GA.P.hp=100;GA.step(1)}if(GA.shotTick)GA.shotTick(g);const left=GA.E.includes(e)?e.hp+(e.sh||0):0;sum+=h0-left;GA.drop(e)}
      out[g][t].push(+(sum/N).toFixed(1))}}}
   out.P0=P0;return out},[guns,dists,types,N]);
  console.log('dists',dists.join(' '));console.log('spot',JSON.stringify(r.P0));delete r.P0;for(const g in r)for(const t in r[g])console.log(g,t,r[g][t].join(' '));console.log(errs);await br.close();K.close()})();
