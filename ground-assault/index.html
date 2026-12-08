@@ -47,7 +47,7 @@ body.desk #ammo{right:max(16px,var(--sa-r))}
 #banner.show{opacity:1}
 #guns{margin-top:3px;white-space:nowrap}#guns span{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;margin-left:5px;border:1px solid rgba(238,243,255,.35);color:var(--dim);background:rgba(0,0,0,.3)}
 #guns span.on{background:var(--blue);border-color:var(--blue);color:#fff}
-#clbl{position:fixed;left:0;top:0;transform:translate(-50%,-100%);font-size:13px;font-weight:800;padding:2px 8px;background:rgba(10,14,24,.75);border:1px solid #3d8bff;display:none;white-space:nowrap}
+#clbl,.clbl{pointer-events:none;position:fixed;left:0;top:0;transform:translate(-50%,-100%);font-size:13px;font-weight:800;padding:2px 8px;background:rgba(10,14,24,.75);border:1px solid #3d8bff;display:none;white-space:nowrap}
 #uw{position:fixed;inset:0;pointer-events:none;background:rgba(30,105,118,.45);display:none}
 .earw{position:fixed;left:0;top:0;width:22px;height:18px;margin:-9px 0 0 -11px;background:#ff3d8b;clip-path:polygon(100% 50%,0 0,22% 50%,0 100%);pointer-events:none;display:none;z-index:1}
 #hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,20,50,.75));opacity:0}
@@ -61,7 +61,6 @@ body.desk #ammo{right:max(16px,var(--sa-r))}
   <div class="tc"><div class="big" id="wave">Wave 1</div><div class="lbl" id="left">Get ready</div></div>
   <div class="tr"><div class="lbl">Kills</div><div class="big" id="kills">0</div></div>
   <div id="ammo"><div class="big" id="ammot">30 / 30</div><div id="guns"><span id="g0">Pistol</span><span id="g1" class="on">Assault Rifle</span></div></div>
-  <div id="clbl"></div>
   <div id="xh"><i></i><i></i><i></i><i></i></div>
   <div id="banner"></div>
 </div>
@@ -163,7 +162,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap{display:none}
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.8.1';
+const GA_VERSION='GA v0.8.2';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -398,12 +397,22 @@ function spotL(warp){const ok=MAP.spawns.filter(s=>!hzAtL(s[0],s[1],s[2],.5)&&!h
  return [s[0],s[1],s[2]]}
 // a crate on a levelled map: a random dry, open-sky node 6-26 m away that the routes reach, never on a ramp, never where the
 // water is about to rise or the lava to spread
-function crateSpotL(){const NV=MAP.NV,F=navFieldL(.6);
- for(let k=0;k<300;k++){const n=Math.random()*NV.n|0,x=ncx(n),z=ncz(n),h=NV.H[n],c=NV.cell[n],dd=Math.hypot(x-P.x,z-P.z);
-  if(dd<6||dd>26||F.dist[n]>=NOPATH||NV.hz[n]||NV.ramp[n]||(MAP.indoor?ceilL(x,z,h)<h+2.5:n!==NV.cs[c+1]-1||ceilL(x,z,h)<1e9)||!freeAt(x,z,h,1))continue;
+// (GA v0.8.2) crate spots: up to n reachable dry spots with room overhead (or open sky outdoors), every one at least CRATE.gap m from
+// you and from each other, spread over the map (each next one the farthest of a dozen tries) and, when the map has levels, at least
+// one on another level from yours (CRATE.lv m up or down); fewer spacing metres only if the map can't fit them
+const CRATE={gap:20,lv:2,n0:2,n1:3,from:6,lbl:70};
+function crateSpotsL(n){const NV=MAP.NV,F=navFieldL(.6),ph=floorL(P.x,P.z,P.y+.1),C=[];
+ for(let k=0;k<4000&&C.length<240;k++){const nn=Math.random()*NV.n|0,x=ncx(nn),z=ncz(nn),h=NV.H[nn],c=NV.cell[nn];
+  if(F.dist[nn]>=NOPATH||NV.hz[nn]||NV.ramp[nn]||(MAP.indoor?ceilL(x,z,h)<h+2.5:nn!==NV.cs[c+1]-1||ceilL(x,z,h)<1e9)||!freeAt(x,z,h,1))continue;
   if(watAtL(x,z)>h-.05||(MAP.haz==='water'&&H.wst!=='idle'&&h<H.w1+.3)||lavaHL(x,z,h,true,1.5))continue;
-  const fl=[[.6,0],[-.6,0],[0,.6],[0,-.6]].every(([a,b])=>Math.abs(floorL(x+a,z+b,h+.1)-h)<.05);if(!fl)continue;return [x,z,h]}
- return [P.x,P.z,floorL(P.x,P.z,P.y+.1)]}
+  if(![[.6,0],[-.6,0],[0,.6],[0,-.6]].every(([a,b])=>Math.abs(floorL(x+a,z+b,h+.1)-h)<.05))continue;C.push([x,z,h])}
+ for(let gap=CRATE.gap;gap>=4;gap-=4){const out=[],ok=c=>Math.hypot(c[0]-P.x,c[1]-P.z)>=gap&&out.every(o=>Math.hypot(o[0]-c[0],o[1]-c[1])>=gap);
+  const other=C.filter(c=>Math.abs(c[2]-ph)>=CRATE.lv&&ok(c));if(other.length)out.push(other[Math.random()*other.length|0]);
+  while(out.length<n){let best=null,bs=-1;for(let k=0;k<12;k++){const c=C[Math.random()*C.length|0];if(!c||!ok(c))continue;
+    const sc=Math.min(Math.hypot(c[0]-P.x,c[1]-P.z),...out.map(o=>Math.hypot(o[0]-c[0],o[1]-c[1])))+(out.some(o=>Math.abs(o[2]-c[2])<CRATE.lv)?0:8);if(sc>bs){bs=sc;best=c}}
+   if(!best){const L=C.filter(ok);if(!L.length)break;best=L[Math.random()*L.length|0]}out.push(best)}
+  if(out.length>=n||gap<=4)return out}
+ return []}
 // building a levelled map: solids with their meshes (the visible ones merged by material; a hidden copy of each is the cover the
 // shots and sight lines hit), then the buckets and the routing grid
 function wedgeGeo(s,yf){const g=new THREE.BoxGeometry(1,1,1).toNonIndexed(),p=g.attributes.position;
@@ -1069,24 +1078,28 @@ const tracerM=new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,depth
 const blastM=new THREE.MeshBasicMaterial({color:0xffb04a,transparent:true,side:THREE.DoubleSide,depthWrite:false});
 // a gun's crate: after each cleared wave from wave 2, at a random reachable spot (never in lava or deep water), with a flat
 // landing marker first; it holds a gun you don't carry and stays until the next one lands
-const CR={st:'none',x:0,z:0,y:0,id:null,t:0,g:null,mk:null};
+const CR=null; // (GA v0.8.2: the crates are CRS)
 const crMk=new THREE.Group();{const a=new THREE.Mesh(new THREE.RingGeometry(1.05,1.3,4,1),new THREE.MeshBasicMaterial({color:0x3d8bff,side:THREE.DoubleSide})),b=new THREE.Mesh(new THREE.RingGeometry(.35,.5,4,1),new THREE.MeshBasicMaterial({color:0xeef3ff,side:THREE.DoubleSide}));a.rotation.z=b.rotation.z=Math.PI/4;crMk.add(a,b);crMk.rotation.x=-Math.PI/2;crMk.visible=false;scene.add(crMk)}
 const crate=new THREE.Group();{const p=(m,sx,sy,sz,y)=>{const o=new THREE.Mesh(boxG,m);o.scale.set(sx,sy,sz);o.position.y=y;crate.add(o)};p(gm,.95,.6,.95,.3);p(stripe,.97,.12,.97,.36);p(new THREE.MeshBasicMaterial({color:0xeef3ff}),.5,.02,.18,.61);p(new THREE.MeshBasicMaterial({color:0xeef3ff}),.18,.02,.5,.61);crate.visible=false;scene.add(crate)}
-function clearCrate(){CR.st='none';crMk.visible=false;crate.visible=false;put($('take'),'display','none');put($('clbl'),'display','none')}
-function crateSpot(){if(MAP.lvl)return crateSpotL();const F=navField(.6),deep=MAP.haz==='water'&&H.wl>HZ.wat.deep;
- if(!deep)for(let k=0;k<80;k++){const a=Math.random()*Math.PI*2,d=6+Math.random()*20,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d;
-  if(!MAP.inArena(x,z,2.5)||OB.some(b=>!b.step&&inOb(b,x,z,1))||lavaAt(x,z,true))continue;
-  const i=Math.round((x-F.x0)/NAVC),j=Math.round((z-F.z0)/NAVC);if(i<0||j<0||i>=F.nx||j>=F.nz||F.dist[j*F.nx+i]>=32767)continue;
-  const st=OB.find(b=>b.step&&inOb(b,x,z,0));return [x,z,st?st.h:0]}
- const roofs=OB.filter(b=>b.roof&&b.h>H.wl+.3&&b.h<=3.2);if(roofs.length){const b=roofs[Math.random()*roofs.length|0];return [b.x,b.z,b.h]}
- return [P.x+1.5,P.z,floorAt(P)]}
-function spawnCrate(){const pool=GUN_IDS.filter(id=>!L.slots.includes(id));clearCrate();const [x,z,y]=crateSpot();Object.assign(CR,{st:'marker',x,z,y,id:pool[Math.random()*pool.length|0],t:1.5});crMk.position.set(x,y+.05,z);crMk.visible=true;snd('aim')}
-function onCrate(){return CR.st==='ground'&&Math.hypot(P.x-CR.x,P.z-CR.z)<1.3&&Math.abs(P.y-CR.y)<1.3}
-function takeCrate(){if(state!=='play'||!onCrate())return;const G=GUNS[CR.id];L.slots[G.slot]=CR.id;L.ammo[CR.id]=G.mag;
- if(L.cur===G.slot){L.swapTo=G.slot;L.swapT=SWAP_T;P.rel=0}else selectSlot(G.slot);banner('Took the '+G.name,1.6);snd('swap');clearCrate()}
-function updateCrate(dt){if(CR.st==='marker'){CR.t-=dt;if(CR.t<=0){CR.st='fall';CR.t=.6;crate.visible=true}}
- if(CR.st==='fall'){CR.t-=dt;crate.position.set(CR.x,CR.y+22*Math.max(0,CR.t/.6),CR.z);if(CR.t<=0){CR.st='ground';crMk.visible=false;burst(CR.x,CR.y+.2,CR.z,0x8a8f96,8,4);snd('kill')}}
- if(CR.st==='ground')crate.rotation.y+=dt*.4}
+// (GA v0.8.2) a set of crates (2, from wave 6 3), each its own gun: a marker, the crate, a name label with its distance
+const CRS=[];for(let i=0;i<3;i++){const lb=document.createElement('div');lb.className='clbl';document.body.appendChild(lb);
+ const mk=i?crMk.clone():crMk,g=i?crate.clone():crate;if(i)scene.add(mk,g);CRS.push({st:'none',x:0,z:0,y:0,id:null,t:0,mk,g,lb})}
+function clearCrate(c){if(!c){CRS.forEach(clearCrate);put($('take'),'display','none');return}c.st='none';c.mk.visible=false;c.g.visible=false;put(c.lb,'display','none')}
+function spawnCrates(n){clearCrate();const pool=GUN_IDS.filter(id=>!L.slots.includes(id));for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
+ const sp=crateSpotsL(n);sp.forEach((p,i)=>{if(i>=pool.length)return;const c=CRS[i];Object.assign(c,{st:'marker',x:p[0],z:p[1],y:p[2],id:pool[i],t:1.5+i*.35});c.mk.position.set(p[0],p[2]+.05,p[1]);c.mk.visible=true});if(sp.length)snd('aim')}
+const spawnCrate=()=>spawnCrates(1);
+const nearCrate=()=>{let b=null,bd=1.3;for(const c of CRS){if(c.st!=='ground'||Math.abs(P.y-c.y)>=1.3)continue;const d=Math.hypot(P.x-c.x,P.z-c.z);if(d<bd){bd=d;b=c}}return b};
+function onCrate(){return !!nearCrate()}
+function takeCrate(){const c=nearCrate();if(state!=='play'||!c)return;const G=GUNS[c.id];L.slots[G.slot]=c.id;L.ammo[c.id]=G.mag;
+ if(L.cur===G.slot){L.swapTo=G.slot;L.swapT=SWAP_T;P.rel=0}else selectSlot(G.slot);banner('Took the '+G.name,1.6);snd('swap');clearCrate(c)}
+function updateCrate(dt){for(const c of CRS){if(c.st==='marker'){c.t-=dt;if(c.t<=0){c.st='fall';c.t=.6;c.g.visible=true}}
+ if(c.st==='fall'){c.t-=dt;c.g.position.set(c.x,c.y+22*Math.max(0,c.t/.6),c.z);if(c.t<=0){c.st='ground';c.mk.visible=false;burst(c.x,c.y+.2,c.z,0x8a8f96,8,4);snd('kill')}}
+ if(c.st==='ground')c.g.rotation.y+=dt*.4}}
+// each crate's label shows on screen within CRATE.lbl m (through walls: a pointer to where it landed), the Take button on the one you stand on
+function crateHud(){const tk=$('take');for(const c of CRS){const lb=c.lb;if(state!=='play'||c.st==='none'){put(lb,'display','none');continue}
+  const d=Math.hypot(P.x-c.x,P.z-c.z,P.y-c.y);apos.set(c.x,c.y+1.3,c.z).project(cam);
+  if(d<CRATE.lbl&&apos.z<1&&Math.abs(apos.x)<1&&Math.abs(apos.y)<1){put(lb,'text',GUNS[c.id].name+(d>8?' · '+Math.round(d)+' m':''));put(lb,'display','block');put(lb,'left',Math.round(Math.max(70,Math.min(innerWidth-70,innerWidth/2*(1+apos.x))))+'px');put(lb,'top',Math.round(innerHeight/2*(1-apos.y))+'px')}else put(lb,'display','none')}
+ const c=state==='play'&&nearCrate();if(c){put(tk,'text','Take '+GUNS[c.id].name+(touch?'':' (E)'));put(tk,'display','flex')}else put(tk,'display','none')}
 // a gun's shot: every pellet is a ray from the eye; cover stops it, a barrier stops it (the Gauss Rifle passes through),
 // an enemy takes the hit and the shot goes on through up to `pierce` more
 function shootBullets(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);const base=sv.clone();
@@ -1431,7 +1444,7 @@ function update(dt){simT+=dt;
  if(W.q.length){W.spawnT-=dt;
   if(foe==='axiarchs'){if(W.spawnT<=0&&E.length+WP.length<14){startWarp(W.q.pop());snd('warp');W.spawnT=Math.max(.5,1.3-W.n*.06)}}
   else if(W.spawnT<=0&&E.length<24){if(MAP.lvl){const [x,z,y]=spotL();makeEnemy(W.q.pop(),x,z,y)}else{const [hx,hz]=HIVES[Math.random()*4|0];makeEnemy(W.q.pop(),hx*.9+(Math.random()-.5)*4,hz*.9+(Math.random()-.5)*4)}W.spawnT=Math.max(.25,.9-W.n*.05)}}
- else if(!E.length&&!WP.length){if(W.n&&W.brk===4){banner('Wave '+W.n+' cleared');P.hp=Math.min(100,P.hp+30);L.slots.forEach(id=>L.ammo[id]=GUNS[id].mag);P.rel=0;if(W.n>=2)spawnCrate()}W.brk-=dt;if(W.brk<=0){startWave();W.brk=4}}
+ else if(!E.length&&!WP.length){if(W.n&&W.brk===4){banner('Wave '+W.n+' cleared');P.hp=Math.min(100,P.hp+30);L.slots.forEach(id=>L.ammo[id]=GUNS[id].mag);P.rel=0;if(W.n>=2)spawnCrates(W.n>=CRATE.from?CRATE.n1:CRATE.n0)}W.brk-=dt;if(W.brk<=0){startWave();W.brk=4}}
  // enemies
  for(const e of E.slice()){const T=e.T,s=T.size;e.t+=dt;
   if(e.shMax){e.shT+=dt;if(e.shT>=SH_WAIT&&e.sh<e.shMax)e.sh=Math.min(e.shMax,e.sh+e.shMax*SH_RATE*dt);
@@ -1500,10 +1513,6 @@ function lastArrows(){const show=state==='play'&&W.n>0&&!W.q.length&&!WP.length&
   const on=!behind&&Math.abs(x)<.92&&Math.abs(y)<.85;let px,py,ang;
   if(on){px=W2+x*W2;py=H2-y*H2;ang=90}else{const k=1/Math.max(Math.abs(x)/.9,Math.abs(y)/.72,1e-6);px=W2+x*k*W2;py=H2-y*k*H2;ang=Math.atan2(-y,x)*180/Math.PI}
   put(el,'display','block');put(el,'transform',`translate(${Math.round(px)}px,${Math.round(py)}px) rotate(${Math.round(ang)}deg)`)})}
-function crateHud(){const lb=$('clbl'),tk=$('take');if(state!=='play'||CR.st!=='ground'){put(lb,'display','none');put(tk,'display','none');return}
- const nm=GUNS[CR.id].name,near=Math.hypot(P.x-CR.x,P.z-CR.z)<15;apos.set(CR.x,CR.y+1.3,CR.z).project(cam);
- if(near&&apos.z<1&&Math.abs(apos.x)<1&&Math.abs(apos.y)<1){put(lb,'text',nm);put(lb,'display','block');put(lb,'left',Math.round(innerWidth/2*(1+apos.x))+'px');put(lb,'top',Math.round(innerHeight/2*(1-apos.y))+'px')}else put(lb,'display','none');
- if(onCrate()){put(tk,'text','Take '+nm+(touch?'':' (E)'));put(tk,'display','flex')}else put(tk,'display','none')}
 // DOM writes only when a value changes (the HUD is read every frame, but written only on change)
 const SC=new WeakMap();
 function put(el,k,v){let o=SC.get(el);if(!o)SC.set(el,o={});if(o[k]===v)return;o[k]=v;
@@ -1539,7 +1548,7 @@ frame();
 // shown once, when it is ready: the first frame is drawn, then the menu and the arena fade in together
 requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('ready');
  const done=()=>{if(READY)return;READY=true;onReady()};$('ov').addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')done()},{once:true});setTimeout(done,1500)}));
-if(/[?&]test\b/.test(location.search))window.GA={step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CR,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,get LKP(){return LKP},LOCK};
+if(/[?&]test\b/.test(location.search))window.GA={step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,get LKP(){return LKP},LOCK};
 })();
 </script>
 </body>

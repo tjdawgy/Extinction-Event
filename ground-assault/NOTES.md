@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.8.1**
+Version: **GA v0.8.2**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -407,7 +407,7 @@ The new maps (`lvl: 1`) are built from solids instead of the old round and box o
   and a backstop respawn) picks one out of your line of sight and 35 to 50 m away when it
   can, otherwise the nearest to 42 m preferring unseen ones; spots under deep water or
   lava are skipped (the map's dry spots stand in when all are).
-- Crates (`crateSpotL`): only on open sky, dry, reachable from you, flat (not a ramp) and
+- Crates (`crateSpotsL`): only on open sky, dry, reachable from you, flat (not a ramp) and
   not where a hazard is pending, on any level.
 
 - Measured (GA v0.6, headless bot held on the plateau centre, god mode): Plateau Isle waves
@@ -489,15 +489,23 @@ Each gun has its own flat first-person model with the Last Fist blue stripe, its
 sound (`SNZ`), kick and muzzle flash (none for the Flamer: a stream of flat flame chips).
 No glow.
 
-## Weapon crates
-After every cleared wave from wave 2, a crate lands: a flat blue square marker for 1.5 s,
-then the crate drops (`CR`, `spawnCrate`, `crateSpot`). It lands 6-26 m from you on
-ground enemies can walk to (the distance map), never in lava (nor in a channel that is
-widened or flashing its warning) or deep water; when the Ruins floor is deep it lands on a rooftop. It holds a
-random gun you don't carry. Within 15 m its gun's name shows above it; standing on it
-shows "Take [gun]" above SWAP (E on desktop). Taking it puts the gun in its slot (light or
-standard), replacing the one there, and switches to it. It stays until the next crate
-lands. A later lava widening or water rise can cover a crate; it can still be taken.
+## Weapon crates (GA v0.8.2)
+After every cleared wave from wave 2 a set of crates lands, 2 of them, 3 from wave 6 (`CRATE.n0`, `n1`, `from`): each a
+flat blue square marker first, then the crate drops (`CRS`, `spawnCrates`, `crateSpotsL`; the markers 0.35 s apart). Each
+holds a different gun you don't carry (light or standard). Spots: reachable on foot from you, dry (no lava, deep water,
+pending hazard), flat (not a ramp), open sky outdoors or 2.5 m headroom indoors; every crate at least 20 m (`CRATE.gap`) from
+you and from the others, measured across the ground; when the map has levels at least one lands on another level from yours
+(2 m or more up or down, `CRATE.lv`); the rest are spread out (each the farthest of a dozen tries from you and the crates
+already placed, with a bonus for a level not yet used). If a map can't fit them, the spacing drops 4 m at a time. Each crate
+shows its gun's name and distance on screen within 70 m (`CRATE.lbl`; through walls, so you know where it went; the label
+takes no taps). Standing on one shows "Take [gun]" above SWAP (E on desktop); taking it puts the gun in its slot (light or
+standard), replacing the one there, and switches to it; the other crates stay. The next set replaces the whole old set. A
+later lava widening or water rise can cover a crate; it can still be taken.
+Checked (GA v0.8.2, 60 sets from random reachable spots on each map, half of 2, half of 3): Arcology, Plateau Isle,
+Scorched Outpost, The Spire: always the full set, never two of one gun, nearest crate to you 20.5-22.8 m, nearest two
+crates 34.7-43.9 m apart; another level from yours in 60/60 sets (Outpost 59/60: no dry spot on another level far enough
+that once). Waves 1-7 played with the bot on each: 2 crates after waves 2-5, 3 after 6; taking one swapped the right slot
+and left the other crates in place; no errors.
 
 ## Embedding (GA v0.5)
 Only when the page runs in a same-origin frame (`window.parent !== window` and the
@@ -584,6 +592,8 @@ the Bloomhost.
   is held), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause.
 
 ## Version history
+- GA v0.8.2 — weapon crates in sets: 2 after each cleared wave from wave 2, 3 from wave 6, each a different gun, 20 m
+  apart and from you, spread over the map, one on another level; each with a marker and a name and distance label.
 - GA v0.8.1 — Arcology rework: two floors and a roof (0, 5, 10 m), each with its own rooms and colour (industrial,
   research, command), the atrium different on each level, four ramps each way between levels, 6 m wide; vertex-coloured
   merging (fewer draw calls than GA v0.7.2); Arcology-only routing fixes (walls over open floor, rails between cells,
