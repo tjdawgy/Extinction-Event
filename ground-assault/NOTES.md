@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.8.2**
+Version: **GA v0.8.3**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -476,7 +476,7 @@ the Flamer and the Grenade Launcher don't.
 | Machine Pistol | light | 7 | 16 | 30 | 1.2 | wide spread (0.06 rad), aim jitters |
 | Hand Cannon | light | 70 | 1.5 | 6 | 1.5 | pierces one enemy, big kick |
 | Assault Rifle | standard | 14 | 9 | 30 | 1.4 | as before |
-| Scattergun | standard | 8 × 12 | 1.3 | 6 | 1.8 | full damage to 8 m, none past 18 m; knocks Swarmers and Shardlings back about 1 m |
+| Scattergun | standard | 10 × 10 | 1.3 | 6 | 1.8 | GA v0.8.3: a wide cone (0.15 rad), each pellet its own shot with a 0.3 m hit radius, so one blast hits several enemies; full damage to 6 m, then the square of what's left to nothing at 15 m (`scatterShot`); knocks Swarmers and Shardlings back 0.05 m a pellet |
 | Flamer | standard | 6 a tick | 20 ticks | 100 fuel | 2 | 7.5 m cone; burn 6/s for 1.5 s; half damage to shields; stopped by cover and barriers |
 | Gauss Rifle | standard | 130 | 0.9 | 4 | 2 | pierces every enemy, passes Bastion barriers, double damage to shields, thin fading tracer |
 | Grenade Launcher | standard | 100 | 1 | 6 | 2.2 | lobbed, bursts on impact, radius 3.5 m (half damage at the edge); 30% to you |
@@ -488,6 +488,17 @@ Gauss Rifle does 260, the Flamer 60.
 Each gun has its own flat first-person model with the Last Fist blue stripe, its own
 sound (`SNZ`), kick and muzzle flash (none for the Flamer: a stream of flat flame chips).
 No glow.
+
+### Scattergun rework (GA v0.8.3)
+Damage per blast against one enemy straight ahead (`dev/guntest.js scatter`, 20 blasts each, shields counted as health):
+| Distance (m) | 2 | 4 | 6 | 8 | 10 | 12 | 15 |
+|---|---|---|---|---|---|---|---|
+| Swarmer | 94 | 87 | 63 | 20 | 5 | 1 | 0 |
+| Shardling | 94 | 82 | 62 | 18 | 6 | 1 | 0 |
+| Brute | 100 | 100 | 100 | 60 | 28 | 8 | 0 |
+| Bastion (from behind) | 100 | 100 | 99 | 60 | 27 | 7 | 0 |
+Three Swarmers abreast 1.1 m apart at 4 m: every blast hits the middle one (40-60) and usually one or both others (10-20
+each); knockback 0.05-0.3 m a blast.
 
 ## Weapon crates (GA v0.8.2)
 After every cleared wave from wave 2 a set of crates lands, 2 of them, 3 from wave 6 (`CRATE.n0`, `n1`, `from`): each a
@@ -530,7 +541,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   log), `multi.js`, `probe.js` (one enemy and a fixed player), `ctrl.js` (jump while firing),
   `back.js` (backstop timings); GA v0.7.1: `maptest.js` (one map: every enemy type to the
   highest spot, waves 1-3, 6-8 and 10-12 with the bot held there), `perf.js` (frame time),
-  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). Needs Node and Playwright with Chromium; run from `dev/`,
+  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). GA v0.8.3: `guntest.js` (damage per shot by distance and enemy). Needs Node and Playwright with Chromium; run from `dev/`,
   e.g. `node stuck.js isle,spire bloomhost 10`.
 
 ## Rules for working on it
@@ -592,6 +603,8 @@ the Bloomhost.
   is held), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause.
 
 ## Version history
+- GA v0.8.3 — the Scattergun reworked: 10 pellets in a wide cone, each with a 0.3 m hit radius and its own hit (several
+  enemies a blast), full damage to 6 m, falling off fast to nothing at 15 m; `dev/guntest.js` (damage by distance).
 - GA v0.8.2 — weapon crates in sets: 2 after each cleared wave from wave 2, 3 from wave 6, each a different gun, 20 m
   apart and from you, spread over the map, one on another level; each with a marker and a name and distance label.
 - GA v0.8.1 — Arcology rework: two floors and a roof (0, 5, 10 m), each with its own rooms and colour (industrial,

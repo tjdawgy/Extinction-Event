@@ -162,7 +162,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap{display:none}
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.8.2';
+const GA_VERSION='GA v0.8.3';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -1061,7 +1061,7 @@ const GUNS={
  mpistol:{slot:0,name:'Machine Pistol',mag:30,rof:16,dmg:7,spread:.06,reload:1.2,assist:1,kick:.35,pk:.004,jit:.008,snd:'mpistol',fl:[.6,0xffd36b]},
  hcannon:{slot:0,name:'Hand Cannon',mag:6,rof:1.5,dmg:70,pierce:1,spread:0,reload:1.5,assist:1,kick:1.5,pk:.055,snd:'hcannon',fl:[1.5,0xffc25a]},
  rifle:{slot:1,name:'Assault Rifle',mag:30,rof:9,dmg:14,spread:0,reload:1.4,assist:1,kick:1,pk:0,snd:'shot',fl:[1,0xffd36b]},
- scatter:{slot:1,name:'Scattergun',mag:6,rof:1.3,dmg:12,pellets:8,spread:.085,near:8,range:18,knock:.12,reload:1.8,assist:1,kick:1.6,pk:.045,snd:'scatter',fl:[1.6,0xffb84a,2]},
+ scatter:{slot:1,name:'Scattergun',mag:6,rof:1.3,dmg:10,pellets:10,spread:.15,near:6,range:15,pr:.3,scat:1,knock:.05,reload:1.8,assist:1,kick:1.6,pk:.045,snd:'scatter',fl:[1.6,0xffb84a,2]},
  flamer:{slot:1,name:'Flamer',mag:100,rof:20,dmg:6,flame:1,range:7.5,cone:.33,burn:6,burnT:1.5,shMul:.5,reload:2,assist:0,kick:.12,pk:0,snd:'flame'},
  gauss:{slot:1,name:'Gauss Rifle',mag:4,rof:.9,dmg:130,pierce:99,thruBar:1,shMul:2,spread:0,reload:2,assist:1,kick:1.7,pk:.045,snd:'gauss',fl:[1.1,0x9fd8ff]},
  grenade:{slot:1,name:'Grenade Launcher',mag:6,rof:1,dmg:100,radius:3.5,self:.3,lob:1,speed:21,reload:2.2,assist:0,kick:1.2,pk:.03,snd:'launch',fl:[1.2,0xcfc8bc]}};
@@ -1116,6 +1116,24 @@ function shootBullets(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);const
    else{burst(h.point.x,h.point.y,h.point.z,0xbbb3aa,2,3);end=h.point;break}}}
  if(G===GUNS.gauss){flash.getWorldPosition(mz);const to=end?end.clone():cam.position.clone().addScaledVector(base,80),dir=to.clone().sub(mz),len=dir.length();dir.normalize();
   const t=strip(tracerM.clone(),mz,dir,len,.025);FX.push({m:t,life:.18,fade:.18})}}
+// (GA v0.8.3) the Scattergun: 10 pellets in a wide cone, each its own shot with a 0.3 m hit radius (`pr`), so one blast can hit
+// several enemies; full damage to `near` (6 m), then it falls off fast (the square of what's left) to nothing at `range` (15 m).
+// A pellet hits the nearest enemy whose body (a vertical capsule) passes within its radius, short of any cover or barrier.
+const scV=new THREE.Vector3(),scW=new THREE.Vector3();
+function scatterShot(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);const base=sv.clone(),o=cam.position;
+ if(touch){const a=aimTarget(true);if(a.assisted)base.copy(a.pt).sub(o).normalize()}
+ sr.set(1,0,0).applyQuaternion(cam.quaternion);su.set(0,1,0).applyQuaternion(cam.quaternion);
+ const cov=obMeshes.concat(E.filter(e=>e.bar).map(e=>e.bar)),near=E.filter(e=>e.rise>=1&&e.hp>0&&Math.hypot(e.x-o.x,e.z-o.z)<G.range+2);let pinged=0;
+ for(let n=0;n<G.pellets;n++){const d=base.clone(),a=(n+Math.random())/G.pellets*Math.PI*2,r=(.35+.65*Math.sqrt(Math.random()))*G.spread*(n?1:0);
+  d.addScaledVector(sr,Math.cos(a)*r).addScaledVector(su,Math.sin(a)*r).normalize();
+  ray.set(o,d);ray.far=G.range;const c=ray.intersectObjects(cov,false)[0],stop=c?c.distance:G.range;let best=null,bt=stop;
+  for(const e of near){if(e.hp<=0)continue;const R=e.T.r*.75+G.pr,y0=e.y+.1,y1=e.y+e.T.size*2; // the closest the pellet's line comes to the body's axis
+   scV.set(e.x-o.x,0,e.z-o.z);const hz=Math.hypot(d.x,d.z)||1e-6,t=(scV.x*d.x+scV.z*d.z)/(hz*hz);if(t<=0||t>bt)continue;const y=o.y+d.y*t,px=o.x+d.x*t-e.x,pz=o.z+d.z*t-e.z;
+   if(Math.hypot(px,pz)>R||y<y0-G.pr||y>y1+G.pr)continue;bt=t;best=e}
+  if(best){const e=best,dist=bt,k=dist<=G.near?1:Math.pow(Math.max(0,(G.range-dist)/(G.range-G.near)),2);scW.copy(o).addScaledVector(d,dist);
+   if(G.knock&&(e.type==='swarmer'||e.type==='shardling')){e.x+=d.x*G.knock;e.z+=d.z*G.knock}
+   if(k>.001)hurtEnemy(e,G.dmg*k,scW,G.shMul)}
+  else if(c){if(c.object.userData.bar){spark(c.point);hitT=.06;if(!pinged++)snd('ping')}else burst(c.point.x,c.point.y,c.point.z,0xbbb3aa,2,3)}}}
 function flameTick(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);flash.getWorldPosition(mz);
  for(let i=0;i<3;i++){const c=[0xff9a3d,0xffd36b,0xe8461a][i],m=ptM[c]||(ptM[c]=new THREE.MeshBasicMaterial({color:c})),p=new THREE.Mesh(ptG,m);p.position.copy(mz);scene.add(p);
   const v=sv.clone().multiplyScalar(13+Math.random()*4);v.x+=(Math.random()-.5)*3.5;v.y+=(Math.random()-.5)*3+.6;v.z+=(Math.random()-.5)*3.5;PT.push({m:p,vx:v.x,vy:v.y,vz:v.z,life:.42,l0:.42,ng:1,sc:1.6})}
@@ -1195,7 +1213,7 @@ function aimTarget(assist){cam.updateMatrixWorld();ray.setFromCamera({x:0,y:0},c
  return {target,pt}}
 function fire(){if(L.swapT>0||P.rel>0||P.fcd>0)return;const id=curId(),G=GUNS[id];if(L.ammo[id]<=0){reload();return}
  L.ammo[id]--;P.fcd+=1/G.rof;if(P.fcd<0)P.fcd=1/G.rof;P.kick=G.kick;P.pitch+=G.pk*(.8+Math.random()*.4);if(G.jit)P.yaw+=(Math.random()-.5)*G.jit;
- if(G.flame){flameTick(G);if((L.ammo[id]%3)===0)snd('flame')}else{flashT=.05;snd(G.snd);if(G.lob)throwGrenade(G);else shootBullets(G)}
+ if(G.flame){flameTick(G);if((L.ammo[id]%3)===0)snd('flame')}else{flashT=.05;snd(G.snd);if(G.lob)throwGrenade(G);else if(G.scat)scatterShot(G);else shootBullets(G)}
  if(L.ammo[id]===0)reload()}
 function spit(e){const s=e.T.size,m=new THREE.Mesh(geo.eye,poolM.clone());m.material.color.setHex(0x9dff4a);m.scale.setScalar(1.8);m.position.set(e.x,e.y+s*1.5,e.z);scene.add(m);
  tmp.set(P.x-e.x,P.y+1.35-(e.y+s*1.5),P.z-e.z).normalize().multiplyScalar(13);GL.push({m,v:tmp.clone(),life:3});snd('spit')}
