@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.9**
+Version: **GA v0.9.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -740,8 +740,7 @@ is ignored and dropped on the next save.
     1 + floor((n-2)/2) from wave 2; Snipers 1 + floor((n-3)/3) from wave 3; Medics
     1 + floor((n-4)/3) from wave 4, each riding with a pair; the Titan every 5th wave, about
     40% of the way in. A pod every 2.2 s less 0.1 s a wave (at least 1 s), at most 12 alive or falling.
-    `LFW.p2` 0 is GA v0.9's waves (Marines and Heavies only). In GA v0.9 `LFW.p2` is 0: the Sniper, the Medic
-    and the Titan are in the code but never sent (GA v0.9.1 turns them on).
+    `LFW.p2` 0 is GA v0.9's waves (Marines and Heavies only).
   - Measured (GA v0.9.1, headless 844 x 390 with touch, god-mode bots; `dev/lfwaves.js`, `dev/lftest.js`,
     `dev/gunperf.js`, `dev/lfguns.js`):
     - Wave length, waves 1-10 added up (seconds of game time; the bot at the start spot, 100 a second out to
@@ -791,6 +790,10 @@ the Bloomhost.
   is held), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause.
 
 ## Version history
+- GA v0.9.1 — Last Fist part 2: the Sniper (red laser lock-on, 1.5 s), the Medic (green heal beam) and the Titan walker
+  mini-boss (waves 5, 10, 15 ...: cannon shells with a marker, stomp, armour the Gauss Rifle and Breacher go through, a boss
+  bar); Arc Caster, Flare, Cryo and Longshot interactions; a soldier that lost you for 45 s (the Titan 20 s) comes back in a
+  new pod; `dev/lfshots.js`, `dev/lfguns.js`.
 - GA v0.9 — Last Fist as a third enemy: a renegade garrison in red that arrives by drop pod (a marker 2 s ahead, the pod
   hurts what it lands on); Marines (cover, peeks, pairs that flank, grenades with a marker) and Heavies (long bursts, the
   screen's edges flash); every shot a tracer, no shot unless it sees you and you could see it; height-aware routes, no

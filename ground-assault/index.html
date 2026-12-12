@@ -179,7 +179,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.9';
+const GA_VERSION='GA v0.9.1';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -1400,7 +1400,7 @@ function lfPose(e,dt,mx,mz){const want=Math.atan2(P.x-e.x,P.z-e.z);let df=want-e
  e.mfm.visible=e.mf>0;if(e.mf>0)e.mfm.rotation.z=Math.random()*3}
 // a Last Fist wave: Marines in pairs (one pod each), a Medic rides with a pair, Heavies and Snipers alone, a Titan every 5th wave
 // (sized so a wave takes about as long as the Bloomhost wave of the same number: see NOTES.md)
-const LFW={m:[2,1],h:[2,2],s:[3,3],md:[4,3],p2:0}; // p2: Snipers, Medics and the Titan (GA v0.9.1)
+const LFW={m:[2,1],h:[2,2],s:[3,3],md:[4,3],p2:1}; // p2: Snipers, Medics and the Titan (GA v0.9.1)
 function lfWave(n){const nm=LFW.m[0]+Math.floor(n*LFW.m[1])-(LFW.p2&&n%5===0?2:0),nh=n>=LFW.h[0]?1+Math.floor((n-LFW.h[0])/LFW.h[1]):0,ns=LFW.p2&&n>=LFW.s[0]?1+Math.floor((n-LFW.s[0])/LFW.s[1]):0,nd=LFW.p2&&n>=LFW.md[0]?1+Math.floor((n-LFW.md[0])/LFW.md[1]):0;
  const sq=[];let m=nm;const pairs=[];while(m>=2){pairs.push(['marine','marine']);m-=2}if(m)pairs.push(['marine']);
  for(let i=0;i<nd;i++)(pairs[i]||(pairs[i]=[])).push('medic');for(let i=0;i<nh;i++)sq.push(['heavy']);for(let i=0;i<ns;i++)sq.push(['sniper']);sq.push(...pairs);
