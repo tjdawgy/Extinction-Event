@@ -687,7 +687,67 @@ and Frontier is not listed (newGame refuses it). Every switch on: FP_V317. With 
 draws, median 16:11, start sides 50 / 50%; units stuck over 10 s in 12 matches (bar 2, missed); The Citadel's first Gun taker 69%
 (7e 79%), Axiarchs 61%. Stress test frame time (headless): Dust Basin 67-70 ms, Classic 56-57 ms.
 
+## 7h: neutral guardians (Ferals), the Frontier draw fix, the mirror check, Sharpness (v3.18)
+
+One switch `REWORK.b7h` (src/sim/rework-7h.js; art src/render/ferals-7h.js; UI src/ui/ferals-7h.js), per game in `g.rw`, on by
+default, Test Range switch "Batch 7h guardians". It acts only with b7f2 and b7g on (`rwB7h`). Off = v3.17 exactly (FP_V317): Frontier
+v1, no Ferals, the old path and spacing searches. Every switch on: FP_V318. Sharpness has no switch (drawing only).
+
+### The mirror check (open maps turned 180°)
+- The maps were already exact images: each open map's walkable grid turned 180° is cell for cell itself (Dust Basin 95 × 55,
+  Frontier v1 and v2 145 × 80; tests/rework-7h.test.js), and so are the node spots and expansion sites.
+- What was not: (1) the path search broke ties between paths of equal length the same way on both halves, so the east side's path
+  was rarely the image of the west side's (21 of 218 random paths on Dust Basin, 19 of 233 on Frontier); the east path hugged other
+  corners, into the ramp's walls. A search whose image comes first (by cells) now runs on the image and is turned back (`flip7h`,
+  `rot7h` in `navPath` and `navPath7f`): 218 of 218 and 233 of 233. (2) 7g's step-aside search (`crowd7g`) always tried directions
+  starting due east: a west unit heading east found a spot beside the opening, an east unit heading west a spot straight behind it,
+  back in the queue. It now starts from the unit's own heading (and the join search from its side of the enemy). (3) The positional
+  AI's spread round a goal (`spot7f2`) and the free-spot rings (`ctlFree`) were mirrored left-right only for the east side; they
+  are now turned 180°.
+- In the 7f2 and 7g self-play logs, the east side (side 1) had 25 units stuck over 10 s against the west side's 7: by side, not by
+  place on the map. 60 Marines leaving by the ramp took 40.5 s west and 40.2 s east, so the ramp itself was not the cause.
+
+### Frontier v2: back ramps
+- Each base plateau's east rim (west side; the east side's turned) opens between y 600 and 710 onto its far site's mesa: a narrow
+  back ramp about 80 wide (the main ramp about 150; `ck7f2`). `MAP.backRamp` holds both, west first. Everything else as v1.
+- Frontier v2 is played with b7h on (`FR7H`, `frVar7h`; a save keeps its map version).
+
+### The siege (`siege7h` from `ai7f2`; every difficulty, open maps)
+- Clearly ahead: its army's power at least 1.6 × what it knows defends the enemy base (the enemy units it knows of and the guns it
+  knows within 500 of the enemy HQ), its army's value 1.6 × the enemy army it expects (seen or estimated), at least 1500, from 6:00.
+- Then it commits: the whole army, the stance held on attack, one route chosen once: the shorter road, or on Frontier v2 the back
+  ramp when the main ramp (its foot and top) is held more than the back one (route `b`: the north road, outside the far mesa, onto
+  the mesa, down the back ramp). No regroup at a waypoint. Held 30 s near the enemy's main ramp, it goes round by the back ramp.
+- At the end of the route it takes the guns it knows within 380 of its army first, then the HQ (or what holds its shield).
+- It pulls back only when the enemy near its army is 1.5 × its own there (or the difficulty's pull-back, if higher), and gives up
+  under 35% of its start with the enemy then stronger; not again for 90 s. Counters `side.k7s` (n, off, b: back-ramp routes, sw:
+  switched there when stuck).
+- Defending: the path search sees the back ramp, so defenders take whichever ramp is shorter to the threat.
+
+### Ferals (neutral guardians; open maps only)
+- Where: Frontier's two contested expansion sites (a pack each: 2 Feral Brutes and 1 Feral Howler) and its basin Supply Cache
+  (3 Brutes and 2 Howlers); Dust Basin's crater Supply Cache (3 Brutes and 2 Howlers). No lane map and no safe site has any.
+- Feral Brute (`ferb7`): 700 health, heavy armour, a maul 34 every 1.2 s in melee, ground only, speed 30. Feral Howler (`ferh7`):
+  320 health, light armour, 18 every 1.1 s at range 165, ground and air, speed 32. Bone colours, no team colour, flat with one dark
+  outline (src/render/ferals-7h.js).
+- They belong to no side (`NEUTRAL`, in `g.guards` like Three-Lane's relic guards) and hold their spot. They attack any unit of
+  either side in their reach or within 220 of their pack's spot, chase no further than 250 from their own spot (then walk back,
+  ignoring everything), and heal 5% of their max health a second while no enemy unit is within 220. Never back once killed; hazards
+  never hurt them (they hurt `g.ents` only).
+- While any Feral of a pack lives its node can't be captured and its site can't be claimed ("Ferals guard this site: clear them
+  first"). Killing the last Feral of a pack pays the side that landed the blow 100 credits (a toast; the match log).
+- The AI (`ai7h`, from the positional AI's calm modes): by personality, from Boomer 3:00 (army 1.3 × the pack), Aggressor and
+  Trickster 4:00 (1.6 ×), Economist 5:00 (2.5 ×), Turtle 12:00 (2 ×); never a weaker group into a pack (the pack's power by health
+  left plus enemy units at it); a pack the enemy is fighting it leaves alone, holding 360 short, until the pack is under 45% health
+  (a Boomer goes in anyway); gives up after 70 s or when its army falls under the pack's power (not that pack again for 120 s).
+  Counters `side.f7h` (go, done, quit, wait). Fog: the AI knows where the packs stand (they never move away for long).
+- Codex: the Neutral tab (both Ferals with pictures and numbers); How to Play "Feral guardians (open maps)".
+
+### Sharpness (Settings; no switch)
+- Smooth (the default): at most 2 device pixels a point, as every version before (v3.17 already capped it at 2). Sharpest: the
+  device's own ratio (3 on most iPhones: 9 pixels a point instead of 4). Saved as `extinctionEvent.sharp`. Only the drawing size
+  changes; the SIM never reads it.
+
 ## Later
 
-- Neutral guardians on rich nodes.
-- Then an AI strategy search across the maps, then a re-balance.
+- An AI strategy search across the maps, then a re-balance.

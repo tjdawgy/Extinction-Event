@@ -4,7 +4,7 @@
 // Switch off: v3.14 (FP_V314 in tests/determinism.test.js).
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim.js');
+const { loadSim, pin } = require('./load-sim.js');
 
 const sim = loadSim();
 const steps = (g, s, each) => { for (let i = 0; i < Math.round(s / sim.TICK); i++) { for (const sd of g.sides) sd.aiT = 1e9; sim.update(g, sim.TICK); if (each) each(g); } };
@@ -82,7 +82,7 @@ function aiScene(persona, n = 10, t0 = 600) {
 const blob = (type, n, p) => Array.from({ length: n }, (_, i) => ({ type, u: p[0] + (i % 4) * 18, v: p[1] + Math.floor(i / 4) * 18 }));
 const mid = us => [us.reduce((a, e) => a + e.p7[0], 0) / us.length, us.reduce((a, e) => a + e.p7[1], 0) / us.length];
 
-test('7f2 (3): an even enemy army coming: the AI meets it at the entry it comes by (holds the choke); much stronger: it engages', () => {
+test('7f2 (3): an even enemy army coming: the AI meets it at the entry it comes by (holds the choke); much stronger: it engages', pin(['b7h'], () => {
   const { mine, run } = aiScene('economist');
   let S = run(blob('tank', 10, [1000, -360]));
   assert.strictEqual(S.p7.m, 'choke');
@@ -92,9 +92,9 @@ test('7f2 (3): an even enemy army coming: the AI meets it at the entry it comes 
   assert.strictEqual(S.p7.m, 'choke'); assert.ok(Math.hypot(m2[0] - pass[0], m2[1] - pass[1]) < 100, 'from the south: the pass');
   S = run(blob('tank', 5, [1000, -360]));
   assert.strictEqual(S.p7.m, 'engage', 'twice as strong: at the enemy army');
-});
+})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
 
-test('7f2 (3): a base attack goes by the other route when the direct route\'s entry is held (a flank), after regrouping', () => {
+test('7f2 (3): a base attack goes by the other route when the direct route\'s entry is held (a flank), after regrouping', pin(['b7h'], () => {
   const { g, mine, run } = aiScene('economist', 14), side = g.sides[0], top = sim.pos7f2(0, 'top');
   mine.forEach((u, i) => { u.u = top[0] + (i % 5) * 20 - 40; u.v = top[1] + Math.floor(i / 5) * 20 - 20; }); // on its plateau
   side.stance = 'attack'; side.pushMode = 'all'; side.pushTo = null; side.stanceAt = g.t;
@@ -107,9 +107,9 @@ test('7f2 (3): a base attack goes by the other route when the direct route\'s en
   // gathered: it goes on, waypoint by waypoint
   for (const u of mine) { [u.u, u.v] = sim.route7f2(0, S.p7.a.r)[0]; }
   S = run(blob('tank', 10, entry)); assert.strictEqual(S.p7.a.go, 1);
-});
+})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
 
-test('7f2 (3): a Boomer holding sends a small fast group at a weakly held enemy node it has seen; never at one it hasn\'t', () => {
+test('7f2 (3): a Boomer holding sends a small fast group at a weakly held enemy node it has seen; never at one it hasn\'t', pin(['b7h'], () => {
   const { g, mine, run } = aiScene('boomer', 8), side = g.sides[0];
   for (let i = 0; i < 8; i++) mine.push(sim.spawnUnit(g, 0, 'rifle', 600 + i * 12, -60));
   const forge = g.nodes.find(n => n.t7 === 'forge' && n.u > 950);
@@ -124,7 +124,7 @@ test('7f2 (3): a Boomer holding sends a small fast group at a weakly held enemy 
   assert.strictEqual(S.f7.rd, 1);
   const { g: g2, run: run2 } = aiScene('turtle', 8), s2 = g2.sides[0]; s2.nm7 = { [forge.id]: 1 }; g2.nodes.find(n => n.id === forge.id).owner = 1;
   assert.ok(!run2([]).r7, 'a Turtle never raids');
-});
+})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
 
 test('7f2 (3): clearly outnumbered where it stands: it pulls back to a held position, holding fire, and its attack is called off', () => {
   const { g, mine, run } = aiScene('economist', 6), side = g.sides[0];

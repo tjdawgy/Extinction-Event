@@ -235,3 +235,67 @@ test('7h: a save keeps the Ferals, the packs and Frontier v2', () => {
   assert.strictEqual(h.x7h.pk.length, 3); assert.strictEqual(h.guards.filter(x => x.f7h === 0 && x.hp > 0).length, 2);
   assert.strictEqual(h.guards.filter(x => x.f7h === 2 && x.hp > 0).length, 5);
 });
+
+// ---- Counterparts of the tests held b7h off (rework-7f, rework-7f2, rework-7g) ----
+function aiScene(persona, n = 10, t0 = 600) { // as rework-7f2's
+  const g = sim.newGame('hard', { seed: 11, map: 'dustbasin', factions: ['lastfist', 'lastfist'], autoPlayer: true, autoDiff: 'hard', autoPersona: persona, persona: 'economist' });
+  g.countdown = 0; g.t = t0; g.ents = g.ents.filter(e => e.kind === 'b'); for (const s of g.sides) s.aiT = 1e9;
+  const gate = sim.pos7f2(0, 'gate'), mine = [];
+  for (let i = 0; i < n; i++) mine.push(sim.spawnUnit(g, 0, 'tank', gate[0] + (i % 5) * 20, gate[1] + Math.floor(i / 5) * 20));
+  const D = sim.aiDiff(g, 0), P = g.sides[0].persona;
+  const run = (theirs, t = 5, thV) => { g.t += t; const T = theirs.map(e => Object.assign({ w: 1, fresh: true }, e)); sim.ai7f2(g, 0, D, P, mine, T, sim.armyValue(mine), thV != null ? thV : sim.armyValue(T)); return g.sides[0]; };
+  return { g, mine, run };
+}
+// (with no enemy army seen and none expected, a big enough army commits to a siege at once: these give it an expected enemy army)
+const blob = (type, n, p) => Array.from({ length: n }, (_, i) => ({ type, u: p[0] + (i % 4) * 18, v: p[1] + Math.floor(i / 4) * 18 }));
+test('7h (counterpart of rework-7f2 "an even enemy army coming"): even, it holds the choke; much stronger, it commits to a siege of the enemy base', () => {
+  const { mine, run } = aiScene('economist');
+  let S = run(blob('tank', 10, [1000, -360])); assert.strictEqual(S.p7.m, 'choke'); assert.ok(!S.p7.k7);
+  S = run(blob('tank', 5, [1000, -360]));
+  assert.strictEqual(S.p7.m, 'attack'); assert.ok(S.p7.k7, 'committed'); assert.strictEqual(S.stance, 'attack'); assert.ok(S.k7s.n >= 1);
+  assert.ok(mine.length === 10);
+});
+test('7h (counterpart of rework-7f2 "a Boomer holding sends a small fast group"): with the crater pack gone, the raid as before', () => {
+  const { g, mine, run } = aiScene('boomer', 8), side = g.sides[0];
+  for (const x of g.guards) x.hp = 0;
+  for (let i = 0; i < 8; i++) mine.push(sim.spawnUnit(g, 0, 'rifle', 600 + i * 12, -60));
+  const forge = g.nodes.find(n => n.t7 === 'forge' && n.u > 950); forge.owner = 1;
+  let S = run([], 5, 9000); assert.ok(!S.r7, 'not seen: no raid');
+  side.nm7 = Object.assign(side.nm7 || {}, { [forge.id]: 1 }); side.r7T = -1e9;
+  S = run([], 5, 9000); assert.ok(S.r7, 'a raid'); assert.strictEqual(S.r7.n, forge.id); assert.ok(!S.p7.k7, 'no siege');
+});
+test('7h (counterpart of rework-7f2 "a Boomer holding ..."): with the crater pack standing, a strong Boomer army clears it first', () => {
+  const { g, mine, run } = aiScene('boomer', 12);
+  const S = run([], 5, 9000); assert.ok(S.p7.f7, 'a clear under way'); assert.strictEqual(S.f7h.go, 1);
+  const P = g.x7h.pk[0]; assert.ok(mine.some(u => u.p7 && Math.hypot(u.p7[0] - P.at[0], u.p7[1] - P.at[1]) < 160), 'its spots at the pack');
+});
+test('7h (counterpart of rework-7f "a group of 30 crosses ... into the crater"): with the pack cleared, all arrive, none stuck 10 s', () => {
+  const g = quiet('dustbasin'); for (const x of g.guards) x.hp = 0;
+  const pos = {}; let worst = 0;
+  const block = (n, type, u, v, gap = 18) => Array.from({ length: n }, (_, i) => put(g, 0, type, u + (i % 5) * gap, v + Math.floor(i / 5) * gap));
+  const us = [...block(15, 'rifle', 320, 160), ...block(10, 'heavy', 320, 230), ...block(5, 'tank', 420, 260, 26)];
+  assert.ok(sim.command(g, 0, us.map(e => e.id), 'go', 950, 20).ok);
+  steps(g, 70, () => { for (const e of us) { const p = pos[e.id]; if (!p || !e.moving || Math.hypot(p.u - e.u, p.v - e.v) > 8) { pos[e.id] = { u: e.u, v: e.v, t: g.t }; continue; } worst = Math.max(worst, g.t - p.t); } });
+  const far = us.filter(e => Math.hypot(e.u - e.po.u, e.v - e.po.v) > 40);
+  assert.strictEqual(far.length, 0, 'not arrived ' + far.length); assert.ok(worst <= 10, 'stuck ' + worst);
+});
+test('7h (counterpart of rework-7f "an attack-move ... then Hold"): fights on the way, holds at the spot, retreats home, holds (the mirrored paths change the order units arrive in, so a few step to free spots on Hold)', () => {
+  const g = quiet('dustbasin'), us = Array.from({ length: 8 }, (_, i) => put(g, 0, 'rifle', 420 + (i % 5) * 18, 140 + Math.floor(i / 5) * 18));
+  const foe = put(g, 1, 'rifle', 640, -90); foe.hp = 30;
+  assert.ok(sim.command(g, 0, us.map(e => e.id), 'attack', 1100, -350).ok); steps(g, 70);
+  assert.ok(foe.hp <= 0); assert.ok(us.filter(e => e.hp > 0).every(e => e.po.o === 'hold' && Math.hypot(e.u - 1100, e.v + 350) < 120));
+  assert.ok(sim.command(g, 0, us.map(e => e.id), 'retreat').ok); steps(g, 75);
+  const B = sim.ctlBase(0); assert.ok(us.every(e => Math.hypot(e.u - B.u, e.v - B.v) < 140));
+  sim.command(g, 0, us.map(e => e.id), 'hold'); const p0 = us.map(e => [e.u, e.v]); steps(g, 3);
+  assert.ok(us.every((e, i) => Math.hypot(e.u - p0[i][0], e.v - p0[i][1]) < 70), 'holding (at most a step to a free spot)');
+});
+test('7h (counterparts of rework-7g\'s claim and expansion tests): a contested site is claimed once its pack is gone; the Boomer takes a contested site after clearing', () => {
+  const g = quiet('frontier'); for (const s of g.sides) { s.res.c = 9000; s.res.e = 9000; }
+  const i = pk(g, 0).site, S = sim.cur().MAP.sites[i], e = put(g, 0, 'rifle', S.at[0] - 20, S.at[1] + 20); e.hp = e.maxHp = 1e6;
+  assert.ok(!sim.tryExpand(g, 0, i).ok);
+  for (const x of ferals(g, 0)) x.hp = 0;
+  assert.ok(sim.tryExpand(g, 0, i).ok);
+  const h = sim.newGame('hard', { seed: 7, map: 'frontier', factions: ['lastfist', 'bloomhost'], autoPlayer: true, autoDiff: 'hard', autoPersona: 'boomer', persona: 'turtle' }); h.countdown = 0;
+  let tc = null; while (h.t < 1200 && !h.over && !(h.ex7s.cont[0] > 0)) { sim.update(h, sim.TICK); if (tc === null && h.x7h.pk.some(P => P.clr && P.clr.by === 0)) tc = h.t; }
+  assert.ok(h.ex7s.cont[0] > 0, 'the Boomer took a contested site by 20:00'); assert.ok(tc !== null && tc <= h.t, 'after clearing a pack');
+});

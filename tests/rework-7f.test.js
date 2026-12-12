@@ -55,7 +55,7 @@ test('7f: a Mid-speed unit walks HQ to HQ around the cliffs in about 60 s', () =
   assert.ok(arrived > 50 && arrived < 70, `HQ to HQ in ${arrived.toFixed(1)} s`);
 });
 
-test('7f: a group of 30 crosses the map through the ramps and into the crater: all arrive, none stuck 10 s, no stacking', () => {
+test('7f: a group of 30 crosses the map through the ramps and into the crater: all arrive, none stuck 10 s, no stacking', pin(['b7h'], () => {
   const g = quiet(), W = stuckWatch();
   const us = [...block(g, 15, 'rifle', 320, 160), ...block(g, 10, 'heavy', 320, 230), ...block(g, 5, 'tank', 420, 260, 26)];
   assert.ok(sim.command(g, 0, us.map(e => e.id), 'go', 950, 20).ok); // the crater's middle: in through its north or south opening
@@ -66,7 +66,7 @@ test('7f: a group of 30 crosses the map through the ramps and into the crater: a
   let close = 0; for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) if (Math.hypot(us[i].u - us[j].u, us[i].v - us[j].v) < 6) close++;
   assert.ok(close <= 1, `${close} pairs stacked within 6 px`);
   assert.ok(us.every(e => !sim.navShut(e.u, e.v)), 'nobody on a cliff');
-});
+})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
 
 test('7f: paths are shared and budgeted: a big order spreads its searches over ticks and everyone still arrives', pin(['b7f2'], () => { // v3.16: held b7f2 off (its traffic rule re-paths units blocked 2 s: more searches; counterpart in tests/rework-7f2.test.js)
   const g = quiet(), st = sim.NAV.st7, a0 = st.a, h0 = st.hit, d0 = st.def, W = stuckWatch();
@@ -85,7 +85,7 @@ test('7f: paths are shared and budgeted: a big order spreads its searches over t
   assert.strictEqual(W.ids.size, 0, `stuck over 10 s: ${W.ids.size}`);
 }));
 
-test('7f: Attack to a spot: an attack-move that fights on the way, then holds there; Retreat along a path; Hold', () => {
+test('7f: Attack to a spot: an attack-move that fights on the way, then holds there; Retreat along a path; Hold', pin(['b7h'], () => {
   const g = quiet(), us = block(g, 8, 'rifle', 420, 140);
   const foe = put(g, 1, 'rifle', 640, -90); foe.hp = 30; // on the way, beside the Refinery
   const r = sim.command(g, 0, us.map(e => e.id), 'attack', 1100, -350); assert.ok(r.ok && /attack-moving/.test(r.msg), r.msg);
@@ -100,7 +100,7 @@ test('7f: Attack to a spot: an attack-move that fights on the way, then holds th
   const r2 = sim.command(g, 0, us.map(e => e.id), 'hold'); assert.ok(r2.ok);
   const p0 = us.map(e => [e.u, e.v]); steps(g, 3);
   assert.ok(us.every((e, i) => Math.hypot(e.u - p0[i][0], e.v - p0[i][1]) < 40), 'holding where they stand (spaced out, as on every map)');
-});
+})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
 
 test('7f: Relays on Dust Basin: a Last Fist pod, an Axiarch warp-in and a Bloomhost tunnel exit at the held Relay', () => {
   const relay = g => g.nodes.find(n => n.t7 === 'relay' && n.u < 950);

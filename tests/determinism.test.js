@@ -95,4 +95,9 @@ const FP_V317 = ["c1840216275f0092cc792d06d9f926b15fb1af35f9d6a20da75811a2f852bd
 test('v3.17 baseline: with batch 7h off the six matches and Frontier reproduce FP_V317 exactly', () => {
   assert.deepStrictEqual(modern({ b7h: false }, { b7b2: true, b7c: true, b7d: true, b7e: true, b7f: true, b7f2: true, b7g: true }, [...MATCHES2, RIFT, ISLES, CIT, DUST, FRONT]), FP_V317);
 });
+// v3.18 (batch 7h): every switch on (b7h too: Frontier v2, Ferals, the mirror fix, the siege), the seven matches, hashed as recorded
+const FP_V318 = ["22e6b13c5afcac9a32e81d7252a1b0d05bc1818bd8449491cc8514980b6791b1","0dbbd5babe2bc4f43a14b2dc7531d306ca375098ccf51d9083a73874e89395be","165994b1c68c58ad875ff6725bcc3576fe90daaaf38981e37b493eab4051dade","b3949697f0a34c1ec208abc14eb4dcc0ede2745803790ea457b8a5991e9cfcef","3aeecaaf751201277cab647b55153985c1ce29a1d6bb04167d5025f5122c5dd3","45f589d7f070bea091d16f19079eb360fb472aae1eeb83ce56ff21ee7beee166","5584a1bc3784fe8806062e0b97ba978ed563b26a04b1a893a602410b50ed3577"]; // recorded on v3.18 (every switch on)
+test('v3.18: every switch on reproduces FP_V318 exactly', () => {
+  assert.deepStrictEqual(modern({}, null, [...MATCHES2, RIFT, ISLES, CIT, DUST, FRONT]), FP_V318);
+});
 if (require.main === module && process.argv[2] === '--print') console.log(JSON.stringify(modern({}, null, [...MATCHES2, RIFT, ISLES, CIT, DUST, FRONT])));
