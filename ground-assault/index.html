@@ -55,16 +55,23 @@ body.desk #ammo{right:max(16px,var(--sa-r))}
 #scope{position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(circle at center,transparent 0,transparent calc(min(44vh,44vw) - 4px),#000 calc(min(44vh,44vw) - 3px))}
 #scope i{position:absolute;background:#000}#scope i:nth-child(1){left:0;right:0;top:50%;height:2px;margin-top:-1px}#scope i:nth-child(2){top:0;bottom:0;left:50%;width:2px;margin-left:-1px}
 #scope i:nth-child(3){left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:none;border:2px solid #000}
+/* (GA v0.9) a Heavy's burst: flat orange bars at the screen's edges (suppression feedback only); the Titan's health bar under the wave count */
+#sup{position:fixed;inset:0;pointer-events:none;opacity:0}#sup i{position:absolute;background:#ff8a2a}
+#sup i:nth-child(1){left:0;right:0;top:0;height:9px}#sup i:nth-child(2){left:0;right:0;bottom:0;height:9px}#sup i:nth-child(3){top:0;bottom:0;left:0;width:9px}#sup i:nth-child(4){top:0;bottom:0;right:0;width:9px}
+#boss{position:absolute;top:calc(max(12px,var(--sa-t)) + 52px);left:50%;transform:translateX(-50%);width:min(280px,40vw);text-align:center;display:none}
+#boss .lbl{font-weight:800;color:#ffb0a8}#bossb{height:9px;margin-top:2px;background:rgba(0,0,0,.5);border:1px solid rgba(255,90,80,.8)}#bossf{height:100%;width:100%;background:#e0383a}
 #hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,20,50,.75));opacity:0}
 </style>
 <div id="game"></div>
 <div id="scope"><i></i><i></i><i></i></div>
 <div id="hurt"></div>
 <div id="uw"></div>
+<div id="sup"><i></i><i></i><i></i><i></i></div>
 <div class="earw"></div><div class="earw"></div><div class="earw"></div>
 <div id="hud">
   <div class="tl"><div class="lbl">Marine health</div><div class="big" id="hpt">100</div><div id="hpbar"><div id="hpfill"></div></div></div>
   <div class="tc"><div class="big" id="wave">Wave 1</div><div class="lbl" id="left">Get ready</div></div>
+  <div id="boss"><div class="lbl">Titan walker</div><div id="bossb"><div id="bossf"></div></div></div>
   <div class="tr"><div class="lbl">Kills</div><div class="big" id="kills">0</div></div>
   <div id="ammo"><div class="big" id="ammot">30 / 30</div><div id="guns"><span id="g0">Pistol</span><span id="g1" class="on">Assault Rifle</span></div></div>
   <div id="xh"><i></i><i></i><i></i><i></i></div>
@@ -150,7 +157,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
   <div class="setup">
     <span class="lbl">Map</span><div class="seg grid" id="pMap" role="group" aria-label="Map"><button data-v="outpost">Scorched Outpost</button><button data-v="rift">Lava Rift</button><button data-v="ruins">Flooded Ruins</button><button data-v="isle">Plateau Isle</button><button data-v="cliff">Cliff Station</button><button data-v="spire">The Spire</button><button data-v="arcology">Arcology</button></div>
     <p class="fdesc" id="desc">You are a lone Last Fist Marine. The Bloomhost swarm pours out of four hives. Hold the ground as long as you can.</p>
-    <span class="lbl">Enemy</span><div class="seg" id="pFoe" role="group" aria-label="Enemy"><button data-v="bloomhost">Bloomhost</button><button data-v="axiarchs">Axiarchs</button></div>
+    <span class="lbl">Enemy</span><div class="seg" id="pFoe" role="group" aria-label="Enemy"><button data-v="bloomhost">Bloomhost</button><button data-v="axiarchs">Axiarchs</button><button data-v="lastfist">Last Fist</button></div>
   </div>
   <p class="best" id="stats"></p>
   <div class="row"><button class="mbig" id="go">Deploy</button><button class="ghost" id="setO">Settings</button><a class="ghost" id="back" href="../">Back to Extinction Event</a></div>
@@ -172,7 +179,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.8.5';
+const GA_VERSION='GA v0.9';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -189,7 +196,7 @@ if(!touch)document.body.classList.add('desk');
 $('ctrl').textContent=touch?'Left thumb moves. Drag on the right to aim. Hold Fire (and drag it) to shoot. Let go of Fire to jump. Tap Jump twice to double jump onto towers.':'WASD to move, mouse to aim, click to shoot, Space to jump (twice for a double jump; not while the mouse button is held), R to reload.';
 // maps and enemy factions on the start screen (on: playable in this build)
 const MAPS={outpost:{name:'Scorched Outpost',on:1},rift:{name:'Lava Rift',on:1},ruins:{name:'Flooded Ruins',on:1},isle:{name:'Plateau Isle',on:1},cliff:{name:'Cliff Station',on:1},spire:{name:'The Spire',on:1},arcology:{name:'Arcology',on:1}};
-const FOES={bloomhost:{name:'Bloomhost',on:1},axiarchs:{name:'Axiarchs',on:1}};
+const FOES={bloomhost:{name:'Bloomhost',on:1},axiarchs:{name:'Axiarchs',on:1},lastfist:{name:'Last Fist',on:1}};
 // settings, saved in localStorage 'ga-settings': aim, map, foe (an old 'auto' value from GA v0.2 is ignored and dropped on the next save)
 const SET={aim:1,map:'outpost',foe:'bloomhost'};
 try{const o=JSON.parse(localStorage.getItem('ga-settings')||'null');if(o&&typeof o==='object'){if(+o.aim>=.5&&+o.aim<=2)SET.aim=+o.aim;if(MAPS[o.map]&&MAPS[o.map].on)SET.map=o.map;if(FOES[o.foe]&&FOES[o.foe].on)SET.foe=o.foe}}catch(e){}
@@ -205,7 +212,8 @@ $('aim').addEventListener('input',()=>{SET.aim=Math.round(+$('aim').value*10)/10
 $('setX').addEventListener('click',()=>{$('set').style.display='none';if(setBack)setBack()});
 $('setO').addEventListener('click',()=>openSet(null));
 const DESCS={bloomhost:'You are a lone Last Fist Marine. The Bloomhost swarm pours out of four hives. Hold the ground as long as you can.',
- axiarchs:'You are a lone Last Fist Marine. Axiarch warriors warp in around you: fewer than the swarm, but shielded and tougher. Hold the ground as long as you can.'};
+ axiarchs:'You are a lone Last Fist Marine. Axiarch warriors warp in around you: fewer than the swarm, but shielded and tougher. Hold the ground as long as you can.',
+ lastfist:'You are a lone Last Fist Marine. A renegade Last Fist garrison drops in by pod: soldiers who take cover, flank and throw grenades. Hold the ground as long as you can.'};
 const descTxt=()=>DESCS[SET.foe];$('desc').textContent=descTxt();
 // best wave per map and enemy pairing, in localStorage 'ga-bests' ({"outpost/bloomhost":7,...});
 // GA v0.2's single 'ga-best' number was Scorched Outpost against Bloomhost
@@ -952,7 +960,14 @@ const TYPES={
  // Axiarchs: fewer, tougher; every one has a shield (sh) that soaks damage first and recharges 3 s after the last hit
  shardling:{ax:1,hp:30,sh:22,spd:6.9,r:.6,dmg:9,col:0x3a3346,size:.55,cd:.8},
  lancer:{ax:1,hp:50,sh:45,spd:3.4,r:.75,dmg:24,col:0x3a3346,size:.7,lancer:1},
- bastion:{ax:1,hp:200,sh:80,spd:2.1,r:1.35,dmg:26,col:0x3a3346,size:1.2,cd:1.6,bastion:1}};
+ bastion:{ax:1,hp:200,sh:80,spd:2.1,r:1.35,dmg:26,col:0x3a3346,size:1.2,cd:1.6,bastion:1},
+ // Last Fist (GA v0.9): soldiers in red. acc: their hit chance at 8 m against a still target; dmg a round (the Sniper a shot, the Titan a shell);
+ // the Titan's armour: x0.5 from every gun but the Gauss Rifle and the Breacher (x1.25)
+ marine:{lf:1,hp:60,spd:4.6,r:.5,dmg:6,acc:.62,col:0xc0303a,size:.85},
+ heavy:{lf:1,hp:300,spd:2.4,r:.75,dmg:4,acc:.42,col:0xc0303a,size:1},
+ sniper:{lf:1,hp:60,spd:4.4,r:.5,dmg:42,col:0xc0303a,size:.85},
+ medic:{lf:1,hp:50,spd:5,r:.5,dmg:0,col:0xc0303a,size:.85},
+ titan:{lf:1,hp:1000,spd:2,r:1.4,dmg:45,col:0xc0303a,size:1.9,arm:.5,ap:1.25,boss:1}};
 const SH_WAIT=3,SH_RATE=.6; // shield recharge: after 3 s without a hit, 60% of the shield a second
 const E=[],GL=[],PT=[],FX=[],WP=[];
 let foe='bloomhost'; // the enemy faction of the match being played (SET.foe at Deploy)
@@ -1003,11 +1018,14 @@ const stuckNote=(e,c)=>{(e.sc||(e.sc={}))[c]=(e.sc[c]||0)+1};
 let respawns=0;const CT=[],RAMP={},RLOG=[]; // test telemetry on the levelled maps: spawn-to-contact times, ramp users by type
 const losE=e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5};
 function respawn(e){respawns++;e.sc=null;e.vck=0;e.cpx=undefined;if(MAP.lvl&&RLOG.length<200)RLOG.push([e.type,+e.x.toFixed(1),+e.y.toFixed(1),+e.z.toFixed(1),+simT.toFixed(1)]);e.np=0;e.bd=1e9;e.chase=false;e.cx=e.cz=undefined;e.wps=null;e.pm=0;e.stk=0;e.hzT=0;if(e.line){scene.remove(e.line);e.line=null}e.aim=0;
+ if(e.lf){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);lfClean(e);e.st='out';startPod([e.type],e);return} // (GA v0.9) a Last Fist soldier comes back in a new drop pod
  if(e.ax){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);e.sb.visible=false;const [x,z,y]=warpSpot(),g=new THREE.Group(),o=new THREE.Mesh(ringG,ringM),r=new THREE.Mesh(ringIG,ringM);g.add(o,r);g.rotation.x=-Math.PI/2;g.position.set(x,y+.04,z);scene.add(g);WP.push({x,z,y,type:e.type,t:WARP_T,g,i:r,keep:e});snd('warp');return}
  if(MAP.lvl){const [x,z,y]=spotL();e.x=x;e.z=z;e.y=y;e.vy=0;e.rise=0;return}
  let best=HIVES[0],bd=1e9;for(const h of HIVES){const dd=Math.hypot(h[0]*.9-P.x,h[1]*.9-P.z);if(dd<bd){bd=dd;best=h}}
  e.x=best[0]*.9+(Math.random()-.5)*4;e.z=best[1]*.9+(Math.random()-.5)*4;e.y=0;e.vy=0;e.rise=0}
-function dropEnemy(e){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);if(e.sb)scene.remove(e.sb);if(e.line){scene.remove(e.line);e.line=null}}
+function dropEnemy(e){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);if(e.sb)scene.remove(e.sb);if(e.line){scene.remove(e.line);e.line=null}if(e.lf)lfClean(e)}
+// (GA v0.9) a soldier's laser, heal beam, stomp marker and cover claim go with it
+function lfClean(e){if(e.line){scene.remove(e.line);e.line=null}if(e.beam){scene.remove(e.beam);e.beam=null}if(e.smk){scene.remove(e.smk.g);e.smk=null}e.cv=null;e.smT=0;e.fT=0;e.bn=0;e.aim=0}
 // an enemy's step on a levelled map (GA v0.6): it heads for you along the routes (every enemy uses ramps; Swarmers and Shardlings
 // also leap up a ledge of 3 m or less when close to you; Bastions, Brutes and Lancers never leap), drops down freely, never steps
 // into deep water or lava on its own, and walks out by the shortest way when it rises or spreads under it
@@ -1018,7 +1036,7 @@ function walkLine(e,r){if((e.wlT=(e.wlT||0)-1/30)>0)return e.wl;e.wlT=.25;const 
 // (GA v0.7.1) a leap up to you needs open air: no roof over the leaper, and no floor between it and you (you on the storey above)
 const leapOk=e=>ceilL(e.x,e.z,e.y+.1)>P.y+.5&&ceilL(P.x,P.z,e.y+.1)>P.y-.1;
 function enemyL(e,dt){const T=e.T,dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,nx=dx/d,nz=dz/d,dy=P.y-e.y,same=Math.abs(dy)<1.3,leaper=e.type==='swarmer'||e.type==='shardling';
- let mx=0,mz=0,app=false;e.cd-=dt;
+ let mx=0,mz=0,app=false,gm=0;e.cd-=dt;
  const F=navFieldL(T.r),u=nodeOf(e.x,e.z,e.y),pd=u>=0&&F.dist[u]<NOPATH?F.dist[u]:null;
  if(u>=0&&MAP.NV.ramp[u]&&!e.onR){e.onR=1;RAMP[e.type]=(RAMP[e.type]||0)+1} // test telemetry: enemies that used a ramp
  // every second: is it chasing you in sight? and its first contact (in sight within 30 m), for the spawn-to-contact time
@@ -1033,9 +1051,10 @@ function enemyL(e,dt){const T=e.T,dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,n
  // perches with you on a crate in the lava: they took turns at the nearest edge and the backstop kept sending them away)
  if(F.fb&&pd!=null){if(e.fbB==null||pd<e.fbB)e.fbB=pd}else e.fbB=null;
  const queued=(e.crw&&pd!=null&&pd<=12)||(F.fb&&pd!=null&&d<30&&pd<=e.fbB+2); // (or, with you where the routes don't reach, at the nearest spot it can get to)
- if(e.chase||prog<cprog-.5||close||queued||(pd!=null&&!(cn>=0&&F.dist[cn]<NOPATH))||(T.lancer&&d<24&&e.see)||(T.ranged&&d<19&&e.seeP)){e.cpx=e.x;e.cpz=e.z;e.cpy=e.y;e.np=0;e.sc=null}
+ if(e.chase||prog<cprog-.5||close||queued||(pd!=null&&!(cn>=0&&F.dist[cn]<NOPATH))||(T.lancer&&d<24&&e.see)||(T.ranged&&d<19&&e.seeP)||(e.lf&&e.hold)){e.cpx=e.x;e.cpz=e.z;e.cpy=e.y;e.np=0;e.sc=null}
  else if(stuckTick(e,dt)){respawn(e);return null}
- if(T.lancer){if(e.aim>0){e.aim-=dt;if(e.aim<=0)lancerFire(e)}
+ if(e.lf){const b=lfBrain(e,dt,d,dy,F,u,pd);mx=b.mx;mz=b.mz;app=b.app;gm=b.gm} // (GA v0.9) a Last Fist soldier's own brain
+ else if(T.lancer){if(e.aim>0){e.aim-=dt;if(e.aim<=0)lancerFire(e)}
   else{e.lt=(e.lt||0)-dt;if(e.lt<=0){e.lt=.5;e.see=lancerSees(e)}e.blind=e.see?0:(e.blind||0)+dt;
    if(d>22||e.blind>2)app=true;else if(d<13){mx=-nx;mz=-nz}else{mx=-nz*e.side*.5;mz=nx*e.side*.5}if(e.cd<=0&&d<32&&e.see)lancerAim(e)}}
  else if(T.ranged){e.lt=(e.lt||0)-dt;if(e.lt<=0){e.lt=.5;e.seeP=losE(e)}
@@ -1045,14 +1064,14 @@ function enemyL(e,dt){const T=e.T,dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,n
  if(app){ // straight at you when the route is about straight on your level (or a leap up to you); otherwise along the routes
   if((leaper&&dy>.6&&dy<=3.4&&d<6&&leapOk(e))||(same&&pd!=null&&pd<=8&&pd<=d*1.35+1.5&&walkLine(e,T.r))){mx=nx;mz=nz;if(e.type==='swarmer'&&d>5){const w=Math.sin(e.t*4)*.45;mx+=-nz*w;mz+=nx*w}}
   else{const f=flowL(e,F,u);if(f){mx=f[0];mz=f[1]}else if(pd==null){mx=nx;mz=nz}}}
- else if(mx||mz){const L=Math.hypot(mx,mz),px=e.x+mx/L*1.6,pz=e.z+mz/L*1.6,fl=floorL(px,pz,e.y);if(fl<e.y-1.2||hzAtL(px,pz,fl))mx=mz=0} // holding its range: never off a ledge or into a hazard
+ else if((mx||mz)&&!gm){const L=Math.hypot(mx,mz),px=e.x+mx/L*1.6,pz=e.z+mz/L*1.6,fl=floorL(px,pz,e.y);if(fl<e.y-1.2||hzAtL(px,pz,fl))mx=mz=0} // holding its range: never off a ledge or into a hazard
  const hzW=hzOnL(e);
  if(hzW){const f=escL(e);if(f){mx=f[0];mz=f[1]}}
  else if(mx||mz){const L=Math.hypot(mx,mz),px=e.x+mx/L*(T.r+.8),pz=e.z+mz/L*(T.r+.8);if(hzAtL(px,pz,floorL(px,pz,e.y+1.2))){let f=null,f1=null;if(app)for(let lv=1;lv<=2&&!f;lv++){f=flowL(e,F,u,lv);if(lv===1)f1=f;if(f){const qx=e.x+f[0]*(T.r+.8),qz=e.z+f[1]*(T.r+.8);if(lv<2&&hzAtL(qx,qz,floorL(qx,qz,e.y+1.2)))f=null}}f=f||f1;if(f){mx=f[0];mz=f[1]}else mx=mz=0}}
- const sp=T.spd*(inWater(e)?HZ.slow:1)*chillMul(e),ox=e.x,oz=e.z,want=Math.hypot(mx,mz)*sp*dt;e.x+=mx*sp*dt;e.z+=mz*sp*dt;const ax=e.x,az=e.z;
+ const sp=T.spd*(inWater(e)?HZ.slow:1)*chillMul(e)*(e.spdM||1),ox=e.x,oz=e.z,want=Math.hypot(mx,mz)*sp*dt;e.x+=mx*sp*dt;e.z+=mz*sp*dt;const ax=e.x,az=e.z;
  for(const o of E)if(o!==e&&o.rise>=1&&Math.abs(o.y-e.y)<1.5){const qx=e.x-o.x,qz=e.z-o.z,od=Math.hypot(qx,qz),mm=T.r+o.T.r;if(od<mm&&od>0){const p=(mm-od)/2;e.x+=qx/od*p;e.z+=qz/od*p}}
  const crowd=Math.hypot(e.x-ax,e.z-az);pushOutL(e,T.r);let rev=0;
- if(!hzW){const na=u>=0?downL(F.dist,u):-1,drop=!e.gr||dy<-1.3||(na>=0&&MAP.NV.H[na]<MAP.NV.H[u]-STEP),bad=(x,z)=>{const f=floorL(x,z,e.y,.3);return hzAtL(x,z,f)||(!drop&&f<e.y-1)};if(bad(e.x,e.z)){rev=1;if(!bad(e.x,oz))e.z=oz;else if(!bad(ox,e.z))e.x=ox;else{e.x=ox;e.z=oz}}}
+ if(!hzW){const na=u>=0?downL(F.dist,u):-1,drop=!e.gr||dy<-1.3||(na>=0&&MAP.NV.H[na]<MAP.NV.H[u]-STEP)||(gm&&e.gdrop),bad=(x,z)=>{const f=floorL(x,z,e.y,.3);return hzAtL(x,z,f)||(!drop&&f<e.y-1)};if(bad(e.x,e.z)){rev=1;if(!bad(e.x,oz))e.z=oz;else if(!bad(ox,e.z))e.x=ox;else{e.x=ox;e.z=oz}}}
  {const mv=Math.hypot(e.x-ox,e.z-oz);e.crw=want>1e-4&&crowd>want*.5&&mv<want*.3}
  if(e.np>0){const mv=Math.hypot(e.x-ox,e.z-oz);stuckNote(e,u<0?'offnav':pd==null?(dy>1.3?'below':'nopath'):want<1e-4?(hzW?'hazard':'idle'):rev&&mv<want*.3?'ledge':crowd>want*.5&&mv<want*.3?'crowd':e.hitB&&mv<want*.3?'wall':mv<want*.3?'blocked':'osc')} // never steps (or is pushed) into deep water or lava on its own, nor off a ledge its route doesn't go down: it slides along the edge
  hazTick(e,dt,[HZ.lava.dmgE,HZ.wat.dmgE],v=>{H.eDmg+=v;hurtEnemy(e,v,tmp.set(e.x,e.y+e.T.size,e.z));if(e.hp<=0)H.eKill++});if(e.hp<=0)return null;
@@ -1062,6 +1081,7 @@ function enemyL(e,dt){const T=e.T,dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,n
  return {dx,dz,mx,mz}}
 function makeEnemy(type,x,z,y){
  if(TYPES[type].ax)return makeAx(type,x,z,y);
+ if(TYPES[type].lf)return makeLF(type,x,z,y);
  const T=TYPES[type],s=T.size,g=new THREE.Group(),mat=M(T.col);
  const body=new THREE.Mesh(geo.body,mat);body.scale.set(s,s*.8,s*1.15);body.position.y=s;g.add(body);
  const hits=[body];
@@ -1082,6 +1102,311 @@ function spark(pt){burst(pt.x,pt.y,pt.z,0x7cc8ff,5,5)} // a bullet on a shield o
 // Axiarch warp-in: a flat, crisp ring on the ground for 1.5 s, then the warrior arrives (at least 15 m from the player)
 const ringG=new THREE.RingGeometry(1.45,1.8,40),ringIG=new THREE.RingGeometry(1.1,1.25,40),ringM=new THREE.MeshBasicMaterial({color:0xe8d596,side:THREE.DoubleSide});
 const WARP_T=1.5,WARP_MIN=15;
+// ---------- Last Fist (GA v0.9): a renegade Last Fist garrison in red. Soldiers arrive by drop pod, take cover, flank and throw
+// grenades. Fair on touch: every shot they fire shows as a tracer, they miss more at range and against a moving or jumping target,
+// and none of them fires without a clear line to you (checked from the body's own column, never from a muzzle poking into a wall).
+const LF={cap:12,lost:45,lostB:20,
+ pod:{warn:2,fall:.35,r:2.2,rBig:3.6,dmgP:40,dmgBig:55,dmgE:120,stay:6},
+ acc:{far:45,near:8,min:.3,move:.55,air:.65,mv:2.5}, // hit chance: the soldier's own, less with distance (8 m to 53 m), x0.55 while you run, x0.65 in the air
+ marine:{burst:[3,5],gap:.11,wait:[.8,1.7],R:13,band:[9,26],want:16,close:2.5,hurt:.35,lost:7,linger:.5,push:3},
+ gren:{cd:12,gcd:5,camp:3.5,campR:2.5,r:3.2,fly:.9,fuse:1.2,dmg:40,min:7,max:26},
+ heavy:{burst:14,gap:.085,cd:2.6,range:30,hold:10},
+ sniper:{aim:1.5,cd:2.4,min:14,max:52,band:[22,48]},
+ medic:{rate:20,beam:8,R:30},
+ titan:{cd:4.2,fly:1.4,r:3.2,range:55,brace:.5,eye:3.4,stomp:{r:5.2,wind:.6,dmg:32,cd:3,reach:4.6,knock:3}}};
+const LFS={lost:0,push:0,fspot:0,shots:0,hits:0,held:0,gren:0,gDmg:0,sDmg:0,glead:9,slead:9,covers:0,flank:0,fall:0,peeks:0,laser:0,snShots:0,snHits:0,snLead:9,heal:0,pods:0,podHits:0,shells:0,stomps:0,siege:0,searches:0,gf:0,cvF:[0,0,0,0]};
+const CAMP={x:0,z:0,t:0},LFG={t:0},LG=[],PODS=[];let LFT=0,SUPA=0,DSRC='',LFH=null; // LFH: test hook, told of every soldier shot that hits you
+const lfR=([a,b])=>a+Math.random()*(b-a),lfN=([a,b])=>a+Math.floor(Math.random()*(b-a+1));
+// look: flat gunmetal armour (each soldier its own copy, for the hit flash), red team plates, a pale red visor slit; no glow
+const lfRed=M(0xc0303a),lfDk=M(0x1b1f25),lfMid=M(0x2b3138),lfWh=M(0xcfd5da),lfVis=new THREE.MeshBasicMaterial({color:0xff8a7a}),lfFl=new THREE.MeshBasicMaterial({color:0xffd36b});
+function makeLF(type,x,z,y){const T=TYPES[type],g=new THREE.Group(),up=new THREE.Group(),mat=M(0x3a4048),hits=[],lg=[];g.add(up);
+ const box=(par,m,sx,sy,sz,px,py,pz,hit)=>{const o=new THREE.Mesh(boxG,m);o.scale.set(sx,sy,sz);o.position.set(px,py,pz);par.add(o);if(hit)hits.push(o);return o};
+ let mzp,hh,k=1;
+ if(type==='titan'){ // a two-legged armoured walker, about 4 m tall, a cannon on its right shoulder
+  [-1,1].forEach(i=>{const p=new THREE.Group();p.position.set(i*.85,2.0,0);g.add(p);box(p,mat,.5,1.05,.6,0,-.45,0,1);box(p,lfDk,.42,1.0,.5,0,-1.35,.1,1);box(p,mat,.75,.2,1.05,0,-1.92,.18);box(p,lfRed,.52,.3,.05,0,-.4,.31);lg.push(p)});
+  box(up,lfDk,1.4,.4,1.1,0,2.1,0,1);box(up,mat,2.3,1.25,1.9,0,2.85,0,1);box(up,lfRed,2.0,.5,.06,0,3.0,.96);
+  box(up,lfDk,1.0,.2,.06,0,3.3,.97);box(up,lfVis,.85,.06,.03,0,3.3,1.0);box(up,lfRed,2.36,.12,1.96,0,3.5,0);
+  box(up,mat,.6,.6,.8,1.35,3.25,.1,1);box(up,lfMid,.32,.32,2.0,1.35,3.25,.95,1);box(up,lfDk,.4,.4,.2,1.35,3.25,1.95);
+  box(up,mat,.5,.5,.9,-1.35,3.1,0,1);box(up,lfRed,.52,.1,.92,-1.35,3.38,0);box(up,lfDk,.08,.9,.08,-.6,3.95,-.6);
+  mzp=[1.35,3.25,2.1];hh=4.4}
+ else{k=type==='heavy'?1.16:1;const s=k,acc=type==='medic'?lfWh:lfRed;
+  // legs: a pivot at the hip (lowered and shortened when crouching), a leg block and a boot
+  [-1,1].forEach(i=>{const p=new THREE.Group();p.position.set(i*.13*s,.92*s,0);g.add(p);box(p,mat,.19*s,.84*s,.22*s,0,-.42*s,0,1);box(p,lfDk,.21*s,.14*s,.3*s,0,-.86*s,.04*s);box(p,lfRed,.2*s,.12*s,.04*s,0,-.3*s,.12*s);lg.push(p)});
+  box(up,lfDk,.42*s,.2*s,.26*s,0,.98*s,0,1);box(up,mat,.52*s,.56*s,.34*s,0,1.32*s,0,1);box(up,acc,.44*s,.3*s,.04*s,0,1.38*s,.18*s);
+  if(type==='medic'){box(up,lfRed,.06,.2,.02,0,1.38,.205);box(up,lfRed,.2,.06,.02,0,1.38,.205)}
+  box(up,lfMid,.38*s,.42*s,.18*s,0,1.33*s,-.25*s);
+  [-1,1].forEach(i=>{box(up,acc,.2*s,.15*s,.32*s,i*.34*s,1.53*s,0);box(up,mat,.13*s,.46*s,.15*s,i*.31*s,1.22*s,.08*s)});
+  box(up,mat,.3*s,.3*s,.32*s,0,1.74*s,0,1);box(up,lfDk,.25*s,.08*s,.03*s,0,1.74*s,.165*s);box(up,lfVis,.2*s,.025*s,.02*s,0,1.745*s,.18*s);box(up,lfRed,.05*s,.05*s,.3*s,0,1.9*s,-.02*s);
+  if(type==='marine'){box(up,lfMid,.08,.11,.72,.15,1.4,.38);box(up,lfRed,.085,.03,.3,.15,1.44,.3);mzp=[.15,1.4,.76]}
+  else if(type==='heavy'){box(up,lfMid,.16*s,.18*s,.9*s,.2*s,1.2*s,.45*s);box(up,lfDk,.24*s,.24*s,.2*s,.2*s,1.07*s,.28*s);box(up,lfDk,.07*s,.07*s,.4*s,.2*s,1.22*s,1.08*s);
+   box(up,lfRed,.5*s,.12*s,.36*s,0,1.65*s,0);mzp=[.2*s,1.22*s,1.3*s]} // a machine gun with a drum, a red gorget
+  else if(type==='sniper'){box(up,lfMid,.07,.09,1.25,.15,1.3,.55);box(up,lfDk,.06,.08,.3,.15,1.4,.42);box(up,lfRed,.46,.72,.05,0,1.2,-.36);mzp=[.15,1.3,1.18]} // a long rifle with a scope, a red cape
+  else{box(up,lfWh,.1,.12,.32,.18,1.2,.3);box(up,lfRed,.11,.04,.1,.18,1.27,.42);box(up,lfWh,.3,.3,.14,0,1.33,-.38);mzp=[.18,1.2,.47]} // the medic's healing tool and pack
+  hh=2.15*s}
+ const mf=box(up,lfFl,type==='titan'?.35:.12,type==='titan'?.35:.12,type==='titan'?.35:.12,mzp[0],mzp[1],mzp[2]);mf.visible=false;
+ y=y||0;g.position.set(x,y,z);scene.add(g);
+ const e={lf:1,y,born:simT,vy:0,leap:0,type,T,g,up,mat,hits,legs:[],lg,mfm:mf,mf:0,hp:T.hp,x,z,cd:1,flash:0,t:Math.random()*6,rise:1,side:Math.random()<.5?-1:1,face:Math.atan2(P.x-x,P.z-z),aim:0,cr:0,crT:0,st:'out',stT:.7,mzp,hh,k,see:false,seen:-99};
+ hits.forEach(h=>h.userData.e=e);E.push(e);return e}
+// the height of its gun above its feet (lower while crouched)
+const lfMy=e=>e.y+e.mzp[1]-(e.T.boss?0:.62*e.cr*e.k);
+function lfMuz(e,out){const [a,,c]=e.mzp,s=Math.sin(e.face),co=Math.cos(e.face);return out.set(e.x+co*a+s*c,lfMy(e),e.z-s*a+co*c)}
+const lfO=new THREE.Vector3(),lfD=new THREE.Vector3(),lfS=new THREE.Vector3(),lfE=new THREE.Vector3(),lfM=new THREE.Vector3(),lfU=new THREE.Vector3();
+// a clear line from a point to your chest (cover in the way stops it)
+// (fairness) a soldier sees you only if you could see it too: a clear line from your eye to its upper body as well
+function lfSees(x,y,z,up){if(!lfClear(x,y,z))return false;lfO.set(P.x,P.y+1.6,P.z);lfD.set(x,y-up,z).sub(lfO);const L=lfD.length();lfD.normalize();return coverDist(lfO,lfD,L)>=L-.3}
+function lfClear(x,y,z){lfO.set(x,y,z);lfD.set(P.x,P.y+1.25,P.z).sub(lfO);const L=lfD.length();lfD.normalize();return coverDist(lfO,lfD,L)>=L-.3}
+// from a point toward your eye, cover within `near` m of the point: hidden behind something close
+function lfHid(x,y,z,near){lfO.set(x,y,z);lfD.set(P.x,P.y+1.6,P.z).sub(lfO);const L=lfD.length(),n=Math.min(L,near);lfD.normalize();return coverDist(lfO,lfD,n)<n-.05}
+// the same, cheaply, against the map's solids (no ray): points every 0.3 m along the first 3.5 m toward your eye
+function lfHidS(x,y,z){const dx=P.x-x,dy=P.y+1.6-y,dz=P.z-z,L=Math.hypot(dx,dy,dz)||1;for(let t=.45;t<=Math.min(3.5,L-.5);t+=.3)if(solidAt(x+dx/L*t,y+dy/L*t,z+dz/L*t))return true;return false}
+// a thin flat line (tracer, laser, heal beam): a box stretched from a to b
+function setLine(o,a,b,w){lfU.copy(b).sub(a);const L=Math.max(.01,lfU.length());o.position.copy(a).addScaledVector(lfU,.5);o.scale.set(w,w,L);o.lookAt(b);return o}
+const lfTrM=new THREE.MeshBasicMaterial({color:0xff7a3a}),lfSnM=new THREE.MeshBasicMaterial({color:0xffe0d0}),healM=new THREE.MeshBasicMaterial({color:0x5dff8a});
+// one round: the hit is rolled, the tracer always drawn (to you on a hit, past you on a miss, stopped by cover)
+const lfMz=()=>{lfU.set(P.x,P.y+1.2,P.z).sub(lfM);const L=lfU.length();lfU.normalize();if(coverDist(lfM,lfU,L)<L-.3){LFS.held++;return false}return true};
+function lfShot(e,acc,dmg,w,sup){lfS.set(e.x,lfMy(e),e.z);lfD.set(P.x,P.y+1.2,P.z).sub(lfS);const L=lfD.length();lfD.normalize();
+ if(coverDist(lfS,lfD,L)<L-.3){LFS.held++;return false} // never through cover
+ lfMuz(e,lfM);if(!lfMz())return false; // nor from the muzzle (a gun poking past a corner)
+ const C=LF.acc,k=acc*Math.max(C.min,Math.min(1,1-(L-C.near)/C.far))*(P.sp>C.mv?C.move:1)*(P.ground?1:C.air);
+ if(Math.random()<k){lfU.set(-lfD.z,0,lfD.x).normalize();lfE.set(P.x,P.y+1+Math.random()*.3,P.z).addScaledVector(lfD,-Math.min(1.4,L*.3)).addScaledVector(lfU,(Math.random()<.5?-1:1)*(.3+Math.random()*.2));hurtPlayer(dmg); /* a hit's tracer stops just short of you, off to one side: else it fills the screen */LFS.hits++;if(LFH)LFH(e,lfS)}
+ else{lfU.set(-lfD.z,0,lfD.x).normalize();const a=Math.random()*Math.PI*2,m=.7+Math.random()*.9;lfE.set(P.x,P.y+1.2,P.z).addScaledVector(lfU,Math.cos(a)*m);lfE.y+=Math.sin(a)*m*.6;
+  lfD.copy(lfE).sub(lfM).normalize();lfE.copy(lfM).addScaledVector(lfD,coverDist(lfM,lfD,L+25))}
+ {const Lm=lfM.distanceTo(lfE),cut=Math.max(1,lfM.distanceTo(lfO.set(P.x,P.y+1.4,P.z))-2.2);if(Lm>cut)lfE.sub(lfM).multiplyScalar(cut/Lm).add(lfM)} // every tracer stops 2.2 m short of your eye
+ LFS.shots++;if(sup)SUPA=1;e.mf=.05;FX.push({m:setLine(new THREE.Mesh(boxG,lfTrM),lfM,lfE,w),life:.07});scene.add(FX[FX.length-1].m);
+ snd(e.type==='heavy'?'lfmg':'lfr',Math.max(.25,1-L/60));return true}
+// flat red markers: a ring and an inner ring that shrinks as the countdown runs out (grenades, shells, pods, the stomp)
+const lgRG=new THREE.RingGeometry(.9,1,48),lgIG=new THREE.RingGeometry(.86,1,48),lgM=new THREE.MeshBasicMaterial({color:0xff2a2a,side:THREE.DoubleSide}),podMkM=new THREE.MeshBasicMaterial({color:0xff8a2a,side:THREE.DoubleSide});
+function lfMk(x,y,z,r,m,cross){const g=new THREE.Group(),o=new THREE.Mesh(lgRG,m||lgM),i=new THREE.Mesh(lgIG,m||lgM);o.scale.setScalar(r);i.scale.setScalar(r*.9);g.add(o,i);
+ if(cross)for(const a of [0,Math.PI/2]){const c=new THREE.Mesh(boxG,m);c.scale.set(r*1.5,.07,.002);c.rotation.z=a;g.add(c)}
+ g.rotation.x=-Math.PI/2;g.position.set(x,y+.05,z);scene.add(g);return {g,i,r}}
+// grenades (Marines) and cannon shells (the Titan): the marker shows the moment it is thrown or fired, the shell lands on it
+const grnG=new THREE.BoxGeometry(.18,.18,.24),shlG=new THREE.BoxGeometry(.32,.32,.55);
+function lfLob(e,kind,tx,tz,fly,fuse,r,dmg){const ty=floorL(tx,tz,P.y+.3);lfMuz(e,lfM);const o=lfM.clone();
+ let top=Math.max(o.y,ty)+(kind==='s'?3+.06*Math.hypot(tx-o.x,tz-o.z):2.5);const c=Math.min(ceilL(o.x,o.z,o.y),ceilL(tx,tz,ty+.1),ceilL((o.x+tx)/2,(o.z+tz)/2,Math.max(o.y,ty)+.1));if(c<1e8)top=Math.min(top,c-.35);
+ const m=new THREE.Mesh(kind==='s'?shlG:grnG,kind==='s'?lfDk:grM);m.position.copy(o);scene.add(m);
+ LG.push({kind,m,o,x:tx,y:ty,z:tz,t:0,T:fly,fuse,r,dmg,ap:Math.max(.2,top-Math.max(o.y,ty)),mk:lfMk(tx,ty,tz,r)})}
+function lfThrow(e){const C=LF.gren;lfLob(e,'g',P.x+(Math.random()-.5)*1.2,P.z+(Math.random()-.5)*1.2,C.fly,C.fuse,C.r,C.dmg);LFS.gren++;snd('swap')}
+function updateLG(dt){for(const g of LG.slice()){g.t+=dt;const k=Math.min(1,g.t/g.T),p=g.m.position;
+ if(k<1){p.set(g.o.x+(g.x-g.o.x)*k,g.o.y+(g.y+.12-g.o.y)*k+4*g.ap*k*(1-k),g.o.z+(g.z-g.o.z)*k);g.m.rotation.x+=dt*10}else p.set(g.x,g.y+.12,g.z);
+ if(g.kind==='s'&&k<1)g.m.lookAt(g.x,g.y,g.z);
+ g.mk.i.scale.setScalar(Math.max(.05,1-g.t/(g.T+g.fuse))*g.r*.9);
+ if(g.t>=g.T+g.fuse){scene.remove(g.m);scene.remove(g.mk.g);LG.splice(LG.indexOf(g),1);LFS[g.kind==='s'?'slead':'glead']=Math.min(LFS[g.kind==='s'?'slead':'glead'],g.T+g.fuse);lfBlast(g)}}}
+// a blast hurts you only within its radius, on about its level, with no cover between it and you
+function lfBlast(g){const {x,y,z,r,dmg,kind}=g;burst(x,y+.3,z,0xff9a3d,14,9);burst(x,y+.3,z,0x2a1a14,8,7);snd('boom');
+ const f=new THREE.Mesh(ringFX,blastM.clone());f.rotation.x=-Math.PI/2;f.position.set(x,y+.06,z);scene.add(f);FX.push({m:f,life:.3,fade:.3,grow:r});
+ const pd=Math.hypot(P.x-x,P.z-z);if(pd<r&&Math.abs(P.y-y)<2.2){lfO.set(x,y+.5,z);lfD.set(P.x,P.y+1,P.z).sub(lfO);const L=lfD.length();lfD.normalize();
+  if(coverDist(lfO,lfD,L)>=L-.3){const d=dmg*(1-.5*pd/r);hurtPlayer(d);LFS[kind==='s'?'sDmg':'gDmg']+=d}}
+ if(kind==='g')for(const e of E.slice())if(e.lf&&!e.T.boss&&e.rise>=1&&Math.hypot(e.x-x,e.z-z)<r&&Math.abs(e.y-y)<2)hurtEnemy(e,dmg*.6*(1-.5*Math.hypot(e.x-x,e.z-z)/r),tmp.set(e.x,e.y+1,e.z))}
+// ---- drop pods: a flat orange marker on the ground for 2 s, then the pod slams down (hurting anything under it, you included) and
+// the squad steps out. Spots: the map's spawn spots, out of your sight and 35-50 m away where possible (Arcology: hidden spots only),
+// never in a hazard; indoors the pod drops from the ceiling. The Titan drops on its own, with a bigger marker.
+const podG={b:new THREE.CylinderGeometry(.95,1.05,2.5,8),n:new THREE.ConeGeometry(.95,.8,8),band:new THREE.CylinderGeometry(1.0,1.0,.22,8)};
+function podModel(){const g=new THREE.Group(),add=(geo,m,sx,sy,sz,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);g.add(o);return o};
+ add(podG.b,lfMid,1,1,1,0,1.25,0);add(podG.n,lfDk,1,1,1,0,2.9,0);add(podG.band,lfRed,1.02,1,1.02,0,.5,0);add(podG.band,lfRed,1.02,1,1.02,0,2.2,0);
+ for(let i=0;i<4;i++){const f=add(boxG,lfDk,.12,1.3,.55,Math.cos(i*Math.PI/2+Math.PI/4)*1.05,.65,Math.sin(i*Math.PI/2+Math.PI/4)*1.05);f.rotation.y=-(i*Math.PI/2+Math.PI/4)}
+ const dp=new THREE.Group();dp.position.set(0,.05,.92);g.add(dp);const d=new THREE.Mesh(boxG,lfRed);d.scale.set(1.05,1.9,.1);d.position.set(0,.95,0);dp.add(d);g.userData.door=dp;return g}
+// (a Titan that lost you comes back where it can shell you: 12-45 m away with a clear line from its cannon, in sight if need be)
+function podSiege(){const NV=MAP.NV,C=LF.titan;for(let k=0;k<300;k++){const a=Math.random()*Math.PI*2,r=12+Math.random()*33,i=Math.round(P.x+Math.cos(a)*r-NV.x0),j=Math.round(P.z+Math.sin(a)*r-NV.z0);if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;
+  for(let n=NV.cs[c];n<NV.cs[c+1];n++){if(NV.edge[n]||NV.ramp[n]||NV.wall[n]||NV.hz[n])continue;const x=NV.x0+i,z=NV.z0+j,y=NV.H[n];
+   if(hzAtL(x,z,y)||hzSoonL(x,z,y)||!freeAt(x,z,y,1.9)||ceilL(x,z,y+.1)<y+4.6||WP.some(w=>Math.hypot(x-w.x,z-w.z)<4))continue;if(lfSees(x,y+C.eye,z,1.2))return [x,z,y]}}return null}
+function podSpot(big,siege){if(big&&siege){const s=podSiege();if(s)return s}for(let k=0;k<8;k++){const s=spotL(1),[x,z,y]=s;
+  if(WP.some(w=>Math.hypot(x-w.x,z-w.z)<4))continue;
+  if(big){if(!freeAt(x,z,y,1.9)||ceilL(x,z,y+.1)<y+4.6)continue}else if(!freeAt(x,z,y,1)||ceilL(x,z,y+.1)<y+2.9)continue;return s}
+ return spotL(1)}
+function startPod(sq,keep){const big=sq[0]==='titan',sg=!!(big&&keep&&keep.lostT),[x,z,y]=podSpot(big,sg),r=big?LF.pod.rBig:LF.pod.r,mk=lfMk(x,y,z,r,podMkM,1);
+ WP.push({pod:1,x,z,y,t:LF.pod.warn+(big?.5:0),T:LF.pod.warn+(big?.5:0),g:mk.g,i:mk.i,mr:r,sq,keep,big,sg});LFS.pods++}
+const podSeen=w=>{ro.copy(cam.position);rd.set(w.x,w.y+1.2,w.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5};
+function podTick(w,dt){const F0=LF.pod;w.i.scale.setScalar(Math.max(.06,w.t/w.T)*w.mr*.9);
+ if(!w.fell&&w.t<=F0.fall){if(MAP.hidden&&!w.sg&&(w.mv||0)<3&&podSeen(w)){w.mv=(w.mv||0)+1;[w.x,w.z,w.y]=podSpot(w.big);w.g.position.set(w.x,w.y+.05,w.z);w.t=w.T;return} // Arcology: a pod you can now see lands somewhere hidden
+  w.fell=1;w.h0=Math.max(1,Math.min(30,ceilL(w.x,w.z,w.y+.1)-w.y-(w.big?4.3:3.1)));
+  if(w.big){const e=w.keep||makeLF('titan',w.x,w.z,w.y);if(!w.keep)E.splice(E.indexOf(e),1);else scene.add(e.g);e.face=Math.atan2(P.x-w.x,P.z-w.z);e.g.rotation.y=e.face;w.ti=e;w.pm=e.g}
+  else{w.pm=podModel();w.pm.rotation.y=Math.atan2(P.x-w.x,P.z-w.z);scene.add(w.pm)}}
+ if(w.fell){const k=Math.max(0,w.t)/F0.fall;w.pm.position.set(w.x,w.y+w.h0*k,w.z)}
+ if(w.t<=0)podLand(w)}
+function podLand(w){scene.remove(w.g);WP.splice(WP.indexOf(w),1);const r=w.mr;
+ burst(w.x,w.y+.3,w.z,0x8a8f96,14,8);burst(w.x,w.y+.3,w.z,0x2a1a14,10,6);snd('boom');
+ const f=new THREE.Mesh(ringFX,blastM.clone());f.rotation.x=-Math.PI/2;f.position.set(w.x,w.y+.06,w.z);scene.add(f);FX.push({m:f,life:.3,fade:.3,grow:r});
+ const pd=Math.hypot(P.x-w.x,P.z-w.z);if(pd<r+.4&&P.y>w.y-.8&&P.y<w.y+3){hurtPlayer(w.big?LF.pod.dmgBig:LF.pod.dmgP);LFS.podHits++;const a=Math.atan2(P.z-w.z,P.x-w.x);P.x=w.x+Math.cos(a)*(r+.7);P.z=w.z+Math.sin(a)*(r+.7);pushOut(P,.5)}
+ for(const o of E.slice())if(o.rise>=1&&Math.hypot(o.x-w.x,o.z-w.z)<r+o.T.r*.5&&Math.abs(o.y-w.y)<2.5)hurtEnemy(o,LF.pod.dmgE,tmp.set(o.x,o.y+1,o.z));
+ if(w.big){const e=w.ti;Object.assign(e,{x:w.x,z:w.z,y:w.y,vy:0,st:'adv',np:0,cpx:undefined,born:simT,seen:-99,gn:null});e.g.position.set(w.x,w.y,w.z);E.push(e);return}
+ const pm=w.pm;pm.position.set(w.x,w.y,w.z);pm.userData.door.rotation.x=1.35;PODS.push({g:pm,t:LF.pod.stay});
+ const a0=Math.atan2(P.z-w.z,P.x-w.x),n=w.sq.length,made=[];
+ w.sq.forEach((t,i)=>{const a=a0+(i-(n-1)/2)*1.25;let e=w.keep;if(e){Object.assign(e,{x:w.x,z:w.z,y:w.y,vy:0,np:0,cpx:undefined,born:simT,seen:-99,st:"out",stT:.7,gn:null,cv:null,atP:0});scene.add(e.g);E.push(e)}else e=makeLF(t,w.x,w.z,w.y);
+  e.x+=Math.cos(a)*.3;e.z+=Math.sin(a)*.3;e.st='out';e.stT=.8;e.ex=[Math.cos(a),Math.sin(a)];made.push(e)});
+ const ms=made.filter(e=>e.type==='marine');if(ms.length>=2){ms[0].pr=ms[1];ms[1].pr=ms[0]}}
+function updatePods(dt){for(const p of PODS.slice()){p.t-=dt;if(p.t<1)p.g.position.y-=dt*3;if(p.t<=0){scene.remove(p.g);PODS.splice(PODS.indexOf(p),1)}}}
+// ---- routes to a chosen spot (a soldier's cover or perch, the Titan's firing spot): the distance along the routes to one node, small
+// bodies (big: the Titan, off wall nodes), the same rules as the routes to you; cached by node, rebuilt when a hazard or door changes
+const GFC=new Map();
+function goalField(t,big){const NV=MAP.NV;hzRefreshL();const key=MAP.id+(big?'b':'s')+t;let F=GFC.get(key);
+ if(F&&F.hk===NV.hk){GFC.delete(key);GFC.set(key,F);return F}
+ if(F)GFC.delete(key);else if(GFC.size>=16){const k0=GFC.keys().next().value;F=GFC.get(k0);GFC.delete(k0)}
+ if(!F||F.dist.length!==NV.n)F={dist:new Int16Array(NV.n),bl:new Uint8Array(NV.n)};
+ F.hk=NV.hk;LFS.gf++;const {dist,bl}=F,q=NV.q;for(let n=0;n<NV.n;n++)bl[n]=NV.hz[n]|(big?NV.wall[n]:0);bl[t]=0;dist.fill(NOPATH);
+ let h=0,tl=0;dist[t]=0;q[tl++]=t;
+ while(h<tl){const v=q[h++],d=dist[v]+1;for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(bl[u]||dist[u]<=d||(NV.edge[u]&&NV.H[u]-NV.H[v]<=STEP))continue;dist[u]=d;q[tl++]=u}}
+ GFC.set(key,F);return F}
+function lfGo(e,u){const GF=goalField(e.gn,!!e.T.boss),f=flowL(e,GF,u);e.gdrop=false;if(u>=0){const a=downL(GF.dist,u);e.gdrop=a>=0&&MAP.NV.H[a]<MAP.NV.H[u]-STEP}return f}
+const lfAt=(e,r)=>Math.hypot(e.x-e.gx,e.z-e.gz)<(r||.6)&&Math.abs(e.y-e.gy)<1.2;
+function lfReach(e,n,big){const u=nodeOf(e.x,e.z,e.y);return u>=0&&goalField(n,big).dist[u]<NOPATH}
+// ---- a Marine's cover: a spot near it 9-26 m from you (16-34 falling back hurt) where something close hides it crouched from your
+// eye, and from where it can peek: standing up over low cover, or a step to the side of a wall. A flanker prefers a spot about 80
+// degrees round you from its partner. Spots taken by others are skipped. At most two searches a frame (all soldiers together).
+function lfCoverTry(e,mode){if(LFT>=1)return null;LFT++;LFS.searches++;const NV=MAP.NV,F=navFieldL(.6),C=LF.marine,fall=mode==='fall',R=fall?16:C.R;
+ const [b0,b1]=fall?[16,34]:C.band,want=fall?24:Math.max(C.band[0],C.want-C.close*(e.mvN||0)),pr=e.pr&&E.includes(e.pr)?e.pr:null,pb=pr?Math.atan2(pr.x-P.x,pr.z-P.z):null,cand=[];
+ for(let k=0;k<120&&cand.length<60;k++){const a=Math.random()*Math.PI*2,r=1.5+Math.random()*(R-1.5),i=Math.round(e.x+Math.cos(a)*r-NV.x0),j=Math.round(e.z+Math.sin(a)*r-NV.z0);if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;
+  for(let n=NV.cs[c];n<NV.cs[c+1];n++){if(F.dist[n]>=NOPATH||F.bl[n]||NV.edge[n]||NV.ramp[n])continue;const h=NV.H[n];if(Math.abs(h-e.y)>3.5)continue;
+   const x=NV.x0+i,z=NV.z0+j,dp=Math.hypot(x-P.x,z-P.z,h-P.y);if(dp<b0||dp>b1)continue;
+   if(E.some(o=>o!==e&&o.cv&&Math.hypot(o.cv[0]-x,o.cv[1]-z)<2.5))continue;
+   if(!lfHidS(x,h+1.05,z))continue; // something solid between it (crouched) and your eye, within 3.5 m of it
+   let s=Math.abs(dp-want)*.5+Math.hypot(x-e.x,z-e.z)*.35;
+   if(mode==='flank'&&pb!=null){const b=Math.atan2(x-P.x,z-P.z),df=Math.abs(Math.atan2(Math.sin(b-pb),Math.cos(b-pb)));s+=Math.abs(df-1.4)*5}
+   cand.push([s,n,x,z,h])}}
+ cand.sort((a,b)=>a[0]-b[0]);
+ if(!cand.length)LFS.cvF[0]++;for(const [,n,x,z,h] of cand.slice(0,12)){if(!lfHid(x,h+1.05,z,4)){LFS.cvF[1]++;continue}let pk=null;
+  if(!fall){if(lfClear(x,h+1.4,z))pk='up';
+   else{const dx=P.x-x,dz=P.z-z,L=Math.hypot(dx,dz)||1,sg=Math.random()<.5?1:-1;for(const sd of [1.3*sg,-1.3*sg,2.3*sg,-2.3*sg]){const px=x-dz/L*sd,pz=z+dx/L*sd;
+     if(Math.abs(floorL(px,pz,h+.3)-h)>.3||!freeAt(px,pz,h,.45)||hzAtL(px,pz,h)||lfHidS(px,h+1.05,pz)&&!lfClear(px,h+1.4,pz))continue;if(lfClear(px,h+1.4,pz)){pk=[px,pz];break}}}
+   if(!pk){LFS.cvF[2]++;continue}}
+  if(!lfReach(e,n,false)){LFS.cvF[3]++;continue}return {n,x,z,h,pk,mode}}
+ return null}
+function lfTake(e,c){e.cv=[c.x,c.z];e.gn=c.n;e.gx=c.x;e.gz=c.z;e.gy=c.h;e.pkU=c.pk==='up';if(c.pk&&!e.pkU){e.pkx=c.pk[0];e.pkz=c.pk[1]}e.st='go';e.stT=9;e.pk=0;e.spt=c.mode==='spot';e.mvN=(e.mvN||0)+(c.mode==='fall'?-1:1);e.pkN=2+(Math.random()<.5?1:0);if(c.mode==='flank')LFS.flank++}
+function lfMove(e,mode){const c=lfCoverTry(e,mode);if(!c)return false;lfTake(e,c);return true}
+// a grenade: you have stayed within 2.5 m for 3.5 s, out of this Marine's sight (behind cover from it), 7-26 m away, and it saw you
+// in the last 10 s; one grenade in the air at a time, 5 s between any two, 12 s between one Marine's
+function lfGrenOk(e,d3){const C=LF.gren;if((e.gT||0)>simT||LFG.t>simT||LG.some(g=>g.kind==='g'))return false;
+ if(CAMP.t<C.camp||e.see||simT-e.seen>10||d3<C.min||d3>C.max)return false;if(Math.random()<.5){e.gT=simT+1.5;return false}e.gT=simT+C.cd;LFG.t=simT+C.gcd;return true}
+const mv2=(e,x,z,s)=>{const dx=x-e.x,dz=z-e.z,L=Math.hypot(dx,dz);return L<.05?[0,0]:[dx/L*(s||1),dz/L*(s||1)]};
+const lfPush=()=>!W.q.length&&!WP.length&&E.length<=LF.marine.push&&(W.lfN||0)>=2*LF.marine.push; // (only in waves of 6 or more)
+function marineB(e,dt,d3,u){const C=LF.marine;let m=[0,0],app=false,gm=0;e.stT-=dt;
+ const pr=e.pr&&E.includes(e.pr)?e.pr:(e.pr=null),hurt=e.hp<e.T.hp*C.hurt,push=lfPush();
+ if(push&&!e.spt&&(e.st==='cov'||e.st==='go'&&e.cv)){e.st='adv';e.cv=null;e.cvT=simT+99;LFS.push++} // the last few soldiers of a wave stop hiding and come at you
+ if(e.st!=='fire'&&lfGrenOk(e,d3))lfThrow(e);
+ switch(e.st){
+ case 'new':case 'adv':app=true;e.crT=0;e.cv=null;
+  if(!push&&(e.cvT||0)<=simT){e.cvT=simT+.6;if((e.see&&d3<C.band[1]+6)||(d3<C.band[1]&&simT-e.seen<4)){if(lfMove(e,hurt?'fall':pr&&pr.st!=='adv'?'flank':'shift')){app=false;break}}}
+  if(app&&lfBlind(e)){const s=fireSpot(e);if(s){lfTake(e,Object.assign(s,{pk:'up',mode:'spot'}));app=false;break}}
+  if(e.see&&d3<C.band[0]-2)app=false; // close enough: it stands its ground
+  if(e.see&&d3<28&&e.cd<=0){e.st='fire';e.bn=lfN(C.burst);e.ret='adv';e.gapT=.15;app=false}
+  break;
+ case 'go':{gm=1;e.crT=0;e.hold=e.stT>0?1:0;const f=lfGo(e,u);if(f)m=f;
+  if(e.spt&&e.see&&d3<=C.band[1]){e.gx=e.x;e.gz=e.z;e.gy=e.y;e.cv=[e.x,e.z];e.pkU=true} // a firing spot: it stops where it first sees you
+  if(lfAt(e)){e.st='cov';e.stT=e.fell?4+Math.random()*2:lfR(C.wait);e.pk=0;e.blind=0;if(e.spt)e.pkN=5;LFS.covers++}
+  else if(!f||e.stT<=0){e.cv=null;e.st='adv'}
+  break}
+ case 'cov':e.crT=1;e.hold=simT-e.seen<C.lost?1:0;if(!lfAt(e,.25))m=mv2(e,e.gx,e.gz,.5);
+  if(hurt&&!e.fell){if(lfMove(e,'fall')){e.fell=1;LFS.fall++;break}}
+  if(simT-e.seen>C.lost){if(!lfMove(e,'shift')){e.st='adv';e.cv=null}break}
+  if(e.see&&e.stT>.2)e.stT=.2; // you can see it where it crouches (you moved round it): it comes up shooting
+  if(e.stT<=0){if(e.pk>=e.pkN&&(!pr||pr.st!=='go')){if(lfMove(e,pr?'flank':'shift'))break;e.pk=0}e.st='peek';e.stT=1;e.lk=.25;LFS.peeks++}
+  break;
+ case 'peek':e.hold=1;if(e.pkU)e.crT=0;else{e.crT=0;if(Math.hypot(e.x-e.pkx,e.z-e.pkz)>.25)m=mv2(e,e.pkx,e.pkz)}
+  if(e.see&&e.stT<.75){e.st='fire';e.bn=lfN(C.burst);e.ret='back';e.gapT=.06;e.pk++}
+  else if(e.stT<=0){e.blind=(e.blind||0)+1;e.pk++;e.st='back';e.stT=.8}
+  break;
+ case 'fire':e.hold=1;e.gapT-=dt;if(e.gapT<=0){e.gapT=C.gap;if(lfShot(e,e.T.acc,e.T.dmg,.04))e.bn--;else e.bn=0}
+  if(e.bn<=0){e.cd=1.1+Math.random()*.8;e.st=e.ret;e.stT=.8+C.linger;e.lgT=C.linger}
+  break;
+ case 'back':e.hold=1;if((e.lgT=(e.lgT||0)-dt)>0){e.crT=0;break} // stays up a moment after a burst
+  e.crT=1;if(!lfAt(e,.25))m=mv2(e,e.gx,e.gz);
+  if(lfAt(e,.3)||e.stT<=0){e.st='cov';e.stT=lfR(C.wait);if(e.blind>=2){e.blind=0;e.pk=e.pkN}}
+  break}
+ return {mx:m[0],mz:m[1],app,gm}}
+// the Heavy: walks at you along the routes, never takes cover; long bursts (slower while firing) that flash your screen's edges
+function heavyB(e,dt,d3,u){const C=LF.heavy;e.crT=0;e.hold=e.see?1:0;e.spdM=1;let m=[0,0],gm=0;
+ if(e.see)e.gn=null;else if(lfBlind(e)){const s=fireSpot(e);if(s){e.gn=s.n;e.gx=s.x;e.gz=s.z;e.gy=s.h;e.stT=15}}
+ if(e.gn!=null&&!e.see){e.stT-=dt;const f=lfGo(e,u);if(f){m=f;gm=1}if(!f||lfAt(e,.8)||e.stT<=0)e.gn=null}
+ if(e.bn>0){e.spdM=.45;e.gapT-=dt;if(e.gapT<=0){e.gapT=C.gap;if(lfShot(e,e.T.acc,e.T.dmg,.05,1))e.bn--;else e.bn=0}if(e.bn<=0)e.cd=C.cd}
+ else if(e.see&&d3<C.range&&e.cd<=0){e.bn=C.burst;e.gapT=.25}
+ return gm?{mx:m[0],mz:m[1],app:false,gm}:{mx:0,mz:0,app:!(e.see&&d3<C.hold),gm:0}}
+// the Sniper: a perch 22-48 m from you with a clear line, higher the better; a thin red laser locks on for 1.5 s, the shot hits
+// only if you are still in its line of sight then; relocates after two shots
+function sniperSpot(e,away){const NV=MAP.NV,F=navFieldL(.6),C=LF.sniper,cand=[];LFS.searches++;
+ for(let k=0;k<500&&cand.length<60;k++){const n=Math.random()*NV.n|0;if(F.dist[n]>=NOPATH||F.bl[n]||NV.edge[n]||NV.ramp[n])continue;const x=ncx(n),z=ncz(n),h=NV.H[n],dp=Math.hypot(x-P.x,z-P.z,h-P.y);if(dp<C.band[0]||dp>C.band[1])continue;
+  if(E.some(o=>o!==e&&o.type==='sniper'&&o.gn!=null&&Math.hypot(ncx(o.gn)-x,ncz(o.gn)-z)<8))continue;if(away&&Math.hypot(x-e.x,z-e.z)<8)continue;
+  cand.push([Math.abs(dp-34)*.25-Math.min(h-P.y+6,12)*1.4+Math.hypot(x-e.x,z-e.z)*.12,n,x,z,h])}
+ cand.sort((a,b)=>a[0]-b[0]);for(const [,n,x,z,h] of cand.slice(0,10)){if(!lfSees(x,h+1.3,z,.3)||!lfReach(e,n,false))continue;return {n,x,z,h}}return null}
+function lfLaser(e){lfMuz(e,lfM);lfE.set(P.x,P.y+1.25,P.z);lfD.copy(lfE).sub(lfM);const L=lfD.length();lfD.normalize();const n=Math.max(.5,Math.min(coverDist(lfM,lfD,L),L-1.2));lfE.copy(lfM).addScaledVector(lfD,n);setLine(e.line,lfM,lfE,.03)}
+function sniperB(e,dt,d3,u){const C=LF.sniper;let m=[0,0],app=false,gm=0;e.crT=0;
+ if(e.st==='aim'){e.hold=1;if(!e.line){e.st=e.atP?'wait':'adv';return {mx:0,mz:0,app:false,gm:0}}e.aim-=dt;lfLaser(e);
+  if(e.aim<=0){scene.remove(e.line);e.line=null;LFS.snShots++;lfS.set(e.x,lfMy(e),e.z);lfMuz(e,lfM);const hit=lfSees(lfS.x,lfS.y,lfS.z,.3)&&lfMz();
+   if(hit){lfE.set(P.x,P.y+1.3,P.z);hurtPlayer(e.T.dmg);LFS.snHits++;if(LFH)LFH(e,lfS);LFS.snLead=Math.min(LFS.snLead,C.aim)}else{lfD.set(P.x,P.y+1.25,P.z).sub(lfM).normalize();lfE.copy(lfM).addScaledVector(lfD,coverDist(lfM,lfD,80))}
+   FX.push({m:setLine(new THREE.Mesh(boxG,lfSnM),lfM,lfE,.06),life:.12});scene.add(FX[FX.length-1].m);e.mf=.06;snd('lfsn',Math.max(.3,1-d3/80));
+   e.cd=C.cd;e.shots=(e.shots||0)+1;e.st=e.atP?'wait':e.gn!=null&&!e.atP?'go':'adv';if(e.shots>=2){e.shots=0;const s=sniperSpot(e,1);if(s)lfTakeS(e,s)}}
+  return {mx:0,mz:0,app:false,gm:0}}
+ const can=e.see&&d3>=C.min&&d3<=C.max&&e.cd<=0;
+ if(e.st==='new'||(e.st==='adv'&&(e.cvT||0)<=simT)){e.cvT=simT+3;const s=sniperSpot(e);if(s)lfTakeS(e,s);else e.st='adv'}
+ if(e.st==='go'){gm=1;const f=lfGo(e,u);if(f)m=f;if(lfAt(e,.8)){e.st='wait';e.atP=1}else if(!f||(e.stT-=dt)<=0)e.st='adv'}
+ else if(e.st==='wait'){e.hold=simT-e.seen<5?1:0;if(!e.see&&simT-e.seen>3.5&&(e.cvT||0)<=simT){e.cvT=simT+2;const s=sniperSpot(e,1);if(s)lfTakeS(e,s)}}
+ else app=true;
+ if(can&&(e.st==='wait'||e.st==='adv'||e.st==='go')){e.st='aim';e.aim=C.aim;e.line=new THREE.Mesh(boxG,lineM);scene.add(e.line);lfLaser(e);snd('aim');LFS.laser++;return {mx:0,mz:0,app:false,gm:0}}
+ return {mx:m[0],mz:m[1],app,gm}}
+// a firing spot: when a soldier hasn't seen you for a while (you are on a perch above it, or round a corner the routes don't
+// reach), a reachable spot 6-28 m from you with a clear standing line to you, near the soldier
+function fireSpot(e){if(LFT>=1)return null;LFT++;const NV=MAP.NV,F=navFieldL(.6),cand=[];LFS.searches++;
+ for(let k=0;k<400&&cand.length<50;k++){const a=Math.random()*Math.PI*2,r=6+Math.random()*22,i=Math.round(P.x+Math.cos(a)*r-NV.x0),j=Math.round(P.z+Math.sin(a)*r-NV.z0);if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;
+  for(let n=NV.cs[c];n<NV.cs[c+1];n++){if(F.dist[n]>=NOPATH||F.bl[n]||NV.edge[n]||NV.ramp[n])continue;const x=NV.x0+i,z=NV.z0+j,h=NV.H[n];
+   if(E.some(o=>o!==e&&o.cv&&Math.hypot(o.cv[0]-x,o.cv[1]-z)<2))continue;cand.push([Math.hypot(x-e.x,z-e.z,h-e.y)+Math.abs(r-16)*.3,n,x,z,h])}}
+ cand.sort((a,b)=>a[0]-b[0]);let rq=0;for(const [,n,x,z,h] of cand.slice(0,30)){if(!lfSees(x,h+1.4,z,.3))continue;if(++rq>4)break;if(!lfReach(e,n,false))continue;LFS.fspot++;return {n,x,z,h}}return null}
+const lfBlind=e=>!e.see&&simT-Math.max(e.seen,e.born)>4&&(e.fsT||0)<=simT&&(e.fsT=simT+2.5);
+function lfTakeS(e,s){e.gn=s.n;e.gx=s.x;e.gz=s.z;e.gy=s.h;e.st='go';e.stT=25;e.atP=0}
+// the Medic: no weapon; keeps 3.5 m behind the most hurt soldier near her (else the nearest) and heals it with a flat green beam
+function medicB(e,dt,d3,u){const C=LF.medic;let m=[0,0],app=false,gm=0;e.crT=0;
+ if((e.mT=(e.mT||0)-dt)<=0){e.mT=.8;let b=null,bs=1e9;for(const o of E){if(!o.lf||o===e||o.type==='medic'||o.T.boss||o.rise<1)continue;const dd=Math.hypot(o.x-e.x,o.z-e.z,o.y-e.y);if(dd>C.R)continue;const s=(o.hp<o.T.hp*.97?o.hp/o.T.hp:2)+dd/40;if(s<bs){bs=s;b=o}}e.al=b;
+  if(b){const dx=b.x-P.x,dz=b.z-P.z,L=Math.hypot(dx,dz)||1;let n=nodeOf(b.x+dx/L*3.5,b.z+dz/L*3.5,b.y);const F=navFieldL(.6);if(n<0||F.dist[n]>=NOPATH)n=nodeOf(b.x,b.z,b.y);if(n>=0){e.gn=n;e.gx=ncx(n);e.gz=ncz(n);e.gy=MAP.NV.H[n]}}}
+ const a=e.al&&E.includes(e.al)?e.al:null;let on=false;
+ if(a){e.hold=1;if(e.gn!=null&&!lfAt(e,1.2)){gm=1;const f=lfGo(e,u);if(f)m=f}
+  const da=Math.hypot(a.x-e.x,a.z-e.z,a.y-e.y);if(a.hp<a.T.hp&&da<C.beam){if((e.bk=(e.bk||0)-dt)<=0){e.bk=.3;lfO.set(e.x,e.y+1.2,e.z);lfD.set(a.x,a.y+1.1,a.z).sub(lfO);const L=lfD.length();lfD.normalize();e.bok=coverDist(lfO,lfD,L)>=L-.3}
+   if(e.bok){const h=Math.min(a.T.hp-a.hp,C.rate*dt);a.hp+=h;LFS.heal+=h;on=true;if(!e.beam){e.beam=new THREE.Mesh(boxG,healM);scene.add(e.beam)}lfMuz(e,lfM);lfE.set(a.x,a.y+1.1,a.z);setLine(e.beam,lfM,lfE,.05)}}}
+ else app=d3>12;
+ if(e.beam)e.beam.visible=on;e.healing=on;
+ return {mx:m[0],mz:m[1],app,gm}}
+// the Titan walker (mini-boss): walks at you on the routes for big bodies (ramps only where they are wide enough), shells you when
+// it sees you (a flat marker where the shell will land, 1.4 s ahead), stomps when you get close (a marker round its feet, 0.6 s).
+// Where it can't climb to you it holds the ground below and finds a spot it can shell you from.
+function titanSpot(e){const NV=MAP.NV,F=navFieldL(2),C=LF.titan,cand=[];LFS.searches++;
+ for(let k=0;k<600&&cand.length<60;k++){const a=Math.random()*Math.PI*2,r=8+Math.random()*32,i=Math.round(P.x+Math.cos(a)*r-NV.x0),j=Math.round(P.z+Math.sin(a)*r-NV.z0);if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;
+  for(let n=NV.cs[c];n<NV.cs[c+1];n++){if(F.dist[n]>=NOPATH||F.bl[n])continue;const x=NV.x0+i,z=NV.z0+j;cand.push([Math.hypot(x-e.x,z-e.z)+Math.abs(r-20)*.3,n,x,z,NV.H[n]])}}
+ cand.sort((a,b)=>a[0]-b[0]);for(const [,n,x,z,h] of cand.slice(0,10)){if(!lfSees(x,h+C.eye,z,1.2)||!lfReach(e,n,true))continue;return {n,x,z,h}}return null}
+function titanB(e,dt,d,dy,d3,F,u,pd){const C=LF.titan,S=C.stomp;let m=[0,0],app=true,gm=0;e.stmCd=(e.stmCd||0)-dt;
+ if(e.smT>0){e.smT-=dt;e.hold=1;if(e.smk)e.smk.i.scale.setScalar(Math.max(.05,e.smT/S.wind)*S.r*.9);
+  if(e.smT<=0){if(e.smk){scene.remove(e.smk.g);e.smk=null}burst(e.x,e.y+.3,e.z,0x8a8f96,16,8);snd('boom');LFS.stomps++;
+   if(Math.hypot(P.x-e.x,P.z-e.z)<S.r&&Math.abs(P.y-e.y)<2){hurtPlayer(S.dmg);const a=Math.atan2(P.z-e.z,P.x-e.x);P.x+=Math.cos(a)*S.knock;P.z+=Math.sin(a)*S.knock;pushOut(P,.5)}}
+  return {mx:0,mz:0,app:false,gm:0}}
+ if(d<S.reach&&Math.abs(dy)<2&&e.stmCd<=0){e.smT=S.wind;e.stmCd=S.cd;e.smk=lfMk(e.x,e.y,e.z,S.r);return {mx:0,mz:0,app:false,gm:0}}
+ if(e.fT>0){e.fT-=dt;e.hold=1;if(e.fT<=0){if(e.see){lfLob(e,'s',P.x,P.z,C.fly,0,C.r,e.T.dmg);LFS.shells++;e.mf=.08;snd('hcannon');e.cd=C.cd}else e.cd=.6}return {mx:0,mz:0,app:false,gm:0}}
+ let df=Math.atan2(P.x-e.x,P.z-e.z)-e.face;df=Math.abs(Math.atan2(Math.sin(df),Math.cos(df)));
+ if(e.see&&d3<=C.range&&d3>6&&e.cd<=0&&df<.35){e.fT=C.brace;return {mx:0,mz:0,app:false,gm:0}}
+ const cut=pd==null||F.fb;
+ if(e.st==='go'){gm=1;app=false;const f=lfGo(e,u);if(f)m=f;if(e.see)e.hold=1;if(lfAt(e,1.2)||!f||(e.stT-=dt)<=0)e.st='adv'}
+ else{if(e.see&&d3<14)app=false;if(e.see&&(cut||d3<14))e.hold=1;
+  if((cut&&simT-e.seen>2.5||simT-Math.max(e.seen,e.born)>6)&&!e.see&&(e.cvT||0)<=simT){e.cvT=simT+3;const s=titanSpot(e);if(s){e.gn=s.n;e.gx=s.x;e.gz=s.z;e.gy=s.h;e.st='go';e.stT=25;LFS.siege++}}}
+ return {mx:m[0],mz:m[1],app,gm}}
+// a soldier's turn: its eyes (a clear line from its gun height to your chest, about twice a second), then its own brain
+function lfBrain(e,dt,d,dy,F,u,pd){const T=e.T,d3=Math.hypot(d,dy);e.hold=0;e.mf-=dt;e.spdM=1;
+ if((e.lk=(e.lk||0)-dt)<=0){e.lk=.35+Math.random()*.1;e.see=T.boss?lfSees(e.x,e.y+LF.titan.eye,e.z,1.2):lfSees(e.x,lfMy(e),e.z,.3);if(e.see)e.seen=simT}
+if(e.st!=='out'&&!e.see&&simT-Math.max(e.seen,e.born)>(T.boss?LF.lostB:LF.lost)){LFS.lost++;e.lostT=1;respawn(e);e.lostT=0;return {mx:0,mz:0,app:false,gm:0}} // lost you for 45 s (the Titan 20 s): a new pod
+  if(e.st==='out'){e.stT-=dt;if(e.stT<=0)e.st=T.boss?'adv':'new';e.hold=1;return {mx:e.ex?e.ex[0]:0,mz:e.ex?e.ex[1]:0,app:false,gm:1}}
+ if(e.type==='marine')return marineB(e,dt,d3,u);
+ if(e.type==='heavy')return heavyB(e,dt,d3,u);
+ if(e.type==='sniper')return sniperB(e,dt,d3,u);
+ if(e.type==='medic')return medicB(e,dt,d3,u);
+ return titanB(e,dt,d,dy,d3,F,u,pd)}
+// pose: always facing you (the Titan turns slowly), crouch, walk, muzzle flash
+function lfPose(e,dt,mx,mz){const want=Math.atan2(P.x-e.x,P.z-e.z);let df=want-e.face;df=Math.atan2(Math.sin(df),Math.cos(df));const rt=e.T.boss?1.2:9;e.face+=Math.max(-rt*dt,Math.min(rt*dt,df));
+ e.cr+=Math.max(-5*dt,Math.min(5*dt,(e.crT||0)-e.cr));e.g.position.set(e.x,e.y,e.z);e.g.rotation.y=e.face;const mv=Math.min(1,Math.hypot(mx,mz)),k=e.k;
+ if(e.T.boss){e.up.position.y=Math.abs(Math.sin(e.t*2.4))*.08*mv;e.lg.forEach((l,i)=>l.rotation.x=Math.sin(e.t*2.4+i*Math.PI)*.35*mv)}
+ else{e.up.position.y=-.62*e.cr*k;e.lg.forEach((l,i)=>{l.position.y=(.92-.62*e.cr)*k;l.scale.y=1-.62*e.cr/.92;l.rotation.x=Math.sin(e.t*9+i*Math.PI)*.55*mv*(1-e.cr)})}
+ e.mfm.visible=e.mf>0;if(e.mf>0)e.mfm.rotation.z=Math.random()*3}
+// a Last Fist wave: Marines in pairs (one pod each), a Medic rides with a pair, Heavies and Snipers alone, a Titan every 5th wave
+// (sized so a wave takes about as long as the Bloomhost wave of the same number: see NOTES.md)
+const LFW={m:[2,1],h:[2,2],s:[3,3],md:[4,3],p2:0}; // p2: Snipers, Medics and the Titan (GA v0.9.1)
+function lfWave(n){const nm=LFW.m[0]+Math.floor(n*LFW.m[1])-(LFW.p2&&n%5===0?2:0),nh=n>=LFW.h[0]?1+Math.floor((n-LFW.h[0])/LFW.h[1]):0,ns=LFW.p2&&n>=LFW.s[0]?1+Math.floor((n-LFW.s[0])/LFW.s[1]):0,nd=LFW.p2&&n>=LFW.md[0]?1+Math.floor((n-LFW.md[0])/LFW.md[1]):0;
+ const sq=[];let m=nm;const pairs=[];while(m>=2){pairs.push(['marine','marine']);m-=2}if(m)pairs.push(['marine']);
+ for(let i=0;i<nd;i++)(pairs[i]||(pairs[i]=[])).push('medic');for(let i=0;i<nh;i++)sq.push(['heavy']);for(let i=0;i<ns;i++)sq.push(['sniper']);sq.push(...pairs);
+ for(let i=sq.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[sq[i],sq[j]]=[sq[j],sq[i]]}
+ if(LFW.p2&&n%5===0)sq.splice(Math.floor(sq.length*.6),0,['titan']); // (the queue is taken from its end: the Titan comes about 40% of the way in)
+ return sq}
 // ---------- weapons (GA v0.4): two slots, one light gun and one standard gun; ammo is unlimited, only magazines reload ----------
 // rof: shots (or flame ticks) a second while Fire is held; spread in radians; pierce: extra enemies a shot passes through;
 // shMul: damage multiplier against shields; assist: the light touch aim assist (bullet guns only)
@@ -1098,7 +1423,7 @@ const GUNS={
  longshot:{slot:1,name:'Longshot',mag:5,rof:1/1.2,dmg:150,sniper:1,hip:.07,head:2,reload:2.4,assist:1,kick:2,pk:.07,snd:'longshot',fl:[1.3,0xffd36b]},
  shredder:{slot:1,name:'Shredder',mag:200,rof:25,dmg:5,spin:.5,spread:.015,spreadUp:.03,spreadMax:.075,slow:.5,reload:3.6,assist:1,kick:.2,pk:.002,jit:.004,snd:'shred',fl:[.9,0xffd36b]},
  breacher:{slot:1,name:'Breacher',mag:2,rof:.8,dmg:170,radius:6,self:.3,rocket:1,speed:30,knockR:2.5,barDrop:4,reload:2.6,assist:0,kick:1.8,pk:.05,snd:'breach',fl:[1.6,0xffb04a,1.4]},
- arc:{slot:1,name:'Arc Caster',mag:16,rof:2,dmg:50,arc:1,range:20,chain:3,chainR:6,shStop:3,reload:1.8,assist:0,kick:.6,pk:.012,snd:'arc',fl:[1,0xbfe6ff]},
+ arc:{slot:1,name:'Arc Caster',mag:16,rof:2,dmg:50,arc:1,range:20,chain:3,chainR:6,lfMore:2,lfR:2.5,shStop:3,reload:1.8,assist:0,kick:.6,pk:.012,snd:'arc',fl:[1,0xbfe6ff]},
  flare:{slot:0,name:'Flare Pistol',mag:4,rof:1.6,dmg:50,flare:1,markR:3,markT:8,fburn:6,fburnT:3,reload:1.6,assist:1,kick:.9,pk:.03,snd:'flare',fl:[1,0xff9a3d]},
  // GA v0.8.5
  disc:{slot:1,name:'Ricochet Disc',mag:3,rof:1.6,dmg:70,disc:1,speed:18,bounces:3,reload:1.6,assist:1,kick:.7,pk:.02,snd:'disc',fl:[.8,0xbfe6ff]},
@@ -1178,7 +1503,7 @@ function updateRockets(dt){for(const r of RK.slice()){const p=r.m.position,L=r.v
   let at=null;if(h){at=h.point;const u=h.object.userData;if(u.bar&&u.bar.bar){u.bar.barT=GUNS.breacher.barDrop;u.bar.bar.visible=false;spark(at)}}
   else{p.addScaledVector(r.v,dt);if(r.life<=0||solidAt(p.x,p.y,p.z)||p.y<=floorL(p.x,p.z,p.y+.3)||!MAP.inArena(p.x,p.z,-1))at=p.clone()}
   if((r.tr-=dt)<=0&&!at){r.tr=.03;burst(p.x,p.y,p.z,0x8a8f96,1,1)}
-  if(at){scene.remove(r.m);RK.splice(RK.indexOf(r),1);rd.copy(r.v).normalize();blast(at.x-rd.x*.2,at.y-rd.y*.2,at.z-rd.z*.2,GUNS.breacher)}}}
+  if(at){scene.remove(r.m);RK.splice(RK.indexOf(r),1);rd.copy(r.v).normalize();DSRC='breacher';blast(at.x-rd.x*.2,at.y-rd.y*.2,at.z-rd.z*.2,GUNS.breacher);DSRC=''}}}
 // the Arc Caster: lightning to the first enemy within 20 m, chaining on to up to 3 more within 6 m of the last; flat zigzag lines;
 // every enemy it hits keeps its shields from recharging 3 s longer
 const arcS=new THREE.Vector3();
@@ -1189,8 +1514,8 @@ function arcShot(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);flash.getW
  let first=null;{const a=aimTarget(false);if(a.target&&!a.bar&&a.pt.distanceTo(o)<=G.range)first=a.target}
  if(!first){let ba=.14;for(const e of E){if(e.rise<1||e.hp<=0)continue;arcS.set(e.x,e.y+e.T.size,e.z);tmp.copy(arcS).sub(o);if(tmp.length()>G.range)continue;const an=sv.angleTo(tmp);if(an<ba&&sees(o,arcS)){ba=an;first=e}}}
  if(!first){const end=o.clone().addScaledVector(sv,Math.min(G.range,coverDist(o,sv,G.range)));zig(mz,end);return}
- const hit=[first];let prev=first;while(hit.length<1+G.chain){let b=null,bd=G.chainR;const pa=new THREE.Vector3(prev.x,prev.y+prev.T.size,prev.z);
-  for(const e of E){if(hit.includes(e)||e.rise<1||e.hp<=0)continue;arcS.set(e.x,e.y+e.T.size,e.z);const d=arcS.distanceTo(pa);if(d<bd&&sees(pa,arcS)){bd=d;b=e}}if(!b)break;hit.push(b);prev=b}
+ const hit=[first];let prev=first;while(hit.length<1+G.chain+(first.lf?G.lfMore:0)){let b=null,bd=G.chainR+(prev.lf?G.lfR:0);const pa=new THREE.Vector3(prev.x,prev.y+prev.T.size,prev.z); // (GA v0.9) through a group of soldiers: longer hops, more of them
+  for(const e of E){if(hit.includes(e)||e.rise<1||e.hp<=0)continue;arcS.set(e.x,e.y+e.T.size,e.z);const d=arcS.distanceTo(pa);if(d<bd-(e.lf?0:prev.lf?G.lfR:0)&&sees(pa,arcS)){bd=d;b=e}}if(!b)break;hit.push(b);prev=b}
  let from=mz.clone();for(const e of hit){const pt=new THREE.Vector3(e.x,e.y+e.T.size,e.z);zig(from,pt);from=pt;if(e.shMax)e.arcT=G.shStop;hurtEnemy(e,G.dmg,pt,G.shMul)}LS.arcs=(LS.arcs||0)+1;LS.arcN=Math.max(LS.arcN||0,hit.length)}
 // the Flare Pistol: a flare that hits the first thing on its line; the enemy it hits and any within 3 m of where it lands are
 // marked for 8 s (a crisp orange outline drawn over everything, so you see them through walls) and burn a little
@@ -1230,7 +1555,7 @@ function cryoTick(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);flash.get
  const objs=obMeshes.concat(E.filter(barOn).map(e=>e.bar));
  for(const e of E.slice()){if(e.rise<1||e.hp<=0)continue;tmp.set(e.x,e.y+e.T.size,e.z).sub(cam.position);const Ld=tmp.length();if(Ld>G.range+e.T.r||sv.angleTo(tmp)>G.cone)continue;
   ray.set(cam.position,tmp.clone().normalize());ray.far=Ld;const h=ray.intersectObjects(objs,false)[0];if(h&&h.distance<Ld-e.T.r*.8)continue;
-  const big=e.type==='brute'||e.type==='bastion';e.chS=simT;if(!(e.frz>0)){e.chl=(e.chl||0)+(1/G.rof)*(e.sh>0?.5:1);if(big)e.chl=Math.min(e.chl,G.frz*.999);else if(e.chl>=G.frz){e.frz=G.frzT;e.chl=0;LS.frz=(LS.frz||0)+1;if(e.line){scene.remove(e.line);e.line=null;e.aim=0}}}
+  const big=e.type==='brute'||e.type==='bastion'||e.type==='titan';e.chS=simT;if(!(e.frz>0)){e.chl=(e.chl||0)+(1/G.rof)*(e.sh>0?.5:1);if(big)e.chl=Math.min(e.chl,G.frz*.999);else if(e.chl>=G.frz){e.frz=G.frzT;e.chl=0;LS.frz=(LS.frz||0)+1;if(e.line){scene.remove(e.line);e.line=null;e.aim=0}}}
   hurtEnemy(e,G.dmg,tmp.set(e.x,e.y+e.T.size,e.z),G.shMul,1)}}
 const chillMul=e=>e.frz>0?0:e.chl>0?1-GUNS.cryo.slow*Math.min(1,e.chl/GUNS.cryo.frz):1;
 // (GA v0.8.5) the Charge Pistol: a tap fires a quick light shot when you let go; holding 1 s charges a heavy shot that pierces
@@ -1286,10 +1611,10 @@ function startWarp(type){const [x,z,y]=warpSpot(),g=new THREE.Group(),o=new THRE
 let AC,NB;
 function initAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}}catch(e){}}
 // gun and effect sounds: [lowpass Hz, seconds, volume, low thump Hz]
-const SNZ={pistol:[2800,.07,.26],mpistol:[2100,.045,.16],hcannon:[750,.3,.42,90],scatter:[1050,.24,.42,70],launch:[420,.12,.3,140],boom:[320,.6,.5,55],flame:[900,.12,.05],swap:[3200,.04,.08],reload:[2600,.05,.07],longshot:[1250,.42,.46,95],shred:[2500,.035,.11],breach:[360,.3,.36,80],flare:[1600,.16,.22],disc:[3000,.09,.16],cryo:[4200,.1,.045],cpistol:[3000,.06,.2]};
-function snd(k){if(!AC)return;try{const t=AC.currentTime,g=AC.createGain();g.connect(AC.destination);
+const SNZ={pistol:[2800,.07,.26],mpistol:[2100,.045,.16],hcannon:[750,.3,.42,90],scatter:[1050,.24,.42,70],launch:[420,.12,.3,140],boom:[320,.6,.5,55],flame:[900,.12,.05],swap:[3200,.04,.08],reload:[2600,.05,.07],longshot:[1250,.42,.46,95],shred:[2500,.035,.11],breach:[360,.3,.36,80],flare:[1600,.16,.22],disc:[3000,.09,.16],cryo:[4200,.1,.045],cpistol:[3000,.06,.2],lfr:[2300,.06,.13],lfmg:[1700,.05,.11],lfsn:[1100,.4,.32,100]};
+function snd(k,vm){if(!AC)return;vm=vm||1;try{const t=AC.currentTime,g=AC.createGain();g.connect(AC.destination);
  if(k==='shot'){const s=AC.createBufferSource(),f=AC.createBiquadFilter();s.buffer=NB;f.type='lowpass';f.frequency.value=1700;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);s.connect(f);f.connect(g);s.start(t);s.stop(t+.13)}
- else if(SNZ[k]){const [f,d,v,th]=SNZ[k],s=AC.createBufferSource(),fl=AC.createBiquadFilter();s.buffer=NB;s.loop=d>.2;fl.type='lowpass';fl.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);s.start(t);s.stop(t+d+.02);
+ else if(SNZ[k]){const [f,d,v,th]=SNZ[k],s=AC.createBufferSource(),fl=AC.createBiquadFilter();s.buffer=NB;s.loop=d>.2;fl.type='lowpass';fl.frequency.value=f;g.gain.setValueAtTime(v*vm,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);s.start(t);s.stop(t+d+.02);
   if(th){const o=AC.createOscillator(),g2=AC.createGain();g2.connect(AC.destination);o.type='sine';o.frequency.setValueAtTime(th,t);o.frequency.exponentialRampToValueAtTime(th*.35,t+d);g2.gain.setValueAtTime(v*.8,t);g2.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g2);o.start(t);o.stop(t+d+.02)}}
  else if(k==='gauss'){const o=AC.createOscillator();o.type='square';o.frequency.setValueAtTime(2400,t);o.frequency.exponentialRampToValueAtTime(180,t+.26);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.connect(g);o.start(t);o.stop(t+.3)}
  else if(k==='aim'||k==='beam'||k==='warp'||k==='ping'||k==='arc'||k==='bolt'){const o=AC.createOscillator();o.type=k==='beam'||k==='arc'?'sawtooth':k==='bolt'?'square':'sine';const f0={aim:900,beam:1400,warp:260,ping:2200,arc:2600,bolt:520}[k],f1={aim:1200,beam:120,warp:620,ping:1600,arc:420,bolt:260}[k],v={aim:.05,beam:.14,warp:.06,ping:.05,arc:.09,bolt:.04}[k],L={aim:.5,beam:.3,warp:.5,ping:.08,arc:.14,bolt:.07}[k];o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+L);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+L);o.connect(g);o.start(t);o.stop(t+L+.02)}
@@ -1301,7 +1626,8 @@ let state='menu',firing=false,mvx=0,mvz=0,hitT=0,hurtA=0,banT=0,flashT=0;
 const keys={};
 function banner(t,d){$('banner').textContent=t;$('banner').classList.add('show');banT=d||2.2}
 function startWave(){W.n++;const n=W.n,q=[];
- if(foe==='axiarchs'){ // fewer, tougher: sized so a wave takes about as long as the Bloomhost wave of the same number
+ if(foe==='lastfist'){q.push(...lfWave(n));W.lfN=q.reduce((a,sq)=>a+sq.length,0)} // (GA v0.9) squads, one drop pod each
+ else if(foe==='axiarchs'){ // fewer, tougher: sized so a wave takes about as long as the Bloomhost wave of the same number
   for(let i=0;i<5+Math.floor(1.6*n);i++)q.push('shardling');
   if(n>=2)for(let i=0;i<1+Math.floor((n-2)*.5);i++)q.push('lancer');
   if(n>=4)for(let i=0;i<1+Math.floor((n-4)/3);i++)q.push('bastion');
@@ -1309,14 +1635,15 @@ function startWave(){W.n++;const n=W.n,q=[];
  for(let i=0;i<5+3*n;i++)q.push('swarmer');
  if(n>=2)for(let i=0;i<1+Math.floor((n-1)*1.2);i++)q.push('spitter');
  if(n>=4)for(let i=0;i<Math.floor((n-2)/2);i++)q.push('brute');}
- for(let i=q.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}
+ if(foe!=='lastfist')for(let i=q.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[q[i],q[j]]=[q[j],q[i]]}
  W.q=q;W.spawnT=.5;banner('Wave '+n)}
-function reset(){E.slice().forEach(dropEnemy);FX.splice(0).forEach(f=>scene.remove(f.m));WP.splice(0).forEach(w=>{scene.remove(w.g);if(w.keep)scene.remove(w.keep.sb)});respawns=0;GL.splice(0).forEach(g=>scene.remove(g.m));PT.splice(0).forEach(p=>scene.remove(p.m));
+function reset(){E.slice().forEach(dropEnemy);FX.splice(0).forEach(f=>scene.remove(f.m));WP.splice(0).forEach(w=>{scene.remove(w.g);if(w.keep)scene.remove(w.keep.sb);if(w.pm)scene.remove(w.pm)});
+ LG.splice(0).forEach(g=>{scene.remove(g.m);scene.remove(g.mk.g)});PODS.splice(0).forEach(p=>scene.remove(p.g));Object.assign(CAMP,{x:0,z:0,t:0});LFG.t=0;SUPA=0;GFC.clear();respawns=0;GL.splice(0).forEach(g=>scene.remove(g.m));PT.splice(0).forEach(p=>scene.remove(p.m));
  Object.assign(P,{y:0,vy:0,jumps:0,ground:true,x:0,z:0,yaw:0,pitch:0,hp:100,rel:0,lastHurt:9,fcd:0,kills:0,hzT:0});if(MAP.start)[P.x,P.z,P.y,P.yaw]=MAP.start;CT.length=0;RLOG.length=0;for(const k in RAMP)delete RAMP[k];resetHaz();resetGuns();clearCrate();GR.splice(0).forEach(g=>scene.remove(g.m));RK.splice(0).forEach(r=>scene.remove(r.m));DK.splice(0).forEach(k=>scene.remove(k.m));CH.on=0;CH.t=0;zoomSet(0);SP.spin=SP.hold=0;Object.assign(W,{n:0,q:[],spawnT:0,brk:2})}
 function hurtPlayer(d){if(state!=='play')return;P.hp-=d;P.lastHurt=0;hurtA=Math.min(1,hurtA+.5+d/40);snd('hurt');if(P.hp<=0){P.hp=0;gameOver()}}
 function gameOver(){zoomSet(0);state='dead';firing=false;try{document.exitPointerLock()}catch(e){}toParent('match-end');
  saveBest(W.n);
- $('desc').textContent=foe==='axiarchs'?'The Axiarchs broke your line.':'The swarm overran your position.';$('stats').textContent=`Wave ${W.n} · ${P.kills} kills · Best: wave ${BEST[pairKey()]||W.n}`;$('go').textContent='Redeploy';$('ov').style.display='grid'}
+ $('desc').textContent=foe==='axiarchs'?'The Axiarchs broke your line.':foe==='lastfist'?'The renegade garrison overran your position.':'The swarm overran your position.';$('stats').textContent=`Wave ${W.n} · ${P.kills} kills · Best: wave ${BEST[pairKey()]||W.n}`;$('go').textContent='Redeploy';$('ov').style.display='grid'}
 // no jumping while shooting (GA v0.7): while Fire is held (the Fire button, or the mouse button on desktop) Jump does nothing
 function jump(){if(state!=='play'||firing)return false;if(P.ground){P.vy=8.5;P.jumps=1;P.ground=false}else if(P.jumps<2){P.vy=9;P.jumps=2}else return false;return true}
 function reload(){const G=curGun();if(P.rel>0||L.swapT>0||L.ammo[curId()]>=G.mag||state!=='play')return;zoomSet(0);P.rel=P.relMax=G.reload;snd('reload')}
@@ -1324,8 +1651,9 @@ const ray=new THREE.Raycaster(),fwd=new THREE.Vector3(),tmp=new THREE.Vector3();
 function hurtEnemy(e,d,pt,shMul,soft){e.flash=.08;hitT=.12;
  if(e.frz>0&&!soft){d*=2;e.frz=0;e.chl=0;LS.shat=(LS.shat||0)+1;burst(e.x,e.y+e.T.size,e.z,0xcfefff,10,6)} // (GA v0.8.5) a frozen enemy shatters: double damage from the next hit
  if(e.shMax){e.shT=0;if(e.sh>0){const m=shMul||1,a=Math.min(e.sh,d*m);e.sh-=a;d-=a/m;spark(pt);if(d<=1e-4)return}}
+ if(e.T.arm)d*=DSRC==='gauss'||DSRC==='breacher'?e.T.ap:e.T.arm; // (GA v0.9) the Titan's armour: the Gauss Rifle and the Breacher go through it
  e.hp-=d;burst(pt.x,pt.y,pt.z,e.T.col,3,4);if(e.ax)burst(pt.x,pt.y,pt.z,0xd9c27a,1,4);
- if(e.hp<=0){dropEnemy(e);const s=e.T.size;burst(e.x,e.y+s,e.z,e.T.col,12,7);burst(e.x,e.y+s,e.z,e.ax?0xd9c27a:0x9dff4a,4,5);P.kills++;snd('kill')}}
+ if(e.hp<=0){dropEnemy(e);const s=e.T.size;burst(e.x,e.y+s,e.z,e.T.col,12,7);burst(e.x,e.y+s,e.z,e.ax?0xd9c27a:e.lf?0x4a525c:0x9dff4a,4,5);P.kills++;snd('kill')}}
 // what the crosshair is on: the first enemy or cover along the centre ray, and on touch
 // the aim assist (an enemy within a small angle, nearer than any cover in the way)
 function aimTarget(assist){cam.updateMatrixWorld();ray.setFromCamera({x:0,y:0},cam);ray.far=80;
@@ -1335,7 +1663,7 @@ function aimTarget(assist){cam.updateMatrixWorld();ray.setFromCamera({x:0,y:0},c
  if(!target&&touch){cam.getWorldDirection(fwd);let bestA=.075;
   for(const e of E){tmp.set(e.x-cam.position.x,e.y+e.T.size-cam.position.y,e.z-cam.position.z);const L=tmp.length();if(L>45||(h&&L>h.distance+1))continue;const a=fwd.angleTo(tmp);if(a<bestA){bestA=a;target=e;pt=new THREE.Vector3(e.x,e.y+e.T.size,e.z)}}if(target)return {target,pt,assisted:true}}
  return {target,pt}}
-function fire(){if(L.swapT>0||P.rel>0||P.fcd>0)return;const id=curId(),G=GUNS[id];if(L.ammo[id]<=0){reload();return}
+function fire(){if(L.swapT>0||P.rel>0||P.fcd>0)return;const id=curId(),G=GUNS[id];DSRC=id;if(L.ammo[id]<=0){reload();return}
  if(G.spin&&SP.spin<G.spin)return; // the Shredder fires only once spun up
  L.ammo[id]--;P.fcd+=1/G.rof;if(P.fcd<0)P.fcd=1/G.rof;P.kick=G.kick;P.pitch+=G.pk*(.8+Math.random()*.4);if(G.jit)P.yaw+=(Math.random()-.5)*G.jit;
  if(G.flame||G.cryo){if(G.cryo){cryoTick(G);if((L.ammo[id]%4)===0)snd('cryo')}else{flameTick(G);if((L.ammo[id]%3)===0)snd('flame')}}else{flashT=.05;if(!G.spin||L.ammo[id]%2===0)snd(G.snd);if(G.lob)throwGrenade(G);else if(G.rocket)fireRocket(G);else if(G.arc)arcShot(G);else if(G.flare)flareShot(G);else if(G.disc)throwDisc(G);else if(G.scat)scatterShot(G);else shootBullets(G);if(G.sniper&&L.ammo[id]>0)setTimeout(()=>snd('bolt'),450)}
@@ -1568,30 +1896,32 @@ function update(dt){simT+=dt;
  if(ZM.on)sx=sz=0; // zoomed: no moving
  const m=Math.hypot(sx,sz);if(m>1){sx/=m;sz/=m}
  const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
- const pv=7*(inWater(P)?HZ.slow:1)*(curGun().slow&&firing&&SP.spin>0?curGun().slow:1);P.x+=(cy*sx+sy*sz)*pv*dt;P.z+=(-sy*sx+cy*sz)*pv*dt;pushOut(P,.5);
+ const pv=7*(inWater(P)?HZ.slow:1)*(curGun().slow&&firing&&SP.spin>0?curGun().slow:1),px0=P.x,pz0=P.z;P.x+=(cy*sx+sy*sz)*pv*dt;P.z+=(-sy*sx+cy*sz)*pv*dt;pushOut(P,.5);
  P.vy-=22*dt;P.y+=P.vy*dt;if(MAP.lvl){const fl=floorL(P.x,P.z,P.y),cl=ceilL(P.x,P.z,P.y);if(P.y+1.75>cl){P.y=cl-1.75;P.vy=Math.min(0,P.vy)}if(P.vy<=0&&P.y<=fl+(P.ground?.65:0)){P.y=fl;P.vy=0;P.jumps=0;P.ground=true}else if(P.y>fl+.05)P.ground=false} // levelled maps: snap down slopes and small drops, bump the head on a bridge
  else{const fl=floorAt(P);if(P.vy<=0&&P.y<=fl){P.y=fl;P.vy=0;P.jumps=0;P.ground=true}else if(P.y>fl+.05)P.ground=false}
+ P.sp=Math.hypot(P.x-px0,P.z-pz0)/Math.max(dt,1e-4);if(Math.hypot(P.x-CAMP.x,P.z-CAMP.z)>LF.gren.campR){CAMP.x=P.x;CAMP.z=P.z;CAMP.t=0}else CAMP.t+=dt;LFT=0; // (GA v0.9) how fast you move, how long you've stayed put (soldiers' aim and grenades)
  P.walk+=dt*Math.min(1,m)*(P.ground?9:0);P.pitch=Math.max(-1.35,Math.min(1.35,P.pitch));
  cam.position.set(P.x,P.y+1.6+Math.sin(P.walk)*.045*Math.min(1,m)*(P.ground?1:0),P.z);cam.rotation.set(P.pitch,P.yaw,0);
  // weapon
  if(P.fcd>0)P.fcd-=dt;else if(!firing)P.fcd=0;if(P.rel>0){P.rel-=dt;if(P.rel<=0){P.rel=0;L.ammo[curId()]=curGun().mag}}
  if(L.swapT>0){const was=L.swapT;L.swapT=Math.max(0,L.swapT-dt);if(was>SWAP_T/2&&L.swapT<=SWAP_T/2){L.cur=L.swapTo;showModel()}}
- updateGrenades(dt);updateRockets(dt);updateDiscs(dt);updateCrate(dt);
+ updateGrenades(dt);updateRockets(dt);updateDiscs(dt);updateCrate(dt);updateLG(dt);updatePods(dt);
  {const G=curGun();if(G.spin){if(firing&&L.swapT<=0&&P.rel<=0&&L.ammo[curId()]>0){SP.spin=Math.min(G.spin,SP.spin+dt);if(SP.spin>=G.spin)SP.hold+=dt}else{SP.spin=Math.max(0,SP.spin-dt*1.5);SP.hold=0}GM.shredder.userData.rot.rotation.z+=dt*45*SP.spin/G.spin}else SP.spin=SP.hold=0}
  if(curGun().charge){const G=curGun();if(firing&&L.swapT<=0&&P.rel<=0&&P.fcd<=0&&L.ammo[curId()]>0){CH.on=1;CH.t+=dt}else if(CH.on&&!firing){if(L.swapT<=0&&P.rel<=0)chargeShot(G,CH.t>=G.full);CH.on=0;CH.t=0}else if(L.swapT>0||P.rel>0){CH.on=0;CH.t=0}}
  else{CH.on=0;CH.t=0;if(firing)fire()}
- P.kick=Math.max(0,P.kick-dt*10);flashT-=dt;flash.visible=flashT>0;flash.rotation.z=Math.random()*3;
+ DSRC='';P.kick=Math.max(0,P.kick-dt*10);flashT-=dt;flash.visible=flashT>0;flash.rotation.z=Math.random()*3;
  const rl=P.rel>0?Math.sin(Math.PI*(1-P.rel/(P.relMax||1))):0,sw=L.swapT>0?Math.sin(Math.PI*(1-L.swapT/SWAP_T)):0; // reload tilt; swap: lower and raise
  gun.position.set(GX+Math.sin(P.walk*.5)*.012,GY+Math.abs(Math.cos(P.walk*.5))*.01-.18*rl-.38*sw,GZ+P.kick*.06);
  gun.rotation.x=P.kick*.06+.5*rl-.6*sw;
  P.lastHurt+=dt;if(P.lastHurt>4)P.hp=Math.min(100,P.hp+6*dt);
  updateHaz(dt);if(state!=='play')return;hazTick(P,dt,[HZ.lava.dmgP,HZ.wat.dmgP],d=>{H.pDmg+=d;hurtPlayer(d)});if(state!=='play')return;
  // waves
- for(const w of WP.slice()){w.t-=dt;const k=1-w.t/WARP_T;w.i.scale.setScalar(.15+.85*k);
+ for(const w of WP.slice()){w.t-=dt;if(w.pod){podTick(w,dt);if(state!=='play')return;continue}const k=1-w.t/WARP_T;w.i.scale.setScalar(.15+.85*k);
   if(w.t<=0&&MAP.hidden&&(w.mv||0)<3){ro.copy(cam.position);rd.set(w.x,w.y+1.2,w.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5){w.mv=(w.mv||0)+1;[w.x,w.z,w.y]=spotL(1);w.g.position.set(w.x,w.y+.04,w.z);w.t=WARP_T;continue}} // (GA v0.7.2) Arcology: a warp you can now see moves to a hidden spot
   if(w.t<=0){scene.remove(w.g);WP.splice(WP.indexOf(w),1);if(w.keep){const e=w.keep;e.x=w.x;e.z=w.z;e.y=w.y;e.vy=0;e.rise=0;e.g.scale.setScalar(.01);scene.add(e.g);e.sb.visible=true;E.push(e)}else makeEnemy(w.type,w.x,w.z,w.y)}}
  if(W.q.length){W.spawnT-=dt;
-  if(foe==='axiarchs'){if(W.spawnT<=0&&E.length+WP.length<14){startWarp(W.q.pop());snd('warp');W.spawnT=Math.max(.5,1.3-W.n*.06)}}
+  if(foe==='lastfist'){if(W.spawnT<=0&&E.length+WP.reduce((a,w)=>a+w.sq.length,0)<LF.cap){startPod(W.q.pop());W.spawnT=Math.max(1,2.2-W.n*.1)}}
+  else if(foe==='axiarchs'){if(W.spawnT<=0&&E.length+WP.length<14){startWarp(W.q.pop());snd('warp');W.spawnT=Math.max(.5,1.3-W.n*.06)}}
   else if(W.spawnT<=0&&E.length<24){if(MAP.lvl){const [x,z,y]=spotL();makeEnemy(W.q.pop(),x,z,y)}else{const [hx,hz]=HIVES[Math.random()*4|0];makeEnemy(W.q.pop(),hx*.9+(Math.random()-.5)*4,hz*.9+(Math.random()-.5)*4)}W.spawnT=Math.max(.25,.9-W.n*.05)}}
  else if(!E.length&&!WP.length){if(W.n&&W.brk===4){banner('Wave '+W.n+' cleared');P.hp=Math.min(100,P.hp+30);L.slots.forEach(id=>L.ammo[id]=GUNS[id].mag);P.rel=0;if(W.n>=2)spawnCrates(W.n>=CRATE.from?CRATE.n1:CRATE.n0)}W.brk-=dt;if(W.brk<=0){startWave();W.brk=4}}
  // enemies
@@ -1601,7 +1931,7 @@ function update(dt){simT+=dt;
   if(e.fbT>0){e.fbT-=dt;e.fbA=(e.fbA||0)+GUNS.flare.fburn*dt;if(e.fbA>=2){const h=hitT;hurtEnemy(e,e.fbA,tmp.set(e.x,e.y+e.T.size,e.z),1,1);hitT=h;e.fbA=0;if(e.hp<=0)continue}}
   if(e.arcT>0){e.arcT-=dt;e.shT=0} // the Arc Caster: no shield recharge
   if(e.chl>0&&simT-(e.chS||0)>.25)e.chl=Math.max(0,e.chl-dt*.8); // the Cryo's chill fades
-  if(e.frz>0){e.frz-=dt;e.mat.emissive.setHex(0x6fb4dc);if(e.shMax){e.sb.position.set(e.x,e.y+e.hh,e.z);e.sb.quaternion.copy(cam.quaternion)}continue} // frozen: no moving, no attacks
+  if(e.frz>0){e.frz-=dt;e.mat.emissive.setHex(0x6fb4dc);if(e.beam)e.beam.visible=false;if(e.shMax){e.sb.position.set(e.x,e.y+e.hh,e.z);e.sb.quaternion.copy(cam.quaternion)}continue} // frozen: no moving, no attacks
   if(e.shMax){e.shT+=dt;if(e.shT>=SH_WAIT&&e.sh<e.shMax)e.sh=Math.min(e.shMax,e.sh+e.shMax*SH_RATE*dt);
    e.sb.position.set(e.x,e.y+e.hh*Math.max(.01,e.rise),e.z);e.sb.quaternion.copy(cam.quaternion);e.fill.scale.x=Math.max(.001,e.bw*e.sh/e.shMax)}
   if(e.burnT>0){e.burnT-=dt;e.bAcc=(e.bAcc||0)+GUNS.flamer.burn*dt;if(e.bAcc>=3){const h=hitT;tmp.set(e.x,e.y+e.T.size,e.z);hurtEnemy(e,e.bAcc,tmp,GUNS.flamer.shMul,1);hitT=h;e.bAcc=0;burst(e.x,e.y+e.T.size*1.3,e.z,0xff9a3d,2,3);if(e.hp<=0)continue}} // the Flamer's burn: 6 a second for 1.5 s after the last lick
@@ -1645,7 +1975,8 @@ function update(dt){simT+=dt;
   hazTick(e,dt,[HZ.lava.dmgE,HZ.wat.dmgE],d=>{H.eDmg+=d;hurtEnemy(e,d,tmp.set(e.x,e.y+e.T.size,e.z));if(e.hp<=0)H.eKill++});if(e.hp<=0)continue;
   {const fl=floorAt(e);e.leap-=dt;if((e.type==='swarmer'||e.type==='shardling')&&e.y<=fl+.01&&P.y-e.y>.8&&d<5.5&&e.leap<=0){e.vy=12;e.leap=1.2}
    e.vy-=22*dt;e.y+=e.vy*dt;const f2=floorAt(e);if(e.vy<=0&&e.y<=f2){e.y=f2;e.vy=0}}}
-  if(e.ax){ // Axiarchs hover; a Bastion turns slowly (0.8 rad/s), so you can get round its barrier
+  if(e.lf)lfPose(e,dt,mx,mz);
+  else if(e.ax){ // Axiarchs hover; a Bastion turns slowly (0.8 rad/s), so you can get round its barrier
    const want=Math.atan2(dx,dz);let df=want-e.face;df=Math.atan2(Math.sin(df),Math.cos(df));
    if(T.bastion)e.face+=Math.max(-.8*dt,Math.min(.8*dt,df));else if(!(e.aim>0))e.face=want;
    e.g.position.set(e.x,e.y+.1+Math.sin(e.t*2.2)*.06,e.z);e.g.rotation.y=e.face;e.flt.forEach((f,i)=>{f.position.y+=Math.sin(e.t*2.6+i*2)*.004})}
@@ -1668,6 +1999,8 @@ function lastArrows(){const show=state==='play'&&W.n>0&&!W.q.length&&!WP.length&
   const on=!behind&&Math.abs(x)<.92&&Math.abs(y)<.85;let px,py,ang;
   if(on){px=W2+x*W2;py=H2-y*H2;ang=90}else{const k=1/Math.max(Math.abs(x)/.9,Math.abs(y)/.72,1e-6);px=W2+x*k*W2;py=H2-y*k*H2;ang=Math.atan2(-y,x)*180/Math.PI}
   put(el,'display','block');put(el,'transform',`translate(${Math.round(px)}px,${Math.round(py)}px) rotate(${Math.round(ang)}deg)`)})}
+// enemies left in the wave: queued (a Last Fist squad counts each soldier), on the field, warping or in a falling pod
+const leftN=()=>W.q.reduce((a,q)=>a+(Array.isArray(q)?q.length:1),0)+WP.reduce((a,w)=>a+(w.sq?w.sq.length:1),0)+E.length;
 // DOM writes only when a value changes (the HUD is read every frame, but written only on change)
 const SC=new WeakMap();
 function put(el,k,v){let o=SC.get(el);if(!o)SC.set(el,o={});if(o[k]===v)return;o[k]=v;
@@ -1693,7 +2026,9 @@ function frame(){requestAnimationFrame(frame);const f0=performance.now();
  {const G=curGun();put($('ammot'),'text',L.swapT>0?'Swapping':P.rel>0?'Reloading':L.ammo[curId()]+' / '+G.mag);put($('g0'),'text',GUNS[L.slots[0]].name);put($('g1'),'text',GUNS[L.slots[1]].name);
   const a=L.swapT>0?L.swapTo:L.cur;put($('g0'),'.on',a===0);put($('g1'),'.on',a===1);put($('zoom'),'display',state==='play'&&curId()==='longshot'&&L.swapT<=0?'grid':'none');{const G=curGun(),k=G.charge?Math.min(1,CH.t/G.full):0;put($('chg'),'display',CH.on&&CH.t>.08?'block':'none');put($('chg').firstChild,'width',Math.round(k*100)+'%');put($('chg'),'.full',k>=1)}if(ZM.on&&(curId()!=='longshot'||state!=='play'))zoomSet(0)}
  crateHud();put($('kills'),'text',String(P.kills));
- put($('wave'),'text','Wave '+Math.max(1,W.n));put($('left'),'text',W.n?(W.q.length+E.length+WP.length)+' '+FOES[foe].name+' left':'Get ready');
+ put($('wave'),'text','Wave '+Math.max(1,W.n));put($('left'),'text',W.n?leftN()+' '+FOES[foe].name+' left':'Get ready');
+ {const b=E.find(e=>e.T.boss);put($('boss'),'display',state==='play'&&b?'block':'none');if(b)put($('bossf'),'width',Math.max(0,Math.round(b.hp/b.T.hp*1000)/10)+'%')} // (GA v0.9) the Titan's health bar
+ SUPA=Math.max(0,SUPA-dt*2.5);put($('sup'),'opacity',state==='play'&&SUPA>0?String((RC>>1)&1?.9:.5):'0'); // a Heavy's burst: the screen's edges flash
  if(MAP.cull)MAP.cull();renderer.render(scene,cam);RC++;
  if(state==='play'){const w=performance.now()-f0;PERF.n++;PERF.ms+=w;PERF.max=Math.max(PERF.max,w)}}
 // every material compiled now (all maps, both factions' spawners, guns, crate) so nothing stalls when a map is picked or a match starts
@@ -1703,7 +2038,7 @@ frame();
 // shown once, when it is ready: the first frame is drawn, then the menu and the arena fade in together
 requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('ready');
  const done=()=>{if(READY)return;READY=true;onReady()};$('ov').addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')done()},{once:true});setTimeout(done,1500)}));
-if(/[?&]test\b/.test(location.search))window.GA={step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK};
+if(/[?&]test\b/.test(location.search))window.GA={step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
 })();
 </script>
 </body>

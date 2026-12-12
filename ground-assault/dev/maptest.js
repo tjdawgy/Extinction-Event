@@ -5,7 +5,7 @@
 const K=require('./kit');const [map,foe,hs]=process.argv.slice(2);const HI=hs.split(',').map(Number);
 (async()=>{const br=await K.chromium.launch();const R={map,foe,hi:HI};
  {const {page,errs}=await K.open(br);await K.deploy(page,map,foe);
-  R.reach=await page.evaluate(([HI])=>{GA.hold(1);GA.E.slice().forEach(GA.drop);const types=[...new Set(Object.keys(GA.TYPES).filter(k=>!!GA.TYPES[k].ax===(GA.foe==='axiarchs')&&!GA.TYPES[k].temp))];
+  R.reach=await page.evaluate(([HI])=>{GA.hold(1);GA.E.slice().forEach(GA.drop);const types=[...new Set(Object.keys(GA.TYPES).filter(k=>!!GA.TYPES[k].ax===(GA.foe==='axiarchs')&&!!GA.TYPES[k].lf===(GA.foe==='lastfist')&&!GA.TYPES[k].temp))];
    const sp=GA.map.spawns.slice().sort((a,b)=>Math.hypot(b[0]-HI[0],b[1]-HI[1])-Math.hypot(a[0]-HI[0],a[1]-HI[1])).slice(0,4),out={};
    const fix=()=>Object.assign(GA.P,{x:HI[0],z:HI[1],y:HI[2],vy:0,hp:100});
    for(const t of types){out[t]=[];for(const s of sp){fix();const e=GA.makeEnemy(t,s[0],s[1],s[2]||0);e.rise=1;let tt=null;

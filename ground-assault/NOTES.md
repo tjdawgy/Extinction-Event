@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.8.5**
+Version: **GA v0.9**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -644,7 +644,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   log), `multi.js`, `probe.js` (one enemy and a fixed player), `ctrl.js` (jump while firing),
   `back.js` (backstop timings); GA v0.7.1: `maptest.js` (one map: every enemy type to the
   highest spot, waves 1-3, 6-8 and 10-12 with the bot held there), `perf.js` (frame time),
-  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). GA v0.8.3: `guntest.js` (damage per shot by distance and enemy). GA v0.8.4: `guncheck.js` (the new guns' behaviour with real touch events), `gunshots.js` (gun screenshots). GA v0.8.5: `guncheck5.js` (Disc, Cryo, Charge Pistol), `dps.js` (damage a second per gun), `gunplay.js` (waves with crates and the guns), `gunperf.js` (frame time while firing). Needs Node and Playwright with Chromium; run from `dev/`,
+  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). GA v0.8.3: `guntest.js` (damage per shot by distance and enemy). GA v0.8.4: `guncheck.js` (the new guns' behaviour with real touch events), `gunshots.js` (gun screenshots). GA v0.8.5: `guncheck5.js` (Disc, Cryo, Charge Pistol), `dps.js` (damage a second per gun), `gunplay.js` (waves with crates and the guns), `gunperf.js` (frame time while firing). GA v0.9: `lftest.js` (one map against the Last Fist: the bot on the map's highest reachable spot shooting only what it sees itself; waves 1-3, 5, 6-8 and 10: done, respawns, stalls, spawn-to-contact, what the soldiers did, every soldier hit checked against the visible geometry; the Titan from the 4 farthest spawns), `lfwaves.js` (wave length by faction, the bot at the start spot). GA v0.9.1: `lfshots.js` (Last Fist screenshots, the picker at 667 x 375), `lfguns.js` (the guns against the soldiers and the Titan). Needs Node and Playwright with Chromium; run from `dev/`,
   e.g. `node stuck.js isle,spire bloomhost 10`.
 
 ## Rules for working on it
@@ -687,6 +687,91 @@ is ignored and dropped on the next save.
 - Touch aim assist (light, bullet guns only): when you fire on touch and the crosshair is
   within about 4 degrees of an enemy that no cover hides, the shot goes to that enemy.
 
+- **Last Fist** (GA v0.9; GA v0.9.1 added the Sniper, the Medic and the Titan): a renegade
+  Last Fist garrison, the player's own army gone bad. Red team colour (the player is blue),
+  the same Last Fist look (flat crisp armour plates in box shapes, no glow, halos or blur).
+  - Drop pods (`startPod`, `podSpot`, `podTick`, `podLand`, `LF.pod`): a flat orange ring with a
+    cross marks the spot for 2 s (2.5 s for the Titan), the pod falls the last 0.35 s, slams
+    down (40 to the player under it and pushed clear, 55 under the Titan; 120 to enemies), the
+    soldiers step out and the empty pod stays 6 s. Spots are 35-50 m from the player, out of
+    sight where possible (on Arcology the hidden spots; a pod the player can see there moves,
+    up to 3 times), never in a hazard; under a roof the pod drops from just below it.
+  - Fairness (`lfShot`, `lfSees`, `LF.acc`): every shot draws a tracer (stopping 2.2 m short of
+    the player's eye, a hit's off to one side); a soldier fires only if it sees you AND you
+    could see it (a clear line from its gun to your chest and from your eye to its upper
+    body); no shot through cover (checked again on every round, from its body and from its muzzle); hit chance falls with
+    distance (full to 8 m, down to 30% at 53 m) and is x0.55 while you move, x0.65 in the air.
+  - Marine (wave 1+; 60 health, 6 a round, bursts of 3-5): moves between cover spots near it
+    9-26 m from you (`lfCoverTry`: something solid within 3.5 m hides it crouched, and it can
+    peek: stand up over low cover or step to the side), peeks out for short bursts, stays up
+    0.5 s after one, comes 2.5 m closer each move; in pairs, one fires while the other moves
+    round you (a spot about 80° round from its partner); under 35% health it falls back to
+    cover 16-34 m away. A grenade (`lfGrenOk`, `lfThrow`): you stayed within 2.5 m for 3.5 s out
+    of its sight, 7-26 m away; a red ring marks where it lands for the 0.9 s flight plus a
+    1.2 s fuse (2.1 s warning), 40 at the centre to 20 at 3.2 m, never through a wall; one in the air at a time,
+    5 s between any two, 12 s for one Marine. If it hasn't seen you for 4 s it walks to a
+    firing spot 6-28 m from you with a clear line (`fireSpot`). On the way it stops where it first
+    sees you and fires 5 times from there before it moves. In waves of 6 or more, the last 3 stop
+    hiding and come at you (`lfPush`). Within 7 m and seeing you it stands its ground.
+  - Heavy (wave 2+; 300 health, slow): walks at you along the routes, never takes cover; bursts
+    of 14 (4 a round) that flash the screen's edges orange (suppression feedback only, no
+    effect on aim); stops at 10 m; finds a firing spot when it can't see you.
+  - Sniper (wave 3+; 60 health): a perch 22-48 m away with a clear line, higher the better
+    (`sniperSpot`); a thin red laser locks on for 1.5 s, the 42-damage shot hits only if you
+    are still in its line of sight when it fires; 2.4 s between shots; moves after two.
+  - Medic (wave 4+; 50 health, no weapon): keeps 3.5 m behind the most hurt soldier within 30 m
+    and heals it 20 a second with a flat green beam (within 8 m, line of sight).
+  - Titan walker (mini-boss, waves 5, 10, 15 ...; 1000 health, about 4 m tall): armour x0.5
+    against every gun but the Gauss Rifle and the Breacher (x1.25); a cannon shell 45 at the centre to
+    22 at 3.2 m (a red ring where it lands, 1.4 s ahead, after a 0.5 s brace) every 4.2 s out to
+    55 m; a stomp 32 within 5.2 m (a ring round its feet, 0.6 s) that knocks you 3 m away;
+    walks the big-body routes (ramps only where wide enough); where it can't reach you it
+    finds a spot below to shell you from (`titanSpot`). A boss bar at the top of the screen,
+    below the viewer's top strip.
+  - Weapons: the Arc Caster chains to 2 more soldiers and 2.5 m further between them; the Flare
+    Pistol's outline shows soldiers behind cover; the Cryo Projector slows the Titan but never
+    freezes it; Longshot head hits work on every soldier.
+  - Routing: soldiers never leap; every type uses the ramps (`goalField` routes to a chosen
+    spot, cached). The stuck backstop, last-enemy arrows and wave pacing are kept; a soldier
+    that hasn't seen you for 45 s comes back in a new pod (`LF.lost`, counted as a respawn); the
+    Titan after 20 s (`LF.lostB`), in a pod at a spot it can shell you from (`podSiege`: 12-45 m away,
+    a clear line from its cannon, never in a hazard, in sight if need be).
+  - Wave n (`lfWave`, `LFW`): 2 + n Marines in pairs (2 fewer on Titan waves); Heavies
+    1 + floor((n-2)/2) from wave 2; Snipers 1 + floor((n-3)/3) from wave 3; Medics
+    1 + floor((n-4)/3) from wave 4, each riding with a pair; the Titan every 5th wave, about
+    40% of the way in. A pod every 2.2 s less 0.1 s a wave (at least 1 s), at most 12 alive or falling.
+    `LFW.p2` 0 is GA v0.9's waves (Marines and Heavies only). In GA v0.9 `LFW.p2` is 0: the Sniper, the Medic
+    and the Titan are in the code but never sent (GA v0.9.1 turns them on).
+  - Measured (GA v0.9.1, headless 844 x 390 with touch, god-mode bots; `dev/lfwaves.js`, `dev/lftest.js`,
+    `dev/gunperf.js`, `dev/lfguns.js`):
+    - Wave length, waves 1-10 added up (seconds of game time; the bot at the start spot, 100 a second out to
+      60 m, shooting only what it has seen for 0.3 s): Scorched Outpost 247 against the Bloomhost's 240, Arcology
+      432 / 390, Cliff Station 250 / 256, The Spire 368 / 309, Plateau Isle 304 / 283, Lava Rift 211 / 192;
+      Flooded Ruins waves 4-7 390 / 362 (both slow there: the start roof is hard to reach; 13 and 12
+      backstop respawns). The Titan waves are the longest (5: 33-66 s, 10: 47-68 s).
+    - The bot on each map's highest reachable spot (45 a second, 40 m), waves 1-3, 5, 6-8 and 10: every
+      wave cleared on every map, no console errors, no soldier hit through visible geometry (Arcology: 14
+      grazes over a 1.1 m parapet's top edge, the line clear 10 cm higher). Backstop respawns per run
+      0-4, except Arcology waves 6-8 (10). Spawn-to-contact: Plateau Isle 5-11 s, Flooded Ruins 9-17 s, Cliff
+      Station 17-27 s, Lava Rift 21-31 s, Arcology 24-26 s, Scorched Outpost 30-38 s, The Spire 36-44 s.
+    - The Titan from the 4 spawns farthest from that spot: it shells the player within 9-10 s on Plateau
+      Isle, 17-32 s on Scorched Outpost, 22-29 s on Cliff Station, 19-42 s on The Spire, 23 s on Arcology and
+      Flooded Ruins (a siege pod after 20 s lost), 23-70 s on Lava Rift.
+    - Grenade markers show 2.1 s before the blast (0.9 s flight + 1.2 s fuse); Sniper lasers 1.5 s before
+      the shot.
+    - Frame time, Arcology wave 10 (the Titan wave), real frames: 1.8 ms idle, 2.1-2.6 ms firing the
+      Shredder, Breacher or Arc Caster (the Bloomhost's wave 10: 1.6-2.6 ms).
+    - Guns: one Gauss Rifle shot on the Titan 162.5 (130 x 1.25), a Breacher rocket 210, an Assault Rifle
+      round 7 (14 x 0.5); the Arc Caster hits 6 of 6 Marines 1.6 m apart (4 of 6 Swarmers); the Flare marks
+      the Marine it hits and one 2 m away; 3 s of Cryo on the Titan: 0.4 speed, never frozen; the Longshot
+      (zoomed) 300 on a Marine's head, 150 on its body.
+  - Design calls (not in the brief): pods hurt the soldiers they land on too; a hit's tracer stops short
+    of your eye; "sees you" is two-way (fairer than one ray); the Heavy's edge flash is the only
+    suppression effect; Medics have no weapon and no cover; the Titan counts as big for the Cryo
+    (slows to 40%); grenades hurt soldiers at 60%; one cover search a frame for all soldiers together;
+    the last 3 soldiers of a wave of 6+ stop hiding; a soldier lost for 45 s (the Titan 20 s) comes back
+    in a pod, counted as a backstop respawn; Part 1 shipped with Part 2's code switched off (`LFW.p2`).
+
 ## Best waves
 Saved per map and enemy pairing in localStorage key `ga-bests` (JSON, e.g.
 `{"outpost/bloomhost":7,"rift/axiarchs":4}`) and shown on the start screen for the
@@ -706,6 +791,10 @@ the Bloomhost.
   is held), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause.
 
 ## Version history
+- GA v0.9 — Last Fist as a third enemy: a renegade garrison in red that arrives by drop pod (a marker 2 s ahead, the pod
+  hurts what it lands on); Marines (cover, peeks, pairs that flank, grenades with a marker) and Heavies (long bursts, the
+  screen's edges flash); every shot a tracer, no shot unless it sees you and you could see it; height-aware routes, no
+  leaping; `dev/lftest.js`, `dev/lfwaves.js`; `dev/maptest.js` leaves Last Fist types out of the other factions' runs.
 - GA v0.8.5 — three more guns: Ricochet Disc (bounces, passes through), Cryo Projector (chill, freeze, double hit),
   Charge Pistol (tap or hold); Flare Pistol 50 + 6/s (was 20 + 4/s); damage-a-second table for all 16 guns; `dev/guncheck5.js`,
   `dps.js`, `gunplay.js`, `gunperf.js`.
