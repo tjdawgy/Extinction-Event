@@ -17,8 +17,8 @@ function logEvText(e, me, g) { // one log event as a line of text (me: written f
     case 'D': return `${B(a)} destroyed${x === -1 ? ' by the storm' : ''}`;
     case 'N': return `Captured the ${nodeLabel(a)}`;
     case 'L': return `Lost the ${nodeLabel(a)}`;
-    case 'R': return `Took the ${nodeLabel(a)}: +${b} credits`; // v2.71
-    case 'Q': return `Killed a relic guard (${UDEF[a] ? UDEF[a].name : a})`; // v2.71
+    case 'R': return a === 'fer7' ? `Cleared a Feral pack: +${b} credits` : `Took the ${nodeLabel(a)}: +${b} credits`; // v2.71; v3.18 (b7h): a Feral pack's bounty
+    case 'Q': return UDEF[a] && UDEF[a].feral ? `Killed a ${UDEF[a].name}` : `Killed a relic guard (${UDEF[a] ? UDEF[a].name : a})`; // v2.71
     case 'A': return a === 'strike' ? `Orbital Strike: ${Math.round(b || 0)} damage, ${x || 0} destroyed` : a === 'shield' ? `Emergency Shield: ${Math.round(b || 0)} damage blocked` : a === 'repair' ? `Repair Pulse: ${Math.round(b || 0)} HP restored`
       : a === 'frenzy' ? `Frenzy Bloom: ${Math.round(b || 0)} organisms frenzied` : a === 'brood' ? `Emergency Brood: ${Math.round(b || 0)} Skitterlings hatched`
       : a === 'mwarp' ? `Mass Warp: ${Math.round(b || 0)} units warped` : a === 'overcharge' ? `Shield Overcharge: ${Math.round(b || 0)} damage blocked, ${Math.round(x || 0)} shields restored` // v2.28

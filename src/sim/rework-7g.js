@@ -81,7 +81,7 @@ function crowd7g(u, e, tu, tv, mx, mv) {
       const df = Math.hypot(f.u - u.u, f.v - u.v); if (df > R + C.reach + (f.half || 0)) continue;
       const rr = Math.max(14, (R + (f.half || 0)) * 0.85);
       for (let k = 0; k < 12; k++) {
-        const a = k * Math.PI / 6, x = clamp(f.u + Math.cos(a) * rr, 0, L), y = f.v + Math.sin(a) * rr, dd = Math.hypot(x - u.u, y - u.v);
+        const a = (NAV.h7 ? Math.atan2(u.v - f.v, u.u - f.u) : 0) + k * Math.PI / 6, x = clamp(f.u + Math.cos(a) * rr, 0, L), y = f.v + Math.sin(a) * rr, dd = Math.hypot(x - u.u, y - u.v);
         if (dd >= bd || navShut(x, y) || !navClear(u.u, u.v, x, y) || friend7g(g, u, x, y)) continue;
         bd = dd; best = [x, y];
       }
@@ -91,7 +91,7 @@ function crowd7g(u, e, tu, tv, mx, mv) {
   // spread: a free spot outside the narrow ground, beside or behind (never further into the opening)
   let best = null, bd = 1e9;
   for (const r of C.tries) for (let k = 0; k < 16; k++) {
-    const a = k * Math.PI / 8, cu = Math.cos(a), cv = Math.sin(a), x = clamp(u.u + cu * r, 0, L), y = u.v + cv * r;
+    const a = (NAV.h7 ? Math.atan2(mv, mx) : 0) + k * Math.PI / 8, cu = Math.cos(a), cv = Math.sin(a), x = clamp(u.u + cu * r, 0, L), y = u.v + cv * r;
     if (cu * mx + cv * mv > C.back || navShut(x, y) || ck7f2(x, y) <= B7F2.q.w || !navClear(u.u, u.v, x, y) || friend7g(g, u, x, y)) continue;
     if (r < bd) { bd = r; best = [x, y]; }
   }
@@ -187,6 +187,7 @@ function expandCheck(g, s, i) {
   if (g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;
   if (exB7g(g, i)) return { ok: false, msg: exB7g(g, i).side === s ? 'Your expansion already stands here' : 'The enemy holds this site' };
+  if (fer7Site(g, i)) return { ok: false, msg: 'Ferals guard this site: clear them first' }; // v3.18 (b7h)
   const pads = exPadsOf7(g, i);
   if (pads.some(b => b.side !== s)) return { ok: false, msg: 'Enemy buildings still stand on this site: destroy them first' };
   const [u, v] = S.at, R = B7G.ex.r;
@@ -373,6 +374,7 @@ function ai7g(g, s, D, P, mine, theirs, myV, thV) {
     for (let i = 0; i < g.ex7.length; i++) {
       const S = MAP.sites[i], kn = exKnow7g(g, s, i), rebuild = g.ex7[i].o === s && !g.ex7[i].b;
       if (exB7g(g, i) && exB7g(g, i).side === s) continue;
+      if (fer7Site(g, i)) continue; // v3.18 (b7h): Ferals guard it (ai7h decides when to clear them)
       if (!rebuild && (kn !== 'free' || own >= K.max)) continue;
       if (!K.kinds.includes(S.kind) || (S.kind === 'safe' && S.near !== s && S.near !== -1)) continue; // its own safe sites (and the contested ones)
       if (S.kind === 'contested' && K.cont && g.t < K.cont) continue;

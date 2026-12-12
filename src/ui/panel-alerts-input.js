@@ -208,7 +208,8 @@ function handleEvents() {
     else if (e.type === 'extStart') sndPlay('rumble');
     else if (e.type === 'ev7b') ev7bUi(e); // v3.08 (b7b): the map's event: a banner and a cue (src/ui/events-7b.js)
     else if (e.type === 'ev7bNode') ev7bNodeUi(e);
-    else if (e.type === 'ex7') ex7Ui(e); // v3.17 (b7g): expansions
+    else if (e.type === 'ex7') ex7Ui(e);
+    else if (e.type === 'fer7') fer7Ui(e); // v3.18 (b7h): a Feral pack's bounty (src/ui/ferals-7h.js) // v3.17 (b7g): expansions
     else if (e.type === 'ev7cAnn' || e.type === 'ev7cPile' || e.type === 'ev7cClear') ev7cUi(e); // v3.10 (b7c): rockslides
     else if (e.type === 'ev7dTide') ev7dUi(e); // v3.11 (b7d): the tide
     else if (e.type === 'ev7eAnn' || e.type === 'ev7eTide' || e.type === 'ev7eBreak' || e.type === 'ev7eCollapse') ev7eUi(e); // v3.13 (b7e): The Citadel's walls; high tide 10 s ahead

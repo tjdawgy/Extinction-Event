@@ -141,6 +141,7 @@ function newGame(diffKey, opts = {}) {
   if (opts.map === 'citadel' && !rwInit(opts.rework).b7e) throw new Error('The Citadel needs batch 7e (REWORK.b7e)'); // v3.13
   if (opts.map === 'dustbasin' && !rwInit(opts.rework).b7f) throw new Error('Dust Basin needs batch 7f (REWORK.b7f)'); // v3.14
   if (opts.map === 'frontier' && !(rwInit(opts.rework).b7g && rwInit(opts.rework).b7f)) throw new Error('Frontier needs batches 7f and 7g (REWORK.b7f, REWORK.b7g)'); // v3.17
+  if (opts.map === 'frontier') frVar7h(rwB7h({ rw: rwInit(opts.rework) }) ? 2 : 1); // v3.18 (b7h): Frontier v2 (the back ramps) with b7h on
   if (opts.map === 'riftcanyon') rcVar7d(rwInit(opts.rework).b7d ? 2 : 1); // v3.11 (b7d): Rift Canyon v2 (wider chokes, two-abreast passages) with b7d on
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
@@ -169,6 +170,7 @@ function newGame(diffKey, opts = {}) {
   setup7a(g, opts); // v3.07 (b7a): node types (src/sim/rework-7a.js; nothing with b7a off)
   setup7b(g, opts); setup7e(g); setup7g(g); /* v3.17 (b7g): Frontier's expansion sites (src/sim/rework-7g.js) */ // v3.13 (b7e): The Citadel's walls (src/sim/rework-7e.js; nothing on another map or with b7e off) // v3.08 (b7b): the map's extinction event and the 30-minute limit (src/sim/rework-7b.js; nothing with b7b off)
   spawnGuards(g); // v2.71: the relics' neutral guards (none on a map without relics)
+  setup7h(g); // v3.18 (b7h): Ferals on an open map's rich spots (src/sim/rework-7h.js)
   g.fog = [newFog(g, 0), newFog(g, 1)];
   updateVision(g);
   return g;

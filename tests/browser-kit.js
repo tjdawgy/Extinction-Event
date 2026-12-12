@@ -30,8 +30,8 @@ const COUNT_CANVAS_RESIZES = `(() => {
   Object.defineProperty(HTMLCanvasElement.prototype, 'height', { get: h.get, set(v) { bump(this); h.set.call(this, v); }, configurable: true });
 })();`;
 
-async function openPage(browser, device = PHONE, { countCanvasResizes = false, init = null, title = false, firstRun = false, teams = false, menu = 'mc' } = {}) {
-  const page = await browser.newPage({ viewport: { width: device.width, height: device.height }, deviceScaleFactor: 2 });
+async function openPage(browser, device = PHONE, { countCanvasResizes = false, init = null, title = false, firstRun = false, teams = false, menu = 'mc', dsf = 2 } = {}) {
+  const page = await browser.newPage({ viewport: { width: device.width, height: device.height }, deviceScaleFactor: dsf }); // dsf (v3.18): a 3× screen for the Sharpness setting
   if (countCanvasResizes) await page.addInitScript(COUNT_CANVAS_RESIZES);
   if (!teams) await page.addInitScript(() => { window.EE_FIXED_TEAMS = true; }); // v2.93: matches keep Blue and Red unless a test asks for the random team colours (teams: true)
   if (init) await page.addInitScript(init);

@@ -44,7 +44,7 @@ function ctlFree(T, air, r, pu, pv, ok, dir = 1) { // the free spot nearest (pu,
   for (let ring = 0; ring < CTRL.rings; ring++) { // dir (v2.92, batch 6b): the side's facing, so both sides walk the rings as mirror images (1: as before)
     const rad = ring * CTRL.ring, n = ring ? Math.max(6, Math.round(2 * Math.PI * rad / CTRL.ring)) : 1, a0 = ring * 0.9;
     for (let i = 0; i < n; i++) {
-      const a = a0 + i * 2 * Math.PI / n, u = pu + dir * Math.cos(a) * rad, v = pv + Math.sin(a) * rad / DY;
+      const a = a0 + i * 2 * Math.PI / n, u = pu + dir * Math.cos(a) * rad, v = pv + (NAV.h7 ? dir : 1) * Math.sin(a) * rad / DY; // v3.18 (b7h): on a 180° map the east side's rings turned, not mirrored
       if (ctlOpen(u, v, air) && !T.clash(u, v, air, r) && (!ok || ok(u, v))) return [u, v];
     }
   }

@@ -504,7 +504,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .anow{display:flex;align-items:center;gap:8px;margin-top:4px;min-height:40px}.anow .lbl{color:var(--muted);font-size:13px;white-space:nowrap}.anow b{font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.anow .ghost{height:40px;padding:0 14px;font-size:13px;flex:0 0 auto}.anow .ghost:disabled{opacity:.4}
 .box p.anote{margin:2px 0 0;font-size:11.5px}
 @media (max-width:560px){.aset{grid-template-columns:1fr}}
-@media (max-height:400px){.box.settings{padding:6px 14px 4px}.aset{margin-top:0}.aset .kicker{margin:0}.acol{gap:1px}.sethd .ghost{height:36px}.sethd h1{font-size:20px}.ashd{min-height:28px}.ashd .seg button{height:28px}.arng{height:26px}.atrk button{height:34px}.anow{min-height:36px;margin-top:2px}.anow .ghost{height:36px}.atrk button{padding:0 7px;gap:6px}}
+@media (max-height:400px){.box.settings{padding:6px 14px 4px}.aset{margin-top:0}.aset .kicker{margin:0}.acol{gap:1px}.sethd .ghost{height:36px}.sethd h1{font-size:20px}.ashd{min-height:26px}.ashd .seg button{height:26px}.arng{height:20px}.atrk button{height:34px}.anow{min-height:36px;margin-top:2px}.anow .ghost{height:36px}.atrk button{padding:0 7px;gap:6px}}
 /* v3.13 (batch 7e): the main menu: the game's modes in one column (Campaign and Multiplayer dimmed, coming soon) */
 .box.mm{width:min(460px,100%);text-align:center}
 .box.mm h1{margin-right:34px;margin-left:34px}
@@ -1140,7 +1140,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.17'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.18'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -2215,6 +2215,7 @@ function newGame(diffKey, opts = {}) {
   if (opts.map === 'citadel' && !rwInit(opts.rework).b7e) throw new Error('The Citadel needs batch 7e (REWORK.b7e)'); // v3.13
   if (opts.map === 'dustbasin' && !rwInit(opts.rework).b7f) throw new Error('Dust Basin needs batch 7f (REWORK.b7f)'); // v3.14
   if (opts.map === 'frontier' && !(rwInit(opts.rework).b7g && rwInit(opts.rework).b7f)) throw new Error('Frontier needs batches 7f and 7g (REWORK.b7f, REWORK.b7g)'); // v3.17
+  if (opts.map === 'frontier') frVar7h(rwB7h({ rw: rwInit(opts.rework) }) ? 2 : 1); // v3.18 (b7h): Frontier v2 (the back ramps) with b7h on
   if (opts.map === 'riftcanyon') rcVar7d(rwInit(opts.rework).b7d ? 2 : 1); // v3.11 (b7d): Rift Canyon v2 (wider chokes, two-abreast passages) with b7d on
   if (opts.map && !useMap(opts.map)) throw new Error(`no map ${opts.map}`); // v2.65: the match's map (the current one if none)
   const g = { t: 0, ents: [], projs: [], fx: [], parts: [], sides: [], abil: [], over: false, winner: -1, nid: 1,
@@ -2243,6 +2244,7 @@ function newGame(diffKey, opts = {}) {
   setup7a(g, opts); // v3.07 (b7a): node types (src/sim/rework-7a.js; nothing with b7a off)
   setup7b(g, opts); setup7e(g); setup7g(g); /* v3.17 (b7g): Frontier's expansion sites (src/sim/rework-7g.js) */ // v3.13 (b7e): The Citadel's walls (src/sim/rework-7e.js; nothing on another map or with b7e off) // v3.08 (b7b): the map's extinction event and the 30-minute limit (src/sim/rework-7b.js; nothing with b7b off)
   spawnGuards(g); // v2.71: the relics' neutral guards (none on a map without relics)
+  setup7h(g); // v3.18 (b7h): Ferals on an open map's rich spots (src/sim/rework-7h.js)
   g.fog = [newFog(g, 0), newFog(g, 1)];
   updateVision(g);
   return g;
@@ -2596,7 +2598,7 @@ function update(g, dt) {
   RDG.list = null; update2b(g); update3a(g); /* v2.84: remains */ update3b(g, dt); /* v2.85: barriers, knocks, Bulwark regen */ update4a(g); /* v2.86: marked targets */ update4b(g, dt); update5b(g); /* v2.88: swarm surge */ /* v2.87: pustules */ // v2.83: Titan cover, Worldbreaker cracks and ridges (RDG.list: this game's ridges, while its units move)
   update6i(g, dt); // v2.99 (batch 6i): flocks, Gnatclouds, snatched and dragged units, Skywyrms (src/sim/rework-6i.js)
   update6h(g, dt); // v2.98 (batch 6h): Warden auras, Bile Blooms, swallowed units, Queens' Mites (src/sim/rework-6h.js)
-  const n = g.ents.length; NAV.now = g.t; NAV.g6 = true; NAV.q7 = MAP.open && rwB7f2(g); NAV.g7 = NAV.q7 && rwB7g(g) ? g : null; /* v3.17 (b7g): the crowd fix and files (src/sim/rework-7g.js) */ /* v3.16 (b7f2): columns, yielding and the positional AI's goals (src/sim/rework-7f2.js) */ // v2.97 (b6g): moveNav's guard below // v2.65: the clock the navigation paths age by
+  const n = g.ents.length; NAV.now = g.t; NAV.g6 = true; NAV.q7 = MAP.open && rwB7f2(g); NAV.g7 = NAV.q7 && rwB7g(g) ? g : null; NAV.h7 = MAP.open && MAP.symmetry === 'rot180' && rwB7h(g); /* v3.18 (b7h): the mirror fix (src/sim/rework-7h.js) */ /* v3.17 (b7g): the crowd fix and files (src/sim/rework-7g.js) */ /* v3.16 (b7f2): columns, yielding and the positional AI's goals (src/sim/rework-7f2.js) */ // v2.97 (b6g): moveNav's guard below // v2.65: the clock the navigation paths age by
   for (let i = 0; i < n; i++) {
     const e = g.ents[i];
     if (e.hp <= 0) continue;
@@ -2635,6 +2637,7 @@ function updateNodes(g, dt) {
   for (const n of g.nodes) {
     if (n.type === 'relic' && (!SPECIAL.on || !SPECIAL.relic || n.spent || relicGuarded(g, n))) { n.c = [0, 0]; n.prog = 0; continue; } // v2.71: guarded or spent: nothing to capture
     if (n.dp7) { n.c = [0, 0]; n.prog = 0; continue; } // v3.07 (b7a): a Supply Cache that paid out
+    if (n.f7g !== undefined && fer7Up(g, n.f7g)) { n.c = [0, 0]; n.prog = 0; continue; } // v3.18 (b7h): Ferals guard it (src/sim/rework-7h.js)
     if (n.dm7) { n.c = [0, 0]; continue; } // v3.08 (b7b): under lava or deep water: dormant, its capture frozen
     let c0 = 0, c1 = 0;
     let w0 = 0, w1 = 0; // capture weight: a Drilled Marine counts 1.5
@@ -3079,6 +3082,7 @@ function navClear(u0, v0, u1, v1) { // the straight line between two points cros
 }
 const NAVQ = { g: null, f: null, from: null, open: null };
 function navPath(u0, v0, u1, v1) { // A* over open cells; the cell centres from start to goal (the goal's own point last), or null
+  if (NAV.h7 && flip7h(u0, v0, u1, v1)) return rot7h(navPath, u0, v0, u1, v1); // v3.18 (b7h): a 180° map: the image's search, turned back (src/sim/rework-7h.js)
   const nx = NAV.nx, N = nx * NAV.ny, C = NAV.cell;
   if (!NAVQ.g || NAVQ.g.length !== N) { NAVQ.g = new Float64Array(N); NAVQ.from = new Int32Array(N); NAVQ.done = new Uint8Array(N); }
   const G = NAVQ.g, FR = NAVQ.from, D = NAVQ.done; G.fill(Infinity); D.fill(0);
@@ -3423,7 +3427,7 @@ function ctlFree(T, air, r, pu, pv, ok, dir = 1) { // the free spot nearest (pu,
   for (let ring = 0; ring < CTRL.rings; ring++) { // dir (v2.92, batch 6b): the side's facing, so both sides walk the rings as mirror images (1: as before)
     const rad = ring * CTRL.ring, n = ring ? Math.max(6, Math.round(2 * Math.PI * rad / CTRL.ring)) : 1, a0 = ring * 0.9;
     for (let i = 0; i < n; i++) {
-      const a = a0 + i * 2 * Math.PI / n, u = pu + dir * Math.cos(a) * rad, v = pv + Math.sin(a) * rad / DY;
+      const a = a0 + i * 2 * Math.PI / n, u = pu + dir * Math.cos(a) * rad, v = pv + (NAV.h7 ? dir : 1) * Math.sin(a) * rad / DY; // v3.18 (b7h): on a 180° map the east side's rings turned, not mirrored
       if (ctlOpen(u, v, air) && !T.clash(u, v, air, r) && (!ok || ok(u, v))) return [u, v];
     }
   }
@@ -4382,6 +4386,10 @@ function splashHit0(g, p, hit, scale, falloffFloor) {
     const dx = Math.max(0, Math.hypot(e.u - p.u, (e.v - p.v) * 0.6) - (e.kind === 'b' ? e.half : 0));
     if (dx < p.splash) { damage(g, e, p.dmg * scale * (1 - falloffFloor * dx / p.splash), p.weapon, p.side); if (p.corr) corrode(g, e, p.corr); }
   }
+  if (g.x7h && p.side !== NEUTRAL) for (const e of g.guards) { // v3.18 (b7h): Ferals take splash too (relic guards never did)
+    if (e.f7h === undefined || e === hit || e.hp <= 0 || Math.hypot(e.u - p.u, (e.v - p.v) * 0.6) >= p.splash) continue;
+    damage(g, e, p.dmg * scale * (1 - falloffFloor * Math.hypot(e.u - p.u, (e.v - p.v) * 0.6) / p.splash), p.weapon, p.side);
+  }
 }
 
 function impact(g, p, hit) {
@@ -4558,11 +4566,13 @@ function damage1(g, e, amt, weapon, fromSide, src) {
 
 function kill(g, e, by, weapon) {
   if (e.dead) return;
+  if (by === NEUTRAL && g.x7h) ferLoss7h(g, e); // v3.18 (b7h): a unit a Feral killed (the reports)
   if (by === NEUTRAL) by = -1; // v2.71: killed by a relic guard (no side)
   if (e.side === NEUTRAL) { // v2.71: a relic guard
     e.dead = true; e.hp = 0;
     const w = P(e.u, e.v, aimZ(e)); fxBoom(g, w.x, w.y, e.type === 'titan' ? 46 : 30);
     if (by >= 0) { g.sides[by].stats.kills++; lg(g, by, 'Q', e.type, e.node); }
+    if (e.f7h !== undefined) ferKill7h(g, e, by); // v3.18 (b7h): a Feral pack's last: the bounty (src/sim/rework-7h.js)
     return;
   }
   e.dead = true; e.hp = 0;
@@ -4712,6 +4722,7 @@ function updateGuards(g, foes, dt) {
   for (const x of g.guards) if (x.hp > 0) { foes[0].push(x); foes[1].push(x); } // both sides may attack them
   for (const x of g.guards) {
     if (x.hp <= 0) continue;
+    if (x.f7h !== undefined) { feral7h(g, x, dt); continue; } // v3.18 (b7h): a Feral guards its pack's spot, chases, goes back and heals (src/sim/rework-7h.js)
     x.anim += dt; if (x.cd > 0) x.cd -= dt; if (x.hitT > 0) x.hitT -= dt; if (x.recoil > 0) x.recoil = Math.max(0, x.recoil - dt * 5);
     if (g.t - x.lastHurt > RELIC.calm) x.hp = Math.min(x.maxHp, x.hp + x.maxHp * RELIC.regen * dt);
     const d = UDEF[x.type], n = g.nodes[x.node];
@@ -8972,7 +8983,7 @@ function ai7a(g, s, D, P, mine, theirs, threat, myV) {
   const pool = mine.filter(free);
   // punish: an enemy standing on a Supply Cache it could take, when the group can beat them there
   if (!easy) for (const n of g.nodes) {
-    if (n.t7 !== 'cache' || n.dp7 || taken.has(n.id)) continue;
+    if (n.t7 !== 'cache' || n.dp7 || taken.has(n.id) || fer7Node(g, n)) continue; // v3.18 (b7h): Ferals guard it
     const nv = armyValue(theirs.filter(e => e.fresh && e.v !== undefined && Math.hypot(e.u - n.u, (e.v - n.v) * (MAP_2D || n.x7 ? 1 : 0)) < (n.r || NODE_R) + 40));
     if (nv <= 0) continue;
     const grp = group7(pool, n, nv * AI7.punish + 100, AI7.nMax);
@@ -8980,7 +8991,7 @@ function ai7a(g, s, D, P, mine, theirs, threat, myV) {
   }
   let best = null, bs = 0;
   for (const n of g.nodes) {
-    if (!n.t7 || n.dp7 || n.owner === s || taken.has(n.id) || (n.type === 'relic') || (g.x7b && doom7b(g, n))) continue; // v3.08 (b7b): a node that will flood
+    if (!n.t7 || n.dp7 || n.owner === s || taken.has(n.id) || (n.type === 'relic') || fer7Node(g, n) /* v3.18 (b7h): Ferals guard it */ || (g.x7b && doom7b(g, n))) continue; // v3.08 (b7b): a node that will flood
     const nv = near(n) + (g.x7e ? gunNear7e(g, s, n) : 0); if (nv > myV * AI7.odds) continue; // v3.13 (b7e): an enemy Gun covering it counts (src/sim/rework-7e.js)
     const dh = MAP.open ? pathLen7f(s, n) : Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7e(g, P, n.t7) * (g.x7e ? rush7e(g, s, n) : 1) / (1 + dh / AI7.far) / (1 + nv / 400); // v3.13 (b7e): the Vault by personality, a breach's rush
     if (sc > bs + 1e-9) { bs = sc; best = n; }
@@ -10226,6 +10237,7 @@ const openTv = (u, x) => clamp(spineY7f(x) + clamp(u.laneV, -B7F.spread, B7F.spr
 const PC7F = { m: new Map(), t: -1, n: 0, map: null };
 NAV.st7 = { a: 0, hit: 0, def: 0, ms: 0 }; // searches, cache hits, deferred, time in searches (ms; read only by the reports)
 function navPath7f(u0, v0, u1, v1) {
+  if (NAV.h7 && flip7h(u0, v0, u1, v1)) return rot7h(navPath7f, u0, v0, u1, v1); // v3.18 (b7h): the image's shared path, turned back (src/sim/rework-7h.js)
   if (NAV.hOn) return navPath(u0, v0, u1, v1); // planning around a hazard: the unit's own search
   if (PC7F.map !== MAP || NAV.now < PC7F.t) { PC7F.m.clear(); PC7F.map = MAP; }
   if (PC7F.t !== NAV.now) { PC7F.t = NAV.now; PC7F.n = 0; if (PC7F.m.size > 3000) for (const [k, c] of PC7F.m) if (NAV.now - c.t > B7F.keep) PC7F.m.delete(k); }
@@ -10455,6 +10467,7 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), myPow = aiPower(army), thPow = aiPower(fresh);
   const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army) || pos7f2(s, 'gate');
   const home = [hqU(s), MAP.bases[s].hq[1] || 0], gate = pos7f2(s, 'gate');
+  const K7 = rwB7h(g) ? siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV) : null; // v3.18 (b7h): clearly ahead: committed to the enemy HQ (src/sim/rework-7h.js)
   // 1. the raid: kept, ended, or started
   if (raid) {
     const live = raid.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), n = raid.x !== undefined ? exRaid7g(g, s, raid) : g.nodes.find(q => q.id === raid.n); // v3.17 (b7g): a strike at an enemy expansion (src/sim/rework-7g.js)
@@ -10470,14 +10483,14 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const wantAtk = side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !(kind === 'turtle' && g.t < 540 && myV < thV * 2);
   let m = sp.m, goal = null, back = 0;
   const thL = aiPower(local), myL = aiPower(myLocal) * (onPos ? A.hold : 1);
-  if (g.t < sp.bk) m = 'hold'; // regrouping after a pull-back
-  else if (!err && local.length && thL > myL * A.back[L0] && myL > 0) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it
-    m = 'back'; sp.bk = g.t + A.regroup; X.bk++;
+  if (g.t < sp.bk && !K7) m = 'hold'; // regrouping after a pull-back
+  else if (!err && local.length && thL > myL * (K7 ? Math.max(A.back[L0], B7H.sg.turn) : A.back[L0]) && myL > 0) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it (v3.18, b7h: committed, only when the fight there turned)
+    m = 'back'; sp.bk = g.t + A.regroup; X.bk++; if (K7) { sp.k7 = null; sp.k7n = g.t + B7H.sg.again; x7h(side).off++; }
     if (side.stance === 'attack') { side.stance = 'retreat'; side.pushTo = null; side.pushMode = null; side.stanceAt = g.t; side.regroupT = g.t + A.regroup; }
     sp.a = null;
   } else if (atHome.length && armyValue(atHome) >= A.homeV) { // 2b. at home (more than a scout): fight it if it can, else up on the plateau under the HQ gun
     m = 'defend'; X.df += sp.m !== 'defend' ? 1 : 0;
-  } else if (wantAtk) m = 'attack';
+  } else if (wantAtk || K7) m = 'attack';
   else {
     const ec = cen7(fresh.filter(e => !(UDEF[e.type] || {}).air)), dEc = ec ? Math.hypot(ec[0] - gate[0], ec[1] - gate[1]) : 1e9;
     const ct = { economist: 1.0, aggressor: 1.0, boomer: 1.3, trickster: 1.2, turtle: 2.0 }[kind] || 1.2;
@@ -10496,8 +10509,9 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
     const rl = g.nodes.find(n => n.t7 === 'relay' && Math.hypot(n.u - home[0], n.v - home[1]) < Math.hypot(n.u - hqU(opp), n.v - (MAP.bases[opp].hq[1] || 0)));
     goal = kind === 'turtle' ? pos7f2(s, 'ramp') : kind === 'boomer' && g.t < 420 && rl && nm[rl.id] === s ? pos7f2(s, 'south') : gate;
   }
-  else if (m === 'attack') goal = atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X);
+  else if (m === 'attack') goal = K7 && sp.k7 ? siegeGoal7h(g, s, sp, K7, army, fresh, c0) : atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X); // v3.18 (b7h): the siege's route and goal
   if (rwB7g(g) && m !== 'back' && m !== 'defend' && Array.isArray(goal)) goal = stage7g(g, s, sp, goal, c0, army.filter(u => !UDEF[u.type].air)); // v3.17 (b7g): a big army gathers outside a narrow opening first (src/sim/rework-7g.js)
+  if (g.x7h) { const f = ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal); if (f) { m = f.m; goal = f.goal; } } // v3.18 (b7h): Feral packs: clear one, wait for the enemy to weaken it, or keep off it (src/sim/rework-7h.js)
   sp.m = m; sp.at = goal;
   if (goal === 'end') { let i = 0; for (const u of army) u.p7 = spotEnd7f2(g, u, i++); }
   else if (goal) { if (NAV.on && navShut(goal[0], goal[1])) goal = navOpen(goal[0], goal[1]); let i = 0; for (const u of army) u.p7 = spot7f2(u, goal, i++, back); }
@@ -10506,7 +10520,7 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
 }
 // A unit's own spot around the army's goal (a sunflower spread; never in a cliff)
 function spot7f2(u, p, i, back) {
-  const r = Math.min(110, 15 * Math.sqrt(i)), a = i * 2.39996;
+  const r = Math.min(110, 15 * Math.sqrt(i)), a = i * 2.39996 + (NAV.h7 && !west7f2(u.side) ? Math.PI : 0); // v3.18 (b7h): the east side's spread turned 180°
   let x = clamp(p[0] + Math.cos(a) * r, 10, L - 10), y = clamp(p[1] + Math.sin(a) * r, -MAP.size.h / 2 + 20, MAP.size.h / 2 - 20);
   if (UDEF[u.type].air) return [x, y, back];
   if (NAV.on && navShut(x, y)) [x, y] = navOpen(x, y);
@@ -10712,7 +10726,7 @@ function crowd7g(u, e, tu, tv, mx, mv) {
       const df = Math.hypot(f.u - u.u, f.v - u.v); if (df > R + C.reach + (f.half || 0)) continue;
       const rr = Math.max(14, (R + (f.half || 0)) * 0.85);
       for (let k = 0; k < 12; k++) {
-        const a = k * Math.PI / 6, x = clamp(f.u + Math.cos(a) * rr, 0, L), y = f.v + Math.sin(a) * rr, dd = Math.hypot(x - u.u, y - u.v);
+        const a = (NAV.h7 ? Math.atan2(u.v - f.v, u.u - f.u) : 0) + k * Math.PI / 6, x = clamp(f.u + Math.cos(a) * rr, 0, L), y = f.v + Math.sin(a) * rr, dd = Math.hypot(x - u.u, y - u.v);
         if (dd >= bd || navShut(x, y) || !navClear(u.u, u.v, x, y) || friend7g(g, u, x, y)) continue;
         bd = dd; best = [x, y];
       }
@@ -10722,7 +10736,7 @@ function crowd7g(u, e, tu, tv, mx, mv) {
   // spread: a free spot outside the narrow ground, beside or behind (never further into the opening)
   let best = null, bd = 1e9;
   for (const r of C.tries) for (let k = 0; k < 16; k++) {
-    const a = k * Math.PI / 8, cu = Math.cos(a), cv = Math.sin(a), x = clamp(u.u + cu * r, 0, L), y = u.v + cv * r;
+    const a = (NAV.h7 ? Math.atan2(mv, mx) : 0) + k * Math.PI / 8, cu = Math.cos(a), cv = Math.sin(a), x = clamp(u.u + cu * r, 0, L), y = u.v + cv * r;
     if (cu * mx + cv * mv > C.back || navShut(x, y) || ck7f2(x, y) <= B7F2.q.w || !navClear(u.u, u.v, x, y) || friend7g(g, u, x, y)) continue;
     if (r < bd) { bd = r; best = [x, y]; }
   }
@@ -10818,6 +10832,7 @@ function expandCheck(g, s, i) {
   if (g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;
   if (exB7g(g, i)) return { ok: false, msg: exB7g(g, i).side === s ? 'Your expansion already stands here' : 'The enemy holds this site' };
+  if (fer7Site(g, i)) return { ok: false, msg: 'Ferals guard this site: clear them first' }; // v3.18 (b7h)
   const pads = exPadsOf7(g, i);
   if (pads.some(b => b.side !== s)) return { ok: false, msg: 'Enemy buildings still stand on this site: destroy them first' };
   const [u, v] = S.at, R = B7G.ex.r;
@@ -11004,6 +11019,7 @@ function ai7g(g, s, D, P, mine, theirs, myV, thV) {
     for (let i = 0; i < g.ex7.length; i++) {
       const S = MAP.sites[i], kn = exKnow7g(g, s, i), rebuild = g.ex7[i].o === s && !g.ex7[i].b;
       if (exB7g(g, i) && exB7g(g, i).side === s) continue;
+      if (fer7Site(g, i)) continue; // v3.18 (b7h): Ferals guard it (ai7h decides when to clear them)
       if (!rebuild && (kn !== 'free' || own >= K.max)) continue;
       if (!K.kinds.includes(S.kind) || (S.kind === 'safe' && S.near !== s && S.near !== -1)) continue; // its own safe sites (and the contested ones)
       if (S.kind === 'contested' && K.cont && g.t < K.cont) continue;
@@ -11058,6 +11074,250 @@ function out7g(g, e) {
   }
   return null;
 }
+/* ---------- Batch 7h (v3.18, docs/MAPS.md "7h"): the mirror fix, the Frontier draw fix, neutral guardians (Ferals) ----------
+   One switch, REWORK.b7h (rwB7h), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7h guardians"). Off: v3.17
+   exactly (FP_V317): Frontier v1, no Ferals, the old path and spacing searches. On:
+   1. The mirror fix (open maps turned 180°: MAP.symmetry 'rot180'; NAV.h7 while such a game runs). The maps and their grids were
+      already exact images (tests/rework-7h.test.js turns each walkable grid). What was not: (a) the path search broke ties between
+      equal-length paths the same way on both halves, so an east path was rarely the image of the west one (it hugged other corners);
+      now a search whose image comes first (by cells) is run on the image and turned back (navPath, navPath7f: flip7h, rot7h), so the
+      two sides always get each other's paths, shared paths too; (b) the crowd fix's step-aside search (crowd7g) tried directions from
+      due east every time: a west unit heading east found a spot beside the opening, an east unit heading west one straight behind it,
+      back in the queue; it now starts from the unit's heading (and the join search from the unit's side of its enemy); (c) the
+      positional AI's spread round a goal (spot7f2) and 6b's free-spot rings (ctlFree) are turned 180° for the east side, not mirrored
+      left-right only.
+   2. The Frontier draw fix: Frontier v2 (FR7H: each base plateau has a narrow back ramp, about half the main ramp's width, onto its
+      far-site mesa), and the AI's siege (siege7h from ai7f2): clearly ahead of what defends the enemy base, it commits its whole army
+      to the enemy HQ, by the back ramp when the main one is held, defences first, and stays until the fight there turns.
+   3. Ferals (neutral guardians, open maps: Frontier's contested sites and its Cache, Dust Basin's Cache; setup7h, update7h). */
+REWORK.b7h = true; RW_KEYS.push('b7h');
+const rwB7h = g => !!(g && g.rw && g.rw.b7h && g.rw.b7g && g.rw.b7f2); // acts only with batches 7f2 and 7g (as 6k with 6h's bodies)
+const B7H = {
+  br: { y0: 600, y1: 710 }, // Frontier v2: the gap in each home plateau's east rim (west frame, x 760): open about 80 px, the main ramp about 150
+  sg: { ahead: 1.6, min: 1500, from: 360, turn: 1.5, keep: 0.35, again: 90, stuck: 30, gun: 380 }, // the siege: its army this many times what defends the enemy base (its known army and the guns there), worth 1500+, from 6:00; called off only when the enemy near it is 1.5× its own there (or the difficulty's own pull-back, if higher), or under 35% of its start with the enemy stronger; not again for 90 s; held 30 s at the main ramp: the back ramp; known guns within 380 of the army first
+  f: { // Ferals: the packs by map (a site's index or a node's id), what each holds, and how they act
+    packs: { frontier: [{ site: 4 }, { site: 5 }, { node: 'c' }], dustbasin: [{ node: 'c' }] },
+    make: { site: [['ferb7', 2], ['ferh7', 1]], node: [['ferb7', 3], ['ferh7', 2]] }, // a contested site: 2 Brutes + 1 Howler (about 3 mid-tier units); a Supply Cache: 3 Brutes + 2 Howlers (about 5)
+    aggro: 220, leash: 250, heal: 0.05, bounty: 100, ring: 38, home: 10, // anyone within 220 of the pack's spot (or in a Feral's reach); no further than 250 from its own spot, then back; 5% of max health a second with no enemy within 220
+  },
+  ai: { // the AI and the packs, by personality: from (s), its army this many times the pack (its health counted), wait for a pack the enemy is fighting until it is under steal
+    boomer: { from: 180, need: 1.3 }, economist: { from: 300, need: 2.5 }, turtle: { from: 720, need: 2.0 }, aggressor: { from: 240, need: 1.6 }, trickster: { from: 240, need: 1.6 },
+    steal: 0.45, near: 380, max: 70, again: 120, wait: 360, // enemy units within 380 of the pack: wait (380 short of it) until under 45% health; give up after 70 s (not again for 120 s)
+  },
+};
+
+/* ---- Part 1: the mirror fix ----
+   flip7h: the query's image (cells turned 180°) comes first: run it there. Exact on a grid whose cells tile the map (both open maps). */
+NAV.h7 = false; NAV.f7h = 0;
+const mir7h = () => NAV.nx * NAV.cell === MAP.size.w && NAV.ny * NAV.cell === MAP.size.h && NAV.y0 === -MAP.size.h / 2;
+function flip7h(u0, v0, u1, v1) {
+  if (!NAV.h7 || NAV.f7h || !mir7h()) return false;
+  const [si, sj] = navCell(u0, v0), [ti, tj] = navCell(u1, v1), nx = NAV.nx, ny = NAV.ny;
+  const a = [si, sj, ti, tj], b = [nx - 1 - si, ny - 1 - sj, nx - 1 - ti, ny - 1 - tj];
+  for (let k = 0; k < 4; k++) if (a[k] !== b[k]) return b[k] < a[k];
+  return false;
+}
+function rot7h(fn, u0, v0, u1, v1) { // fn on the image, its answer turned back (the goal's own point last, as given)
+  const W = MAP.size.w; let p;
+  NAV.f7h = 1; try { p = fn(W - u0, -v0, W - u1, -v1); } finally { NAV.f7h = 0; }
+  if (!p) return p;
+  const out = p.map(q => [W - q[0], -q[1]]); out[out.length - 1] = [u1, v1];
+  return out;
+}
+
+/* ---- Part 2: Frontier v2 (the back ramps) ----
+   The west plateau's east rim (homeE: (560,230) (700,290) (760,440) (760,820)) opens between y B7H.br.y0 and y1 onto the far site's
+   mesa: the rim becomes two bands; the east plateau's the same, turned. Everything else as v1 (nodes, sites, flood, positions). */
+const FR7H = (() => {
+  const m = JSON.parse(JSON.stringify(MAPS.frontier)), W = m.size.w, R = p => [Math.round((W - p[0]) * 100) / 100, -p[1]];
+  m.v = 2;
+  const band = (P, w) => { // as maps-frontier.js
+    const h = w / 2, A = [], B = [];
+    for (let i = 0; i < P.length; i++) {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy), nx = -dy / d * h, ny = dx / d * h;
+      A.push([Math.round(P[i][0] + nx), Math.round(P[i][1] + ny)]); B.push([Math.round(P[i][0] - nx), Math.round(P[i][1] - ny)]);
+    }
+    return A.concat(B.reverse());
+  };
+  const a = band([[560, 230], [700, 290], [760, 440], [760, B7H.br.y0]], 60), b = band([[760, B7H.br.y1], [760, 820]], 60);
+  const i = m.blockers.findIndex(o => o.id === 'homeEW');
+  m.blockers.splice(i, 2, { id: 'homeEW', kind: 'cliff', poly: a }, { id: 'homeEE', kind: 'cliff', poly: a.map(R).reverse() },
+    { id: 'homeBW', kind: 'cliff', poly: b }, { id: 'homeBE', kind: 'cliff', poly: b.map(R).reverse() });
+  m.backRamp = [[760, (B7H.br.y0 + B7H.br.y1) / 2], R([760, (B7H.br.y0 + B7H.br.y1) / 2])]; // each side's back ramp (west's first)
+  return m;
+})();
+const FR_VAR = { 1: MAPS.frontier, 2: FR7H };
+// The Frontier a game plays: v2 with b7h on, v1 off (newGame; a save's map version, deserialize)
+function frVar7h(v) { const m = FR_VAR[v]; if (m) MAPS.frontier = m; return !!m; }
+
+/* ---- Part 3: Ferals (neutral guardians) ----
+   Packs (B7H.f.packs) on Frontier's two contested sites and its Supply Cache, and Dust Basin's Supply Cache. A Feral is a relic guard
+   (side NEUTRAL, in g.guards: both sides' targets, no vision, no score; src/sim/nodes-special.js) that moves: feral7h from updateGuards.
+   It attacks any unit of either side within B7H.f.aggro of its pack's spot or in its reach, chases no further than B7H.f.leash from its
+   own spot, then walks back (x.rt7) ignoring everything; with no enemy unit within aggro of it, it heals B7H.f.heal of its max health a
+   second. Never back once killed; hazards never hurt it (they hurt g.ents only); splash does (splashHit0). While any Feral of a pack
+   lives, its node can't be captured (updateNodes: n.f7g) and its site can't be claimed (expandCheck: fer7Site). The pack's last kill
+   pays the side that landed it B7H.f.bounty credits (ferKill7h from kill). g.x7h = { pk: [{ at, site, node, ids, v0, clr }], lost: per
+   side the value of units Ferals killed, n: the number }. */
+UDEF.ferb7 = { name: 'Feral Brute', desc: 'A hulking neutral beast that guards a rich spot. Tough melee, ground only; it chases a little way, then goes back and heals.', fac: 'neutral', tier: 2, cost: { c: 200, e: 50 }, pop: 0, hp: 700, dmg: 34, cd: 1.2, range: 26, speed: 30, hitsAir: false, armor: 'heavy', weapon: 'maul', time: 0, h: 24, melee: true, noTrain: true, noCap: true, feral: true };
+UDEF.ferh7 = { name: 'Feral Howler', desc: 'A lean neutral beast that spits bone shards at ground and air from range. It guards a rich spot with the Brutes.', fac: 'neutral', tier: 2, cost: { c: 175, e: 50 }, pop: 0, hp: 320, dmg: 18, cd: 1.1, range: 165, speed: 32, hitsAir: true, armor: 'light', weapon: 'acid', time: 0, h: 22, noTrain: true, noCap: true, feral: true };
+MUZ.ferb7 = [18, 14]; MUZ.ferh7 = [18, 25];
+const FERAL7 = ['ferb7', 'ferh7'];
+const fer7On = g => !!(g && g.x7h);
+const fer7Live = (g, i) => { const P = g.x7h.pk[i], out = []; for (const x of g.guards) if (x.f7h === i && x.hp > 0) out.push(x); return out; };
+const fer7Up = (g, i) => !!g.x7h && g.guards.some(x => x.f7h === i && x.hp > 0); // the pack still guards its spot
+const fer7Site = (g, i) => { if (!g.x7h) return false; const k = g.x7h.pk.findIndex(P => P.site === i); return k >= 0 && fer7Up(g, k); };
+const fer7Node = (g, n) => n.f7g !== undefined && fer7Up(g, n.f7g);
+function setup7h(g) {
+  delete g.x7h;
+  const L = rwB7h(g) && MAP.open && B7H.f.packs[MAP.id]; if (!L) return;
+  g.x7h = { pk: [], lost: [0, 0], n: [0, 0] };
+  L.forEach((d, i) => {
+    let at, node = -1;
+    if (d.site !== undefined) { const S = MAP.sites[d.site]; at = S.at.slice(); node = MAP.nodes.findIndex(m => m.id === S.node); }
+    else { node = MAP.nodes.findIndex(m => m.id === d.node); at = [g.nodes[node].u, g.nodes[node].v]; }
+    if (node >= 0) g.nodes[node].f7g = i;
+    const list = []; for (const [t, n] of B7H.f.make[d.site !== undefined ? 'site' : 'node']) for (let k = 0; k < n; k++) list.push(t);
+    const ids = [];
+    list.forEach((t, k) => {
+      const a = (k / list.length) * Math.PI * 2 + (at[0] < MAP.size.w / 2 ? 0 : Math.PI) + 0.5, r = B7H.f.ring; // turned for the east half (the mirror)
+      let u = at[0] + Math.cos(a) * r, v = at[1] + Math.sin(a) * r; if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
+      const x = mkGuard(g, { id: -1, u, v }, t, 0, 1); x.u = u; x.v = v; x.f7h = i; x.h7 = [Math.round(u * 100) / 100, Math.round(v * 100) / 100]; x.face = at[0] < MAP.size.w / 2 ? 1 : -1;
+      g.guards.push(x); ids.push(x.id);
+    });
+    g.x7h.pk.push({ at, site: d.site !== undefined ? d.site : -1, node, ids, v0: armyValue(list.map(type => ({ type }))), clr: null });
+  });
+}
+// One Feral's tick (from updateGuards)
+function feral7h(g, x, dt) {
+  const d = UDEF[x.type], F = B7H.f, P = g.x7h.pk[x.f7h], H = x.h7, dh = Math.hypot(x.u - H[0], x.v - H[1]);
+  x.anim += dt; if (x.cd > 0) x.cd -= dt; if (x.hitT > 0) x.hitT -= dt; if (x.recoil > 0) x.recoil = Math.max(0, x.recoil - dt * 5);
+  let best = null, bd = 1e9, calm = true;
+  for (const e of g.ents) {
+    if (e.kind !== 'u' || e.hp <= 0 || e.phT > g.t || e.gone || e.side > 1) continue;
+    const de = Math.hypot(e.u - x.u, e.v - x.v); if (de <= F.aggro) calm = false;
+    const air = !!UDEF[e.type].air && !(e.lnd >= 2); if (air ? !d.hitsAir : d.hitsGround === false) continue;
+    const ef = effDist(x, e); if (ef > d.range && Math.hypot(e.u - P.at[0], e.v - P.at[1]) > F.aggro) continue; // in its reach, or near the pack's spot
+    if (ef < bd) { bd = ef; best = e; }
+  }
+  if (calm && x.hp < x.maxHp) x.hp = Math.min(x.maxHp, x.hp + x.maxHp * F.heal * dt);
+  if (dh > F.leash) x.rt7 = 1; // too far: back it goes
+  if (x.rt7) { x.tgt = 0; if (dh <= F.home) { x.rt7 = 0; x.moving = false; } else { moveNav(x, d, H[0], H[1], dt, 1); return; } }
+  x.tgt = best ? best.id : 0;
+  if (best) {
+    x.face = best.u >= x.u ? 1 : -1; x.aim = best;
+    if (bd <= d.range) { x.moving = false; if (x.cd <= 0) { fire(g, x, best, d); x.cd = d.cd; } }
+    else moveNav(x, d, best.u, best.v, dt, 1);
+    return;
+  }
+  if (dh > F.home) moveNav(x, d, H[0], H[1], dt, 1); else x.moving = false;
+}
+// A Feral killed: the last of its pack pays the side that landed the blow
+function ferKill7h(g, e, by) {
+  const i = e.f7h, P = g.x7h && g.x7h.pk[i]; if (!P || P.clr || fer7Up(g, i)) return;
+  P.clr = { by, t: Math.round(g.t) };
+  if (by === 0 || by === 1) { g.sides[by].res.c += B7H.f.bounty; ev(g, { type: 'fer7', side: by, i, c: B7H.f.bounty }); lg(g, by, 'R', 'fer7', B7H.f.bounty); }
+  else ev(g, { type: 'fer7', side: -1, i, c: 0 });
+}
+// A unit of side 0 or 1 killed by a Feral (kill, before the killer's side is dropped): counted for the reports
+function ferLoss7h(g, e) { if (g.x7h && e.kind === 'u' && e.side < 2) { g.x7h.lost[e.side] += armyValue([e]); g.x7h.n[e.side]++; } }
+
+/* ---- Part 2: the siege (ai7f2 on an open map; every difficulty) ----
+   siege7h, each decision: clearly ahead (its army's power B7H.sg.ahead × the enemy's known army plus the guns it knows near the enemy
+   base, and its army's value that many times the enemy army it expects (seen or estimated: the Classic AI's thV); worth B7H.sg.min;
+   from B7H.sg.from) it commits (sp.k7): the whole army, the stance held on attack, the route chosen once (the
+   back ramp when the main ramp is held more than it: route 'b' on Frontier v2), no regroup at a waypoint. While committed it pulls back
+   only when the enemy near its army is B7H.sg.turn × its own there (or the difficulty's pull-back if higher); it gives up under B7H.sg.keep of its start with the enemy then
+   stronger, and doesn't commit again for B7H.sg.again s. Held B7H.sg.stuck s at the enemy's main ramp, it goes round by the back ramp.
+   At the end it takes the known guns near its army first (B7H.sg.gun), then the HQ (or what holds its shield). Telemetry side.k7s. */
+const x7h = side => side.k7s || (side.k7s = { n: 0, off: 0, b: 0, sw: 0 });
+function siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV) {
+  const S = B7H.sg, opp = 1 - s, ehq = [hqU(opp), MAP.bases[opp].hq[1] || 0], X = x7h(side);
+  const def = () => aiPower(fresh, guns7f2(g, s, ehq, 500));
+  let K = sp.k7;
+  if (K) {
+    const v = armyValue(army);
+    if (!army.length || (v < K.v0 * S.keep && def() > myPow)) { sp.k7 = null; sp.k7n = g.t + S.again; X.off++; return null; }
+    return K;
+  }
+  if (err || g.t < S.from || g.t < (sp.k7n || 0) || armyValue(army) < S.min) return null;
+  if (myPow < def() * S.ahead || myV < thV * S.ahead) return null; // stronger than what it sees there, and than the army it expects (the Classic AI's estimate)
+  K = sp.k7 = { t0: g.t, v0: armyValue(army), at: g.t, r: null, rt: 0 }; X.n++;
+  return K;
+}
+// The commit's route: the shorter way; on a map with a back ramp, by it when the main ramp (its foot and top) is held more
+function siegeRoute7h(g, s, sp, K, fresh, c0) {
+  const P = POS7F2[MAP.id], opp = 1 - s;
+  const ln = { n: routeLen7f2(s, 'n', c0), s: routeLen7f2(s, 's', c0) }; let r = ln.n <= ln.s ? 'n' : 's';
+  if (MAP.backRamp && P.routes.b) {
+    const held = ks => ks.reduce((a, k) => { const p = pos7f2(opp, k); return a + aiPower(near7(fresh, p, 220), guns7f2(g, s, p, 40)); }, 0);
+    if (held(['ramp', 'top']) > held(['brI', 'brO']) * 1.2) r = 'b';
+  }
+  if (r === 'b' && K.r !== 'b') x7h(g.sides[s]).b++;
+  K.r = r; sp.a = { at: g.sides[s].stanceAt, r, i: 0, t0: g.t, go: 1, fl: 0 };
+}
+// Each committed decision: keep the stance, the route, a switch to the back ramp when stuck at the main one; the goal
+function siegeGoal7h(g, s, sp, K, army, fresh, c0) {
+  const side = g.sides[s], opp = 1 - s;
+  if (side.stance !== 'attack' || (side.pushMode !== 'all' && side.pushMode !== 'siege')) { side.stance = 'attack'; side.pushMode = 'siege'; side.pushTo = null; side.stanceAt = K.at; }
+  else side.stanceAt = K.at;
+  if (!K.r || !sp.a || sp.a.at !== side.stanceAt) siegeRoute7h(g, s, sp, K, fresh, c0);
+  const P = POS7F2[MAP.id];
+  if (MAP.backRamp && P.routes.b && K.r !== 'b') { // held at the main ramp: round by the back one
+    const rp = pos7f2(opp, 'ramp');
+    if (Math.hypot(c0[0] - rp[0], c0[1] - rp[1]) < 260) { K.rt = K.rt || g.t; if (g.t - K.rt > B7H.sg.stuck) { K.r = 'b'; sp.a = { at: side.stanceAt, r: 'b', i: 2, t0: g.t, go: 1, fl: 1 }; x7h(side).sw++; } }
+    else K.rt = 0;
+  }
+  const T = sp.a, W = route7f2(s, T.r);
+  while (T.i < W.length && Math.hypot(c0[0] - W[T.i][0], c0[1] - W[T.i][1]) < B7F2.ai.wp) T.i++;
+  if (T.i < W.length) return W[T.i];
+  // at the end: the known guns near the army first, then the HQ (end6g's: the HQ or what holds its shield)
+  let gb = null, bd = B7H.sg.gun;
+  for (const gh of Object.values(g.fog[s].ghosts)) {
+    if (gh.side === s) continue; const bd0 = BD(gh.fac, gh.type); if (!bd0 || !bd0.gun) continue;
+    const d = Math.hypot(gh.u - c0[0], (gh.v || 0) - c0[1]); if (d < bd) { bd = d; gb = gh; }
+  }
+  return gb ? [gb.u, gb.v || 0] : 'end';
+}
+
+/* ---- Part 3b: the AI and the Feral packs (ai7f2's calm modes: hold, contest) ----
+   By personality (B7H.ai): not before its time, its whole army at least need × the pack's power (each Feral by its health left); a pack
+   the enemy is fighting (enemy units within B7H.ai.near of it) it leaves alone (holding B7H.ai.wait short of it) until the pack is under
+   B7H.ai.steal of its health, then it goes in. A clear (sp.f7 = { i, t0 }) ends when the pack is gone, after B7H.ai.max s, or when the
+   army falls under the pack's power (then not that pack again for B7H.ai.again s). Contest at a guarded spot without a clear: hold.
+   Telemetry side.f7h { go, done, quit, wait }. */
+const xf7h = side => side.f7h || (side.f7h = { go: 0, done: 0, quit: 0, wait: 0 });
+const ferPow7h = (g, i) => aiPower(fer7Live(g, i).map(x => ({ type: x.type, w: x.hp / x.maxHp })));
+function ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal) {
+  const side = g.sides[s], X = xf7h(side), K = B7H.ai[kind] || B7H.ai.economist, A = B7H.ai, x = g.x7h;
+  const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army);
+  if (sp.f7) { // a clear under way
+    const P = x.pk[sp.f7.i];
+    if (!fer7Up(g, sp.f7.i)) { X.done++; sp.f7 = null; }
+    else if (g.t - sp.f7.t0 > A.max || myPow < ferPow7h(g, sp.f7.i)) { X.quit++; (sp.f7q || (sp.f7q = {}))[sp.f7.i] = g.t + A.again; sp.f7 = null; }
+    else if (m === 'hold' || m === 'contest') return { m: 'clear', goal: P.at };
+    else return null;
+  }
+  if (!c0 || (m !== 'hold' && m !== 'contest')) return null;
+  let best = null, bs = -1, wait = null;
+  if (!err && g.t >= K.from) for (let i = 0; i < x.pk.length; i++) {
+    if (!fer7Up(g, i) || (sp.f7q && sp.f7q[i] > g.t)) continue;
+    const P = x.pk[i], pp = ferPow7h(g, i), foes = near7(fresh, P.at, A.near);
+    const fight = foes.length > 0, hf = fer7Live(g, i).reduce((a, f) => a + f.hp, 0) / fer7Live(g, i).reduce((a, f) => a + f.maxHp, 0);
+    if (fight && kind !== 'boomer' && hf > A.steal) { if (myPow >= (pp + aiPower(foes)) * 0.8) wait = P; continue; } // the enemy is at it: let it weaken the pack
+    if (myPow < (pp + aiPower(foes)) * K.need) continue; // never a weak group into a pack
+    const sc = 1 / (1 + len7f2(c0, P.at) / 900) * (P.site >= 0 ? 1 : 1.3); // nearer first; a Supply Cache pays more
+    if (sc > bs) { bs = sc; best = i; }
+  }
+  if (best !== null) { sp.f7 = { i: best, t0: g.t }; X.go++; return { m: 'clear', goal: x.pk[best].at }; }
+  if (wait) { X.wait++; const d = Math.hypot(wait.at[0] - c0[0], wait.at[1] - c0[1]) || 1, k = Math.max(0, d - A.wait) / d; return { m: 'hold', goal: [c0[0] + (wait.at[0] - c0[0]) * k, c0[1] + (wait.at[1] - c0[1]) * k] }; }
+  if (m === 'contest' && Array.isArray(goal) && x.pk.some((P, i) => fer7Up(g, i) && Math.hypot(P.at[0] - goal[0], P.at[1] - goal[1]) < B7H.f.aggro + 60)) return { m: 'hold', goal: pos7f2(s, 'gate') }; // contest a guarded spot only by clearing it
+  return null;
+}
+// The back ramp's positions (Frontier v2; the west side's frame): the low ground outside the far site's mesa ramp, the mesa, the back
+// ramp's mesa side and its plateau side; route 'b' to the enemy base by them (the north road first, clear of the contested site's pack)
+Object.assign(POS7F2.frontier, { bOut: [1080, 380], bIn: [1000, 620], brO: [840, 655], brI: [680, 655] });
+POS7F2.frontier.routes.b = [['m', 'nck'], ['m', 'north'], ['e', 'bOut'], ['e', 'bIn'], ['e', 'brO'], ['e', 'brI']];
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
 const HQ_VAL = 400, TURRET_VAL = 300;
@@ -12181,13 +12441,14 @@ function serialize(g, extra) {
   const projs = g.projs.map(p => Object.assign({}, p, { target: p.target ? p.target.id : null }));
   const sides = g.sides.map(sd => Object.assign({}, sd, { hq: sd.hq.id, slots: sd.slots.map(b => b ? b.id : null), res: Object.assign({}, sd.res), stats: Object.assign({}, sd.stats), salv: Object.assign({}, sd.salv) }));
   const fog = g.fog.map(f => ({ exp: Array.from(f.exp).join(''), seen: Array.from(f.seen).join(''), ghosts: f.ghosts, creep: f.creep, field: f.field, intel: f.intel, lastHQ: f.lastHQ, lastSpot: f.lastSpot, seenUnits: f.seenUnits }));
-  return JSON.stringify({ v: SAVE_VER, map: { id: MAP.id, v: MAP.v }, ...(g.me ? { me: 1 } : {}), /* v2.93: the player's side, only when it is 1 (the right-hand start) */ ...(extraTc(g)), t: g.t, nid: g.nid, diffKey: g.diffKey, ents, projs, sides, nodes: g.nodes, fog, abil: g.abil, endHold: g.endHold || null, log: g.log, creep: g.creep, field: g.field, warps: g.warps, acid: g.acid, stats: g.stats, ...(g.guards && g.guards.length ? { guards: g.guards } : {}), ...(g.cond && Object.keys(g.cond).length ? { cond: g.cond, meteor: g.meteor || null } : {}), ...(g.n7 ? { n7: g.n7, pods7: g.pods7 || [] } : {}), ...(g.x7b ? { x7b: g.x7b } : {}), ...(g.x7e ? { x7e: g.x7e } : {}), /* v3.13 (b7e): The Citadel's walls and counters */ /* v3.08 (b7b): the map's extinction event */ /* v3.07 (b7a): node types' match state and Last Fist drop pods in flight */ rw: g.rw, mk: g.mk || [], /* v2.84: b3a saved only when on (a b3a-off save is a v2.83 save); v2.85: b3b the same way (a b3b-off save is a v2.84 save) */ ...(g.rem && g.rem.length ? { rem: g.rem } : {}), ...(g.kn && g.kn.length ? { kn: g.kn } : {}), ...(((g.rup && g.rup.length) || (g.rdg && g.rdg.length)) ? { rup: g.rup || [], rdg: g.rdg || [] } : {}), seed: g.seed, rs: g.rs, fs: g.fs, os: g.os, ar: g.ar.slice(), extra }); // os, ar (v2.92, batch 6b): the order stream and each AI's own stream // rw (v2.82; v3.09: only the live REWORK switches, every one to batch 7b being permanent), mk (v2.82): shell markers // seed/rs/fs (v2.50): the random streams, so a resumed match rolls on where it stopped
+  return JSON.stringify({ v: SAVE_VER, map: { id: MAP.id, v: MAP.v }, ...(g.me ? { me: 1 } : {}), /* v2.93: the player's side, only when it is 1 (the right-hand start) */ ...(extraTc(g)), t: g.t, nid: g.nid, diffKey: g.diffKey, ents, projs, sides, nodes: g.nodes, fog, abil: g.abil, endHold: g.endHold || null, log: g.log, creep: g.creep, field: g.field, warps: g.warps, acid: g.acid, stats: g.stats, ...(g.guards && g.guards.length ? { guards: g.guards } : {}), ...(g.cond && Object.keys(g.cond).length ? { cond: g.cond, meteor: g.meteor || null } : {}), ...(g.n7 ? { n7: g.n7, pods7: g.pods7 || [] } : {}), ...(g.x7b ? { x7b: g.x7b } : {}), ...(g.x7e ? { x7e: g.x7e } : {}), ...(g.x7h ? { x7h: g.x7h } : {}), /* v3.18 (b7h): the Feral packs */ /* v3.13 (b7e): The Citadel's walls and counters */ /* v3.08 (b7b): the map's extinction event */ /* v3.07 (b7a): node types' match state and Last Fist drop pods in flight */ rw: g.rw, mk: g.mk || [], /* v2.84: b3a saved only when on (a b3a-off save is a v2.83 save); v2.85: b3b the same way (a b3b-off save is a v2.84 save) */ ...(g.rem && g.rem.length ? { rem: g.rem } : {}), ...(g.kn && g.kn.length ? { kn: g.kn } : {}), ...(((g.rup && g.rup.length) || (g.rdg && g.rdg.length)) ? { rup: g.rup || [], rdg: g.rdg || [] } : {}), seed: g.seed, rs: g.rs, fs: g.fs, os: g.os, ar: g.ar.slice(), extra }); // os, ar (v2.92, batch 6b): the order stream and each AI's own stream // rw (v2.82; v3.09: only the live REWORK switches, every one to batch 7b being permanent), mk (v2.82): shell markers // seed/rs/fs (v2.50): the random streams, so a resumed match rolls on where it stopped
 }
 function deserialize(str) {
   const o = JSON.parse(str);
   if (!o || !SAVE_OK.includes(o.v)) return null;
   const m = o.map || { id: 'classic', v: 1 }; // v2.63: a save before v31 was played on Classic v1
-  if (m.id === 'riftcanyon') rcVar7d(m.v); // v3.11 (b7d): the Rift Canyon version the save played
+  if (m.id === 'riftcanyon') rcVar7d(m.v);
+  if (m.id === 'frontier') frVar7h(m.v); // v3.18 (b7h): the Frontier version the save played // v3.11 (b7d): the Rift Canyon version the save played
   if (!MAPS[m.id] || MAPS[m.id].v !== m.v) return null; // a map this build doesn't have, or another version of it: it can't be resumed or replayed
   useMap(m.id); // v2.65: the save's map becomes the current one
   const g = newGame(o.diffKey, o.me === 1 ? { me: 1 } : {}); // v2.93: a match started from the right resumes there
@@ -12195,7 +12456,7 @@ function deserialize(str) {
   if (o.rs !== undefined && !RNG.legacy) { g.seed = o.seed >>> 0; g.rs = o.rs | 0; g.fs = o.fs | 0; } // v2.50: an older save keeps the fresh seed newGame drew
   g.t = o.t; g.nid = o.nid; g.ents = o.ents; g.nodes = o.nodes; g.guards = o.guards || []; g.cond = o.cond || {}; g.meteor = o.meteor || null; // v2.72: battlefield conditions // v2.71: relic guards (a save from before has none)
   g.rw = rwInit(Object.assign(Object.fromEntries(RW_KEYS.map(k => [k, false])), o.rw || {})); /* v3.09 (batch 7b2): every switch to batch 7b is permanent (an older save resumes with them on, its old keys ignored); a live switch (RW_KEYS) a save leaves out is off: the save is from before it */ if (o.rem) g.rem = o.rem; if (o.kn) g.kn = o.kn; /* v2.85: a v2.84 save resumes with batch 3b off; knocks */ /* v2.84: a v2.83 save resumes with batch 3a off; remains */ if (o.mk) g.mk = o.mk; // v2.82: a save without the rework's switches plays as before it (v2.83: a v2.82 save without b2b too)
-  if (o.n7) { g.n7 = o.n7; g.pods7 = o.pods7 || []; } else { delete g.n7; delete g.pods7; } if (o.x7b) g.x7b = o.x7b; else delete g.x7b; if (o.x7e) { g.x7e = o.x7e; nav7e(g); } else delete g.x7e; /* v3.13 (b7e) */ // v3.08 (b7b) // v3.07 (b7a): node types (a save without them plays as before)
+  if (o.n7) { g.n7 = o.n7; g.pods7 = o.pods7 || []; } else { delete g.n7; delete g.pods7; } if (o.x7b) g.x7b = o.x7b; else delete g.x7b; if (o.x7e) { g.x7e = o.x7e; nav7e(g); } else delete g.x7e; if (o.x7h) g.x7h = o.x7h; else delete g.x7h; /* v3.18 (b7h) */ /* v3.13 (b7e) */ // v3.08 (b7b) // v3.07 (b7a): node types (a save without them plays as before)
   if (o.ar) { g.os = o.os | 0; g.ar = o.ar.map(x => x | 0); } else { delete g.os; delete g.ar; } // v2.92 (batch 6b): the order stream and the AIs' own streams
   if (o.rup) g.rup = o.rup; if (o.rdg) g.rdg = o.rdg; // v2.83: Worldbreaker cracks and ridges
   g.stats = o.stats && o.stats.v === 1 ? o.stats : newStats(o.t); // v2.51: an older save starts its record now
@@ -12399,8 +12660,8 @@ function logEvText(e, me, g) { // one log event as a line of text (me: written f
     case 'D': return `${B(a)} destroyed${x === -1 ? ' by the storm' : ''}`;
     case 'N': return `Captured the ${nodeLabel(a)}`;
     case 'L': return `Lost the ${nodeLabel(a)}`;
-    case 'R': return `Took the ${nodeLabel(a)}: +${b} credits`; // v2.71
-    case 'Q': return `Killed a relic guard (${UDEF[a] ? UDEF[a].name : a})`; // v2.71
+    case 'R': return a === 'fer7' ? `Cleared a Feral pack: +${b} credits` : `Took the ${nodeLabel(a)}: +${b} credits`; // v2.71; v3.18 (b7h): a Feral pack's bounty
+    case 'Q': return UDEF[a] && UDEF[a].feral ? `Killed a ${UDEF[a].name}` : `Killed a relic guard (${UDEF[a] ? UDEF[a].name : a})`; // v2.71
     case 'A': return a === 'strike' ? `Orbital Strike: ${Math.round(b || 0)} damage, ${x || 0} destroyed` : a === 'shield' ? `Emergency Shield: ${Math.round(b || 0)} damage blocked` : a === 'repair' ? `Repair Pulse: ${Math.round(b || 0)} HP restored`
       : a === 'frenzy' ? `Frenzy Bloom: ${Math.round(b || 0)} organisms frenzied` : a === 'brood' ? `Emergency Brood: ${Math.round(b || 0)} Skitterlings hatched`
       : a === 'mwarp' ? `Mass Warp: ${Math.round(b || 0)} units warped` : a === 'overcharge' ? `Shield Overcharge: ${Math.round(b || 0)} damage blocked, ${Math.round(x || 0)} shields restored` // v2.28
@@ -18048,6 +18309,50 @@ function drawMinimap7g(c, g, mx, my) {
     c.beginPath(); L.poly.forEach((p, j) => j ? c.lineTo(mx(p[0]), my(p[1])) : c.moveTo(mx(p[0]), my(p[1]))); c.closePath(); c.fill();
   }
 }
+/* ---------- Ferals (v3.18, batch 7h): the neutral guardians' art ----------
+   Bone-coloured, no team colour, flat and crisp (one dark outline, no glow, blur or filters). Drawn live (at most 11 on a map): the
+   Feral Brute, a hunched heavy beast with tusks and back plates; the Feral Howler, a lean long-necked spitter whose jaw opens as it
+   fires. DRAW_U's signature (c, T, u): T is ignored. Origin at the feet, facing +x, up is -y. */
+const FER7C = { bone: '#ddd3b8', shade: '#b3a585', dark: '#5a4d3a', line: '#2b241b', mark: '#7b5c3e', eye: '#1c1712' };
+function fer7Path(c, pts) { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }
+function fer7Fill(c, pts, fill) { fer7Path(c, pts); c.fillStyle = fill; c.fill(); c.stroke(); }
+DRAW_U.ferb7 = (c, T, u) => {
+  const C = FER7C, w = u.moving ? Math.sin((u.anim || 0) * 9) * 2.2 : 0, r = Math.min(1, u.recoil || 0) * 3;
+  c.lineJoin = 'round'; c.lineWidth = 1.3; c.strokeStyle = C.line;
+  // far legs (shade), near legs (bone)
+  fer7Fill(c, [[-12 - w, 0], [-8 - w, 0], [-7, -9], [-12, -9]], C.shade); fer7Fill(c, [[6 + w, 0], [10 + w, 0], [11, -9], [6, -9]], C.shade);
+  fer7Fill(c, [[-9 + w, 0], [-4 + w, 0], [-3, -10], [-9, -10]], C.bone); fer7Fill(c, [[9 - w, 0], [14 - w, 0], [14, -10], [8, -10]], C.bone);
+  // body: a high hump over the shoulders
+  c.beginPath(); c.moveTo(-15, -9); c.quadraticCurveTo(-16, -19, -6, -24); c.quadraticCurveTo(6, -28, 13, -19); c.lineTo(15, -11); c.quadraticCurveTo(0, -6, -15, -9); c.closePath();
+  c.fillStyle = C.bone; c.fill(); c.stroke();
+  // back plates and rust marks
+  for (const [x, y, h] of [[-9, -22, 5], [-3, -25, 6], [4, -26, 6]]) fer7Fill(c, [[x - 2.5, y + 1], [x + 2.5, y + 1], [x, y - h]], C.dark);
+  c.fillStyle = C.mark; c.fillRect(-10, -15, 2, 4); c.fillRect(-5, -14, 2, 4); c.fillRect(0, -15, 2, 4);
+  // head, low and forward (pushed back by a swing: recoil), jaw and tusks
+  const hx = 14 + r;
+  fer7Fill(c, [[hx - 3, -20], [hx + 7, -20], [hx + 10, -15], [hx + 8, -11], [hx - 2, -11]], C.bone);
+  fer7Fill(c, [[hx - 1, -11], [hx + 8, -11], [hx + 6, -8], [hx, -8]], C.shade);
+  fer7Fill(c, [[hx + 6, -12], [hx + 11, -14], [hx + 12, -19], [hx + 9, -14]], '#efe8d6');
+  c.fillStyle = C.eye; c.fillRect(hx + 3, -18, 2.2, 1.6);
+};
+DRAW_U.ferh7 = (c, T, u) => {
+  const C = FER7C, w = u.moving ? Math.sin((u.anim || 0) * 10) * 2.4 : 0, op = Math.min(1, (u.recoil || 0) * 1.4) * 4;
+  c.lineJoin = 'round'; c.lineWidth = 1.2; c.strokeStyle = C.line;
+  // tail
+  fer7Fill(c, [[-8, -13], [-19, -17], [-21, -15], [-9, -10]], C.shade);
+  // legs: two digitigrade legs
+  fer7Fill(c, [[-6 - w, 0], [-2 - w, 0], [-2, -5], [0, -11], [-4, -11], [-6, -5]], C.shade);
+  fer7Fill(c, [[1 + w, 0], [5 + w, 0], [5, -5], [7, -11], [3, -11], [1, -5]], C.bone);
+  // lean body leaning forward, spines on the back
+  c.beginPath(); c.moveTo(-9, -10); c.quadraticCurveTo(-8, -19, 2, -20); c.lineTo(9, -19); c.lineTo(8, -12); c.quadraticCurveTo(0, -8, -9, -10); c.closePath(); c.fillStyle = C.bone; c.fill(); c.stroke();
+  for (const [x, y] of [[-6, -17], [-2, -19], [2, -20]]) fer7Fill(c, [[x - 1.6, y + 1], [x + 1.8, y + 0.5], [x - 1, y - 5]], C.dark);
+  c.fillStyle = C.mark; c.fillRect(-4, -14, 6, 1.6);
+  // long neck up and forward, the head with a jaw that drops as it spits
+  fer7Fill(c, [[6, -19], [11, -26], [14, -25], [10, -17]], C.bone);
+  fer7Fill(c, [[10, -29], [18, -27], [20, -24], [12, -23]], C.bone);
+  fer7Fill(c, [[12, -23], [19, -23 + op], [17, -20 + op], [11, -21]], C.shade);
+  c.fillStyle = C.eye; c.fillRect(13.5, -27, 2, 1.6);
+};
 /* ---------- Batch 7a (v3.07): node types drawn (b7a; nothing here runs without n.t7) ----------
    Each typed node: its own prop on the ground, and a badge above it with the type's icon in its holder's colour, so the type reads
    at a glance; the Gun's and Spring's reach as a faint ring while held; Last Fist drop pods on their way (a marker that closes on the
@@ -20543,7 +20848,7 @@ function drawMinimap(c, g, w, h) {
     if (cellsLit(F.vis, gh.u, gh.half, gh.v)) continue;
     c.strokeStyle = TEAM[gh.side].main; c.lineWidth = 1; c.globalAlpha = 0.8; c.strokeRect(mx(gh.u) - 1.5, my(gh.v) - 1, 3, 2); c.globalAlpha = 1;
   }
-  if (g) for (const x of g.guards || []) if (x.hp > 0 && visibleTo(g, myS(), x)) { c.fillStyle = TEAM[2].main; c.fillRect(mx(x.u) - 1, my(x.v) - 1, 2, 2); } // v2.71: relic guards
+  if (g) for (const x of g.guards || []) if (x.hp > 0 && visibleTo(g, myS(), x)) { c.fillStyle = x.f7h !== undefined ? '#e6dcc4' : TEAM[2].main; /* v3.18 (b7h): Ferals in bone */ c.fillRect(mx(x.u) - 1, my(x.v) - 1, 2, 2); } // v2.71: relic guards
   if (g) for (const e of g.ents) {
     if (e.side !== myS() && !visibleTo(g, myS(), e)) continue;
     c.fillStyle = TEAM[e.side].main;
@@ -20631,9 +20936,20 @@ function drawNow() { // redraw straight after a resize so a cleared canvas is ne
   drawMinimapNow();
 }
 function drawMinimapNow() { if (mm.width > 1) { mctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); drawMinimap(mctx, game, mm.width / V.dpr, mm.height / V.dpr); } }
+/* v3.18 (batch 7h, no switch): Sharpness (Settings; extinctionEvent.sharp): Smooth (the default) draws at most 2 device pixels a point,
+   as every version before; Sharpest at the device's own ratio (3 on most iPhones: 9 pixels a point instead of 4). Only the drawing size
+   changes; the SIM never reads it. */
+const SHARP7_KEY = 'extinctionEvent.sharp';
+const SHARP7 = { v: (() => { try { return localStorage.getItem(SHARP7_KEY) === 'sharpest' ? 'sharpest' : 'smooth'; } catch (e) { return 'smooth'; } })() };
+const sharpDpr7 = () => SHARP7.v === 'sharpest' ? Math.max(1, window.devicePixelRatio || 1) : Math.min(2, window.devicePixelRatio || 1);
+function sharpSet7(v) {
+  SHARP7.v = v === 'sharpest' ? 'sharpest' : 'smooth';
+  try { localStorage.setItem(SHARP7_KEY, SHARP7.v); } catch (e) {}
+  if (typeof resize === 'function') resize();
+}
 function resizeMain() {
   const r = cv.getBoundingClientRect(), hud = $('hud').getBoundingClientRect(), tray = $('panel').getBoundingClientRect();
-  V.dpr = Math.min(2, window.devicePixelRatio || 1);
+  V.dpr = sharpDpr7(); // v3.18 (batch 7h): the Sharpness setting (Smooth: at most 2, as before)
   V.cw = r.width; V.ch = r.height;
   V.ft = hud.bottom - r.top; V.fb = tray.top - r.top;
   // Fit the base and battle lanes between the top bar and the card tray
@@ -21800,7 +22116,8 @@ function handleEvents() {
     else if (e.type === 'extStart') sndPlay('rumble');
     else if (e.type === 'ev7b') ev7bUi(e); // v3.08 (b7b): the map's event: a banner and a cue (src/ui/events-7b.js)
     else if (e.type === 'ev7bNode') ev7bNodeUi(e);
-    else if (e.type === 'ex7') ex7Ui(e); // v3.17 (b7g): expansions
+    else if (e.type === 'ex7') ex7Ui(e);
+    else if (e.type === 'fer7') fer7Ui(e); // v3.18 (b7h): a Feral pack's bounty (src/ui/ferals-7h.js) // v3.17 (b7g): expansions
     else if (e.type === 'ev7cAnn' || e.type === 'ev7cPile' || e.type === 'ev7cClear') ev7cUi(e); // v3.10 (b7c): rockslides
     else if (e.type === 'ev7dTide') ev7dUi(e); // v3.11 (b7d): the tide
     else if (e.type === 'ev7eAnn' || e.type === 'ev7eTide' || e.type === 'ev7eBreak' || e.type === 'ev7eCollapse') ev7eUi(e); // v3.13 (b7e): The Citadel's walls; high tide 10 s ahead
@@ -22185,6 +22502,25 @@ function ex7Ui(e) {
     else if (e.k === 'lost') toast(`Your ${d.name} at the ${nm} fell: its buildings shut down`, 'bad');
   }
 }
+/* ---------- Batch 7h (v3.18) UI: Feral toasts, the Codex's Neutral page (the Sharpness setting: src/ui/core.js, SHARP7) ---------- */
+// A Feral pack cleared: the bounty toast (the side that landed the last blow)
+function fer7Ui(e) {
+  if (!game || !game.x7h) return;
+  const P = game.x7h.pk[e.i], where = !P ? 'a rich spot' : P.site >= 0 ? `the ${exName7g(P.site).toLowerCase()}` : 'the Supply Cache';
+  if (e.side === myS()) toast(`Feral pack cleared at ${where}: +${e.c} credits`, 'ok');
+  else if (e.side === 1 - myS()) toast(`The enemy cleared the Ferals at ${where}`, 'warn');
+}
+// The Codex's Neutral page (with batch 7h): what Ferals are, where they stand, the two kinds (pictures from DRAW_U)
+function cxNeutral7() {
+  const F = B7H.f, mk = k => F.make[k].map(([t, n]) => `${n} ${UDEF[t].name}${n > 1 ? 's' : ''}`).join(' and ');
+  const card = t => { const d = UDEF[t], reach = d.melee ? 'Melee' : `Range <b>${cxN(d.range)}</b>`;
+    const facts = [`HP <b>${cxN(d.hp)}</b>`, `Damage <b>${cxN(d.dmg)}</b> every ${cxN(d.cd)} s`, reach, `Hits ${d.hitsAir ? 'ground and air' : 'ground only'}`, `Armour ${cxArmor(d.armor)}`, `Speed <b>${cxN(d.speed)}</b>`];
+    return `<article class="cxcard" id="cx-u-${t}"><canvas class="cxi u" data-k="u" data-f="neutral" data-t="${t}"></canvas><div class="cxt"><h3>${cxEsc(d.name)}</h3><p>${cxEsc(d.desc)}</p><div class="cxfacts">${facts.map(x => `<span>${x}</span>`).join('')}</div></div></article>`; };
+  return `<h2 id="cx-mech">Neutral: Ferals</h2><p>Packs of wild beasts guard the richest spots on the open maps: each <b>contested expansion site</b> and the <b>Supply Cache</b> on Frontier, and the crater's <b>Supply Cache</b> on Dust Basin. They belong to no side and attack anyone who comes within ${F.aggro} of their spot.</p>`
+    + `<div class="cxmech"><b>How they guard</b><p>A guarded node can't be captured and a guarded site can't be claimed while any Feral of its pack lives. They chase no further than ${F.leash} from their spot, then walk back and heal ${cxPct(F.heal)} of their health a second while no enemy is near. Hazards never hurt them; once killed they never come back. The side that lands the last hit on a pack gets <b>${F.bounty} credits</b>.</p>`
+    + `<p class="cxlive">A contested site's pack: ${mk('site')}. A Supply Cache's pack: ${mk('node')}.</p></div>`
+    + `<h3>The Ferals</h3>${FERAL7.map(card).join('')}`;
+}
 /* ---------- Menus ---------- */
 function overlay(html) { $('box').className = 'box'; $('box').innerHTML = html; $('ov').classList.remove('hide'); $('box').scrollTop = 0; } // each screen starts at its top (set once shown: a hidden box ignores it)
 function hideOverlay() { $('ov').classList.add('hide'); }
@@ -22232,6 +22568,7 @@ function showSettings(back) {
   overlay(`<div class="sethd"><h1>Settings</h1><div class="ashd fps7r"><span class="lbl">Show frame rate</span><div class="seg" id="t_fps"><button data-v="1" class="${FPS7.on ? 'on' : ''}">On</button><button data-v="0" class="${FPS7.on ? '' : 'on'}">Off</button></div></div><button class="ghost rst" id="bAudReset">Reset audio settings</button><button class="ghost" id="bSetBack">Back</button></div>
     <div class="aset">
       <div class="acol"><p class="kicker">Volume</p>${slider('master', 'Master')}${slider('music', 'Music', 'musicOn')}${slider('sfx', 'Sound effects', 'sfxOn')}
+        <div class="ashd sharp7"><span class="lbl">Sharpness</span><div class="seg" id="t_sharp"><button data-v="smooth" class="${SHARP7.v === 'smooth' ? 'on' : ''}">Smooth</button><button data-v="sharpest" class="${SHARP7.v === 'sharpest' ? 'on' : ''}">Sharpest</button></div></div>
 </div>
       <div class="acol"><p class="kicker">Battle music</p>
         <div class="ashd"><span class="lbl">Playlist</span><div class="seg" id="t_order"><button data-v="1" class="${AUD.shuffle ? 'on' : ''}">Shuffle</button><button data-v="0" class="${AUD.shuffle ? '' : 'on'}">In order</button></div></div>
@@ -22247,6 +22584,7 @@ function showSettings(back) {
     if (tog) for (const b of $('t_' + k).children) b.addEventListener('click', () => { audSet({ [tog]: b.dataset.v === '1' }); for (const x of $('t_' + k).children) x.classList.toggle('on', x === b); });
   }
   for (const b of $('t_order').children) b.addEventListener('click', () => { audSet({ shuffle: b.dataset.v === '1' }); for (const x of $('t_order').children) x.classList.toggle('on', x === b); });
+  for (const b of $('t_sharp').children) b.addEventListener('click', () => { sharpSet7(b.dataset.v); for (const x of $('t_sharp').children) x.classList.toggle('on', x === b); }); // v3.18 (batch 7h): Sharpness
   for (const b of $('t_fps').children) b.addEventListener('click', () => { fps7Set(b.dataset.v === '1'); for (const x of $('t_fps').children) x.classList.toggle('on', x === b); }); // v3.16 (b7f2): the frame-rate readout
   for (const b of $('trkList').children) b.addEventListener('click', () => {
     const id = b.dataset.id, on = AUD.off.includes(id);
@@ -23291,7 +23629,7 @@ let simAcc = 0;
    'tree:<role>', 'unit:<type>', 'stats' or 'mech' (short forms b:, t:, u:). It returns false when the item isn't there. */
 const CODEX_HOWTO = { title: 'How to Play', html: () => '' }; // v2.46: html() is the tutorial's chapter list (set in the Tutorial block)
 const CX = { open: false, tab: 'how', sort: {} };
-const CX_TABS = () => [['how', CODEX_HOWTO.title], ...([['nodes', 'Node Types']]), ...FACTION_KEYS.map(k => [k, factionName(k)])]; // v3.07: Node Types with b7a
+const CX_TABS = () => [['how', CODEX_HOWTO.title], ...([['nodes', 'Node Types']]), ...FACTION_KEYS.map(k => [k, factionName(k)]), ...(REWORK.b7h ? [['neutral', 'Neutral']] : [])]; // v3.18: Neutral (the Ferals) with b7h // v3.07: Node Types with b7a
 const CX_PROD = ['barracks', 'factory', 'techlab'];
 const cxN = v => typeof v !== 'number' ? v : Number.isInteger(v) ? v.toLocaleString('en') : String(+v.toFixed(2));
 const cxPct = v => +(v * 100).toFixed(1) + '%';
@@ -23415,7 +23753,7 @@ function cxPic(cvs) {
 function cxShow(tabKey) {
   CX.tab = tabKey;
   for (const b of $('cxTabs').children) { const on = b.dataset.t === tabKey; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }
-  $('cxBody').innerHTML = `<div class="cxin">${tabKey === 'how' ? CODEX_HOWTO.html() : tabKey === 'nodes' ? cxNodes7() : cxFaction(tabKey)}</div>`;
+  $('cxBody').innerHTML = `<div class="cxin">${tabKey === 'how' ? CODEX_HOWTO.html() : tabKey === 'nodes' ? cxNodes7() : tabKey === 'neutral' ? cxNeutral7() : cxFaction(tabKey)}</div>`;
   $('cxBody').scrollTop = 0;
   for (const el of $('cxBody').querySelectorAll('canvas.cxi')) cxPic(el);
   for (const el of $('cxBody').querySelectorAll('canvas.cxn7')) cxNodePic7(el);
@@ -23438,7 +23776,7 @@ function openCodex(tabKey, item) {
   hideInfo();
   if (!$('cxTabs').children.length) $('cxTabs').innerHTML = CX_TABS().map(([k, n]) => `<button role="tab" data-t="${k}">${cxEsc(n)}</button>`).join('');
   CX.open = true; $('codex').classList.remove('hide');
-  const tk = tabKey === 'how' || (tabKey === 'nodes') || FACTIONS[tabKey] ? tabKey : tabKey ? facOf(game ? game.sides[myS()].faction : tabKey) : CX.tab;
+  const tk = tabKey === 'how' || (tabKey === 'nodes') || (tabKey === 'neutral' && REWORK.b7h) || FACTIONS[tabKey] ? tabKey : tabKey ? facOf(game ? game.sides[myS()].faction : tabKey) : CX.tab;
   cxShow(tk);
   return item ? cxGo(item) : true;
 }
@@ -23505,7 +23843,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles'], ['b7e', 'Batch 7e citadel'], ['b7f', 'Batch 7f open map'], ['b7f2', 'Batch 7f2 open-map AI'], ['b7g', 'Batch 7g frontier']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
+const TR_RW = [['b7b2', 'Batch 7b2 fixes'], ['b7c', 'Batch 7c canyon'], ['b7d', 'Batch 7d isles'], ['b7e', 'Batch 7e citadel'], ['b7f', 'Batch 7f open map'], ['b7f2', 'Batch 7f2 open-map AI'], ['b7g', 'Batch 7g frontier'], ['b7h', 'Batch 7h guardians']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
@@ -24152,6 +24490,7 @@ CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>H
   (`<h3 id="cx-nodes7">Node types</h3><p>Field nodes come in types, each with its own icon: ${N7_KEYS.map(t => `<b>${N7[t].name}</b> (${capS7(t)} s)`).join(', ')}. Your closest node is always a Refinery, which pays full income; every other type pays half of it (a Supply Cache pays once). Tap any node to see what it gives.${REWORK.b7e ? ` On The Citadel the fortress holds a <b>Vault</b> (${capS7('vault')} s), which pays ${N7.vault.inc} times a Refinery's income.` : ''} ${cxLink('tab:nodes', 'Node Types')}</p>`) +
   (REWORK.b7e ? `<h3 id="cx-citadel">The Citadel</h3><p>Three lanes. The north and south lanes run around a walled fortress; the centre lane runs straight through it, the shortest way, through a gate on each side. Inside are the map's <b>Gun Emplacement</b>, which ${REWORK.b7f2 ? 'covers the courtyard (not the ground outside the gates)' : 'covers both gates'}, and the <b>Vault</b>. Walls stop ground units; aircraft fly over them, and burrowed Bloomhost units (a Gorebore or Ruinmaw underground) pass under them. Walls can't be attacked: in the meteor storm (from ${mmss(EV7B.T.citadel.s1)}) a giant meteor breaks one wall on each side at Stage 2 (the banner says which, ${B7E.ann} s ahead), and at Stage 3 every wall falls.</p>` : '') +
   (REWORK.b7g ? `<h3 id="cx-expand7">Expansions (Frontier)</h3><p>Frontier has <b>expansion sites</b>, rings on the ground: two high-ground sites near each base that never flood, and two contested sites on the low ground in the middle. Move a ground unit onto an empty site with no enemy units on it, tap the site's middle and <b>Claim</b> it for ${B7G.ex.cost.c} credits and ${B7G.ex.cost.e} energy: your expansion structure builds over ${BDEF.exp7.time} s and can be attacked while it builds. Once built it gives <b>4 more building pads</b> (no signature buildings); units made there come out at the expansion. Last Fist's <b>Outpost</b> also works as a Relay for drop pods, the Bloomhost <b>Hive Bud</b> spreads creep and is a tunnel exit, and the Axiarch <b>Power Anchor</b> holds a power field where shields recharge ${Math.round((B7G.ex.anchor - 1) * 100)}% faster. If the structure falls its buildings shut down but stand: rebuild it while any of them stand. Once all are gone, anyone can claim the site.</p>` : '') + // v3.17 (batch 7g)
+  (REWORK.b7h ? `<h3 id="cx-feral7">Feral guardians (open maps)</h3><p>On the open maps the richest spots start guarded by <b>Ferals</b>, wild creatures in bone colours that belong to no side: Frontier's two contested expansion sites and its basin Supply Cache, and Dust Basin's crater Cache. A pack holds its spot and attacks any unit of either side that comes within reach. It chases at most ${B7H.f.leash} px from its spot, then walks back and heals ${Math.round(B7H.f.heal * 100)}% of its health a second while no enemy is near. Ferals never come back once killed and hazards don't hurt them. While any Feral of a pack lives, its node can't be captured and its site can't be claimed. Killing the last Feral of a pack pays the side that landed the final blow <b>${B7H.f.bounty} credits</b>. Feral Brutes are tough melee fighters that hit only ground; Feral Howlers shoot ground and air. See the Codex's Neutral page.</p>` : '') + // v3.18 (batch 7h)
   `<h3 id="cx-special">Repair depots and relics (Three-Lane)</h3><p>A <b>repair depot</b> is captured like a node: your units near it heal ${REPAIR.heal}% of their health a second once unhurt for ${REPAIR.calm} s: move damaged units there (or to the rally point) to save them. A <b>relic</b> is a neutral camp off the lanes: its gold guards never move and fire at anyone who comes close. Destroy them and stand on the relic to take it, once, for ${RELIC.reward.c} credits.</p>` +
   `<h3 id="cx-cond">Battlefield conditions</h3><p>On the map screen you can add conditions to a match (or let <b>Random</b> pick one): ${COND_KEYS.map(k => `<b>${COND_UI[k].name}</b>: ${COND_UI[k].line()}`).join(' ')} Each map lists the ones it allows; a match shows its conditions as small icons on the minimap's right edge.</p>` +
   (`<h3 id="cx-events7">Extinction events</h3><p>Every map ends in its own disaster, in a warning and three stages, and at <b>${mmss(EV7B.limit)}</b> the match is a <b>Draw</b> for both sides. A banner says what comes and where, and the countdown to the next stage sits in the minimap. ${ev7bMaps().map(m => `<b>${MAPS[m].display.name}</b>: ${EV7B.T[m].name.toLowerCase()} from ${mmss(EV7B.T[m].s1)}`).join('; ')}. Meteors hit any unit under their marker${REWORK.b7b2 ? ', straight past shields' : ''}; lava burns ground units ${Math.round(EV7B.lava.dps * 100)}% of their health a second; shallow water slows, deep water slows and hurts. Buildings and HQs are never hurt, and your closest Refinery always stays clear. A node under lava or deep water goes dormant (no income, no capture) until it is uncovered. Your units only move when you tell them; Retreat finds a dry way home when there is one. In the final stage both HQs take ${Math.round((EV7B.hqMul - 1) * 100)}% more damage.${REWORK.b7c ? ` On <b>Rift Canyon</b> rocks fall at the Floor's chokes and the two passages, and rubble piles block the ground (and bury a node under them): select units and tap a pile to clear it; units on Attack clear rubble in their way, units on Hold never do. ${REWORK.b7d ? 'Ground units cross a passage two abreast at three-quarter speed; burrowers cross at full speed.' : 'Ground units cross a passage single file at half speed; burrowers cross at full speed.'}` : ''}${REWORK.b7d ? ` Meteors and rockfalls take ${Math.round(B7D.met.pct * 100)}% of a unit's health and ${Math.round(B7D.met.pct * 100)}% of its shields (a giant meteor ${Math.round(B7D.met.big * 100)}%). On <b>Shattered Isles</b> the sea rises a step each stage and a tide every ${B7D.sea.tide} s lifts it one more for half the cycle: high tide floods the islands' low edges, then the outer islands' nodes, and in the final stage the south bridges (the south lane closes until low tide). The minimap counts down to the next high or low tide. Only aircraft reach the cliff islands, and only aircraft capture their nodes.` : ''}${REWORK.b7e ? ` A dashed ripple line on the water (Shattered Isles, Three-Lane's flood) shows where the water will be in ${B7E.ahead} s, and on Shattered Isles a banner warns ${B7E.ahead} s before each high tide.` : ''}</p>`) +

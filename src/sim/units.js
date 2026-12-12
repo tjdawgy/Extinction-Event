@@ -175,6 +175,7 @@ function navClear(u0, v0, u1, v1) { // the straight line between two points cros
 }
 const NAVQ = { g: null, f: null, from: null, open: null };
 function navPath(u0, v0, u1, v1) { // A* over open cells; the cell centres from start to goal (the goal's own point last), or null
+  if (NAV.h7 && flip7h(u0, v0, u1, v1)) return rot7h(navPath, u0, v0, u1, v1); // v3.18 (b7h): a 180° map: the image's search, turned back (src/sim/rework-7h.js)
   const nx = NAV.nx, N = nx * NAV.ny, C = NAV.cell;
   if (!NAVQ.g || NAVQ.g.length !== N) { NAVQ.g = new Float64Array(N); NAVQ.from = new Int32Array(N); NAVQ.done = new Uint8Array(N); }
   const G = NAVQ.g, FR = NAVQ.from, D = NAVQ.done; G.fill(Infinity); D.fill(0);

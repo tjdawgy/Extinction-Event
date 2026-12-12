@@ -8,7 +8,7 @@
    'tree:<role>', 'unit:<type>', 'stats' or 'mech' (short forms b:, t:, u:). It returns false when the item isn't there. */
 const CODEX_HOWTO = { title: 'How to Play', html: () => '' }; // v2.46: html() is the tutorial's chapter list (set in the Tutorial block)
 const CX = { open: false, tab: 'how', sort: {} };
-const CX_TABS = () => [['how', CODEX_HOWTO.title], ...([['nodes', 'Node Types']]), ...FACTION_KEYS.map(k => [k, factionName(k)])]; // v3.07: Node Types with b7a
+const CX_TABS = () => [['how', CODEX_HOWTO.title], ...([['nodes', 'Node Types']]), ...FACTION_KEYS.map(k => [k, factionName(k)]), ...(REWORK.b7h ? [['neutral', 'Neutral']] : [])]; // v3.18: Neutral (the Ferals) with b7h // v3.07: Node Types with b7a
 const CX_PROD = ['barracks', 'factory', 'techlab'];
 const cxN = v => typeof v !== 'number' ? v : Number.isInteger(v) ? v.toLocaleString('en') : String(+v.toFixed(2));
 const cxPct = v => +(v * 100).toFixed(1) + '%';
@@ -132,7 +132,7 @@ function cxPic(cvs) {
 function cxShow(tabKey) {
   CX.tab = tabKey;
   for (const b of $('cxTabs').children) { const on = b.dataset.t === tabKey; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }
-  $('cxBody').innerHTML = `<div class="cxin">${tabKey === 'how' ? CODEX_HOWTO.html() : tabKey === 'nodes' ? cxNodes7() : cxFaction(tabKey)}</div>`;
+  $('cxBody').innerHTML = `<div class="cxin">${tabKey === 'how' ? CODEX_HOWTO.html() : tabKey === 'nodes' ? cxNodes7() : tabKey === 'neutral' ? cxNeutral7() : cxFaction(tabKey)}</div>`;
   $('cxBody').scrollTop = 0;
   for (const el of $('cxBody').querySelectorAll('canvas.cxi')) cxPic(el);
   for (const el of $('cxBody').querySelectorAll('canvas.cxn7')) cxNodePic7(el);
@@ -155,7 +155,7 @@ function openCodex(tabKey, item) {
   hideInfo();
   if (!$('cxTabs').children.length) $('cxTabs').innerHTML = CX_TABS().map(([k, n]) => `<button role="tab" data-t="${k}">${cxEsc(n)}</button>`).join('');
   CX.open = true; $('codex').classList.remove('hide');
-  const tk = tabKey === 'how' || (tabKey === 'nodes') || FACTIONS[tabKey] ? tabKey : tabKey ? facOf(game ? game.sides[myS()].faction : tabKey) : CX.tab;
+  const tk = tabKey === 'how' || (tabKey === 'nodes') || (tabKey === 'neutral' && REWORK.b7h) || FACTIONS[tabKey] ? tabKey : tabKey ? facOf(game ? game.sides[myS()].faction : tabKey) : CX.tab;
   cxShow(tk);
   return item ? cxGo(item) : true;
 }

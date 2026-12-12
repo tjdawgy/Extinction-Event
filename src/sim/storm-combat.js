@@ -93,6 +93,10 @@ function splashHit0(g, p, hit, scale, falloffFloor) {
     const dx = Math.max(0, Math.hypot(e.u - p.u, (e.v - p.v) * 0.6) - (e.kind === 'b' ? e.half : 0));
     if (dx < p.splash) { damage(g, e, p.dmg * scale * (1 - falloffFloor * dx / p.splash), p.weapon, p.side); if (p.corr) corrode(g, e, p.corr); }
   }
+  if (g.x7h && p.side !== NEUTRAL) for (const e of g.guards) { // v3.18 (b7h): Ferals take splash too (relic guards never did)
+    if (e.f7h === undefined || e === hit || e.hp <= 0 || Math.hypot(e.u - p.u, (e.v - p.v) * 0.6) >= p.splash) continue;
+    damage(g, e, p.dmg * scale * (1 - falloffFloor * Math.hypot(e.u - p.u, (e.v - p.v) * 0.6) / p.splash), p.weapon, p.side);
+  }
 }
 
 function impact(g, p, hit) {
@@ -269,11 +273,13 @@ function damage1(g, e, amt, weapon, fromSide, src) {
 
 function kill(g, e, by, weapon) {
   if (e.dead) return;
+  if (by === NEUTRAL && g.x7h) ferLoss7h(g, e); // v3.18 (b7h): a unit a Feral killed (the reports)
   if (by === NEUTRAL) by = -1; // v2.71: killed by a relic guard (no side)
   if (e.side === NEUTRAL) { // v2.71: a relic guard
     e.dead = true; e.hp = 0;
     const w = P(e.u, e.v, aimZ(e)); fxBoom(g, w.x, w.y, e.type === 'titan' ? 46 : 30);
     if (by >= 0) { g.sides[by].stats.kills++; lg(g, by, 'Q', e.type, e.node); }
+    if (e.f7h !== undefined) ferKill7h(g, e, by); // v3.18 (b7h): a Feral pack's last: the bounty (src/sim/rework-7h.js)
     return;
   }
   e.dead = true; e.hp = 0;

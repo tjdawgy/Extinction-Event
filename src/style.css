@@ -487,7 +487,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .anow{display:flex;align-items:center;gap:8px;margin-top:4px;min-height:40px}.anow .lbl{color:var(--muted);font-size:13px;white-space:nowrap}.anow b{font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.anow .ghost{height:40px;padding:0 14px;font-size:13px;flex:0 0 auto}.anow .ghost:disabled{opacity:.4}
 .box p.anote{margin:2px 0 0;font-size:11.5px}
 @media (max-width:560px){.aset{grid-template-columns:1fr}}
-@media (max-height:400px){.box.settings{padding:6px 14px 4px}.aset{margin-top:0}.aset .kicker{margin:0}.acol{gap:1px}.sethd .ghost{height:36px}.sethd h1{font-size:20px}.ashd{min-height:28px}.ashd .seg button{height:28px}.arng{height:26px}.atrk button{height:34px}.anow{min-height:36px;margin-top:2px}.anow .ghost{height:36px}.atrk button{padding:0 7px;gap:6px}}
+@media (max-height:400px){.box.settings{padding:6px 14px 4px}.aset{margin-top:0}.aset .kicker{margin:0}.acol{gap:1px}.sethd .ghost{height:36px}.sethd h1{font-size:20px}.ashd{min-height:26px}.ashd .seg button{height:26px}.arng{height:20px}.atrk button{height:34px}.anow{min-height:36px;margin-top:2px}.anow .ghost{height:36px}.atrk button{padding:0 7px;gap:6px}}
 /* v3.13 (batch 7e): the main menu: the game's modes in one column (Campaign and Multiplayer dimmed, coming soon) */
 .box.mm{width:min(460px,100%);text-align:center}
 .box.mm h1{margin-right:34px;margin-left:34px}

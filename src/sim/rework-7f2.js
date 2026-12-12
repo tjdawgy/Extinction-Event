@@ -187,6 +187,7 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), myPow = aiPower(army), thPow = aiPower(fresh);
   const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army) || pos7f2(s, 'gate');
   const home = [hqU(s), MAP.bases[s].hq[1] || 0], gate = pos7f2(s, 'gate');
+  const K7 = rwB7h(g) ? siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV) : null; // v3.18 (b7h): clearly ahead: committed to the enemy HQ (src/sim/rework-7h.js)
   // 1. the raid: kept, ended, or started
   if (raid) {
     const live = raid.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), n = raid.x !== undefined ? exRaid7g(g, s, raid) : g.nodes.find(q => q.id === raid.n); // v3.17 (b7g): a strike at an enemy expansion (src/sim/rework-7g.js)
@@ -202,14 +203,14 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const wantAtk = side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !(kind === 'turtle' && g.t < 540 && myV < thV * 2);
   let m = sp.m, goal = null, back = 0;
   const thL = aiPower(local), myL = aiPower(myLocal) * (onPos ? A.hold : 1);
-  if (g.t < sp.bk) m = 'hold'; // regrouping after a pull-back
-  else if (!err && local.length && thL > myL * A.back[L0] && myL > 0) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it
-    m = 'back'; sp.bk = g.t + A.regroup; X.bk++;
+  if (g.t < sp.bk && !K7) m = 'hold'; // regrouping after a pull-back
+  else if (!err && local.length && thL > myL * (K7 ? Math.max(A.back[L0], B7H.sg.turn) : A.back[L0]) && myL > 0) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it (v3.18, b7h: committed, only when the fight there turned)
+    m = 'back'; sp.bk = g.t + A.regroup; X.bk++; if (K7) { sp.k7 = null; sp.k7n = g.t + B7H.sg.again; x7h(side).off++; }
     if (side.stance === 'attack') { side.stance = 'retreat'; side.pushTo = null; side.pushMode = null; side.stanceAt = g.t; side.regroupT = g.t + A.regroup; }
     sp.a = null;
   } else if (atHome.length && armyValue(atHome) >= A.homeV) { // 2b. at home (more than a scout): fight it if it can, else up on the plateau under the HQ gun
     m = 'defend'; X.df += sp.m !== 'defend' ? 1 : 0;
-  } else if (wantAtk) m = 'attack';
+  } else if (wantAtk || K7) m = 'attack';
   else {
     const ec = cen7(fresh.filter(e => !(UDEF[e.type] || {}).air)), dEc = ec ? Math.hypot(ec[0] - gate[0], ec[1] - gate[1]) : 1e9;
     const ct = { economist: 1.0, aggressor: 1.0, boomer: 1.3, trickster: 1.2, turtle: 2.0 }[kind] || 1.2;
@@ -228,8 +229,9 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
     const rl = g.nodes.find(n => n.t7 === 'relay' && Math.hypot(n.u - home[0], n.v - home[1]) < Math.hypot(n.u - hqU(opp), n.v - (MAP.bases[opp].hq[1] || 0)));
     goal = kind === 'turtle' ? pos7f2(s, 'ramp') : kind === 'boomer' && g.t < 420 && rl && nm[rl.id] === s ? pos7f2(s, 'south') : gate;
   }
-  else if (m === 'attack') goal = atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X);
+  else if (m === 'attack') goal = K7 && sp.k7 ? siegeGoal7h(g, s, sp, K7, army, fresh, c0) : atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X); // v3.18 (b7h): the siege's route and goal
   if (rwB7g(g) && m !== 'back' && m !== 'defend' && Array.isArray(goal)) goal = stage7g(g, s, sp, goal, c0, army.filter(u => !UDEF[u.type].air)); // v3.17 (b7g): a big army gathers outside a narrow opening first (src/sim/rework-7g.js)
+  if (g.x7h) { const f = ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal); if (f) { m = f.m; goal = f.goal; } } // v3.18 (b7h): Feral packs: clear one, wait for the enemy to weaken it, or keep off it (src/sim/rework-7h.js)
   sp.m = m; sp.at = goal;
   if (goal === 'end') { let i = 0; for (const u of army) u.p7 = spotEnd7f2(g, u, i++); }
   else if (goal) { if (NAV.on && navShut(goal[0], goal[1])) goal = navOpen(goal[0], goal[1]); let i = 0; for (const u of army) u.p7 = spot7f2(u, goal, i++, back); }
@@ -238,7 +240,7 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
 }
 // A unit's own spot around the army's goal (a sunflower spread; never in a cliff)
 function spot7f2(u, p, i, back) {
-  const r = Math.min(110, 15 * Math.sqrt(i)), a = i * 2.39996;
+  const r = Math.min(110, 15 * Math.sqrt(i)), a = i * 2.39996 + (NAV.h7 && !west7f2(u.side) ? Math.PI : 0); // v3.18 (b7h): the east side's spread turned 180°
   let x = clamp(p[0] + Math.cos(a) * r, 10, L - 10), y = clamp(p[1] + Math.sin(a) * r, -MAP.size.h / 2 + 20, MAP.size.h / 2 - 20);
   if (UDEF[u.type].air) return [x, y, back];
   if (NAV.on && navShut(x, y)) [x, y] = navOpen(x, y);

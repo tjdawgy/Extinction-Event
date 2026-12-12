@@ -25,9 +25,20 @@ function drawNow() { // redraw straight after a resize so a cleared canvas is ne
   drawMinimapNow();
 }
 function drawMinimapNow() { if (mm.width > 1) { mctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); drawMinimap(mctx, game, mm.width / V.dpr, mm.height / V.dpr); } }
+/* v3.18 (batch 7h, no switch): Sharpness (Settings; extinctionEvent.sharp): Smooth (the default) draws at most 2 device pixels a point,
+   as every version before; Sharpest at the device's own ratio (3 on most iPhones: 9 pixels a point instead of 4). Only the drawing size
+   changes; the SIM never reads it. */
+const SHARP7_KEY = 'extinctionEvent.sharp';
+const SHARP7 = { v: (() => { try { return localStorage.getItem(SHARP7_KEY) === 'sharpest' ? 'sharpest' : 'smooth'; } catch (e) { return 'smooth'; } })() };
+const sharpDpr7 = () => SHARP7.v === 'sharpest' ? Math.max(1, window.devicePixelRatio || 1) : Math.min(2, window.devicePixelRatio || 1);
+function sharpSet7(v) {
+  SHARP7.v = v === 'sharpest' ? 'sharpest' : 'smooth';
+  try { localStorage.setItem(SHARP7_KEY, SHARP7.v); } catch (e) {}
+  if (typeof resize === 'function') resize();
+}
 function resizeMain() {
   const r = cv.getBoundingClientRect(), hud = $('hud').getBoundingClientRect(), tray = $('panel').getBoundingClientRect();
-  V.dpr = Math.min(2, window.devicePixelRatio || 1);
+  V.dpr = sharpDpr7(); // v3.18 (batch 7h): the Sharpness setting (Smooth: at most 2, as before)
   V.cw = r.width; V.ch = r.height;
   V.ft = hud.bottom - r.top; V.fb = tray.top - r.top;
   // Fit the base and battle lanes between the top bar and the card tray

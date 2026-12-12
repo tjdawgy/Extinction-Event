@@ -117,7 +117,7 @@ function update(g, dt) {
   RDG.list = null; update2b(g); update3a(g); /* v2.84: remains */ update3b(g, dt); /* v2.85: barriers, knocks, Bulwark regen */ update4a(g); /* v2.86: marked targets */ update4b(g, dt); update5b(g); /* v2.88: swarm surge */ /* v2.87: pustules */ // v2.83: Titan cover, Worldbreaker cracks and ridges (RDG.list: this game's ridges, while its units move)
   update6i(g, dt); // v2.99 (batch 6i): flocks, Gnatclouds, snatched and dragged units, Skywyrms (src/sim/rework-6i.js)
   update6h(g, dt); // v2.98 (batch 6h): Warden auras, Bile Blooms, swallowed units, Queens' Mites (src/sim/rework-6h.js)
-  const n = g.ents.length; NAV.now = g.t; NAV.g6 = true; NAV.q7 = MAP.open && rwB7f2(g); NAV.g7 = NAV.q7 && rwB7g(g) ? g : null; /* v3.17 (b7g): the crowd fix and files (src/sim/rework-7g.js) */ /* v3.16 (b7f2): columns, yielding and the positional AI's goals (src/sim/rework-7f2.js) */ // v2.97 (b6g): moveNav's guard below // v2.65: the clock the navigation paths age by
+  const n = g.ents.length; NAV.now = g.t; NAV.g6 = true; NAV.q7 = MAP.open && rwB7f2(g); NAV.g7 = NAV.q7 && rwB7g(g) ? g : null; NAV.h7 = MAP.open && MAP.symmetry === 'rot180' && rwB7h(g); /* v3.18 (b7h): the mirror fix (src/sim/rework-7h.js) */ /* v3.17 (b7g): the crowd fix and files (src/sim/rework-7g.js) */ /* v3.16 (b7f2): columns, yielding and the positional AI's goals (src/sim/rework-7f2.js) */ // v2.97 (b6g): moveNav's guard below // v2.65: the clock the navigation paths age by
   for (let i = 0; i < n; i++) {
     const e = g.ents[i];
     if (e.hp <= 0) continue;
@@ -156,6 +156,7 @@ function updateNodes(g, dt) {
   for (const n of g.nodes) {
     if (n.type === 'relic' && (!SPECIAL.on || !SPECIAL.relic || n.spent || relicGuarded(g, n))) { n.c = [0, 0]; n.prog = 0; continue; } // v2.71: guarded or spent: nothing to capture
     if (n.dp7) { n.c = [0, 0]; n.prog = 0; continue; } // v3.07 (b7a): a Supply Cache that paid out
+    if (n.f7g !== undefined && fer7Up(g, n.f7g)) { n.c = [0, 0]; n.prog = 0; continue; } // v3.18 (b7h): Ferals guard it (src/sim/rework-7h.js)
     if (n.dm7) { n.c = [0, 0]; continue; } // v3.08 (b7b): under lava or deep water: dormant, its capture frozen
     let c0 = 0, c1 = 0;
     let w0 = 0, w1 = 0; // capture weight: a Drilled Marine counts 1.5

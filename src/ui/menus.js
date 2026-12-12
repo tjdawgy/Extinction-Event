@@ -45,6 +45,7 @@ function showSettings(back) {
   overlay(`<div class="sethd"><h1>Settings</h1><div class="ashd fps7r"><span class="lbl">Show frame rate</span><div class="seg" id="t_fps"><button data-v="1" class="${FPS7.on ? 'on' : ''}">On</button><button data-v="0" class="${FPS7.on ? '' : 'on'}">Off</button></div></div><button class="ghost rst" id="bAudReset">Reset audio settings</button><button class="ghost" id="bSetBack">Back</button></div>
     <div class="aset">
       <div class="acol"><p class="kicker">Volume</p>${slider('master', 'Master')}${slider('music', 'Music', 'musicOn')}${slider('sfx', 'Sound effects', 'sfxOn')}
+        <div class="ashd sharp7"><span class="lbl">Sharpness</span><div class="seg" id="t_sharp"><button data-v="smooth" class="${SHARP7.v === 'smooth' ? 'on' : ''}">Smooth</button><button data-v="sharpest" class="${SHARP7.v === 'sharpest' ? 'on' : ''}">Sharpest</button></div></div>
 </div>
       <div class="acol"><p class="kicker">Battle music</p>
         <div class="ashd"><span class="lbl">Playlist</span><div class="seg" id="t_order"><button data-v="1" class="${AUD.shuffle ? 'on' : ''}">Shuffle</button><button data-v="0" class="${AUD.shuffle ? '' : 'on'}">In order</button></div></div>
@@ -60,6 +61,7 @@ function showSettings(back) {
     if (tog) for (const b of $('t_' + k).children) b.addEventListener('click', () => { audSet({ [tog]: b.dataset.v === '1' }); for (const x of $('t_' + k).children) x.classList.toggle('on', x === b); });
   }
   for (const b of $('t_order').children) b.addEventListener('click', () => { audSet({ shuffle: b.dataset.v === '1' }); for (const x of $('t_order').children) x.classList.toggle('on', x === b); });
+  for (const b of $('t_sharp').children) b.addEventListener('click', () => { sharpSet7(b.dataset.v); for (const x of $('t_sharp').children) x.classList.toggle('on', x === b); }); // v3.18 (batch 7h): Sharpness
   for (const b of $('t_fps').children) b.addEventListener('click', () => { fps7Set(b.dataset.v === '1'); for (const x of $('t_fps').children) x.classList.toggle('on', x === b); }); // v3.16 (b7f2): the frame-rate readout
   for (const b of $('trkList').children) b.addEventListener('click', () => {
     const id = b.dataset.id, on = AUD.off.includes(id);

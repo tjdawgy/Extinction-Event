@@ -1,0 +1,237 @@
+// Batch 7h (v3.18, docs/MAPS.md "7h"): the mirror check (each open map's walkable grid turned 180° is itself; paths and spacing
+// mirror too), the Frontier draw fix (Frontier v2's back ramps, the AI's siege), Ferals (neutral guardians: where, how many, hold,
+// leash, heal, never back, hazards, air, the bounty, guarded nodes and sites, the AI by personality).
+// Switch off: v3.17 (FP_V317 in tests/determinism.test.js), Frontier v1 and no Ferals.
+const test = require('node:test');
+const assert = require('node:assert');
+const { loadSim } = require('./load-sim.js');
+
+const sim = loadSim();
+const steps = (g, s, each) => { for (let i = 0; i < Math.round(s / sim.TICK); i++) { for (const sd of g.sides) sd.aiT = 1e9; sim.update(g, sim.TICK); if (each && each(g) === true) return; } };
+const put = (g, s, type, u, v) => { const e = sim.spawnUnit(g, s, type, u, v); sim.ctlHold(e, u, v); e.moving = false; return e; };
+function quiet(map, rw, fac) { // no AI, no countdown, only the HQs; side 0 under direct control
+  const o = { seed: 5, map, factions: fac || ['lastfist', 'bloomhost'] }; if (rw) o.rework = Object.assign({}, sim.REWORK, rw);
+  const g = sim.newGame('normal', o);
+  g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.stance = 'hold'; }
+  g.ents = g.ents.filter(e => e.kind === 'b' && e.type === 'hq');
+  sim.directControl(g, 0);
+  return g;
+}
+const ferals = (g, i) => g.guards.filter(x => x.f7h === i && x.hp > 0);
+const pk = (g, i) => g.x7h.pk[i];
+
+test('7h: the switch is on by default; off, Frontier is v1 (no back ramps) and no map has Ferals', () => {
+  assert.strictEqual(sim.REWORK.b7h, true);
+  const off = sim.newGame('normal', { seed: 1, map: 'frontier', rework: Object.assign({}, sim.REWORK, { b7h: false }) });
+  assert.strictEqual(sim.cur().MAP.v, 1); assert.ok(!sim.cur().MAP.backRamp); assert.ok(!off.x7h); assert.strictEqual(off.guards.length, 0);
+  const on = sim.newGame('normal', { seed: 1, map: 'frontier' });
+  assert.strictEqual(sim.cur().MAP.v, 2); assert.ok(sim.cur().MAP.backRamp); assert.ok(on.x7h);
+  for (const m of ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel']) { const g = sim.newGame('normal', { seed: 1, map: m }); assert.ok(!g.x7h, m); assert.ok(!g.guards.some(x => x.f7h !== undefined), m); }
+});
+
+test('7h (1): mirror check: each open map\'s walkable grid turned 180° is exactly itself (Dust Basin, Frontier v1 and v2)', () => {
+  for (const [m, rw] of [['dustbasin', null], ['frontier', { b7h: false }], ['frontier', null]]) {
+    const g = sim.newGame('normal', { seed: 1, map: m, rework: rw ? Object.assign({}, sim.REWORK, rw) : undefined });
+    const N = sim.cur().NAV, M = sim.cur().MAP, T = N.nx * N.ny;
+    assert.strictEqual(M.symmetry, 'rot180');
+    assert.strictEqual(N.nx * N.cell, M.size.w, m + ': the cells tile the map'); assert.strictEqual(N.ny * N.cell, M.size.h, m);
+    let diff = 0, open = 0; for (let k = 0; k < T; k++) { if (!!N.b[k] !== !!N.b[T - 1 - k]) diff++; if (!N.b[k]) open++; }
+    assert.strictEqual(diff, 0, `${m} v${M.v}: ${diff} cells differ from their image`);
+    assert.ok(open > T * 0.4, m + ': mostly open');
+    // the node spots and expansion sites too
+    const W = M.size.w, img = p => [W - p[0], -p[1]], has = (list, p) => list.some(q => Math.abs(q[0] - p[0]) < 0.6 && Math.abs(q[1] - p[1]) < 0.6);
+    const nodes = g.nodes.map(n => [n.u, n.v]); for (const p of nodes) assert.ok(has(nodes, img(p)), `${m}: node at ${p} has an image`);
+    if (M.sites) { const S = M.sites.map(s => s.at); for (const p of S) assert.ok(has(S, img(p)), `${m}: site at ${p} has an image`); }
+  }
+});
+
+test('7h (1): mirror fix: a path and its image\'s path are each other\'s image (both open maps); off, many differ', () => {
+  for (const m of ['dustbasin', 'frontier']) {
+    const res = {};
+    for (const on of [false, true]) {
+      const g = sim.newGame('normal', { seed: 1, map: m, rework: on ? undefined : Object.assign({}, sim.REWORK, { b7h: false }) });
+      steps(g, 0.05); const N = sim.cur().NAV, M = sim.cur().MAP, W = M.size.w, H = M.size.h;
+      assert.strictEqual(N.h7, on);
+      let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+      let same = 0, n = 0;
+      for (let k = 0; k < 160; k++) {
+        const a = [rnd() * W, (rnd() - 0.5) * H], b = [rnd() * W, (rnd() - 0.5) * H];
+        if (sim.navShut(...a) || sim.navShut(...b)) continue;
+        for (const fn of [sim.navPath, sim.navPath7f]) {
+          if (fn === sim.navPath7f) sim.PC7F && sim.PC7F.clear && sim.PC7F.clear();
+          const p = fn(a[0], a[1], b[0], b[1]), q = fn(W - a[0], -a[1], W - b[0], -b[1]); if (!p || !q) continue;
+          n++; const qr = q.map(([x, y]) => [W - x, -y]);
+          if (p.length === qr.length && p.every((pt, i) => Math.abs(pt[0] - qr[i][0]) < 1e-6 && Math.abs(pt[1] - qr[i][1]) < 1e-6)) same++;
+        }
+      }
+      res[on] = [same, n];
+    }
+    assert.strictEqual(res[true][0], res[true][1], `${m}: with b7h every path mirrors (${res[true]})`);
+    assert.ok(res[false][0] < res[false][1] * 0.6, `${m}: without it many didn't (${res[false]})`);
+  }
+});
+
+test('7h (1): the crowd step-aside and the spot spread start from the unit\'s own side (east turned 180°)', () => {
+  const g = quiet('dustbasin'); steps(g, 0.05);
+  const W = sim.cur().MAP.size.w;
+  // spot7f2 rings: the east side's spots are the west side's turned
+  const P = sim.POS7F2.dustbasin, k = Object.keys(P).find(x => Array.isArray(P[x]) && typeof P[x][0] === 'number');
+  const a = sim.pos7f2(0, k), b = sim.pos7f2(1, k);
+  assert.ok(Math.abs(a[0] - (W - b[0])) < 1e-6 && Math.abs(a[1] + b[1]) < 1e-6, 'positions are images');
+});
+
+test('7h (2): Frontier v2: each base plateau has a back ramp about half the main ramp\'s width, mirrored; a path from the plateau to the far mesa uses it', () => {
+  const g = sim.newGame('normal', { seed: 1, map: 'frontier' }); steps(g, 0.05);
+  const M = sim.cur().MAP, W = M.size.w, [bw, be] = M.backRamp;
+  assert.strictEqual(JSON.stringify(be), JSON.stringify([W - bw[0], -bw[1]]));
+  const main = sim.ck7f2(470, 230), back = sim.ck7f2(bw[0], bw[1]);
+  assert.ok(back >= 60 && back <= 100, 'back ramp ' + back); assert.ok(main >= 130, 'main ramp ' + main);
+  assert.ok(back / main > 0.35 && back / main < 0.7, `about half: ${back} / ${main}`);
+  assert.ok(!sim.navShut(bw[0], bw[1]) && !sim.navShut(be[0], be[1]), 'the ramps are open');
+  for (const [s, from, to] of [[0, [640, 655], [880, 655]], [1, [W - 640, -655], [W - 880, -655]]]) {
+    const p = sim.navPath(from[0], from[1], to[0], to[1]); assert.ok(p, 'a path');
+    const len = p.reduce((a, q, i) => a + (i ? Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : Math.hypot(q[0] - from[0], q[1] - from[1])), 0);
+    assert.ok(len < 330, `side ${s}: straight through the back ramp (${Math.round(len)})`);
+  }
+  // off: v1 has a solid rim there
+  sim.newGame('normal', { seed: 1, map: 'frontier', rework: Object.assign({}, sim.REWORK, { b7h: false }) });
+  assert.ok(sim.navShut(bw[0], bw[1]), 'v1: the rim is closed');
+});
+
+function siegeGame(seed = 3) { // side 0's AI with a big army at its gate, side 1 a few defenders; side 1's AI frozen
+  const g = sim.newGame('hard', { seed, map: 'frontier', autoPlayer: true, autoDiff: 'hard', factions: ['lastfist', 'lastfist'], persona: 'economist', autoPersona: 'boomer' });
+  g.countdown = 0; g.ents = g.ents.filter(e => e.kind === 'b' && e.type === 'hq'); g.guards.length = 0; delete g.x7h;
+  for (const s of g.sides) { s.res.c = 0; s.res.e = 0; }
+  g.t = 420;
+  const gate = sim.pos7f2(0, 'gate');
+  for (let k = 0; k < 24; k++) put(g, 0, 'tank', gate[0] + (k % 6) * 22 - 50, gate[1] + Math.floor(k / 6) * 22 - 30);
+  const top = sim.pos7f2(1, 'top');
+  for (let k = 0; k < 3; k++) put(g, 1, 'rifle', top[0] + k * 14, top[1]);
+  return g;
+}
+test('7h (2): the siege: clearly ahead, the AI commits its whole army to the enemy HQ and keeps attacking', () => {
+  const g = siegeGame(); let commit = null;
+  for (let i = 0; i < 40 * 60 && !commit; i++) { g.sides[1].aiT = 1e9; sim.update(g, sim.TICK); if (g.sides[0].p7 && g.sides[0].p7.k7) commit = g.t; }
+  assert.ok(commit, 'committed');
+  const sd = g.sides[0]; assert.strictEqual(sd.stance, 'attack'); assert.ok(sd.k7s.n >= 1);
+  const ehq = [sim.hqU(1), 0], tanks = () => g.ents.filter(e => e.side === 0 && e.type === 'tank' && e.hp > 0);
+  const d0 = tanks().reduce((a, e) => a + Math.hypot(e.u - ehq[0], e.v - ehq[1]), 0) / tanks().length;
+  for (let i = 0; i < 40 * 60; i++) { g.sides[1].aiT = 1e9; sim.update(g, sim.TICK); }
+  const d1 = tanks().reduce((a, e) => a + Math.hypot(e.u - ehq[0], e.v - ehq[1]), 0) / Math.max(1, tanks().length);
+  assert.ok(d1 < d0 - 400, `the army closes on the enemy HQ (${Math.round(d0)} → ${Math.round(d1)})`);
+  assert.ok(g.sides[0].p7.k7, 'still committed after the field is won');
+});
+test('7h (2): the siege route: the back ramp when the enemy holds its main ramp; route b passes through the back ramp', () => {
+  const g = siegeGame(); steps(g, 0.05);
+  const sp = { a: null }, K = { r: null, at: 0 }, c0 = sim.pos7f2(0, 'gate');
+  const ramp = sim.pos7f2(1, 'ramp'), fresh = [];
+  for (let k = 0; k < 6; k++) fresh.push(put(g, 1, 'heavy', ramp[0] + k * 10, ramp[1]));
+  sim.siegeRoute7h(g, 0, sp, K, fresh, c0);
+  assert.strictEqual(K.r, 'b'); assert.strictEqual(g.sides[0].k7s.b, 1);
+  const W = sim.route7f2(0, 'b'), br = sim.cur().MAP.backRamp[1];
+  assert.ok(W.some(p => Math.hypot(p[0] - br[0], p[1] - br[1]) < 120), 'route b crosses the east back ramp');
+  for (const p of W) assert.ok(!sim.navShut(p[0], p[1]), 'every waypoint open');
+  const bi = sim.pos7f2(1, 'brI'), back = fresh.slice(); for (let k = 0; k < 12; k++) back.push(put(g, 1, 'heavy', bi[0] + k * 6, bi[1]));
+  const K2 = { r: null, at: 0 }; sim.siegeRoute7h(g, 0, {}, K2, back, c0);
+  assert.ok(K2.r === 'n' || K2.r === 's', 'the back ramp held more: the main road');
+});
+
+test('7h (3): Ferals: Frontier\'s two contested sites (2 Brutes + 1 Howler each) and its Cache (3 + 2); Dust Basin\'s Cache (3 + 2); none on safe sites', () => {
+  const g = sim.newGame('normal', { seed: 1, map: 'frontier' }), M = sim.cur().MAP;
+  assert.strictEqual(g.x7h.pk.length, 3);
+  const kinds = i => ferals(g, i).map(x => x.type).sort().join(',');
+  for (const i of [0, 1]) { const P = pk(g, i); assert.ok(P.site >= 0); assert.ok(M.sites[P.site].contested || M.sites[P.site].kind === 'contested' || M.sites[P.site].c, 'contested ' + JSON.stringify(M.sites[P.site])); assert.strictEqual(kinds(i), 'ferb7,ferb7,ferh7'); }
+  assert.strictEqual(pk(g, 2).site, -1); assert.strictEqual(g.nodes[pk(g, 2).node].t7, 'cache'); assert.strictEqual(kinds(2), 'ferb7,ferb7,ferb7,ferh7,ferh7');
+  for (const x of g.guards) { assert.strictEqual(x.side, sim.NEUTRAL); assert.ok(Math.hypot(x.u - pk(g, x.f7h).at[0], x.v - pk(g, x.f7h).at[1]) < 60); }
+  const d = sim.newGame('normal', { seed: 1, map: 'dustbasin' });
+  assert.strictEqual(d.x7h.pk.length, 1); assert.strictEqual(d.nodes[d.x7h.pk[0].node].t7, 'cache');
+  assert.strictEqual(d.guards.filter(x => x.f7h === 0).length, 5);
+});
+
+test('7h (3): Ferals hold their spot, attack either side within reach, chase no further than the leash, walk back and heal', () => {
+  const g = quiet('dustbasin'), P = pk(g, 0), [b] = ferals(g, 0).filter(x => x.type === 'ferb7');
+  steps(g, 2); assert.ok(Math.hypot(b.u - b.h7[0], b.v - b.h7[1]) < 12, 'holds its spot');
+  // side 1 near the pack: attacked
+  const e = put(g, 1, 'skitterling', P.at[0] + 120, P.at[1]); e.hp = e.maxHp = 1e6;
+  steps(g, 6); assert.ok(e.hp < 1e6, 'side 1 attacked'); e.hp = 0;
+  // a Feral pulled past the leash walks back, ignoring units beside it, then heals
+  for (let a = 0; a < 6.3; a += 0.1) { const u = b.h7[0] + Math.cos(a) * 270, v = b.h7[1] + Math.sin(a) * 270; if (!sim.navShut(u, v)) { b.u = u; b.v = v; break; } }
+  b.hp = b.maxHp * 0.5; b.cd = 0;
+  const bait = put(g, 0, 'rifle', b.u + 10, b.v); bait.hp = bait.maxHp = 1e6;
+  steps(g, 0.5); assert.strictEqual(b.rt7, 1); assert.strictEqual(bait.hp, 1e6, 'no attack on the way back');
+  steps(g, 45, () => !b.rt7 || undefined); assert.ok(Math.hypot(b.u - b.h7[0], b.v - b.h7[1]) <= 12, 'back home');
+  bait.hp = 0; steps(g, 0.2);
+  const h0 = b.hp; steps(g, 2); assert.ok(b.hp - h0 > b.maxHp * 0.09 && b.hp - h0 < b.maxHp * 0.11, `heals 5%/s (${Math.round(b.hp - h0)})`);
+  // the chase: a target within the pack's reach is chased, never past the leash
+  for (const x of ferals(g, 0)) { x.hp = x.maxHp; x.u = x.h7[0]; x.v = x.h7[1]; }
+  const run = put(g, 0, 'rifle', P.at[0] + 180, P.at[1]); run.hp = run.maxHp = 1e6; let far = 0;
+  steps(g, 12, () => { run.u += 0.8; for (const x of ferals(g, 0)) far = Math.max(far, Math.hypot(x.u - x.h7[0], x.v - x.h7[1])); });
+  assert.ok(far <= sim.B7H.f.leash + 2, 'never past the leash ' + far);
+});
+
+test('7h (3): Ferals never come back, hazards never hurt them, Howlers hit aircraft and Brutes don\'t', () => {
+  const g = quiet('frontier'), P = pk(g, 2);
+  // aircraft over the Cache: the Howlers shoot it, the Brutes never take it
+  const a = put(g, 0, 'interceptor', P.at[0] + 60, P.at[1]); a.hp = a.maxHp = 1e6;
+  let brute = false; steps(g, 5, () => { for (const x of ferals(g, 2)) if (x.type === 'ferb7' && x.tgt === a.id) brute = true; });
+  assert.ok(a.hp < 1e6, 'Howlers hit air'); assert.ok(!brute, 'Brutes never target air');
+  a.hp = 0; steps(g, 0.2);
+  // the flood at Stage 2 over the basin: Ferals untouched (units there are hurt)
+  for (const x of g.guards) x.hp = x.maxHp;
+  g.t = 21 * 60 + 30; const w = put(g, 1, 'skitterling', P.at[0] + 300, P.at[1] + 30); w.hp = w.maxHp = 1e6; const before = g.guards.map(x => x.hp);
+  steps(g, 6);
+  assert.deepStrictEqual(g.guards.map(x => x.hp), before, 'no hazard damage to Ferals');
+  // kill them all: nothing comes back
+  for (const x of g.guards) sim.kill(g, x, 0);
+  g.guards = g.guards.filter(x => x.hp > 0);
+  steps(g, 30); assert.strictEqual(g.guards.filter(x => x.f7h !== undefined && x.hp > 0).length, 0);
+});
+
+test('7h (3): the bounty goes to the side that killed the last Feral of a pack (100 credits, once)', () => {
+  const g = quiet('frontier', null, ['axiarchs', 'bloomhost']), i = 0, fs = ferals(g, i);
+  const c0 = g.sides.map(s => s.res.c);
+  for (const x of fs.slice(0, -1)) sim.damage(g, x, 1e5, 'rifle', 0);
+  steps(g, 0.05); assert.ok(g.sides.every((s, k) => s.res.c - c0[k] < 1), 'nothing for the first kills (income only)'); assert.ok(!pk(g, i).clr);
+  sim.damage(g, fs[fs.length - 1], 1e5, 'acid', 1); steps(g, 0.05);
+  assert.ok(Math.abs(g.sides[1].res.c - c0[1] - sim.B7H.f.bounty) < 1, 'the bounty'); assert.ok(g.sides[0].res.c - c0[0] < 1, 'nothing for side 0');
+  assert.strictEqual(pk(g, i).clr.by, 1);
+});
+
+test('7h (3): a guarded node can\'t be captured and a guarded site can\'t be claimed; cleared, both can', () => {
+  const g = quiet('frontier'); for (const s of g.sides) { s.res.c = 9000; s.res.e = 9000; }
+  for (const x of g.guards) x.cd = 1e9; // harmless for the test
+  const P = pk(g, 2), n = g.nodes[P.node], u = put(g, 0, 'tank', P.at[0], P.at[1] + 12); u.hp = u.maxHp = 1e6;
+  steps(g, 8); assert.notStrictEqual(n.owner, 0); assert.ok(!(n.prog > 0) && !(n.c && n.c[0] > 0), 'no capture under guard');
+  const S = pk(g, 0), M = sim.cur().MAP, su = put(g, 0, 'rifle', M.sites[S.site].at[0] - 20, M.sites[S.site].at[1] + 20); su.hp = su.maxHp = 1e6;
+  const r = sim.tryExpand(g, 0, S.site); assert.ok(!r.ok); assert.match(r.msg, /Ferals/);
+  for (const x of ferals(g, 2).concat(ferals(g, 0))) sim.damage(g, x, 1e5, 'rifle', 0);
+  steps(g, 50, () => n.dp7 || undefined); assert.ok(n.dp7 && g.sides[0].n7s.cache >= 1, 'the Cache taken once cleared');
+  const r2 = sim.tryExpand(g, 0, S.site); assert.ok(r2.ok, r2.msg);
+});
+
+test('7h (3): the AI and the packs: not before its personality\'s time, never a weak group, waits while the enemy is at a pack', () => {
+  const g = quiet('frontier'); steps(g, 0.05);
+  const P = pk(g, 2), side = g.sides[0], army = [];
+  for (let k = 0; k < 20; k++) army.push(put(g, 0, 'tank', 600 + (k % 5) * 20, 300 + Math.floor(k / 5) * 20));
+  const pow = sim.aiPower(army);
+  g.t = 200;
+  assert.strictEqual(sim.ai7h(g, 0, {}, army, [], pow, 'turtle', 0, 'hold', null), null, 'a Turtle waits until 12:00');
+  const b = sim.ai7h(g, 0, {}, army, [], pow, 'boomer', 0, 'hold', null); assert.ok(b && b.m === 'clear', 'a Boomer goes early');
+  assert.strictEqual(sim.ai7h(g, 0, {}, army.slice(0, 2), [], sim.aiPower(army.slice(0, 2)), 'boomer', 0, 'hold', null), null, 'never a weak group');
+  g.t = 800;
+  const foes = []; for (let k = 0; k < 4; k++) { const f = put(g, 1, 'skitterling', P.at[0] + 150, P.at[1] + k * 10); foes.push(f); }
+  for (const i of [0, 1]) for (const x of ferals(g, i)) x.hp = 0; // only the Cache pack left
+  const w = sim.ai7h(g, 0, {}, army, foes, pow, 'economist', 0, 'hold', null);
+  assert.ok(w && w.m === 'hold', 'waits while the enemy fights the pack'); assert.ok(side.f7h.wait >= 1);
+  for (const x of ferals(g, 2)) x.hp = x.maxHp * 0.3;
+  const go = sim.ai7h(g, 0, {}, army, foes, pow, 'economist', 0, 'hold', null);
+  assert.ok(go && go.m === 'clear', 'goes in once the pack is weak');
+});
+
+test('7h: a save keeps the Ferals, the packs and Frontier v2', () => {
+  const g = quiet('frontier'); sim.damage(g, ferals(g, 0)[0], 1e5, 'rifle', 0); steps(g, 0.1);
+  const o = sim.serialize(g), h = sim.deserialize(JSON.parse(JSON.stringify(o)));
+  assert.strictEqual(sim.cur().MAP.v, 2);
+  assert.strictEqual(h.x7h.pk.length, 3); assert.strictEqual(h.guards.filter(x => x.f7h === 0 && x.hp > 0).length, 2);
+  assert.strictEqual(h.guards.filter(x => x.f7h === 2 && x.hp > 0).length, 5);
+});

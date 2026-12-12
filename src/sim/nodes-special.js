@@ -51,6 +51,7 @@ function updateGuards(g, foes, dt) {
   for (const x of g.guards) if (x.hp > 0) { foes[0].push(x); foes[1].push(x); } // both sides may attack them
   for (const x of g.guards) {
     if (x.hp <= 0) continue;
+    if (x.f7h !== undefined) { feral7h(g, x, dt); continue; } // v3.18 (b7h): a Feral guards its pack's spot, chases, goes back and heals (src/sim/rework-7h.js)
     x.anim += dt; if (x.cd > 0) x.cd -= dt; if (x.hitT > 0) x.hitT -= dt; if (x.recoil > 0) x.recoil = Math.max(0, x.recoil - dt * 5);
     if (g.t - x.lastHurt > RELIC.calm) x.hp = Math.min(x.maxHp, x.hp + x.maxHp * RELIC.regen * dt);
     const d = UDEF[x.type], n = g.nodes[x.node];

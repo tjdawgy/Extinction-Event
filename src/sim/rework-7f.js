@@ -43,6 +43,7 @@ const openTv = (u, x) => clamp(spineY7f(x) + clamp(u.laneV, -B7F.spread, B7F.spr
 const PC7F = { m: new Map(), t: -1, n: 0, map: null };
 NAV.st7 = { a: 0, hit: 0, def: 0, ms: 0 }; // searches, cache hits, deferred, time in searches (ms; read only by the reports)
 function navPath7f(u0, v0, u1, v1) {
+  if (NAV.h7 && flip7h(u0, v0, u1, v1)) return rot7h(navPath7f, u0, v0, u1, v1); // v3.18 (b7h): the image's shared path, turned back (src/sim/rework-7h.js)
   if (NAV.hOn) return navPath(u0, v0, u1, v1); // planning around a hazard: the unit's own search
   if (PC7F.map !== MAP || NAV.now < PC7F.t) { PC7F.m.clear(); PC7F.map = MAP; }
   if (PC7F.t !== NAV.now) { PC7F.t = NAV.now; PC7F.n = 0; if (PC7F.m.size > 3000) for (const [k, c] of PC7F.m) if (NAV.now - c.t > B7F.keep) PC7F.m.delete(k); }
