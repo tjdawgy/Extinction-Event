@@ -66,8 +66,8 @@ test('a match as Bloomhost: names and cards, Train after a Larva Pit, Larva Pit 
   await page.click('#cmdbar [data-c="hold"]');
   assert.ok(await page.evaluate(() => myUnits().every(e => e.po.o === 'hold' || (e.po.o === 'go' && Math.hypot(e.po.u - e.u, e.po.v - e.v) < 60)) && !SELN.size)); // v2.76: units on one spot step apart into their own spaces
   // v2.19: every unit of both factions has a sprite, an info card, a group and a name (catches a unit missing anywhere)
-  const missing = await page.evaluate(() => Object.keys(UDEF).filter(t => !DRAW_U[t] || !UNIT_TIPS[t] || !GROUP_OF[t] || !PLURAL[t] || !SIGHT[t] || (!UDEF[t].air && !SPR_BOX[t] && UDEF[t].fac) || (UDEF[t].shp && !UDEF[t].fac)));
-  assert.deepStrictEqual(missing, []);
+  const missing = await page.evaluate(() => Object.keys(UDEF).filter(t => !DRAW_U[t] || !UNIT_TIPS[t] || !GROUP_OF[t] || !PLURAL[t] || !SIGHT[t] || (!UDEF[t].air && !SPR_BOX[t] && UDEF[t].fac && UDEF[t].fac !== 'neutral') || (UDEF[t].shp && !UDEF[t].fac)));
+  assert.deepStrictEqual(missing, []); // v3.18 (b7h): the neutral Ferals (at most 11 on a map) draw live, no sprite box
   const icons = await page.evaluate(() => { const bad = []; for (const t of Object.keys(UDEF)) { try { drawIcon(document.createElement('canvas'), 'u', t); showInfo('u', t); } catch (e) { bad.push(t + ': ' + e.message); } } hideInfo(); return bad; });
   assert.deepStrictEqual(icons, []);
   assert.deepStrictEqual(errors, []);

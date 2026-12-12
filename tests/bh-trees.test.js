@@ -94,7 +94,7 @@ test('every unit is in the Army tab tables (group, plural name), in sight and in
     assert.ok(sim.GROUP_OF[t], `${t} has an Army group`);
     assert.ok(sim.PLURAL[t] && !/undefined/.test(sim.PLURAL[t]), `${t} has a plural name`);
     assert.ok(sim.SIGHT[t] > 0, `${t} has sight`);
-    assert.ok(sim.UNIT_ORDER.includes(t), `${t} is in UNIT_ORDER`);
+    assert.ok(sim.UNIT_ORDER.includes(t) || U[t].fac === 'neutral', `${t} is in UNIT_ORDER`); // v3.18 (b7h): the neutral Ferals are never trained
   }
 });
 

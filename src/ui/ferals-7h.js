@@ -1,4 +1,6 @@
 /* ---------- Batch 7h (v3.18) UI: Feral toasts, the Codex's Neutral page (the Sharpness setting: src/ui/core.js, SHARP7) ---------- */
+// The info card's strong / weak lines (showInfo, the Codex)
+Object.assign(UNIT_TIPS, { ferb7: ['Light ground units that close to melee', 'Ranged units and aircraft (it hits ground only)'], ferh7: ['Aircraft and light units', 'Tanks and heavy armour'] });
 // A Feral pack cleared: the bounty toast (the side that landed the last blow)
 function fer7Ui(e) {
   if (!game || !game.x7h) return;

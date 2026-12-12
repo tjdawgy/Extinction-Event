@@ -11163,6 +11163,7 @@ UDEF.ferb7 = { name: 'Feral Brute', desc: 'A hulking neutral beast that guards a
 UDEF.ferh7 = { name: 'Feral Howler', desc: 'A lean neutral beast that spits bone shards at ground and air from range. It guards a rich spot with the Brutes.', fac: 'neutral', tier: 2, cost: { c: 175, e: 50 }, pop: 0, hp: 320, dmg: 18, cd: 1.1, range: 165, speed: 32, hitsAir: true, armor: 'light', weapon: 'acid', time: 0, h: 22, noTrain: true, noCap: true, feral: true };
 MUZ.ferb7 = [18, 14]; MUZ.ferh7 = [18, 25];
 const FERAL7 = ['ferb7', 'ferh7'];
+Object.assign(PLURAL, { ferb7: 'Feral Brutes', ferh7: 'Feral Howlers' }); Object.assign(SIGHT, { ferb7: 220, ferh7: 220 }); GROUP_OF.ferb7 = 'arm'; GROUP_OF.ferh7 = 'inf'; // names and groups for the info card and Codex (never in UGROUPS: no Army tab row; SIGHT unused, they see by aggro)
 const fer7On = g => !!(g && g.x7h);
 const fer7Live = (g, i) => { const P = g.x7h.pk[i], out = []; for (const x of g.guards) if (x.f7h === i && x.hp > 0) out.push(x); return out; };
 const fer7Up = (g, i) => !!g.x7h && g.guards.some(x => x.f7h === i && x.hp > 0); // the pack still guards its spot
@@ -21180,7 +21181,7 @@ function showInfo(kind, type) {
   if (kind === 'u') {
     const d = rwShow(game && !game.over ? game : null, type), arm = { light: 'Light', heavy: 'Heavy', vehicle: 'Vehicle', air: 'Air' }[d.armor];
     const hits = d.hitsGround === false ? 'Air only' : d.hitsAir ? 'Ground, air' : 'Ground only';
-    name = d.name; sub = d.spawned ? `Spawned by the ${BD(d.fac, d.from).name} · free, temporary` : `${BD(d.fac, d.from).name} T${d.tier}`; // v2.33: the Mite
+    name = d.name; sub = d.fac === 'neutral' ? 'Neutral guardian · never trained' : d.spawned ? `Spawned by the ${BD(d.fac, d.from).name} · free, temporary` : `${BD(d.fac, d.from).name} T${d.tier}`; // v2.33: the Mite; v3.18 (b7h): the Ferals
     body = `<div class="istats">${stat('HP', d.hp)}${d.shp ? stat('Shields', d.shp) : ''}${d.weapon ? stat('Damage/s', Math.round(d.dmg / d.cd)) + stat('Range', d.range + (d.minRange ? ` (min ${d.minRange})` : '')) : d.heal ? stat('Heals', `${d.heal * 100}%/s`) + stat('Radius', d.healR) : stat('Sight', SIGHT[type]) + stat('Max', d.max)}${stat('Speed', d.speed)}
       ${stat('Armor', arm)}${stat('Shoots', hits)}${stat('Army size', d.pop)}${d.spawned ? stat('Lifespan', MOUND.life + 's') : stat('Build time', d.time + 's')}</div>
       <div class="irow"><em>Cost</em> ${d.spawned ? 'None: spawned free' : d.brood ? `${d.brood.c} credits for a brood of ${d.brood.n} (${txN(d.brood.c / d.brood.n)} each)` : d.flock6 ? `${B6I.razor.cost.c} credits, ${B6I.razor.cost.e} energy for a flock of ${B6I.razor.n} (${txN(B6I.razor.cost.c / B6I.razor.n)} and ${txN(B6I.razor.cost.e / B6I.razor.n)} each)` : `${d.cost.c} credits${d.cost.e ? `, ${d.cost.e} energy` : ''}`}${d.splash ? ', splash damage' : ''}</div>
@@ -22503,6 +22504,8 @@ function ex7Ui(e) {
   }
 }
 /* ---------- Batch 7h (v3.18) UI: Feral toasts, the Codex's Neutral page (the Sharpness setting: src/ui/core.js, SHARP7) ---------- */
+// The info card's strong / weak lines (showInfo, the Codex)
+Object.assign(UNIT_TIPS, { ferb7: ['Light ground units that close to melee', 'Ranged units and aircraft (it hits ground only)'], ferh7: ['Aircraft and light units', 'Tanks and heavy armour'] });
 // A Feral pack cleared: the bounty toast (the side that landed the last blow)
 function fer7Ui(e) {
   if (!game || !game.x7h) return;

@@ -87,6 +87,7 @@ UDEF.ferb7 = { name: 'Feral Brute', desc: 'A hulking neutral beast that guards a
 UDEF.ferh7 = { name: 'Feral Howler', desc: 'A lean neutral beast that spits bone shards at ground and air from range. It guards a rich spot with the Brutes.', fac: 'neutral', tier: 2, cost: { c: 175, e: 50 }, pop: 0, hp: 320, dmg: 18, cd: 1.1, range: 165, speed: 32, hitsAir: true, armor: 'light', weapon: 'acid', time: 0, h: 22, noTrain: true, noCap: true, feral: true };
 MUZ.ferb7 = [18, 14]; MUZ.ferh7 = [18, 25];
 const FERAL7 = ['ferb7', 'ferh7'];
+Object.assign(PLURAL, { ferb7: 'Feral Brutes', ferh7: 'Feral Howlers' }); Object.assign(SIGHT, { ferb7: 220, ferh7: 220 }); GROUP_OF.ferb7 = 'arm'; GROUP_OF.ferh7 = 'inf'; // names and groups for the info card and Codex (never in UGROUPS: no Army tab row; SIGHT unused, they see by aggro)
 const fer7On = g => !!(g && g.x7h);
 const fer7Live = (g, i) => { const P = g.x7h.pk[i], out = []; for (const x of g.guards) if (x.f7h === i && x.hp > 0) out.push(x); return out; };
 const fer7Up = (g, i) => !!g.x7h && g.guards.some(x => x.f7h === i && x.hp > 0); // the pack still guards its spot

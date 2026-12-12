@@ -129,6 +129,7 @@ test('Attack, then a tap on a spot: an attack-move there (no lane picker); a gro
   const { page, errors } = await openPage(browser, NARROW);
   await match(page);
   const ids = await page.evaluate(() => {
+    game.guards = game.guards.filter(x => x.f7h === undefined); // v3.18 (b7h): the crater's Feral pack cleared (a tap on it would target it; Ferals: tests/rework-7h-ui.test.js)
     __lit(); const out = []; for (let i = 0; i < 12; i++) out.push(spawnUnit(game, 0, ['rifle', 'heavy', 'tank'][i % 3], 640 + (i % 4) * 22, -120 + Math.floor(i / 4) * 22).id);
     for (const e of game.ents) if (e.kind === 'u') ctlHold(e, e.u, e.v);
     cam.x = 760; cam.vx = 0; cam.y = -120 * DY - (Y_TOP + Y_BOT) / 2; clampCam(); __draw(); return out;
