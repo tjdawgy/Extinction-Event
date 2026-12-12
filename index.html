@@ -10721,8 +10721,8 @@ function crowd7g(u, e, tu, tv, mx, mv) {
   // join: a free spot in reach of a visible enemy within reach + C.reach, straight from here, nearest first
   if (d.weapon && d.hitsGround !== false) {
     let best = null, bd = 1e9;
-    for (const f of g.ents) {
-      if (f.side === u.side || f.side > 1 || f.hp <= 0 || f.gone || (f.kind === 'u' && UDEF[f.type].air) || !visibleTo(g, u.side, f)) continue;
+    for (const f of (g.x7h ? g.ents.concat(g.guards) : g.ents)) { // v3.18 (b7h): and the Ferals (a fight with a pack is a fight)
+      if (f.side === u.side || (f.side > 1 && f.f7h === undefined) || f.hp <= 0 || f.gone || (f.kind === 'u' && UDEF[f.type].air) || !visibleTo(g, u.side, f)) continue;
       const df = Math.hypot(f.u - u.u, f.v - u.v); if (df > R + C.reach + (f.half || 0)) continue;
       const rr = Math.max(14, (R + (f.half || 0)) * 0.85);
       for (let k = 0; k < 12; k++) {

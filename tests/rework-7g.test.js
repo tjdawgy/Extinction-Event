@@ -163,19 +163,19 @@ test('7g (5): water never damages buildings; units in deep water lose health', p
   assert.ok(e.hp < eh, 'the unit hurt');
 })); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
 
-test('7g (1): a unit that waits 4 s behind a fighting friend joins the fight or steps aside (crowd scene)', () => {
+test('7g (1): a unit that waits 4 s behind a fighting friend joins the fight or steps aside (crowd scene)', pin(['b7h'], () => {
   const g = sim.newGame('normal', { seed: 2, map: 'dustbasin', factions: ['bloomhost', 'lastfist'] });
   g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.stance = 'hold'; }
   g.ents = g.ents.filter(e => e.kind === 'b' && e.type === 'hq'); sim.directControl(g, 0);
   for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); }
-  const us = []; let a = 16; // v3.18: 15 → 16 (seed variance with b7h: 20 of 20 seeds pass on and off)
+  const us = []; let a = 15;
   const R = () => (a = (a * 16807) % 2147483647) / 2147483647;
   for (const [t, n] of [['skitterling', 24], ['spitter', 8], ['ravager', 4]]) for (let i = 0; i < n; i++) us.push(put(g, 0, t, 880 + R() * 140, -430 - R() * 90));
   for (let i = 0; i < 20; i++) { const e = sim.spawnUnit(g, 1, i < 8 ? 'tank' : 'heavy', 900 + (i % 5) * 25, -110 + Math.floor(i / 5) * 25); e.moving = false; }
   sim.command(g, 0, us.map(e => e.id), 'attack', 950, 0);
   steps(g, 40);
   const st = sim.cur().NAV.st7g; assert.ok(st.join + st.spread > 0, JSON.stringify(st));
-});
+})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
 
 test('7g (1): 60 Marines through a Dust Basin ramp in at most 50 s (2-3 abreast); b7g off is slower', () => {
   const run = rw => {

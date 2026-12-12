@@ -299,3 +299,18 @@ test('7h (counterparts of rework-7g\'s claim and expansion tests): a contested s
   let tc = null; while (h.t < 1200 && !h.over && !(h.ex7s.cont[0] > 0)) { sim.update(h, sim.TICK); if (tc === null && h.x7h.pk.some(P => P.clr && P.clr.by === 0)) tc = h.t; }
   assert.ok(h.ex7s.cont[0] > 0, 'the Boomer took a contested site by 20:00'); assert.ok(tc !== null && tc <= h.t, 'after clearing a pack');
 });
+test('7h (counterpart of rework-7g\'s crowd scene): with the crater pack gone, a unit waiting 4 s behind a fight joins it or steps aside', () => {
+  const g = sim.newGame('normal', { seed: 2, map: 'dustbasin', factions: ['bloomhost', 'lastfist'] });
+  g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.stance = 'hold'; }
+  g.ents = g.ents.filter(e => e.kind === 'b' && e.type === 'hq'); sim.directControl(g, 0);
+  for (const x of g.guards) x.hp = 0;
+  for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); }
+  const us = []; let a = 15;
+  const R = () => (a = (a * 16807) % 2147483647) / 2147483647;
+  for (const [t, n] of [['skitterling', 24], ['spitter', 8], ['ravager', 4]]) for (let i = 0; i < n; i++) us.push(put(g, 0, t, 880 + R() * 140, -430 - R() * 90));
+  for (let i = 0; i < 20; i++) { const e = sim.spawnUnit(g, 1, i < 8 ? 'tank' : 'heavy', 900 + (i % 5) * 25, -110 + Math.floor(i / 5) * 25); e.moving = false; }
+  const N = sim.cur().NAV, b0 = N.st7g ? N.st7g.join + N.st7g.spread : 0;
+  sim.command(g, 0, us.map(e => e.id), 'attack', 950, 0);
+  steps(g, 40);
+  assert.ok(N.st7g.join + N.st7g.spread - b0 > 0, JSON.stringify(N.st7g));
+});
