@@ -1846,3 +1846,82 @@ personality Boomer 5.3 (first at 4:10, 2.8 contested), Economist 2.9 (4:58), Tur
   Dust Basin bar this batch).
 - Stuck units: down on Dust Basin (12 of 108 → 5 of 54, about the same rate per match), still above the bar on both maps; on
   Frontier most are at the east plateau's ramp foot (2315, -200).
+
+## 28. After batch 7h (v3.18): neutral guardians (Ferals), the Frontier draw fix, the mirror check, Sharpness
+
+One switch, `REWORK.b7h` (src/sim/rework-7h.js), on by default, Test Range switch "Batch 7h guardians"; it acts only with b7f2 and
+b7g. Off = v3.17 exactly (FP_V317). FP_V318 (every switch on). What it does is in docs/MAPS.md "7h". New numbers: the Feral Brute
+(700 health, heavy, melee 34 every 1.2 s, ground only) and the Feral Howler (320 health, light, 18 every 1.1 s, range 165, ground and
+air); packs of 2 Brutes + 1 Howler at each Frontier contested site, 3 + 2 at Frontier's basin Cache and Dust Basin's crater Cache;
+100 credits for the pack's last kill. Frontier v2: a back ramp about 80 wide from each base plateau to its far mesa. No existing
+unit or building number changed. Report only: nothing was tuned on these results.
+
+### 28.1 Self-play (108 Frontier + 54 Dust Basin, Hard vs Hard, persona-balanced, every switch on, `--maxT 1810`)
+
+audit/logs-p1/selfplay7h-fr600, -fr1000, -dust600; report audit/sim/b7h-report.js → audit/logs-p1/b7h/report7h.md (the full
+tables). 0 errors. The run used a build whose SIM equals v3.18's (the later changes were text tables and the info card).
+
+| bar | result | |
+|---|---|---|
+| Frontier: at most 8 draws | 23 of 108 (7g: 21) | **missed** |
+| Frontier: every faction 30-65% | 36 / 24 / 58% | **missed** (Bloomhost) |
+| Frontier: each start side 40-60% (of decided) | west 39%, east 61% | **missed** |
+| Frontier: each personality 35-65% | 47 / 43 / 28% | **missed** (Turtle) |
+| Frontier: a unit stuck over 10 s in at most 2 matches | 13 matches (7g: 5) | **missed** |
+| Dust Basin: a unit stuck over 10 s in at most 2 matches | 6 of 54 (7g: 5) | **missed** |
+| Dust Basin: every faction 30-65% | 69 / 31 / 47% | **missed** (Last Fist) |
+| Frontier: median at most 22:00 | 20:16 (7g: 22:18) | met |
+| Frontier: Ferals cleared in most matches | every pack in 106-108 of 108 | met |
+| Frontier: first pack clearer wins at most 70% (of decided) | 61% (52 of 85) | met |
+| Frontier: no faction over 50% of hazard (flood) losses | 44 / 42 / 14% | met |
+| Dust Basin: the crater pack cleared in most matches | 50 of 54 | met |
+
+Win rates (95% intervals):
+
+| | Last Fist | Bloomhost | Axiarchs | Boomer | Economist | Turtle | west / east |
+|---|---|---|---|---|---|---|---|
+| Frontier | 36% (26-48) | 24% (15-35) | 58% (47-69) | 47% | 43% | 28% | 39 / 61% |
+| Dust Basin | 69% (53-82) | 31% (18-47) | 47% (32-63) | 61% | 36% | 50% | 47 / 53% |
+
+Pairings on Frontier (first named): Last Fist vs Bloomhost 47%, Last Fist vs Axiarchs 25%, Bloomhost vs Axiarchs 17%. Dust Basin:
+72%, 67%, 33%.
+
+| map | median | longest | draws | HQ kills from 25:00 |
+|---|---|---|---|---|
+| Frontier | 20:16 (7g 22:18) | 30:00 | 23 (7g 21) | 7 (7g 18) |
+| Dust Basin | 18:43 (7g 15:17) | 30:00 | 1 (7g 0) | 3 (7g 1) |
+
+The siege on Frontier: 546 commits in 108 matches (every match), 437 given up; 436 routes by the back ramp, 16 switches to the back
+ramp after 30 s held at the main ramp; units on a back ramp in every match (309 unit-seconds a match).
+
+Ferals: median clear 7:19 (Frontier contested sites), 8:21 (Frontier Cache), 7:08 (Dust Basin crater). Each side clears the site
+on its own half about 70% of the time. Clearers by faction (Frontier Cache) Last Fist 21, Bloomhost 44, Axiarchs 42; by personality
+Boomer 37, Economist 43, Turtle 27. Units lost to Ferals a side: Last Fist 1735 value (21 units), Bloomhost 2548 (35), Axiarchs
+2546 (22) on Frontier. A Frontier side goes for a pack 3.7 times a match as Boomer (1.3 finished), 1.2 as Economist (0.6, and
+waits 1.8 times for the enemy to weaken one), 0.1 as Turtle.
+
+Sharpness (tests/rework-7h-perf.js, headless Chromium on a simulated 3× screen, the Stress test on Dust Basin, 3 runs): Smooth
+(2×, 1334 × 750) 47.9-48.7 ms a frame (20.5-20.9 fps), Sharpest (3×, 2001 × 1125) 79.9-82.2 ms (12.2-12.5 fps): about 1.7× the
+time for 2.25× the pixels. Headless Chromium draws in software; a phone's GPU should lose less.
+
+### 28.2 Flags (best-guess causes and suggested changes; nothing tuned)
+- **Frontier draws (23).** 15 of the 23 have a Turtle in them (5 Turtle mirrors of 12; Boomer mirrors 0 of 12). The siege commits in
+  every match, but 437 of 546 commits are given up (the army falls under 35% with the enemy stronger): a Turtle's guns and late safe
+  sites hold. The siege ends matches sooner (median −2 min, HQ kills after 25:00 18 → 7) but doesn't end the stalemates. Suggested:
+  let the siege bring Artillery-type units first against known guns, or give the Turtle a timed attack of its own by 20:00.
+- **Frontier start sides (east 61%).** It sits almost wholly in the Axiarchs' seat: Axiarchs east 28-5, west 14-10; Last Fist and
+  Bloomhost about even by side. One seed block shows it (seeds 600+: west 49%; 1000+: west 24%). The map's walkable grid is its own
+  180° image and the path, crowd and spacing fixes are symmetric by test, so chance is the first guess, but it isn't proved.
+  Suggested: the same matches with sides swapped (Axiarchs west) before any change.
+- **Bloomhost 24% on Frontier, Last Fist 69% on Dust Basin.** Bloomhost loses the most to Ferals (35 units a side a match, as many
+  as the other two together: Skitterlings and Mites into Brutes) and clears the most packs, paying for them. Suggested: Bloomhost's
+  AI should send no swarm-only group into a pack (Brutes cleave light units), or count Brutes as 1.5× against light armies.
+- **Turtle 28% on Frontier.** It goes for a pack 0.1 times a match and its late Ferals timing (12:00) leaves the Cache's 100 credits
+  and the contested sites to the enemy. Suggested: the Turtle's pack time 12:00 → 8:00 for its own half's site.
+- **Stuck units, Frontier 13 matches (7g: 5).** A new hot spot: 6 of 15 units (4 matches) at the west far mesa's north ramp, its east
+  corner (1200-1262, 413-439), all the east side's attackers, near the siege's back-ramp route (`b`); 3 more at that ramp's other
+  end or its image on the east (1025, 472; 1795-1848, -404 to -476). 7g's east ramp foot (2315, -200) has none. The route sends whole armies through the mesa's 160-wide
+  ramp to the back ramp; large bodies (Bastions) wedge at the corner. Suggested: round that corner (cut the first 40 of the east rim
+  `bE`) or give route `b` a waypoint in the ramp's middle.
+- **Dust Basin stuck 6 of 54**: spread out, no hot spot; 4 of 8 Last Fist infantry and vehicles in the west half.
+- The AI reads a pack's exact health (it never fogs the Ferals out once seen): a small fog leak, allowed because packs never move.

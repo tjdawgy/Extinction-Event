@@ -2,6 +2,17 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## Neutral guardians, the Frontier draw fix, the mirror check, Sharpness (v3.18, batch 7h): docs/MAPS.md "7h", docs/BALANCE_AUDIT.md section 28
+- **Switch:** `REWORK.b7h` (on by default; Test Range "Batch 7h guardians"); off = v3.17 exactly (FP_V317). Sharpness has no switch.
+- **Self-play (108 Frontier + 54 Dust Basin, report only):** Frontier Last Fist 36%, Bloomhost 24%, Axiarchs 58%; 23 draws; median 20:16; Ferals cleared in 106-108 of 108; first clearer wins 61%. Dust Basin 69 / 31 / 47%.
+- **Open (missed bars):**
+  - Frontier draws 23 of 108 (bar 8): 15 involve a Turtle; 437 of 546 sieges are given up.
+  - Frontier start sides 39 / 61% (bar 40-60%): almost all in the Axiarchs' seat (east 28-5, west 14-10); unproved whether chance.
+  - Bloomhost 24% on Frontier (it loses the most to Ferals); the Turtle 28% on Frontier; Last Fist 69% on Dust Basin.
+  - Stuck units: Frontier 13 matches (a new hot spot at the far mesa's north ramp corner, 1200-1262, 413-439, the east's attackers), Dust Basin 6 of 54 (bar 2 each).
+- **Flags:** the AI reads a Feral pack's exact health (a small fog leak; packs never move). Sharpest costs about 1.7× the frame time of Smooth in headless Chromium (48 → 81 ms in the Stress test). music-ui's crossfade check and browser.test can fail under heavy machine load; both pass alone.
+- **Not verified on a real iPhone:** Sharpest on a 3× screen (frame rate and look), the Feral art and toasts, back-ramp play, the Codex Neutral tab's layout with the insets.
+
 ## The open-map AI, traffic at chokes, the free-aim Beam, the frame-rate readout, the Citadel Gun (v3.16, batch 7f2): docs/MAPS.md "7f2", docs/BALANCE_AUDIT.md section 26
 - **What:** one switch `REWORK.b7f2` (src/sim/rework-7f2.js, UI src/ui/b7f2.js), on by default, Test Range "Batch 7f2 open-map AI": the Citadel Gun 200 → 160, columns and yields at chokes on open maps, the positional AI on open maps, the free-aim Purification Beam on every map. No switch: Settings' Show frame rate, the Test Range's Stress test, the smaller open-map minimap. Off = v3.14 (FP_V314); every switch on FP_V316 (v3.16 because main was already v3.15).
 - **Self-play (108 Dust Basin + 54 The Citadel):** 0 errors; every bar met but stuck units. Dust Basin 54 / 39 / 54%, 2 draws, median 16:11, sides 50 / 50%; The Citadel first Gun taker 69% (was 79%), Axiarchs 61%.

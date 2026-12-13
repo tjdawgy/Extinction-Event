@@ -748,6 +748,10 @@ v1, no Ferals, the old path and spacing searches. Every switch on: FP_V318. Shar
   device's own ratio (3 on most iPhones: 9 pixels a point instead of 4). Saved as `extinctionEvent.sharp`. Only the drawing size
   changes; the SIM never reads it.
 
+### Self-play (docs/BALANCE_AUDIT.md section 28)
+- 108 Frontier + 54 Dust Basin, report only. Frontier: Last Fist 36%, Bloomhost 24%, Axiarchs 58%, 23 draws, median 20:16, every
+  pack cleared in 106-108 matches, the back ramp used in every match. Dust Basin: 69 / 31 / 47%, the crater pack cleared in 50 of 54.
+
 ## Later
 
 - An AI strategy search across the maps, then a re-balance.
