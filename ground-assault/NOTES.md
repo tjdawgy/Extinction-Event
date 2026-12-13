@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.9.1**
+Version: **GA v0.9.2**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -644,7 +644,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   log), `multi.js`, `probe.js` (one enemy and a fixed player), `ctrl.js` (jump while firing),
   `back.js` (backstop timings); GA v0.7.1: `maptest.js` (one map: every enemy type to the
   highest spot, waves 1-3, 6-8 and 10-12 with the bot held there), `perf.js` (frame time),
-  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). GA v0.8.3: `guntest.js` (damage per shot by distance and enemy). GA v0.8.4: `guncheck.js` (the new guns' behaviour with real touch events), `gunshots.js` (gun screenshots). GA v0.8.5: `guncheck5.js` (Disc, Cryo, Charge Pistol), `dps.js` (damage a second per gun), `gunplay.js` (waves with crates and the guns), `gunperf.js` (frame time while firing). GA v0.9: `lftest.js` (one map against the Last Fist: the bot on the map's highest reachable spot shooting only what it sees itself; waves 1-3, 5, 6-8 and 10: done, respawns, stalls, spawn-to-contact, what the soldiers did, every soldier hit checked against the visible geometry; the Titan from the 4 farthest spawns), `lfwaves.js` (wave length by faction, the bot at the start spot). GA v0.9.1: `lfshots.js` (Last Fist screenshots, the picker at 667 x 375), `lfguns.js` (the guns against the soldiers and the Titan). Needs Node and Playwright with Chromium; run from `dev/`,
+  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). GA v0.8.3: `guntest.js` (damage per shot by distance and enemy). GA v0.8.4: `guncheck.js` (the new guns' behaviour with real touch events), `gunshots.js` (gun screenshots). GA v0.8.5: `guncheck5.js` (Disc, Cryo, Charge Pistol), `dps.js` (damage a second per gun), `gunplay.js` (waves with crates and the guns), `gunperf.js` (frame time while firing). GA v0.9: `lftest.js` (one map against the Last Fist: the bot on the map's highest reachable spot shooting only what it sees itself; waves 1-3, 5, 6-8 and 10: done, respawns, stalls, spawn-to-contact, what the soldiers did, every soldier hit checked against the visible geometry; the Titan from the 4 farthest spawns), `lfwaves.js` (wave length by faction, the bot at the start spot). GA v0.9.1: `lfshots.js` (Last Fist screenshots, the picker at 667 x 375), `lfguns.js` (the guns against the soldiers and the Titan). GA v0.9.2: `movetest.js` (sprint and crouch with real touch events and desktop keys; low cover on Scorched Outpost and Arcology against a Marine and a Sniper held across it; the grenade), `movewaves.js` (waves played by a bot that sprints, crouches and shoots through the game's own controls), `moveshots.js` (the button layout at both sizes, a sprint, a crouched view behind cover). Needs Node and Playwright with Chromium; run from `dev/`,
   e.g. `node stuck.js isle,spire bloomhost 10`.
 
 ## Rules for working on it
@@ -707,7 +707,7 @@ is ignored and dropped on the next save.
     0.5 s after one, comes 2.5 m closer each move; in pairs, one fires while the other moves
     round you (a spot about 80° round from its partner); under 35% health it falls back to
     cover 16-34 m away. A grenade (`lfGrenOk`, `lfThrow`): you stayed within 2.5 m for 3.5 s out
-    of its sight, 7-26 m away; a red ring marks where it lands for the 0.9 s flight plus a
+    of its sight (GA v0.9.2: it must also not have seen you for 3.5 s, so crouching behind cover buys that long), 7-26 m away; a red ring marks where it lands for the 0.9 s flight plus a
     1.2 s fuse (2.1 s warning), 40 at the centre to 20 at 3.2 m, never through a wall; one in the air at a time,
     5 s between any two, 12 s for one Marine. If it hasn't seen you for 4 s it walks to a
     firing spot 6-28 m from you with a clear line (`fireSpot`). On the way it stops where it first
@@ -718,7 +718,8 @@ is ignored and dropped on the next save.
     effect on aim); stops at 10 m; finds a firing spot when it can't see you.
   - Sniper (wave 3+; 60 health): a perch 22-48 m away with a clear line, higher the better
     (`sniperSpot`); a thin red laser locks on for 1.5 s, the 42-damage shot hits only if you
-    are still in its line of sight when it fires; 2.4 s between shots; moves after two.
+    are still in its line of sight when it fires; 2.4 s between shots; moves after two. GA v0.9.2: the lock breaks (the
+    laser goes; 0.8 s before it can lock again) once it has lost sight of you for 0.2 s, e.g. when you crouch behind cover.
   - Medic (wave 4+; 50 health, no weapon): keeps 3.5 m behind the most hurt soldier within 30 m
     and heals it 20 a second with a flat green beam (within 8 m, line of sight).
   - Titan walker (mini-boss, waves 5, 10, 15 ...; 1000 health, about 4 m tall): armour x0.5
@@ -783,13 +784,47 @@ the Bloomhost.
 
 ## Controls
 - Touch: left thumb moves (a joystick where it lands), drag on the right to aim, hold Fire
-  (and drag it) to shoot, Jump (tap twice for a double jump), Reload, Swap, Pause.
+  (and drag it) to shoot, Jump (tap twice for a double jump), Reload, Swap, Crouch, Pause.
+- Buttons (right side; nothing overlaps at 667 x 375 or 844 x 390): Fire in the corner, Jump above it, Crouch (GA v0.9.2,
+  52 px) left of Fire under Reload, Reload and Swap in a row above, Zoom (the Longshot) above Reload, Take above Swap. The
+  ammo count and gun names sit left of Crouch (moved 58 px left in GA v0.9.2).
+- Sprint (GA v0.9.2, no button; `SPR`, `sprTick`, `sprEnd`): push the stick past 90% of its reach, about forward (within about
+  45 degrees), for 0.15 s: 1.6x walking speed. The stick's ring turns solid gold (flat, no glow), the head bob is stronger and
+  the view 5 degrees wider; the gun is lowered (no shooting). Easing the stick back under 85% ends it. Fire ends it and the gun
+  fires once it is raised (0.2 s), even after a tap shorter than that; Zoom ends it; Crouch ends it and crouches. After Fire,
+  Zoom or Crouch has ended a sprint, the stick must ease back in before a new one starts (holding the edge while shooting in
+  bursts doesn't keep lowering the gun). Reload and Swap work during a sprint. A jump keeps it (the speed carries through the
+  air); a sprint starts only on the ground. Sprinting while crouched stands you up first (not under a low ceiling).
+- Crouch (GA v0.9.2, a toggle; `CRO`, `setCrouch`, `toggleCrouch`, `canStand`): the eye drops from 1.6 to 1.0 m (over 0.1 s),
+  half speed, spread and recoil x0.7 (bullet spread, the Scattergun's cone, kick and climb); the button is lit while crouched.
+  Your hit box drops with it: every point an enemy aims or looks at on you is scaled to the eye height (`pyH`): the Last Fist's
+  sight and fire checks, tracers, grenades' cover check, the Sniper's laser and shot, the Lancer's aim and beam, Spitter globs
+  (aimed lower, a shorter body to hit). So low cover about 1.1 m and taller hides you. Jump while crouched stands you up; the
+  next tap jumps. You can't stand where the ceiling is less than 1.8 m above your feet: you stay crouched (Jump does nothing).
 - No jumping while shooting (GA v0.7): while Fire is held, Jump does nothing. Slide-to-jump
   from the Fire button (GA v0.2) is gone. Let go of Fire to jump.
 - Desktop: WASD, mouse to aim, click to shoot, Space to jump (nothing while the mouse button
-  is held), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause.
+  is held; crouched: stands you up), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause. GA v0.9.2: hold Shift while
+  moving forward to sprint (at once, no 0.15 s wait; letting Shift go ends it; after Fire or Zoom ends it, let Shift go first);
+  C or Ctrl toggles crouch.
+- Measured (GA v0.9.2, headless 844 x 390 with touch, `dev/movetest.js`, `dev/movewaves.js`): sprint 11.0 m/s against 6.9
+  walking at the same push (1.6x), starts 0.13 s after the stick reaches the edge; Fire held: the sprint ends in 0.04 s, the
+  first shot 0.23-0.24 s after the press (a 50 ms tap: one shot 0.23 s after); crouched 3.05 m/s against 6.11 standing at the
+  same push (0.5x), eye 1.0 m; the rifle's kick 1 standing, 0.7 crouched. Low cover (tops 1.05-1.15 m; 3 spots each on Scorched
+  Outpost and Arcology, a Marine held 10-12 m across, in the open, firing whenever it sees you): standing it saw you all the
+  time and hit 9-12 of 19-24 rounds in 12 s; crouched 0 rounds. A Sniper held 22-24 m across (2 spots each): locked on standing,
+  the lock broke when you crouched, no hit; crouched 10 s: no lock; standing again 10 s: 2 hits. Grenades behind the same cover:
+  thrown 3.1-7.8 s after you crouched at all 6 spots (an earlier run: one spot with none in 15 s), 36-39 damage from one
+  grenade (up to 67 when a second landed within the 3 s counted). Waves 1-3 against the Last Fist on
+  both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.9.2 — sprint (push the stick to its edge; Shift on desktop): 1.6x speed, gun lowered, gold ring, stronger bob, +5 degree
+  view; Fire (after a 0.2 s raise), Zoom and Crouch end it; reloads and jumps keep it. Crouch (a toggle button left of Fire; C
+  or Ctrl): eye 1.0 m and a smaller hit box every enemy check uses, half speed, spread and recoil x0.7; Jump stands you up
+  first; not under a low ceiling. Low cover now hides a crouched player from the Last Fist; the Sniper's lock breaks when it
+  loses you; a Marine's grenade needs 3.5 s out of its sight. The ammo readout moved left to make room. `dev/movetest.js`,
+  `movewaves.js`, `moveshots.js`.
 - GA v0.9.1 — Last Fist part 2: the Sniper (red laser lock-on, 1.5 s), the Medic (green heal beam) and the Titan walker
   mini-boss (waves 5, 10, 15 ...: cannon shells with a marker, stomp, armour the Gauss Rifle and Breacher go through, a boss
   bar); Arc Caster, Flare, Cryo and Longshot interactions; a soldier that lost you for 45 s (the Titan 20 s) comes back in a
