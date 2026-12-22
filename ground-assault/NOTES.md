@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.11.2**
+Version: **GA v0.11.3**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -727,6 +727,19 @@ from `src/ui/sound.js`, change `MUS.list` / `MUS.title` here too.
   first half second do nothing, so a thumb that was firing can't press one.
 - Test: `node dev/sumtest.js [guns|run|buttons|fit]`.
 
+## Practice (GA v0.11.3)
+"Practice" on the start screen (`PR`, `startPractice`, `leavePractice`; the map is `MAPDEF.practice`, built at startup but not in `MAPS`).
+- The range: a closed lane 35 x 78 m; targets at 5, 15, 30 and 60 m from the firing line, two that slide (2.5 and 5 m/s), a low wall (1.1 m), a ledge
+  (2.5 m) with a ramp. A target's bullseye counts as a head (`hdM`), so the Longshot's double shows there. A map can now set its own `fog`.
+- Setup (the button beside Pause, T on a keyboard) opens the panel and holds the range still: any gun in either slot (picking the gun of the other slot
+  swaps the two), a tap on an enemy puts a dummy out (standing or walking), Enemy shields On/Off (Off also hides Bastions' barriers), Clear the range.
+- Dummies are the real enemies in `E` with `dum`: `dumTick` instead of their AI, so they never attack. At most 8 (the ninth replaces the oldest); one that
+  dies is back after 1.5 s, so a gun can be timed again and again.
+- The readout (`prDps`): damage of the last 3 s, a second; best and total of this burst (a new one after 3 s without a hit).
+- Nothing hurts you (`hurtPlayer` returns), no waves, hazards, crates or upgrades, no summary, and nothing is saved (no bests, no unlocks).
+- Embedded it counts as a match for the messages and the music.
+- Test: `node dev/practest.js [guns|dummies|dps|rules]`. A new gun or enemy type belongs in the panel: guns come from `GUN_IDS`, enemies from `PRF`.
+
 ## Combat feel (GA v0.10.2)
 Block "combat feel" in index.html. All flat with hard edges.
 - Hit direction: `hurtPlayer(d,src)`; every source passes itself ({x,z}: the attacker, the thrower, the meteor, the pod), except
@@ -943,6 +956,8 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.11.3 — the Practice range: targets, dummies of every enemy, any gun in any slot, shields on/off, a damage-a-second readout;
+  `dev/practest.js`.
 - GA v0.11.2 — the end-of-run summary after a death or Quit; Quit saves the best wave too; `dev/sumtest.js`.
 - GA v0.11.1 — battle music in matches and the title theme on the menus (the RTS's own files), Settings: Music, Music volume, Sound Effects
   volume; `dev/musictest.js`.
