@@ -785,6 +785,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
 - `three.min.js` — three.js r128, bundled locally.
 - `screenshots/` — headless-browser screenshots.
+- `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js` (each has its section above).
 - `dev/` (GA v0.7) — the headless test bot, not part of the game: `kit.js` (serves this folder,
   opens a page at 844x390 with touch, deploys, drives the game fast through `GA.step`, a
   god-mode bot that shoots what it sees), `stuck.js` (10 waves per map and faction, stall
