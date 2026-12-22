@@ -118,7 +118,7 @@ test('saves use colonyMobile.save / colonyMobile.diff; a restored match starts p
   const { page, errors } = await openPage(browser, PHONE);
   await page.click('#diffSeg [data-d="hard"]');
   await page.click('#bPlay'); await page.click('#bMapGo'); // v2.65: through map select (Classic, the default)
-  await page.evaluate(() => { game.countdown = 0; for (let i = 0; i < 300; i++) update(game, 1 / 30); saveGame(); });
+  await page.evaluate(() => { game.countdown = 0; for (let i = 0; i < 300; i++) update(game, 1 / 30); paused = true; saveGame(); }); // v3.19: paused, so a busy machine adds no game time before the reload
   const keys = await page.evaluate(() => Object.keys(localStorage).sort());
   assert.deepStrictEqual(keys, ['colonyMobile.diff', 'colonyMobile.save', 'extinctionEvent.tips', 'extinctionEvent.tutorial']); // v2.46: the tutorial's progress key (the test kit answers its first-launch prompt); v2.66: and the one-time tips (the kit marks the Two-Lane tip seen)
   assert.strictEqual(await page.evaluate(() => localStorage.getItem('colonyMobile.diff')), 'hard');

@@ -172,9 +172,10 @@ test('an action step shows Next after 8 seconds; Next moves on', { skip, timeout
   await page.evaluate(() => tutStart(0, true));
   await page.click('#tutNext'); // to the camera step (an action)
   assert.deepStrictEqual(await page.evaluate(() => [TUT.step, !!tCur().act, $('tutNext').classList.contains('hide')]), [1, true, true]);
-  await page.waitForTimeout(7000);
-  assert.ok(await page.evaluate(() => $('tutNext').classList.contains('hide')), 'not yet at 7 s');
-  await page.waitForTimeout(1600);
+  // v3.19: by the game's own count (TUT.waitT: played time, which runs slower than the clock on a busy machine), not the clock's
+  const at7 = await page.waitForFunction(() => TUT.waitT >= 7 && { t: TUT.waitT, hidden: $('tutNext').classList.contains('hide') }, null, { polling: 'raf', timeout: 40000 }).then(h => h.jsonValue());
+  assert.ok(at7.t < 8 && at7.hidden, `not yet at 7 s (${JSON.stringify(at7)})`);
+  await page.waitForFunction(() => TUT.waitT >= 8.1 || TUT.fb, null, { polling: 'raf', timeout: 40000 });
   assert.ok(await page.evaluate(() => !$('tutNext').classList.contains('hide')), 'Next after 8 s');
   await page.click('#tutNext');
   assert.strictEqual(await page.evaluate(() => TUT.step), 2);

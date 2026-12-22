@@ -1,0 +1,13 @@
+ 1 threelane lastfist-bloomhost  hard                   1570 s, winner 0: identical
+ 2 threelane axiarchs-bloomhost  normal                 1061 s, winner 0: identical
+ 3 classic   axiarchs-lastfist   hard   heavyFog+scarce   678 s, winner 1: identical
+ 4 twolane   bloomhost-axiarchs  easy   shuffle         1197 s, winner 0: identical
+ 5 riftcanyon lastfist-axiarchs   hard   save+resume     1165 s, winner 1: identical
+ 6 isles     bloomhost-lastfist  hard   shuffle         1108 s, winner 1: identical
+ 7 citadel   lastfist-axiarchs   normal                 1022 s, winner 0: identical
+ 8 dustbasin lastfist-lastfist   hard   heavyFog        1800 s, winner -1: identical
+ 9 dustbasin axiarchs-bloomhost  normal idle human       482 s, winner 1: identical
+10 frontier  axiarchs-lastfist   hard   save+resume      790 s, winner 1: identical
+11 frontier  bloomhost-axiarchs  easy                   1800 s, winner -1: identical
+12 classic   bloomhost-lastfist  normal idle human       537 s, winner 1: identical
+12 of 12 matches identical (1328 checkpoints); Test Range skirmishes identical (3)
