@@ -215,7 +215,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.10.2';
+const GA_VERSION='GA v0.11';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -402,8 +402,9 @@ function hzRefreshL(){const NV=MAP.NV,hk=hazKey();if(NV.hk===hk)return;NV.hk=hk;
  while(h<tl){const v=q[h++],d=D[v]+1;for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(D[u]<=d)continue;D[u]=d;q[tl++]=u}}}
 // the distance to the player along the routes, per body size, rebuilt every 0.5 s (hazard nodes blocked; big bodies keep off walls;
 // every body uses a node beside a drop only to drop off it)
-function navFieldL(r){const NV=MAP.NV,k=r>1?'big':'small';let F=NV.F[k];if(!F)F=NV.F[k]={dist:new Int16Array(NV.n),bl:new Uint8Array(NV.n),t:-9,hk:null};
- if(simT-F.t>=.5||simT<F.t){F.t=simT;hzRefreshL();if(F.hk!==NV.hk){F.hk=NV.hk;for(let n=0;n<NV.n;n++)F.bl[n]=NV.hz[n]|(k==='big'?NV.wall[n]:0)}
+const FBR=8;function navFieldL(r){const NV=MAP.NV,k=r>1?'big':'small';let F=NV.F[k];if(!F)F=NV.F[k]={dist:new Int16Array(NV.n),bl:new Uint8Array(NV.n),t:-9,hk:null};
+ const pk=Math.round(P.x)+','+Math.round(P.z)+','+Math.round(P.y*2);
+ if((simT-F.t>=.5||simT<F.t)&&!(F.fb&&F.pk===pk&&F.hk===hazKey()&&simT-F.t<3&&simT>=F.t)){F.t=simT;F.pk=pk;hzRefreshL();if(F.hk!==NV.hk){F.hk=NV.hk;for(let n=0;n<NV.n;n++)F.bl[n]=NV.hz[n]|(k==='big'?NV.wall[n]:0)}
   const {dist,bl}=F,q=NV.q;dist.fill(NOPATH);let h=0,tl=0;const pn=nodeOf(P.x,P.z,P.y),py=pn>=0?NV.H[pn]:P.y,pi=Math.round(P.x-NV.x0),pj=Math.round(P.z-NV.z0);
   if(pn>=0&&!bl[pn]){dist[pn]=0;q[tl++]=pn}
   for(let rr=1;rr<=4&&tl<3;rr++)for(let dj=-rr;dj<=rr;dj++)for(let di=-rr;di<=rr;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==rr)continue;const i=pi+di,j=pj+dj;if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;
@@ -412,12 +413,18 @@ function navFieldL(r){const NV=MAP.NV,k=r>1?'big':'small';let F=NV.F[k];if(!F)F=
   // (GA v0.7) the player where the routes don't reach (in deep water or lava, on a crate or a ledge only a jump reaches): the routes
   // lead to the open ground nearest the player at or below its height instead, so nobody walks blindly into a wall
   if(F.hk2!==NV.hk){F.hk2=NV.hk;F.open=0;for(let n=0;n<NV.n;n++)if(!bl[n])F.open++}
-  F.fb=0;if(tl<F.open*.3){F.fb=1;dist.fill(NOPATH); // every open node within 30 m seeds the routes at its distance, plus twice the height between it and the player (+4 above the player): a bucket queue
-   const BK=[];const put=(n,c)=>{if(c<dist[n]){dist[n]=c;(BK[c]||(BK[c]=[])).push(n)}};
+  // (GA v0.11) in rounds: first only the spots nearest you (within 1 of the best) seed the routes, so everyone who can walk there does; then,
+  // for whoever has no way there, the nearest spots of what is left, and so on. Seeding every node at once left enemies standing 20-30 m off, where
+  // their own spot was worth more than the long way round
+  F.fb=0;if(tl<F.open*.3){F.fb=1;dist.fill(NOPATH); // every open node within 30 m: its distance plus twice the height between it and the player (+4 above the player), then a bucket queue
+   let o=0;const BK=[],SD=[];const put=(n,c)=>{if(c+o<dist[n]){dist[n]=c+o;(BK[c]||(BK[c]=[])).push(n)}};
+   const wall=(x,z,h)=>{for(let k=1;k<8;k++)if(solidAt(x+(P.x-x)*k/8,h+1.3+(py+1-h-1.3)*k/8,z+(P.z-z)*k/8))return true;return false}; // a spot close by with a wall between counts 6 more
    for(let rr=0;rr<=30;rr++)for(let dj=-rr;dj<=rr;dj++)for(let di=-rr;di<=rr;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==rr)continue;const i=pi+di,j=pj+dj;if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;
-    for(let n=NV.cs[c];n<NV.cs[c+1];n++)if(!bl[n])put(n,rr+Math.round(2*Math.abs(NV.H[n]-py))+(NV.H[n]>py+STEP?4:0))}
-   for(let c=0;c<BK.length;c++){const b=BK[c];if(!b)continue;for(let x=0;x<b.length;x++){const v=b[x];if(dist[v]!==c)continue;
-    for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(bl[u]||(NV.edge[u]&&NV.H[u]-NV.H[v]<=STEP))continue;put(u,c+1)}}}}}
+    for(let n=NV.cs[c];n<NV.cs[c+1];n++)if(!bl[n]){const v=rr+Math.round(2*Math.abs(NV.H[n]-py))+(NV.H[n]>py+STEP?4:0)+(rr<6&&wall(NV.x0+i,NV.z0+j,NV.H[n])?6:0);SD.push(v*65536+n)}}
+   const run=()=>{for(let c=0;c<BK.length;c++){const b=BK[c];if(!b)continue;for(let x=0;x<b.length;x++){const v=b[x];if(dist[v]!==c+o)continue;
+    for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(bl[u]||(NV.edge[u]&&NV.H[u]-NV.H[v]<=STEP))continue;put(u,c+1)}}}BK.length=0};
+   const S=Float64Array.from(SD).sort();for(let k=0,rd=0;k<S.length;rd++){while(k<S.length&&dist[S[k]%65536]<NOPATH)k++;if(k>=S.length)break;
+    o=400*rd;const c0=Math.floor(S[k]/65536);for(;k<S.length;k++){const n=S[k]%65536,v=Math.floor(S[k]/65536);if(rd<FBR&&v>c0+1)break;if(dist[n]>=NOPATH)put(n,v)}run()}}}
  return F}
 // downhill along a field: the best next node, then the best one after it (a smoother line); returns a unit direction
 function downL(D,u,ok){const NV=MAP.NV;let best=-1,bd=D[u];for(let k=NV.es[u];k<NV.es[u+1];k++){const v=NV.ed[k];if(ok&&!ok(v))continue;const d=D[v]+(NV.dg[k]?.4:0);if(d<bd){bd=d;best=v}}return best}
@@ -637,13 +644,13 @@ const MAPDEF={
   bld(B,-9,9,-7,7,c1,{n:[[-8.5,-3.5]],s:[[3.5,8.5]],w:[[1,6]],e:[[-6,-1]]},{up:[-5,3],patch:[-7,-4,-5,-2]}); // the centre building (its skywalks: E, E', W, W')
   for(const s of [1,-1]){const Q=MR(B,s);
    bld(Q,-47,-29,0,16,s>0?c2:c1,{e:[[1,6]],s:[[-34.4,-29.5]]},{up:[-43,-35],ud:1,patch:[-46,-43,3,6]});   // W
-   bld(Q,-35,-17,38,50,c1,{n:[[-34.4,-29.5]],e:[[38.6,43.5]]});       // N
+   bld(Q,-35,-17,38,50,c1,{n:[[-34.4,-29.5]],e:[[38.6,43.5]]},{patch:[-22.5,-20.5,40,43]});       // N (GA v0.11: a narrower broken patch, so a 3 m way leads past it to the roof's corner)
    bld(Q,3,21,17,44,s>0?c1:c2,{w:[[38.6,43.5]],n:[[3.5,8.5]]});       // E
    sky(Q,-29,-9,1,6);sky(Q,-34.4,-29.5,16,38);sky(Q,-17,3,38.6,43.5);sky(Q,3.5,8.5,7,17);
    // the street: rubble, broken walls, wrecked cars
    for(const [x,z,w,d,h] of [[-52,-2,3,2,1.2],[-20,24,2,3,.8],[-40,32,4,2,1.4],[30,8,3,3,1],[-10,30,2,2,.7],[36,30,3,2,1.3],[48,20,2,4,1.1],[-24,-12,3,2,.9],[-54,52,4,3,1.2]])Q.box(x-w/2,x+w/2,z-d/2,z+d/2,0,h,rub);
    for(const [x,z,w,d,h] of [[-18,12,4,.5,1.6],[-38,-6,.5,4,1.7],[26,6,.5,5,1.5],[-6,24,5,.5,1.4],[44,46,.5,4,1.6]])Q.box(x-w/2,x+w/2,z-d/2,z+d/2,0,h,c2);
-   for(const [x,z,r] of [[-14,-12,0],[28,56,1],[-50,28,1]]){const [w,d]=r?[4.2,2]:[2,4.2];Q.box(x-w/2,x+w/2,z-d/2,z+d/2,0,1.1,M(0x5a3c34));Q.box(x-w/3,x+w/3,z-d/3,z+d/3,1.1,1.6,M(0x5a3c34))}}
+   for(const [x,z,r] of [[-14,-12,0],[28,56,1],[-50,28,1]]){const [w,d]=r?[4.2,2]:[2,4.2];Q.box(x-w/2,x+w/2,z-d/2,z+d/2,0,1.1,M(0x5a3c34));Q.box(x-w/3,x+w/3,z-d/3,z+d/3,0,1.6,M(0x5a3c34))}}
   D.water=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshLambertMaterial({color:0x2f6f78,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide}));D.water.rotation.x=-Math.PI/2;D.water.position.y=.35;G.add(D.water);
   // the rising-water warning: crisp yellow bands round every building at the level the water will reach
   D.wmark=new THREE.Group();D.wmark.visible=false;G.add(D.wmark);{const wlM=new THREE.MeshBasicMaterial({color:0xffc23d}),L=[];
@@ -819,6 +826,8 @@ const MAPDEF={
   // the outer wall: blank industrial plate below (painted bay doors), windows above, a parapet with a red stripe on the roof
   const win=h=>{const o=[];for(let a=-42;a<=38;a+=8)o.push([a,a+3.5,h+1.1,h+3.3]);return o};
   for(const [h,m,w] of [[0,wG,null],[U,wU,win(U)]])for(const r of [[-49.5,49.5,48.5,49.5],[-49.5,49.5,-49.5,-48.5],[48.5,49.5,-48.5,48.5],[-49.5,-48.5,-48.5,48.5]])B.wall(...r,h-(h?0:1.5),h+4.5,w,m,NW);
+  // (GA v0.11) the outer windows are shut: glass you can shoot through and not climb into (a sill over the hangars or a ramp was out of every enemy's reach)
+  for(const [a,b] of win(U).map(o=>[o[0],o[1]]))for(const k of [-1,1])for(const x of [1,0]){const w0=k>0?48.5:-49.5,r=x?[a,b,w0,w0+1]:[w0,w0+1,a,b];B.sol({k:'b',x0:r[0],x1:r[1],z0:r[2],z1:r[3],b:U+1.1,h:U+3.3,nw:1})}
   for(const r of [[-49.5,49.5,48.5,49.5],[-49.5,49.5,-49.5,-48.5],[48.5,49.5,-48.5,48.5],[-49.5,-48.5,-48.5,48.5]])B.wall(...r,R-.4,R+1.1,null,wR,NW);
   B.part(red,97,.08,.3,0,R+1.14,48.7);B.part(red,97,.08,.3,0,R+1.14,-48.7);B.part(red,.3,.08,97,48.7,R+1.14,0);B.part(red,.3,.08,97,-48.7,R+1.14,0);
   B.part(amb,97,.12,.06,0,4.4,48.46);B.part(amb,97,.12,.06,0,4.4,-48.46);B.part(amb,.06,.12,97,48.46,4.4,0);B.part(amb,.06,.12,97,-48.46,4.4,0);
@@ -879,7 +888,7 @@ const MAPDEF={
    for(const z of [17,48])Q.part(teal,4,.06,.06,-32,U+3.3,z);
    for(const [x,z] of [[-39,20],[-37,24.5],[-39,29]])tank(Q,x,z,U); // the L-lab
    for(const x of [-26,-23,-20])tank(Q,x,24.5,U);bx(Q,-23,19.6,9,1,U,U+.9,bnM); // lab A: a row of specimen tanks
-   for(const x of [-26,-20.5])bx(Q,x,40,1.4,4,U,U+.9,bnM);bx(Q,-20,46.5,4,1.2,U,U+1.6,rkM,NW); // lab B: benches
+   for(const x of [-26,-20.5])bx(Q,x,40,1.4,4,U,U+.9,bnM);bx(Q,-20,47.9,4,1.2,U,U+1.8,rkM,NW); // lab B: benches (GA v0.11: the rack stands against the outer wall; the slot behind it was too narrow for anything big)
    for(const [x,z,hh] of [[-38,46.5,2.4],[-36.4,46.5,1.2],[-40,41,1.2]])bx(Q,x,z,1.6,1.6,U,U+hh,boxM,hh>1.5?NW:undefined); // the lobby: crates off the lift
    // the server hall (north): rows of racks, the ramp to the roof along the outer wall
    wl(Q,s,-16,16,16,16.5,U,[[-12,-7,'d'],[7,12,'d']],wU,teal);wl(Q,s,-16.5,-16,16.5,48.5,U,[[24,29,'d']],wU,teal);
@@ -1066,11 +1075,11 @@ function stuckTick(e,dt){const n0=e.np||0;e.np=n0+dt;
 const stuckNote=(e,c)=>{(e.sc||(e.sc={}))[c]=(e.sc[c]||0)+1};
 let respawns=0;const CT=[],RAMP={},RLOG=[]; // test telemetry on the levelled maps: spawn-to-contact times, ramp users by type
 const losE=e=>{ro.copy(cam.position);rd.set(e.x,e.y+e.T.size,e.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5};
-function respawn(e){respawns++;e.sc=null;e.vck=0;e.cpx=undefined;if(MAP.lvl&&RLOG.length<200)RLOG.push([e.type,+e.x.toFixed(1),+e.y.toFixed(1),+e.z.toFixed(1),+simT.toFixed(1)]);e.np=0;e.bd=1e9;e.chase=false;e.cx=e.cz=undefined;e.wps=null;e.pm=0;e.stk=0;e.hzT=0;if(e.line){scene.remove(e.line);e.line=null}e.aim=0;
+function respawn(e,at){respawns++;e.wt=0;e.fbB=null;if(!e.lf)e.gn=null;e.sc=null;e.vck=0;e.cpx=undefined;if(MAP.lvl&&RLOG.length<200)RLOG.push([e.type,+e.x.toFixed(1),+e.y.toFixed(1),+e.z.toFixed(1),+simT.toFixed(1)]);e.np=0;e.bd=1e9;e.chase=false;e.cx=e.cz=undefined;e.wps=null;e.pm=0;e.stk=0;e.hzT=0;if(e.line){scene.remove(e.line);e.line=null}e.aim=0;
  if(e.T.boss&&!e.lf){bossMove(e);return} // (GA v0.10.1) the Queen burrows, the Sovereign warps, to where it can fire at you
- if(e.lf){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);lfClean(e);e.st='out';startPod([e.type],e);return} // (GA v0.9) a Last Fist soldier comes back in a new drop pod
- if(e.ax){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);e.sb.visible=false;const [x,z,y]=warpSpot(),g=new THREE.Group(),o=new THREE.Mesh(ringG,ringM),r=new THREE.Mesh(ringIG,ringM);g.add(o,r);g.rotation.x=-Math.PI/2;g.position.set(x,y+.04,z);scene.add(g);WP.push({x,z,y,type:e.type,t:WARP_T,g,i:r,keep:e});snd('warp');return}
- if(MAP.lvl){const [x,z,y]=spotL();e.x=x;e.z=z;e.y=y;e.vy=0;e.rise=0;return}
+ if(e.lf){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);lfClean(e);e.st='out';startPod([e.type],e,at);return} // (GA v0.9) a Last Fist soldier comes back in a new drop pod
+ if(e.ax){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);e.sb.visible=false;const [x,z,y]=at||warpSpot(),g=new THREE.Group(),o=new THREE.Mesh(ringG,ringM),r=new THREE.Mesh(ringIG,ringM);g.add(o,r);g.rotation.x=-Math.PI/2;g.position.set(x,y+.04,z);scene.add(g);WP.push({x,z,y,type:e.type,t:WARP_T,g,i:r,keep:e,sg:at?1:0});snd('warp');return}
+ if(MAP.lvl){const [x,z,y]=at||spotL();e.x=x;e.z=z;e.y=y;e.vy=0;e.rise=0;return}
  let best=HIVES[0],bd=1e9;for(const h of HIVES){const dd=Math.hypot(h[0]*.9-P.x,h[1]*.9-P.z);if(dd<bd){bd=dd;best=h}}
  e.x=best[0]*.9+(Math.random()-.5)*4;e.z=best[1]*.9+(Math.random()-.5)*4;e.y=0;e.vy=0;e.rise=0}
 function dropEnemy(e){const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);if(e.sb)scene.remove(e.sb);if(e.line){scene.remove(e.line);e.line=null}if(e.lf)lfClean(e);else if(e.T.boss)bossClean(e)}
@@ -1084,9 +1093,33 @@ function lfClean(e){if(e.line){scene.remove(e.line);e.line=null}if(e.beam){scene
 function walkLine(e,r){if((e.wlT=(e.wlT||0)-1/30)>0)return e.wl;e.wlT=.25;const dx=P.x-e.x,dz=P.z-e.z,L=Math.hypot(dx,dz),n=Math.ceil(L/.7);let y=e.y;e.wl=true;
  for(let k=1;k<=n;k++){const t=k/n,x=e.x+dx*t,z=e.z+dz*t,f=floorL(x,z,y,0);if(Math.abs(f-y)>STEP||!freeAt(x,z,f,r*.8)||hzAtL(x,z,f)){e.wl=false;break}y=f}return e.wl}
 // (GA v0.7.1) a leap up to you needs open air: no roof over the leaper, and no floor between it and you (you on the storey above)
-const leapOk=e=>ceilL(e.x,e.z,e.y+.1)>P.y+.5&&ceilL(P.x,P.z,e.y+.1)>P.y-.1;
+// (GA v0.11) what you stand on counts as solid down to the lowest piece stacked under it: a box on a box is no floor between
+const LEAP={lo:.55,hi:3.5};
+function leapWay(e){if(simT<(e.lwT||0))return e.lw;e.lwT=simT+.2;const dx=P.x-e.x,dz=P.z-e.z,L=Math.hypot(dx,dz),n=Math.ceil(L/.4);for(let k=1;k<n;k++){const x=e.x+dx*k/n,z=e.z+dz*k/n;for(const s of solNear(x,z))if(s.nw&&s.b<P.y+1&&sIn(s,x,z,e.T.r*.7)&&sTop(s,x,z)>P.y+.5)return e.lw=false}return e.lw=true}
+function standB(x,z,y){let b=y;for(let k=0;k<6;k++){let n=b;for(const s of solNear(x,z))if(sIn(s,x,z,0)&&s.b<n&&sTop(s,x,z)>=b-.05&&s.b<b)n=s.b;if(n>=b)break;b=n}return b}
+const leapOk=e=>ceilL(e.x,e.z,e.y+.1)>P.y+.5&&(ceilL(P.x,P.z,e.y+.1)>P.y-.1||standB(P.x,P.z,P.y)<=e.y+1);
+// ---- (GA v0.11) no wave stalls: an enemy that has waited HOLD.t seconds for a player it can't get at (on a ledge or box no route
+// or leap reaches) stops waiting. Ranged ones walk to a spot they can shoot you from (or come back at one); melee ones come back at a spot
+// from which they can walk or leap to you, one at a time. Any attack, or getting closer than ever before, starts the clock again.
+const HOLD={t:15,all:45,gap:.8},CB={at:-9,hit:-99,walk:0,shot:0,mel:0,none:0};
+// a spot near you from which this enemy reaches you: on your own ledge with level ground all the way, or for the leapers a leap below it
+function meleeSpot(e){const leaper=e.type==='swarmer'||e.type==='shardling';
+ for(const br of [e.T.r*.8,.5])for(const r of [6,5,4,3.2,2.5,1.9,1.4,1,.6]){const a0=Math.random()*6.283;for(let k=0;k<20;k++){const a=a0+k*.314,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r,y=floorL(x,z,P.y+.6);
+   if(!MAP.inArena(x,z,br)||!freeAt(x,z,y,br)||hzAtL(x,z,y)||ceilL(x,z,y)<y+Math.max(HEAD,e.T.size*2)||WP.some(w=>Math.hypot(x-w.x,z-w.z)<1.5))continue;const q={x,z,y,T:e.T,type:e.type};
+   if(Math.abs(y-P.y)<1.2?walkLine(q,br/.8):leaper&&r<5.4&&P.y-y>LEAP.lo&&P.y-y<=LEAP.hi&&leapOk(q))return [x,z,y]}}
+ return null}
+// a spot with a clear line to you, within its range (near: one it can walk to, the nearest first)
+function shotSpot(e,near){const NV=MAP.NV,rr=e.T.ranged?[7,16]:e.T.lancer?[10,21]:[8,26],eye=e.T.ranged?e.T.size:e.T.lancer?e.T.size*1.9:1.4,C=[],F=navFieldL(.6);
+ for(let k=0;k<700&&C.length<90;k++){const a=Math.random()*6.283,r=rr[0]+Math.random()*(rr[1]-rr[0]),i=Math.round(P.x+Math.cos(a)*r-NV.x0),j=Math.round(P.z+Math.sin(a)*r-NV.z0);if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;
+  for(let n=NV.cs[c];n<NV.cs[c+1];n++){if(NV.edge[n]||NV.ramp[n]||NV.hz[n]||F.bl[n])continue;const x=NV.x0+i,z=NV.z0+j,h=NV.H[n];if(Math.abs(h-P.y)>rr[1]*.8||hzAtL(x,z,h)||hzSoonL(x,z,h)||!freeAt(x,z,h,e.lf?1:e.T.r))continue;C.push([near?Math.hypot(x-e.x,z-e.z,h-e.y):k,n,x,z,h])}}
+ C.sort((a,b)=>a[0]-b[0]);let rq=0;for(const [,n,x,z,h] of C){if(!lfSees(x,h+eye,z,0))continue;if(near){if(++rq>5)break;if(!lfReach(e,n,false))continue}return {n,x,z,h}}return null}
+function comeBack(e,now){if(simT-CB.at<HOLD.gap)return 0;CB.at=simT;e.wt=0;e.wtA=0;const rg=e.T.ranged||e.T.lancer||e.lf;
+ if(rg&&!e.lf&&!e.walked&&!now){e.walked=1;const s=shotSpot(e,1);if(s){e.gn=s.n;e.gx=s.x;e.gz=s.z;e.gy=s.h;e.gT=20;CB.walk++;return 0}}
+ e.walked=0;let at=null;if(rg){const s=shotSpot(e);if(s){at=[s.x,s.z,s.h];CB.shot++}}
+ if(!at){at=meleeSpot(e);if(at){CB.mel++;e.dirT=8}else{CB.none++;return -1}}
+ respawn(e,at);return 1}
 function enemyL(e,dt){const T=e.T,dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,nx=dx/d,nz=dz/d,dy=P.y-e.y,same=Math.abs(dy)<1.3,leaper=e.type==='swarmer'||e.type==='shardling';
- let mx=0,mz=0,app=false,gm=0;e.cd-=dt;
+ let mx=0,mz=0,app=false,gm=0;e.cd-=dt;if(e.dirT>0)e.dirT-=dt; // dirT: just back on your ledge, straight at you
  const F=navFieldL(T.r),u=nodeOf(e.x,e.z,e.y),pd=u>=0&&F.dist[u]<NOPATH?F.dist[u]:null;
  if(u>=0&&MAP.NV.ramp[u]&&!e.onR){e.onR=1;RAMP[e.type]=(RAMP[e.type]||0)+1} // test telemetry: enemies that used a ramp
  // every second: is it chasing you in sight? and its first contact (in sight within 30 m), for the spawn-to-contact time
@@ -1099,21 +1132,27 @@ function enemyL(e,dt){const T=e.T,dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,n
  // (GA v0.8) also holding, not stuck: queued behind friends within 12 m of you along the routes (Plateau Isle's Spitters behind the
  // Swarmers round you), and, with you where the routes don't reach, jostling within 2 of the best spot it has reached (The Spire's
  // perches with you on a crate in the lava: they took turns at the nearest edge and the backstop kept sending them away)
- if(F.fb&&pd!=null){if(e.fbB==null||pd<e.fbB)e.fbB=pd}else e.fbB=null;
+ if(F.fb&&pd!=null){if(e.fbB==null||pd<e.fbB){e.fbB=pd;e.wt=0}}else e.fbB=null;
  const queued=(e.crw&&pd!=null&&pd<=12)||(F.fb&&pd!=null&&d<30&&pd<=e.fbB+2); // (or, with you where the routes don't reach, at the nearest spot it can get to)
- if(e.chase||prog<cprog-.5||close||queued||(pd!=null&&!(cn>=0&&F.dist[cn]<NOPATH))||(T.lancer&&d<24&&e.see)||(T.ranged&&d<19&&e.seeP)||e.hold){e.cpx=e.x;e.cpz=e.z;e.cpy=e.y;e.np=0;e.sc=null}
- else if(stuckTick(e,dt)){respawn(e);return null}
- if(e.lf){const b=lfBrain(e,dt,d,dy,F,u,pd);mx=b.mx;mz=b.mz;app=b.app;gm=b.gm} // (GA v0.9) a Last Fist soldier's own brain
+ if(e.chase||prog<cprog-.5||close||queued||(pd!=null&&!(cn>=0&&F.dist[cn]<NOPATH))||(T.lancer&&d<24&&e.see)||(T.ranged&&d<19&&e.seeP)||e.hold){e.cpx=e.x;e.cpz=e.z;e.cpy=e.y;e.np=0;e.sc=null;if(e.see||e.seeP)e.reN=0}
+ else if(stuckTick(e,dt)){ // (GA v0.11) you have stayed put 15 s, or it is the second time running: back where it can get at you, not at a spawn spot
+  const r=!T.boss&&(CAMP.t>=HOLD.t||e.reN>0)?comeBack(e,1):-1;if(!r)e.np-=.3;else{if(r<0)respawn(e);e.reN=(e.reN||0)+1;return null}}
+ // (GA v0.11) waiting for a player it can't get at: see HOLD
+ if(!T.boss){const rg=T.ranged||T.lancer||e.lf;if((!F.fb&&!close)||(e.lf&&e.see&&d<45)||(!rg&&simT-CB.hit<5)||W.brk>1e8){e.wt=0;if(!F.fb||rg||simT-CB.hit<5)e.wtA=0}
+  else{e.wtA=(e.wtA||0)+dt;if(e.gn==null||e.lf)e.wt=(e.wt||0)+dt;if((e.wt>=HOLD.t||e.wtA>=HOLD.all)&&e.gr&&comeBack(e)>0)return null}}
+ if((T.ranged||T.lancer)&&e.gn!=null){e.lt=(e.lt||0)-dt;if(e.lt<=0){e.lt=.4;e.seeP=e.see=T.lancer?lancerSees(e):losE(e)}const f=lfGo(e,u);e.hold=1;if(f){mx=f[0];mz=f[1];gm=1}
+  if(!f||lfAt(e,.7)||(e.gT-=dt)<=0||(e.see&&d<(T.lancer?21:16))){e.gn=null;e.hold=0;mx=mz=0}}
+ else if(e.lf){const b=lfBrain(e,dt,d,dy,F,u,pd);mx=b.mx;mz=b.mz;app=b.app;gm=b.gm} // (GA v0.9) a Last Fist soldier's own brain
  else if(T.boss){const b=bossB(e,dt,d,dy,F,u,pd);if(!b)return null;mx=b.mx;mz=b.mz;app=b.app;gm=b.gm} // (GA v0.10.1) the Brood Queen, the Sovereign
  else if(T.lancer){if(e.aim>0){e.aim-=dt;if(e.aim<=0)lancerFire(e)}
   else{e.lt=(e.lt||0)-dt;if(e.lt<=0){e.lt=.5;e.see=lancerSees(e)}e.blind=e.see?0:(e.blind||0)+dt;
-   if(d>22||e.blind>2)app=true;else if(d<13){mx=-nx;mz=-nz}else{mx=-nz*e.side*.5;mz=nx*e.side*.5}if(e.cd<=0&&d<32&&e.see)lancerAim(e)}}
+   if(F.fb&&e.see&&d>6&&d<30){}else if(d>22||e.blind>2)app=true;else if(d<13){mx=-nx;mz=-nz}else{mx=-nz*e.side*.5;mz=nx*e.side*.5}if(e.cd<=0&&d<32&&e.see){lancerAim(e);e.wt=e.wtA=e.reN=0}}}
  else if(T.ranged){e.lt=(e.lt||0)-dt;if(e.lt<=0){e.lt=.5;e.seeP=losE(e)}
-  if(d>17||!e.seeP)app=true;else if(d<10){mx=-nx;mz=-nz}else{mx=-nz*e.side;mz=nx*e.side}if(d<26&&e.cd<=0&&e.seeP){e.cd=2.2+Math.random();spit(e)}}
+  if(F.fb&&e.seeP&&d>5&&d<24){}else if(d>17||!e.seeP)app=true;else if(d<10){mx=-nx;mz=-nz}else{mx=-nz*e.side;mz=nx*e.side}if(d<26&&e.cd<=0&&e.seeP){e.cd=2.2+Math.random();spit(e);e.wt=e.wtA=e.reN=0}}
  else if(d>T.r+.7||!same)app=true;
- else if(e.cd<=0){hurtPlayer(T.dmg,e);e.cd=T.cd}
+ else{CB.hit=simT;e.wt=e.wtA=e.reN=0;if(e.cd<=0){hurtPlayer(T.dmg,e);e.cd=T.cd}}
  if(app){ // straight at you when the route is about straight on your level (or a leap up to you); otherwise along the routes
-  if((leaper&&dy>.6&&dy<=3.4&&d<6&&leapOk(e))||(same&&pd!=null&&pd<=8&&pd<=d*1.35+1.5&&walkLine(e,T.r))){mx=nx;mz=nz;if(e.type==='swarmer'&&d>5){const w=Math.sin(e.t*4)*.45;mx+=-nz*w;mz+=nx*w}}
+  if((leaper&&e.lp&&!e.gr&&dy>-3&&d<7)||(leaper&&dy>LEAP.lo&&dy<=LEAP.hi&&d<6&&leapOk(e)&&leapWay(e))||(same&&(F.fb||e.dirT>0?d<8:pd!=null&&pd<=8&&pd<=d*1.35+1.5)&&walkLine(e,e.dirT>0?.6:T.r))){mx=nx;mz=nz;if(e.type==='swarmer'&&d>5){const w=Math.sin(e.t*4)*.45;mx+=-nz*w;mz+=nx*w}}
   else{const f=flowL(e,F,u);if(f){mx=f[0];mz=f[1]}else if(pd==null){mx=nx;mz=nz}}}
  else if((mx||mz)&&!gm){const L=Math.hypot(mx,mz),px=e.x+mx/L*1.6,pz=e.z+mz/L*1.6,fl=floorL(px,pz,e.y);if(fl<e.y-1.2||hzAtL(px,pz,fl))mx=mz=0} // holding its range: never off a ledge or into a hazard
  const hzW=hzOnL(e);
@@ -1126,9 +1165,9 @@ function enemyL(e,dt){const T=e.T,dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,n
  {const mv=Math.hypot(e.x-ox,e.z-oz);e.crw=want>1e-4&&crowd>want*.5&&mv<want*.3}
  if(e.np>0){const mv=Math.hypot(e.x-ox,e.z-oz);stuckNote(e,u<0?'offnav':pd==null?(dy>1.3?'below':'nopath'):want<1e-4?(hzW?'hazard':'idle'):rev&&mv<want*.3?'ledge':crowd>want*.5&&mv<want*.3?'crowd':e.hitB&&mv<want*.3?'wall':mv<want*.3?'blocked':'osc')} // never steps (or is pushed) into deep water or lava on its own, nor off a ledge its route doesn't go down: it slides along the edge
  hazTick(e,dt,[HZ.lava.dmgE,HZ.wat.dmgE],v=>{H.eDmg+=v;hurtEnemy(e,v,tmp.set(e.x,e.y+e.T.size,e.z));if(e.hp<=0)H.eKill++});if(e.hp<=0)return null;
- e.leap-=dt;const fl=floorL(e.x,e.z,e.y);if(leaper&&e.y<=fl+.01&&dy>.8&&dy<=3.4&&d<5.5&&e.leap<=0&&leapOk(e)){e.vy=12;e.leap=1.2}
+ e.leap-=dt;const fl=floorL(e.x,e.z,e.y);if(leaper&&e.y<=fl+.01&&dy>LEAP.lo&&dy<=LEAP.hi&&d<5.5&&(dy>.8||d>T.r+.7)&&e.leap<=0&&leapOk(e)&&leapWay(e)){e.vy=12;e.leap=1.2;e.lp=1;e.gr=0} // (GA v0.11) lp: in a leap it keeps heading for you, even once it is above you
  e.vy-=22*dt;e.y+=e.vy*dt;if(e.vy>0&&e.y+T.size*2>ceilL(e.x,e.z,e.y))e.vy=0;const f2=floorL(e.x,e.z,e.y,.3);
- if(e.vy<=0&&e.y<=f2+(e.gr?.65:0)){e.y=f2;e.vy=0;e.gr=1}else e.gr=0;
+ if(e.vy<=0&&e.y<=f2+(e.gr?.65:0)){e.y=f2;e.vy=0;e.gr=1;e.lp=0}else e.gr=0;
  return {dx,dz,mx,mz}}
 function makeEnemy(type,x,z,y){
  if(TYPES[type].ax)return makeAx(type,x,z,y);
@@ -1265,7 +1304,7 @@ function podSpot(big,siege){if(big&&siege){const s=podSiege();if(s)return s}for(
   if(WP.some(w=>Math.hypot(x-w.x,z-w.z)<4))continue;
   if(big){if(!freeAt(x,z,y,1.9)||ceilL(x,z,y+.1)<y+4.6)continue}else if(!freeAt(x,z,y,1)||ceilL(x,z,y+.1)<y+2.9)continue;return s}
  return spotL(1)}
-function startPod(sq,keep){const big=sq[0]==='titan',sg=!!(big&&keep&&keep.lostT),[x,z,y]=podSpot(big,sg),r=big?LF.pod.rBig:LF.pod.r,mk=lfMk(x,y,z,r,podMkM,1);
+function startPod(sq,keep,at){const big=sq[0]==='titan',sg=!!at||!!(big&&keep&&keep.lostT),[x,z,y]=at||podSpot(big,sg),r=big?LF.pod.rBig:LF.pod.r,mk=lfMk(x,y,z,r,podMkM,1);
  if(big&&!keep)bossBan('titan');WP.push({pod:1,x,z,y,t:LF.pod.warn+(big?.5:0),T:LF.pod.warn+(big?.5:0),g:mk.g,i:mk.i,mr:r,sq,keep,big,sg});LFS.pods++}
 const podSeen=w=>{ro.copy(cam.position);rd.set(w.x,w.y+1.2,w.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.5};
 function podTick(w,dt){const F0=LF.pod;w.i.scale.setScalar(Math.max(.06,w.t/w.T)*w.mr*.9);
@@ -1365,7 +1404,7 @@ function marineB(e,dt,d3,u){const C=LF.marine;let m=[0,0],app=false,gm=0;e.stT-=
   break}
  return {mx:m[0],mz:m[1],app,gm}}
 // the Heavy: walks at you along the routes, never takes cover; long bursts (slower while firing) that flash your screen's edges
-function heavyB(e,dt,d3,u){const C=LF.heavy;e.crT=0;e.hold=e.see?1:0;e.spdM=1;let m=[0,0],gm=0;
+function heavyB(e,dt,d3,u){const C=LF.heavy;e.crT=0;e.hold=e.see&&d3<45?1:0;e.spdM=1;let m=[0,0],gm=0;
  if(e.see)e.gn=null;else if(lfBlind(e)){const s=fireSpot(e);if(s){e.gn=s.n;e.gx=s.x;e.gz=s.z;e.gy=s.h;e.stT=15}}
  if(e.gn!=null&&!e.see){e.stT-=dt;const f=lfGo(e,u);if(f){m=f;gm=1}if(!f||lfAt(e,.8)||e.stT<=0)e.gn=null}
  if(e.bn>0){e.spdM=.45;e.gapT-=dt;if(e.gapT<=0){e.gapT=C.gap;if(lfShot(e,e.T.acc,e.T.dmg,.05,1))e.bn--;else e.bn=0}if(e.bn<=0)e.cd=C.cd}
@@ -1412,7 +1451,7 @@ function medicB(e,dt,d3,u){const C=LF.medic;let m=[0,0],app=false,gm=0;e.crT=0;
  if(a){e.hold=1;if(e.gn!=null&&!lfAt(e,1.2)){gm=1;const f=lfGo(e,u);if(f)m=f}
   const da=Math.hypot(a.x-e.x,a.z-e.z,a.y-e.y);if(a.hp<a.T.hp&&da<C.beam){if((e.bk=(e.bk||0)-dt)<=0){e.bk=.3;lfO.set(e.x,e.y+1.2,e.z);lfD.set(a.x,a.y+1.1,a.z).sub(lfO);const L=lfD.length();lfD.normalize();e.bok=coverDist(lfO,lfD,L)>=L-.3}
    if(e.bok){const h=Math.min(a.T.hp-a.hp,C.rate*dt);a.hp+=h;LFS.heal+=h;on=true;if(!e.beam){e.beam=new THREE.Mesh(boxG,healM);scene.add(e.beam)}lfMuz(e,lfM);lfE.set(a.x,a.y+1.1,a.z);setLine(e.beam,lfM,lfE,.05)}}}
- else app=d3>12;
+ else app=d3>12||!e.see; // (GA v0.11) the last one left comes into view instead of waiting round a corner
  if(e.beam)e.beam.visible=on;e.healing=on;
  return {mx:m[0],mz:m[1],app,gm}}
 // the Titan walker (mini-boss): walks at you on the routes for big bodies (ramps only where they are wide enough), shells you when
@@ -1446,7 +1485,7 @@ function titanB(e,dt,d,dy,d3,F,u,pd){const C=LF.titan,S=C.stomp;
 // a soldier's turn: its eyes (a clear line from its gun height to your chest, about twice a second), then its own brain
 function lfBrain(e,dt,d,dy,F,u,pd){const T=e.T,d3=Math.hypot(d,dy);e.hold=0;e.mf-=dt;e.spdM=1;
  if((e.lk=(e.lk||0)-dt)<=0){e.lk=.35+Math.random()*.1;e.see=T.boss?lfSees(e.x,e.y+LF.titan.eye,e.z,1.2):lfSees(e.x,lfMy(e),e.z,.3);if(e.see)e.seen=simT}
-if(e.st!=='out'&&!e.see&&simT-Math.max(e.seen,e.born)>(T.boss?LF.lostB:LF.lost)){LFS.lost++;e.lostT=1;respawn(e);e.lostT=0;return {mx:0,mz:0,app:false,gm:0}} // lost you for 45 s (the Titan 20 s): a new pod
+if(e.st!=='out'&&!e.see&&simT-Math.max(e.seen,e.born)>(T.boss?LF.lostB:LF.lost)){LFS.lost++;e.lostT=1;if(T.boss||CAMP.t<HOLD.t||comeBack(e,1)<=0)respawn(e);e.lostT=0;return {mx:0,mz:0,app:false,gm:0}} // lost you for 45 s (the Titan 20 s): a new pod
   if(e.st==='out'){e.stT-=dt;if(e.stT<=0)e.st=T.boss?'adv':'new';e.hold=1;return {mx:e.ex?e.ex[0]:0,mz:e.ex?e.ex[1]:0,app:false,gm:1}}
  if(e.type==='marine')return marineB(e,dt,d3,u);
  if(e.type==='heavy')return heavyB(e,dt,d3,u);
@@ -1526,7 +1565,7 @@ function makeQueen(x,z,y){const T=TYPES.queen,g=new THREE.Group(),mat=M(T.col),h
  const e={y,born:simT,vy:0,leap:0,type:'queen',T,g,mat,hits,legs:[],lg:legs,sac,eg,hdM:hd,mzp:[0,2.1,2.5],hh:4.1,hp:T.hp,x,z,cd:1.5,flash:0,t:Math.random()*6,rise:0,side:1,face:Math.atan2(P.x-x,P.z-z),st:'adv',ph:0};
  hits.forEach(h=>h.userData.e=e);E.push(e);return e}
 function sacAt(e,out){e.g.updateMatrixWorld();return e.sac.getWorldPosition(out)}
-const sacV=new THREE.Vector3();
+const sacV=new THREE.Vector3(),SACB=.9; // (GA v0.11) SACB: how far from the sac's surface a blast still counts as on it
 const sacHit=(e,pt,more)=>e.rise>=1&&sacAt(e,sacV).distanceTo(pt)<BSS.queen.sacR+(more||0);
 function queenPose(e,dt,mx,mz){const want=Math.atan2(P.x-e.x,P.z-e.z);let df=want-e.face;df=Math.atan2(Math.sin(df),Math.cos(df));const rt=e.ph?1.5:1;e.face+=Math.max(-rt*dt,Math.min(rt*dt,df));
  const mv=Math.min(1,Math.hypot(mx,mz)),w=e.t*(e.ph?7:5);e.g.position.set(e.x,e.y+Math.abs(Math.sin(w))*.07*mv,e.z);e.g.rotation.set(e.smT>0?-.22*Math.sin(Math.min(1,(BSS.queen.slam.wind-e.smT)/BSS.queen.slam.wind)*Math.PI*.9):e.spT>0?-.12:0,e.face,0);e.spT=(e.spT||0)-dt;
@@ -1883,8 +1922,8 @@ function throwGrenade(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);flash
  const v=sv.clone().multiplyScalar(G.speed);v.y+=3.5;GR.push({m,v,life:4})}
 function blast(x,y,z,G){shake(.55,x,y,z,16);burst(x,y+.3,z,0xff9a3d,16,10);burst(x,y+.3,z,0x2a1a14,8,7);snd('boom');
  const r=new THREE.Mesh(ringFX,blastM.clone());r.rotation.x=-Math.PI/2;r.position.set(x,(MAP.lvl?floorL(x,z,y+.3):Math.max(y,topAt(x,z)))+.06,z);scene.add(r);FX.push({m:r,life:.3,fade:.3,grow:G.radius});
- for(const e of E.slice()){const dd=Math.hypot(e.x-x,e.z-z,(e.y+e.T.size)-y)-e.T.r*.5;if(dd<G.radius&&e.rise>=1){if(G.knockR&&(e.type==='swarmer'||e.type==='shardling')){const kx=e.x-x,kz=e.z-z,kl=Math.hypot(kx,kz)||1,f=G.knockR*(1-Math.max(0,dd)/G.radius);e.x+=kx/kl*f;e.z+=kz/kl*f;if(MAP.lvl)pushOutL(e,e.T.r)}
-  {tmp.set(e.x,e.y+e.T.size,e.z);if(e.sac&&sacHit(e,scV.set(x,y,z),.9))tmp.copy(sacV);hurtEnemy(e,G.dmg*(1-.5*Math.max(0,dd)/G.radius),tmp)}}}
+ for(const e of E.slice()){const onS=e.sac&&sacHit(e,scV.set(x,y,z),SACB),dd=onS?0:Math.hypot(e.x-x,e.z-z,(e.y+e.T.size)-y)-e.T.r*.5;if(dd<G.radius&&e.rise>=1){if(G.knockR&&(e.type==='swarmer'||e.type==='shardling')){const kx=e.x-x,kz=e.z-z,kl=Math.hypot(kx,kz)||1,f=G.knockR*(1-Math.max(0,dd)/G.radius);e.x+=kx/kl*f;e.z+=kz/kl*f;if(MAP.lvl)pushOutL(e,e.T.r)}
+  {tmp.set(e.x,e.y+e.T.size,e.z);if(onS)tmp.copy(sacV);hurtEnemy(e,G.dmg*(1-.5*Math.max(0,dd)/G.radius),tmp)}}}
  const pd=Math.hypot(P.x-x,P.z-z,pyH(.9)-y);if(G.self&&pd<G.radius)hurtPlayer(G.dmg*G.self*(1-.5*pd/G.radius)*UPN.blastS**U.n('blast'))} // a grenade near you does reduced damage to you
 function updateGrenades(dt){for(const g of GR.slice()){g.v.y-=16*dt;g.m.position.addScaledVector(g.v,dt);g.m.rotation.x+=dt*9;g.life-=dt;const p=g.m.position;
  let hit=g.life<=0||(MAP.lvl?solidAt(p.x,p.y,p.z)||p.y<=watAtL(p.x,p.z):p.y<=topAt(p.x,p.z))||!MAP.inArena(p.x,p.z,-1)||(!MAP.lvl&&MAP.haz==='water'&&p.y<=H.wl);
@@ -1951,7 +1990,7 @@ function startWave(){W.n++;const n=W.n,q=[],bs=n%BSS.every===0; // (GA v0.10.1) 
  W.q=q;W.spawnT=.5;banner('Wave '+n)}
 function reset(){E.slice().forEach(dropEnemy);FX.splice(0).forEach(f=>scene.remove(f.m));WP.splice(0).forEach(w=>{scene.remove(w.g);if(w.keep)scene.remove(w.keep.sb);if(w.pm)scene.remove(w.pm)});
  LG.splice(0).forEach(g=>{scene.remove(g.m);scene.remove(g.mk.g)});PODS.splice(0).forEach(p=>scene.remove(p.g));POOL.splice(0).forEach(p=>scene.remove(p.g));BAN.t=0;feelReset();Object.assign(CAMP,{x:0,z:0,t:0});LFG.t=0;SUPA=0;GFC.clear();respawns=0;GL.splice(0).forEach(g=>scene.remove(g.m));PT.splice(0).forEach(p=>scene.remove(p.m));
- Object.assign(P,{y:0,vy:0,jumps:0,ground:true,x:0,z:0,yaw:0,pitch:0,hp:100,rel:0,lastHurt:9,fcd:0,kills:0,hzT:0,eh:1.6,cr:0});$('crouch').classList.remove('on');sprEnd();Object.assign(SPR,{k:0,raise:0,q:0,lock:0});if(MAP.start)[P.x,P.z,P.y,P.yaw]=MAP.start;CT.length=0;RLOG.length=0;for(const k in RAMP)delete RAMP[k];resetHaz();U.t={};resetGuns();clearCrate();GR.splice(0).forEach(g=>scene.remove(g.m));RK.splice(0).forEach(r=>scene.remove(r.m));DK.splice(0).forEach(k=>scene.remove(k.m));CH.on=0;CH.t=0;zoomSet(0);SP.spin=SP.hold=0;Object.assign(W,{n:0,q:[],spawnT:0,brk:2,clr:0,upT:0});upReset()}
+ Object.assign(P,{y:0,vy:0,jumps:0,ground:true,x:0,z:0,yaw:0,pitch:0,hp:100,rel:0,lastHurt:9,fcd:0,kills:0,hzT:0,eh:1.6,cr:0});$('crouch').classList.remove('on');sprEnd();Object.assign(SPR,{k:0,raise:0,q:0,lock:0});if(MAP.start)[P.x,P.z,P.y,P.yaw]=MAP.start;CT.length=0;RLOG.length=0;Object.assign(CB,{at:-9,hit:-99,walk:0,shot:0,mel:0,none:0});for(const k in RAMP)delete RAMP[k];resetHaz();U.t={};resetGuns();clearCrate();GR.splice(0).forEach(g=>scene.remove(g.m));RK.splice(0).forEach(r=>scene.remove(r.m));DK.splice(0).forEach(k=>scene.remove(k.m));CH.on=0;CH.t=0;zoomSet(0);SP.spin=SP.hold=0;Object.assign(W,{n:0,q:[],spawnT:0,brk:2,clr:0,upT:0});upReset()}
 function hurtPlayer(d,src){if(state!=='play'||P.inv>0)return;if(src)hitDir(src); // (GA v0.10.2) src: who or what did it ({x,z}); lava and deep water have none
  if(U.n('guard')&&d>=UPN.guardMin&&!(P.grd>0)){P.grd=UPN.guard;snd('ping');banner('Guard Plate blocked a hit',1);return}
  if(P.hp-d<=0&&U.n('stand')&&!U.used){U.used=1;P.hp=1;P.inv=UPN.inv;P.lastHurt=0;hurtA=1;snd('gauss');banner('Last Stand!',2);upHud();return}
@@ -2369,7 +2408,7 @@ frame();
 // shown once, when it is ready: the first frame is drawn, then the menu and the arena fade in together
 requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('ready');
  const done=()=>{if(READY)return;READY=true;onReady()};$('ov').addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')done()},{once:true});setTimeout(done,1500)}));
-if(/[?&]test\b/.test(location.search))window.GA={HD,dirTo,MK,DN,DB,SPL,BOD,SHK,shake,hitDir,showSet,saveSet,get hitT(){return hitT},GL,BSS,BST,POOL,bossNow,bossMove,bossBan,sacHit,sacAt,podSpot,podSiege,UPS,UPN,U,UP_IDS,upCards,openUp,pickUp,takeUp,upReset,upOk,maxHp,relT,magOf,swT,recM,gunMul,jump2V,spdM,waveCrates,HPK,CQ,blast,hurtPlayer,set DSRC(v){DSRC=v},get DSRC(){return DSRC},reload,shootBullets,CRO,setCrouch,toggleCrouch,canStand,sprTick,get jr(){return jr},set jr(v){jr=v},set joyId(v){joyId=v},get pyH(){return pyH},step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
+if(/[?&]test\b/.test(location.search))window.GA={HD,dirTo,MK,DN,DB,SPL,BOD,SHK,shake,hitDir,showSet,saveSet,get hitT(){return hitT},GL,BSS,BST,POOL,bossNow,bossMove,bossBan,sacHit,sacAt,podSpot,podSiege,UPS,UPN,U,UP_IDS,upCards,openUp,pickUp,takeUp,upReset,upOk,maxHp,relT,magOf,swT,recM,gunMul,jump2V,spdM,waveCrates,HPK,CQ,blast,hurtPlayer,set DSRC(v){DSRC=v},get DSRC(){return DSRC},reload,shootBullets,CRO,setCrouch,toggleCrouch,canStand,sprTick,get jr(){return jr},set jr(v){jr=v},set joyId(v){joyId=v},get pyH(){return pyH},step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,freeAt,leapOk,CB,HOLD,meleeSpot,shotSpot,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
 })();
 </script>
 </body>

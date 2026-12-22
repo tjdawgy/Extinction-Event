@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.10.2**
+Version: **GA v0.11**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -657,7 +657,7 @@ Bosses never get pushed by others, can't be frozen, only slowed; their health do
   they move to a spot 12-45 m away with a clear line to you (`bossMove`, `podSiege`): the Queen burrows, the Sovereign warps.
 - **Brood Queen** (`BSS.queen`, 2000 health, 1.8 m/s): acid globs (red marker for the 1.4 s flight, 22 damage, then a 2.6 m acid pool for
   4.5 s, 6 every 0.7 s; `lfLob` kind 'a', `acidLand`, `updatePools`); 3 Swarmers every 6.5 s (8 of hers alive at most, 32 in all);
-  the pale egg sac on her back takes double damage from bullets, discs and blasts that reach it (`sacHit`). Second phase: 1.4x as
+  the pale egg sac on her back takes double damage from bullets, discs and blasts that reach it (`sacHit`; GA v0.11: a blast within 0.9 m of the sac's surface, `SACB`, counts as on it and does its full damage, not reduced by the distance to her body's centre). Second phase: 1.4x as
   fast, burrows every 12 s and comes up beside you (marker 1.6 s, 35 damage, throws you clear), two globs at a time, 4 Swarmers
   every 4.5 s.
 - **Sovereign** (`BSS.sov`, 1000 health, 800 shield that comes back at 25% a second after 3 s without a hit; the Arc Caster stops it):
@@ -672,8 +672,33 @@ Bosses never get pushed by others, can't be frozen, only slowed; their health do
   Queen Assault Rifle 18.6 (sac 14.1), Gauss Rifle 13.0 (10.8), Breacher 13.4; Sovereign 21.5, 8.8, 16.0. A bot that only walks out
   of markers and lines took 0 boss damage a minute in the first phase in the open; in Arcology's rooms the Queen's second phase cost it
   about 235 a minute.
-- Known: on Flooded Ruins' highest ledge (19, 6, -48) the ordinary enemies wait underneath, out of sight, on any wave (as before v0.10);
-  the bosses do attack it.
+- The ordinary enemies that used to wait out of sight under Flooded Ruins' highest ledge: fixed in GA v0.11, see "Spots no enemy could reach".
+
+## Spots no enemy could reach, and waves that never stall (GA v0.11)
+Every spot a player can stand on must be reachable: `node dev/reachtest.js [maps]` samples every standable surface each 25 cm (about 1.4 million
+spots on seven maps, 8 s) and lists the patches that neither the routes nor a leap reach. It must print 0 for every map after any map change.
+What it found in v0.10.2 and the fix:
+| Map | Spots | Fix |
+| --- | --- | --- |
+| Flooded Ruins | the roof corner (19, 6, -48) and its twin (-19, 6, 48): the way past the roof's broken patch was too narrow to route | the broken patch is 2 m wide, not 3: a 3 m way past it |
+| Flooded Ruins | the roofs of four wrecked cars; the middle of four 0.7-0.8 m rubble blocks | leaps (below) |
+| Plateau Isle | the tops of all eight standing stones (3.4 m) | leaps up to 3.5 m |
+| Scorched Outpost | the top step of the two stacked-block positions (2.4 m) | leaps |
+| Arcology | nine outer window sills over the hangars and ramps | the windows are shut (glass: shots pass, bodies don't) |
+| Arcology | the slot behind the lab racks (two) | the rack stands against the wall |
+| Arcology | the fountain's middle, two bench tops | leaps |
+| Lava Rift, Cliff Station, The Spire | none | |
+- Leaps (`LEAP`, Swarmers and Shardlings): 0.55 to 3.5 m up (was 0.8 to 3.4); a box stacked on a box no longer counts as a floor between
+  (`standB`); no leap into a wall (`leapWay`); in the air they keep heading for you (`e.lp`; they used to turn away as soon as they were above you).
+- Routes when you stand where none leads (`navFieldL`, `F.fb`): only the spots nearest you seed them (in rounds for whoever has no way there), and a
+  spot with a wall between counts 6 more. Before, enemies could settle 20-30 m off. A player standing still reuses the routes for 3 s.
+- The 15 s rule (`HOLD`, `CB`, `comeBack`): an enemy that has waited 15 s without an attack for a player it can't get at stops waiting. Spitters and
+  Lancers walk to a spot they can shoot you from (`shotSpot`), and come back at one if that fails; Last Fist soldiers come back in a pod at one;
+  melee enemies come back at a spot from which they can walk or leap to you (`meleeSpot`), one every 0.8 s. The stuck backstop does the same
+  once you have stayed put 15 s. Bosses keep their own rule (12 s).
+- A Medic out of your sight walks into it; a Heavy that sees you from beyond 45 m no longer counts as fighting.
+- Tests: `node dev/stalltest.js [maps] [foes] [waves]` (the player held on each map's highest standable spot and on the old bad ones, shooting only
+  what is in view; every wave must end), `node dev/fix11test.js` (the sac, the Arc Caster on the Sovereign).
 
 ## Combat feel (GA v0.10.2)
 Block "combat feel" in index.html. All flat with hard edges.
@@ -891,6 +916,8 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.11 — no spot out of every enemy's reach, the 15 s rule (no wave stalls), better leaps and routes to a player off the routes, full Breacher
+  damage on the egg sac; `dev/reachtest.js`, `dev/stalltest.js`, `dev/fix11test.js`.
 - GA v0.10.2 — combat feel: hit-direction arcs, head and kill markers, damage numbers, deaths by faction, screen shake, two Settings
   switches; `dev/feeltest.js`.
 - GA v0.10.1 — bosses for the Bloomhost (Brood Queen) and the Axiarchs (Sovereign) on waves 5, 10, 15..., each with a second phase at
