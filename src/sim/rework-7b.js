@@ -16,7 +16,7 @@
        zone (that Refinery's edge + EV7B.keep). A band shows where it will be lava.ahead s from now. Ground units in lava lose
        lava.dps of their max health a second; aircraft are unaffected.
      Three-Lane, rising flood: water over the lanes' open stretch (x from the middle ± flood.third: the middle third of the stretch
-       between the lanes' forks), each rise taking flood.rise s with a ripple line flood.ahead s ahead. Stage 1: shallow on both
+       between the lanes' forks), each rise taking flood.rise s with a ripple line B7E.ahead s ahead. Stage 1: shallow on both
        outer lanes' middle third. Stage 2: those deep, shallow out to the closest-Refinery zones. Stage 3: the outer lanes deep to
        the closest-Refinery zones, the centre lane's middle third shallow. Ground units in shallow or deep water move flood.slow
        slower; in deep water they lose flood.dps of their max health a second. Aircraft are unaffected.
@@ -37,7 +37,7 @@ const EV7B = {
   },
   meteor: { every: [6, 3, 1.5], warn: 2.5, r: 40, cover: 390, flat: 70, pct: 0.03, big: { every: 20, warn: 4, mul: 3 } },
   lava: { dps: 0.10, h0: 40, v: [0.4, 0.55, 0.55], ahead: 4 },
-  flood: { slow: 0.4, dps: 0.08, rise: 10, ahead: 5, third: 183 },
+  flood: { slow: 0.4, dps: 0.08, rise: 10, third: 183 },
   ai: { delay: { Hard: 1, Normal: 1.5, Easy: 3 }, dodge: { Hard: 1, Normal: 0.6, Easy: 0.15 }, spread: 24 },
 };
 DMG.meteor7 = { light: 1, heavy: 1, vehicle: 1, air: 1, building: 0 }; // a meteor: units only (aircraft too)
@@ -137,7 +137,7 @@ function update7b(g, dt) {
   else if (X.m === 'sea') sea7dTick(g, T, t, st, dt); // v3.11 (b7d): the rising sea and its tides (src/sim/rework-7d.js)
   else if (X.m === 'meteor') { if (st >= 2) meteors7b(g, T, t); }
   else if (st >= 2 || X.z.length) { // (the clock can only go back in a preview; then the water leaves and the nodes come back)
-    const had = X.z.length; X.z = st >= 2 ? zones7b(g, t) : []; X.za = st >= 2 ? zones7b(g, t + (X.m === 'lava' ? EV7B.lava.ahead : flood7e(g))) : []; /* v3.13 (b7e): the flood's ripple line 10 s ahead */
+    const had = X.z.length; X.z = st >= 2 ? zones7b(g, t) : []; X.za = st >= 2 ? zones7b(g, t + (X.m === 'lava' ? EV7B.lava.ahead : B7E.ahead)) : []; /* v3.13 (b7e): the flood's ripple line 10 s ahead */
     if (Math.floor(t / EV7B.tick) !== Math.floor((t - dt) / EV7B.tick) || (had && !X.z.length)) { nodes7b(g); units7b(g, EV7B.tick); }
     if (X.z.some(Z => Z.d > 0)) { navHaz7b(g); NAV.x7 = X; NAV.x7d = [!!g.sides[0].direct, !!g.sides[1].direct]; }
   }
@@ -166,7 +166,7 @@ function units7b(g, dt) {
 // One hazard hit, counted (the reports: value lost to hazards per side)
 function hurt7b(g, e, amt, w) {
   const X = g.x7b, h0 = e.hp;
-  if ((w === 'meteor7' || w === 'rock7') && rwB7d(g)) pct7d(g, e, amt); else damage(g, e, amt, w, -1); // v3.11 (b7d): a meteor or rockfall: amt is the share of each pool (src/sim/rework-7d.js)
+  if (w === 'meteor7' || w === 'rock7') pct7d(g, e, amt); else damage(g, e, amt, w, -1); // v3.11 (b7d): a meteor or rockfall: amt is the share of each pool (src/sim/rework-7d.js)
   if (e.hp <= 0 && h0 > 0 && !e.temp) { const c = rwD(g, e.type).cost, s = e.side; X.loss[s] += c.c + c.e; X.lossN[s]++; X.lossK[s][w] = (X.lossK[s][w] || 0) + c.c + c.e; }
 }
 // The navigation overlay for paths planned around lava and deep water (NAV.h: 1 on a closed cell; the zones a moment ahead)
@@ -217,7 +217,7 @@ function impact7b(g, m) {
   for (const e of g.ents.slice()) {
     if (e.kind !== 'u' || e.hp <= 0 || e.side > 1 || e.gone) continue;
     if (Math.hypot(e.u - m.u, e.v - m.v) > m.r) continue;
-    hurt7b(g, e, rwB7d(g) ? met7d(g, m.big) : meteorHit7b2(g, e), 'meteor7'); // v3.09 (b7b2): 50 + 8%, past shields (src/sim/rework-7b2.js); v3.11 (b7d): 35% of each pool, a giant 70%
+    hurt7b(g, e, met7d(g, m.big), 'meteor7'); // v3.09 (b7b2): 50 + 8%, past shields (src/sim/rework-7b2.js); v3.11 (b7d): 35% of each pool, a giant 70%
   }
   if (m.brk7) breach7e(g, m); // v3.13 (b7e): The Citadel's Stage 2 meteor breaks its wall (src/sim/rework-7e.js)
   ev(g, { type: 'ev7bImpact', u: m.u, v: m.v, r: m.r, big: !!m.big });

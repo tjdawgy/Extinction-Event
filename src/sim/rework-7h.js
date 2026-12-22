@@ -1,4 +1,5 @@
 /* ---------- Batch 7h (v3.18, docs/MAPS.md "7h"): the mirror fix, the Frontier draw fix, neutral guardians (Ferals) ----------
+   v3.19 (batch 8a): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    One switch, REWORK.b7h (rwB7h), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7h guardians"). Off: v3.17
    exactly (FP_V317): Frontier v1, no Ferals, the old path and spacing searches. On:
    1. The mirror fix (open maps turned 180°: MAP.symmetry 'rot180'; NAV.h7 while such a game runs). The maps and their grids were
@@ -10,12 +11,10 @@
       back in the queue; it now starts from the unit's heading (and the join search from the unit's side of its enemy); (c) the
       positional AI's spread round a goal (spot7f2) and 6b's free-spot rings (ctlFree) are turned 180° for the east side, not mirrored
       left-right only.
-   2. The Frontier draw fix: Frontier v2 (FR7H: each base plateau has a narrow back ramp, about half the main ramp's width, onto its
+   2. The Frontier draw fix: Frontier v2 (below: each base plateau has a narrow back ramp, about half the main ramp's width, onto its
       far-site mesa), and the AI's siege (siege7h from ai7f2): clearly ahead of what defends the enemy base, it commits its whole army
       to the enemy HQ, by the back ramp when the main one is held, defences first, and stays until the fight there turns.
    3. Ferals (neutral guardians, open maps: Frontier's contested sites and its Cache, Dust Basin's Cache; setup7h, update7h). */
-REWORK.b7h = true; RW_KEYS.push('b7h');
-const rwB7h = g => !!(g && g.rw && g.rw.b7h && g.rw.b7g && g.rw.b7f2); // acts only with batches 7f2 and 7g (as 6k with 6h's bodies)
 const B7H = {
   br: { y0: 600, y1: 710 }, // Frontier v2: the gap in each home plateau's east rim (west frame, x 760): open about 80 px, the main ramp about 150
   sg: { ahead: 1.6, min: 1500, from: 360, turn: 1.5, keep: 0.35, again: 90, stuck: 30, gun: 380 }, // the siege: its army this many times what defends the enemy base (its known army and the guns there), worth 1500+, from 6:00; called off only when the enemy near it is 1.5× its own there (or the difficulty's own pull-back, if higher), or under 35% of its start with the enemy stronger; not again for 90 s; held 30 s at the main ramp: the back ramp; known guns within 380 of the army first
@@ -52,7 +51,7 @@ function rot7h(fn, u0, v0, u1, v1) { // fn on the image, its answer turned back 
 /* ---- Part 2: Frontier v2 (the back ramps) ----
    The west plateau's east rim (homeE: (560,230) (700,290) (760,440) (760,820)) opens between y B7H.br.y0 and y1 onto the far site's
    mesa: the rim becomes two bands; the east plateau's the same, turned. Everything else as v1 (nodes, sites, flood, positions). */
-const FR7H = (() => {
+MAPS.frontier = (() => { // v2
   const m = JSON.parse(JSON.stringify(MAPS.frontier)), W = m.size.w, R = p => [Math.round((W - p[0]) * 100) / 100, -p[1]];
   m.v = 2;
   const band = (P, w) => { // as maps-frontier.js
@@ -70,9 +69,6 @@ const FR7H = (() => {
   m.backRamp = [[760, (B7H.br.y0 + B7H.br.y1) / 2], R([760, (B7H.br.y0 + B7H.br.y1) / 2])]; // each side's back ramp (west's first)
   return m;
 })();
-const FR_VAR = { 1: MAPS.frontier, 2: FR7H };
-// The Frontier a game plays: v2 with b7h on, v1 off (newGame; a save's map version, deserialize)
-function frVar7h(v) { const m = FR_VAR[v]; if (m) MAPS.frontier = m; return !!m; }
 
 /* ---- Part 3: Ferals (neutral guardians) ----
    Packs (B7H.f.packs) on Frontier's two contested sites and its Supply Cache, and Dust Basin's Supply Cache. A Feral is a relic guard
@@ -95,7 +91,7 @@ const fer7Site = (g, i) => { if (!g.x7h) return false; const k = g.x7h.pk.findIn
 const fer7Node = (g, n) => n.f7g !== undefined && fer7Up(g, n.f7g);
 function setup7h(g) {
   delete g.x7h;
-  const L = rwB7h(g) && MAP.open && B7H.f.packs[MAP.id]; if (!L) return;
+  const L = MAP.open && B7H.f.packs[MAP.id]; if (!L) return;
   g.x7h = { pk: [], lost: [0, 0], n: [0, 0] };
   L.forEach((d, i) => {
     let at, node = -1;

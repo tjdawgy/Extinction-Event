@@ -105,14 +105,14 @@ test('the flood at Stage 3: flat water over the basin and the contested sites, t
   await page.close();
 });
 
-test('the Codex has the expansion structures and How to Play has the Expansions section; the Test Range has its switch', { skip }, async () => {
+test('the Codex has the expansion structures and How to Play has the Expansions section; the event preview lists Frontier', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW);
   const t = await page.evaluate(() => { openCodex('how'); const how = document.getElementById('cx-expand7'); const a = !!how && /Claim/.test(how.nextElementSibling.textContent);
     const names = []; for (const f of ['lastfist', 'bloomhost', 'axiarchs']) { openCodex(f, 'building:exp7'); names.push(/Outpost|Hive Bud|Power Anchor/.test(document.body.textContent) ? BD(f, 'exp7').name : null); }
-    return { a, names, tr: TR_RW.some(([k]) => k === 'b7g'), ev: EV7B_ALL.includes('frontier') }; });
+    return { a, names, ev: EV7B_ALL.includes('frontier') }; });
   assert.ok(t.a, 'How to Play: Expansions');
   assert.deepStrictEqual(t.names, ['Outpost', 'Hive Bud', 'Power Anchor']);
-  assert.ok(t.tr && t.ev, 'the Test Range switch and the event preview');
+  assert.ok(t.ev, 'the event preview');
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

@@ -1,5 +1,5 @@
 /* ---------- Batch 7f1 (v3.14): the open map's camera, corner minimap, Home button and pings (docs/MAPS.md "7f") ----------
-   Only on an open map (MAP.open: Dust Basin, which exists only with REWORK.b7f); lane maps keep their view exactly as before.
+   Only on an open map (MAP.open: Dust Basin, Frontier); lane maps keep their view exactly as before.
    - Two fingers pan: a second finger on the field ends the first one's gesture (no tap, no box) and the two move the camera together
      (P7F). One finger does everything it did (tap, double-tap, the box, a quick drag also pans, as on every map). No zoom of any
      kind: the match intro's wide view is skipped on an open map (introCamera).
@@ -50,11 +50,11 @@ function draw7fUi() { // each frame: show or hide the corner minimap and draw it
   const on = open7f() && !game.spectate, box = $('mm7f');
   if (box.classList.contains('hide') === on) box.classList.toggle('hide', !on);
   if (!on) return;
-  if (game.rw && game.rw.b7f2) { // v3.16 (b7f2): just right of the army column (#lanes), whatever its width, never over it
+  { // v3.16 (b7f2): just right of the army column (#lanes), whatever its width, never over it
     const ln = $('lanes'), op = box.offsetParent, x = ln && ln.offsetWidth ? Math.round(ln.getBoundingClientRect().right - (op ? op.getBoundingClientRect().left : 0)) + 6 : 0, L7 = x ? x + 'px' : '';
     if (box.style.left !== L7) box.style.left = L7;
     box.classList.add('b7f2');
-  } else if (box.classList.contains('b7f2')) { box.classList.remove('b7f2'); box.style.left = ''; }
+  }
   const r = mm7f.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (w < 2) return;
   if (mm7f.width !== Math.round(w * V.dpr)) { mm7f.width = Math.round(w * V.dpr); mm7f.height = Math.round(h * V.dpr); }
   mm7fx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); drawMinimap(mm7fx, game, w, h);

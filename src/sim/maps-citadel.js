@@ -6,8 +6,7 @@
    facing each side (on the centre lane); walls close the ground for ground units (the navigation grid), except burrowed Bloomhost
    units, which pass under them; aircraft fly over. Walls can't be attacked: the meteor storm breaks one section a side in Stage 2
    and brings them all down in Stage 3 (src/sim/rework-7e.js). Inside: the map's one Gun Emplacement (covering both gates; v3.16, b7f2: its courtyard only, gunR7) and the
-   Vault (a node type of its own: twice a Refinery's income, 2 T to capture). Only with REWORK.b7e: with it off the map is never
-   listed or played.
+   Vault (a node type of its own: twice a Refinery's income, 2 T to capture).
    Node order: 0 the west Refinery, 1 the centre (the Vault), 2 the east Refinery (the three spots the AI knows from Classic), then
    the Gun Emplacement and the lane nodes. fixed: the node keeps its type under Shuffle nodes (shuffle7a). */
 MAPS.citadel = (() => {

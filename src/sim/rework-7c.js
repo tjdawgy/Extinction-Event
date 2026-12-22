@@ -1,4 +1,5 @@
 /* ---------- Batch 7c (v3.10, docs/MAPS.md "7c", docs/BALANCE_AUDIT.md section 23): Rift Canyon, rockslides, fairer meteors ----------
+   v3.19 (batch 8a): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    One switch, REWORK.b7c (rwB7c), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7c canyon"). Off: v3.09
    exactly (FP_V309): Rift Canyon is never listed and can't be played (newGame refuses it), meteors are 7b2's 50 + 8%, and nothing
    below runs (g.x7b of a rockslide map exists only on Rift Canyon, which only exists with b7c on).
@@ -29,23 +30,19 @@
      cleared or gone around (the 20 s rule); units leave a passage that is about to be buried; rockfall markers dodged as meteors.
    Counters for the reports in g.x7b: cx (passage crossings per side, burrowed ones apart), clr (piles cleared), rbD (damage to
    rubble), use (unit-seconds on the Rim and the Floor), pick (attack lanes picked), fl (flank groups). */
-REWORK.b7c = true; RW_KEYS.push('b7c');
-const rwB7c = g => !!(g && g.rw && g.rw.b7c);
 const B7C = {
-  meteor: { flat: 40, pct: 0.12 },
   rock: { every: [8, 5, 3], warn: 2.5, r: 40, spread: 26 },
   ann: 30,
   pile: { hp: 675, big: 2, r: { pass: 75, choke: 45, mid: 80 }, redrop: 60, near: 260, reach: 16 },
-  pass: { slow: 0.5, half: 22, pad: 12 },
+  pass: { half: 22, pad: 12 },
   ai: { detour: 20, flank: { Hard: 0.25, Normal: 0.15, Easy: 0 }, flankBh: 0.1, flankMin: 1200, out: 12 },
 };
 EV7B.T.riftcanyon = { kind: 'rock', name: 'Rockslides', warn: 855, s1: 900, s2: 1140, s3: 1380 }; // Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00
 LAYOUT7A.riftcanyon = { wr: 'ref', er: 'ref', c: 'cache', ws: 'spring', es: 'spring', wy: 'relay', ey: 'relay', wt: 'tower', et: 'tower' };
 DMG.rock7 = { light: 1, heavy: 1, vehicle: 1, air: 1, building: 0 }; // a rockfall or a slide: units only (aircraft too), past shields (damage1)
-const R7C = { on: false, slow: 0.5 }; // slow (v3.11): a passage's speed this game (b7d: 75%, two abreast) // this tick's game is a rockslide map (update; moveToward reads it)
+const R7C = { on: false, slow: 0.75 }; // slow: B7D.rift.slow, a passage's speed (two abreast) // this tick's game is a rockslide map (update; moveToward reads it)
 const FLOOR7C = 1, RIM7C = 0;
 const rock7c = g => !!(g && g.x7b && g.x7b.m === 'rock');
-const rockHit7c = (g, e) => B7C.meteor.flat + B7C.meteor.pct * e.maxHp;
 // The passage (index) a point stands in, or -1
 function pass7c(u, v) {
   const C = MAP.canyon; if (!C) return -1;
@@ -61,7 +58,7 @@ const spot7c = k => spots7c().find(p => p.k === k);
 // At setup7b on a rockslide map: the event's own state
 function setup7c(g) {
   const X = g.x7b;
-  if (rwB7d(g)) X.flR = [0, 0]; // v3.11 (b7d): flank units that crossed into the other lane
+  X.flR = [0, 0]; // v3.11 (b7d): flank units that crossed into the other lane
   Object.assign(X, { rb: [], sl: {}, ann: [], pn: 0, cx: [{ n: 0, b: 0 }, { n: 0, b: 0 }], clr: [0, 0], rbD: [0, 0], use: [[0, 0], [0, 0]], pick: [[0, 0], [0, 0]], fl: [0, 0], aiR: [{}, {}], ut: 0 });
 }
 // Rubble may land here: never on an HQ, a building, a pad, inside a base (an HQ's cover) or on a side's closest Refinery
@@ -116,7 +113,7 @@ function slide7c(g, k, big) {
   const p = { i: ++X.pn, k, kind: S.kind, u: S.u, v: S.v, r, hp, max: hp, big: big ? 1 : 0, t: g.t, dm: [0, 0] };
   X.rb.push(p); X.sl[k] = { big: p.big, c: null, n: ((X.sl[k] && X.sl[k].n) || 0) + 1 };
   const w = P(p.u, p.v, 0); fxBoom(g, w.x, w.y, big ? 90 : 60); g.shake = Math.max(g.shake || 0, big ? 7 : 4);
-  for (const e of g.ents.slice()) if (e.kind === 'u' && e.hp > 0 && e.side <= 1 && !e.gone && Math.hypot(e.u - p.u, e.v - p.v) <= r) hurt7b(g, e, rwB7d(g) ? met7d(g, false) : rockHit7c(g, e), 'rock7'); // v3.11 (b7d): 35% of each pool
+  for (const e of g.ents.slice()) if (e.kind === 'u' && e.hp > 0 && e.side <= 1 && !e.gone && Math.hypot(e.u - p.u, e.v - p.v) <= r) hurt7b(g, e, met7d(g, false), 'rock7'); // v3.11 (b7d): 35% of each pool
   nav7c(g);
   ev(g, { type: 'ev7cPile', k, kind: S.kind, big: !!big, u: p.u, v: p.v });
   return p;
@@ -179,7 +176,7 @@ function impact7c(g, m) {
   for (const e of g.ents.slice()) {
     if (e.kind !== 'u' || e.hp <= 0 || e.side > 1 || e.gone) continue;
     if (Math.hypot(e.u - m.u, e.v - m.v) > m.r) continue;
-    hurt7b(g, e, rwB7d(g) ? met7d(g, false) : rockHit7c(g, e), 'rock7'); // v3.11 (b7d): 35% of each pool
+    hurt7b(g, e, met7d(g, false), 'rock7'); // v3.11 (b7d): 35% of each pool
   }
   ev(g, { type: 'ev7cImpact', u: m.u, v: m.v, r: m.r });
 }
@@ -299,7 +296,7 @@ function ai7c(g, s, D, army) {
     if (grp.length < 2) continue;
     let cu = 0, cv = 0; for (const u of grp) { cu += u.u; cv += u.v; } cu /= grp.length; cv /= grp.length;
     const tu = p.u + dir * (p.r + 80), tv = p.v, path = NAV.on ? navPath(cu, cv, tu, tv) : null;
-    const spd = rwB7d(g) ? B7D.ai.spd : grp.map(u => rwD(g, u.type).speed).sort((a, b) => a - b)[grp.length >> 1] || 30; // v3.11 (b7d): the way around priced at one speed for every faction
+    const spd = B7D.ai.spd; // v3.11 (b7d): the way around priced at one speed for every faction
     let len = 0, slow = 0; if (path) { let a = [cu, cv]; for (const q of path) { const l = Math.hypot(q[0] - a[0], q[1] - a[1]); len += l; if (pass7c(q[0], q[1]) >= 0) slow += l; a = q; } }
     const extra = path ? (len + slow * (1 / R7C.slow - 1) - Math.hypot(tu - cu, tv - cv)) / spd : 1e9;
     R[p.i] = extra > B7C.ai.detour ? 'clear' : 'go';

@@ -31,7 +31,7 @@ async function match(page, map = 'dustbasin', me = 'lastfist', foe = 'bloomhost'
 }
 const sel = page => page.evaluate(() => [...SELN].sort((a, b) => a - b));
 
-test('Dust Basin on the map select: listed with an Experimental tag and its preview; not listed with b7f off', { skip }, async () => {
+test('Dust Basin on the map select: listed with an Experimental tag and its preview', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW);
   await page.click('#bPlay');
   const c = await page.evaluate(() => { const b = document.querySelector('.mapc[data-m="dustbasin"]'); return b && { tag: (b.querySelector('.exp') || {}).textContent, cv: !!b.querySelector('canvas'), name: b.textContent }; });
@@ -39,9 +39,6 @@ test('Dust Basin on the map select: listed with an Experimental tag and its prev
   await page.click('.mapc[data-m="dustbasin"]'); await page.waitForTimeout(100);
   await page.evaluate(() => { const b = document.querySelector('.mapc[data-m="dustbasin"]'); b.scrollIntoView({ block: 'center', inline: 'center' }); });
   await snap(page, 'select');
-  await page.evaluate(() => { REWORK.b7f = false; }); await page.click('#bMapBack').catch(() => {}); await page.click('#bPlay').catch(() => {});
-  assert.ok(await page.evaluate(() => !document.querySelector('.mapc[data-m="dustbasin"]')), 'not listed with b7f off');
-  await page.evaluate(() => { REWORK.b7f = true; });
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

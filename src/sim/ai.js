@@ -222,7 +222,7 @@ function aiUpdate(g, s, dt) {
     if (c && tryTrain(g, s, c).ok) { log.trained[c] = (log.trained[c] || 0) + 1; used = popUsed(g, s); }
   }
   const turtle = theirs.length > 2 && theirs.filter(u => Math.abs(u.u - hqU(opp)) < 560).length / theirs.length > 0.6;
-  if (MAP.isles && rwB7d(g)) { const c = air7d(g, s, D, types, mine); if (c && tryTrain(g, s, c).ok) { log.trained[c] = (log.trained[c] || 0) + 1; used = popUsed(g, s); } } // v3.11 (b7d): aircraft for the cliff islands (src/sim/rework-7d.js)
+  if (MAP.isles) { const c = air7d(g, s, D, types, mine); if (c && tryTrain(g, s, c).ok) { log.trained[c] = (log.trained[c] || 0) + 1; used = popUsed(g, s); } } // v3.11 (b7d): aircraft for the cliff islands (src/sim/rework-7d.js)
   if (types.length) {
     const comp = { light: 0, heavy: 0, vehicle: 0, air: 0 };
     let tot = 0;
@@ -501,7 +501,7 @@ function aiUpdate(g, s, dt) {
   if (MAP_LANED) aiLanes(g, s, D, mine, theirs, threat, myV, thV); // v2.67: a lane map (never on Classic)
   aiNode6g(g, s, D, mine, theirs, threat, myV); // v2.97 (b6g): node memory; the Bloomhost AI's node assaults (src/sim/rework-6g.js)
   if (g.x7b && !g.noStorm) ai7b(g, s, D, mine, theirs, threat, myV, thV); // v3.08 (b7b): the map's event: consumed lanes, flooded nodes, out of lava and water, the Stage 3 push (src/sim/rework-7b.js)
-  if (MAP.isles && rwB7d(g)) aiCliff7d(g, s, D, mine, theirs); // v3.11 (b7d): aircraft take and hold the cliff islands (src/sim/rework-7d.js)
+  if (MAP.isles) aiCliff7d(g, s, D, mine, theirs); // v3.11 (b7d): aircraft take and hold the cliff islands (src/sim/rework-7d.js)
   if (g.n7) ai7a(g, s, D, P, mine, theirs, threat, myV); // v3.07 (b7a): node types: capture groups by personality, Relays, defend and punish (src/sim/rework-7a.js)
   if (ai7f2On(g)) ai7f2(g, s, D, P, mine, theirs, myV, thV); // v3.16 (b7f2): an open map's positional AI (src/sim/rework-7f2.js)
   if (g.ex7) ai7g(g, s, D, P, mine, theirs, myV, thV); // v3.17 (b7g): expansions: claims, rebuilds, pads, strikes (src/sim/rework-7g.js)

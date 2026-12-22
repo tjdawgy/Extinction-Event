@@ -4,7 +4,7 @@
 // Switch off: v3.14 (FP_V314 in tests/determinism.test.js).
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin } = require('./load-sim.js');
+const { loadSim } = require('./load-sim.js');
 
 const sim = loadSim();
 const steps = (g, s, each) => { for (let i = 0; i < Math.round(s / sim.TICK); i++) { for (const sd of g.sides) sd.aiT = 1e9; sim.update(g, sim.TICK); if (each) each(g); } };
@@ -25,38 +25,24 @@ function stuckWatch() {
   return out;
 }
 
-test('7f2 (1): The Citadel\'s Gun covers its courtyard, not the ground outside the gates (160, was 200); off: 200 reaches out', () => {
+test('7f2 (1): The Citadel\'s Gun covers its courtyard, not the ground outside the gates (160)', () => {
   assert.strictEqual(sim.B7F2.gun, 160);
   const F = sim.MAPS.citadel.citadel, gx = 1150, gy = -55, x0 = F.c[0] - F.hx, x1 = F.c[0] + F.hx;
   // the nearest ground outside either gate (the gates' outer faces, |y| <= gate) is farther than the reach
   let near = 1e9; for (let y = -F.gate; y <= F.gate; y += 1) near = Math.min(near, Math.hypot(x0 - gx, y - gy), Math.hypot(x1 - gx, y - gy));
   assert.ok(near > sim.B7F2.gun, `outside the gates starts ${near.toFixed(1)} away`);
-  for (const [rw, outHit] of [[{}, false], [{ b7f2: false }, true]]) {
-    const g = quiet('citadel', ['lastfist', 'bloomhost'], rw), G = g.nodes.find(n => n.t7 === 'gun');
-    assert.strictEqual(sim.gunR7(g), rw.b7f2 === false ? 200 : 160);
+  {
+    const g = quiet('citadel', ['lastfist', 'bloomhost']), G = g.nodes.find(n => n.t7 === 'gun');
+    assert.strictEqual(sim.gunR7(g), 160);
     G.owner = 0; G.prog = 100;
     put(g, 0, 'drone', 1150, 0); // its eyes in the courtyard (aircraft: the Gun's shells never hit them)
     const out = put(g, 1, 'tank', 972, 0), h0 = out.hp; // alone first (the Gun takes the nearest)
     steps(g, 5);
-    assert.strictEqual(out.hp < h0, outHit, `a unit just outside the west gate: ${outHit ? 'shelled (b7f2 off, 200)' : 'untouched'}`);
+    assert.strictEqual(out.hp, h0, 'a unit just outside the west gate: untouched');
     const inn = put(g, 1, 'tank', 1100, 90), h1 = inn.hp;
     steps(g, 5);
     assert.ok(inn.hp < h1, 'a unit in the courtyard is shelled');
   }
-});
-
-test('7f2 (2): a group leaves the base by its ramp in a column: all through, none stuck 10 s, the column waits counted', () => {
-  const g = quiet('dustbasin', null, { b7g: false }), W = stuckWatch(), us = []; // v3.17: b7g held off (intended: files abreast, nobody waits); counterpart in tests/rework-7g.test.js
-  for (let i = 0; i < 18; i++) us.push(put(g, 0, 'rifle', 200 + (i % 6) * 20, 300 + Math.floor(i / 6) * 20));
-  for (let i = 0; i < 6; i++) us.push(put(g, 0, 'tank', 220 + (i % 3) * 28, 380 + Math.floor(i / 3) * 28));
-  sim.NAV.st7f2.wait = 0;
-  assert.ok(sim.command(g, 0, us.map(e => e.id), 'go', 420, -260).ok);
-  steps(g, 70, W.f);
-  const out = us.filter(e => e.v > 40).length; // still on the plateau (south of the ramp)
-  assert.strictEqual(out, 0, `${out} still on the plateau`);
-  assert.ok(W.worst <= 10, `longest still with a move order ${W.worst.toFixed(1)} s`);
-  assert.ok(sim.NAV.st7f2.wait > 0, 'units waited their turn in the ramp');
-  for (const e of us) assert.ok(Math.hypot(e.u - 420, e.v + 260) < 220, `${e.type} ${e.id} at ${Math.round(e.u)},${Math.round(e.v)}`);
 });
 
 test('7f2 (2): two groups meet head-on in the west pass and both get through', () => {
@@ -81,50 +67,6 @@ function aiScene(persona, n = 10, t0 = 600) {
 }
 const blob = (type, n, p) => Array.from({ length: n }, (_, i) => ({ type, u: p[0] + (i % 4) * 18, v: p[1] + Math.floor(i / 4) * 18 }));
 const mid = us => [us.reduce((a, e) => a + e.p7[0], 0) / us.length, us.reduce((a, e) => a + e.p7[1], 0) / us.length];
-
-test('7f2 (3): an even enemy army coming: the AI meets it at the entry it comes by (holds the choke); much stronger: it engages', pin(['b7h'], () => {
-  const { mine, run } = aiScene('economist');
-  let S = run(blob('tank', 10, [1000, -360]));
-  assert.strictEqual(S.p7.m, 'choke');
-  const nck = sim.pos7f2(0, 'nck'), m = mid(mine);
-  assert.ok(Math.hypot(m[0] - nck[0], m[1] - nck[1]) < 100, `the army's spots round the north choke (${m.map(Math.round)})`);
-  const pass = sim.pos7f2(0, 'pass'); S = run(blob('tank', 10, [1010, 400])); const m2 = mid(mine);
-  assert.strictEqual(S.p7.m, 'choke'); assert.ok(Math.hypot(m2[0] - pass[0], m2[1] - pass[1]) < 100, 'from the south: the pass');
-  S = run(blob('tank', 5, [1000, -360]));
-  assert.strictEqual(S.p7.m, 'engage', 'twice as strong: at the enemy army');
-})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
-
-test('7f2 (3): a base attack goes by the other route when the direct route\'s entry is held (a flank), after regrouping', pin(['b7h'], () => {
-  const { g, mine, run } = aiScene('economist', 14), side = g.sides[0], top = sim.pos7f2(0, 'top');
-  mine.forEach((u, i) => { u.u = top[0] + (i % 5) * 20 - 40; u.v = top[1] + Math.floor(i / 5) * 20 - 20; }); // on its plateau
-  side.stance = 'attack'; side.pushMode = 'all'; side.pushTo = null; side.stanceAt = g.t;
-  let S = run([]); const r0 = S.p7.a.r; assert.strictEqual(S.p7.m, 'attack'); assert.strictEqual(S.p7.a.fl, 0);
-  const W0 = sim.route7f2(0, r0)[0], m0 = mid(mine); assert.ok(Math.hypot(m0[0] - W0[0], m0[1] - W0[1]) < 100, 'regrouping at the route\'s first waypoint');
-  side.stanceAt = g.t + 1; side.p7.a = null;
-  const entry = sim.pos7f2(1, sim.POS7F2.dustbasin.entry[r0]);
-  S = run(blob('tank', 10, entry));
-  assert.notStrictEqual(S.p7.a.r, r0, 'the other route'); assert.strictEqual(S.p7.a.fl, 1); assert.ok(S.f7.fl >= 1, 'counted as a flank');
-  // gathered: it goes on, waypoint by waypoint
-  for (const u of mine) { [u.u, u.v] = sim.route7f2(0, S.p7.a.r)[0]; }
-  S = run(blob('tank', 10, entry)); assert.strictEqual(S.p7.a.go, 1);
-})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
-
-test('7f2 (3): a Boomer holding sends a small fast group at a weakly held enemy node it has seen; never at one it hasn\'t', pin(['b7h'], () => {
-  const { g, mine, run } = aiScene('boomer', 8), side = g.sides[0];
-  for (let i = 0; i < 8; i++) mine.push(sim.spawnUnit(g, 0, 'rifle', 600 + i * 12, -60));
-  const forge = g.nodes.find(n => n.t7 === 'forge' && n.u > 950);
-  forge.owner = 1;
-  let S = run([]); assert.ok(!S.r7, 'not seen: no raid');
-  side.nm7 = Object.assign(side.nm7 || {}, { [forge.id]: 1 }); side.r7T = -1e9;
-  S = run([]);
-  assert.ok(S.r7, 'a raid'); assert.strictEqual(S.r7.n, forge.id); assert.ok(S.r7.ids.length >= 2 && S.r7.ids.length <= 6);
-  const R = mine.filter(u => S.r7.ids.includes(u.id));
-  assert.ok(R.every(u => Math.hypot(u.p7[0] - forge.u, u.p7[1] - forge.v) < 120), 'its spots at the node');
-  assert.ok(sim.armyValue(R) <= 650 && R.every(u => sim.UDEF[u.type].speed >= 30));
-  assert.strictEqual(S.f7.rd, 1);
-  const { g: g2, run: run2 } = aiScene('turtle', 8), s2 = g2.sides[0]; s2.nm7 = { [forge.id]: 1 }; g2.nodes.find(n => n.id === forge.id).owner = 1;
-  assert.ok(!run2([]).r7, 'a Turtle never raids');
-})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
 
 test('7f2 (3): clearly outnumbered where it stands: it pulls back to a held position, holding fire, and its attack is called off', () => {
   const { g, mine, run } = aiScene('economist', 6), side = g.sides[0];
@@ -162,11 +104,6 @@ test('7f2 (4): the Beam takes any spot in view, on a lane map (off the lanes too
     const far = map === 'classic' ? [1700, 0] : [1700, -200];
     assert.strictEqual(sim.abilityCheck(g, 0, 'beam', far[0], far[1]).msg, "Can't target fog", `${map}: fog`);
   }
-  // off (v3.14): Two-Lane's ridge between the lanes was refused ("needs a spot on the lane")
-  const g0 = beamGame('twolane', { b7f2: false }), g1 = beamGame('twolane');
-  const ridge = [1100, 0]; eyes(g0, ...ridge); eyes(g1, ...ridge);
-  assert.match(sim.abilityCheck(g0, 0, 'beam', ...ridge).msg || '', /lane/);
-  assert.ok(sim.abilityCheck(g1, 0, 'beam', ...ridge).ok);
 });
 
 test('7f2 (4): a drag sets the sweep; a plain tap sweeps toward the enemy HQ; damage, size, warning, sweep and cooldown unchanged', () => {
@@ -192,10 +129,6 @@ test('7f2 (4): a drag sets the sweep; a plain tap sweeps toward the enemy HQ; da
     steps(g, A.delay + A.sweep + 0.5);
     assert.strictEqual(h0 - s.hp, A.dmg * sim.DMG.beam[sim.UDEF.titan.armor]);
   }
-  // the same Titan the same distance along the lane on v3.14 (off) takes the same damage
-  const g = beamGame('classic', { b7f2: false }); eyes(g, 900, -30); const t = put(g, 1, 'titan', 960, 0), h = t.hp;
-  assert.ok(sim.useAbility(g, 0, 'beam', 900, 0).ok); steps(g, A.delay + A.sweep + 0.5);
-  assert.strictEqual(h - t.hp, A.dmg * sim.DMG.beam[sim.UDEF.titan.armor]);
 });
 
 test('7f2 (4): the AI aims the Beam only at spots it can see (scripted, then two Hard matches)', () => {

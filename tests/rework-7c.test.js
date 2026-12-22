@@ -1,8 +1,8 @@
 // Batch 7c (v3.10, docs/MAPS.md "7c", docs/BALANCE_AUDIT.md section 23): Rift Canyon and its rockslides (src/sim/maps-riftcanyon.js,
-// src/sim/rework-7c.js), behind REWORK.b7c; the meteor's new numbers. Scripted checks: the map's data and nodes, routing through a
-// passage, single file at half speed (burrowers at full speed), rubble blocking and clearing (the 'clear' order, Attack, never Hold),
+// src/sim/rework-7c.js). Scripted checks: the map's data and nodes, routing through a
+// passage, two abreast at 75% speed (burrowers at full speed), rubble blocking and clearing (the 'clear' order, Attack, never Hold),
 // a buried node, protected spots, the Stage 2 and 3 burials and Stage 3's re-slides, rockfalls past shields, the lane state the
-// picker reads, the 30:00 Draw, Shuffle, the AI's lane pick and its clear-or-go-around rule; switch off: no Rift Canyon.
+// picker reads, the 30:00 Draw, Shuffle, the AI's lane pick and its clear-or-go-around rule.
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('./load-sim.js');
@@ -10,7 +10,7 @@ const { loadSim } = require('./load-sim.js');
 const sim = loadSim();
 const MAP = 'riftcanyon';
 function quiet(o) {
-  const g = sim.newGame((o && o.diff) || 'hard', Object.assign({ seed: 5, map: MAP, factions: ['lastfist', 'bloomhost'], rework: { b7d: false } }, o || {})); // v3.11: b7d held off (v3.10's Rift Canyon, meteors and rockfalls; counterparts: tests/rework-7d.test.js)
+  const g = sim.newGame((o && o.diff) || 'hard', Object.assign({ seed: 5, map: MAP, factions: ['lastfist', 'bloomhost'] }, o || {}));
   g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.stance = 'hold'; }
   g.ents = g.ents.filter(e => e.kind === 'b' && e.type === 'hq');
   return g;
@@ -44,24 +44,6 @@ test('7c: the nodes: each side a closest Refinery, a Spring behind its first Flo
   }
 });
 
-test('7c: switch off: Rift Canyon cannot be played (and every other map still can)', () => {
-  assert.throws(() => sim.newGame('hard', { seed: 1, map: MAP, rework: { b7c: false, b7d: false } }), /Rift Canyon needs batch 7c/);
-  const g = sim.newGame('hard', { seed: 1, map: 'classic', rework: { b7c: false, b7d: false } }); assert.ok(!g.rw.b7c);
-});
-
-test('7c: the meteor (Classic) is 40 + 12% of max health past shields; off: 7b2\'s 50 + 8%', () => {
-  const on = sim.newGame('hard', { seed: 2, map: 'classic', rework: { b7d: false } }), off = sim.newGame('hard', { seed: 2, map: 'classic', rework: { b7c: false, b7d: false } });
-  for (const mh of [60, 200, 1000]) {
-    assert.strictEqual(sim.meteorHit7b2(on, { maxHp: mh }), 40 + 0.12 * mh);
-    assert.strictEqual(sim.meteorHit7b2(off, { maxHp: mh }), 50 + 0.08 * mh);
-  }
-  // a shielded Axiarch unit under a meteor: health falls by the formula, shields untouched
-  const g = sim.newGame('hard', { seed: 3, map: 'classic', factions: ['axiarchs', 'lastfist'], rework: { b7d: false } }); g.countdown = 0; for (const s of g.sides) s.aiT = 1e9;
-  const u = put(g, 0, 'lancer', 900, 0), sh = u.shp, hp = u.hp;
-  sim.impact7b(g, { u: 900, v: 0, r: 40 });
-  assert.strictEqual(u.shp, sh, 'shields untouched'); assert.ok(Math.abs(hp - u.hp - (40 + 0.12 * u.maxHp)) < 1e-6, `${hp} → ${u.hp}`);
-});
-
 test('7c: a move from the Floor to the Rim routes through the nearest passage, and the unit gets there', () => {
   const g = quiet(); sim.directControl(g, 0);
   const u = put(g, 0, 'rifle', 700, 80); u.lane = 1;
@@ -72,17 +54,17 @@ test('7c: a move from the Floor to the Rim routes through the nearest passage, a
   assert.ok(u.lane === 0, 'now on the Rim');
 });
 
-test('7c: a passage is single file at half speed; a burrowed unit crosses at full speed; aircraft ignore it', () => {
+test('7c: a passage is two abreast at 75% speed; a burrowed unit crosses at full speed; aircraft ignore it', () => {
   const g = quiet(); steps(g, 1 / 60); // R7C.on for this game
   const P = g.map.canyon.pass[0], d = sim.UDEF.rifle;
   const go = (u, v, bur, type = 'rifle') => { const e = put(g, 0, type, u, v); if (bur) e.bur = 1; const d0 = sim.rwD(g, type), u0 = e.u, v0 = e.v; sim.R7C.on = true; sim.moveToward(e, d0, e.u, e.v - 200, 0.1, d0.speed); return Math.hypot(e.u - u0, e.v - v0); };
   const open = go(P.x, -300), inP = go(P.x, -60), bur = go(P.x, -60, true);
-  assert.ok(Math.abs(inP / open - 0.5) < 0.02, `in the passage ${inP} vs ${open}`);
+  assert.ok(Math.abs(inP / open - 0.75) < 0.02, `in the passage ${inP} vs ${open}`);
   assert.ok(Math.abs(bur / open - 1) < 0.02, `burrowed ${bur} vs ${open}`);
   assert.ok(sim.MAPS[MAP].canyon.pass.every(Q => true));
-  // single file: the open column is one navigation cell wide
+  // two abreast: the open columns are two navigation cells wide
   const C = sim.NAV.cell; let open1 = 0; for (let x = P.x - 40; x <= P.x + 40; x += C) if (!sim.navShut(x, -55)) open1++;
-  assert.strictEqual(open1, 1, 'one cell wide'); void d;
+  assert.strictEqual(open1, 2, 'two cells wide'); void d;
 });
 
 test('7c: rubble blocks ground movement, closes the Floor for the lane picker, and ten Marines clear a pile in about 15 s (a big one about twice that)', () => {
@@ -154,7 +136,7 @@ test('7c: Stage 2 buries one passage (announced 30 s ahead, big) and one Floor c
   steps(g, 1.5); assert.ok(g.x7b.rb.some(p => p.k === 'm' && p.big), 'slid again');
 });
 
-test('7c: rockfalls land only at the chokes, the passages and the middle, every 8 / 5 / 3 s, with a 2.5 s marker, and skip shields', () => {
+test('7c: rockfalls land only at the chokes, the passages and the middle, every 8 / 5 / 3 s, with a 2.5 s marker, 35% of health and of shields', () => {
   const g = quiet({ seed: 4, factions: ['axiarchs', 'lastfist'] }), R = T(), S = sim.spots7c();
   for (const [st, from, gap] of [[2, R.s1, 8], [3, R.s2, 5], [4, R.s3, 3]]) {
     g.x7b.mt = []; delete g.x7b.nm; g.t = from + 1; g.events.length = 0; steps(g, gap * 4 + 0.1);
@@ -164,8 +146,7 @@ test('7c: rockfalls land only at the chokes, the passages and the middle, every 
   for (const m of g.x7b.mt) assert.strictEqual(m.w, 2.5);
   const F = sim.spot7c('c' + (1 - g.x7b.c1)), u = put(g, 0, 'lancer', F.u, F.v), sh = u.shp, hp = u.hp; // the choke with no pile
   g.x7b.mt = [{ i: 99, u: F.u, v: F.v, r: 40, t: sim.te7b(g) - 0.01, w: 2.5 }]; delete g.x7b.nm; steps(g, 1 / 60);
-  assert.strictEqual(u.shp, sh, 'shields untouched'); assert.ok(Math.abs(hp - u.hp - sim.rockHit7c(g, u)) < 1e-6, `${hp} → ${u.hp}`);
-  assert.strictEqual(sim.rockHit7c(g, { maxHp: 100 }), 52);
+  assert.ok(Math.abs(sh - u.shp - 0.35 * u.maxShp) < 1e-6, `shields ${sh} → ${u.shp}`); assert.ok(Math.abs(hp - u.hp - 0.35 * u.maxHp) < 1e-6, `${hp} → ${u.hp}`);
 });
 
 test('7c: 30:00 on Rift Canyon is a Draw for both sides', () => {
@@ -176,7 +157,7 @@ test('7c: 30:00 on Rift Canyon is a Draw for both sides', () => {
 test('7c: Shuffle on Rift Canyon: mirrored types, the closest Refinery and the Cache kept, different shuffles across seeds', () => {
   const seen = new Set();
   for (let seed = 1; seed <= 20; seed++) {
-    const g = sim.newGame('normal', { seed, map: MAP, shuffle7: true, rework: { b7d: false } }), W = g.map.size.w;
+    const g = sim.newGame('normal', { seed, map: MAP, shuffle7: true }), W = g.map.size.w;
     for (const n of g.nodes) { const m = g.nodes.find(x => Math.abs(x.u - (W - n.u)) < 1 && Math.abs(x.v - n.v) < 1); assert.ok(m && m.t7 === n.t7, `${seed} ${n.id}`); }
     for (let s = 0; s < 2; s++) assert.strictEqual(sim.homeRef7b(g, s).t7, 'ref');
     seen.add(g.nodes.map(n => n.t7).join());
@@ -191,9 +172,10 @@ test('7c AI: the attack lane follows the enemy army, else personality and army; 
   assert.strictEqual(sim.pick7c(g, s, [], [900, 0]), 0, 'enemy on the Rim');
   assert.strictEqual(sim.pick7c(g, s, [], [0, 0]), 1, 'a Boomer with a small army: the Floor');
   side.persona = { kind: 'turtle' }; assert.strictEqual(sim.pick7c(g, s, [], [0, 0]), 0, 'a Turtle: the Rim');
-  // a group deep on the Floor behind the east choke's pile: going round means both passages: clear it
-  const p = sim.slide7c(g, 'c1', false), army = [];
-  for (let i = 0; i < 4; i++) { const e = put(g, 0, 'rifle', 1200 + i * 10, 60); e.lane = 1; army.push(e); }
+  // a group on the Floor before the middle's pile, the east passage buried too: no short way round: clear it (v2's chokes stay passable
+  // beside a pile, and its passages are quick, so a choke's pile is gone around)
+  sim.slide7c(g, 'p1', true); const p = sim.slide7c(g, 'm', true), army = [];
+  for (let i = 0; i < 4; i++) { const e = put(g, 0, 'rifle', 1020 + i * 10, 60); e.lane = 1; army.push(e); }
   sim.ai7c(g, 0, sim.aiDiff(g, 0), army); assert.strictEqual(g.x7b.aiR[0][p.i], 'clear');
   assert.strictEqual(sim.pick7c(g, s, army, [0, 0]), 1, 'clearing: the Floor');
 });
@@ -205,11 +187,3 @@ test('7c: a save in Stage 3 resumes with its rubble, its buried node and the clo
   steps(h, 1); const m = h.x7b.rb.find(p => p.k === 'm'); assert.ok(m && sim.navShut(m.u, m.v));
 });
 
-test('7c on (counterpart of rework-7b\'s held-off meteor tests): a meteor on an HQ leaves it untouched; a Marine and a Tank lose 40 + 12% of max health', () => {
-  const c = sim.newGame('hard', { seed: 5, map: 'classic', factions: ['lastfist', 'bloomhost'], rework: { b7d: false } }); c.countdown = 0; for (const s of c.sides) { s.aiT = 1e9; s.stance = 'hold'; }
-  c.ents = c.ents.filter(e => e.kind === 'b' && e.type === 'hq'); c.t = sim.EV7B.T.classic.s1 + 1; steps(c, 0.1);
-  const hq = c.sides[0].hq, h0 = hq.hp, mr = put(c, 0, 'rifle', hq.u + 10, hq.v), tk = put(c, 1, 'tank', hq.u - 10, hq.v);
-  sim.impact7b(c, { u: hq.u, v: hq.v, r: 40 });
-  assert.strictEqual(hq.hp, h0);
-  for (const u of [mr, tk]) assert.ok(Math.abs(u.maxHp - u.hp - (40 + 0.12 * u.maxHp)) < 1e-6, `${u.type}: ${u.maxHp} -> ${u.hp}`);
-});

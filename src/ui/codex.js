@@ -8,7 +8,7 @@
    'tree:<role>', 'unit:<type>', 'stats' or 'mech' (short forms b:, t:, u:). It returns false when the item isn't there. */
 const CODEX_HOWTO = { title: 'How to Play', html: () => '' }; // v2.46: html() is the tutorial's chapter list (set in the Tutorial block)
 const CX = { open: false, tab: 'how', sort: {} };
-const CX_TABS = () => [['how', CODEX_HOWTO.title], ...([['nodes', 'Node Types']]), ...FACTION_KEYS.map(k => [k, factionName(k)]), ...(REWORK.b7h ? [['neutral', 'Neutral']] : [])]; // v3.18: Neutral (the Ferals) with b7h // v3.07: Node Types with b7a
+const CX_TABS = () => [['how', CODEX_HOWTO.title], ...([['nodes', 'Node Types']]), ...FACTION_KEYS.map(k => [k, factionName(k)]), ['neutral', 'Neutral']]; // v3.18: Neutral (the Ferals) with b7h // v3.07: Node Types with b7a
 const CX_PROD = ['barracks', 'factory', 'techlab'];
 const cxN = v => typeof v !== 'number' ? v : Number.isInteger(v) ? v.toLocaleString('en') : String(+v.toFixed(2));
 const cxPct = v => +(v * 100).toFixed(1) + '%';
@@ -19,7 +19,7 @@ const cxArmor = a => ({ light: 'Light', heavy: 'Heavy', vehicle: 'Vehicle', air:
 // A faction's buildings: the pad buildings (HQ first, Build tab order), its signature pair, and anything else it has (the bunker)
 function cxRoles(fac) {
   const B = BDEFS[fac], main = ['hq', ...BUILD_ORDER.filter(t => B[t] && !B[t].sig)], sig = Object.keys(B).filter(t => B[t].sig);
-  return { main, sig, other: Object.keys(B).filter(t => !main.includes(t) && !sig.includes(t) && (!B[t].exp7 || REWORK.b7g)) }; // v3.17: the expansion structure with batch 7g
+  return { main, sig, other: Object.keys(B).filter(t => !main.includes(t) && !sig.includes(t)) }; // v3.17: the expansion structure with batch 7g
 }
 // A faction's units: by building (Barracks, Factory, Tech Lab, then the rest), then path, then tier
 function cxUnits(fac) {
@@ -155,7 +155,7 @@ function openCodex(tabKey, item) {
   hideInfo();
   if (!$('cxTabs').children.length) $('cxTabs').innerHTML = CX_TABS().map(([k, n]) => `<button role="tab" data-t="${k}">${cxEsc(n)}</button>`).join('');
   CX.open = true; $('codex').classList.remove('hide');
-  const tk = tabKey === 'how' || (tabKey === 'nodes') || (tabKey === 'neutral' && REWORK.b7h) || FACTIONS[tabKey] ? tabKey : tabKey ? facOf(game ? game.sides[myS()].faction : tabKey) : CX.tab;
+  const tk = tabKey === 'how' || (tabKey === 'nodes') || tabKey === 'neutral' || FACTIONS[tabKey] ? tabKey : tabKey ? facOf(game ? game.sides[myS()].faction : tabKey) : CX.tab;
   cxShow(tk);
   return item ? cxGo(item) : true;
 }
@@ -171,7 +171,7 @@ function cxNodes7() {
     + (t === 'relay' ? FACTION_KEYS.map(f => `<div style="margin-top:3px;color:var(--muted)">${cxEsc(RELAY7_TXT[f]())}</div>`).join('') : '') + '</div></div>';
   return `<h3>Node Types</h3><p>Field nodes come in types. Stand ground units on a node to capture it (one unit: the times below from neutral, twice that from the enemy; more units and veterans faster). `
     + `Enemy units on it pause the capture. Each side's closest node is always a Refinery; the other types differ by map, mirrored for both sides. `
-    + `<b>Shuffle nodes</b> on the battlefield screen deals a random mirrored mix instead. Tap a node to see what it does.</p>` + [...N7_KEYS, ...(REWORK.b7e ? ['vault'] : [])].map(row).join(''); // v3.13 (b7e): the Vault (The Citadel only)
+    + `<b>Shuffle nodes</b> on the battlefield screen deals a random mirrored mix instead. Tap a node to see what it does.</p>` + [...N7_KEYS, 'vault'].map(row).join(''); // v3.13 (b7e): the Vault (The Citadel only)
 }
 function cxNodePic7(cv) { const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); badge7(c, cv.dataset.n, cv.width / 2, cv.height / 2, null, false, cv.width / 20); }
 $('cxTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) cxShow(b.dataset.t); });

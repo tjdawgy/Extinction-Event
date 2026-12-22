@@ -46,7 +46,7 @@ function onAbil(k, el) {
   closePanel();
   aim = { k, placed: false, u: 0, v: 0, ok: false, msg: '' };
   $('aim').style.setProperty('--ac', AB_COL[k]);
-  $('aimName').textContent = ABIL[k].name; $('aimTxt').textContent = k === 'beam' && rwB7f2(game) ? ': tap a spot you can see, or drag from it to aim' : ': tap the battlefield to place it'; // v3.16 (b7f2)
+  $('aimName').textContent = ABIL[k].name; $('aimTxt').textContent = k === 'beam' ? ': tap a spot you can see, or drag from it to aim' : ': tap the battlefield to place it'; // v3.16 (b7f2)
   $('aim').classList.remove('hide');
   refreshAbil();
 }

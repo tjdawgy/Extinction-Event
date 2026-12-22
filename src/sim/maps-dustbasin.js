@@ -8,7 +8,7 @@
    Watchtower over the north road, a Relay forward on the south road; the shared Supply Cache in the crater. 7a's node rules.
    spine: a line from the west rally point through the centre to the east one, x always growing: the depth an army keeps where the
    engine has no lane to follow (openTv, src/sim/rework-7f.js): the Classic AI's rally and attack moves follow it, and paths do the
-   rest. Only with REWORK.b7f: with it off the map is never listed or played.
+   rest.
    Node order: 0 the west Refinery, 1 the centre (the Cache), 2 the east Refinery (the three spots the AI knows from Classic). */
 MAPS.dustbasin = (() => {
   const W = 1900, R = p => [Math.round((W - p[0]) * 100) / 100, -p[1]], wb = MAPS.classic.bases[0];

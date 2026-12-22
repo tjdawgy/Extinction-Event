@@ -1,6 +1,6 @@
 // v3.17 (batch 7g): the crowd scene. A Bloomhost group (Skitterlings, Spitters, Ravagers) attack-moves from the north field into
 // Dust Basin's crater through its north opening, where Last Fist infantry holds just inside; units on the move that stay within 8 px
-// over 10 s are counted stuck (the self-play's rule). b7g off and on, over seeds.
+// over 10 s are counted stuck (the self-play's rule), over seeds.
 //   node audit/sim/b7g-crowd.js [seeds=6]      (EE_HTML: another copy of the game)
 const { loadSim } = require('../../tests/load-sim.js');
 const N = +(process.argv[2] || 6);
@@ -26,8 +26,8 @@ function scene(rw, seed) {
   const alive = s => g.ents.filter(e => e.kind === 'u' && e.side === s && e.hp > 0).length;
   return { stuck: stuck.size, worst: Math.round(worst), bh: alive(0), lf: alive(1), st: { ...sim.cur().NAV.st7g } };
 }
-for (const rw of [{ b7g: false }, {}]) {
+for (const rw of [{}]) { // v3.19: b7g is permanent
   const out = []; for (let s = 1; s <= N; s++) out.push(scene(rw, s));
   const sum = k => out.reduce((a, o) => a + o[k], 0);
-  console.log(`${rw.b7g === false ? 'b7g off' : 'b7g on '}  stuck units ${sum('stuck')} (scenes with any: ${out.filter(o => o.stuck).length}/${N}, longest ${Math.max(...out.map(o => o.worst))} s)  Bloomhost left ${sum('bh')}  Last Fist left ${sum('lf')}  ${JSON.stringify(out.map(o => o.stuck))} ${JSON.stringify(out[out.length - 1].st)}`);
+  console.log(`${'now'}  stuck units ${sum('stuck')} (scenes with any: ${out.filter(o => o.stuck).length}/${N}, longest ${Math.max(...out.map(o => o.worst))} s)  Bloomhost left ${sum('bh')}  Last Fist left ${sum('lf')}  ${JSON.stringify(out.map(o => o.stuck))} ${JSON.stringify(out[out.length - 1].st)}`);
 }

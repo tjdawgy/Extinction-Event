@@ -239,19 +239,18 @@ function aiAbility(g, s, P, ctx) {
   if (best) use(best[0], best[1]);
 }
 function aiStrikeTarget(g, s, kind, lvl, seen, ctx, k = 'strike') {
-  if (k === 'beam' && rwB7f2(g)) return aiBeam7f2(g, s, kind, lvl, seen, ctx); // v3.16 (b7f2): a spot it can see now, in a direction (src/sim/rework-7f2.js)
-  const A = ABIL[k], f = g.fog[s], side = g.sides[s], front = g.front[s], home = hqU(s), spores = k === 'corrosive', beam = k === 'beam';
-  const ground = seen.filter(e => e.kind === 'u' && !((spores || beam) && UDEF[e.type].air)); // v2.16: the Strike hits aircraft too; Corrosive Bloom (v2.20) and the Beam (v2.28) don't
+  if (k === 'beam') return aiBeam7f2(g, s, kind, lvl, seen, ctx); // v3.16 (b7f2): a spot it can see now, in a direction (src/sim/rework-7f2.js)
+  const A = ABIL[k], f = g.fog[s], side = g.sides[s], front = g.front[s], home = hqU(s), spores = k === 'corrosive';
+  const ground = seen.filter(e => e.kind === 'u' && !(spores && UDEF[e.type].air)); // v2.16: the Strike hits aircraft too; Corrosive Bloom (v2.20) doesn't
   const known = spores ? [] : Object.values(f.ghosts).filter(gh => gh.side !== s && !(gh.type === 'hq' && f.lastHQ.shielded)); // the spores don't touch buildings
-  const hit = (d, hp) => Math.min(1, (spores ? A.dps * A.dur * 0.6 : beam ? A.dmg : A.dmg - (A.dmg - A.edge) * Math.min(1, d / A.r)) / hp); // spores: they may walk out halfway; the Beam: the same damage all along its strip
-  const inStrip = (p, u, v, half) => Math.abs(u - p.u) - half <= A.len / 2 && Math.abs(v - beamV6g(g, p.u, p.v)) - half <= A.w ? 0 : Infinity; // the Beam's strip (v2.28)
+  const hit = (d, hp) => Math.min(1, (spores ? A.dps * A.dur * 0.6 : A.dmg - (A.dmg - A.edge) * Math.min(1, d / A.r)) / hp); // spores: they may walk out halfway
   const pts = ground.map(e => ({ u: e.u, v: e.v })).concat(known.map(gh => ({ u: gh.u, v: gh.v, b: gh })));
   let best = null, bs = [Infinity, 340, 300][lvl]; // Normal waits for a fatter target; Hard reacts at once to a good one
   for (const p of pts) {
     if (!f.exp[cellOf(p.u, p.v)]) continue;
     let sc = 0, def = false;
     for (const e of ground) {
-      const d = beam ? inStrip(p, e.u, e.v, 0) : Math.hypot(e.u - p.u, e.v - p.v);
+      const d = Math.hypot(e.u - p.u, e.v - p.v);
       if (d > A.r) continue;
       const ud = UDEF[e.type], slow = clamp(1.6 - ud.speed / 40, 0.4, 1.2) * (lvl === 2 && !e.moving ? 1.35 : 1); // slow or (Hard sees it) standing units can't walk out in time
       let w = 1;
@@ -264,7 +263,7 @@ function aiStrikeTarget(g, s, kind, lvl, seen, ctx, k = 'strike') {
       sc += (ud.cost.c + ud.cost.e * 1.5) * hit(d, e.hp) * slow * w;
     }
     for (const gh of known) {
-      const d = beam ? inStrip(p, gh.u, gh.v, gh.half) : Math.max(0, Math.hypot(gh.u - p.u, gh.v - p.v) - gh.half);
+      const d = Math.max(0, Math.hypot(gh.u - p.u, gh.v - p.v) - gh.half);
       if (d > A.r) continue;
       const live = g.ents.find(e => e.id === gh.id && e.hp > 0 && visibleTo(g, s, e)), bd = BD(gh.fac, gh.type);
       let w = AB_BVAL[gh.type] || 150;
@@ -276,7 +275,7 @@ function aiStrikeTarget(g, s, kind, lvl, seen, ctx, k = 'strike') {
       if (kind === 'turtle') w *= 0.4;
       sc += w * hit(d, live ? live.hp : bd.hp * hpMul(bd, gh.tier || 1));
     }
-    if (sc > bs) { bs = sc; best = { u: clamp(p.u, 0, L), v: beam ? beamV6g(g, p.u, p.v) : clamp(p.v, -200, 200), def, score: sc / [Infinity, 340, 300][lvl] }; }
+    if (sc > bs) { bs = sc; best = { u: clamp(p.u, 0, L), v: clamp(p.v, -200, 200), def, score: sc / [Infinity, 340, 300][lvl] }; }
   }
   return best;
 }

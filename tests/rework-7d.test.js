@@ -162,7 +162,7 @@ test('7d: a meteor or rockfall takes 35% of each pool (health and shields apart)
   const S = sim.spot7c('c0'), m = put(r, 0, 'rifle', S.u, S.v); sim.slide7c(r, 'c0', false); assert.ok(Math.abs(m.hp - 0.65 * m.maxHp) < 1e-6, 'a slide: 35%');
 });
 
-test('7d: Rift Canyon v2: both Floor chokes wider, the passages two abreast at 75% speed; v1 with b7d off', () => {
+test('7d: Rift Canyon v2: both Floor chokes wider, the passages two abreast at 75% speed', () => {
   const g = sim.newGame('hard', { seed: 5, map: 'riftcanyon' }), M = g.map;
   assert.strictEqual(M.v, 2); eq(sim.validateMap(M), []);
   const S = M.blockers.find(b => b.id === 'south').poly; assert.strictEqual(S.filter(p => p[1] === 125).length, 4); assert.ok(!S.some(p => p[1] === 105));
@@ -176,14 +176,9 @@ test('7d: Rift Canyon v2: both Floor chokes wider, the passages two abreast at 7
   for (let i = 0; i < 60; i++) { for (const s of g.sides) s.aiT = 1e9; sim.update(g, sim.TICK); }
   assert.ok(Math.abs((e.v - v0) - sim.UDEF.rifle.speed * 0.75) < 3, `75% speed: ${e.v - v0}`);
   const s2 = sim.serialize(g, {}); // (a save records the current map)
-  // off: v1
-  sim.REWORK.b7d = false; try {
-    const o = sim.newGame('hard', { seed: 5, map: 'riftcanyon' }); assert.strictEqual(o.map.v, 1); eq(o.map.canyon.pass.map(p => p.x), [770, 1530]);
-    assert.throws(() => sim.newGame('hard', { map: 'isles' }), /Shattered Isles needs batch 7d/);
-  } finally { sim.REWORK.b7d = true; }
-  // a save resumes on the version it played
-  sim.newGame('hard', { seed: 1, map: 'riftcanyon', rework: { b7d: false } });
+  // a save resumes; one played on v1 (before v3.11) resumes on v2, which only opens more ground
   const back = sim.deserialize(s2); assert.ok(back && back.map.v === 2, JSON.stringify(JSON.parse(s2).map) + ' ' + (back && back.map && back.map.v));
+  const o1 = JSON.parse(s2); o1.map.v = 1; const b1 = sim.deserialize(JSON.stringify(o1)); assert.ok(b1 && b1.map.v === 2, 'a v1 save');
 });
 
 test('7d: the rubble rule is the same for every faction: the way around priced at one speed', () => {

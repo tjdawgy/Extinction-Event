@@ -96,7 +96,4 @@ test('Settings: Sharpness Smooth / Sharpest on a 3× screen changes only the dra
   assert.strictEqual(await page.evaluate(() => V.dpr), 2);
   assert.deepStrictEqual(errors, []);
   await page.close();
-  const { page: p2 } = await openPage(browser, NARROW);
-  assert.ok(await p2.evaluate(() => TR_RW.some(r => r[0] === 'b7h' && /7h/.test(r[1]))));
-  await p2.close();
 });

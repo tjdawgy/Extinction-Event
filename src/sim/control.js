@@ -193,7 +193,7 @@ function command(g, s, ids, o, a, b) {
   if (o === 'go') {
     let u = a, v = b;
     if (!(u >= 0 && u <= L && Math.abs(v) <= (MAP_2D ? MAP.size.h / 2 : 220))) return { ok: false, msg: 'Target the battlefield' };
-    const air0 = rwB7d(g) ? [u, v] : undefined; // v3.11 (b7d): aircraft go where they were sent, over a cliff island or the sea too
+    const air0 = [u, v]; // v3.11 (b7d): aircraft go where they were sent, over a cliff island or the sea too
     if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
     const lane = laneAt(u, v), P_ = ctlPack(g, s, us, u, v, false, air0);
     for (const e of us) { const p = P_.get(e.id); e.po = { o: 'go', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; if (lane != null) e.lane = lane; }

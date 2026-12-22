@@ -6,7 +6,7 @@
 // casts is in tests/axiarchs-ui.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin } = require('./load-sim');
+const { loadSim } = require('./load-sim');
 
 const sim = loadSim(); sim.setMech7c(false); /* v2.43: the v2.42 mechanics (staged melee units stand on Hold next to enemies; tests/polish.test.js covers MECH7C) */ sim.setBalance7b(false); // v2.42: these tests pin the mechanics at v2.41's numbers (the phase 7b layer off; tests/strategy.test.js covers it)
 sim.BREAK.prod.on = false; // v2.69: these tests shield an HQ with any finished building (the rule before v2.69); tests/base-break.test.js covers the production rule
@@ -90,36 +90,6 @@ test('Shield Overcharge expires on game time: paused (no updates) it waits; at 3
   assert.strictEqual(e5.ovT, e4.ovT, 'the same expiry after loading'); assert.ok(e5.ovT > g5.t);
   step(g5, A.overcharge.dur - 3 + 0.1); assert.ok(!(e5.ovT > g5.t), 'and it still expires after loading');
 });
-
-test('Purification Beam: a warning, then a 1.5 s sweep along the lane; heavy damage once to ground units and buildings; no aircraft; the HQ shield holds', pin(['b7f2'], () => { // v3.16: held b7f2 off (the lane and explored-ground rules; counterpart in tests/rework-7f2.test.js)
-  const g = grown(); g.sides[0].hq.tier = 2; ready(g);
-  assert.match(sim.abilityCheck(g, 0, 'beam', 850, 200).msg, /needs a spot on the lane/);
-  g.fog[0].exp.fill(0); g.fog[0].exp[sim.cellOf(300)] = 1; assert.match(sim.abilityCheck(g, 0, 'beam', 850, 0).msg, /needs explored ground/); seeAll(g);
-  const ground = [put(g, 1, 'tank', 770, 0), put(g, 1, 'rifle', 850, 30), put(g, 1, 'titan', 940, -30)], air = put(g, 1, 'aircraft', 850, 0), out = put(g, 1, 'tank', 850 + A.beam.len / 2 + 40, 0), wide = put(g, 1, 'tank', 850, A.beam.w + 30);
-  for (const e of [...ground, air, out, wide]) { e.cd = 1e6; e.hp = e.maxHp = 5000; }
-  assert.ok(sim.useAbility(g, 0, 'beam', 850, 0).ok);
-  step(g, A.beam.delay - 0.1); assert.ok(ground.every(e => e.hp === 5000), 'nothing during the warning');
-  step(g, 0.5); assert.ok(ground[0].hp < 5000 && ground[2].hp === 5000, 'the sweep starts at the caster\'s end and runs toward the enemy');
-  step(g, A.beam.sweep);
-  for (const e of ground) assert.strictEqual(5000 - e.hp, A.beam.dmg, `${e.type}: ${A.beam.dmg} once`);
-  assert.strictEqual(air.hp, 5000, 'no aircraft'); assert.strictEqual(out.hp, 5000, 'past the end: nothing'); assert.strictEqual(wide.hp, 5000, 'beside the strip: nothing');
-  assert.strictEqual(g.abil.filter(a => a.k === 'beam').length, 0, 'over');
-  sim.finish(g, 0, 'hq');
-  assert.match(sim.logText(g, { version: sim.VERSION, diff: 'Normal', persona: 'x', result: 'x' }), new RegExp(`Purification Beam: ${3 * A.beam.dmg} damage, 0 destroyed`));
-}));
-
-test('Purification Beam on buildings: it hits a building it crosses; a shielded HQ takes nothing, an exposed one does', pin(['b7f2'], () => { // v3.16: held b7f2 off (aimed at an HQ out of sight; counterpart in tests/rework-7f2.test.js)
-  const g = grown(); g.sides[0].hq.tier = 2; ready(g);
-  const hq = g.sides[1].hq; assert.ok(sim.tryBuild(g, 1, 'refinery').ok); const ref = g.ents.find(e => e.side === 1 && e.type === 'refinery'); ref.built = true; ref.progress = 1; ref.hp = ref.maxHp;
-  sim.update(g, 1 / 30); assert.ok(hq.shielded, 'the HQ is shielded while the Refinery stands');
-  const h0 = hq.hp; ready(g); assert.ok(sim.useAbility(g, 0, 'beam', hq.u, hq.v).ok); step(g, A.beam.delay + A.beam.sweep + 0.1);
-  assert.strictEqual(hq.hp, h0, 'a shielded HQ is untouched');
-  const r0 = ref.hp; ready(g); assert.ok(sim.useAbility(g, 0, 'beam', ref.u, Math.max(-115, Math.min(115, ref.v))).ok); step(g, A.beam.delay + A.beam.sweep + 0.1);
-  assert.ok(r0 - ref.hp >= A.beam.dmg * 0.99, `the Refinery takes the beam: ${(r0 - ref.hp).toFixed(0)}`);
-  sim.kill(g, ref, 0); g.ents = g.ents.filter(e => e.hp > 0); sim.update(g, 1 / 30); assert.ok(!hq.shielded, 'exposed');
-  ready(g); assert.ok(sim.useAbility(g, 0, 'beam', hq.u, hq.v).ok); step(g, A.beam.delay + A.beam.sweep + 0.1);
-  assert.ok(h0 - hq.hp >= A.beam.dmg * 0.99, `an exposed HQ takes it: ${(h0 - hq.hp).toFixed(0)}`);
-}));
 
 test('saves v25 keep the Axiarch cooldowns, a Mass Warp channel and a Beam in progress; a v24 Axiarch save gets its three abilities', () => {
   const g = grown(); g.sides[0].hq.tier = 2; ready(g);

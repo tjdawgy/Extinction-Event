@@ -5,7 +5,7 @@
 // Switch off: v3.16 (FP_V316 in tests/determinism.test.js) and Frontier refused.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin } = require('./load-sim.js');
+const { loadSim } = require('./load-sim.js');
 
 const sim = loadSim();
 const steps = (g, s, each) => { for (let i = 0; i < Math.round(s / sim.TICK); i++) { for (const sd of g.sides) sd.aiT = 1e9; sim.update(g, sim.TICK); if (each && each(g) === true) return; } };
@@ -26,15 +26,6 @@ function claimed(g, s, i, fin = true) { // a ground unit on the site, the claim,
   const r = sim.tryExpand(g, s, i); assert.ok(r.ok, r.msg);
   const b = sim.exB7g(g, i); if (fin) { finish(b); steps(g, 0.1); } return { b, e };
 }
-
-test('7g: the switch is on by default; off, Frontier is refused and every other map plays as v3.16 (FP_V316, determinism.test.js)', () => {
-  assert.strictEqual(sim.REWORK.b7g, true);
-  assert.throws(() => sim.newGame('normal', { seed: 1, map: 'frontier', rework: Object.assign({}, sim.REWORK, { b7g: false }) }), /Frontier needs/);
-  const g = sim.newGame('normal', { seed: 1, map: 'dustbasin', rework: Object.assign({}, sim.REWORK, { b7g: false }) });
-  assert.ok(!g.ex7, 'no expansion state without the switch');
-  const h = sim.newGame('normal', { seed: 1, map: 'classic' });
-  assert.ok(!h.ex7, 'no expansions on Classic');
-});
 
 test('7g (3): Frontier: rotated 180°, open, experimental; per side 2 safe high-ground sites and 1 contested site each (2 in the middle); each site has a node beside it; each side\'s closest node is a Refinery', () => {
   const M = sim.MAPS.frontier;
@@ -153,41 +144,16 @@ test('7g (5): the flood: Warning 16:15, Stage 1 17:00 the basin shallow, Stage 2
   assert.match(sim.ev7bText(g, 1), /flood/i); assert.match(sim.ev7bText(g, 3), /contested sites are shallow/);
 });
 
-test('7g (5): water never damages buildings; units in deep water lose health', pin(['b7h'], () => {
-  const g = quiet('frontier'); rich(g); const c = site(4).kind === 'contested' ? 4 : 5;
-  const { b } = claimed(g, 0, c); const e = put(g, 0, 'heavy', site(c).at[0] + 30, site(c).at[1] + 120);
-  g.t = sim.EV7B.T.frontier.s3 + 15; steps(g, 0.1);
-  const bh = b.hp, eh = e.hp; e.po = null;
-  steps(g, 3, gg => { e.u = site(c).at[0] + 30; e.v = site(c).at[1] + 120; });
-  assert.strictEqual(b.hp, bh, 'the structure untouched in deep water');
-  assert.ok(e.hp < eh, 'the unit hurt');
-})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
-
-test('7g (1): a unit that waits 4 s behind a fighting friend joins the fight or steps aside (crowd scene)', pin(['b7h'], () => {
-  const g = sim.newGame('normal', { seed: 2, map: 'dustbasin', factions: ['bloomhost', 'lastfist'] });
-  g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.stance = 'hold'; }
-  g.ents = g.ents.filter(e => e.kind === 'b' && e.type === 'hq'); sim.directControl(g, 0);
-  for (const f of g.fog) { f.vis.fill(1); f.exp.fill(1); }
-  const us = []; let a = 15;
-  const R = () => (a = (a * 16807) % 2147483647) / 2147483647;
-  for (const [t, n] of [['skitterling', 24], ['spitter', 8], ['ravager', 4]]) for (let i = 0; i < n; i++) us.push(put(g, 0, t, 880 + R() * 140, -430 - R() * 90));
-  for (let i = 0; i < 20; i++) { const e = sim.spawnUnit(g, 1, i < 8 ? 'tank' : 'heavy', 900 + (i % 5) * 25, -110 + Math.floor(i / 5) * 25); e.moving = false; }
-  sim.command(g, 0, us.map(e => e.id), 'attack', 950, 0);
-  steps(g, 40);
-  const st = sim.cur().NAV.st7g; assert.ok(st.join + st.spread > 0, JSON.stringify(st));
-})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
-
-test('7g (1): 60 Marines through a Dust Basin ramp in at most 50 s (2-3 abreast); b7g off is slower', () => {
-  const run = rw => {
-    const g = quiet('dustbasin', null, rw), us = [];
+test('7g (1): 60 Marines through a Dust Basin ramp in at most 50 s (2-3 abreast; 62 s before v3.17)', () => {
+  const run = () => {
+    const g = quiet('dustbasin'), us = [];
     for (let i = 0; i < 60; i++) us.push(put(g, 0, 'rifle', 220 + (i % 8) * 16, 110 + Math.floor(i / 8) * 16));
     sim.command(g, 0, us.map(e => e.id), 'go', 1500, -150);
     let t = null; steps(g, 90, gg => { if (us.every(e => e.v < 40)) { t = gg.t; return true; } });
     return t === null ? 999 : t;
   };
-  const on = run({}), off = run({ b7g: false });
+  const on = run();
   assert.ok(on <= 50, `through the ramp in ${on.toFixed(1)} s`);
-  assert.ok(on < off, `on ${on.toFixed(1)} s, off ${off.toFixed(1)} s`);
 });
 
 test('7g (1): the AI gathers outside a narrow opening before going through (stage7g)', () => {
@@ -201,16 +167,6 @@ test('7g (1): the AI gathers outside a narrow opening before going through (stag
   for (const e of army) { e.u = spot[0]; e.v = spot[1]; }
   assert.deepStrictEqual(sim.stage7g(g, 1, sp, goal, c0, army), goal, 'gathered: on through');
 });
-
-test('7g (6): the AI expands by personality: a Boomer early (contested sites too), a Turtle not before 9:00', pin(['b7h'], () => {
-  const g = sim.newGame('hard', { seed: 7, map: 'frontier', factions: ['lastfist', 'bloomhost'], autoPlayer: true, autoDiff: 'hard', autoPersona: 'boomer', persona: 'turtle' }); g.countdown = 0;
-  const first = [null, null];
-  while (g.t < 535 && !g.over) { sim.update(g, sim.TICK); for (const s of [0, 1]) if (first[s] === null && g.ex7.some(S => S.o === s)) first[s] = g.t; }
-  assert.ok(first[0] !== null && first[0] < 360, `the Boomer claimed at ${first[0]}`);
-  assert.ok(g.ex7s.cont[0] > 0, 'the Boomer took a contested site');
-  assert.strictEqual(first[1], null, 'the Turtle has not expanded by 8:55');
-  assert.strictEqual(sim.B7G.ai.pk.turtle.kinds.join(), 'safe', 'the Turtle takes safe sites only');
-})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
 
 test('7g (counterpart of rework-7f2 "a group leaves the base by its ramp in a column"): all through, none stuck 10 s, files counted', () => {
   const g = quiet('dustbasin'), us = [], pos = {}; let worst = 0;

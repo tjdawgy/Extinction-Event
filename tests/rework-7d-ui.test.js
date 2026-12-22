@@ -28,15 +28,13 @@ const view = `(u, v) => { for (const f of game.fog) { f.vis.fill(1); f.exp.fill(
 // the event clock to event time t (the Test Range preview's shift)
 const AT = `t => { game.x7b.sh = t - game.t; }`;
 
-test('map select: Shattered Isles has a card with its preview; with batch 7d off it is not listed', { skip }, async () => {
+test('map select: Shattered Isles has a card with its preview', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW);
   await page.click('#bPlay'); await page.click('.mapc[data-m="isles"]'); await page.waitForTimeout(150);
   const r = await page.evaluate(() => { const c = document.querySelector('.mapc[data-m="isles"]'), cv = c.querySelector('canvas'); return { on: c.classList.contains('on'), txt: c.textContent, cv: !!cv && cv.width > 0 }; });
   assert.ok(r.on && /Shattered Isles/.test(r.txt) && r.cv, JSON.stringify(r));
   await page.evaluate(() => document.querySelector('.mapc[data-m="isles"]').scrollIntoView({ inline: 'center' }));
   await snap(page, 'select');
-  const off = await page.evaluate(() => { REWORK.b7d = false; showMapSelect(); const n = !!document.querySelector('.mapc[data-m="isles"]'); REWORK.b7d = true; return n; });
-  assert.strictEqual(off, false);
   assert.deepStrictEqual(errors, []);
   await page.close();
 });
@@ -120,12 +118,12 @@ test('30:00 on Shattered Isles is a Draw from either side', { skip }, async () =
   await page.close();
 });
 
-test('the Test Range: Batch 7d has a switch, the event preview runs Shattered Isles', { skip }, async () => {
+test('the Test Range: the event preview runs Shattered Isles', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW);
   await page.click('#bRange'); await page.waitForTimeout(200);
   await page.evaluate(() => trSetup && trSetup());
-  const r = await page.evaluate(() => ({ has7d: !!document.querySelector('[id^="trRw0b7d"]'), ev: [...document.querySelectorAll('#trEm button')].map(x => x.textContent) }));
-  assert.ok(r.has7d, 'the 7d switch'); assert.ok(r.ev.includes('Shattered Isles'), r.ev.join());
+  const r = await page.evaluate(() => ({ ev: [...document.querySelectorAll('#trEm button')].map(x => x.textContent) }));
+  assert.ok(r.ev.includes('Shattered Isles'), r.ev.join());
   const r2 = await page.evaluate(() => { TR7B.map = 'isles'; TR7B.at = 's3'; startEvent7b(); for (let i = 0; i < 60; i++) update(game, TICK); return { map: MAP.id, st: game.x7b && game.x7b.st, m: game.x7b && game.x7b.m }; });
   assert.strictEqual(r2.map, 'isles'); assert.strictEqual(r2.st, 4); assert.strictEqual(r2.m, 'sea');
   assert.deepStrictEqual(errors, []);

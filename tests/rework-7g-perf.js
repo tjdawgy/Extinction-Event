@@ -20,7 +20,7 @@ const { findPlaywright, NARROW, openPage } = require('./browser-kit');
     if (typeof process.env.EE_HTML === 'string' && !/frontier/i.test(process.env.EE_PERF_MAPS || 'frontier')) continue;
     { // a late Frontier match
       const { page } = await openPage(browser, NARROW);
-      const ok = await page.evaluate(() => { if (!MAPS.frontier || !REWORK.b7g) return false;
+      const ok = await page.evaluate(() => { if (!MAPS.frontier) return false;
         tutOff(); trOff(); clearTimeout(endTimer); endTimer = null;
         game = newGame('hard', { map: 'frontier', seed: 31, countdown: 0, autoPlayer: true, autoDiff: 'hard', factions: ['lastfist', 'bloomhost'] });
         game.spectate = true; // never saved

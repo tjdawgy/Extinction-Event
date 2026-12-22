@@ -20,18 +20,15 @@ function quiet(map, rw, fac) { // no AI, no countdown, only the HQs; side 0 unde
 const ferals = (g, i) => g.guards.filter(x => x.f7h === i && x.hp > 0);
 const pk = (g, i) => g.x7h.pk[i];
 
-test('7h: the switch is on by default; off, Frontier is v1 (no back ramps) and no map has Ferals', () => {
-  assert.strictEqual(sim.REWORK.b7h, true);
-  const off = sim.newGame('normal', { seed: 1, map: 'frontier', rework: Object.assign({}, sim.REWORK, { b7h: false }) });
-  assert.strictEqual(sim.cur().MAP.v, 1); assert.ok(!sim.cur().MAP.backRamp); assert.ok(!off.x7h); assert.strictEqual(off.guards.length, 0);
+test('7h: Frontier is v2 (back ramps) with Ferals; the lane maps have none', () => {
   const on = sim.newGame('normal', { seed: 1, map: 'frontier' });
   assert.strictEqual(sim.cur().MAP.v, 2); assert.ok(sim.cur().MAP.backRamp); assert.ok(on.x7h);
   for (const m of ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel']) { const g = sim.newGame('normal', { seed: 1, map: m }); assert.ok(!g.x7h, m); assert.ok(!g.guards.some(x => x.f7h !== undefined), m); }
 });
 
-test('7h (1): mirror check: each open map\'s walkable grid turned 180° is exactly itself (Dust Basin, Frontier v1 and v2)', () => {
-  for (const [m, rw] of [['dustbasin', null], ['frontier', { b7h: false }], ['frontier', null]]) {
-    const g = sim.newGame('normal', { seed: 1, map: m, rework: rw ? Object.assign({}, sim.REWORK, rw) : undefined });
+test('7h (1): mirror check: each open map\'s walkable grid turned 180° is exactly itself (Dust Basin, Frontier)', () => {
+  for (const m of ['dustbasin', 'frontier']) {
+    const g = sim.newGame('normal', { seed: 1, map: m });
     const N = sim.cur().NAV, M = sim.cur().MAP, T = N.nx * N.ny;
     assert.strictEqual(M.symmetry, 'rot180');
     assert.strictEqual(N.nx * N.cell, M.size.w, m + ': the cells tile the map'); assert.strictEqual(N.ny * N.cell, M.size.h, m);
@@ -45,29 +42,26 @@ test('7h (1): mirror check: each open map\'s walkable grid turned 180° is exact
   }
 });
 
-test('7h (1): mirror fix: a path and its image\'s path are each other\'s image (both open maps); off, many differ', () => {
+test('7h (1): mirror fix: a path and its image\'s path are each other\'s image (both open maps)', () => {
   for (const m of ['dustbasin', 'frontier']) {
-    const res = {};
-    for (const on of [false, true]) {
-      const g = sim.newGame('normal', { seed: 1, map: m, rework: on ? undefined : Object.assign({}, sim.REWORK, { b7h: false }) });
+    let same = 0, n = 0;
+    {
+      const g = sim.newGame('normal', { seed: 1, map: m });
       steps(g, 0.05); const N = sim.cur().NAV, M = sim.cur().MAP, W = M.size.w, H = M.size.h;
-      assert.strictEqual(N.h7, on);
+      assert.strictEqual(N.h7, true);
       let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-      let same = 0, n = 0;
+      const fresh = () => { sim.PC7F.m.clear(); sim.PC7F.n = 0; }; // each search on its own: no shared path, no budget
       for (let k = 0; k < 160; k++) {
         const a = [rnd() * W, (rnd() - 0.5) * H], b = [rnd() * W, (rnd() - 0.5) * H];
         if (sim.navShut(...a) || sim.navShut(...b)) continue;
         for (const fn of [sim.navPath, sim.navPath7f]) {
-          if (fn === sim.navPath7f) sim.PC7F && sim.PC7F.clear && sim.PC7F.clear();
-          const p = fn(a[0], a[1], b[0], b[1]), q = fn(W - a[0], -a[1], W - b[0], -b[1]); if (!p || !q) continue;
+          fresh(); const p = fn(a[0], a[1], b[0], b[1]); fresh(); const q = fn(W - a[0], -a[1], W - b[0], -b[1]); if (!p || !q) continue;
           n++; const qr = q.map(([x, y]) => [W - x, -y]);
           if (p.length === qr.length && p.every((pt, i) => Math.abs(pt[0] - qr[i][0]) < 1e-6 && Math.abs(pt[1] - qr[i][1]) < 1e-6)) same++;
         }
       }
-      res[on] = [same, n];
     }
-    assert.strictEqual(res[true][0], res[true][1], `${m}: with b7h every path mirrors (${res[true]})`);
-    assert.ok(res[false][0] < res[false][1] * 0.6, `${m}: without it many didn't (${res[false]})`);
+    assert.ok(n > 200); assert.strictEqual(same, n, `${m}: every path mirrors`);
   }
 });
 
@@ -93,9 +87,6 @@ test('7h (2): Frontier v2: each base plateau has a back ramp about half the main
     const len = p.reduce((a, q, i) => a + (i ? Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : Math.hypot(q[0] - from[0], q[1] - from[1])), 0);
     assert.ok(len < 330, `side ${s}: straight through the back ramp (${Math.round(len)})`);
   }
-  // off: v1 has a solid rim there
-  sim.newGame('normal', { seed: 1, map: 'frontier', rework: Object.assign({}, sim.REWORK, { b7h: false }) });
-  assert.ok(sim.navShut(bw[0], bw[1]), 'v1: the rim is closed');
 });
 
 function siegeGame(seed = 3) { // side 0's AI with a big army at its gate, side 1 a few defenders; side 1's AI frozen
@@ -236,7 +227,7 @@ test('7h: a save keeps the Ferals, the packs and Frontier v2', () => {
   assert.strictEqual(h.guards.filter(x => x.f7h === 2 && x.hp > 0).length, 5);
 });
 
-// ---- Counterparts of the tests held b7h off (rework-7f, rework-7f2, rework-7g) ----
+// ---- v3.18's counterparts of rework-7f's, rework-7f2's and rework-7g's tests (the b7h-off originals retired in v3.19) ----
 function aiScene(persona, n = 10, t0 = 600) { // as rework-7f2's
   const g = sim.newGame('hard', { seed: 11, map: 'dustbasin', factions: ['lastfist', 'lastfist'], autoPlayer: true, autoDiff: 'hard', autoPersona: persona, persona: 'economist' });
   g.countdown = 0; g.t = t0; g.ents = g.ents.filter(e => e.kind === 'b'); for (const s of g.sides) s.aiT = 1e9;
@@ -313,4 +304,27 @@ test('7h (counterpart of rework-7g\'s crowd scene): with the crater pack gone, a
   sim.command(g, 0, us.map(e => e.id), 'attack', 950, 0);
   steps(g, 40);
   assert.ok(N.st7g.join + N.st7g.spread - b0 > 0, JSON.stringify(N.st7g));
+});
+test('7h (counterpart of rework-7f2 "a base attack goes by the other route"): with an enemy army expected, a base attack regroups, then flanks when the direct entry is held', () => {
+  const { g, mine, run } = aiScene('economist', 14), side = g.sides[0], top = sim.pos7f2(0, 'top');
+  const mid = us => [us.reduce((a, e) => a + e.p7[0], 0) / us.length, us.reduce((a, e) => a + e.p7[1], 0) / us.length];
+  mine.forEach((u, i) => { u.u = top[0] + (i % 5) * 20 - 40; u.v = top[1] + Math.floor(i / 5) * 20 - 20; });
+  side.stance = 'attack'; side.pushMode = 'all'; side.pushTo = null; side.stanceAt = g.t;
+  let S = run([], 5, 9000); const r0 = S.p7.a.r; assert.strictEqual(S.p7.m, 'attack'); assert.strictEqual(S.p7.a.fl, 0); assert.ok(!S.p7.k7, 'no siege');
+  const W0 = sim.route7f2(0, r0)[0], m0 = mid(mine); assert.ok(Math.hypot(m0[0] - W0[0], m0[1] - W0[1]) < 100, 'regrouping at the first waypoint');
+  side.stanceAt = g.t + 1; side.p7.a = null;
+  const entry = sim.pos7f2(1, sim.POS7F2.dustbasin.entry[r0]);
+  S = run(blob('tank', 10, entry), 5, 9000);
+  assert.notStrictEqual(S.p7.a.r, r0, 'the other route'); assert.strictEqual(S.p7.a.fl, 1); assert.ok(S.f7.fl >= 1, 'counted as a flank');
+  for (const u of mine) { [u.u, u.v] = sim.route7f2(0, S.p7.a.r)[0]; }
+  S = run(blob('tank', 10, entry), 5, 9000); assert.strictEqual(S.p7.a.go, 1);
+});
+test('7h (counterpart of rework-7g "water never damages buildings"): a claimed contested site stands in deep water, a unit there loses health', () => {
+  const g = quiet('frontier'); for (const s of g.sides) { s.res.c = 9000; s.res.e = 9000; }
+  const i = pk(g, 0).site, S = sim.cur().MAP.sites[i]; for (const x of ferals(g, 0)) x.hp = 0;
+  put(g, 0, 'rifle', S.at[0] - 20, S.at[1] + 20); assert.ok(sim.tryExpand(g, 0, i).ok);
+  const b = sim.exB7g(g, i); b.built = true; b.progress = 1; b.hp = b.maxHp; const e = put(g, 0, 'heavy', S.at[0] + 30, S.at[1] + 120);
+  g.t = sim.EV7B.T.frontier.s3 + 15; steps(g, 0.1); const bh = b.hp, eh = e.hp; e.po = null;
+  steps(g, 3, () => { e.u = S.at[0] + 30; e.v = S.at[1] + 120; });
+  assert.strictEqual(b.hp, bh, 'the structure untouched'); assert.ok(e.hp < eh, 'the unit hurt');
 });

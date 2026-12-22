@@ -138,9 +138,7 @@ const go6g = (u, d, tu, tv, dt, sp) => { if (!UDEF[u.type].air && MAP_2D && NAV.
    the limit: it may be aimed at any explored ground. With b6g on, on a lane map the strip may be centred anywhere within a
    lane's width (+25) of any lane's centre line, and stays where it was aimed; the same strip, damage and sweep; the AI scores
    and aims it on every lane. Classic is unchanged. */
-const beamLane6g = (g, u, v) => MAP_LANED;
 const onLane6g = (u, v) => MAP.lanes.some(ln => Math.abs(v - laneY(ln, clamp(u, 0, L))) <= ln.width / 2 + 25);
-const beamV6g = (g, u, v) => beamLane6g(g) ? v : clamp(v, -LANE_V, LANE_V);
 
 /* ---- 7. The Wraithwing keeps its target ----
    What was wrong: a batch 4a Wraithwing hops around its target and fires on landing, but every landing (hopTo) and every tick

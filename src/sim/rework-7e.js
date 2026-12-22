@@ -1,4 +1,5 @@
 /* ---------- Batch 7e (v3.13, docs/MAPS.md "7e", docs/BALANCE_AUDIT.md section 25): The Citadel, longer water warnings ----------
+   v3.19 (batch 8a): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    One switch, REWORK.b7e (rwB7e), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7e citadel"). Off: v3.11
    exactly (FP_V311): The Citadel is never listed and can't be played (newGame refuses it), the water warnings are 7b's and 7d's 5 s,
    and nothing below runs (g.x7e exists only on The Citadel, which exists only with b7e on).
@@ -24,8 +25,6 @@
      Vault through it (X.rush). It sees only what a player could: units in its sight, node owners (shown to everyone), the banners.
    Counters for the reports in g.x7e: ent (units that entered the fortress per side: gate, breach, air, burrow, other), vf / gf (who
    first took the Vault / the Gun, and when), vc (Vault captures), br (the breach), col (collapsed). */
-REWORK.b7e = true; RW_KEYS.push('b7e');
-const rwB7e = g => !!(g && g.rw && g.rw.b7e);
 const B7E = {
   ahead: 10, ann: 30, brkWarn: 4, tick: 0.25,
   ai: { gunV: 350, siegeGather: 0.7, siegeR: 200, siegeMax: 30, siegeEdge: 1.3, inEvery: 20, inDur: 45, inAir: { boomer: 2, economist: 2, turtle: 3 }, rush: 40, pickEvery: 0 },
@@ -37,8 +36,6 @@ LAYOUT7A.citadel = { wr: 'ref', er: 'ref', c: 'vault', g: 'gun', wf: 'forge', ef
 const VAL7E = { base: { vault: 1.6, gun: 1.2 }, boomer: { vault: 1.3, gun: 0.9 }, economist: { vault: 1.6, gun: 1.0 }, turtle: { vault: 1.0, gun: 1.6 }, aggressor: { vault: 1.2, gun: 1.3 }, trickster: { vault: 1.3, gun: 1.0 } };
 const val7e = (g, P, t) => t === 'vault' || (t === 'gun' && g.x7e) ? VAL7E.base[t] * ((VAL7E[P && P.kind] || {})[t] || 1) : val7(P, t);
 /* ---- the water warnings ---- */
-const flood7e = g => rwB7e(g) ? B7E.ahead : EV7B.flood.ahead; // Three-Lane's ripple line and the AI's look-ahead
-const sea7e = g => rwB7e(g) ? B7E.ahead : B7D.sea.ahead;       // Shattered Isles' AI look-ahead (X.La)
 // Shattered Isles, once a tick (sea7dTick): the ripple line 10 s ahead, the high tide announced 10 s before it starts
 function sea7eTick(g, T, t) {
   const X = g.x7b; X.Lt = level7d(T, t + B7E.ahead);
@@ -82,7 +79,7 @@ function nav7e(g) {
 }
 // At newGame (after setup7b), on The Citadel with b7e: the fortress's own state
 function setup7e(g) {
-  if (!MAP.citadel || !rwB7e(g)) return;
+  if (!MAP.citadel) return;
   g.x7e = { br: [], col: 0, bk: '', ent: [{ gate: 0, breach: 0, air: 0, bur: 0, other: 0 }, { gate: 0, breach: 0, air: 0, bur: 0, other: 0 }], vf: null, gf: null, vc: 0, gc: 0, rush: [0, 0], sg: [0, 0], inG: [0, 0], pick: [[0, 0, 0], [0, 0, 0]], a2: 0, a3: 0 };
   nav7e(g);
 }

@@ -191,7 +191,7 @@ function showMC() {
    Before each new match: one card per map, from its display fields, with a thumbnail the game draws from the map data
    (lanes, blockers, bases, nodes), so it can't disagree with the map. Classic is the default; the choice is remembered. */
 const MAP_KEY = 'extinctionEvent.map', MAP_ORDER = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin', 'frontier'];
-const mapOn = k => !!MAPS[k] && (k !== 'riftcanyon' || !!REWORK.b7c) && (k !== 'isles' || !!REWORK.b7d) && (k !== 'citadel' || !!REWORK.b7e) && (k !== 'dustbasin' || !!REWORK.b7f) && (k !== 'frontier' || (!!REWORK.b7g && !!REWORK.b7f)); /* v3.17: Frontier only with batch 7g (and 7f) */ // v3.14: Dust Basin only with batch 7f; v3.13: The Citadel only with batch 7e; v3.10: Rift Canyon only with batch 7c; v3.11: Shattered Isles only with batch 7d
+const mapOn = k => !!MAPS[k];
 let mapPick = 'classic';
 try { const k = localStorage.getItem(MAP_KEY); if (k && mapOn(k) && MAP_ORDER.includes(k)) mapPick = k; } catch (e) {}
 function drawMapThumb(cv, m) {

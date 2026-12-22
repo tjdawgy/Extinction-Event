@@ -1,4 +1,5 @@
 /* ---------- Batch 7g (v3.17, docs/MAPS.md "7g"): the crowd fix, wider columns, Frontier, base expansions, the Frontier flood ----------
+   v3.19 (batch 8a): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    One switch, REWORK.b7g (rwB7g), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7g frontier"). Off: v3.16
    exactly (FP_V316): Frontier is never listed and can't be played (newGame refuses it), and nothing below runs.
    On:
@@ -13,8 +14,6 @@
    2. Frontier (src/sim/maps-frontier.js) and base expansions (below, Part 2).
    3. The Frontier flood (EV7B.T.frontier, kind 'fl7g': the 7b framework's banners, ripple line, dormant nodes, Stage 3 HQ bonus, the
       Draw at 30:00; src/sim/rework-7b.js asks hz7g). */
-REWORK.b7g = true; RW_KEYS.push('b7g');
-const rwB7g = g => !!(g && g.rw && g.rw.b7g);
 const B7G = {
   crowd: { join: 4, fight: 1.2, reach: 160, hold: 6, tries: [40, 70, 100], free: 15, back: 0.35 }, // waited 4 s behind a friend that fired in the last 1.2 s: join (an enemy within reach + 160) or spread (spots 40/70/100 out, no friend within 15, no further into the opening than 0.35) for 6 s
   file: { max: 3, gap: 6, lat: 0.85, near: 60, on: 120, keep: 0.25 }, // files across a corridor: up to 3; bodies + 6 apart; a friend blocks only within 0.85 of both bodies across; none within 60 of the goal; friends coming the other way within 120 ahead: one column 0.25 of the width to its own side
@@ -177,7 +176,7 @@ const exAt7 = (g, k) => g.ents.find(e => e.kind === 'b' && e.hp > 0 && e.slot ==
 const exB7g = (g, i) => exAt7(g, EXP7 + 5 * i); // site i's structure
 const exPadsOf7 = (g, i) => { const a = []; for (const e of g.ents) if (e.kind === 'b' && e.hp > 0 && e.slot > EXP7 + 5 * i && e.slot <= EXP7 + 5 * i + 4) a.push(e); return a; };
 function setup7g(g) {
-  if (!rwB7g(g) || !MAP.sites) return;
+  if (!MAP.sites) return;
   g.ex7 = MAP.sites.map(() => ({ o: null, b: 0, on: 0 }));
   g.ex7s = { first: [null, null], built: [0, 0], lost: [0, 0], rebuilt: [0, 0], safe: [0, 0], cont: [0, 0], sites: [[], []] };
 }

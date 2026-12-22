@@ -1,4 +1,5 @@
 /* ---------- Batch 7f2 (v3.16, docs/MAPS.md "7f2"): open-map AI, the traffic fix, the free-aim Purification Beam, the Citadel Gun ----------
+   v3.19 (batch 8a): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    One switch, REWORK.b7f2 (rwB7f2), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7f2 open-map AI").
    Off: v3.14 exactly (FP_V314; v3.15 changed no SIM). On:
    1. The Citadel's Gun Emplacement reaches B7F2.gun (160, was N7.gun.range 200): the courtyard, not the ground outside the gates
@@ -14,8 +15,6 @@
    4. The Purification Beam on every map: any spot the side can see now (else "Can't target fog"); the strip starts at the spot and
       sweeps B7F2-free ABIL.beam.len along a direction (the player's drag, else toward the enemy HQ); damage, size, warning, sweep and
       cooldown unchanged (beamDir7f2, beamStep7f2); the AI aims only at spots it can see (aiBeam7f2). */
-REWORK.b7f2 = true; RW_KEYS.push('b7f2');
-const rwB7f2 = g => !!(g && g.rw && g.rw.b7f2);
 const B7F2 = {
   gun: 160, // The Citadel's Gun Emplacement range (N7.gun.range, 200, everywhere else): gun at (1150,-55), the gates' outer faces 170+ away
   q: { w: 180, scan: 12, gap: 5, al: 0.55, same: 0.3, slip: 6, blk: 2, near: 60, side: 1.2, step: 34 }, // traffic: choke width (px), scan (cells), a friend ahead within bodies + gap, its alignment and heading; blocked: under slip px in blk s; near the goal: stop; else a side step of step px for side s
@@ -35,7 +34,7 @@ const B7F2 = {
   },
 };
 // The Citadel's Gun range (b7f2: the courtyard only)
-const gunR7 = g => rwB7f2(g) && MAP.id === 'citadel' ? B7F2.gun : N7.gun.range;
+const gunR7 = g => MAP.id === 'citadel' ? B7F2.gun : N7.gun.range;
 
 /* ---- 2. Traffic: chokes, columns, yielding (open maps) ----
    ck7f2: the corridor width at each NAV cell (px): the shortest of four lines (across, down, both diagonals) between closed cells on
@@ -71,7 +70,7 @@ function ahead7f2(u, mx, mv, files) { // files (v3.17, b7g): the corridor fits f
       if (dd < 1e-6 || dd > r0 + it.r + Q.gap) continue;
       if ((gu * mx + gv * mv * DY) / dd < Q.al) continue; // not ahead
       if (files && !inFile7g(u, e, mx, mv)) continue; // v3.17 (b7g): another file across the ramp
-      if (e.m7 && e.m7[0] * mx + e.m7[1] * mv > Q.same && ((e.w7 !== undefined && now - e.w7 < 0.05) || (NAV.g7 ? !e.moving : e.moving))) return e; // v3.17 (b7g): follow a friend walking ahead (bodies keep the spacing); wait behind one waiting or stopped (fighting) // the same way: moving, or waiting its own turn (never a unit coming the other way: no stand-offs)
+      if (e.m7 && e.m7[0] * mx + e.m7[1] * mv > Q.same && ((e.w7 !== undefined && now - e.w7 < 0.05) || !e.moving)) return e; // v3.17 (b7g): follow a friend walking ahead (bodies keep the spacing); wait behind one waiting or stopped (fighting) // the same way: moving, or waiting its own turn (never a unit coming the other way: no stand-offs)
     }
   }
   return null;
@@ -91,8 +90,8 @@ NAV.st7f2 = { wait: 0, side: 0, stop: 0, repath: 0 };
 function q7f2(u, wu, wv, tu, tv) {
   const Q = B7F2.q, now = NAV.now, du = wu - u.u, dv = wv - u.v, dd = Math.hypot(du, dv);
   if (dd < 1e-6) return null;
-  if (NAV.g7) { const k = keep7g(u, tu, tv); if (k) return k; } // v3.17 (b7g): joining a fight, or standing aside beside the opening (src/sim/rework-7g.js)
-  if (u.s7 && NAV.g7 && Math.hypot(tu - u.u, tv - u.v) > 30 && now - (u.s7[3] || 0) > 3) { u.s7 = undefined; u.b7 = undefined; } // v3.17 (b7g): every 3 s a unit that yielded short of its spot tries the rest of the way (blocked 2 s, it yields again)
+  { const k = keep7g(u, tu, tv); if (k) return k; } // v3.17 (b7g): joining a fight, or standing aside beside the opening (src/sim/rework-7g.js)
+  if (u.s7 && Math.hypot(tu - u.u, tv - u.v) > 30 && now - (u.s7[3] || 0) > 3) { u.s7 = undefined; u.b7 = undefined; } // v3.17 (b7g): every 3 s a unit that yielded short of its spot tries the rest of the way (blocked 2 s, it yields again)
   if (u.s7) { if (Math.abs(u.s7[0] - tu) + Math.abs(u.s7[1] - tv) < 20 && Math.hypot(tu - u.u, tv - u.v) <= u.s7[2]) return 'stop'; u.s7 = undefined; } // it yielded at this goal: it stays (until pushed well away, or a new goal)
   const mx = du / dd, mv = dv / dd; u.m7 = [Math.round(mx * 100) / 100, Math.round(mv * 100) / 100];
   if (u.y7) { if (now < u.y7[2] && Math.hypot(u.y7[0] - u.u, u.y7[1] - u.v) > 4) return [u.y7[0], u.y7[1]]; u.y7 = undefined; }
@@ -101,20 +100,20 @@ function q7f2(u, wu, wv, tu, tv) {
   if (now - b[2] > Q.blk && crowd7f2(u)) { // blocked by friends for 2 s
     u.b7 = [u.u, u.v, now];
     const dg = Math.hypot(tu - u.u, tv - u.v);
-    if (dg <= Q.near + 10 * Math.sqrt(crowd7f2(u))) { NAV.st7f2.stop++; u.w7 = undefined; u.s7 = NAV.g7 ? [tu, tv, dg + 30, now] : [tu, tv, dg + 30]; return 'stop'; }
+    if (dg <= Q.near + 10 * Math.sqrt(crowd7f2(u))) { NAV.st7f2.stop++; u.w7 = undefined; u.s7 = [tu, tv, dg + 30, now]; return 'stop'; }
     u.nav = undefined; NAV.st7f2.repath++;
     let best = null, bn = 1e9;
     for (const sg of [1, -1]) { const x = clamp(u.u - mv * Q.step * sg, 0, L), y = u.v + mx * Q.step * sg; if (navShut(x, y) || !navClear(u.u, u.v, x, y)) continue; const n = ck7f2(x, y) < Q.w ? 1 : 0; if (n < bn) { bn = n; best = [x, y]; } }
     if (best) { u.y7 = [best[0], best[1], now + Q.side]; NAV.st7f2.side++; return best; }
     return null;
   }
-  const fw = NAV.g7 ? lane7g(u, wu, wv, tu, tv, mx, mv) : null; // v3.17 (b7g): files across a wide corridor (src/sim/rework-7g.js)
+  const fw = lane7g(u, wu, wv, tu, tv, mx, mv); // v3.17 (b7g): files across a wide corridor (src/sim/rework-7g.js)
   if (ck7f2(u.u, u.v) <= Q.w || ck7f2(u.u + mx * 24, u.v + mv * 24) <= Q.w) { // in a choke or about to enter one: a column
-    const e = ahead7f2(u, mx, mv, fw && fw[2] > 1);
-    if (e) { if (NAV.g7) { const c = crowd7g(u, e, tu, tv, mx, mv); if (c) return c; } u.w7 = now; NAV.st7f2.wait++; return 'wait'; } // v3.17 (b7g): behind a friend fighting 4 s: join the fight or stand aside
-    if (NAV.g7) { u.f7 = undefined; u.wf7 = 0; }
+    const e = ahead7f2(u, mx, mv, fw[2] > 1);
+    if (e) { const c = crowd7g(u, e, tu, tv, mx, mv); if (c) return c; u.w7 = now; NAV.st7f2.wait++; return 'wait'; } // v3.17 (b7g): behind a friend fighting 4 s: join the fight or stand aside
+    u.f7 = undefined; u.wf7 = 0;
   }
-  return fw && fw[2] > 1 ? [fw[0], fw[1]] : null;
+  return fw[2] > 1 ? [fw[0], fw[1]] : null;
 }
 
 /* ---- 3. The positional AI (open maps) ----
@@ -134,7 +133,7 @@ const POS7F2 = {
 };
 const west7f2 = s => hqU(s) < MAP.size.w / 2;
 function pos7f2(s, k) { const p = POS7F2[MAP.id][k]; return west7f2(s) ? [p[0], p[1]] : [MAP.size.w - p[0], -p[1]]; }
-const ai7f2On = g => rwB7f2(g) && MAP.open && !!POS7F2[MAP.id];
+const ai7f2On = () => MAP.open && !!POS7F2[MAP.id];
 const cen7 = list => { let u = 0, v = 0, w = 0; for (const e of list) { const k = e.w === undefined ? 1 : e.w; u += e.u * k; v += e.v * k; w += k; } return w ? [u / w, v / w] : null; };
 const near7 = (list, p, r) => list.filter(e => Math.hypot(e.u - p[0], e.v - p[1]) <= r);
 // A route's length from a point through its waypoints (path lengths, kept per map: the cliffs never change)
@@ -187,7 +186,7 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), myPow = aiPower(army), thPow = aiPower(fresh);
   const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army) || pos7f2(s, 'gate');
   const home = [hqU(s), MAP.bases[s].hq[1] || 0], gate = pos7f2(s, 'gate');
-  const K7 = rwB7h(g) ? siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV) : null; // v3.18 (b7h): clearly ahead: committed to the enemy HQ (src/sim/rework-7h.js)
+  const K7 = siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV); // v3.18 (b7h): clearly ahead: committed to the enemy HQ (src/sim/rework-7h.js)
   // 1. the raid: kept, ended, or started
   if (raid) {
     const live = raid.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), n = raid.x !== undefined ? exRaid7g(g, s, raid) : g.nodes.find(q => q.id === raid.n); // v3.17 (b7g): a strike at an enemy expansion (src/sim/rework-7g.js)
@@ -230,7 +229,7 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
     goal = kind === 'turtle' ? pos7f2(s, 'ramp') : kind === 'boomer' && g.t < 420 && rl && nm[rl.id] === s ? pos7f2(s, 'south') : gate;
   }
   else if (m === 'attack') goal = K7 && sp.k7 ? siegeGoal7h(g, s, sp, K7, army, fresh, c0) : atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X); // v3.18 (b7h): the siege's route and goal
-  if (rwB7g(g) && m !== 'back' && m !== 'defend' && Array.isArray(goal)) goal = stage7g(g, s, sp, goal, c0, army.filter(u => !UDEF[u.type].air)); // v3.17 (b7g): a big army gathers outside a narrow opening first (src/sim/rework-7g.js)
+  if (m !== 'back' && m !== 'defend' && Array.isArray(goal)) goal = stage7g(g, s, sp, goal, c0, army.filter(u => !UDEF[u.type].air)); // v3.17 (b7g): a big army gathers outside a narrow opening first (src/sim/rework-7g.js)
   if (g.x7h) { const f = ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal); if (f) { m = f.m; goal = f.goal; } } // v3.18 (b7h): Feral packs: clear one, wait for the enemy to weaken it, or keep off it (src/sim/rework-7h.js)
   sp.m = m; sp.at = goal;
   if (goal === 'end') { let i = 0; for (const u of army) u.p7 = spotEnd7f2(g, u, i++); }

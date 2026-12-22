@@ -13,8 +13,7 @@
    The centre is the lowest ground (a basin with the shared Supply Cache). Roads: north (west to east, past the far mesa's choke) and
    south (its image), both on dry ground; the direct way across the basin floods (the event, EV7B.T.frontier, kind 'fl7g').
    flood: level polygons (1 the basin, the lowest ground; 2 each contested site's surroundings; 3 their approaches): the event's
-   stages read them (src/sim/rework-7g.js, hz7g). sites: the expansion sites (Part 2). Only with REWORK.b7g: off, the map is never
-   listed or played. Node order: 0 the west Refinery, 1 the centre (the Cache), 2 the east Refinery (the three spots the AI knows). */
+   stages read them (src/sim/rework-7g.js, hz7g). sites: the expansion sites (Part 2). Node order: 0 the west Refinery, 1 the centre (the Cache), 2 the east Refinery (the three spots the AI knows). */
 MAPS.frontier = (() => {
   const W = 2900, H = 1600, R = p => [Math.round((W - p[0]) * 100) / 100, -p[1]];
   const band = (P, w) => { // a polyline drawn w wide, as a polygon (ends squared off)

@@ -1,4 +1,5 @@
 /* ---------- Batch 7f1 (v3.14, docs/MAPS.md "7f"): the open-map foundation ----------
+   v3.19 (batch 8a): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    One switch, REWORK.b7f (rwB7f), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7f open map"). Off: v3.13
    exactly (FP_V313): Dust Basin is never listed and can't be played (newGame refuses it), and nothing below runs: every rule here
    asks MAP.open, which only Dust Basin has, and Dust Basin exists only with b7f on.
@@ -15,14 +16,11 @@
    - The meteor storm as a placeholder (EV7B.T.dustbasin: Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00, the Draw at
      30:00).
    Switched off on the open map (listed in docs/MAPS.md "7f" for 7f2): see OFF7F. */
-REWORK.b7f = true; RW_KEYS.push('b7f');
-const rwB7f = g => !!(g && g.rw && g.rw.b7f);
 const B7F = {
   spread: 110,           // an open-map unit's own depth around the spine (u.laneV at spawn)
   share: 3, keep: 3, age: 4, // shared paths: the start's and the goal's 3 × 3 cell blocks; kept 3 s; a unit's path refreshed every 4 s (NAV.age elsewhere)
   budget: 12,            // new path searches a tick at most (the rest wait a tick, walking their old path)
   ping: 6,               // an off-screen attack on the player's units: a minimap ping, at most once per 6 s per spot (the UI)
-  hold: 4, near: 120,    // an AI ground unit keeps its goal 4 s unless the new one is within 120 of it (goal7f)
 };
 EV7B.T.dustbasin = { kind: 'meteor', name: 'Meteor storm', warn: 855, s1: 900, s2: 1140, s3: 1380 }; // Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00 (provisional)
 LAYOUT7A.dustbasin = { wr: 'ref', er: 'ref', c: 'cache', wf: 'forge', ef: 'forge', wt: 'tower', et: 'tower', ws: 'spring', es: 'spring', wy: 'relay', ey: 'relay' };
@@ -73,14 +71,4 @@ function pathLen7f(s, n) {
     PL7F.m.set(k, d);
   }
   return d;
-}
-/* ---- an AI's ground unit keeps its goal a moment (updateUnit, AI sides on an open map) ----
-   The Classic AI's goals (the push point, the attack's end, the rally) can change every decision. On a lane they lie on one line,
-   so a unit only walks back and forth; here two goals can lie on either side of a cliff (the crater), and the unit turned round
-   at the wall every second without getting anywhere. A new goal more than B7F.near from the kept one waits until the kept one is
-   B7F.hold s old; Retreat is never held (st 'retreat' skips this). u.g7 = [u, v, since], saved with the unit. */
-function goal7f(g, u, tu, tv) {
-  const G = u.g7;
-  if (!G || Math.hypot(tu - G[0], tv - G[1]) <= B7F.near || g.t - G[2] >= B7F.hold) { u.g7 = [tu, tv, G && Math.hypot(tu - G[0], tv - G[1]) <= B7F.near ? G[2] : g.t]; return [tu, tv]; }
-  return [G[0], G[1]];
 }

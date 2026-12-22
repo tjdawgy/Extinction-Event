@@ -29,15 +29,13 @@ const view = `(u, v) => { for (const f of game.fog) { f.vis.fill(1); f.exp.fill(
 const ARMY = `() => { const g = game, ty = ['rifle', 'tank', 'skitterling']; for (let s = 0; s < 2; s++) for (let k = 0; k < 2; k++) for (let i = 0; i < 4; i++) {
   const u = 1150 + (s ? 1 : -1) * (140 + i * 26), v = laneY(MAP.lanes[k], u) + (i % 2 ? 12 : -12); const e = spawnUnit(g, s, ty[i % 3], u, v); e.lane = k; e.holdU = e.u; e.holdV = e.v; e.moving = false; } }`;
 
-test('map select: Rift Canyon has a card with its preview; with batch 7c off it is not listed', { skip }, async () => {
+test('map select: Rift Canyon has a card with its preview', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW);
   await page.click('#bPlay'); await page.click('.mapc[data-m="riftcanyon"]'); await page.waitForTimeout(150);
   const r = await page.evaluate(() => { const c = document.querySelector('.mapc[data-m="riftcanyon"]'), cv = c.querySelector('canvas'); return { on: c.classList.contains('on'), txt: c.textContent, cv: !!cv && cv.width > 0 }; });
   assert.ok(r.on && /Rift Canyon/.test(r.txt) && r.cv, JSON.stringify(r));
   await page.evaluate(() => document.querySelector('.mapc[data-m="riftcanyon"]').scrollIntoView({ inline: 'center' }));
   await snap(page, 'select');
-  const off = await page.evaluate(() => { REWORK.b7c = false; showMapSelect(); const n = !!document.querySelector('.mapc[data-m="riftcanyon"]'); REWORK.b7c = true; return n; });
-  assert.strictEqual(off, false);
   assert.deepStrictEqual(errors, []);
   await page.close();
 });
@@ -144,16 +142,12 @@ test('30:00 on Rift Canyon is a Draw from either side', { skip }, async () => {
   await page.close();
 });
 
-test('the Test Range: the Rework switches label sits above its switches, Batch 7c has a switch, the event preview runs Rift Canyon', { skip }, async () => {
+test('the Test Range: the event preview runs Rift Canyon', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW);
   await page.click('#bRange'); await page.waitForTimeout(200);
   await page.evaluate(() => trSetup && trSetup());
-  const r = await page.evaluate(() => {
-    const lb = [...document.querySelectorAll('.trg .lbl')].find(x => x.textContent === 'Rework switches'), rw = lb && lb.nextElementSibling;
-    const a = lb.getBoundingClientRect(), b = rw.getBoundingClientRect();
-    return { above: a.bottom <= b.top + 2, has7c: !!document.querySelector('[id^="trRw0b7c"]'), ev: [...document.querySelectorAll('#trEm button')].map(x => x.textContent) };
-  });
-  assert.ok(r.above, 'label above'); assert.ok(r.has7c, 'the 7c switch'); assert.ok(r.ev.includes('Rift Canyon'), r.ev.join());
+  const ev = await page.evaluate(() => [...document.querySelectorAll('#trEm button')].map(x => x.textContent));
+  assert.ok(ev.includes('Rift Canyon'), ev.join());
   const r2 = await page.evaluate(() => { TR7B.map = 'riftcanyon'; TR7B.at = 's3'; startEvent7b(); for (let i = 0; i < 60; i++) update(game, TICK); return { map: MAP.id, st: game.x7b && game.x7b.st, rb: game.x7b.rb.length }; });
   assert.strictEqual(r2.map, 'riftcanyon'); assert.strictEqual(r2.st, 4); assert.ok(r2.rb >= 3, JSON.stringify(r2));
   assert.deepStrictEqual(errors, []);

@@ -1,9 +1,9 @@
 // v3.17 (batch 7g): 60 Marines from the west plateau of Dust Basin through its ramp to the far field (the 7f2 counterpart test's
-// scene). Prints the time the last one leaves the plateau (v < 40: through the ramp) and the time all arrive, b7g on and off.
+// scene). Prints the time the last one leaves the plateau (v < 40: through the ramp) and the time all arrive.
 //   node audit/sim/b7g-ramp.js [type=rifle] [n=60]      (EE_HTML: another copy of the game)
 const { loadSim } = require('../../tests/load-sim.js');
 const type = process.argv[2] || 'rifle', N = +(process.argv[3] || 60);
-for (const rw of [{ b7g: false }, {}]) {
+for (const rw of [{}]) { // v3.19: b7g is permanent
   const sim = loadSim(), o = { seed: 5, map: 'dustbasin', factions: ['lastfist', 'bloomhost'], rework: Object.assign({}, sim.REWORK, rw) };
   const g = sim.newGame('normal', o); g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.stance = 'hold'; }
   g.ents = g.ents.filter(e => e.kind === 'b' && e.type === 'hq'); sim.directControl(g, 0);
@@ -15,5 +15,5 @@ for (const rw of [{ b7g: false }, {}]) {
     if (tRamp === null && us.every(e => e.v < 40)) tRamp = g.t;
     if (tAll === null && us.every(e => Math.hypot(e.u - e.po.u, e.v - e.po.v) < 150)) { tAll = g.t; break; }
   }
-  console.log(`${rw.b7g === false ? 'b7g off' : 'b7g on '}  through the ramp ${tRamp && tRamp.toFixed(1)} s  all arrived ${tAll && tAll.toFixed(1)} s  st7g ${JSON.stringify(sim.cur().NAV.st7g || null)}`);
+  console.log(`now  through the ramp ${tRamp && tRamp.toFixed(1)} s  all arrived ${tAll && tAll.toFixed(1)} s  st7g ${JSON.stringify(sim.cur().NAV.st7g || null)}`);
 }

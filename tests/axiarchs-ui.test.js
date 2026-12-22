@@ -75,10 +75,10 @@ test('v2.28: Mass Warp, Shield Overcharge and Purification Beam cast through the
     game.t = Math.max(game.t, 300); game.sides[0].hq.tier = 2; game.fog[0].exp.fill(1);
     for (let i = 0; i < 4; i++) { const e = spawnUnit(game, 0, i % 2 ? 'bastion' : 'shardling', 640 + i * 14, -60); e.holdU = e.u; e.holdV = -60; e.cd = 1e6; e.hp *= 0.5; }
     const t = spawnUnit(game, 1, 'tank', 900, -60); t.holdU = 900; t.holdV = -60; t.cd = 1e6; t.hp = t.maxHp = 5000; setStance(game, 1, 'hold'); // it would walk home on Retreat
-    if (game.rw.b7f2) { const eye = spawnUnit(game, 0, 'drone', 860, -60); eye.holdU = 860; eye.holdV = -60; eye.cd = 1e9; } // v3.16 (b7f2): the Beam needs a spot in view
+    { const eye = spawnUnit(game, 0, 'drone', 860, -60); eye.holdU = 860; eye.holdV = -60; eye.cd = 1e9; } // v3.16 (b7f2): the Beam needs a spot in view
     update(game, 1 / 30); cam.x = 760; clampCam(); refreshUI(true);
     window.__xy = (u, v = -60) => { const w = P(u, v); return { x: V.cw / 2 + (w.x - cam.x) * V.S, y: V.A + (w.y - Y_BOT) * V.S }; };
-    return { units: __xy(660), tank: __xy(game.rw.b7f2 ? 870 : 900) }; // v3.16 (b7f2): the strip starts at the tapped spot: just behind the Tank
+    return { units: __xy(660), tank: __xy(870) }; // v3.16 (b7f2): the strip starts at the tapped spot: just behind the Tank
   });
   assert.deepStrictEqual(await page.$$eval('#abil .ab', els => els.map(e => e.dataset.k)), ['mwarp', 'overcharge', 'beam'], 'the three real buttons, no "Soon"');
   assert.strictEqual(await page.$$eval('#abil .ab.lock', els => els.length), 0);
@@ -118,7 +118,7 @@ test('v2.28: enemy Axiarch casts in the fog show nothing, make no sound and give
     const tt = toast; window.toast = (m, k) => { calls.push('toast:' + m); return tt(m, k); };
     const ops = () => { let n = 0; const P0 = CanvasRenderingContext2D.prototype, saved = {}; for (const m of ['fill', 'stroke', 'fillRect', 'strokeRect', 'drawImage', 'fillText']) { saved[m] = ctx[m]; ctx[m] = function (...a) { n++; return P0[m].apply(this, a); }; } drawAbilities(ctx, game, lit, game.t); for (const m in saved) ctx[m] = saved[m]; return n; };
     const ok = [['overcharge', hidden], ['mwarp', hidden + 10], ['beam', hidden - 60]].map(([k, u]) => { for (const k2 in game.sides[1].ab) game.sides[1].ab[k2] = 0; return useAbility(game, 1, k, u, 0).ok; });
-    let drawn = 0; const ends = beamEnds(game.abil.find(a => a.k === 'beam'));
+    let drawn = 0; const ends = beamPts7f2(game.abil.find(a => a.k === 'beam')).map(p => p[0]);
     for (let i = 0; i < 30 * 4.8; i++) { update(game, 1 / 30); render(ctx, game, game.t, null, -1); drawn += ops(); }
     const hidden_ = { ok, calls: calls.slice(), drawn, dark: [hidden, ...ends, warpPoint(game, 1).u].every(u => !lit(u)) };
     // the same Beam where the player can see it: a Recon Drone over the enemy's side of the lane

@@ -3,7 +3,7 @@
    east base its mirror) and its closest Refinery. Two lanes of bridges, north and south, each hop across two small islands on each
    side between the home islands (four small islands a lane). Three cliff islands no bridge reaches: one per side between the lanes
    near its home, one shared in the centre. Only aircraft get there, and only aircraft capture their nodes (n.air7, updateNodes).
-   Only with REWORK.b7d (src/sim/rework-7d.js): with it off the map is never listed or played.
+  
    The ground (isles): the walkable ground is the home islands (ellipses), the small islands (discs) and the bridges (a causeway
    isles.cw wide along each lane between the home islands); everything else is sea, closed for ground units (mapNav), and the cliff
    islands are closed too (aircraft only). Heights for the rising sea (src/sim/rework-7d.js): a small island is lowest at its edge

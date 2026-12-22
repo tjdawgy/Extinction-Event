@@ -7,7 +7,7 @@
 // switch off: v3.11 (no Citadel, the 5 s warnings). FP_V313 (every switch on) and FP_V311 (b7e off) are in tests/determinism.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin } = require('./load-sim.js');
+const { loadSim } = require('./load-sim.js');
 
 const sim = loadSim();
 function quiet(o) {
@@ -82,13 +82,7 @@ test('7e: walls stop ground units (they walk round through a gate); burrowed uni
   assert.ok(!g.ents.some(e => /wall/i.test(e.type || '')));
 });
 
-test('7e: the Gun covers both gates: an enemy at either gate is shelled; the Vault pays twice a Refinery and takes 2 T to capture', pin(['b7f2'], () => { // v3.16: held b7f2 off (the Gun's reach 200 → 160, the courtyard only; counterpart in tests/rework-7f2.test.js)
-  const g = quiet(), F = g.map.citadel, G = N(g, 'g'), r = sim.N7.gun.range;
-  for (const gx of [F.c[0] - F.hx, F.c[0] + F.hx]) for (const dx of [-F.t, 0]) assert.ok(Math.hypot(gx + Math.sign(gx - F.c[0]) * -dx - G.u, F.gate - G.v) <= r || Math.hypot(gx - G.u, 0 - G.v) <= r);
-  for (const gx of [F.c[0] - F.hx - 10, F.c[0] + F.hx + 10]) { // a tank just outside each gate (one at a time: the Gun fires at one target)
-    const q = quiet(), Q = N(q, 'g'); Q.owner = 0; Q.prog = 100; const w = put(q, 1, 'tank', gx, 0); w.hp = w.maxHp = 1e5;
-    steps(q, 4.5); assert.ok(w.hp < 1e5, `shelled at the gate x ${gx}`);
-  }
+test('7e: the Vault pays twice a Refinery and takes 2 T to capture', () => {
   // income: the Vault twice a Refinery node
   const h = quiet(), V = N(h, 'c'), R = N(h, 'wr'), base = sim.income(h, 0).c;
   R.owner = 0; const ref = sim.income(h, 0).c - base; R.owner = null; V.owner = 0; const vlt = sim.income(h, 0).c - base;
@@ -97,7 +91,7 @@ test('7e: the Gun covers both gates: an enemy at either gate is shelled; the Vau
   const k = quiet(), K = N(k, 'c'); put(k, 0, 'rifle', K.u, K.v);
   steps(k, sim.CAP7_T * 2 - 0.5); assert.strictEqual(K.owner, null); steps(k, 1); assert.strictEqual(K.owner, 0, '2 T');
   eq(k.x7e.vf && k.x7e.vf[0], 0); assert.strictEqual(k.x7e.vc, 1);
-}));
+});
 
 test('7e: Stage 2: the breach announced 30 s ahead, then a giant meteor breaks the same wall on each side\'s half: a second way in; no HQ or building hurt', () => {
   const g = quiet(); const hq = g.ents.filter(e => e.type === 'hq').map(e => e.hp), X = g.x7e, seen = [];
@@ -152,7 +146,7 @@ test('7e: the water warnings: the ripple line 10 s ahead on Shattered Isles and 
   // Shattered Isles: X.Lt is the level 10 s ahead; the tide event 10 s before each high tide
   const T7 = sim.EV7B.T.isles, g = sim.newGame('hard', { seed: 5, map: 'isles', factions: ['lastfist', 'axiarchs'] });
   g.countdown = 0; g.ents = g.ents.filter(e => e.kind === 'b' && e.type === 'hq');
-  assert.strictEqual(sim.sea7e(g), 10);
+  assert.strictEqual(sim.B7E.ahead, 10);
   at(g, T7.s1 + 20); const tide = [];
   for (let i = 0; i < 100 * 60; i++) { for (const s of g.sides) s.aiT = 1e9; sim.update(g, sim.TICK); for (const e of g.events) if (e.type === 'ev7eTide') tide.push([sim.te7b(g), e]); g.events.length = 0;
     if (i % 600 === 5) { const t = sim.te7b(g); assert.ok(Math.abs(g.x7b.Lt - sim.level7d(T7, t + 10)) < 1e-6, 'Lt at ' + t); } }
@@ -162,7 +156,6 @@ test('7e: the water warnings: the ripple line 10 s ahead on Shattered Isles and 
   // Three-Lane's flood: the ripple zones 10 s ahead
   const f = sim.newGame('hard', { seed: 5, map: 'threelane' }); f.countdown = 0; f.ents = f.ents.filter(x => x.kind === 'b' && x.type === 'hq');
   const TF = sim.EV7B.T.threelane; at(f, TF.s2 + 30); steps(f, 0.5);
-  assert.strictEqual(sim.flood7e(f), 10);
   for (let k = 0; k < 6; k++) { eq(f.x7b.za, sim.zones7b(f, sim.te7b(f) + 10)); steps(f, 20); }
 });
 
@@ -202,12 +195,3 @@ test('7e: two Hard AIs play The Citadel: the Vault and the Gun are taken, units 
   assert.ok(X.pick[0].concat(X.pick[1]).reduce((a, b) => a + b, 0) >= 0);
 });
 
-test('7e: switch off: v3.11 (The Citadel refused, the 5 s water warnings)', () => {
-  sim.REWORK.b7e = false; try {
-    assert.throws(() => sim.newGame('hard', { map: 'citadel' }), /The Citadel needs batch 7e/);
-    const g = sim.newGame('hard', { seed: 5, map: 'isles' }); assert.strictEqual(sim.sea7e(g), 5); assert.ok(!g.x7e);
-    const f = sim.newGame('hard', { seed: 5, map: 'threelane' }); assert.strictEqual(sim.flood7e(f), 5);
-  } finally { sim.REWORK.b7e = true; }
-  const o = sim.newGame('hard', { seed: 5, map: 'isles', rework: { b7e: false } }); assert.strictEqual(sim.sea7e(o), 5);
-  assert.ok(!sim.newGame('hard', { seed: 5, map: 'classic' }).x7e, 'only The Citadel has fortress state');
-});

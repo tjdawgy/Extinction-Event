@@ -159,8 +159,7 @@ function deserialize(str) {
   const o = JSON.parse(str);
   if (!o || !SAVE_OK.includes(o.v)) return null;
   const m = o.map || { id: 'classic', v: 1 }; // v2.63: a save before v31 was played on Classic v1
-  if (m.id === 'riftcanyon') rcVar7d(m.v);
-  if (m.id === 'frontier') frVar7h(m.v); // v3.18 (b7h): the Frontier version the save played // v3.11 (b7d): the Rift Canyon version the save played
+  if ((m.id === 'riftcanyon' || m.id === 'frontier') && m.v === 1) m.v = 2; // v3.19 (batch 8a): both maps' second versions are permanent; they only open more ground, so an older save plays on
   if (!MAPS[m.id] || MAPS[m.id].v !== m.v) return null; // a map this build doesn't have, or another version of it: it can't be resumed or replayed
   useMap(m.id); // v2.65: the save's map becomes the current one
   const g = newGame(o.diffKey, o.me === 1 ? { me: 1 } : {}); // v2.93: a match started from the right resumes there
@@ -194,7 +193,7 @@ function deserialize(str) {
     for (const k of ABIL_ORDER) sd.ab[k] = Math.max(sd.ab[k], end);
     sd.abK = k0; sd.abEnd = end;
   }
-  g.abil = o.abil || [];
+  g.abil = o.abil || []; for (const a of g.abil) if (a.k === 'beam' && a.du === undefined) { a.du = dirOf(a.side); a.dv = 0; a.u -= a.du * ABIL.beam.len / 2; } // v3.19 (batch 8a): a Beam in flight in a save from before v3.16 (centred on its spot) runs on as the same strip
   g.endHold = o.endHold || null; // the 5-second end window of a storm match (v9)
   for (const sd of g.sides) { if (!sd.orders) sd.orders = newOrders(); if (sd.sel === undefined) sd.sel = null; } // v12: older saves start with no group orders
   for (const sd of g.sides) if (!FACTIONS[sd.faction]) sd.faction = DEFAULT_FACTION; // v16: older saves are Last Fist vs Last Fist

@@ -93,15 +93,13 @@ test('Military Command: Play, Test Range, Codex and Back; the setup; fits 667x37
   await page.close();
 });
 
-test('map select: The Citadel has a card with its preview; with batch 7e off it is not listed', { skip }, async () => {
+test('map select: The Citadel has a card with its preview', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW);
   await page.click('#bPlay'); await page.click('.mapc[data-m="citadel"]'); await page.waitForTimeout(150);
   const r = await page.evaluate(() => { const c = document.querySelector('.mapc[data-m="citadel"]'), cv = c.querySelector('canvas'); return { on: c.classList.contains('on'), txt: c.textContent, cv: !!cv && cv.width > 0 }; });
   assert.ok(r.on && /The Citadel/.test(r.txt) && r.cv, JSON.stringify(r));
   await page.evaluate(() => document.querySelector('.mapc[data-m="citadel"]').scrollIntoView({ inline: 'center' }));
   await snap(page, 'select');
-  const off = await page.evaluate(() => { REWORK.b7e = false; showMapSelect(); const n = !!document.querySelector('.mapc[data-m="citadel"]'); REWORK.b7e = true; return n; });
-  assert.strictEqual(off, false);
   assert.deepStrictEqual(errors, []);
   await page.close();
 });
@@ -157,12 +155,12 @@ test('the 10 s water warning on Shattered Isles: the ripple line where the water
   await page.close();
 });
 
-test('the Test Range: Batch 7e has a switch, the event preview runs The Citadel', { skip }, async () => {
+test('the Test Range: the event preview runs The Citadel', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW);
   await page.click('#bRange'); await page.waitForTimeout(200);
   await page.evaluate(() => trSetup && trSetup());
-  const r = await page.evaluate(() => ({ has7e: !!document.querySelector('[id^="trRw0b7e"]'), ev: [...document.querySelectorAll('#trEm button')].map(x => x.textContent) }));
-  assert.ok(r.has7e, 'the 7e switch'); assert.ok(r.ev.includes('The Citadel'), r.ev.join());
+  const r = await page.evaluate(() => ({ ev: [...document.querySelectorAll('#trEm button')].map(x => x.textContent) }));
+  assert.ok(r.ev.includes('The Citadel'), r.ev.join());
   const r2 = await page.evaluate(() => { TR7B.map = 'citadel'; TR7B.at = 's3'; startEvent7b(); for (let i = 0; i < 60; i++) update(game, TICK); return { map: MAP.id, st: game.x7b && game.x7b.st, col: game.x7e && game.x7e.col }; });
   assert.strictEqual(r2.map, 'citadel'); assert.strictEqual(r2.st, 4); assert.ok(r2.col, 'the walls down in the Stage 3 preview');
   assert.deepStrictEqual(errors, []);

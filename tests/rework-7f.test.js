@@ -3,7 +3,7 @@
 // Retreat and Hold; each faction's Relay arrival; the 30:00 Draw; Emergency Brood not on a cliff; the AI on Easy, Normal and Hard.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim, pin } = require('./load-sim.js');
+const { loadSim } = require('./load-sim.js');
 
 const sim = loadSim();
 const MAPD = () => sim.MAPS.dustbasin;
@@ -26,13 +26,12 @@ function stuckWatch() {
   return out;
 }
 
-test('7f: Dust Basin is sound, point-symmetric, listed and playable only with b7f; corner bases; nodes; the meteor timeline', () => {
+test('7f: Dust Basin is sound, point-symmetric, listed; corner bases; nodes; the meteor timeline', () => {
   assert.strictEqual(JSON.stringify(sim.validateMap(MAPD())), '[]');
   const m = MAPD(); assert.strictEqual(m.symmetry, 'rot180'); assert.ok(m.open && m.experimental);
   const [a, b] = m.bases; assert.ok(a.hq[0] < 400 && a.hq[1] > 150 && b.hq[0] > m.size.w - 400 && b.hq[1] < -150, 'HQs in opposite corners');
   // about 2.5 screens wide and 2 tall at 667 × 375 (724 × 532 of the field a screen)
   assert.ok(m.size.w / 724 > 2.3 && m.size.w / 724 < 2.9 && m.size.h / 532 > 1.8 && m.size.h / 532 < 2.3);
-  assert.throws(() => sim.newGame('normal', { map: 'dustbasin', rework: Object.assign({}, sim.REWORK, { b7f: false }) }), /batch 7f/);
   const g = sim.newGame('normal', { seed: 2, map: 'dustbasin' });
   const t7 = g.nodes.map(n => n.t7).sort().join();
   assert.strictEqual(t7, ['cache', 'forge', 'forge', 'ref', 'ref', 'relay', 'relay', 'spring', 'spring', 'tower', 'tower'].join());
@@ -54,53 +53,6 @@ test('7f: a Mid-speed unit walks HQ to HQ around the cliffs in about 60 s', () =
   assert.ok(arrived != null, `arrived (at ${Math.round(t.u)},${Math.round(t.v)})`);
   assert.ok(arrived > 50 && arrived < 70, `HQ to HQ in ${arrived.toFixed(1)} s`);
 });
-
-test('7f: a group of 30 crosses the map through the ramps and into the crater: all arrive, none stuck 10 s, no stacking', pin(['b7h'], () => {
-  const g = quiet(), W = stuckWatch();
-  const us = [...block(g, 15, 'rifle', 320, 160), ...block(g, 10, 'heavy', 320, 230), ...block(g, 5, 'tank', 420, 260, 26)];
-  assert.ok(sim.command(g, 0, us.map(e => e.id), 'go', 950, 20).ok); // the crater's middle: in through its north or south opening
-  steps(g, 70, W.f);
-  const far = us.filter(e => Math.hypot(e.u - e.po.u, e.v - e.po.v) > 40);
-  assert.strictEqual(far.length, 0, `not arrived: ${far.map(e => e.type + '@' + Math.round(e.u) + ',' + Math.round(e.v)).join(' ')}`);
-  assert.strictEqual(W.ids.size, 0, `stuck over 10 s: ${W.ids.size} (worst ${W.worst.toFixed(1)} s)`);
-  let close = 0; for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) if (Math.hypot(us[i].u - us[j].u, us[i].v - us[j].v) < 6) close++;
-  assert.ok(close <= 1, `${close} pairs stacked within 6 px`);
-  assert.ok(us.every(e => !sim.navShut(e.u, e.v)), 'nobody on a cliff');
-})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
-
-test('7f: paths are shared and budgeted: a big order spreads its searches over ticks and everyone still arrives', pin(['b7f2'], () => { // v3.16: held b7f2 off (its traffic rule re-paths units blocked 2 s: more searches; counterpart in tests/rework-7f2.test.js)
-  const g = quiet(), st = sim.NAV.st7, a0 = st.a, h0 = st.hit, d0 = st.def, W = stuckWatch();
-  const us = block(g, 60, 'rifle', 220, 110, 16);
-  assert.ok(sim.command(g, 0, us.map(e => e.id), 'go', 1500, -150).ok);
-  let most = 0, n0 = st.a; steps(g, 0.5, () => { most = Math.max(most, st.a - n0); n0 = st.a; });
-  assert.ok(most <= sim.B7F.budget, `at most ${sim.B7F.budget} searches a tick (${most})`);
-  steps(g, 80, W.f);
-  const sh = (st.hit - h0) / Math.max(1, st.hit - h0 + st.a - a0), per = (st.a - a0) / us.length;
-  console.log(`# 60 Marines across the map: ${st.a - a0} searches (${per.toFixed(1)} a unit), ${st.hit - h0} shared (${Math.round(sh * 100)}%), ${st.def - d0} deferred`);
-  assert.ok(sh > 0.1, `some paths shared (${Math.round(sh * 100)}%)`); assert.ok(per < 12, `searches a unit over 80 s: ${per.toFixed(1)}`);
-  // a crowd of 60 settles: the back rows stop where bodies stop them (6k's settle rule, the same on Classic: 19 of 60 over 40 px
-  // short there), so the bar is 'there', not 'on its own spot'
-  const far = us.filter(e => Math.hypot(e.u - e.po.u, e.v - e.po.v) > 150);
-  assert.ok(far.length === 0, `not arrived: ${far.length} (deferred ${st.def - d0}) ${JSON.stringify(far.map(e => [Math.round(e.u), Math.round(e.v), Math.round(e.po.u), Math.round(e.po.v), e.moving, e.po.o]))}`);
-  assert.strictEqual(W.ids.size, 0, `stuck over 10 s: ${W.ids.size}`);
-}));
-
-test('7f: Attack to a spot: an attack-move that fights on the way, then holds there; Retreat along a path; Hold', pin(['b7h'], () => {
-  const g = quiet(), us = block(g, 8, 'rifle', 420, 140);
-  const foe = put(g, 1, 'rifle', 640, -90); foe.hp = 30; // on the way, beside the Refinery
-  const r = sim.command(g, 0, us.map(e => e.id), 'attack', 1100, -350); assert.ok(r.ok && /attack-moving/.test(r.msg), r.msg);
-  assert.ok(us.every(e => e.po.o === 'attack' && e.po.au != null));
-  steps(g, 70);
-  assert.ok(foe.hp <= 0, 'the enemy met on the way was fought');
-  assert.ok(us.filter(e => e.hp > 0).every(e => e.po.o === 'hold' && Math.hypot(e.u - 1100, e.v + 350) < 120), 'holding at the spot');
-  assert.ok(!sim.command(g, 0, us.map(e => e.id), 'attack', 5000, 0).ok, 'off the map refused');
-  assert.ok(sim.command(g, 0, us.map(e => e.id), 'retreat').ok);
-  steps(g, 75);
-  const B = sim.ctlBase(0); assert.ok(us.filter(e => e.hp > 0).every(e => Math.hypot(e.u - B.u, e.v - B.v) < 140), 'back at the base rally point');
-  const r2 = sim.command(g, 0, us.map(e => e.id), 'hold'); assert.ok(r2.ok);
-  const p0 = us.map(e => [e.u, e.v]); steps(g, 3);
-  assert.ok(us.every((e, i) => Math.hypot(e.u - p0[i][0], e.v - p0[i][1]) < 40), 'holding where they stand (spaced out, as on every map)');
-})); // v3.18: held b7h off (counterpart in tests/rework-7h.test.js)
 
 test('7f: Relays on Dust Basin: a Last Fist pod, an Axiarch warp-in and a Bloomhost tunnel exit at the held Relay', () => {
   const relay = g => g.nodes.find(n => n.t7 === 'relay' && n.u < 950);
@@ -128,14 +80,6 @@ test('7f: the 30:00 limit is a Draw on Dust Basin; Emergency Brood is refused on
   const r = sim.abilityCheck(g2, 0, 'brood', 690, 450); // rimB, the west plateau's east cliff
   assert.ok(!r.ok && /cliff|open ground|lane|enem|Target|see|locked|cooldown|ready/i.test(r.msg), r.msg);
   if (/cliff/.test(r.msg)) assert.ok(true);
-});
-
-test('7f: with b7f off the open-map rules never run (no spine depth, no shared paths) and Classic plays as before', () => {
-  const rw = Object.assign({}, sim.REWORK, { b7f: false });
-  const g = sim.newGame('hard', { seed: 9, map: 'classic', rework: rw, autoPlayer: true, autoDiff: 'hard' }); g.countdown = 0;
-  const a0 = sim.NAV.st7.a; for (let i = 0; i < 60 * 60; i++) sim.update(g, sim.TICK);
-  assert.strictEqual(sim.NAV.st7.a, a0, 'no shared-path searches on Classic');
-  assert.ok(g.ents.filter(e => e.kind === 'u').every(e => Math.abs(e.laneV) <= sim.LANE_V));
 });
 
 test('7f: the AI plays Dust Basin on Easy, Normal and Hard: it builds, takes nodes by path, leaves its base and fights', () => {

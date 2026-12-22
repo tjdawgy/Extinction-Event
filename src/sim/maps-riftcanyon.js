@@ -3,7 +3,7 @@
    across x = 1150). The Rim (north) is the long, wide way round with no chokes; the Floor (south) is shorter and narrow, with
    a choke on each side and its narrowest stretch in the middle, where the shared Supply Cache sits. A canyon wall splits them,
    open only at two burrow passages (one cell of the navigation grid wide: single file) at about a third and two thirds of the
-   way across. Only with REWORK.b7c (src/sim/rework-7c.js): with it off the map is never listed or played. Node order: 0 the west
+   way across. Node order: 0 the west
    Refinery, 1 the centre (the Supply Cache), 2 the east Refinery (the three spots the AI knows from Classic), then the rest.
    canyon: the spots the rockslide event uses (src/sim/rework-7c.js): the passages (x of the open column, the wall's y span), the
    Floor's chokes and its middle. */

@@ -397,10 +397,8 @@ function onAbilCast(g, a, lit) {
   else if (a.k === 'mwarp') sfx('warp', w.x); // the channel (drawn by drawAbilities); the arrival is heard where it is seen
   else if (a.side === myS()) sfx('uplink');
 }
-// The Purification Beam's strip (v2.28): its two ends along the lane, the start being the end away from the target side
-const beamEnds = a => { const h = ABIL.beam.len / 2 * dirOf(a.side); return [a.u - h, a.u + h]; };
 // What the player may see of an enemy ability that covers more than one spot (v2.28): any of its points in view
-const beamSeen = (a, lit) => a.side === myS() || (a.du !== undefined ? beamPts7f2(a).some(p => lit(p[0], p[1])) : beamEnds(a).some(u => lit(u, a.v))) || lit(a.u, a.v); // v3.16 (b7f2): a free-aimed strip's start, middle and end
+const beamSeen = (a, lit) => a.side === myS() || beamPts7f2(a).some(p => lit(p[0], p[1])) || lit(a.u, a.v); // v3.16 (b7f2): a free-aimed strip's start, middle and end
 // v3.16 (b7f2): a free-aimed Beam's strip: its start, middle and end points; its four corners; the point x along it
 const beamPts7f2 = a => { const l = ABIL.beam.len; return [[a.u, a.v], [a.u + a.du * l / 2, a.v + a.dv * l / 2], [a.u + a.du * l, a.v + a.dv * l]]; };
 const beamAt7f2 = (a, x, y = 0) => [a.u + a.du * x - a.dv * y, a.v + a.dv * x + a.du * y];
@@ -448,7 +446,7 @@ function onStrike(g, a, lit) { // the blast is drawn where the player may see it
 // Drawn straight from the SIM's ability list, outside the pools, so the quality fallback can never cut a strike warning
 function drawAbilities(c, g, lit, time) {
   for (const a of g.abil) {
-    if (a.k === 'beam') { if (beamSeen(a, lit)) drawBeamStrip(c, g, a, time); continue; } // v2.28
+    if (a.k === 'beam') { if (beamSeen(a, lit)) drawBeamStrip7f2(c, g, a, time); continue; } // v2.28
     if (a.k === 'mwarp') { drawMassWarp(c, g, a, lit, time); continue; }
     if (!abilSeen(a, lit)) continue;
     const w = P(a.u, a.v), A = ABIL[a.k], ry = DY;
@@ -486,36 +484,6 @@ function drawAbilities(c, g, lit, time) {
       c.fillText(left.toFixed(1), w.x, w.y - A.r * ry - 8);
     }
   }
-}
-// Purification Beam (v2.28): during the warning, the strip outlined in pale violet-white with a countdown; then a column
-// of light sweeps along it, leaving a fading scorched band behind the head
-function drawBeamStrip(c, g, a, time) {
-  if (a.du !== undefined) return drawBeamStrip7f2(c, g, a, time); // v3.16 (b7f2): a free-aimed Beam
-  const A = ABIL.beam, [u0, u1] = beamEnds(a), y0 = P(0, a.v - A.w).y, y1 = P(0, a.v + A.w).y, lo = Math.min(u0, u1), wdt = Math.abs(u1 - u0);
-  const warm = g.t - a.t0, left = A.delay - warm;
-  if (left > 0) {
-    const k = clamp(warm / A.delay, 0, 1), pulse = 0.6 + 0.4 * Math.sin(time * 12);
-    c.fillStyle = `rgba(200,225,255,${0.08 + 0.12 * k})`; c.fillRect(lo, y0, wdt, y1 - y0);
-    c.strokeStyle = `rgba(190,215,255,${0.55 + 0.45 * pulse})`; c.lineWidth = 2; c.setLineDash([8, 6]); c.strokeRect(lo, y0, wdt, y1 - y0); c.setLineDash([]);
-    c.strokeStyle = 'rgba(235,245,255,0.85)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(u0, y0); c.lineTo(u0, y1); c.stroke(); // where the sweep starts
-    const ax = u0 + (u1 - u0) * 0.5, ay = (y0 + y1) / 2, d = Math.sign(u1 - u0); // an arrow along the sweep
-    c.beginPath(); c.moveTo(ax - d * 14, ay); c.lineTo(ax + d * 10, ay); c.moveTo(ax + d * 4, ay - 5); c.lineTo(ax + d * 10, ay); c.lineTo(ax + d * 4, ay + 5); c.stroke();
-    c.fillStyle = '#fff'; c.font = '700 14px -apple-system,system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(left.toFixed(1), a.u, y0 - 8);
-    if (left < 0.7) { const b = 1 - left / 0.7; c.strokeStyle = `rgba(215,200,255,${0.25 + 0.5 * b})`; c.lineWidth = 2 + b * 5; c.beginPath(); c.moveTo(u0, y0 - 600); c.lineTo(u0, (y0 + y1) / 2); c.stroke(); } // the beam descends
-    return;
-  }
-  const at = a.done ? 1 : a.at, hx = u0 + (u1 - u0) * at, fade = a.done ? clamp((a.end - g.t) * 4 + 0.3, 0, 1) : 1;
-  c.globalCompositeOperation = 'lighter';
-  c.fillStyle = `rgba(170,150,255,${0.22 * fade})`; c.fillRect(Math.min(u0, hx), y0, Math.abs(hx - u0), y1 - y0); // the burned band
-  if (!a.done) {
-    const gr = c.createLinearGradient(0, y0 - 420, 0, (y0 + y1) / 2);
-    gr.addColorStop(0, 'rgba(200,190,255,0)'); gr.addColorStop(1, 'rgba(235,240,255,0.9)');
-    c.fillStyle = gr; c.fillRect(hx - 7, y0 - 420, 14, (y1 - y0) / 2 + 420);
-    c.fillStyle = 'rgba(255,255,255,0.95)'; c.fillRect(hx - 2, y0 - 420, 4, (y1 - y0) / 2 + 420);
-    stamp(c, GLOW.white, hx, (y0 + y1) / 2, A.w * 1.1, 0.9); stamp(c, GLOW.cyan, hx, (y0 + y1) / 2, A.w * 1.6, 0.7);
-    if (VFX.rnd() < 0.8 * QMUL[VFX.q]) vPart(hx + vr(-4, 4), vr(y0, y1), vr(-30, 30), vr(-90, -30), vr(0.3, 0.6), 2, 1, '#e6ecff', 0, 0);
-  }
-  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
 }
 // Mass Warp (v2.28): the channel on each chosen unit (a pale column, like a warp-in) and a ring at the cast spot; a matching
 // glow at the warp point. Enemy parts show only where the player can see them; the units themselves are drawn only in view.
@@ -675,14 +643,7 @@ function drawShield(c, u, t) { // a shimmering bubble around a shielded unit, fa
 function drawAim(c, g) {
   if (!aim || !aim.placed) return;
   const A = ABIL[aim.k], w = P(aim.u, aim.v), col = aim.ok ? AB_COL[aim.k] : '#ff4d4d';
-  if (aim.k === 'beam' && aim.du !== undefined) { drawBeamStrip7f2(c, g, aim, 0, true, col); return; } // v3.16 (b7f2): the free-aimed strip, from the spot along the drag (or toward the enemy HQ)
-  if (aim.k === 'beam') { // v2.28: the strip it will sweep, and which way
-    const v = beamV6g(g, aim.u, aim.v), [u0, u1] = beamEnds({ u: aim.u, side: myS() }), y0 = P(0, v - A.w).y, y1 = P(0, v + A.w).y;
-    c.globalAlpha = 0.16; c.fillStyle = col; c.fillRect(Math.min(u0, u1), y0, Math.abs(u1 - u0), y1 - y0);
-    c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = 2.4; c.setLineDash([8, 6]); c.strokeRect(Math.min(u0, u1), y0, Math.abs(u1 - u0), y1 - y0); c.setLineDash([]);
-    c.globalAlpha = 0.5; c.lineWidth = 1.2; c.beginPath(); c.ellipse(w.x, w.y, A.r, A.r * DY, 0, 0, 7); c.stroke(); c.globalAlpha = 1; // tap inside to confirm
-    return;
-  }
+  if (aim.k === 'beam') { drawBeamStrip7f2(c, g, aim, 0, true, col); return; } // v3.16 (b7f2): the free-aimed strip, from the spot along the drag (or toward the enemy HQ)
   if (aim.ok && aim.k === 'mwarp') { // v2.28: the units that will warp, and where to
     const wp = warpAt(g, myS()), q = P(wp.u, wp.v); // v2.96: warpAt (b6f) c.strokeStyle = col; c.lineWidth = 1.2; c.globalAlpha = 0.9;
     for (const e of mwarpPick(g, myS(), aim.u, aim.v)) { const p = P(e.u, e.v); c.beginPath(); c.ellipse(p.x, p.y, 9, 4, 0, 0, 7); c.stroke(); }

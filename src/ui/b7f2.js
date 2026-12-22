@@ -1,5 +1,5 @@
 /* ---------- Batch 7f2 (v3.16): the free-aim Beam's taps and drags, the frame-rate readout, the stress test (docs/MAPS.md "7f2") ----------
-   - The Purification Beam (a game with REWORK.b7f2): a tap on a spot you can see places the strip there, sweeping toward the enemy
+   - The Purification Beam: a tap on a spot you can see places the strip there, sweeping toward the enemy
      HQ; a drag from the spot sets the sweep's direction; a tap inside the strip confirms. Fog: "Can't target fog".
    - Show frame rate (Settings, off by default, FPS7_KEY): frames per second and milliseconds a frame in the corner during a match,
      from the frame loop's own timing (fps7Tick), refreshed 4 times a second.
@@ -24,7 +24,6 @@ function fps7Tick(dms, wms) {
 const STRESS7 = { on: false, t0: 0, dur: 30, f: [], map: 'dustbasin', res: null };
 const STRESS7_AT = { dustbasin: [[200, -300], [560, -300]], classic: [[950, 0], [1350, 0]] }; // each side's spot (Dust Basin: the west home field)
 function stress7f2(map = 'dustbasin') {
-  if (map === 'dustbasin' && !REWORK.b7f) return toast('The stress test needs Dust Basin (Batch 7f on)', 'warn');
   tutOff(); trOff(); clearTimeout(endTimer); endTimer = null;
   game = newGame('normal', { map, seed: 20261206, countdown: 0, factions: ['lastfist', 'axiarchs'] });
   game.noStorm = true; game.spectate = true; game.stress = true; // never saved (spectate)
@@ -62,7 +61,7 @@ function stress7Tick(dms) {
   $('bSt7Tr').addEventListener('click', () => { STRESS7.on = false; game = null; document.body.classList.remove('spectate'); hideOverlay(); trOpen(); });
 }
 /* ---- the Purification Beam's aim (a game with b7f2) ---- */
-const beam7f2Aim = () => !!(aim && aim.k === 'beam' && game && rwB7f2(game));
+const beam7f2Aim = () => !!(aim && aim.k === 'beam' && game);
 function beamPlace7f2(u, v, dir) {
   const r = abilityCheck(game, myS(), 'beam', u, v), [du, dv] = beamDir7f2(game, myS(), u, v, dir);
   Object.assign(aim, { placed: true, u, v, du, dv, ok: r.ok, msg: r.msg || '' });

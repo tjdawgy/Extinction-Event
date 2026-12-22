@@ -1,4 +1,5 @@
 /* ---------- Batch 7d (v3.11, docs/MAPS.md "7d", docs/BALANCE_AUDIT.md section 24): Shattered Isles, the rising sea, fair meteors ----------
+   v3.19 (batch 8a): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    One switch, REWORK.b7d (rwB7d), stored per game in g.rw, on by default, with a Test Range switch ("Batch 7d isles"). Off: v3.10
    exactly (FP_V310): Shattered Isles is never listed and can't be played (newGame refuses it), meteors and rockfalls are 7c's
    40 + 12%, Rift Canyon is its v1 map, and nothing below runs.
@@ -6,7 +7,7 @@
    - Meteors and rockfalls (impact7b, impact7c, slide7c through hurt7b and pct7d): each hit takes B7D.met.pct (35%) of the unit's max
      health off its health and the same share of its max shields off its shields, each from its own pool, nothing else counted
      (no armour, cover, brace or corrosion); a giant meteor B7D.met.big (70%) of each.
-   - Rift Canyon v2 (RC7D below, chosen per game: rcVar7d): both Floor chokes 20 px wider (open y 20 to 125), and each burrow passage
+   - Rift Canyon v2 (below; its v1 is only the base it is made from): both Floor chokes 20 px wider (open y 20 to 125), and each burrow passage
      two navigation cells wide (two abreast) at B7D.rift.slow (75%) speed (R7C.slow); everything else is v1's.
    - The Rift Canyon AI's rubble rule (ai7c) prices the way around at one speed for every faction (B7D.ai.spd), so a swarm of fast
      units clears a pile exactly when a slow army would; the flank count (X.flR) counts units that crossed into the other lane.
@@ -23,12 +24,10 @@
      (the south lane closed until low tide), the first islands' nodes too.
    - The AI (ai7d, from ai7b): aircraft take and hold the cliff islands by personality and contest the enemy's it can see; nodes about
      to flood dropped (doom7d), units pulled off ground about to go deep (out7d), the south lane left while it closes (shut7d). */
-REWORK.b7d = true; RW_KEYS.push('b7d');
-const rwB7d = g => !!(g && g.rw && g.rw.b7d);
 const B7D = {
   met: { pct: 0.35, big: 0.70 },
   rift: { slow: 0.75 },
-  sea: { tide: 90, half: 45, ramp: 10, deep: 0.5, ahead: 5, doom: 20 },
+  sea: { tide: 90, half: 45, ramp: 10, deep: 0.5, doom: 20 },
   ai: { spd: 35, air: { boomer: 1, economist: 2, turtle: 2 }, cut: 0.7, every: 3, hold: 40, flee: 1.6 },
 };
 EV7B.T.isles = { kind: 'sea', name: 'Rising sea', warn: 855, s1: 900, s2: 1140, s3: 1380 }; // Warning 14:15, Stage 1 15:00, Stage 2 19:00, Stage 3 23:00
@@ -45,7 +44,7 @@ function pct7d(g, e, frac) {
 }
 const met7d = (g, big) => big ? B7D.met.big : B7D.met.pct;
 /* ---- Rift Canyon v2 (b7d): wider chokes, two-abreast passages ---- */
-const RC7D = (() => {
+MAPS.riftcanyon = (() => { // v2
   const m = JSON.parse(JSON.stringify(MAPS.riftcanyon)), W = m.size.w, mx = p => [W - p[0], p[1]];
   m.v = 2;
   const wallW = m.blockers.find(b => b.id === 'wallW').poly.map(([x, y]) => [x === 750 ? 730 : x, y]); // the passage two cells wide (open x 740 to 780)
@@ -55,9 +54,6 @@ const RC7D = (() => {
   m.canyon.pass = [{ x: 760, y0: -130, y1: 20, w: 40 }, { x: W - 760, y0: -130, y1: 20, w: 40 }];
   return m;
 })();
-const RC_VAR = { 1: MAPS.riftcanyon, 2: RC7D };
-// The Rift Canyon a game plays: v2 with b7d on, v1 off (newGame; a save's map version, deserialize)
-function rcVar7d(v) { const m = RC_VAR[v]; if (m) MAPS.riftcanyon = m; return !!m; }
 /* ---- The rising sea ---- */
 const sea7d = g => !!(g && g.x7b && g.x7b.m === 'sea');
 // The sea level at event time t, in steps: 0 before Stage 1; one more step at each stage; the tide one more for the second half of
@@ -104,10 +100,10 @@ function setup7d(g) {
 // the navigation overlay for AI paths around deep water
 function sea7dTick(g, T, t, st, dt) {
   const X = g.x7b, S = B7D.sea;
-  X.L = level7d(T, t); X.La = level7d(T, t + sea7e(g)); // v3.13 (b7e): 10 s ahead
+  X.L = level7d(T, t); X.La = level7d(T, t + B7E.ahead); // v3.13 (b7e): 10 s ahead
   const lr = level7d(T, t + S.ramp);
   if (Math.abs(lr - X.L) > 0.005) X.Lt = lr; else { const td = tide7d(T, t); X.Lt = level7d(T, t + Math.min(td.toHi, td.toLo) + S.ramp); }
-  if (rwB7e(g)) sea7eTick(g, T, t); // v3.13 (b7e): the ripple line 10 s ahead, high tide announced 10 s before (src/sim/rework-7e.js)
+  sea7eTick(g, T, t); // v3.13 (b7e): the ripple line 10 s ahead, high tide announced 10 s before (src/sim/rework-7e.js)
   if (t >= T.s1) { const k = Math.floor((t - T.s1) / S.half); if (k !== X.tp) { const was = X.tp; X.tp = k; if (was >= 0 || k > 0) { const td = tide7d(T, t); ev(g, { type: 'ev7dTide', hi: td.hi, st, toHi: td.toHi, toLo: td.toLo }); } } }
   if (Math.floor(t / EV7B.tick) !== Math.floor((t - dt) / EV7B.tick)) { nodes7d(g); units7d(g, EV7B.tick); }
   if (X.La > 0 && NAV.on) { navSea7d(g); NAV.x7 = X; NAV.x7d = [!!g.sides[0].direct, !!g.sides[1].direct]; }
@@ -187,7 +183,7 @@ function tideText7d(e) {
 /* ---- The AI on Shattered Isles (ai7b calls ai7d; nothing runs on any other map) ---- */
 // Its aircraft: a cliff group (side.cl7: node id, unit ids) takes a neutral or enemy cliff node it can see the way to, by personality
 // how many aircraft (B7D.ai.air), its own first, then the centre, then the enemy's; called off when enemy aircraft there are much
-// stronger. Its ground units: off ground going deep within B7D.sea.ahead s (after its reaction time).
+// stronger. Its ground units: off ground going deep within B7E.ahead s (after its reaction time).
 function ai7d(g, s, D, mine, theirs) {
   const X = g.x7b, side = g.sides[s], C = side.x7 || (side.x7 = { dodge: 0, out: 0 });
   // ground units about to stand in deep water: out, after the reaction time
@@ -245,7 +241,7 @@ function cliffMove7d(g, u, d, best, dt, sp) {
 }
 // The plan on Shattered Isles: an air building (the 'techlab' role of every faction) after its first production buildings
 function plan7d(g, p) {
-  if (!MAP.isles || !rwB7d(g) || !p || p.includes('techlab')) return p;
+  if (!MAP.isles || !p || p.includes('techlab')) return p;
   const k = Math.min(p.length, Math.max(3, p.indexOf('factory') + 1));
   return p.slice(0, k).concat('techlab', p.slice(k));
 }
