@@ -85,7 +85,7 @@ table(['', 'Frontier', 'Dust Basin'], [['siege commits (all matches)', String(kk
 const T8 = (ms, k) => ms.flatMap(m => m.sides.map((x, i) => x.persona === 'turtle' ? ((m.x7h && m.x7h.k7s || [])[i] || {}) : null).filter(Boolean)).filter(x => k === undefined || x.t8f === k);
 table(['', 'Frontier', 'Frontier at 7h', 'Dust Basin', 'Dust Basin at 7h'], [
   ['sieges started', ...[R, R7h, D, D7h].map(x => String(kk(x, 'n')))], ['given up', ...[R, R7h, D, D7h].map(x => `${kk(x, 'off')} (${pc(kk(x, 'off') / Math.max(1, kk(x, 'n')))}%)`)], ['led by long guns', String(kk(R, 'ld')), '-', String(kk(D, 'ld')), '-']]);
-for (const [lbl, ms] of [['Frontier', R], ['Dust Basin', D]]) { const n = T8(ms).length, own = T8(ms, 0), f = T8(ms, 1); say(`Turtle sides (${lbl}): ${n}. Already attacking by 19:30: ${own.length}; the committed attack at 19:30: ${f.length}; neither (the match ended first): ${n - own.length - f.length}.`); say(''); }
+for (const [lbl, ms] of [['Frontier', R], ['Dust Basin', D]]) { const n = T8(ms).length, own = T8(ms, 0), f = T8(ms, 1); const none = ms.flatMap(m => m.sides.map((x, i) => x.persona === 'turtle' && (((m.x7h && m.x7h.k7s || [])[i] || {}).t8f === undefined) ? m.t : null)).filter(t => t !== null), late = none.filter(t => t > 1170); say(`Turtle sides (${lbl}): ${n}. Already attacking by 19:30: ${own.length}; the committed attack at 19:30: ${f.length}; the match ended by 19:30 without either: ${none.length - late.length}; it went on and neither is recorded: ${late.length}.`); say(''); }
 
 // 5. Ferals
 say('## 5. Ferals'); say('');
@@ -111,7 +111,7 @@ say('## 7. Stuck units (a ground unit on a move order within 8 px for over 10 s)
 for (const [lbl, ms, sk, old] of [['Frontier', R, skR, R7h], ['Dust Basin', D, skD, D7h]]) {
   const st = ms.flatMap(m => (m.stk7 || []).map(x => ({ ...x, seed: m.seed, f: m.f }))), W = lbl === 'Frontier' ? 2900 : 1900;
   const ost = old.flatMap(m => m.stk7 || []);
-  say(`${lbl}: in ${sk.length} of ${ms.length} matches, ${st.length} units (west side's ${st.filter(x => x.side === 0).length}, east side's ${st.filter(x => x.side === 1).length}; in the west half ${st.filter(x => x.u < W / 2).length}, the east half ${st.filter(x => x.u >= W / 2).length}); longest ${st.length ? Math.max(...st.map(x => x.s)) + ' s' : '-'}. At 7g (v3.17): ${old.filter(m => (m.stk7 || []).length).length} of ${old.length} matches, west side's ${ost.filter(x => x.side === 0).length}, east side's ${ost.filter(x => x.side === 1).length}.`); say('');
+  say(`${lbl}: in ${sk.length} of ${ms.length} matches, ${st.length} units (west side's ${st.filter(x => x.side === 0).length}, east side's ${st.filter(x => x.side === 1).length}; in the west half ${st.filter(x => x.u < W / 2).length}, the east half ${st.filter(x => x.u >= W / 2).length}); longest ${st.length ? Math.max(...st.map(x => x.s)) + ' s' : '-'}. At 7h (v3.18): ${old.filter(m => (m.stk7 || []).length).length} of ${old.length} matches, west side's ${ost.filter(x => x.side === 0).length}, east side's ${ost.filter(x => x.side === 1).length}.`); say('');
   if (st.length) table(['seed', 'side', 'faction', 'type', 'at', 's', 'at time'], st.sort((a, b) => b.s - a.s).slice(0, 12).map(x => [String(x.seed), x.side ? 'east' : 'west', FN[x.f[x.side]] || '?', x.type, `${x.u}, ${x.v}`, String(x.s), mmss(x.t)]));
 }
 

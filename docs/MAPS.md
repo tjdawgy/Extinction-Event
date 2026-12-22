@@ -788,7 +788,9 @@ in v3.18 resumes with it off.
 - **The stuck spot**: the two-cell tip of the cliff by each far mesa's ramp is open ground (`nav8a`), on both sides alike.
 
 ### Self-play (docs/BALANCE_AUDIT.md section 29)
-SELFPLAY8A
+- 108 Frontier + 54 Dust Basin, report only. Frontier: Last Fist 38%, Bloomhost 24%, Axiarchs 47%; 30 draws; median 21:45; sides
+  44 / 56%; Turtle 28%, Economist 33%; 470 of 578 sieges given up (as in 7h); stuck units in 6 matches. Dust Basin: 58 / 36 / 50%,
+  2 draws, stuck units in 13 of 54, nearly all on the crater's rim by its openings.
 
 ## Later
 

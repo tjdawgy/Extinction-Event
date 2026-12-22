@@ -1925,3 +1925,67 @@ time for 2.25× the pixels. Headless Chromium draws in software; a phone's GPU s
   `bE`) or give route `b` a waypoint in the ramp's middle.
 - **Dust Basin stuck 6 of 54**: spread out, no hot spot; 4 of 8 Last Fist infantry and vehicles in the west half.
 - The AI reads a pack's exact health (it never fogs the Ferals out once seen): a small fog leak, allowed because packs never move.
+
+## 29. After batch 8a (v3.19): the switches made permanent, StarCraft-style controls, better fog, open-map AI fixes
+
+Part A made 7b2 to 7h permanent with no change to play (FP_V318 reproduced on all seven matches; audit/logs-p1/b8a/identity8a.txt).
+Part B is one switch, `REWORK.b8a` (src/sim/rework-8a.js), on by default; off = v3.18 exactly (FP_V318), every switch on = FP_V319.
+What it does is in docs/MAPS.md "8a". New numbers: unit sight × 1.5, Watchtower nodes 640, lane-map watchtowers 750, the guard leash
+150; the AI's: siege kept at 1.3×, the Turtle's attack at 19:30, its own half's packs from 8:00, at least two sturdy units (30% of
+the value) against Ferals. No unit's or building's health, damage or cost changed. Report only: nothing was tuned on these results.
+
+### 29.1 Self-play (108 Frontier + 54 Dust Basin, Hard vs Hard, persona-balanced, every switch on, `--maxT 1810`)
+0 errors, b8a on in all 162; every AI plays in its own fog, as in a normal match. Each faction starts equally often on both sides in
+every matchup (tests/rework-8a.test.js; the harness already did this). The run was stopped once by a two-hour limit and resumed from
+its finished matches; no match was played twice. Logs audit/logs-p1/selfplay8a-fr600, -fr1000, -dust600; report audit/sim/b8a-report.js
+→ audit/logs-p1/b8a/report8a.md.
+
+| bar | result | |
+|---|---|---|
+| Frontier: draws at most 8 | 30 (7h: 23) | **missed** |
+| Frontier: every faction 30-65% | 38 / 24 / 47% | **missed** (Bloomhost) |
+| Frontier: every personality 35-65% | 47 / 33 / 28% | **missed** (Economist, Turtle) |
+| Frontier: stuck over 10 s in at most 2 matches | 6 (7h: 13) | **missed** |
+| Dust Basin: stuck over 10 s in at most 2 matches | 13 of 54 (7h: 6) | **missed** |
+| Frontier: median at most 22:00 | 21:45 (7h: 20:16) | met |
+| Frontier: each start side 40-60% (of decided) | 44 / 56% (7h: 39 / 61%) | met |
+| Dust Basin: every faction 30-65% | 58 / 36 / 50% (7h: 69 / 31 / 47%) | met |
+
+| | Last Fist | Bloomhost | Axiarchs | Boomer | Economist | Turtle | west / east |
+|---|---|---|---|---|---|---|---|
+| Frontier | 38% (27-49) | 24% (15-35) | 47% (36-59) | 47% (36-59) | 33% (24-45) | 28% (19-39) | 44 / 56% |
+| Dust Basin | 58% (42-73) | 36% (22-52) | 50% (34-66) | 53% (37-68) | 47% (32-63) | 44% (30-60) | 54 / 46% |
+
+Matchups and start side per faction are in report8a.md. A draw counts as not won, so 30 draws lower every Frontier figure.
+Nearly every change from 7h is inside the intervals: these are different matches, not the same ones replayed with the switch off.
+
+| Frontier | 8a | 7h |
+|---|---|---|
+| sieges started / given up | 578 / 470 (81%) | 546 / 437 (80%) |
+| sieges led by long guns | 21 | - |
+| units lost to Ferals a side: Last Fist / Bloomhost / Axiarchs | 20 / 32 / 21 | 21 / 35 / 22 |
+| Turtle win rate | 28% | 28% |
+
+Turtle sides on Frontier (72): 36 attacked on their own by 19:30, 7 made the committed attack at 19:30 (0 wins, 3 draws, 4 losses), 28 matches
+ended first, and one (seed 1119, over at 20:01) has neither on record. On Dust Basin two more have neither (seeds 687 and 683; the
+second went on to 21:04).
+
+Frame time (Stress test, Smooth, headless): no fog 77.3 ms, the new fog 82.9, v3.18's fog 79.8 a frame, which is within the noise;
+drawing the fog itself 0.10 ms (v3.18: 0.05).
+
+### 29.2 Flags (best-guess causes and suggested changes; nothing tuned)
+- **Frontier draws (30).** 19 of the 30 have a Turtle in them, 14 are Last Fist against Bloomhost. The siege rule doesn't end
+  stalemates: a drawn match has 7.3 siege commits, a decided one 4.6, and 81% are given up as before. The long guns led only 21 of
+  578: most armies hold too little that outranges a Turret, and Bloomhost never led one. Suggested: have the AI build siege units
+  before it commits (two or more for the guns it knows), rather than only using those it happens to have.
+- **Bloomhost 24% on Frontier.** The same as 7h. The Feral mix rule saved only about 3 units a side a match, so Ferals were not the
+  main cause. Its sieges are given up most (191 of 221). Suggested: a siege unit or a timing for Bloomhost on long maps.
+- **Turtle 28%, Economist 33% on Frontier.** The committed attack came in 7 of 72 sides and won none. Suggested: attack earlier
+  (15:00-16:00), with siege units, instead of at 19:30 with whatever is there.
+- **Dust Basin stuck units (13 of 54).** 20 of 22 stood on the crater's rim by its openings (about 1040-1225, -70 to -265, or its
+  image), where 7 of 7h's 8 were too: an old spot, met more often. The likely reason is that wider sight and the siege's own spots send more
+  units round that rim, but it isn't proved. Suggested: round the rim's corners as `nav8a` did on Frontier.
+- **Frontier stuck units (6).** One unit each, at most 19 s; one (1263, 433) is near the ramp corner that was opened, where 7h had 6.
+- **Axiarchs by side on Frontier:** east 22-10-4, west 12-12-12 (7h: 28-5 and 14-10, draws aside). The bar for sides is met, but the
+  lean is in the same seat twice; unproved whether chance.
+- **Turtles without an attack on record:** three sides (above). The rule needs an army to send; most likely they had none left. Not checked.

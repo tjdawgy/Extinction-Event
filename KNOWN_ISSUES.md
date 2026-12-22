@@ -2,6 +2,21 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## StarCraft-style controls, better fog, open-map AI fixes (v3.19, batch 8a): docs/MAPS.md "8a", docs/BALANCE_AUDIT.md section 29
+- **Switch:** `REWORK.b8a` (on by default; Test Range "Batch 8a controls"); off = v3.18 exactly (FP_V318). The switches 7b2 to 7h are permanent. A match saved in v3.18 resumes with the old rules.
+- **Self-play (108 Frontier + 54 Dust Basin, report only):** Frontier 38 / 24 / 47%, 30 draws, median 21:45, sides 44 / 56%. Dust Basin 58 / 36 / 50%, 2 draws.
+- **Open (missed bars):**
+  - Frontier draws 30 of 108 (bar 8); 470 of 578 sieges given up; long guns led only 21.
+  - Bloomhost 24%, Turtle 28%, Economist 33% on Frontier. The Turtle's committed attack won 0 of 7.
+  - Stuck units: Dust Basin 13 of 54 (the crater's rim by its openings), Frontier 6 of 108 (bar 2 each).
+- **Flags:**
+  - Units on a Move walk past enemies and can die doing it; Hold units are never pushed, so they can stay stacked.
+  - A Leviathan's run or a Dreadthorn's charge can overshoot the 150 leash a little.
+  - Snipers now see their whole range without a spotter (sight 1.5×).
+  - Rift Canyon v2: a rubble pile on a choke leaves a one-cell gap, so units walk past it (already so in v3.18).
+  - Three Turtle sides played past 19:30 with no attack on record (likely no army left; not checked).
+- **Not verified on a real iPhone:** the new controls, press and hold (550 ms) against the selection box, the fog's look and frame rate, Attack on the small minimaps.
+
 ## Neutral guardians, the Frontier draw fix, the mirror check, Sharpness (v3.18, batch 7h): docs/MAPS.md "7h", docs/BALANCE_AUDIT.md section 28
 - **Switch:** `REWORK.b7h` (on by default; Test Range "Batch 7h guardians"); off = v3.17 exactly (FP_V317). Sharpness has no switch.
 - **Self-play (108 Frontier + 54 Dust Basin, report only):** Frontier Last Fist 36%, Bloomhost 24%, Axiarchs 58%; 23 draws; median 20:16; Ferals cleared in 106-108 of 108; first clearer wins 61%. Dust Basin 69 / 31 / 47%.
