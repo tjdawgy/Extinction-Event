@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.9.2**
+Version: **GA v0.11.4**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -621,13 +621,160 @@ crates 34.7-43.9 m apart; another level from yours in 60/60 sets (Outpost 59/60:
 that once). Waves 1-7 played with the bot on each: 2 crates after waves 2-5, 3 after 6; taking one swapped the right slot
 and left the other crates in place; no errors.
 
+## Upgrades between waves (GA v0.10)
+When a wave is cleared the game pauses (`state==='pick'`) and three upgrade cards come up (`openUp`, `#upg`); the
+pick (`pickUp`, `takeUp`) happens before that wave's crates land (`waveCrates`). Taps in the first half second are ignored
+(a thumb may still be on Fire). Keys 1-3 pick on desktop. Upgrades last for the run (`U.t`, cleared by `upReset`).
+Numbers are in `UPN`, the cards in `UPS`: name, icon, card line, pause-screen line, and `ok` (a card that can't help is never
+offered: Shield Breaker is off against the Bloomhost). Each of the three cards is rare 12% of the time (`UPN.rare`).
+- Common (up to 3 levels each): Tough (+20 max health, and heals 20), Quick Hands (reload 20% shorter), Spring Legs (the whole
+  double jump 25% higher), Shield Breaker (+30% to Axiarch shields or Titan armour), Vampire Rounds (a kill heals 5), Fleet Foot
+  (walk and sprint +10%), Steady Aim (20% less spread and recoil), Deep Mags (+30%, at least one round), Second Wind (healing
+  starts after 4 → 2 → 1 → 0.5 s, 50% faster a level), Swap Master (twice as fast), Blast Shield (own blasts half, hazards −25%),
+  Bounty (+1 crate a wave), Light Specialist (+25%), Heavy Specialist (standard guns +15%), Overkill (every gun +15%),
+  Scavenger (20% of kills drop a health pack, +15), Crouch Runner (one level: full speed crouched).
+- Rare (once each): Last Stand (once a run a killing blow leaves 1 health and 3 s unhurtable), Headhunter (head hits 1.25×,
+  Longshot 2.5×), Chain Reaction (1 kill in 4 explodes: 50 damage within 3.5 m, never you), Air Jump (a third jump), Self
+  Loader (the holstered gun reloads in 2 s), Guard Plate (blocks one hit of 8 or more every 15 s), Adrenaline (a kill: 25%
+  faster for 3 s).
+- Quick Hands, Steady Aim, Swap Master, Blast Shield multiply level on level; the damage ones add within one upgrade, and
+  different upgrades multiply.
+- Shown as small icons under the health bar (`#urow`) and with their effects on the pause screen (`#pzU`, scrolls).
+- Tests: `node dev/uptest.js [cards,nums,fuzz,shots]` (parts run side by side): cards by real taps on three maps, every
+  number measured, caps, rare share (11.8%), 200 runs to an empty pool, high jumps on every map. `dev/kit.js`'s
+  `deploy(page,map,foe,up)` skips the cards by default (1), shows them (0) or picks at random (2).
+  Screenshots: `screenshots/upgrade-*.png`.
+
+## Bosses (GA v0.10.1)
+Every 5th wave (`BSS.every`), every faction: the Last Fist's Titan (see "Enemy factions", unchanged), the Bloomhost's Brood Queen,
+the Axiarchs' Sovereign. About 40% of the way into the wave, with fewer others (30% fewer Swarmers, 3 fewer Shardlings). A flat red
+bar announces each boss with its name and a hint (`bossBan`, `#bban`, 3.2 s); the health bar (`#boss`) has the boss's name, a tick at
+half and, for the Sovereign, a blue shield bar. The Queen's and the Sovereign's second phase starts at 50% health, once (`e.ph`).
+Bosses never get pushed by others, can't be frozen, only slowed; their health doesn't grow with the wave.
+- Both: 0.8x damage from every gun but the Gauss Rifle and the Breacher (1.6x); a slam round their feet when you're within ~4.7 m
+  (a red marker 0.7-0.8 s first). They walk to you until they see you within `near`, hold below in sight where they can't climb, and
+  look for a spot to shoot from (`siegeWalk`, shared with the Titan). Unseen for 12 s (`BSS.lost`), or stopped by the stuck backstop,
+  they move to a spot 12-45 m away with a clear line to you (`bossMove`, `podSiege`): the Queen burrows, the Sovereign warps.
+- **Brood Queen** (`BSS.queen`, 2000 health, 1.8 m/s): acid globs (red marker for the 1.4 s flight, 22 damage, then a 2.6 m acid pool for
+  4.5 s, 6 every 0.7 s; `lfLob` kind 'a', `acidLand`, `updatePools`); 3 Swarmers every 6.5 s (8 of hers alive at most, 32 in all);
+  the pale egg sac on her back takes double damage from bullets, discs and blasts that reach it (`sacHit`; GA v0.11: a blast within 0.9 m of the sac's surface, `SACB`, counts as on it and does its full damage, not reduced by the distance to her body's centre). Second phase: 1.4x as
+  fast, burrows every 12 s and comes up beside you (marker 1.6 s, 35 damage, throws you clear), two globs at a time, 4 Swarmers
+  every 4.5 s.
+- **Sovereign** (`BSS.sov`, 1000 health, 800 shield that comes back at 25% a second after 3 s without a hit; the Arc Caster stops it):
+  the judgement beam locks a red line for 2.5 s, then 45 damage if you are still within 0.9 m of it with no cover between; 2 Shardlings
+  every 9 s. Second phase: six red lines over 60 degrees for 2.5 s (the thick one is where it starts), then the beam crosses them in
+  3 s (28 damage, at most once every 1.1 s; run ahead, jump it or take cover); 3 Shardlings every 6 s; 1.35x as fast.
+- Reward: after a boss wave the upgrade cards are rares only, and one crate holds a Gauss Rifle or a Breacher if you carry neither.
+- Measured (`node dev/bosstest.js [high,siege,ttk,tele,dodge,reward,shots] [maps] [foes]`, headless 844 x 390 with touch):
+  waves 5 and 10, seven maps, both factions, the player held on the highest spot: the boss attacked that spot in all 28 runs, second
+  phase at 49.8-50.0%, never stuck for good (one or two moves a run; a 6 s stall in The Spire's far corner, which the 12 s rule ends).
+  Leads: glob 1.4 s, slam 0.73 / 0.83 s, eruption 1.6 s, beam and sweep 2.5 s. Seconds of steady fire to kill, no dodging:
+  Queen Assault Rifle 18.6 (sac 14.1), Gauss Rifle 13.0 (10.8), Breacher 13.4; Sovereign 21.5, 8.8, 16.0. A bot that only walks out
+  of markers and lines took 0 boss damage a minute in the first phase in the open; in Arcology's rooms the Queen's second phase cost it
+  about 235 a minute.
+- The ordinary enemies that used to wait out of sight under Flooded Ruins' highest ledge: fixed in GA v0.11, see "Spots no enemy could reach".
+
+## Spots no enemy could reach, and waves that never stall (GA v0.11)
+Every spot a player can stand on must be reachable: `node dev/reachtest.js [maps]` samples every standable surface each 25 cm (about 1.4 million
+spots on seven maps, 8 s) and lists the patches that neither the routes nor a leap reach. It must print 0 for every map after any map change.
+What it found in v0.10.2 and the fix:
+| Map | Spots | Fix |
+| --- | --- | --- |
+| Flooded Ruins | the roof corner (19, 6, -48) and its twin (-19, 6, 48): the way past the roof's broken patch was too narrow to route | the broken patch is 2 m wide, not 3: a 3 m way past it |
+| Flooded Ruins | the roofs of four wrecked cars; the middle of four 0.7-0.8 m rubble blocks | leaps (below) |
+| Plateau Isle | the tops of all eight standing stones (3.4 m) | leaps up to 3.5 m |
+| Scorched Outpost | the top step of the two stacked-block positions (2.4 m) | leaps |
+| Arcology | nine outer window sills over the hangars and ramps | the windows are shut (glass: shots pass, bodies don't) |
+| Arcology | the slot behind the lab racks (two) | the rack stands against the wall |
+| Arcology | the fountain's middle, two bench tops | leaps |
+| Lava Rift, Cliff Station, The Spire | none | |
+- Leaps (`LEAP`, Swarmers and Shardlings): 0.55 to 3.5 m up (was 0.8 to 3.4); a box stacked on a box no longer counts as a floor between
+  (`standB`); no leap into a wall (`leapWay`); in the air they keep heading for you (`e.lp`; they used to turn away as soon as they were above you).
+- Routes when you stand where none leads (`navFieldL`, `F.fb`): only the spots nearest you seed them (in rounds for whoever has no way there), and a
+  spot with a wall between counts 6 more. Before, enemies could settle 20-30 m off. A player standing still reuses the routes for 3 s.
+- The 15 s rule (`HOLD`, `CB`, `comeBack`): an enemy that has waited 15 s without an attack for a player it can't get at stops waiting. Spitters and
+  Lancers walk to a spot they can shoot you from (`shotSpot`), and come back at one if that fails; Last Fist soldiers come back in a pod at one;
+  melee enemies come back at a spot from which they can walk or leap to you (`meleeSpot`), one every 0.8 s. The stuck backstop does the same
+  once you have stayed put 15 s. Bosses keep their own rule (12 s).
+- A Medic out of your sight walks into it; a Heavy that sees you from beyond 45 m no longer counts as fighting.
+- Tests: `node dev/stalltest.js [maps] [foes] [waves]` (the player held on each map's highest standable spot and on the old bad ones, shooting only
+  what is in view; every wave must end), `node dev/fix11test.js` (the sac, the Arc Caster on the Sovereign).
+
+## Music (GA v0.11.1)
+Ground Assault plays the RTS's songs from `../assets/audio/` (`MUS`); it never adds or changes a music file. When a song is added to or removed
+from `src/ui/sound.js`, change `MUS.list` / `MUS.title` here too.
+- In a match (paused and the upgrade pick too): the four battle songs shuffled, never the same twice in a row, a 2 s crossfade. On the menus: the
+  title theme on a loop, only when the page was opened directly. Embedded (`EMB`), the menus are silent here and the parent page plays its own.
+- `musicTick` runs every 0.2 s and on every tap, and decides what should play (`want`: 't' title, 'b' battle, '' nothing) and does it.
+- iPhone lessons from sound.js, all kept: a fresh `Audio` element per song; each goes through its own gain into `MUSB` in the page's
+  AudioContext (iOS ignores an element's volume); nothing before the first tap; a tap unlocks the preloaded next song; a refused start waits for
+  the next tap; a paused or stuck song (4 s) gets one more play(), then is skipped; a song putting out only zeros gets a fresh element.
+- A song that fails is left out until the next match (`MUS.no`); when all have failed it waits 30 s. Offline (`navigator.onLine`) it stays silent
+  and asks for nothing, and starts by itself once online. Only the song playing and the next one load (about 5 MB each).
+- Effects go through `SFXB`: never connect a sound to `AC.destination`. Settings (in `ga-settings`): `music` on/off, `mus` 0.5, `sfx` 1.
+- Test: `node dev/musictest.js [direct|settings|embedded|broken]` (real taps; `dev/kit.js` serves the songs, and `K.kit.audio` can break them).
+
+## End-of-run summary (GA v0.11.2)
+`#sum`, after a death and after Quit (`endRun` → `runData` → `showSum`); it replaced the start screen's "Redeploy". Quit saves the best wave now.
+- Counted during the run in `RUN` (cleared by `reset`): seconds played (pauses and upgrade picks don't count), kills by type (every kill, as the HUD's
+  counter: a hazard's too), shots and hits, damage by gun.
+- Accuracy: a shot is one pull of the trigger (a Scattergun blast is one; a Flamer or Cryo tick is one) and it hits when it hurts anyone. `SHOT` is the
+  shot being worked out; grenades, rockets and discs carry theirs (`sh`). Burning never counts. A new gun must call `newShot()` when it uses ammo.
+- Damage is what was really taken off shields and health (nothing past a kill). Chain Reaction counts in the total but is not a gun.
+- "Wave N" is the wave reached (as bests are); "waves survived" are the ones cleared. New best! when it beats the saved best (`BEST`); a first run
+  on a pairing gets it from wave 2.
+- Retry (same map and faction), Change map (the start screen), Main menu (the game's main menu: the same as Back to Extinction Event). Taps in the
+  first half second do nothing, so a thumb that was firing can't press one.
+- Test: `node dev/sumtest.js [guns|run|buttons|fit]`.
+
+## Practice (GA v0.11.3)
+"Practice" on the start screen (`PR`, `startPractice`, `leavePractice`; the map is `MAPDEF.practice`, built at startup but not in `MAPS`).
+- The range: a closed lane 35 x 78 m; targets at 5, 15, 30 and 60 m from the firing line, two that slide (2.5 and 5 m/s), a low wall (1.1 m), a ledge
+  (2.5 m) with a ramp. A target's bullseye counts as a head (`hdM`), so the Longshot's double shows there. A map can now set its own `fog`.
+- Setup (the button beside Pause, T on a keyboard) opens the panel and holds the range still: any gun in either slot (picking the gun of the other slot
+  swaps the two), a tap on an enemy puts a dummy out (standing or walking), Enemy shields On/Off (Off also hides Bastions' barriers), Clear the range.
+- Dummies are the real enemies in `E` with `dum`: `dumTick` instead of their AI, so they never attack. At most 8 (the ninth replaces the oldest); one that
+  dies is back after 1.5 s, so a gun can be timed again and again.
+- The readout (`prDps`): damage of the last 3 s, a second; best and total of this burst (a new one after 3 s without a hit).
+- Nothing hurts you (`hurtPlayer` returns), no waves, hazards, crates or upgrades, no summary, and nothing is saved (no bests, no unlocks).
+- Embedded it counts as a match for the messages and the music.
+- Test: `node dev/practest.js [guns|dummies|dps|rules]`. A new gun or enemy type belongs in the panel: guns come from `GUN_IDS`, enemies from `PRF`.
+
+## Unlocks (GA v0.11.4)
+Reaching a wave (its start, on any map against anyone) unlocks starting guns (`UNL`): 5: the standard gun from the Assault Rifle, Scattergun and
+Shredder; 10: the light gun from all of them; 15: any standard gun.
+- Saved as the wave starts, in localStorage `ga-unlocks` (`{"wave":12}`, the highest wave ever reached; try/catch, a broken save reads as none).
+  A saved best counts too, so waves reached before v0.11.4 aren't lost. Practice unlocks nothing.
+- The choice is `g0` / `g1` in `ga-settings`; `loadout()` gives the Pistol or the Assault Rifle where the choice isn't unlocked.
+- The start screen has "Start with" and a button per slot that can be chosen (the picker `#ldp`), and "Next unlock: reach wave X" until wave 15. The
+  summary lists the run's new unlocks (`unl`) in gold.
+- Test: `node dev/unlocktest.js [waves|picker|saves]`.
+
+## Combat feel (GA v0.10.2)
+Block "combat feel" in index.html. All flat with hard edges.
+- Hit direction: `hurtPlayer(d,src)`; every source passes itself ({x,z}: the attacker, the thrower, the meteor, the pod), except
+  lava, deep water and your own grenade, which have none. A red arc (`.hdir`, 4 of them, `HD`, `hitDir`) sits at the screen's edge
+  towards it for 1 s: top = ahead, bottom = behind; it moves as you turn. A new way to hurt the player must pass its source.
+- Markers (your own shots only, `DSRC` set): the crosshair flash as before; gold corners and a tick for a head hit (`headM`, any gun with
+  a head multiplier); a red X and a two-note sound for a kill (`killFx`), gold when the killing hit was to the head. Kills by meteors,
+  lava or water show none.
+- Damage numbers (`dnum`, 16 elements): white body, blue shield, larger gold for head hits and the Queen's sac; hits on the same enemy
+  within a quarter second add up.
+- Deaths (`deathFx`): Bloomhost chunks and a flat splat that fades after 5 s (14 at most); Axiarch shards; Last Fist soldiers topple and
+  fade (5 bodies at most). Chunks and shards are two instanced meshes of 140 pieces (one draw call each); bosses use more, larger ones.
+- Screen shake (`shake(amount,x,y,z,range)`): grenades, shells, globs, slams, eruptions, beams, meteors, rockfalls, drop pods. It moves the
+  picture only (`shakeOn` / `shakeOff` around the render), never the aim; at most 5 cm and under a degree, a quarter of that while zoomed.
+- Settings: Damage numbers (`SET.num`) and Screen shake (`SET.shake`), both on by default, saved in `ga-settings`.
+- Checked by `node dev/feeltest.js [arc,mark,num,death,shake,shots,perf]`. Script time a frame in Arcology with a boss and 14 or more
+  others, headless: Queen 3.2 ms (v0.10.1: 4.0), Sovereign 2.9 (2.9), Titan 3.8 (4.4); not measured on an iPhone.
+
 ## Embedding (GA v0.5)
 Only when the page runs in a same-origin frame (`window.parent !== window` and the
 parent's origin is ours, `EMB`); opened directly, nothing changes. Messages go to the
 parent with `postMessage(msg, location.origin)`:
 - `{ga:'ready'}` once the menu has faded in (the fade's transitionend, or 1.5 s).
-- `{ga:'match-start'}` when Deploy or Redeploy starts a match.
-- `{ga:'match-end'}` when you are back on the start menu after a match (death) or Quit.
+- `{ga:'match-start'}` when Deploy or the summary's Retry starts a match.
+- `{ga:'match-end'}` when a match is over (a death, or Quit) and its summary shows.
 - `{ga:'exit'}` when "Back to Extinction Event" is tapped; the link is not followed.
 From the parent, `{ga:'insets', t, r, b, l}` (pixels) sets the safe-area padding
 (`--sa-t`, `--sa-r`, `--sa-b`, `--sa-l`, clamped to 0-200), because a frame on iPhone
@@ -638,6 +785,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
 - `three.min.js` — three.js r128, bundled locally.
 - `screenshots/` — headless-browser screenshots.
+- `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js` (each has its section above).
 - `dev/` (GA v0.7) — the headless test bot, not part of the game: `kit.js` (serves this folder,
   opens a page at 844x390 with touch, deploys, drives the game fast through `GA.step`, a
   god-mode bot that shoots what it sees), `stuck.js` (10 waves per map and faction, stall
@@ -819,6 +967,20 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.11.4 — unlocks: starting guns to choose from waves 5, 10 and 15; `dev/unlocktest.js`.
+- GA v0.11.3 — the Practice range: targets, dummies of every enemy, any gun in any slot, shields on/off, a damage-a-second readout;
+  `dev/practest.js`.
+- GA v0.11.2 — the end-of-run summary after a death or Quit; Quit saves the best wave too; `dev/sumtest.js`.
+- GA v0.11.1 — battle music in matches and the title theme on the menus (the RTS's own files), Settings: Music, Music volume, Sound Effects
+  volume; `dev/musictest.js`.
+- GA v0.11 — no spot out of every enemy's reach, the 15 s rule (no wave stalls), better leaps and routes to a player off the routes, full Breacher
+  damage on the egg sac; `dev/reachtest.js`, `dev/stalltest.js`, `dev/fix11test.js`.
+- GA v0.10.2 — combat feel: hit-direction arcs, head and kill markers, damage numbers, deaths by faction, screen shake, two Settings
+  switches; `dev/feeltest.js`.
+- GA v0.10.1 — bosses for the Bloomhost (Brood Queen) and the Axiarchs (Sovereign) on waves 5, 10, 15..., each with a second phase at
+  half health; a boss announcement; rare-only cards and a sure Gauss Rifle or Breacher crate after a boss; `dev/bosstest.js`.
+- GA v0.10 — a pick of three upgrade cards after every cleared wave: 24 upgrades (17 common, 7 rare), icons on the HUD and
+  their effects on the pause screen; crates land after the pick; `dev/uptest.js`.
 - GA v0.9.2 — sprint (push the stick to its edge; Shift on desktop): 1.6x speed, gun lowered, gold ring, stronger bob, +5 degree
   view; Fire (after a 0.2 s raise), Zoom and Crouch end it; reloads and jumps keep it. Crouch (a toggle button left of Fire; C
   or Ctrl): eye 1.0 m and a smaller hit box every enemy check uses, half speed, spread and recoil x0.7; Jump stands you up
