@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.11.3**
+Version: **GA v0.11.4**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -740,6 +740,16 @@ from `src/ui/sound.js`, change `MUS.list` / `MUS.title` here too.
 - Embedded it counts as a match for the messages and the music.
 - Test: `node dev/practest.js [guns|dummies|dps|rules]`. A new gun or enemy type belongs in the panel: guns come from `GUN_IDS`, enemies from `PRF`.
 
+## Unlocks (GA v0.11.4)
+Reaching a wave (its start, on any map against anyone) unlocks starting guns (`UNL`): 5: the standard gun from the Assault Rifle, Scattergun and
+Shredder; 10: the light gun from all of them; 15: any standard gun.
+- Saved as the wave starts, in localStorage `ga-unlocks` (`{"wave":12}`, the highest wave ever reached; try/catch, a broken save reads as none).
+  A saved best counts too, so waves reached before v0.11.4 aren't lost. Practice unlocks nothing.
+- The choice is `g0` / `g1` in `ga-settings`; `loadout()` gives the Pistol or the Assault Rifle where the choice isn't unlocked.
+- The start screen has "Start with" and a button per slot that can be chosen (the picker `#ldp`), and "Next unlock: reach wave X" until wave 15. The
+  summary lists the run's new unlocks (`unl`) in gold.
+- Test: `node dev/unlocktest.js [waves|picker|saves]`.
+
 ## Combat feel (GA v0.10.2)
 Block "combat feel" in index.html. All flat with hard edges.
 - Hit direction: `hurtPlayer(d,src)`; every source passes itself ({x,z}: the attacker, the thrower, the meteor, the pod), except
@@ -956,6 +966,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.11.4 — unlocks: starting guns to choose from waves 5, 10 and 15; `dev/unlocktest.js`.
 - GA v0.11.3 — the Practice range: targets, dummies of every enemy, any gun in any slot, shields on/off, a damage-a-second readout;
   `dev/practest.js`.
 - GA v0.11.2 — the end-of-run summary after a death or Quit; Quit saves the best wave too; `dev/sumtest.js`.

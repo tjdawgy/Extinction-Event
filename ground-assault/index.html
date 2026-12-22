@@ -129,8 +129,8 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 
 <style>
 /* menus (GA v0.5): the RTS main menu's look (src/style.css .box, .seg, .big, .ghost) over the 3D arena */
-#ov,#set,#pz,#sum,#prp{position:fixed;inset:0;display:grid;place-items:center;padding:calc(var(--sa-t) + 10px) calc(var(--sa-r) + 16px) calc(var(--sa-b) + 10px) calc(var(--sa-l) + 16px);background:rgba(3,6,14,.6);overflow:auto}
-#ov{z-index:5}#prp{z-index:6;display:none;background:rgba(3,6,14,.5)}#sum{z-index:5;display:none;background:rgba(3,6,14,.72)}#pz{z-index:6;display:none;background:rgba(3,6,14,.72)}#set{z-index:7;display:none;background:rgba(3,6,14,.8)}
+#ov,#set,#pz,#sum,#prp,#ldp{position:fixed;inset:0;display:grid;place-items:center;padding:calc(var(--sa-t) + 10px) calc(var(--sa-r) + 16px) calc(var(--sa-b) + 10px) calc(var(--sa-l) + 16px);background:rgba(3,6,14,.6);overflow:auto}
+#ov{z-index:5}#prp,#ldp{z-index:6;display:none;background:rgba(3,6,14,.5)}#sum{z-index:5;display:none;background:rgba(3,6,14,.72)}#pz{z-index:6;display:none;background:rgba(3,6,14,.72)}#set{z-index:7;display:none;background:rgba(3,6,14,.8)}
 .box{position:relative;width:min(640px,100%);max-height:100%;overflow:auto;background:linear-gradient(#111c33,#0a1222);border:1px solid var(--line);border-radius:16px;padding:14px 18px;box-shadow:0 20px 60px rgba(0,0,0,.5);color:var(--text);font:14px/1.25 var(--font);text-align:left}
 .box.sm{width:min(420px,100%)}
 .box .kicker{margin:0 0 3px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--rb)}
@@ -156,6 +156,10 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 .seg button.pd,.seg button:active{transform:scale(.95);background:rgba(57,200,255,.18);color:var(--text)}
 .box button:focus-visible,.box a:focus-visible{outline:2px solid var(--rb);outline-offset:2px}
 .tag{margin:10px 0 0;font-size:11.5px;line-height:1.35;color:var(--muted)}
+/* (GA v0.11.4) unlocks: the starting guns on the start screen, their picker, and the lines on the summary */
+#ldR{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--muted)}#ldR button{height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:rgba(30,46,76,.6);color:var(--text);font-weight:700;font-size:13px;white-space:nowrap}#ldR button small{font-size:11px;font-weight:600;color:var(--muted);margin-right:6px}#ldR button.pd,#ldR button:active{transform:scale(.96);background:var(--panel3)}
+#ldp{background:rgba(3,6,14,.8)}#ldp .box{width:min(720px,100%)}#ldp .prg{grid-template-columns:1fr 1.5fr}#ldp .prn{margin:0;font-size:13px}.g2{grid-template-columns:repeat(2,1fr)}.prb button:disabled{opacity:.4}
+#smN{margin-top:8px;font-size:13px;color:var(--muted)}#smN b{display:block;color:#ffd24a}
 /* (GA v0.11.3) Practice: the panel, its button and the damage readout */
 #prb{position:fixed;z-index:3;top:calc(max(12px,var(--sa-t)) + 58px);right:calc(max(16px,var(--sa-r)) + 62px);height:44px;padding:0 14px;display:none;font:800 14px var(--font);color:var(--ink);background:rgba(0,0,0,.4);border:2px solid rgba(238,243,255,.55);cursor:pointer}
 #dps{display:none;margin-top:8px;font:700 12px/1.3 var(--font)}#dps b{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}#dps span{display:block;opacity:.85;font-variant-numeric:tabular-nums}
@@ -212,6 +216,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
     <span class="lbl">Enemy</span><div class="seg" id="pFoe" role="group" aria-label="Enemy"><button data-v="bloomhost">Bloomhost</button><button data-v="axiarchs">Axiarchs</button><button data-v="lastfist">Last Fist</button></div>
   </div>
   <p class="best" id="stats"></p>
+  <div id="ldR"><span id="ldS">Start with</span><button id="ld0"></button><button id="ld1"></button><span id="ldN"></span></div>
   <div class="row"><button class="mbig" id="go">Deploy</button><button class="ghost" id="prO">Practice</button><button class="ghost" id="setO">Settings</button><a class="ghost" id="back" href="../">Back to Extinction Event</a></div>
   <p class="tag" id="ctrl"></p>
 </div></div>
@@ -227,9 +232,13 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
   </div>
   <div class="row"><button class="mbig" id="setX">Done</button></div>
 </div></div>
+<div id="ldp" role="dialog" aria-label="Starting guns"><div class="box">
+  <div class="prh"><h1>Starting <span>guns</span></h1><button class="mbig" id="ldX">Done</button></div>
+  <div class="prg"><div><p class="prn" id="ldA"></p><div class="prb g2" id="ldG0"></div></div><div><p class="prn" id="ldB"></p><div class="prb g3" id="ldG1"></div></div></div>
+</div></div>
 <div id="sum" role="dialog" aria-label="Run summary"><div class="box">
   <p class="kicker" id="smK"></p><h1 id="smW"></h1><p id="smS"></p>
-  <div id="smT"></div><div id="smB"></div><div id="smU"></div>
+  <div id="smT"></div><div id="smB"></div><div id="smU"></div><div id="smN"></div>
   <div class="row"><button class="mbig" id="smR">Retry</button><button class="ghost" id="smC">Change map</button><button class="ghost" id="smM">Main menu</button></div>
 </div></div>
 <button id="pbtn" aria-label="Pause"><b></b></button>
@@ -258,7 +267,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.11.3';
+const GA_VERSION='GA v0.11.4';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -277,14 +286,14 @@ $('ctrl').textContent=touch?'Left thumb moves. Drag on the right to aim. Hold Fi
 const MAPS={outpost:{name:'Scorched Outpost',on:1},rift:{name:'Lava Rift',on:1},ruins:{name:'Flooded Ruins',on:1},isle:{name:'Plateau Isle',on:1},cliff:{name:'Cliff Station',on:1},spire:{name:'The Spire',on:1},arcology:{name:'Arcology',on:1}};
 const FOES={bloomhost:{name:'Bloomhost',on:1},axiarchs:{name:'Axiarchs',on:1},lastfist:{name:'Last Fist',on:1}};
 // settings, saved in localStorage 'ga-settings': aim, map, foe (an old 'auto' value from GA v0.2 is ignored and dropped on the next save)
-const SET={aim:1,map:'outpost',foe:'bloomhost',num:true,shake:true,music:true,mus:.5,sfx:1}; // (GA v0.10.2) num: damage numbers, shake: screen shake
-try{const o=JSON.parse(localStorage.getItem('ga-settings')||'null');if(o&&typeof o==='object'){if(+o.aim>=.5&&+o.aim<=2)SET.aim=+o.aim;if(MAPS[o.map]&&MAPS[o.map].on)SET.map=o.map;if(FOES[o.foe]&&FOES[o.foe].on)SET.foe=o.foe;for(const k of ['num','shake','music'])if(typeof o[k]==='boolean')SET[k]=o[k];for(const k of ['mus','sfx'])if(typeof o[k]==='number'&&o[k]>=0&&o[k]<=1)SET[k]=o[k]}}catch(e){}
+const SET={aim:1,map:'outpost',foe:'bloomhost',num:true,shake:true,music:true,mus:.5,sfx:1,g0:'pistol',g1:'rifle'}; // (GA v0.10.2) num: damage numbers, shake: screen shake
+try{const o=JSON.parse(localStorage.getItem('ga-settings')||'null');if(o&&typeof o==='object'){if(+o.aim>=.5&&+o.aim<=2)SET.aim=+o.aim;if(MAPS[o.map]&&MAPS[o.map].on)SET.map=o.map;if(FOES[o.foe]&&FOES[o.foe].on)SET.foe=o.foe;for(const k of ['num','shake','music'])if(typeof o[k]==='boolean')SET[k]=o[k];for(const k of ['g0','g1'])if(typeof o[k]==='string')SET[k]=o[k];for(const k of ['mus','sfx'])if(typeof o[k]==='number'&&o[k]>=0&&o[k]<=1)SET[k]=o[k]}}catch(e){}
 function saveSet(){try{localStorage.setItem('ga-settings',JSON.stringify(SET))}catch(e){}}
 function showSet(){$('aim').value=SET.aim;$('aimv').textContent=SET.aim.toFixed(1)+'×';for(const [id,k] of [['sMus','mus'],['sSfx','sfx']]){$(id).value=Math.round(SET[k]*100);$(id+'v').textContent=Math.round(SET[k]*100)+'%'}
  for(const [id,k] of [['tNum','num'],['tShk','shake'],['tMus','music']]){$(id).textContent=SET[k]?'On':'Off';$(id).classList.toggle('on',SET[k]);$(id).setAttribute('aria-pressed',SET[k])}}
 let setBack=null;
 {const PRESS='button,a.ghost';let held=null;const up=()=>{if(held){held.classList.remove('pd');held=null}};
- addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.target.closest(PRESS);if(b&&!b.disabled&&b.closest('#ov,#set,#pz,#upg,#sum,#prp')){up();held=b;b.classList.add('pd')}},true);
+ addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.target.closest(PRESS);if(b&&!b.disabled&&b.closest('#ov,#set,#pz,#upg,#sum,#prp,#ldp')){up();held=b;b.classList.add('pd')}},true);
  addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
  addEventListener('pointermove',ev=>{if(held&&!held.contains(document.elementFromPoint(ev.clientX,ev.clientY)))up()},true)}
 function openSet(back){setBack=back;showSet();$('set').style.display='grid'}
@@ -306,6 +315,20 @@ try{const old=Math.floor(+localStorage.getItem('ga-best')||0);if(old>0&&!(BEST['
 const pairKey=()=>SET.map+'/'+SET.foe;
 const bestTxt=()=>BEST[pairKey()]?`Best on ${MAPS[SET.map].name} against the ${FOES[SET.foe].name}: wave ${BEST[pairKey()]}`:`No best wave yet on ${MAPS[SET.map].name} against the ${FOES[SET.foe].name}`;
 function saveBest(n){if(n>(BEST[pairKey()]||0)){BEST[pairKey()]=n;try{localStorage.setItem('ga-bests',JSON.stringify(BEST))}catch(e){}}}
+// (GA v0.11.4) unlocks: the highest wave ever reached, on any map against anyone, in localStorage 'ga-unlocks' ({"wave":12}). A saved best counts
+// too, so waves reached before v0.11.4 aren't lost. The starting guns are SET.g0 / SET.g1 in 'ga-settings', used only where unlocked (`loadout`).
+const UNL=[[5,'choose your starting standard gun: Assault Rifle, Scattergun or Shredder'],[10,'choose your starting light gun'],[15,'start with any standard gun']],UNW={wave:0,from:0};
+try{const o=JSON.parse(localStorage.getItem('ga-unlocks')||'null');if(o&&+o.wave>0&&isFinite(+o.wave))UNW.wave=Math.floor(+o.wave)}catch(e){}
+for(const k in BEST)UNW.wave=Math.max(UNW.wave,BEST[k]);
+function reachWave(n){if(n<=UNW.wave)return;UNW.wave=n;try{localStorage.setItem('ga-unlocks',JSON.stringify({wave:n}))}catch(e){}}
+const nextUnl=()=>UNL.find(u=>UNW.wave<u[0]),nextTxt=()=>{const u=nextUnl();return u?`Next unlock: reach wave ${u[0]}`:''};
+const startGuns=i=>Object.keys(GUNS).filter(id=>GUNS[id].slot===i&&(i?UNW.wave>=15||id==='rifle'||(UNW.wave>=5&&(id==='scatter'||id==='shredder')):UNW.wave>=10||id==='pistol'));
+const loadout=()=>[0,1].map(i=>startGuns(i).includes(SET['g'+i])?SET['g'+i]:i?'rifle':'pistol');
+function showLoad(){const L2=loadout();for(const i of [0,1]){$('ld'+i).style.display=UNW.wave>=(i?5:10)?'':'none';$('ld'+i).innerHTML=`<small>${i?'Standard':'Light'}</small> ${GUNS[L2[i]].name}`}$('ldN').textContent=nextTxt();$('ldS').style.display=UNW.wave>=5?'':'none';$('ldR').style.display=$('ldN').textContent||UNW.wave>=5?'flex':'none';
+ $('ldA').textContent=UNW.wave>=10?'Light gun':'Light gun: reach wave 10 to choose';$('ldB').textContent=UNW.wave>=15?'Standard gun':UNW.wave>=5?'Standard gun: reach wave 15 for all of them':'Standard gun: reach wave 5 to choose';
+ for(const i of [0,1]){const ok=startGuns(i);$('ldG'+i).innerHTML=Object.keys(GUNS).filter(id=>GUNS[id].slot===i).map(id=>`<button data-v="${id}" class="${L2[i]===id?'on':''}" aria-pressed="${L2[i]===id}"${ok.includes(id)?'':' disabled'}>${GUNS[id].name}</button>`).join('')}}
+for(const i of [0,1]){$('ld'+i).addEventListener('click',()=>{showLoad();$('ldp').style.display='grid'});$('ldG'+i).addEventListener('click',ev=>{const b=ev.target.closest('button');if(b&&!b.disabled){SET['g'+i]=b.dataset.v;saveSet();showLoad()}})}
+$('ldX').addEventListener('click',()=>{$('ldp').style.display='none'});
 let onPick=()=>{};
 function showPicks(){for(const [id,list,k] of [['pMap',MAPS,'map'],['pFoe',FOES,'foe']])for(const b of $(id).querySelectorAll('button')){const v=b.dataset.v;b.disabled=!list[v].on;b.classList.toggle('on',SET[k]===v);b.setAttribute('aria-pressed',SET[k]===v)}}
 for(const [id,list,k] of [['pMap',MAPS,'map'],['pFoe',FOES,'foe']])$(id).addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled||SET[k]===b.dataset.v)return;SET[k]=b.dataset.v;saveSet();showPicks();$('stats').textContent=bestTxt();if(state==='menu')$('desc').textContent=descTxt();onPick()});
@@ -1819,7 +1842,7 @@ const L={slots:['pistol','rifle'],ammo:{},cur:1,swapT:0,swapTo:1};
 const curId=()=>L.slots[L.cur],curGun=()=>GUNS[curId()];
 function showModel(){for(const k in GM)GM[k].visible=k===curId();const G=curGun();flash.position.set(0,.01,GM[curId()].userData.muz);
  if(G.fl){flash.material.color.setHex(G.fl[1]);flash.scale.set(G.fl[0]*(G.fl[2]||1),G.fl[0],G.fl[0])}}
-function resetGuns(){L.slots=['pistol','rifle'];L.ammo={};L.slots.forEach(id=>L.ammo[id]=magOf(id));L.cur=1;L.swapT=0;L.swapTo=1;showModel()}
+function resetGuns(){L.slots=PR.on?['pistol','rifle']:loadout();L.ammo={};L.slots.forEach(id=>L.ammo[id]=magOf(id));L.cur=1;L.swapT=0;L.swapTo=1;showModel()}
 function selectSlot(i){if(state!=='play')return;zoomSet(0);if(L.swapT>0?L.swapTo===i:L.cur===i)return;L.swapTo=i;L.swapT=swT();P.rel=0;snd('swap');$('swap').classList.add('on');setTimeout(()=>$('swap').classList.remove('on'),120)}
 function swapGun(){selectSlot(1-(L.swapT>0?L.swapTo:L.cur))}
 const GR=[],grG=new THREE.BoxGeometry(.16,.16,.22),grM=M(0x2b3138),ringFX=new THREE.RingGeometry(.85,1,40),sv=new THREE.Vector3(),sr=new THREE.Vector3(),su=new THREE.Vector3(),mz=new THREE.Vector3();
@@ -2093,7 +2116,7 @@ const W={n:0,q:[],spawnT:0,brk:2};
 let state='menu',firing=false,mvx=0,mvz=0,hitT=0,hurtA=0,banT=0,flashT=0;
 const keys={};
 function banner(t,d){$('banner').textContent=t;$('banner').classList.add('show');banT=d||2.2}
-function startWave(){W.n++;const n=W.n,q=[],bs=n%BSS.every===0; // (GA v0.10.1) a boss wave: fewer others, the boss about 40% of the way in
+function startWave(){W.n++;reachWave(W.n);const n=W.n,q=[],bs=n%BSS.every===0; // (GA v0.10.1) a boss wave: fewer others, the boss about 40% of the way in
  if(foe==='lastfist'){q.push(...lfWave(n));W.lfN=q.reduce((a,sq)=>a+sq.length,0)} // (GA v0.9) squads, one drop pod each
  else if(foe==='axiarchs'){ // fewer, tougher: sized so a wave takes about as long as the Bloomhost wave of the same number
   for(let i=0;i<5+Math.floor(1.6*n)-(bs?3:0);i++)q.push('shardling');
@@ -2119,7 +2142,7 @@ const ENAME={swarmer:'Swarmers',spitter:'Spitters',brute:'Brutes',shardling:'Sha
 const SUM={at:0,d:null},cleared=()=>Math.max(0,W.n-(W.clr?0:1));
 const mmss=t=>{t=Math.floor(t);const m=Math.floor(t/60);return (m>59?Math.floor(m/60)+':'+String(m%60).padStart(2,'0'):m)+':'+String(t%60).padStart(2,'0')};
 function runData(dead){let top='',best=0,dmg=0;for(const k in RUN.dmg){dmg+=RUN.dmg[k];if(GUNS[k]&&RUN.dmg[k]>best){best=RUN.dmg[k];top=k}}const old=BEST[pairKey()]||0;
- return {dead:!!dead,map:SET.map,foe,wave:W.n,cleared:cleared(),old,nb:W.n>old&&(old>0||W.n>1),t:RUN.t,kills:P.kills,by:{...RUN.kills},bosses:Object.keys(RUN.kills).reduce((n,k)=>n+(TYPES[k].boss?RUN.kills[k]:0),0),
+ return {dead:!!dead,map:SET.map,foe,wave:W.n,cleared:cleared(),old,nb:W.n>old&&(old>0||W.n>1),unl:UNL.filter(u=>UNW.from<u[0]&&UNW.wave>=u[0]).map(u=>u[1]),t:RUN.t,kills:P.kills,by:{...RUN.kills},bosses:Object.keys(RUN.kills).reduce((n,k)=>n+(TYPES[k].boss?RUN.kills[k]:0),0),
   shots:RUN.shots,hits:RUN.hits,dmg,top,topD:best,ups:UP_IDS.filter(U.n).map(id=>[id,U.n(id)])}}
 function endRun(dead){const d=SUM.d=runData(dead);saveBest(d.wave);showSum(d);toParent('match-end')}
 function showSum(d){const n=v=>Math.round(v).toLocaleString('en-US');SUM.at=performance.now();
@@ -2130,8 +2153,9 @@ function showSum(d){const n=v=>Math.round(v).toLocaleString('en-US');SUM.at=perf
   +`<div class="g"><small>${d.top?'Top gun · '+n(d.topD)+' damage':'Top gun'}</small><b>${d.top?GUNS[d.top].name:'–'}</b></div>`;
  $('smB').innerHTML=Object.keys(TYPES).filter(k=>d.by[k]).map(k=>`<span>${ENAME[k]||TYPES[k].bname} <b>${n(d.by[k])}</b></span>`).join('')||'<span>No kills this run</span>';
  $('smU').innerHTML=d.ups.map(([id,c])=>`<span class="${UPS[id].rare?'r':''}" title="${UPS[id].name}" aria-label="${UPS[id].name}${c>1?' ×'+c:''}">${upSvg(id)}${c>1?`<u>${c}</u>`:''}</span>`).join('')||'No upgrades taken';
+ $('smN').innerHTML=d.unl.map(t=>`<b>New unlock: ${t}</b>`).join('')+(nextTxt()||(d.unl.length?'':'Every starting gun is unlocked'));
  $('sum').style.display='grid';$('sum').firstElementChild.scrollTop=0}
-function toMenu(){$('sum').style.display='none';state='menu';$('desc').textContent=descTxt();$('stats').textContent=bestTxt();$('ov').style.display='grid'}
+function toMenu(){$('sum').style.display='none';state='menu';$('desc').textContent=descTxt();$('stats').textContent=bestTxt();showLoad();$('ov').style.display='grid'}
 const sumTap=f=>()=>{if(performance.now()-SUM.at>=500)f()}; // a thumb still firing when you fall presses nothing
 // no jumping while shooting (GA v0.7): while Fire is held (the Fire button, or the mouse button on desktop) Jump does nothing
 function jump(){if(state!=='play'||firing)return false;if(P.cr)return setCrouch(0); // (GA v0.9.2) crouched: the first tap stands you up
@@ -2423,7 +2447,7 @@ $('pbtn').addEventListener('click',e=>{e.stopPropagation();pauseGame()});
 $('resume').addEventListener('click',resumeGame);
 $('pzSet').addEventListener('click',()=>{$('pz').style.display='none';openSet(()=>{$('pz').style.display='grid'})});
 $('quit').addEventListener('click',quitGame);
-function startMatch(){initAudio();PR.on=false;useMap(SET.map);reset();foe=SET.foe;showSpawners(foe);state='play';toParent('match-start');$('ov').style.display=$('sum').style.display='none';if(!touch&&!noLock)lock()}
+function startMatch(){initAudio();PR.on=false;UNW.from=UNW.wave;useMap(SET.map);reset();foe=SET.foe;showSpawners(foe);state='play';toParent('match-start');$('ov').style.display=$('sum').style.display='none';if(!touch&&!noLock)lock()}
 $('go').addEventListener('click',startMatch);
 $('smR').addEventListener('click',sumTap(()=>{SET.map=SUM.d.map;SET.foe=SUM.d.foe;startMatch()}));
 $('smC').addEventListener('click',sumTap(toMenu));
@@ -2591,11 +2615,11 @@ function frame(){requestAnimationFrame(frame);const f0=performance.now();
 // every material compiled now (all maps, both factions' spawners, guns, crate) so nothing stalls when a map is picked or a match starts
 {const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});renderer.compile(scene,cam);hid.forEach(o=>o.visible=false);
  for(const id in MAPC){useMap(id);renderer.render(scene,cam)}useMap(SET.map)} // and each map drawn once while hidden, so its first showing has nothing left to upload
-frame();
+showLoad();frame();
 // shown once, when it is ready: the first frame is drawn, then the menu and the arena fade in together
 requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('ready');
  const done=()=>{if(READY)return;READY=true;onReady()};$('ov').addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')done()},{once:true});setTimeout(done,1500)}));
-if(/[?&]test\b/.test(location.search))window.GA={PR,PRF,PRS,startPractice,leavePractice,spawnDummy,setShields,clearRange,prGun,prDps,MUS,RUN,SUM,runData,startMatch,musicTick,get MUSB(){return MUSB},get SFXB(){return SFXB},HD,dirTo,MK,DN,DB,SPL,BOD,SHK,shake,hitDir,showSet,saveSet,get hitT(){return hitT},GL,BSS,BST,POOL,bossNow,bossMove,bossBan,sacHit,sacAt,podSpot,podSiege,UPS,UPN,U,UP_IDS,upCards,openUp,pickUp,takeUp,upReset,upOk,maxHp,relT,magOf,swT,recM,gunMul,jump2V,spdM,waveCrates,HPK,CQ,blast,hurtPlayer,set DSRC(v){DSRC=v},get DSRC(){return DSRC},reload,shootBullets,CRO,setCrouch,toggleCrouch,canStand,sprTick,get jr(){return jr},set jr(v){jr=v},set joyId(v){joyId=v},get pyH(){return pyH},step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,freeAt,leapOk,CB,HOLD,meleeSpot,shotSpot,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
+if(/[?&]test\b/.test(location.search))window.GA={UNW,UNL,loadout,startGuns,showLoad,PR,PRF,PRS,startPractice,leavePractice,spawnDummy,setShields,clearRange,prGun,prDps,MUS,RUN,SUM,runData,startMatch,musicTick,get MUSB(){return MUSB},get SFXB(){return SFXB},HD,dirTo,MK,DN,DB,SPL,BOD,SHK,shake,hitDir,showSet,saveSet,get hitT(){return hitT},GL,BSS,BST,POOL,bossNow,bossMove,bossBan,sacHit,sacAt,podSpot,podSiege,UPS,UPN,U,UP_IDS,upCards,openUp,pickUp,takeUp,upReset,upOk,maxHp,relT,magOf,swT,recM,gunMul,jump2V,spdM,waveCrates,HPK,CQ,blast,hurtPlayer,set DSRC(v){DSRC=v},get DSRC(){return DSRC},reload,shootBullets,CRO,setCrouch,toggleCrouch,canStand,sprTick,get jr(){return jr},set jr(v){jr=v},set joyId(v){joyId=v},get pyH(){return pyH},step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,freeAt,leapOk,CB,HOLD,meleeSpot,shotSpot,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
 })();
 </script>
 </body>
