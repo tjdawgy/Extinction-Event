@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.10**
+Version: **GA v0.10.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -645,6 +645,36 @@ offered: Shield Breaker is off against the Bloomhost). Each of the three cards i
   `deploy(page,map,foe,up)` skips the cards by default (1), shows them (0) or picks at random (2).
   Screenshots: `screenshots/upgrade-*.png`.
 
+## Bosses (GA v0.10.1)
+Every 5th wave (`BSS.every`), every faction: the Last Fist's Titan (see "Enemy factions", unchanged), the Bloomhost's Brood Queen,
+the Axiarchs' Sovereign. About 40% of the way into the wave, with fewer others (30% fewer Swarmers, 3 fewer Shardlings). A flat red
+bar announces each boss with its name and a hint (`bossBan`, `#bban`, 3.2 s); the health bar (`#boss`) has the boss's name, a tick at
+half and, for the Sovereign, a blue shield bar. The Queen's and the Sovereign's second phase starts at 50% health, once (`e.ph`).
+Bosses never get pushed by others, can't be frozen, only slowed; their health doesn't grow with the wave.
+- Both: 0.8x damage from every gun but the Gauss Rifle and the Breacher (1.6x); a slam round their feet when you're within ~4.7 m
+  (a red marker 0.7-0.8 s first). They walk to you until they see you within `near`, hold below in sight where they can't climb, and
+  look for a spot to shoot from (`siegeWalk`, shared with the Titan). Unseen for 12 s (`BSS.lost`), or stopped by the stuck backstop,
+  they move to a spot 12-45 m away with a clear line to you (`bossMove`, `podSiege`): the Queen burrows, the Sovereign warps.
+- **Brood Queen** (`BSS.queen`, 2000 health, 1.8 m/s): acid globs (red marker for the 1.4 s flight, 22 damage, then a 2.6 m acid pool for
+  4.5 s, 6 every 0.7 s; `lfLob` kind 'a', `acidLand`, `updatePools`); 3 Swarmers every 6.5 s (8 of hers alive at most, 32 in all);
+  the pale egg sac on her back takes double damage from bullets, discs and blasts that reach it (`sacHit`). Second phase: 1.4x as
+  fast, burrows every 12 s and comes up beside you (marker 1.6 s, 35 damage, throws you clear), two globs at a time, 4 Swarmers
+  every 4.5 s.
+- **Sovereign** (`BSS.sov`, 1000 health, 800 shield that comes back at 25% a second after 3 s without a hit; the Arc Caster stops it):
+  the judgement beam locks a red line for 2.5 s, then 45 damage if you are still within 0.9 m of it with no cover between; 2 Shardlings
+  every 9 s. Second phase: six red lines over 60 degrees for 2.5 s (the thick one is where it starts), then the beam crosses them in
+  3 s (28 damage, at most once every 1.1 s; run ahead, jump it or take cover); 3 Shardlings every 6 s; 1.35x as fast.
+- Reward: after a boss wave the upgrade cards are rares only, and one crate holds a Gauss Rifle or a Breacher if you carry neither.
+- Measured (`node dev/bosstest.js [high,siege,ttk,tele,dodge,reward,shots] [maps] [foes]`, headless 844 x 390 with touch):
+  waves 5 and 10, seven maps, both factions, the player held on the highest spot: the boss attacked that spot in all 28 runs, second
+  phase at 49.8-50.0%, never stuck for good (one or two moves a run; a 6 s stall in The Spire's far corner, which the 12 s rule ends).
+  Leads: glob 1.4 s, slam 0.73 / 0.83 s, eruption 1.6 s, beam and sweep 2.5 s. Seconds of steady fire to kill, no dodging:
+  Queen Assault Rifle 18.6 (sac 14.1), Gauss Rifle 13.0 (10.8), Breacher 13.4; Sovereign 21.5, 8.8, 16.0. A bot that only walks out
+  of markers and lines took 0 boss damage a minute in the first phase in the open; in Arcology's rooms the Queen's second phase cost it
+  about 235 a minute.
+- Known: on Flooded Ruins' highest ledge (19, 6, -48) the ordinary enemies wait underneath, out of sight, on any wave (as before v0.10);
+  the bosses do attack it.
+
 ## Embedding (GA v0.5)
 Only when the page runs in a same-origin frame (`window.parent !== window` and the
 parent's origin is ours, `EMB`); opened directly, nothing changes. Messages go to the
@@ -843,6 +873,8 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.10.1 — bosses for the Bloomhost (Brood Queen) and the Axiarchs (Sovereign) on waves 5, 10, 15..., each with a second phase at
+  half health; a boss announcement; rare-only cards and a sure Gauss Rifle or Breacher crate after a boss; `dev/bosstest.js`.
 - GA v0.10 — a pick of three upgrade cards after every cleared wave: 24 upgrades (17 common, 7 rare), icons on the HUD and
   their effects on the pause screen; crates land after the pick; `dev/uptest.js`.
 - GA v0.9.2 — sprint (push the stick to its edge; Shift on desktop): 1.6x speed, gun lowered, gold ring, stronger bob, +5 degree
