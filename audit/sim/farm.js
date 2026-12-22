@@ -30,15 +30,14 @@ function stuckWatch() {
     }
   } };
 }
-const CHEAP = new Set(['rifle', 'skitterling', 'spitter', 'shardling', 'flame', 'medic', 'leaper']), SIEGE = new Set(['artillery', 'titan', 'severance', 'worldbreaker', 'gravemantle', 'ruinmaw', 'dreadthorn', 'bilecaster', 'leviathan', 'broodtyrant', 'worldrender', 'skywyrm', 'sovereign']); // rough groups, for describing an army
 function summary(S, g) {
-  const r = v => Math.round(v * 10) / 10;
+  const r = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
   return { map: g.map.id, f: g.sides.map(s => s.faction), p: g.sides.map(s => (s.persona || {}).kind), seed: g.seed, t: r(g.t), w: g.over ? (g.winner === 0 || g.winner === 1 ? g.winner : -1) : -1, how: g.result ? g.result.how || null : null,
     sides: [0, 1].map(s => {
       const T = g.stats.sides[s], sd = g.sides[s], sp = { all: 0, cheap: 0, siege: 0, air: 0 };
-      for (const [t, n] of Object.entries(T.built)) { const d = S.UDEF[t]; if (!d || !d.cost) continue; const v = n * (d.cost.c + d.cost.e); sp.all += v; if (d.air) sp.air += v; else if (SIEGE.has(t)) sp.siege += v; else if (CHEAP.has(t)) sp.cheap += v; }
+      for (const [t, n] of Object.entries(T.built)) { const d = S.UDEF[t]; if (!d || !d.cost) continue; const v = n * (d.cost.c + d.cost.e); sp.all += v; const k = S.mixOf9(t); if (d.air) sp.air += v; else if (k === 'siege' || k === 'cheap') sp[k] += v; } // the mix dials' own groups (src/sim/ai-dials.js)
       const at = (sd.aiLog || {}), n = Math.max(1, T.army.length), hq = g.sides[s].hq;
-      return { first: at.firstAttack == null ? null : Math.round(at.firstAttack), attacks: at.attacks || 0, unitV: Math.round(sp.all), cheap: r(sp.cheap / (sp.all || 1)), siege: r(sp.siege / (sp.all || 1)), air: r(sp.air / (sp.all || 1)), built: T.built, bBuilt: T.bBuilt,
+      return { first: at.firstAttack == null ? null : Math.round(at.firstAttack), attacks: at.attacks || 0, unitV: Math.round(sp.all), cheap: r2(sp.cheap / (sp.all || 1)), siege: r2(sp.siege / (sp.all || 1)), air: r2(sp.air / (sp.all || 1)), built: T.built, bBuilt: T.bBuilt,
         ex: g.ex7s ? [g.ex7s.built[s], g.ex7s.first[s] == null ? null : Math.round(g.ex7s.first[s])] : null, k7: sd.k7s ? [sd.k7s.n, sd.k7s.off] : null, fer: sd.f7h ? sd.f7h.done : null, dmg: Math.round(T.dmg), dmgB: Math.round(T.dmgB), gc: Math.round(T.gc), army: Math.round(T.army.reduce((a, b) => a + b, 0) / n), end: T.army[T.army.length - 1] || 0, hq: r(Math.max(0, hq ? hq.hp / hq.maxHp : 0)), nodes: T.nodes.length };
     }) };
 }

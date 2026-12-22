@@ -133,7 +133,7 @@ function ai(map, fac, kind = 'boomer') { // side 0 an AI brain without its econo
   const g = sim.newGame('hard', { seed: 9, map, factions: fac, autoPlayer: true, autoDiff: 'hard' }); g.countdown = 0; for (const s of g.sides) { s.aiT = 1e9; s.stance = 'hold'; }
   g.ents = g.ents.filter(e => e.type === 'hq'); return g;
 }
-const think = (g, s, kind, thV = 0) => { const mine = g.ents.filter(e => e.kind === 'u' && e.side === s && e.hp > 0), theirs = Object.values(g.fog[s].intel).map(m => ({ type: m.type, u: m.u, v: m.v, fresh: g.t - m.t < 12 })); g.sides[s].t7 = 0; sim.ai7f2(g, s, { label: 'Hard' }, { kind }, mine, theirs, sim.armyValue(mine), thV); };
+const think = (g, s, kind, thV = 0) => { const mine = g.ents.filter(e => e.kind === 'u' && e.side === s && e.hp > 0), theirs = Object.values(g.fog[s].intel).map(m => ({ type: m.type, u: m.u, v: m.v, fresh: g.t - m.t < 12 })); g.sides[s].t7 = 0; g.sides[s].persona = Object.assign({}, g.sides[s].persona, { kind }); /* v3.20: the rules read the side's dials */ sim.ai7f2(g, s, { label: 'Hard' }, { kind }, mine, theirs, sim.armyValue(mine), thV); };
 test('8a: the AI knows a pack\'s health only from what it has seen; unseen for a while it is taken as whole; a pack gone unseen still counts', () => {
   const g = ai('frontier', ['lastfist', 'bloomhost']), P = g.x7h.pk[0], F = g.guards.filter(x => x.f7h === 0), whole = sim.ferPow7h(g, 0, 0);
   for (const x of F) x.hp = x.maxHp * 0.1; sim.updateVision(g); sim.ferSee8a(g, 0); assert.strictEqual(sim.ferPow7h(g, 0, 0), whole, 'hurt out of its sight: whole, as far as it knows');
