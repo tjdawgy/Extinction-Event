@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.9.2**
+Version: **GA v0.10**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -621,6 +621,30 @@ crates 34.7-43.9 m apart; another level from yours in 60/60 sets (Outpost 59/60:
 that once). Waves 1-7 played with the bot on each: 2 crates after waves 2-5, 3 after 6; taking one swapped the right slot
 and left the other crates in place; no errors.
 
+## Upgrades between waves (GA v0.10)
+When a wave is cleared the game pauses (`state==='pick'`) and three upgrade cards come up (`openUp`, `#upg`); the
+pick (`pickUp`, `takeUp`) happens before that wave's crates land (`waveCrates`). Taps in the first half second are ignored
+(a thumb may still be on Fire). Keys 1-3 pick on desktop. Upgrades last for the run (`U.t`, cleared by `upReset`).
+Numbers are in `UPN`, the cards in `UPS`: name, icon, card line, pause-screen line, and `ok` (a card that can't help is never
+offered: Shield Breaker is off against the Bloomhost). Each of the three cards is rare 12% of the time (`UPN.rare`).
+- Common (up to 3 levels each): Tough (+20 max health, and heals 20), Quick Hands (reload 20% shorter), Spring Legs (the whole
+  double jump 25% higher), Shield Breaker (+30% to Axiarch shields or Titan armour), Vampire Rounds (a kill heals 5), Fleet Foot
+  (walk and sprint +10%), Steady Aim (20% less spread and recoil), Deep Mags (+30%, at least one round), Second Wind (healing
+  starts after 4 → 2 → 1 → 0.5 s, 50% faster a level), Swap Master (twice as fast), Blast Shield (own blasts half, hazards −25%),
+  Bounty (+1 crate a wave), Light Specialist (+25%), Heavy Specialist (standard guns +15%), Overkill (every gun +15%),
+  Scavenger (20% of kills drop a health pack, +15), Crouch Runner (one level: full speed crouched).
+- Rare (once each): Last Stand (once a run a killing blow leaves 1 health and 3 s unhurtable), Headhunter (head hits 1.25×,
+  Longshot 2.5×), Chain Reaction (1 kill in 4 explodes: 50 damage within 3.5 m, never you), Air Jump (a third jump), Self
+  Loader (the holstered gun reloads in 2 s), Guard Plate (blocks one hit of 8 or more every 15 s), Adrenaline (a kill: 25%
+  faster for 3 s).
+- Quick Hands, Steady Aim, Swap Master, Blast Shield multiply level on level; the damage ones add within one upgrade, and
+  different upgrades multiply.
+- Shown as small icons under the health bar (`#urow`) and with their effects on the pause screen (`#pzU`, scrolls).
+- Tests: `node dev/uptest.js [cards,nums,fuzz,shots]` (parts run side by side): cards by real taps on three maps, every
+  number measured, caps, rare share (11.8%), 200 runs to an empty pool, high jumps on every map. `dev/kit.js`'s
+  `deploy(page,map,foe,up)` skips the cards by default (1), shows them (0) or picks at random (2).
+  Screenshots: `screenshots/upgrade-*.png`.
+
 ## Embedding (GA v0.5)
 Only when the page runs in a same-origin frame (`window.parent !== window` and the
 parent's origin is ours, `EMB`); opened directly, nothing changes. Messages go to the
@@ -819,6 +843,8 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.10 — a pick of three upgrade cards after every cleared wave: 24 upgrades (17 common, 7 rare), icons on the HUD and
+  their effects on the pause screen; crates land after the pick; `dev/uptest.js`.
 - GA v0.9.2 — sprint (push the stick to its edge; Shift on desktop): 1.6x speed, gun lowered, gold ring, stronger bob, +5 degree
   view; Fire (after a 0.2 s raise), Zoom and Crouch end it; reloads and jumps keep it. Crouch (a toggle button left of Fire; C
   or Ctrl): eye 1.0 m and a smaller hit box every enemy check uses, half speed, spread and recoil x0.7; Jump stands you up

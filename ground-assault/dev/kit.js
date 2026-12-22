@@ -3,10 +3,11 @@ const {chromium}=require('playwright');const http=require('http'),fs=require('fs
 const ROOT=process.env.GA_ROOT||require('path').join(__dirname,'..');
 let srv=null,PORT=0;
 async function serve(){if(srv)return;srv=http.createServer((q,r)=>{let f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':'application/octet-stream'});r.end(d)})});await new Promise(ok=>srv.listen(0,ok));PORT=srv.address().port}
-async function open(browser,opts={}){await serve();const ctx=await browser.newContext({viewport:{width:opts.w||844,height:opts.h||390},hasTouch:opts.touch!==false,isMobile:opts.touch!==false,deviceScaleFactor:1});
+async function open(browser,opts={}){await serve();const ctx=await browser.newContext({viewport:{width:opts.w||844,height:opts.h||390},hasTouch:opts.touch!==false,isMobile:opts.touch!==false,deviceScaleFactor:opts.dsf||1});
  const page=await ctx.newPage();const errs=[];page.on('pageerror',e=>errs.push(String(e)));page.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  await page.goto(`http://localhost:${PORT}/index.html?test`);await page.waitForFunction(()=>window.GA&&GA.READY,null,{timeout:60000});return {page,ctx,errs}}
-async function deploy(page,map,foe){await page.evaluate(([m,f])=>{document.querySelector(`#pMap button[data-v=${m}]`).click();document.querySelector(`#pFoe button[data-v=${f}]`).click();document.getElementById('go').click()},[map,foe]);await page.waitForFunction(()=>GA.state==='play');}
+// (GA v0.10) up: 0 real upgrade cards, 1 (default) the pick is skipped, so runs compare with older versions, 2 a random card each time
+async function deploy(page,map,foe,up=1){await page.evaluate(([m,f,up])=>{GA.U.auto=up;document.querySelector(`#pMap button[data-v=${m}]`).click();document.querySelector(`#pFoe button[data-v=${f}]`).click();document.getElementById('go').click()},[map,foe,up]);await page.waitForFunction(()=>GA.state==='play');}
 // in-page bot: god mode, shoots the nearest enemy it can see within range (dps), moves between posts
 const BOT=`window.BOT=window.BOT||{acc:0,post:null,postT:0,ws:{},kills:0};
 window.botRun=function(sec,o){o=o||{};const B=BOT,dt=1/30,V=new GA.THREE.Vector3();const n=Math.round(sec/dt);
