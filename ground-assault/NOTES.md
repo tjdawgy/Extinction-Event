@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.10.1**
+Version: **GA v0.10.2**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -675,6 +675,24 @@ Bosses never get pushed by others, can't be frozen, only slowed; their health do
 - Known: on Flooded Ruins' highest ledge (19, 6, -48) the ordinary enemies wait underneath, out of sight, on any wave (as before v0.10);
   the bosses do attack it.
 
+## Combat feel (GA v0.10.2)
+Block "combat feel" in index.html. All flat with hard edges.
+- Hit direction: `hurtPlayer(d,src)`; every source passes itself ({x,z}: the attacker, the thrower, the meteor, the pod), except
+  lava, deep water and your own grenade, which have none. A red arc (`.hdir`, 4 of them, `HD`, `hitDir`) sits at the screen's edge
+  towards it for 1 s: top = ahead, bottom = behind; it moves as you turn. A new way to hurt the player must pass its source.
+- Markers (your own shots only, `DSRC` set): the crosshair flash as before; gold corners and a tick for a head hit (`headM`, any gun with
+  a head multiplier); a red X and a two-note sound for a kill (`killFx`), gold when the killing hit was to the head. Kills by meteors,
+  lava or water show none.
+- Damage numbers (`dnum`, 16 elements): white body, blue shield, larger gold for head hits and the Queen's sac; hits on the same enemy
+  within a quarter second add up.
+- Deaths (`deathFx`): Bloomhost chunks and a flat splat that fades after 5 s (14 at most); Axiarch shards; Last Fist soldiers topple and
+  fade (5 bodies at most). Chunks and shards are two instanced meshes of 140 pieces (one draw call each); bosses use more, larger ones.
+- Screen shake (`shake(amount,x,y,z,range)`): grenades, shells, globs, slams, eruptions, beams, meteors, rockfalls, drop pods. It moves the
+  picture only (`shakeOn` / `shakeOff` around the render), never the aim; at most 5 cm and under a degree, a quarter of that while zoomed.
+- Settings: Damage numbers (`SET.num`) and Screen shake (`SET.shake`), both on by default, saved in `ga-settings`.
+- Checked by `node dev/feeltest.js [arc,mark,num,death,shake,shots,perf]`. Script time a frame in Arcology with a boss and 14 or more
+  others, headless: Queen 3.2 ms (v0.10.1: 4.0), Sovereign 2.9 (2.9), Titan 3.8 (4.4); not measured on an iPhone.
+
 ## Embedding (GA v0.5)
 Only when the page runs in a same-origin frame (`window.parent !== window` and the
 parent's origin is ours, `EMB`); opened directly, nothing changes. Messages go to the
@@ -873,6 +891,8 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.10.2 — combat feel: hit-direction arcs, head and kill markers, damage numbers, deaths by faction, screen shake, two Settings
+  switches; `dev/feeltest.js`.
 - GA v0.10.1 — bosses for the Bloomhost (Brood Queen) and the Axiarchs (Sovereign) on waves 5, 10, 15..., each with a second phase at
   half health; a boss announcement; rare-only cards and a sure Gauss Rifle or Breacher crate after a boss; `dev/bosstest.js`.
 - GA v0.10 — a pick of three upgrade cards after every cleared wave: 24 upgrades (17 common, 7 rare), icons on the HUD and
