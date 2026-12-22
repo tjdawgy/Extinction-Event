@@ -60,7 +60,7 @@ const rw4Ev = (g, side, type, extra) => ev(g, Object.assign({ type, side }, extr
 /* ---- Part 0: the AI's T2 path, rolled once per building type per match ---- */
 function aiPathRoll(g, s, type, def) {
   const side = g.sides[s], R = side.pRoll || (side.pRoll = {});
-  if (!R[type]) R[type] = simRnd() < PATHROLL.keep ? def : def === 'A' ? 'B' : 'A';
+  if (!R[type]) R[type] = simRnd() < dial9(g, s).pathKeep ? def : def === 'A' ? 'B' : 'A';
   return R[type];
 }
 

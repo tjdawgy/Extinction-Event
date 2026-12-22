@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('crypto');
 const { loadSim } = require('./load-sim');
-const { modern, mulberry, ALL7, RW318_LABEL } = require('./fingerprints');
+const { short, mulberry, SETS } = require('./fingerprints');
 
 
 // v2.50 (Phase 0 item 3): the seeded streams. Same seed, same match, tick for tick, whatever Math.random does; a different
@@ -33,9 +33,8 @@ test('v2.50: the same seed plays the same match (state hash every 100 ticks), ev
 });
 
 
-// v3.19 (batch 8a, Part A): every switch from 7b2 to 7h is permanent; FP_V318 is the baseline, held with b8a off. The set with every
-// switch on is FP_V319 (tests/determinism-v319.test.js).
-const FP_V318 = ["22e6b13c5afcac9a32e81d7252a1b0d05bc1818bd8449491cc8514980b6791b1","0dbbd5babe2bc4f43a14b2dc7531d306ca375098ccf51d9083a73874e89395be","165994b1c68c58ad875ff6725bcc3576fe90daaaf38981e37b493eab4051dade","b3949697f0a34c1ec208abc14eb4dcc0ede2745803790ea457b8a5991e9cfcef","3aeecaaf751201277cab647b55153985c1ce29a1d6bb04167d5025f5122c5dd3","45f589d7f070bea091d16f19079eb360fb472aae1eeb83ce56ff21ee7beee166","5584a1bc3784fe8806062e0b97ba978ed563b26a04b1a893a602410b50ed3577"]; // recorded on v3.18 (every switch on)
-test('v3.18 baseline: with batch 8a off the seven matches (one per map family) reproduce FP_V318 exactly', () => {
-  assert.deepStrictEqual(modern({ b8a: false }, RW318_LABEL, ALL7), FP_V318);
-});
+// v3.20 (batch 9a): the first 150 s of the seven fingerprint matches (one per map family), so npm test catches an accidental change in a
+// minute; the whole matches are in tests/slow/determinism-v318, -v319 and -v320.test.js (npm run test:slow).
+const FPS_V319 = ["55a0a27e4c9044cbc10e32a1","f9820b8c28001faaa1d09d77","73cefed037ebdc7721849db8","9f6d65d0ef8854214412dd06","d6b9589ce15af5ec942c1ff5","446b69847bf6635afbbb2d25","e1770ad21f523c3ebceb8a2a"], FPS_V320 = ["6526652821ef2ece29c523f5","7eaa0c32401ee7fc12fa172c","e046d6678048b7035a2f8be3","d2d9cb13d48624a103bc5b6f","7bf10bb2cf30b33f2f0cc4c8","e90d1a1d2bd9ba04b4a1f4f7","c0a1923551dc29e2e1b22302"];
+test('batch 9a off: the first 150 s of the seven matches are v3.19\'s exactly', () => { assert.deepStrictEqual(short(...SETS.v319), FPS_V319); });
+test('every switch on: the first 150 s of the seven matches are as recorded', () => { assert.deepStrictEqual(short(...SETS.v320), FPS_V320); });

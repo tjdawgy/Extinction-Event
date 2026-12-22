@@ -113,9 +113,10 @@ function setup7h(g) {
 function feral7h(g, x, dt) {
   const d = UDEF[x.type], F = B7H.f, P = g.x7h.pk[x.f7h], H = x.h7, dh = Math.hypot(x.u - H[0], x.v - H[1]);
   x.anim += dt; if (x.cd > 0) x.cd -= dt; if (x.hitT > 0) x.hitT -= dt; if (x.recoil > 0) x.recoil = Math.max(0, x.recoil - dt * 5);
-  let best = null, bd = 1e9, calm = true;
+  let best = null, bd = 1e9, calm = true; const far = Math.max(F.aggro, d.range) + 1;
   for (const e of g.ents) {
     if (e.kind !== 'u' || e.hp <= 0 || e.phT > g.t || e.gone || e.side > 1) continue;
+    if (Math.abs(e.u - x.u) > far && Math.abs(e.u - P.at[0]) > F.aggro) continue; // v3.20 (batch 9a, step 3): out of reach of all three checks below by depth of the lane alone
     const de = Math.hypot(e.u - x.u, e.v - x.v); if (de <= F.aggro) calm = false;
     const air = !!UDEF[e.type].air && !(e.lnd >= 2); if (air ? !d.hitsAir : d.hitsGround === false) continue;
     const ef = effDist(x, e); if (ef > d.range && Math.hypot(e.u - P.at[0], e.v - P.at[1]) > F.aggro) continue; // in its reach, or near the pack's spot
@@ -152,18 +153,19 @@ function ferLoss7h(g, e) { if (g.x7h && e.kind === 'u' && e.side < 2) { g.x7h.lo
    stronger, and doesn't commit again for B7H.sg.again s. Held B7H.sg.stuck s at the enemy's main ramp, it goes round by the back ramp.
    At the end it takes the known guns near its army first (B7H.sg.gun), then the HQ (or what holds its shield). Telemetry side.k7s. */
 const x7h = side => side.k7s || (side.k7s = { n: 0, off: 0, b: 0, sw: 0 });
-function siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV) {
-  const S = B7H.sg, opp = 1 - s, ehq = [hqU(opp), MAP.bases[opp].hq[1] || 0], X = x7h(side);
+function siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV, Z = dial9(g, s)) { // v3.20: Z, the side's dials (from B7H.sg)
+  const opp = 1 - s, ehq = [hqU(opp), MAP.bases[opp].hq[1] || 0], X = x7h(side);
   const def = () => aiPower(fresh, guns7f2(g, s, ehq, 500));
   let K = sp.k7;
   if (K) {
     const v = armyValue(army), b8 = rwB8a(g);
-    if (!army.length || (K.force ? v < K.v0 * B8A.turtle.keep || g.t - K.t0 > B8A.turtle.dur : v < K.v0 * S.keep && def() > myPow && !(b8 && stay8a(g, s, K, army, myPow, fresh, cen7(army))))) { // v3.19 (b8a): not while its long guns outrange the guns and it is still clearly stronger; the Turtle's committed attack by its own rule
-      sp.k7 = null; sp.k7n = g.t + S.again; X.off++; return null; }
+    if (!army.length || (K.force ? v < K.v0 * B8A.turtle.keep || g.t - K.t0 > B8A.turtle.dur : v < K.v0 * Z.sgKeep && def() > myPow && !(b8 && stay8a(g, s, K, army, myPow, fresh, cen7(army))))) { // v3.19 (b8a): not while its long guns outrange the guns and it is still clearly stronger; the Turtle's committed attack by its own rule
+      sp.k7 = null; sp.k7n = g.t + Z.sgAgain; X.off++; return null; }
     return K;
   }
-  if (err || g.t < S.from || g.t < (sp.k7n || 0) || armyValue(army) < S.min) return null;
-  if (myPow < def() * S.ahead || myV < thV * S.ahead) return null; // stronger than what it sees there, and than the army it expects (the Classic AI's estimate)
+  if (err || g.t < Z.sgFrom || g.t < (sp.k7n || 0) || armyValue(army) < Z.sgMin) return null;
+  if (Z.sgNeed && !guns9(g, s, army, ehq, Z.sgNeed)) return null; // v3.20 (a dial, off today): long guns first
+  if (myPow < def() * Z.sgAhead || myV < thV * Z.sgAhead) return null; // stronger than what it sees there, and than the army it expects (the Classic AI's estimate)
   K = sp.k7 = { t0: g.t, v0: armyValue(army), at: g.t, r: null, rt: 0 }; X.n++;
   return K;
 }
@@ -210,8 +212,8 @@ function siegeGoal7h(g, s, sp, K, army, fresh, c0) {
    Telemetry side.f7h { go, done, quit, wait }. */
 const xf7h = side => side.f7h || (side.f7h = { go: 0, done: 0, quit: 0, wait: 0 });
 const ferPow7h = (g, i, s) => rwB8a(g) ? aiPower(ferEst8a(g, s, i)) : aiPower(fer7Live(g, i).map(x => ({ type: x.type, w: x.hp / x.maxHp }))); // v3.19 (b8a): as the side has seen it
-function ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal) {
-  const side = g.sides[s], X = xf7h(side), K = B7H.ai[kind] || B7H.ai.economist, A = B7H.ai, x = g.x7h;
+function ai7h(g, s, sp, army, fresh, myPow, Z, err, m, goal) { // v3.20: Z, the side's dials (from B7H.ai by personality)
+  const side = g.sides[s], X = xf7h(side), A = B7H.ai, x = g.x7h;
   const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army), b8 = rwB8a(g), up = i => b8 ? ferEst8a(g, s, i).length > 0 : fer7Up(g, i);
   if (sp.f7) { // a clear under way
     const P = x.pk[sp.f7.i];
@@ -222,14 +224,14 @@ function ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal) {
   }
   if (!c0 || (m !== 'hold' && m !== 'contest')) return null;
   let best = null, bs = -1, wait = null;
-  const from = b8 && kind === 'turtle' ? B8A.turtle.fer : K.from;
+  const from = b8 ? Math.min(Z.ferHome, Z.ferFrom) : Z.ferFrom;
   if (!err && g.t >= from && (!b8 || mix8a(g, army))) for (let i = 0; i < x.pk.length; i++) {
     if (!up(i) || (sp.f7q && sp.f7q[i] > g.t)) continue;
-    if (b8 && g.t < K.from && !own8a(s, x.pk[i])) continue; // v3.19 (b8a): a Turtle, before its old time: its own half's packs only
+    if (b8 && g.t < Z.ferFrom && !own8a(s, x.pk[i])) continue; // v3.19 (b8a): a Turtle, before its old time: its own half's packs only
     const P = x.pk[i], pp = ferPow7h(g, i, s), foes = near7(fresh, P.at, A.near);
     const fight = foes.length > 0, hf = b8 ? (E => E.reduce((a, f) => a + f.w, 0) / E.length)(ferEst8a(g, s, i)) : fer7Live(g, i).reduce((a, f) => a + f.hp, 0) / fer7Live(g, i).reduce((a, f) => a + f.maxHp, 0);
-    if (fight && kind !== 'boomer' && hf > A.steal) { if (myPow >= (pp + aiPower(foes)) * 0.8) wait = P; continue; } // the enemy is at it: let it weaken the pack
-    if (myPow < (pp + aiPower(foes)) * K.need) continue; // never a weak group into a pack
+    if (fight && !Z.ferJoin && hf > A.steal) { if (myPow >= (pp + aiPower(foes)) * 0.8) wait = P; continue; } // the enemy is at it: let it weaken the pack
+    if (myPow < (pp + aiPower(foes)) * Z.ferNeed) continue; // never a weak group into a pack
     const sc = 1 / (1 + len7f2(c0, P.at) / 900) * (P.site >= 0 ? 1 : 1.3); // nearer first; a Supply Cache pays more
     if (sc > bs) { bs = sc; best = i; }
   }

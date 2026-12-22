@@ -73,12 +73,12 @@ function stay8a(g, s, K, army, myPow, fresh, c0) {
   if (K.force) return armyValue(army) >= K.v0 * B8A.turtle.keep;
   const G = guns8a(g, s, c0, B8A.sg.gun); if (!G.length) return false;
   const R = Math.max(...G.map(x => x.R)), ehq = [hqU(1 - s), MAP.bases[1 - s].hq[1] || 0];
-  return armyValue(long8a(g, army, R)) >= B8A.sg.minV && myPow >= aiPower(fresh, guns7f2(g, s, ehq, 500)) * B8A.sg.clear;
+  return armyValue(long8a(g, army, R)) >= dial9(g, s).sgGuns && myPow >= aiPower(fresh, guns7f2(g, s, ehq, 500)) * dial9(g, s).sgClear; // v3.20: dials (from B8A.sg)
 }
 // Each unit's own spot (u.p7) for the gun it is taking. True: it set them
 function lead8a(g, s, K, army, c0) {
   const G = guns8a(g, s, c0, B8A.sg.gun)[0]; if (!G) { K.g8 = null; return false; }
-  const L8 = long8a(g, army, G.R); if (armyValue(L8) < B8A.sg.minV) { K.g8 = null; return false; }
+  const L8 = long8a(g, army, G.R); if (armyValue(L8) < dial9(g, s).sgGuns) { K.g8 = null; return false; }
   if (!K.g8 || K.g8.id !== G.gh.id) K.g8 = { id: G.gh.id, t: g.t };
   const X = x7h(g.sides[s]); if (!K.ld) { K.ld = 1; X.ld = (X.ld || 0) + 1; }
   if (g.t - K.g8.t > B8A.sg.max) return false; // too long on this one: everyone in
@@ -102,10 +102,10 @@ function lead8a(g, s, K, army, c0) {
 /* ---- 3b. The Turtle's one committed attack ----
    From B8A.turtle.by (19:30, so the army is on its way by 20:00) a Turtle that hasn't attacked since B8A.turtle.seen sends its whole army at
    the enemy HQ, whatever it knows of the defence, for B8A.turtle.dur s or until B8A.turtle.keep of it is left. Once a match. */
-function turtle8a(g, s, side, sp, army, attacking) {
-  if (sp.t8 || g.t < B8A.turtle.seen) return null;
+function turtle8a(g, s, side, sp, army, attacking, Z) { // v3.20: when, by the side's dial lastCall
+  if (sp.t8 || g.t < Z.lastCall - (B8A.turtle.by - B8A.turtle.seen)) return null;
   if (attacking) { sp.t8 = Math.round(g.t); x7h(side).t8 = sp.t8; x7h(side).t8f = 0; return null; }
-  if (g.t < B8A.turtle.by || !army.length) return null;
+  if (g.t < Z.lastCall || !army.length) return null;
   sp.t8 = Math.round(g.t); const X = x7h(side); X.t8 = sp.t8; X.t8f = 1; X.n++;
   sp.bk = 0; sp.f7 = null; side.regroupT = 0;
   return sp.k7 = { t0: g.t, v0: armyValue(army), at: g.t, r: null, rt: 0, force: 1 };
@@ -156,8 +156,8 @@ function clear8a(g, s, F, P, army) {
    copy, swapped in at the start of the game's tick (a game with b8a off keeps the map's own). */
 const NAV8 = { map: null, src: null, b: null, open: { frontier: [[1160, 400], [1180, 400]] } };
 function nav8a(g) {
-  const O = NAV8.open[MAP.id]; if (!O || !NAV.on) return;
+  const O = NAV8.open[MAP.id] || NAV9[MAP.id]; if (!O || !NAV.on) return; // v3.20 (b9a): Dust Basin's crater corners
   if (NAV8.map !== MAP) { NAV8.map = MAP; NAV8.src = NAV.b; NAV8.b = NAV.b.slice(); for (const [u, v] of O) { const [i, j] = navCell(u + 1, v + 1); NAV8.b[j * NAV.nx + i] = 0; NAV8.b[(NAV.ny - 1 - j) * NAV.nx + NAV.nx - 1 - i] = 0; } }
-  const want = rwB8a(g) ? NAV8.b : NAV8.src;
+  const want = (NAV8.open[MAP.id] ? rwB8a(g) : rwB9a(g)) ? NAV8.b : NAV8.src;
   if (NAV.b !== want) { NAV.b = want; PC7F.m.clear(); PC7F.n = 0; PL7F.map = null; RL7.map = null; }
 }

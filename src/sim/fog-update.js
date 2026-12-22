@@ -36,21 +36,54 @@ function visibleTo(g, s, e) {
   if (e.side === s) return true;
   return cellsLit(g.fog[s].vis, e.u, e.kind === 'b' ? e.half : 0, e.v);
 }
+// v3.20 (batch 9a, step 3): the headless runner's way to work out the same view (FAST.on, a grid map, no heavy fog): each unit's,
+// building's and node's circle is kept as a span per row, and only the cells that changed since the last tick are touched; a
+// cell is in view while any circle covers it (N counts them). Exactly the cells reveal lights, tick by tick.
+function visMove(K, f, o, u, r, v) {
+  const nx = FOG_NX, N = K.N, vis = f.vis, exp = f.exp, sn = f.seen, r0 = fogRow(v - r), r1 = fogRow(v + r), A = o.a, B = o.b, lo = Math.min(r0, o.r0), hi = Math.max(r1, o.r1);
+  for (let row = lo; row <= hi; row++) {
+    let a = 1, b = 0; // this row's new span (none: a > b)
+    if (row >= r0 && row <= r1) { const y = FOG_Y0 + row * FOG_CELL + FOG_CELL / 2, dy = y - v; if (!(dy > r || dy < -r)) { const dx = Math.sqrt(r * r - dy * dy); a = fogCol(u - dx); b = fogCol(u + dx); } }
+    let a0 = 1, b0 = 0; if (row >= o.r0 && row <= o.r1) { a0 = A[row]; b0 = B[row]; }
+    A[row] = a; B[row] = b; if (a === a0 && b === b0) continue;
+    const w = row * nx;
+    for (let i = a; i <= b; i++) if (i < a0 || i > b0) { if (N[w + i]++ === 0) { vis[w + i] = 1; exp[w + i] = 1; sn[w + i] = 1; } }
+    for (let i = a0; i <= b0; i++) if (i < a || i > b) { if (--N[w + i] === 0) vis[w + i] = 0; }
+  }
+  o.r0 = r0; o.r1 = r1; o.u = u; o.v = v; o.r = r;
+}
+function visFast(g, s, f, b8, sm) {
+  let K = f.k9; if (!K || K.nx !== FOG_NX || K.N.length !== FOG_N) { K = f.k9 = { nx: FOG_NX, N: new Uint16Array(FOG_N), m: new Map(), st: 0 }; f.vis.fill(0); }
+  const st = ++K.st, m = K.m; let n9 = 0;
+  const see = (id, u, r, v) => { let o = m.get(id); if (!o) m.set(id, o = { u: NaN, v: 0, r: 0, st: 0, r0: 1, r1: 0, a: new Int16Array(FOG_NY), b: new Int16Array(FOG_NY) }); n9++; o.st = st; if (o.u !== u || o.v !== v || o.r !== r) { if (o.r0 > o.r1) { o.r0 = fogRow(v); o.r1 = o.r0; o.a[o.r0] = 1; o.b[o.r0] = 0; } visMove(K, f, o, u, r, v); } };
+  for (const e of g.ents) if (e.side === s && e.hp > 0) see(e.id, e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm, e.v);
+  for (const n of g.nodes) if (n.owner === s) see(-1 - n.id, n.u, n.sight ? tower8a(g, n) * (sm < 1 ? COND.heavyFog.tower : 1) : NODE_SIGHT * sm, n.v);
+  if (n9 !== m.size) for (const [id, o] of m) if (o.st !== st) { // gone: its circle out of the count
+    for (let row = o.r0; row <= o.r1; row++) { const w = row * FOG_NX; for (let i = o.a[row]; i <= o.b[row]; i++) if (--K.N[w + i] === 0) f.vis[w + i] = 0; }
+    m.delete(id);
+  }
+}
 function updateVision(g) {
   for (let s = 0; s < 2; s++) {
     const f = g.fog[s], vis = f.vis, exp = f.exp;
     if (g.range) { vis.fill(1); exp.fill(1); f.seen.fill(1); continue; } // v2.81: the Test Range has no fog (never set in a match)
+    const sm = sightMul(g), b8 = rwB8a(g); // v2.72: heavy fog; v3.19 (b8a): every unit sees 1.5 × as far (sight8a), Watchtowers further still
+    if (FAST.on && MAP_2D && !(sm < 1)) visFast(g, s, f, b8, sm); else {
     vis.fill(0);
     const reveal = MAP_2D ? (u, r, v) => { // v2.63: a circle of sight, a span per row
-      for (let row = fogRow(v - r), r1 = fogRow(v + r); row <= r1; row++) { const y = FOG_Y0 + row * FOG_CELL + FOG_CELL / 2, dy = y - v; if (dy > r || dy < -r) continue; const dx = Math.sqrt(r * r - dy * dy), b = row * FOG_NX; vis.fill(1, b + fogCol(u - dx), b + fogCol(u + dx) + 1); }
+      for (let row = fogRow(v - r), r1 = fogRow(v + r); row <= r1; row++) { const y = FOG_Y0 + row * FOG_CELL + FOG_CELL / 2, dy = y - v; if (dy > r || dy < -r) continue; const dx = Math.sqrt(r * r - dy * dy), b = row * FOG_NX; for (let i = b + fogCol(u - dx), i1 = b + fogCol(u + dx); i <= i1; i++) vis[i] = 1; }
     } : (u, r) => { for (let i = cellOf(u - r), b = cellOf(u + r); i <= b; i++) vis[i] = 1; };
-    const sm = sightMul(g), b8 = rwB8a(g); // v2.72: heavy fog; v3.19 (b8a): every unit sees 1.5 × as far (sight8a), Watchtowers further still
     for (const e of g.ents) if (e.side === s && e.hp > 0) reveal(e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm, e.v);
     for (const n of g.nodes) if (n.owner === s) reveal(n.u, n.sight ? tower8a(g, n) * (sm < 1 ? COND.heavyFog.tower : 1) : NODE_SIGHT * sm, n.v); // v2.65: a watchtower sees further
     if (sm < 1) { // v2.72 (heavy fog): explored ground fades back to unexplored after COND.heavyFog.fade s out of sight
       const T = f.expT || (f.expT = new Float64Array(FOG_N).fill(g.t)), fade = COND.heavyFog.fade;
       for (let i = 0; i < FOG_N; i++) { if (vis[i]) { exp[i] = f.seen[i] = 1; T[i] = g.t; } else if (exp[i] && g.t - T[i] > fade) exp[i] = 0; }
-    } else for (let i = 0; i < FOG_N; i++) if (vis[i]) exp[i] = f.seen[i] = 1;
+    } else { // v3.20 (batch 9a, step 3): four cells at a time (cells hold 0 or 1), the same result
+      const w = FOG_N >> 2, V4 = new Uint32Array(vis.buffer, vis.byteOffset, w), E4 = new Uint32Array(exp.buffer, exp.byteOffset, w), sn = f.seen, S4 = new Uint32Array(sn.buffer, sn.byteOffset, w);
+      for (let i = 0; i < w; i++) { const x = V4[i]; if (x) { E4[i] |= x; S4[i] |= x; } }
+      for (let i = w << 2; i < FOG_N; i++) if (vis[i]) exp[i] = sn[i] = 1;
+    }
+    }
     // Remember what is in view; forget remembered things whose spot is in view but empty
     const seenB = new Set(), seenU = new Set();
     for (const e of g.ents) {
@@ -162,7 +195,7 @@ function updateNodes(g, dt) {
     let c0 = 0, c1 = 0;
     let w0 = 0, w1 = 0; // capture weight: a Drilled Marine counts 1.5
     if (n.air7) { const r = n.r || NODE_R; for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && e.side <= 1 && UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && Math.hypot(e.u - n.u, e.v - n.v) <= r) { if (e.side === 0) { c0++; w0++; } else { c1++; w1++; } } } // v3.11 (b7d): a cliff island's node: aircraft only, one weight each
-    else for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (MAP_2D || n.x7 ? Math.hypot(e.u - n.u, e.v - n.v) : Math.abs(e.u - n.u)) <= (n.r || NODE_R)) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
+    else for (const e of g.ents) if (e.kind === 'u' && Math.abs(e.u - n.u) <= (n.r || NODE_R) && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (!(MAP_2D || n.x7) || Math.hypot(e.u - n.u, e.v - n.v) <= (n.r || NODE_R))) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
     n.c = [c0, c1];
     if (c0 && !c1) n.prog = Math.min(100, n.prog + 8 * Math.sqrt(w0) * dt / (n.t7 ? cap7(n) : 1)); // v3.07 (b7a): a node type's capture time (N7[t].cap × T)
     else if (c1 && !c0) n.prog = Math.max(-100, n.prog - 8 * Math.sqrt(w1) * dt / (n.t7 ? cap7(n) : 1));
@@ -285,7 +318,7 @@ function updateBuilding(g, b, foes, dt) {
         const nu = fr ? spawnUnit(g, b.side, ut, fr.u + rand(-12, 12), fr.v + rand(-20, 20)) : spawnUnit(g, b.side, ut, b.u + dirOf(b.side) * (b.half + 10), b.v + rand(-12, 12) + (br ? (i - 1.5) * 9 : ut === 'razor6' ? (i - 1) * 14 : i * 16));
         if (fr) { nu.lane = fr.lane; nu.fwdHome = { u: fr.u, n: fr.n }; nu.laneV = clamp(nu.v - fr.v, -LANE_V, LANE_V); }
         if (b.rm6) rally6h(g, b, nu); // v2.98 (b6h): its rally is on a surfaced Ruinmaw: the unit tunnels there
-        if (g.sides[b.side].direct && !nu.tn) ctlTrained(g, nu, fr || (b.slot >= EXP7 && g.ex7 ? exFr7g(b) : null)); // v3.17 (b7g): a player's units from an expansion hold beside it // v2.73: to the base rally point (or beside a forward Barracks), each in its own space (v2.76), then Hold
+        if (g.sides[b.side].direct && !nu.tn) ctlTrained(g, nu, fr || (b.slot >= EXP7 && g.ex7 ? exFr7g(b, g) : null)); // v3.17 (b7g): a player's units from an expansion hold beside it // v2.73: to the base rally point (or beside a forward Barracks), each in its own space (v2.76), then Hold
         if (ut === 'rifle' && pathMod(b, 'drill')) { nu.vet = 1; nu.maxHp = nu.hp = UDEF.rifle.hp * DRILL.hp; } // Drilled Marines
         if (g.log) { logAdd(g.log.tot[b.side].trained, ut); lgUnit(g, b.side, 'T', ut); }
       }

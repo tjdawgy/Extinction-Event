@@ -1196,7 +1196,8 @@ const LADDER_D = {};
 for (const k in DIFF) LADDER_D[k] = Object.assign(Object.create(DIFF[k]), LADDER[k] || {});
 function aiDiff(g, s) { // the difficulty a side's AI plays: its DIFF entry, with the ladder's settings when its preset uses them
   const base = s !== (g.me | 0) ? g.diff : (DIFF[g.autoDiff] || DIFF.normal); // v2.93: the opponent plays the chosen difficulty, whichever side it is
-  return aiFix(g.sides[s].persona, 'ladder') ? LADDER_D[base.label.toLowerCase()] : base;
+  const D = aiFix(g.sides[s].persona, 'ladder') ? LADDER_D[base.label.toLowerCase()] : base, own = g.sides[s].dials;
+  return own ? Object.assign(Object.create(D), own.skill) : D; // v3.20 (batch 9a): a side with its own dial settings (src/sim/ai-dials.js; none in a normal game)
 }
 
 // Seconds of "GET READY" at match start. The world is frozen and the clock (g.t) starts at GO.
@@ -1908,7 +1909,7 @@ const aiFortified = (g, s) => !!g.sides[s].failV || Object.values(g.fog[s].ghost
 function aiAbility(g, s, P, ctx) {
   if (!FACTIONS[facOf(g.sides[s].faction)].abilities) return;
   const D = aiDiff(g, s), lvl = D.label === 'Easy' ? 0 : D.label === 'Hard' ? 2 : 1;
-  const side = g.sides[s], f = g.fog[s], log = side.aiLog, kind = P.kind;
+  const side = g.sides[s], f = g.fog[s], log = side.aiLog, kind = dial9(g, s).abilities; // v3.20: whose ability habits it has (a dial)
   if (g.t < ABIL.shield.first || simRnd() > [0.2, 0.5, 1][lvl]) return; // slower to react on lower difficulties
   const seen = g.ents.filter(e => e.side !== s && e.hp > 0 && visibleTo(g, s, e));
   const use = (k, t) => {
@@ -2220,6 +2221,7 @@ function newGame(diffKey, opts = {}) {
     side6Init(g);
     g.sides[foe].persona = side6Persona(g, foe, () => rollPersona(opts.persona, presetFor(opts.ai, g.diffKey), g.sides[foe].faction, g.diffKey, g));
     if (g.auto) g.sides[me].persona = side6Persona(g, me, () => rollPersona(opts.autoPersona, presetFor(opts.autoAi, g.autoDiff), g.sides[me].faction, g.autoDiff, g));
+  if (opts.dials) for (let s = 0; s < 2; s++) if (opts.dials[s] && g.sides[s].persona) useDials9(g, s, opts.dials[s]); // v3.20 (batch 9a): a side's own AI settings (the strategy search; src/sim/ai-dials.js)
   g.log = newLog(0); // the match log (never read by the SIM)
   g.stats = newStats(0); // v2.51: the stats tracker (never read by the SIM)
   setupConds(g, opts.cond); // v2.72: battlefield conditions (none unless asked for)
@@ -2383,7 +2385,7 @@ function spawnUnit(g, s, type, u, v) {
   RNG.g = g; // v2.50: roll from this match's stream (these can run from the UI, between ticks)
   const d = UDEF[type];
   const unit = { id: g.nid++, kind: 'u', type, side: s, u, v, z: d.air ? (type === 'interceptor' ? rand(100, 124) : type === 'leviathan' ? rand(88, 98) : type === 'drone' ? rand(104, 114) : type === 'razorwing' ? rand(56, 72) : type === 'needlewing' ? rand(50, 64) : type === 'cloudwing' ? rand(62, 76) : type === 'broodtyrant' ? rand(78, 88) : type === 'worldrender' ? rand(84, 94) : type === 'wraithwing' ? rand(64, 80) : type === 'prismwing' ? rand(56, 70) : type === 'shardstorm' ? rand(66, 80) : type === 'voidcarrier' ? rand(78, 88) : type === 'sovereign' ? rand(84, 94) : rand(70, 94)) : 0,
-    laneV: MAP.open ? rand(-B7F.spread, B7F.spread) : rand(-LANE_V, LANE_V), /* v3.14 (b7f): an open map's army keeps near the spine */ hp: d.hp, maxHp: d.hp, cd: simRnd() * 0.5, face: dirOf(s), anim: fxRnd() * 10,
+    laneV: MAP.open ? turn9a(g, s)[1] * rand(-B7F.spread, B7F.spread) : rand(-LANE_V, LANE_V), /* v3.14 (b7f): an open map's army keeps near the spine */ hp: d.hp, maxHp: d.hp, cd: simRnd() * 0.5, face: dirOf(s), anim: fxRnd() * 10,
     moving: false, rallyOff: -simRnd() * 100, recoil: 0, hitT: 0, shT: 0, vet: 0, aimAir: 0, medAt: -1, tgt: 0, braceT: 0, braceCd: 0, lastHurt: -99, lastAct: -99, creepAt: -1, temp: 0, tLife: 0, tSrc: null, kid: 0, spawnT: 0, dis: 0, disT: 0, slow: 0, slowT: 0, chT: 0, chTgt: 0, pulseCd: 0, shp: d.shp || 0, maxShp: d.shp || 0, shpT: -99, shpHit: -99, ovT: 0, frzT: 0, leapCd: 0, leaping: 0, lu: 0, lv: 0, ld: 0, corr: 0, corrT: 0, burstCd: 0 }; // tgt: what it last attacked; braceT/braceCd: the Bulwark's brace (v2.17); lastHurt/lastAct: last damage taken/dealt, creepAt: last creep regen (v2.18); leap*: the Leaper's jump, corr/corrT: corrosion, burstCd: the Dreadthorn's spines (v2.19) // vet: a Drilled Marine (v2.13); aimAir: where a Hydra's guns point (v2.14); medAt: last healed by a Medevac (v2.15) // shT (shield until) set from the start keeps every unit the same shape for the JS engine
   rw5bSpawn(g, unit); // v2.88: a batch 5b Skitterling's health
   rw6dSpawn(g, unit); // v2.94: batch 6d's health and shields
@@ -2499,21 +2501,54 @@ function visibleTo(g, s, e) {
   if (e.side === s) return true;
   return cellsLit(g.fog[s].vis, e.u, e.kind === 'b' ? e.half : 0, e.v);
 }
+// v3.20 (batch 9a, step 3): the headless runner's way to work out the same view (FAST.on, a grid map, no heavy fog): each unit's,
+// building's and node's circle is kept as a span per row, and only the cells that changed since the last tick are touched; a
+// cell is in view while any circle covers it (N counts them). Exactly the cells reveal lights, tick by tick.
+function visMove(K, f, o, u, r, v) {
+  const nx = FOG_NX, N = K.N, vis = f.vis, exp = f.exp, sn = f.seen, r0 = fogRow(v - r), r1 = fogRow(v + r), A = o.a, B = o.b, lo = Math.min(r0, o.r0), hi = Math.max(r1, o.r1);
+  for (let row = lo; row <= hi; row++) {
+    let a = 1, b = 0; // this row's new span (none: a > b)
+    if (row >= r0 && row <= r1) { const y = FOG_Y0 + row * FOG_CELL + FOG_CELL / 2, dy = y - v; if (!(dy > r || dy < -r)) { const dx = Math.sqrt(r * r - dy * dy); a = fogCol(u - dx); b = fogCol(u + dx); } }
+    let a0 = 1, b0 = 0; if (row >= o.r0 && row <= o.r1) { a0 = A[row]; b0 = B[row]; }
+    A[row] = a; B[row] = b; if (a === a0 && b === b0) continue;
+    const w = row * nx;
+    for (let i = a; i <= b; i++) if (i < a0 || i > b0) { if (N[w + i]++ === 0) { vis[w + i] = 1; exp[w + i] = 1; sn[w + i] = 1; } }
+    for (let i = a0; i <= b0; i++) if (i < a || i > b) { if (--N[w + i] === 0) vis[w + i] = 0; }
+  }
+  o.r0 = r0; o.r1 = r1; o.u = u; o.v = v; o.r = r;
+}
+function visFast(g, s, f, b8, sm) {
+  let K = f.k9; if (!K || K.nx !== FOG_NX || K.N.length !== FOG_N) { K = f.k9 = { nx: FOG_NX, N: new Uint16Array(FOG_N), m: new Map(), st: 0 }; f.vis.fill(0); }
+  const st = ++K.st, m = K.m; let n9 = 0;
+  const see = (id, u, r, v) => { let o = m.get(id); if (!o) m.set(id, o = { u: NaN, v: 0, r: 0, st: 0, r0: 1, r1: 0, a: new Int16Array(FOG_NY), b: new Int16Array(FOG_NY) }); n9++; o.st = st; if (o.u !== u || o.v !== v || o.r !== r) { if (o.r0 > o.r1) { o.r0 = fogRow(v); o.r1 = o.r0; o.a[o.r0] = 1; o.b[o.r0] = 0; } visMove(K, f, o, u, r, v); } };
+  for (const e of g.ents) if (e.side === s && e.hp > 0) see(e.id, e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm, e.v);
+  for (const n of g.nodes) if (n.owner === s) see(-1 - n.id, n.u, n.sight ? tower8a(g, n) * (sm < 1 ? COND.heavyFog.tower : 1) : NODE_SIGHT * sm, n.v);
+  if (n9 !== m.size) for (const [id, o] of m) if (o.st !== st) { // gone: its circle out of the count
+    for (let row = o.r0; row <= o.r1; row++) { const w = row * FOG_NX; for (let i = o.a[row]; i <= o.b[row]; i++) if (--K.N[w + i] === 0) f.vis[w + i] = 0; }
+    m.delete(id);
+  }
+}
 function updateVision(g) {
   for (let s = 0; s < 2; s++) {
     const f = g.fog[s], vis = f.vis, exp = f.exp;
     if (g.range) { vis.fill(1); exp.fill(1); f.seen.fill(1); continue; } // v2.81: the Test Range has no fog (never set in a match)
+    const sm = sightMul(g), b8 = rwB8a(g); // v2.72: heavy fog; v3.19 (b8a): every unit sees 1.5 × as far (sight8a), Watchtowers further still
+    if (FAST.on && MAP_2D && !(sm < 1)) visFast(g, s, f, b8, sm); else {
     vis.fill(0);
     const reveal = MAP_2D ? (u, r, v) => { // v2.63: a circle of sight, a span per row
-      for (let row = fogRow(v - r), r1 = fogRow(v + r); row <= r1; row++) { const y = FOG_Y0 + row * FOG_CELL + FOG_CELL / 2, dy = y - v; if (dy > r || dy < -r) continue; const dx = Math.sqrt(r * r - dy * dy), b = row * FOG_NX; vis.fill(1, b + fogCol(u - dx), b + fogCol(u + dx) + 1); }
+      for (let row = fogRow(v - r), r1 = fogRow(v + r); row <= r1; row++) { const y = FOG_Y0 + row * FOG_CELL + FOG_CELL / 2, dy = y - v; if (dy > r || dy < -r) continue; const dx = Math.sqrt(r * r - dy * dy), b = row * FOG_NX; for (let i = b + fogCol(u - dx), i1 = b + fogCol(u + dx); i <= i1; i++) vis[i] = 1; }
     } : (u, r) => { for (let i = cellOf(u - r), b = cellOf(u + r); i <= b; i++) vis[i] = 1; };
-    const sm = sightMul(g), b8 = rwB8a(g); // v2.72: heavy fog; v3.19 (b8a): every unit sees 1.5 × as far (sight8a), Watchtowers further still
     for (const e of g.ents) if (e.side === s && e.hp > 0) reveal(e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm, e.v);
     for (const n of g.nodes) if (n.owner === s) reveal(n.u, n.sight ? tower8a(g, n) * (sm < 1 ? COND.heavyFog.tower : 1) : NODE_SIGHT * sm, n.v); // v2.65: a watchtower sees further
     if (sm < 1) { // v2.72 (heavy fog): explored ground fades back to unexplored after COND.heavyFog.fade s out of sight
       const T = f.expT || (f.expT = new Float64Array(FOG_N).fill(g.t)), fade = COND.heavyFog.fade;
       for (let i = 0; i < FOG_N; i++) { if (vis[i]) { exp[i] = f.seen[i] = 1; T[i] = g.t; } else if (exp[i] && g.t - T[i] > fade) exp[i] = 0; }
-    } else for (let i = 0; i < FOG_N; i++) if (vis[i]) exp[i] = f.seen[i] = 1;
+    } else { // v3.20 (batch 9a, step 3): four cells at a time (cells hold 0 or 1), the same result
+      const w = FOG_N >> 2, V4 = new Uint32Array(vis.buffer, vis.byteOffset, w), E4 = new Uint32Array(exp.buffer, exp.byteOffset, w), sn = f.seen, S4 = new Uint32Array(sn.buffer, sn.byteOffset, w);
+      for (let i = 0; i < w; i++) { const x = V4[i]; if (x) { E4[i] |= x; S4[i] |= x; } }
+      for (let i = w << 2; i < FOG_N; i++) if (vis[i]) exp[i] = sn[i] = 1;
+    }
+    }
     // Remember what is in view; forget remembered things whose spot is in view but empty
     const seenB = new Set(), seenU = new Set();
     for (const e of g.ents) {
@@ -2625,7 +2660,7 @@ function updateNodes(g, dt) {
     let c0 = 0, c1 = 0;
     let w0 = 0, w1 = 0; // capture weight: a Drilled Marine counts 1.5
     if (n.air7) { const r = n.r || NODE_R; for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && e.side <= 1 && UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && Math.hypot(e.u - n.u, e.v - n.v) <= r) { if (e.side === 0) { c0++; w0++; } else { c1++; w1++; } } } // v3.11 (b7d): a cliff island's node: aircraft only, one weight each
-    else for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (MAP_2D || n.x7 ? Math.hypot(e.u - n.u, e.v - n.v) : Math.abs(e.u - n.u)) <= (n.r || NODE_R)) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
+    else for (const e of g.ents) if (e.kind === 'u' && Math.abs(e.u - n.u) <= (n.r || NODE_R) && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (!(MAP_2D || n.x7) || Math.hypot(e.u - n.u, e.v - n.v) <= (n.r || NODE_R))) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
     n.c = [c0, c1];
     if (c0 && !c1) n.prog = Math.min(100, n.prog + 8 * Math.sqrt(w0) * dt / (n.t7 ? cap7(n) : 1)); // v3.07 (b7a): a node type's capture time (N7[t].cap × T)
     else if (c1 && !c0) n.prog = Math.max(-100, n.prog - 8 * Math.sqrt(w1) * dt / (n.t7 ? cap7(n) : 1));
@@ -2748,7 +2783,7 @@ function updateBuilding(g, b, foes, dt) {
         const nu = fr ? spawnUnit(g, b.side, ut, fr.u + rand(-12, 12), fr.v + rand(-20, 20)) : spawnUnit(g, b.side, ut, b.u + dirOf(b.side) * (b.half + 10), b.v + rand(-12, 12) + (br ? (i - 1.5) * 9 : ut === 'razor6' ? (i - 1) * 14 : i * 16));
         if (fr) { nu.lane = fr.lane; nu.fwdHome = { u: fr.u, n: fr.n }; nu.laneV = clamp(nu.v - fr.v, -LANE_V, LANE_V); }
         if (b.rm6) rally6h(g, b, nu); // v2.98 (b6h): its rally is on a surfaced Ruinmaw: the unit tunnels there
-        if (g.sides[b.side].direct && !nu.tn) ctlTrained(g, nu, fr || (b.slot >= EXP7 && g.ex7 ? exFr7g(b) : null)); // v3.17 (b7g): a player's units from an expansion hold beside it // v2.73: to the base rally point (or beside a forward Barracks), each in its own space (v2.76), then Hold
+        if (g.sides[b.side].direct && !nu.tn) ctlTrained(g, nu, fr || (b.slot >= EXP7 && g.ex7 ? exFr7g(b, g) : null)); // v3.17 (b7g): a player's units from an expansion hold beside it // v2.73: to the base rally point (or beside a forward Barracks), each in its own space (v2.76), then Hold
         if (ut === 'rifle' && pathMod(b, 'drill')) { nu.vet = 1; nu.maxHp = nu.hp = UDEF.rifle.hp * DRILL.hp; } // Drilled Marines
         if (g.log) { logAdd(g.log.tot[b.side].trained, ut); lgUnit(g, b.side, 'T', ut); }
       }
@@ -3056,8 +3091,9 @@ function mapNav() {
 }
 mapNav(); MAP_HOOKS.push(mapNav);
 const navCell = (u, v) => [clamp(Math.floor(u / NAV.cell), 0, NAV.nx - 1), clamp(Math.floor((v - NAV.y0) / NAV.cell), 0, NAV.ny - 1)];
-const navShut = (u, v) => { const [i, j] = navCell(u, v); return NAV.b[j * NAV.nx + i] === 1; };
-const navHz = (u, v) => { const [i, j] = navCell(u, v); return NAV.h[j * NAV.nx + i] === 1; }; // v3.08 (b7b): lava or deep water (NAV.h, only while NAV.hOn)
+const navIx = (u, v) => { let i = Math.floor(u / NAV.cell), j = Math.floor((v - NAV.y0) / NAV.cell); const nx = NAV.nx, ny = NAV.ny; i = i < 0 ? 0 : i > nx - 1 ? nx - 1 : i; j = j < 0 ? 0 : j > ny - 1 ? ny - 1 : j; return j * nx + i; }; // v3.20 (batch 9a, step 3): navCell's index without its array
+const navShut = (u, v) => NAV.b[navIx(u, v)] === 1;
+const navHz = (u, v) => NAV.h[navIx(u, v)] === 1; // v3.08 (b7b): lava or deep water (NAV.h, only while NAV.hOn)
 function navClear(u0, v0, u1, v1) { // the straight line between two points crosses no closed cell
   const n = Math.ceil(Math.hypot(u1 - u0, v1 - v0) / (NAV.cell / 2));
   for (let k = 1; k <= n; k++) { const x = u0 + (u1 - u0) * k / n, y = v0 + (v1 - v0) * k / n; if (navShut(x, y) || (NAV.hOn && navHz(x, y))) return false; }
@@ -3826,9 +3862,10 @@ function warpOk(g, s, u, v, taken) {
 }
 // The nearest valid spot to (u, v), searching outward in rings; none: the Axis
 function warpSpot(g, s, u, v, taken) {
+  const T9 = turn9a(g, s); // v3.20 (b9a): the east side's search turned, so both sides look the same way first (src/sim/rework-9a.js)
   for (let i = 0; i <= WARP.rings; i++) {
     const n = i ? 8 * i : 1;
-    for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, pu = u + Math.cos(a) * i * WARP.step, pv = v + Math.sin(a) * i * WARP.step; if (warpOk(g, s, pu, pv, taken)) return { u: pu, v: pv }; }
+    for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, pu = u + T9[0] * Math.cos(a) * i * WARP.step, pv = v + T9[1] * Math.sin(a) * i * WARP.step; if (warpOk(g, s, pu, pv, taken)) return { u: pu, v: pv }; }
   }
   return axisSpot(g, s);
 }
@@ -5036,7 +5073,15 @@ const RW2B_D = {
   worldbreaker: () => Object.assign({}, UDEF.worldbreaker, { weapon: 'rupture', range: WB.range, cd: WB.cd, dmg: WB.dmg, splash: 0, acid: undefined, rupture: true }),
 };
 const RWD_C = { g: null, t: -1, m: {} };
+// v3.20 (batch 9a, step 3): the headless match runner's switches (audit/sim/fast.js; never on in the game): on = keep a game's unit
+// definitions for the whole match (they never change during one), build = works them all out as the match starts. The results are
+// the same.
+const FAST = { on: false, g: null, m: null, build: null };
 function rwD(g, t) { // the definition a unit of type t plays by in game g
+  if (FAST.on && g) { if (FAST.g !== g) { FAST.g = g; FAST.m = FAST.build(g); } return FAST.m[t]; }
+  return rwD0(g, t);
+}
+function rwD0(g, t) {
   if (g && RWD_C.g === g && RWD_C.t === g.t) { const c = RWD_C.m[t]; if (c) return c; } // v3.17 (batch 7g, step 2): this tick's answer before working it out again (the plain definition is kept too)
   const f = (RW2B_D[t]) || (RW3A_D[t]) || (RW3B_D[t]) || (RW4A_D[t]) || (RW4B_D[t]) || (RW5B_D[t]) || (RW6A_D[t]), o6 = rwOver6(g, t); if (!f && !o6) { if (g) { if (RWD_C.g !== g || RWD_C.t !== g.t) { RWD_C.g = g; RWD_C.t = g.t; RWD_C.m = {}; } RWD_C.m[t] = UDEF[t]; } return UDEF[t]; } // v2.95: and batch 6e's Axiarch costs (rwOver6) // v2.94: batch 6d's values on top (rw6dUnit) // v2.92: batch 6b's Artillery; // v2.87: batch 4b's five; // v2.84: batch 3a's four too; v2.85: 3b's
   if (RWD_C.g !== g || RWD_C.t !== g.t) { RWD_C.g = g; RWD_C.t = g.t; RWD_C.m = {}; }
@@ -6094,7 +6139,7 @@ const rw4Ev = (g, side, type, extra) => ev(g, Object.assign({ type, side }, extr
 /* ---- Part 0: the AI's T2 path, rolled once per building type per match ---- */
 function aiPathRoll(g, s, type, def) {
   const side = g.sides[s], R = side.pRoll || (side.pRoll = {});
-  if (!R[type]) R[type] = simRnd() < PATHROLL.keep ? def : def === 'A' ? 'B' : 'A';
+  if (!R[type]) R[type] = simRnd() < dial9(g, s).pathKeep ? def : def === 'A' ? 'B' : 'A';
   return R[type];
 }
 
@@ -6721,7 +6766,7 @@ function aiNote5c(g, s, theirs) {
 function aiBloomRoll5c(g, s, def, theirs) {
   const side = g.sides[s], R = side.pRoll || (side.pRoll = {});
   if (!R.techlab) {
-    const pSwarm = (def === 'B' ? PATHROLL.keep : 1 - PATHROLL.keep);
+    const pSwarm = (k => def === 'B' ? k : 1 - k)(dial9(g, s).pathKeep);
     R.techlab = simRnd() < pSwarm ? 'B' : 'A';
     rw5cCount(g, s, R.techlab === 'B' ? 'swarm' : 'apex'); 
   }
@@ -6871,23 +6916,15 @@ function b6aiPersona(P) {
   if (k.plan) P.plan = k.plan.slice();
   P.upgFirst = k.upgFirst.map(a => a.slice());
 }
-// The credit level above which the AI buys what it can now (v2.38's flush at 900; the batch 6d Economist at B6AI.eco.cap)
 // v2.94: the batch 6d Turtle and Economist keep upgrading while merely threatened (B6AI.calmUp; v2.93 held every upgrade)
 const b6aiCalmUp = (g, P) => !!(B6AI.calmUp && P && P.b6);
-const b6aiFlush = (g, P) => P && P.b6 && P.kind === 'economist' ? B6AI.eco.cap : 900;
 // A batch 6d push this decision, or null: [pushTo, mode] with pushTo null for the enemy base. c: the decision's numbers
-function aiB6ai(g, s, P, c) {
-  if (!P || !P.b6) return null;
+function aiB6ai(g, s, Z, c) { // v3.20 (batch 9a): by the side's dials: off (NEVER9) for every AI but today's Hard Economist (lead) and Turtle (mass)
   const side = g.sides[s], base = c.nSiege >= 2 ? [c.siegeLine, 'siege'] : [null, 'all'];
-  if (P.kind === 'economist') {
-    const E = B6AI.eco;
-    if (g.t >= E.from && c.myV >= E.min && c.myV >= c.thV * E.lead && !c.threat) return base;
-    return null;
-  }
-  const T = B6AI.turtle;
-  if (!c.threat && side.lastDanger !== undefined && g.t - side.lastDanger < T.won && c.myV >= T.counterMin && c.myV >= c.thV * T.counter) return base; // a defence won: out after them
-  if (c.myV >= T.army && c.myV >= c.thV * T.armyEdge) return base;
-  if (g.t >= T.at && c.myV >= 500 && c.myV >= c.thV * T.atEdge) return base;
+  if (g.t >= Z.leadAt && c.myV >= Z.leadArmy && c.myV >= c.thV * Z.leadEdge && !c.threat) return base; // clearly ahead
+  if (Z.counterAttack && !c.threat && side.lastDanger !== undefined && g.t - side.lastDanger < B6AI.turtle.won && c.myV >= B6AI.turtle.counterMin && c.myV >= c.thV * B6AI.turtle.counter) return base; // a defence won: out after them
+  if (c.myV >= Z.massArmy && c.myV >= c.thV * Z.massEdge) return base;
+  if (g.t >= Z.massBy && c.myV >= 500 && c.myV >= c.thV * Z.massByEdge) return base;
   return null;
 }
 
@@ -7154,11 +7191,11 @@ function safe6g(g, s, u, v, ai) { // ai: the AI's wider berth (B6G.aiSafe, B6G.a
 const open6g = (g, s, u, v) => u >= 0 && u <= L && (MAP_2D ? Math.abs(v) <= MAP.size.h / 2 - 12 && !(NAV.on && navShut(u, v)) : Math.abs(v) <= LANE_V) && onField(g, s, u, v);
 // Candidate spots: each field patch's centre and two rings of 8
 function cands6g(g, s) {
-  const out = [];
+  const out = [], T9 = turn9a(g, s); // v3.20 (b9a)
   for (const p of g.field[s]) {
     if (p.r < 20) continue;
     if (open6g(g, s, p.u, p.v)) out.push([p.u, p.v]);
-    for (const k of [0.45, 0.8]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, u = p.u + Math.cos(a) * p.r * k, v = p.v + Math.sin(a) * p.r * k; if (open6g(g, s, u, v)) out.push([u, v]); }
+    for (const k of [0.45, 0.8]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, u = p.u + T9[0] * Math.cos(a) * p.r * k, v = p.v + T9[1] * Math.sin(a) * p.r * k; if (open6g(g, s, u, v)) out.push([u, v]); }
   }
   return out;
 }
@@ -8850,8 +8887,8 @@ function pods7(g) {
 function warp7(g, s, type, extra) {
   const sd = g.sides[s]; if (sd.wr7 === undefined || sd.wr7 === null) return false;
   const n = relay7(g, s, sd.wr7); if (!n || n.c[1 - s] > 0) return false;
-  let p = null;
-  for (let i = 0; i <= WARP.rings && !p; i++) { const m = i ? 8 * i : 1; for (let j = 0; j < m; j++) { const a = j / m * Math.PI * 2, pu = n.u + Math.cos(a) * i * WARP.step, pv = n.v + Math.sin(a) * i * WARP.step * 0.8; if (warp7Ok(g, s, pu, pv)) { p = { u: pu, v: pv }; break; } } }
+  let p = null; const T9 = turn9a(g, s); // v3.20 (b9a)
+  for (let i = 0; i <= WARP.rings && !p; i++) { const m = i ? 8 * i : 1; for (let j = 0; j < m; j++) { const a = j / m * Math.PI * 2, pu = n.u + T9[0] * Math.cos(a) * i * WARP.step, pv = n.v + T9[1] * Math.sin(a) * i * WARP.step * 0.8; if (warp7Ok(g, s, pu, pv)) { p = { u: pu, v: pv }; break; } } }
   if (!p) return false;
   g.warps.push(Object.assign({ side: s, type, u: p.u, v: p.v, t0: g.t, end: g.t + WARP.ch + N7.relay.warp, r7: 1 }, extra));
   sd.n7s.warps++;
@@ -8936,10 +8973,10 @@ const VAL7 = {
   trickster: { tower: 1.5, relay: 1.4, cache: 1.3 },
 };
 const AI7 = { gap: 12, gapEasy: 40, n: 6, nMax: 10, minArmy: 250, odds: 0.6, far: 900, punish: 1.4, relayNear: 700, tunnelEvery: 6, tunnelN: 6, from: 60 };
-const val7 = (P, t) => VAL7.base[t] * ((VAL7[P && P.kind] || {})[t] || 1);
+const val7 = (P, t, Z) => VAL7.base[t] * (Z ? Z.nodes[t] ?? 1 : (VAL7[P && P.kind] || {})[t] || 1); // v3.20: Z, the side's dials
 const cap7Busy = (side, id) => !!(side.cap7 && side.cap7.ids.includes(id));
 function ai7a(g, s, D, P, mine, theirs, threat, myV) {
-  const side = g.sides[s], easy = D.label === 'Easy';
+  const side = g.sides[s], easy = D.label === 'Easy', Z = dial9(g, s); // v3.20: Z, the side's dials
   relayAi7(g, s, side, mine, theirs);
   const near = n => armyValue(theirs.filter(e => e.fresh && e.v !== undefined && Math.hypot(e.u - n.u, (e.v - n.v) * (MAP_2D || n.x7 ? 1 : 0)) < 260));
   const free = u => !UDEF[u.type].air && !UDEF[u.type].support && !UDEF[u.type].noCap && !u.noCap && !UDEF[u.type].siege && !u.tn7 && !u.tn && !u.gone && u.id !== side.scoutId && !(side.raid && side.raid.ids.includes(u.id)) && !capBusy(side, u.id) && u.hp >= u.maxHp * 0.7;
@@ -8972,7 +9009,7 @@ function ai7a(g, s, D, P, mine, theirs, threat, myV) {
   for (const n of g.nodes) {
     if (!n.t7 || n.dp7 || n.owner === s || taken.has(n.id) || (n.type === 'relic') || fer7Node(g, n) /* v3.18 (b7h): Ferals guard it */ || (g.x7b && doom7b(g, n))) continue; // v3.08 (b7b): a node that will flood
     const nv = near(n) + (g.x7e ? gunNear7e(g, s, n) : 0); if (nv > myV * AI7.odds) continue; // v3.13 (b7e): an enemy Gun covering it counts (src/sim/rework-7e.js)
-    const dh = MAP.open ? pathLen7f(s, n) : Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7e(g, P, n.t7) * (g.x7e ? rush7e(g, s, n) : 1) / (1 + dh / AI7.far) / (1 + nv / 400); // v3.13 (b7e): the Vault by personality, a breach's rush
+    const dh = MAP.open ? pathLen7f(s, n) : Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7e(g, P, n.t7, Z) * (g.x7e ? rush7e(g, s, n) : 1) / (1 + dh / AI7.far) / (1 + nv / 400); // v3.13 (b7e): the Vault by personality, a breach's rush
     if (sc > bs + 1e-9) { bs = sc; best = n; }
   }
   if (!best) return;
@@ -9011,7 +9048,7 @@ const SIG7 = {
 function sig7a(g, s, P) {
   const side = g.sides[s]; if (side.sig7) return side.sig7;
   const f = facOf(side.faction), W = SIG7[f] || SIG7.lastfist;
-  const p = clamp((W[P && P.kind] ?? W.base) + (MAP_LANED ? W.lanes : 0), 0.1, 0.9);
+  const own = dial9(g, s).sig[f] ?? W.base, p = own === 0 || own === 1 ? own : clamp(own + (MAP_LANED ? W.lanes : 0), 0.1, 0.9); // v3.20: a dial (0 or 1: always that one)
   const r = rng7(((g.seed >>> 0) ^ (0x51A70000 + s * 7919 + f.length * 131)) >>> 0)();
   side.sig7 = r < p ? 'sigA' : 'sigB';
   return side.sig7;
@@ -9965,7 +10002,7 @@ EV7B.T.citadel = { kind: 'meteor', name: 'Meteor storm', warn: 855, s1: 900, s2:
 LAYOUT7A.citadel = { wr: 'ref', er: 'ref', c: 'vault', g: 'gun', wf: 'forge', ef: 'forge', wt: 'tower', et: 'tower', wy: 'relay', ey: 'relay', ws: 'spring', es: 'spring' };
 // What the Vault and the Gun are worth to an AI on The Citadel, by personality (VAL7's other types unchanged)
 const VAL7E = { base: { vault: 1.6, gun: 1.2 }, boomer: { vault: 1.3, gun: 0.9 }, economist: { vault: 1.6, gun: 1.0 }, turtle: { vault: 1.0, gun: 1.6 }, aggressor: { vault: 1.2, gun: 1.3 }, trickster: { vault: 1.3, gun: 1.0 } };
-const val7e = (g, P, t) => t === 'vault' || (t === 'gun' && g.x7e) ? VAL7E.base[t] * ((VAL7E[P && P.kind] || {})[t] || 1) : val7(P, t);
+const val7e = (g, P, t, Z) => t === 'vault' || (t === 'gun' && g.x7e) ? VAL7E.base[t] * ((VAL7E[P && P.kind] || {})[t] || 1) : val7(P, t, Z);
 /* ---- the water warnings ---- */
 // Shattered Isles, once a tick (sea7dTick): the ripple line 10 s ahead, the high tide announced 10 s before it starts
 function sea7eTick(g, T, t) {
@@ -10402,11 +10439,11 @@ function guns7f2(g, s, p, r) {
 // Per-side telemetry (the self-play report): flanks, raids, pull-backs, attacks, decisions by mode
 const x7f2 = side => side.f7 || (side.f7 = { fl: 0, rd: 0, bk: 0, at: 0, df: 0, en: 0, ct: 0 });
 function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
-  const side = g.sides[s], A = B7F2.ai, L0 = D.label in A.think ? D.label : 'Normal', X = x7f2(side);
+  const side = g.sides[s], A = B7F2.ai, Z = dial9(g, s), X = x7f2(side); // v3.20: Z, the side's dials (src/sim/ai-dials.js)
   if (g.t < (side.t7 || 0)) return;
-  side.t7 = g.t + A.think[L0];
-  const err = A.err[L0] > 0 && simRnd() < A.err[L0];
-  const kind = (P && P.kind) || 'economist', opp = 1 - s;
+  side.t7 = g.t + Z.think;
+  const err = Z.mistakes > 0 && simRnd() < Z.mistakes;
+  const opp = 1 - s;
   const sp = side.p7 || (side.p7 = { m: 'hold', at: null, bk: 0, a: null });
   const nm = nodeMem7f2(g, s);
   // the army: every fighting unit not on another job (capture groups, scouts, the raid, tunnellers, support)
@@ -10421,9 +10458,9 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), myPow = aiPower(army), thPow = aiPower(fresh);
   const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army) || pos7f2(s, 'gate');
   const home = [hqU(s), MAP.bases[s].hq[1] || 0], gate = pos7f2(s, 'gate');
-  const b8 = rwB8a(g), t8 = b8 && kind === 'turtle' ? turtle8a(g, s, side, sp, army, side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !!sp.a) : null; // v3.19 (b8a): the Turtle's one committed attack (src/sim/rework-8a.js)
+  const b8 = rwB8a(g), t8 = b8 && Z.lastCall < NEVER9 ? turtle8a(g, s, side, sp, army, side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !!sp.a, Z) : null; // v3.19 (b8a): the Turtle's one committed attack (src/sim/rework-8a.js)
   if (b8 && g.x7h) ferSee8a(g, s);
-  const K7 = t8 || siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV); // v3.18 (b7h): clearly ahead: committed to the enemy HQ (src/sim/rework-7h.js)
+  const K7 = t8 || siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV, Z); // v3.18 (b7h): clearly ahead: committed to the enemy HQ (src/sim/rework-7h.js)
   // 1. the raid: kept, ended, or started
   if (raid) {
     const live = raid.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), n = raid.x !== undefined ? exRaid7g(g, s, raid) : g.nodes.find(q => q.id === raid.n); // v3.17 (b7g): a strike at an enemy expansion (src/sim/rework-7g.js)
@@ -10436,12 +10473,12 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const atHome = fresh.filter(e => Math.hypot(e.u - home[0], e.v - home[1]) < A.homeR || Math.hypot(e.u - gate[0], e.v - gate[1]) < A.gateR || (xh && !atk0 && xh.some(p => Math.hypot(e.u - p[0], e.v - p[1]) < 320)));
   const local = near7(fresh, c0, A.near), myLocal = near7(army, c0, A.near);
   const onPos = ['ramp', 'top', 'gate', 'nck', 'pass'].some(k => { const p = pos7f2(s, k); return Math.hypot(c0[0] - p[0], c0[1] - p[1]) < 90; });
-  const wantAtk = side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !(kind === 'turtle' && g.t < 540 && myV < thV * 2);
+  const wantAtk = side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !(g.t < Z.openAt && myV < thV * 2);
   let m = sp.m, goal = null, back = 0;
   const thL = aiPower(local), myL = aiPower(myLocal) * (onPos ? A.hold : 1);
   if (g.t < sp.bk && !K7) m = 'hold'; // regrouping after a pull-back
-  else if (!err && local.length && thL > myL * (K7 ? Math.max(A.back[L0], B7H.sg.turn) : A.back[L0]) && myL > 0 && !(b8 && stay8a(g, s, K7, army, myPow, fresh, c0))) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it (v3.18, b7h: committed, only when the fight there turned)
-    m = 'back'; sp.bk = g.t + A.regroup; X.bk++; if (K7) { sp.k7 = null; sp.k7n = g.t + B7H.sg.again; x7h(side).off++; }
+  else if (!err && local.length && thL > myL * (K7 ? Math.max(Z.pullBack, Z.sgTurn) : Z.pullBack) && myL > 0 && !(b8 && stay8a(g, s, K7, army, myPow, fresh, c0))) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it (v3.18, b7h: committed, only when the fight there turned)
+    m = 'back'; sp.bk = g.t + A.regroup; X.bk++; if (K7) { sp.k7 = null; sp.k7n = g.t + Z.sgAgain; x7h(side).off++; }
     if (side.stance === 'attack') { side.stance = 'retreat'; side.pushTo = null; side.pushMode = null; side.stanceAt = g.t; side.regroupT = g.t + A.regroup; }
     sp.a = null;
   } else if (atHome.length && armyValue(atHome) >= A.homeV) { // 2b. at home (more than a scout): fight it if it can, else up on the plateau under the HQ gun
@@ -10449,10 +10486,9 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   } else if (wantAtk || K7) m = 'attack';
   else {
     const ec = cen7(fresh.filter(e => !(UDEF[e.type] || {}).air)), dEc = ec ? Math.hypot(ec[0] - gate[0], ec[1] - gate[1]) : 1e9;
-    const ct = { economist: 1.0, aggressor: 1.0, boomer: 1.3, trickster: 1.2, turtle: 2.0 }[kind] || 1.2;
-    if (ec && dEc < A.fieldR && myPow >= thPow * A.engage[L0]) m = 'engage';            // 2c. stronger: at the enemy army in the field
+    if (ec && dEc < A.fieldR && myPow >= thPow * Z.engage) m = 'engage';            // 2c. stronger: at the enemy army in the field
     else if (ec && dEc < A.fieldR) m = 'choke';                                         // 2d. it comes: meet it at the entry it comes by
-    else if ((side.stance === 'attack' && (side.pushMode === 'field' || side.pushMode === 'node')) || (g.t > (kind === 'turtle' ? 540 : 150) && myPow >= Math.max(1, thPow) * ct && myV >= 300)) m = 'contest'; // 2e. the centre (a Turtle: late only)
+    else if ((side.stance === 'attack' && (side.pushMode === 'field' || side.pushMode === 'node')) || (g.t > Z.contestAt && myPow >= Math.max(1, thPow) * Z.contest && myV >= 300)) m = 'contest'; // 2e. the centre (a Turtle: late only)
     else m = 'hold';
   }
   if (m !== 'attack') sp.a = null;
@@ -10463,18 +10499,18 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   else if (m === 'contest') { goal = pos7f2(s, 'cache'); X.ct += sp.m !== 'contest' ? 1 : 0; }
   else if (m === 'hold') { // Turtle: the ramp; Boomer, early: beside its own Relay when it holds it (the far nodes); else the gate
     const rl = g.nodes.find(n => n.t7 === 'relay' && Math.hypot(n.u - home[0], n.v - home[1]) < Math.hypot(n.u - hqU(opp), n.v - (MAP.bases[opp].hq[1] || 0)));
-    goal = kind === 'turtle' ? pos7f2(s, 'ramp') : kind === 'boomer' && g.t < 420 && rl && nm[rl.id] === s ? pos7f2(s, 'south') : gate;
+    goal = Z.hold === 'ramp' ? pos7f2(s, 'ramp') : Z.hold === 'south' && g.t < 420 && rl && nm[rl.id] === s ? pos7f2(s, 'south') : gate;
   }
-  else if (m === 'attack') goal = K7 && sp.k7 ? siegeGoal7h(g, s, sp, K7, army, fresh, c0) : atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X); // v3.18 (b7h): the siege's route and goal
+  else if (m === 'attack') goal = K7 && sp.k7 ? siegeGoal7h(g, s, sp, K7, army, fresh, c0) : atk7f2(g, s, sp, army, c0, fresh, Z, err, X); // v3.18 (b7h): the siege's route and goal
   if (m !== 'back' && m !== 'defend' && Array.isArray(goal)) goal = stage7g(g, s, sp, goal, c0, army.filter(u => !UDEF[u.type].air)); // v3.17 (b7g): a big army gathers outside a narrow opening first (src/sim/rework-7g.js)
   const led = b8 && m === 'attack' && sp.k7 && goal && sp.a && sp.a.i >= route7f2(s, sp.a.r).length && lead8a(g, s, sp.k7, army, c0); // v3.19 (b8a): its long guns first (src/sim/rework-8a.js)
-  if (g.x7h) { const f = ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal); if (f) { m = f.m; goal = f.goal; } } // v3.18 (b7h): Feral packs: clear one, wait for the enemy to weaken it, or keep off it (src/sim/rework-7h.js)
+  if (g.x7h) { const f = ai7h(g, s, sp, army, fresh, myPow, Z, err, m, goal); if (f) { m = f.m; goal = f.goal; } } // v3.18 (b7h): Feral packs: clear one, wait for the enemy to weaken it, or keep off it (src/sim/rework-7h.js)
   sp.m = m; sp.at = goal;
   if (led) { /* its spots are set */ } else if (b8 && m === 'clear' && sp.f7) clear8a(g, s, sp.f7, g.x7h.pk[sp.f7.i], army);
   else if (goal === 'end') { let i = 0; for (const u of army) u.p7 = spotEnd7f2(g, u, i++); }
   else if (goal) { if (NAV.on && navShut(goal[0], goal[1])) goal = navOpen(goal[0], goal[1]); let i = 0; for (const u of army) u.p7 = spot7f2(u, goal, i++, back); }
   // 3. a raid at a weakly held enemy node while the main army holds or contests
-  if (!side.r7 && (m === 'hold' || m === 'contest' || m === 'choke') && m !== 'defend') raid7f2(g, s, side, army, fresh, nm, L0, kind, X);
+  if (!side.r7 && (m === 'hold' || m === 'contest' || m === 'choke') && m !== 'defend') raid7f2(g, s, side, army, fresh, nm, Z, X);
 }
 // A unit's own spot around the army's goal (a sunflower spread; never in a cliff)
 function spot7f2(u, p, i, back) {
@@ -10492,7 +10528,7 @@ function spotEnd7f2(g, u, i) {
 /* The attack: a route (the shorter one from the army, unless its entry is held: the other, a flank), a regroup at its first waypoint
    (at least B7F2.ai.gather of the army there, or B7F2.ai.gatherMax s), then waypoint by waypoint, then the base. sp.a = { at: the
    Classic AI's stanceAt this attack belongs to, r, i, t0, go } */
-function atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X) {
+function atk7f2(g, s, sp, army, c0, fresh, Z, err, X) {
   const A = B7F2.ai, side = g.sides[s];
   if (!sp.a || sp.a.at !== side.stanceAt) {
     const ln = { n: routeLen7f2(s, 'n', c0), s: routeLen7f2(s, 's', c0) }, direct = ln.n <= ln.s ? 'n' : 's', other = direct === 'n' ? 's' : 'n';
@@ -10501,15 +10537,15 @@ function atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X) {
       const held = k => { const p = pos7f2(1 - s, POS7F2[MAP.id].entry[k]); return aiPower(near7(fresh, p, 200), guns7f2(g, s, p, 60)); }; // the enemy's two entries are about 300 apart
       const hd = held(direct), ho = held(other), my = aiPower(army);
       if (hd > 0 && hd >= my * A.flank * 0.25 && ho < hd * 0.6) r = other; // its entry held (by a known fighting force) and the other less so
-      else if ((kind === 'trickster' || kind === 'boomer') && simRnd() < 0.2 && ln[other] < ln[direct] * 1.4) r = other; // now and then by the other way anyway
+      else if (Z.flank > 0 && simRnd() < Z.flank && ln[other] < ln[direct] * 1.4) r = other; // now and then by the other way anyway
     }
-    sp.a = { at: side.stanceAt, r, i: 0, t0: g.t, go: A.gather[L0] > 0 && !err ? 0 : 1, fl: r !== direct ? 1 : 0 };
+    sp.a = { at: side.stanceAt, r, i: 0, t0: g.t, go: Z.gather > 0 && !err ? 0 : 1, fl: r !== direct ? 1 : 0 };
     X.at++; if (sp.a.fl) X.fl++;
   }
   const T = sp.a, W = route7f2(s, T.r);
   if (!T.go) { // regroup at the first waypoint before going in
     const v = armyValue(army), at = armyValue(near7(army, W[0], A.gatherR));
-    if ((v > 0 && at >= v * A.gather[L0]) || g.t - T.t0 > A.gatherMax) T.go = 1; else return W[0];
+    if ((v > 0 && at >= v * Z.gather) || g.t - T.t0 > A.gatherMax) T.go = 1; else return W[0];
   }
   while (T.i < W.length && Math.hypot(c0[0] - W[T.i][0], c0[1] - W[T.i][1]) < A.wp) T.i++;
   return T.i < W.length ? W[T.i] : 'end';
@@ -10517,9 +10553,9 @@ function atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X) {
 /* The raid: up to B7F2.ai.raid.n of its fastest ground units (worth min..max, at most share of the army) at an enemy node the side
    knows it holds, with little of the enemy near it (its known power there under weak × the raid's) and the enemy army it knows of far
    away; never Turtle; Easy and Normal less often. side.r7 = { ids, n, end, v0 } */
-function raid7f2(g, s, side, army, fresh, nm, L0, kind, X) {
+function raid7f2(g, s, side, army, fresh, nm, Z, X) {
   const R = B7F2.ai.raid;
-  if (kind === 'turtle' || g.t < 240 || g.t - (side.r7T || -1e9) < R.every[L0] * (kind === 'economist' ? 1.5 : 1)) return;
+  if (!Z.raid || g.t < 240 || g.t - (side.r7T || -1e9) < Z.raidEvery * Z.raid) return;
   side.r7T = g.t;
   const fast = army.filter(u => { const d = UDEF[u.type]; return !d.air && !d.siege && !d.minRange && d.speed >= 30; }).sort((a, b) => UDEF[b.type].speed - UDEF[a.type].speed || a.id - b.id);
   const cap = Math.min(R.max, armyValue(army) * R.share), grp = []; let v = 0;
@@ -10573,8 +10609,8 @@ function aiBeam7f2(g, s, kind, lvl, seen, ctx) {
   const known = Object.values(f.ghosts).filter(gh => gh.side !== s && !(gh.type === 'hq' && f.lastHQ.shielded));
   const hit = hp => Math.min(1, A.dmg / hp);
   const anchors = ground.map(e => [e.u, e.v]).concat(known.map(gh => [gh.u, gh.v]));
-  const nd = lvl === 2 ? 8 : 4, dirs = [];
-  for (let k = 0; k < nd; k++) { const an = k * Math.PI * 2 / nd; dirs.push([Math.cos(an), Math.sin(an)]); }
+  const nd = lvl === 2 ? 8 : 4, dirs = [], T9 = turn9a(g, s); // v3.20 (b9a): of equal aims the first counts: each side tries the way it is facing first (it was due east for both)
+  for (let k = 0; k < nd; k++) { const an = k * Math.PI * 2 / nd; dirs.push([T9[0] * Math.cos(an), T9[1] * Math.sin(an)]); }
   let best = null, bs = [Infinity, 340, 300][lvl];
   for (const p of anchors) for (const [du, dv] of dirs) for (const back of [0.15, 0.45]) {
     const u = p[0] - du * A.len * back, v = p[1] - dv * A.len * back;
@@ -10843,9 +10879,9 @@ function update7g(g) {
   }
 }
 // The Outpost (pods) and the Hive Bud (tunnel exit) as a Relay: relay7 with i >= EXR7. A point beside the structure, out of its pads
-function exOut7(i) {
-  const S = MAP.sites[i]; let u = S.at[0], v = S.at[1] + B7G.ex.out;
-  if (Math.abs(v) > MAP.size.h / 2 - 20 || (NAV.on && navShut(u, v))) v = S.at[1] - B7G.ex.out;
+function exOut7(i, g) { // g (v3.20, b9a): the east half's sites open to the image of the west's side
+  const S = MAP.sites[i], o = east9a(g, i) ? -B7G.ex.out : B7G.ex.out; let u = S.at[0], v = S.at[1] + o;
+  if (Math.abs(v) > MAP.size.h / 2 - 20 || (NAV.on && navShut(u, v))) v = S.at[1] - o;
   if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
   return [u, v];
 }
@@ -10853,7 +10889,7 @@ function exRelay7g(g, s, i) {
   if (!ex7On(g) || i < EXR7) return null;
   const k = i - EXR7, b = exB7g(g, k); if (!b || b.side !== s || !b.built) return null;
   const f = facOf(g.sides[s].faction); if (f === 'axiarchs') return null;
-  const [u, v] = exOut7(k), c = [0, 0];
+  const [u, v] = exOut7(k, g), c = [0, 0];
   for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && (e.side === 0 || e.side === 1) && !UDEF[e.type].air && Math.hypot(e.u - u, e.v - v) < B7G.ex.r) c[e.side]++;
   return { id: i, u, v, owner: s, c, t7: 'relay', ex7: k };
 }
@@ -10865,7 +10901,7 @@ function exRelayPick7g(g, s, R, opp) {
 }
 // Units made on an expansion pad: Axiarch warp-ins beside the site (startWarp's spot search from there)
 function exWarp7g(g, s, type, b) {
-  const [u, v] = exOut7(exSite7(b.slot)), p = warpSpot(g, s, u, v);
+  const [u, v] = exOut7(exSite7(b.slot), g), p = warpSpot(g, s, u, v);
   g.warps.push({ side: s, type, u: p.u, v: p.v, t0: g.t, end: g.t + WARP.ch, r7: 1 }); // r7: kept where it is (a Relay warp's rule)
 }
 // The Power Anchor: Axiarch shields recharge faster within its reach
@@ -10874,7 +10910,7 @@ function anchor7g(g, e) {
   return 1;
 }
 // A direct side's units trained on an expansion pad: they hold beside the site (ctlTrained's spot)
-const exFr7g = b => { const [u, v] = exOut7(exSite7(b.slot)); return { u, v }; };
+const exFr7g = (b, g) => { const [u, v] = exOut7(exSite7(b.slot), g); return { u, v }; };
 
 /* ---- Part 3: the Frontier flood (EV7B.T.frontier, kind 'fl7g'; the 7b framework) ----
    The map's flood levels (MAP.flood: 1 the basin, the lowest ground; 2 each contested site's surroundings; 3 their approaches). Each
@@ -10943,7 +10979,7 @@ function exKnow7g(g, s, i) {
   return 'free';
 }
 function ai7g(g, s, D, P, mine, theirs, myV, thV) {
-  const side = g.sides[s], kind = (P && P.kind) || 'economist', K = B7G.ai.pk[kind] || B7G.ai.pk.economist, A = B7G.ai, L0 = D.label in A.strike.every ? D.label : 'Normal';
+  const side = g.sides[s], Z = dial9(g, s), A = B7G.ai; // v3.20: Z, the side's dials (from B7G.ai.pk by personality)
   // 1. the claim under way: walk, claim, guard, done
   const J = side.xg7;
   if (J) {
@@ -10962,29 +10998,29 @@ function ai7g(g, s, D, P, mine, theirs, myV, thV) {
     for (let i = 0; i < g.ex7.length; i++) {
       const b = exB7g(g, i); if (!b || b.side !== s || !b.built) continue;
       const have = exPadsOf7(g, i), free = [1, 2, 3, 4].filter(k => !exAt7(g, EXP7 + 5 * i + k)); if (!free.length) continue;
-      const order = MAP.sites[i].kind === 'contested' ? ['turret'].concat(K.first) : K.first, want = order[Math.min(have.length, order.length - 1)];
+      const order = MAP.sites[i].kind === 'contested' ? ['turret'].concat(Z.exPads) : Z.exPads, want = order[Math.min(have.length, order.length - 1)];
       const d = bdS(g, s, want); if (!d || (d.req && !hasBuilt(g, s, d.req))) continue;
       if (side.res.c < d.cost.c + A.reserve || side.res.e < d.cost.e) continue;
-      if (tryBuild(g, s, want, EXP7 + 5 * i + free[0]).ok) { side.x7p = g.t; break; }
+      if (tryBuild(g, s, want, EXP7 + 5 * i + (east9a(g, i) ? free[free.length - 1] : free[0])).ok) { side.x7p = g.t; break; }
     }
   }
   // 3. a new claim (or a rebuild): personality, money, a free site it can reach dry
   const X = g.x7b, own = g.ex7.filter((S, i) => S.o === s).length;
-  if (!side.xg7 && g.t >= K.from && (own < K.max || g.ex7.some(S => S.o === s && !S.b)) && g.t - (side.xg7t || -1e9) >= (own ? K.gap : 0) && side.res.c >= B7G.ex.cost.c + A.reserve && side.res.e >= B7G.ex.cost.e) {
+  if (!side.xg7 && g.t >= Z.exFrom && (own < Z.exMax || g.ex7.some(S => S.o === s && !S.b)) && g.t - (side.xg7t || -1e9) >= (own ? Z.exGap : 0) && side.res.c >= B7G.ex.cost.c + A.reserve && side.res.e >= B7G.ex.cost.e) {
     const home = [hqU(s), MAP.bases[s].hq[1] || 0];
     let best = null, bs = -1e9;
     for (let i = 0; i < g.ex7.length; i++) {
       const S = MAP.sites[i], kn = exKnow7g(g, s, i), rebuild = g.ex7[i].o === s && !g.ex7[i].b;
       if (exB7g(g, i) && exB7g(g, i).side === s) continue;
       if (fer7Site(g, i)) continue; // v3.18 (b7h): Ferals guard it (ai7h decides when to clear them)
-      if (!rebuild && (kn !== 'free' || own >= K.max)) continue;
-      if (!K.kinds.includes(S.kind) || (S.kind === 'safe' && S.near !== s && S.near !== -1)) continue; // its own safe sites (and the contested ones)
-      if (S.kind === 'contested' && K.cont && g.t < K.cont) continue;
+      if (!rebuild && (kn !== 'free' || own >= Z.exMax)) continue;
+      if (S.kind === 'safe' && S.near !== s && S.near !== -1) continue; // its own safe sites (and the contested ones)
+      if (S.kind === 'contested' && g.t < Z.exContested) continue;
       if (X && X.st >= 1 && X.zEnd && hazZ7b(g, X.zEnd, S.at[0], S.at[1]) >= 2) continue; // it will go under
       const near = theirs.filter(e => e.fresh && Math.hypot(e.u - S.at[0], e.v - S.at[1]) < 350); if (near.length && aiPower(near) > 0) continue;
       const d = len7f2(home, S.at);
       let sc = rebuild ? 1e5 : 0;
-      sc += K.order === 'safe' ? (S.kind === 'safe' ? 5000 : 0) - d : -d + (S.kind === 'contested' ? 300 : 0);
+      sc += Z.exOrder === 'safe' ? (S.kind === 'safe' ? 5000 : 0) - d : -d + (S.kind === 'contested' ? 300 : 0);
       if (sc > bs) { bs = sc; best = i; }
     }
     if (best !== null) {
@@ -10992,12 +11028,12 @@ function ai7g(g, s, D, P, mine, theirs, myV, thV) {
       const pool = mine.filter(u => { const d = UDEF[u.type]; return !d.air && !d.support && !d.tunnel && !u.temp && !busy(u.id) && !d.siege; }).sort((a, b) => Math.hypot(a.u - S.at[0], a.v - S.at[1]) - Math.hypot(b.u - S.at[0], b.v - S.at[1]) || a.id - b.id);
       if (pool.length >= n + (S.kind === 'contested' ? 4 : 1)) {
         const ids = pool.slice(0, n).map(u => u.id);
-        side.xg7 = { i: best, ids, end: g.t + A.dur, u: S.at[0], v: S.at[1] + 30 }; side.xg7t = g.t; // u, v: where the group stands (updateUnit's capture-group rule)
+        side.xg7 = { i: best, ids, end: g.t + A.dur, u: S.at[0], v: S.at[1] + (east9a(g, best) ? -30 : 30) }; side.xg7t = g.t; // u, v: where the group stands (updateUnit's capture-group rule)
       }
     }
   }
   // 4. a strike at an enemy expansion it knows of, little defended (the raid slot)
-  if (!side.r7 && ai7f2On(g) && g.t - (side.x7s || -1e9) >= A.strike.every[L0] && kind !== 'turtle') {
+  if (!side.r7 && ai7f2On(g) && g.t - (side.x7s || -1e9) >= Z.strikeEvery && Z.exStrike) {
     side.x7s = g.t;
     const f = g.fog[s], fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), army = mine.filter(u => !UDEF[u.type].air && !UDEF[u.type].support && !u.temp && !capBusy(side, u.id) && !(side.xg7 && side.xg7.ids.includes(u.id)));
     let best = null, bs = 0;
@@ -11146,9 +11182,10 @@ function setup7h(g) {
 function feral7h(g, x, dt) {
   const d = UDEF[x.type], F = B7H.f, P = g.x7h.pk[x.f7h], H = x.h7, dh = Math.hypot(x.u - H[0], x.v - H[1]);
   x.anim += dt; if (x.cd > 0) x.cd -= dt; if (x.hitT > 0) x.hitT -= dt; if (x.recoil > 0) x.recoil = Math.max(0, x.recoil - dt * 5);
-  let best = null, bd = 1e9, calm = true;
+  let best = null, bd = 1e9, calm = true; const far = Math.max(F.aggro, d.range) + 1;
   for (const e of g.ents) {
     if (e.kind !== 'u' || e.hp <= 0 || e.phT > g.t || e.gone || e.side > 1) continue;
+    if (Math.abs(e.u - x.u) > far && Math.abs(e.u - P.at[0]) > F.aggro) continue; // v3.20 (batch 9a, step 3): out of reach of all three checks below by depth of the lane alone
     const de = Math.hypot(e.u - x.u, e.v - x.v); if (de <= F.aggro) calm = false;
     const air = !!UDEF[e.type].air && !(e.lnd >= 2); if (air ? !d.hitsAir : d.hitsGround === false) continue;
     const ef = effDist(x, e); if (ef > d.range && Math.hypot(e.u - P.at[0], e.v - P.at[1]) > F.aggro) continue; // in its reach, or near the pack's spot
@@ -11185,18 +11222,19 @@ function ferLoss7h(g, e) { if (g.x7h && e.kind === 'u' && e.side < 2) { g.x7h.lo
    stronger, and doesn't commit again for B7H.sg.again s. Held B7H.sg.stuck s at the enemy's main ramp, it goes round by the back ramp.
    At the end it takes the known guns near its army first (B7H.sg.gun), then the HQ (or what holds its shield). Telemetry side.k7s. */
 const x7h = side => side.k7s || (side.k7s = { n: 0, off: 0, b: 0, sw: 0 });
-function siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV) {
-  const S = B7H.sg, opp = 1 - s, ehq = [hqU(opp), MAP.bases[opp].hq[1] || 0], X = x7h(side);
+function siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV, Z = dial9(g, s)) { // v3.20: Z, the side's dials (from B7H.sg)
+  const opp = 1 - s, ehq = [hqU(opp), MAP.bases[opp].hq[1] || 0], X = x7h(side);
   const def = () => aiPower(fresh, guns7f2(g, s, ehq, 500));
   let K = sp.k7;
   if (K) {
     const v = armyValue(army), b8 = rwB8a(g);
-    if (!army.length || (K.force ? v < K.v0 * B8A.turtle.keep || g.t - K.t0 > B8A.turtle.dur : v < K.v0 * S.keep && def() > myPow && !(b8 && stay8a(g, s, K, army, myPow, fresh, cen7(army))))) { // v3.19 (b8a): not while its long guns outrange the guns and it is still clearly stronger; the Turtle's committed attack by its own rule
-      sp.k7 = null; sp.k7n = g.t + S.again; X.off++; return null; }
+    if (!army.length || (K.force ? v < K.v0 * B8A.turtle.keep || g.t - K.t0 > B8A.turtle.dur : v < K.v0 * Z.sgKeep && def() > myPow && !(b8 && stay8a(g, s, K, army, myPow, fresh, cen7(army))))) { // v3.19 (b8a): not while its long guns outrange the guns and it is still clearly stronger; the Turtle's committed attack by its own rule
+      sp.k7 = null; sp.k7n = g.t + Z.sgAgain; X.off++; return null; }
     return K;
   }
-  if (err || g.t < S.from || g.t < (sp.k7n || 0) || armyValue(army) < S.min) return null;
-  if (myPow < def() * S.ahead || myV < thV * S.ahead) return null; // stronger than what it sees there, and than the army it expects (the Classic AI's estimate)
+  if (err || g.t < Z.sgFrom || g.t < (sp.k7n || 0) || armyValue(army) < Z.sgMin) return null;
+  if (Z.sgNeed && !guns9(g, s, army, ehq, Z.sgNeed)) return null; // v3.20 (a dial, off today): long guns first
+  if (myPow < def() * Z.sgAhead || myV < thV * Z.sgAhead) return null; // stronger than what it sees there, and than the army it expects (the Classic AI's estimate)
   K = sp.k7 = { t0: g.t, v0: armyValue(army), at: g.t, r: null, rt: 0 }; X.n++;
   return K;
 }
@@ -11243,8 +11281,8 @@ function siegeGoal7h(g, s, sp, K, army, fresh, c0) {
    Telemetry side.f7h { go, done, quit, wait }. */
 const xf7h = side => side.f7h || (side.f7h = { go: 0, done: 0, quit: 0, wait: 0 });
 const ferPow7h = (g, i, s) => rwB8a(g) ? aiPower(ferEst8a(g, s, i)) : aiPower(fer7Live(g, i).map(x => ({ type: x.type, w: x.hp / x.maxHp }))); // v3.19 (b8a): as the side has seen it
-function ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal) {
-  const side = g.sides[s], X = xf7h(side), K = B7H.ai[kind] || B7H.ai.economist, A = B7H.ai, x = g.x7h;
+function ai7h(g, s, sp, army, fresh, myPow, Z, err, m, goal) { // v3.20: Z, the side's dials (from B7H.ai by personality)
+  const side = g.sides[s], X = xf7h(side), A = B7H.ai, x = g.x7h;
   const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army), b8 = rwB8a(g), up = i => b8 ? ferEst8a(g, s, i).length > 0 : fer7Up(g, i);
   if (sp.f7) { // a clear under way
     const P = x.pk[sp.f7.i];
@@ -11255,14 +11293,14 @@ function ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal) {
   }
   if (!c0 || (m !== 'hold' && m !== 'contest')) return null;
   let best = null, bs = -1, wait = null;
-  const from = b8 && kind === 'turtle' ? B8A.turtle.fer : K.from;
+  const from = b8 ? Math.min(Z.ferHome, Z.ferFrom) : Z.ferFrom;
   if (!err && g.t >= from && (!b8 || mix8a(g, army))) for (let i = 0; i < x.pk.length; i++) {
     if (!up(i) || (sp.f7q && sp.f7q[i] > g.t)) continue;
-    if (b8 && g.t < K.from && !own8a(s, x.pk[i])) continue; // v3.19 (b8a): a Turtle, before its old time: its own half's packs only
+    if (b8 && g.t < Z.ferFrom && !own8a(s, x.pk[i])) continue; // v3.19 (b8a): a Turtle, before its old time: its own half's packs only
     const P = x.pk[i], pp = ferPow7h(g, i, s), foes = near7(fresh, P.at, A.near);
     const fight = foes.length > 0, hf = b8 ? (E => E.reduce((a, f) => a + f.w, 0) / E.length)(ferEst8a(g, s, i)) : fer7Live(g, i).reduce((a, f) => a + f.hp, 0) / fer7Live(g, i).reduce((a, f) => a + f.maxHp, 0);
-    if (fight && kind !== 'boomer' && hf > A.steal) { if (myPow >= (pp + aiPower(foes)) * 0.8) wait = P; continue; } // the enemy is at it: let it weaken the pack
-    if (myPow < (pp + aiPower(foes)) * K.need) continue; // never a weak group into a pack
+    if (fight && !Z.ferJoin && hf > A.steal) { if (myPow >= (pp + aiPower(foes)) * 0.8) wait = P; continue; } // the enemy is at it: let it weaken the pack
+    if (myPow < (pp + aiPower(foes)) * Z.ferNeed) continue; // never a weak group into a pack
     const sc = 1 / (1 + len7f2(c0, P.at) / 900) * (P.site >= 0 ? 1 : 1.3); // nearer first; a Supply Cache pays more
     if (sc > bs) { bs = sc; best = i; }
   }
@@ -11350,12 +11388,12 @@ function stay8a(g, s, K, army, myPow, fresh, c0) {
   if (K.force) return armyValue(army) >= K.v0 * B8A.turtle.keep;
   const G = guns8a(g, s, c0, B8A.sg.gun); if (!G.length) return false;
   const R = Math.max(...G.map(x => x.R)), ehq = [hqU(1 - s), MAP.bases[1 - s].hq[1] || 0];
-  return armyValue(long8a(g, army, R)) >= B8A.sg.minV && myPow >= aiPower(fresh, guns7f2(g, s, ehq, 500)) * B8A.sg.clear;
+  return armyValue(long8a(g, army, R)) >= dial9(g, s).sgGuns && myPow >= aiPower(fresh, guns7f2(g, s, ehq, 500)) * dial9(g, s).sgClear; // v3.20: dials (from B8A.sg)
 }
 // Each unit's own spot (u.p7) for the gun it is taking. True: it set them
 function lead8a(g, s, K, army, c0) {
   const G = guns8a(g, s, c0, B8A.sg.gun)[0]; if (!G) { K.g8 = null; return false; }
-  const L8 = long8a(g, army, G.R); if (armyValue(L8) < B8A.sg.minV) { K.g8 = null; return false; }
+  const L8 = long8a(g, army, G.R); if (armyValue(L8) < dial9(g, s).sgGuns) { K.g8 = null; return false; }
   if (!K.g8 || K.g8.id !== G.gh.id) K.g8 = { id: G.gh.id, t: g.t };
   const X = x7h(g.sides[s]); if (!K.ld) { K.ld = 1; X.ld = (X.ld || 0) + 1; }
   if (g.t - K.g8.t > B8A.sg.max) return false; // too long on this one: everyone in
@@ -11379,10 +11417,10 @@ function lead8a(g, s, K, army, c0) {
 /* ---- 3b. The Turtle's one committed attack ----
    From B8A.turtle.by (19:30, so the army is on its way by 20:00) a Turtle that hasn't attacked since B8A.turtle.seen sends its whole army at
    the enemy HQ, whatever it knows of the defence, for B8A.turtle.dur s or until B8A.turtle.keep of it is left. Once a match. */
-function turtle8a(g, s, side, sp, army, attacking) {
-  if (sp.t8 || g.t < B8A.turtle.seen) return null;
+function turtle8a(g, s, side, sp, army, attacking, Z) { // v3.20: when, by the side's dial lastCall
+  if (sp.t8 || g.t < Z.lastCall - (B8A.turtle.by - B8A.turtle.seen)) return null;
   if (attacking) { sp.t8 = Math.round(g.t); x7h(side).t8 = sp.t8; x7h(side).t8f = 0; return null; }
-  if (g.t < B8A.turtle.by || !army.length) return null;
+  if (g.t < Z.lastCall || !army.length) return null;
   sp.t8 = Math.round(g.t); const X = x7h(side); X.t8 = sp.t8; X.t8f = 1; X.n++;
   sp.bk = 0; sp.f7 = null; side.regroupT = 0;
   return sp.k7 = { t0: g.t, v0: armyValue(army), at: g.t, r: null, rt: 0, force: 1 };
@@ -11433,10 +11471,131 @@ function clear8a(g, s, F, P, army) {
    copy, swapped in at the start of the game's tick (a game with b8a off keeps the map's own). */
 const NAV8 = { map: null, src: null, b: null, open: { frontier: [[1160, 400], [1180, 400]] } };
 function nav8a(g) {
-  const O = NAV8.open[MAP.id]; if (!O || !NAV.on) return;
+  const O = NAV8.open[MAP.id] || NAV9[MAP.id]; if (!O || !NAV.on) return; // v3.20 (b9a): Dust Basin's crater corners
   if (NAV8.map !== MAP) { NAV8.map = MAP; NAV8.src = NAV.b; NAV8.b = NAV.b.slice(); for (const [u, v] of O) { const [i, j] = navCell(u + 1, v + 1); NAV8.b[j * NAV.nx + i] = 0; NAV8.b[(NAV.ny - 1 - j) * NAV.nx + NAV.nx - 1 - i] = 0; } }
-  const want = rwB8a(g) ? NAV8.b : NAV8.src;
+  const want = (NAV8.open[MAP.id] ? rwB8a(g) : rwB9a(g)) ? NAV8.b : NAV8.src;
   if (NAV.b !== want) { NAV.b = want; PC7F.m.clear(); PC7F.n = 0; PL7F.map = null; RL7.map = null; }
+}
+/* ---------- Batch 9a (v3.20): Dust Basin's crater corners, and the last left/right leans ----------
+   One switch, REWORK.b9a (rwB9a), stored per game in g.rw, on by default, with a Test Range switch ("Batch 9a corners"). Off: v3.19 exactly
+   (FP_V319). The rest of batch 9a (the AI's dials, src/sim/ai-dials.js; the headless speed-ups) has no switch: it changes no match.
+
+   1. Dust Basin: between the crater's rim and the ridge beside each opening the way out narrows to two cells, along a rim that comes
+      down in steps; units wedged on the steps (13 of 54 self-play matches in 8a). With b9a the rim's outer steps there are open, on both
+      halves: NAV9, read by nav8a (src/sim/rework-8a.js) the way it opens Frontier's cliff tip.
+   2. Left and right. The same match with the seats swapped plays as its exact image for minutes (audit/sim/mirror9a.js), so the first
+      thing that differs shows code that knows its left from its right. Found and turned for the east side (turn9a):
+      - warp-ins (Axiarchs only): the search for a free spot around the warp point began due east for both sides: for the west side that is
+        a step toward the enemy, for the east side a step away (warpSpot, a Relay's warp7, safe spots' ties cands6g);
+      - an expansion's exit (units out, warps in) lay on the same screen side of the site for both (exOut7), its pads were filled in the
+        same screen order (pad9a), and the claiming unit stood on the same screen side (ai7g). */
+REWORK.b9a = true; RW_KEYS.push('b9a');
+const rwB9a = g => !!(g && g.rw && g.rw.b9a);
+const NAV9 = { dustbasin: [[1050, -220], [1070, -220], [1090, -200], [1110, -180], [1130, -160], [1150, -140], [1170, -120], [1170, -100], [1170, -80]] }; // cell centres, the east rim's north corner; the west rim's south corner is its image
+// The east side's search patterns turned to the west's image: [along the map, across it] (a mirrored map keeps top and bottom)
+const TURN0 = [1, 1], TURN1 = [-1, -1], TURN2 = [-1, 1];
+const turn9a = (g, s) => s === 1 && rwB9a(g) ? MAP.symmetry === 'rot180' ? TURN1 : TURN2 : TURN0;
+const east9a = (g, i) => rwB9a(g) && MAP.symmetry === 'rot180' && MAP.sites[i].at[0] > MAP.size.w / 2; // an expansion site on the east half
+/* ---------- Batch 9a (v3.20), step 2: the AI's dials (docs/AI_SEARCH.md) ----------
+   Everything that makes one AI player play unlike another, as one flat set of named settings: dialsOf(kind, difficulty) is today's AI
+   (its personality and difficulty as dial settings, read from the constants each rule has always used), dial9(g, s) is what side s
+   plays by. The rules read dial9; with today's settings they decide exactly what they decided before (tests/ai-dials.test.js, and every
+   pinned fingerprint). A match can hand a side its own settings: newGame(..., { dials: [west, east] }), each a full or partial set (the
+   rest is today's for that side's personality); kept in side.dials (saved with the match, absent in every normal game). Nothing in the
+   game's menus sets them: they are for the strategy search (audit/sim/search9a.js).
+   A dial changes a decision only: never a unit's or building's numbers, income, prices or what a side can see. A dial that is off holds
+   NEVER9 (a time or an army size no match reaches). */
+const NEVER9 = 99999;
+// Building orders by name. standard: every AI under pressure; the others by who opens with them today; air and siege are new (search only)
+const OPEN9 = {
+  standard: AI_PLAN, greedy: ['refinery', 'refinery', 'refinery', 'barracks', 'reactor', 'habitat', 'factory', 'techlab'],
+  fort: ['refinery', 'barracks', 'refinery', 'turret', 'refinery', 'reactor', 'habitat', 'factory'],
+  rush: ['barracks', 'barracks', 'refinery', 'habitat', 'factory', 'refinery', 'reactor', 'techlab'],
+  pressure: ['barracks', 'refinery', 'barracks', 'factory', 'habitat', 'refinery', 'reactor', 'techlab'],
+  tech: ['refinery', 'barracks', 'refinery', 'reactor', 'techlab', 'habitat', 'factory', 'refinery'],
+  armor: ['refinery', 'barracks', 'refinery', 'factory', 'reactor', 'habitat', 'factory', 'refinery'],
+};
+// First upgrades by name (the common order AI_UPG follows them)
+const UPG9 = {
+  greedy: [['refinery', 2], ['refinery', 2], ['refinery', 2], ['habitat', 2], ['barracks', 2], ['factory', 2]],
+  economy: B6AI.eco.upgFirst, fort: B6AI.turtle.upgFirst, army: [['barracks', 2], ['factory', 2]], none: [],
+  air: [['refinery', 2], ['refinery', 2], ['techlab', 2], ['reactor', 2], ['habitat', 2], ['techlab', 3], ['refinery', 2]],
+  armor: [['refinery', 2], ['refinery', 2], ['factory', 2], ['habitat', 2], ['reactor', 2], ['factory', 3], ['refinery', 2]],
+  infantry: [['refinery', 2], ['barracks', 2], ['habitat', 2], ['refinery', 2], ['barracks', 3], ['refinery', 2]],
+};
+// The unit groups of the mix dials: by what a unit is for (every faction)
+const SIEGE9 = ['artillery', 'titan', 'severance', 'worldbreaker', 'ruinmaw', 'dreadthorn', 'bilecaster'];
+const mixOf9 = t => { const d = UDEF[t]; return d.support ? 'support' : d.hitsGround === false ? 'antiair' : d.air ? 'air' : SIEGE9.includes(t) ? 'siege' : d.cost.c + d.cost.e <= 125 ? 'cheap' : 'heavy'; };
+const MIX9 = { cheap: 1, heavy: 1, siege: 1, air: 1, antiair: 1, support: 1 };
+// The skill group: the difficulty (reaction, mistakes, how much of its army limit it uses ...), never searched: a strategy is compared at Hard
+const SKILL9 = ['delay', 'smart', 'maxTier', 'upStart', 'calmSave', 'calmTech', 'eco', 'turret', 'nodes', 'refineries', 'trainPer', 'fieldEdge', 'fieldMin', 'armyCap', 'wave', 'press', 'raid'];
+
+/* Today's AI as dials. kind: its personality; label: 'Easy' | 'Normal' | 'Hard'. A [low, high] pair is rolled once at the start of a match;
+   an opening of null is one of two rolled by the personality. */
+function dialsOf(kind, label = 'Hard', b6on = label === 'Hard') { // b6on: the batch 6d rules (today's Hard; a persona rolled without them has no P.b6)
+  const k = PERSONA_NAME[kind] ? kind : 'economist', hard = label === 'Hard', b6 = b6on && k === 'economist' ? B6AI.eco : b6on && k === 'turtle' ? B6AI.turtle : null, is = (...a) => a.includes(k);
+  const A = B7F2.ai, L0 = label in A.think ? label : 'Normal', ex = B7G.ai.pk[k] || B7G.ai.pk.economist, fr = B7H.ai[k] || B7H.ai.economist, S = B7H.sg, eco = b6on && is('economist') ? B6AI.eco : null, tur = b6on && is('turtle') ? B6AI.turtle : null, DL = AI_PRESETS[hard ? 'hard' : 'default'].dials;
+  return {
+    // who it is: the leftovers of a personality that are habits, not numbers
+    style: k, taste: k, abilities: k,
+    // economy and tech
+    opening: is('boomer') || eco ? 'greedy' : tur ? 'fort' : null,
+    upgrades: is('boomer') ? 'greedy' : is('economist') ? (eco ? 'economy' : null) : is('turtle') ? (tur ? 'fort' : null) : is('aggressor') ? 'army' : 'none',
+    refineries: b6 ? b6.refDelta : is('boomer') ? 1 : 0,
+    earlyArmy: b6 ? b6.earlyFill : is('boomer') ? 0.35 : is('economist') ? [0.5, 0.6] : 1,
+    upgradeAt: b6 ? b6.upShift : is('boomer') ? -75 : is('economist') ? [-60, -30] : is('aggressor') ? [20, 60] : 0,
+    pathBarracks: is('aggressor', 'trickster') ? 'B' : 'A', pathFactory: is('aggressor', 'trickster') ? 'B' : 'A', pathAir: is('aggressor', 'turtle') ? 'B' : 'A', pathKeep: PATHROLL.keep,
+    flush: b6 && eco ? eco.cap : 900, bank: DL.bank, turrets: DL.turrets,
+    sig: Object.fromEntries(Object.keys(SIG7).map(f => [f, SIG7[f][kind] ?? SIG7[f].base])),
+    // the army
+    mix: Object.assign({}, MIX9), counter: 1,
+    // attacks (every map)
+    waveSize: is('boomer') ? 1.1 : is('economist') ? [1.0, 1.2] : is('turtle') ? [1.1, 1.3] : is('aggressor') ? [0.85, 1.0] : [0.8, 1.3],
+    fieldEdge: is('boomer', 'economist') ? 0.75 : is('turtle') ? [1.3, 1.6] : is('aggressor') ? [0.6, 0.75] : 1,
+    attackEdge: tur ? tur.attackEdge : is('turtle') ? [1.2, 1.4] : 1, minArmy: DL.minArmy, attackAt: DL.attackAt,
+    deadline: tur ? tur.deadline : is('turtle') ? [660, 840] : 1e9,
+    leadAt: eco ? eco.from : NEVER9, leadArmy: eco ? eco.min : B6AI.eco.min, leadEdge: eco ? eco.lead : B6AI.eco.lead,
+    massArmy: tur ? tur.army : NEVER9, massEdge: tur ? tur.armyEdge : 1, massBy: tur ? tur.at : NEVER9, massByEdge: tur ? tur.atEdge : 0.9, counterAttack: !!tur,
+    retreat: DL.retreat, feint: is('trickster') ? [0.25, 0.4] : 0, opportunist: is('aggressor', 'trickster'), armyFirst: is('aggressor'), scout: DL.scout,
+    // the map: node types, expansions, Ferals
+    nodes: Object.fromEntries(Object.keys(VAL7.base).map(t => [t, (VAL7[kind] || {})[t] || 1])),
+    exFrom: ex.from, exMax: ex.max, exGap: ex.gap, exContested: !ex.kinds.includes('contested') ? NEVER9 : ex.cont || 0, exOrder: ex.order, exPads: ex.first.slice(), exStrike: k !== 'turtle',
+    ferFrom: fr.from, ferHome: is('turtle') ? B8A.turtle.fer : fr.from, ferNeed: fr.need, ferJoin: is('boomer'),
+    // open maps: where the army stands and when it fights
+    contest: { economist: 1.0, aggressor: 1.0, boomer: 1.3, trickster: 1.2, turtle: 2.0 }[k] || 1.2, contestAt: is('turtle') ? 540 : 150, hold: is('turtle') ? 'ramp' : is('boomer') ? 'south' : 'gate',
+    engage: A.engage[L0], pullBack: A.back[L0], flank: is('trickster', 'boomer') ? 0.2 : 0, raid: is('turtle') ? 0 : is('economist') ? 1.5 : 1, openAt: is('turtle') ? 540 : 0,
+    sgFrom: S.from, sgMin: S.min, sgAhead: S.ahead, sgNeed: 0, sgTurn: S.turn, sgKeep: S.keep, sgAgain: S.again, sgClear: B8A.sg.clear, sgGuns: B8A.sg.minV, lastCall: is('turtle') ? B8A.turtle.by : NEVER9,
+    // the difficulty
+    think: A.think[L0], mistakes: A.err[L0], gather: A.gather[L0], raidEvery: A.raid.every[L0], strikeEvery: B7G.ai.strike.every[L0],
+    skill: Object.fromEntries(SKILL9.map(f => [f, LADDER_D[label.toLowerCase()][f]])),
+  };
+}
+const dial9 = (g, s) => { const sd = g.sides[s]; return sd.dials || dialsOf(sd.persona && sd.persona.kind, aiDiff(g, s).label, !!(sd.persona && sd.persona.b6)); };
+
+/* A side's own settings (newGame's opts.dials[s], after its personality is rolled): fills the gaps with today's, and puts the ones a
+   personality carries (rolled once a match) into it. A value that is today's own [low, high] pair, or null, keeps what was rolled. */
+function useDials9(g, s, set) {
+  const side = g.sides[s], label = aiDiff(g, s).label;
+  if (set.style && set.style !== side.persona.kind) side.persona = side6Persona(g, s, () => rollPersona(set.style, side.persona.preset, side.faction, label.toLowerCase(), g));
+  const now = dialsOf(side.persona.kind, label, !!side.persona.b6), D = side.dials = Object.assign({}, now, JSON.parse(JSON.stringify(set))), P = side.persona;
+  for (const k of ['mix', 'nodes', 'sig', 'skill']) D[k] = Object.assign({}, now[k], set[k]);
+  RNG.ai = s; // its own stream, as the personality's roll
+  const put = (dial, field) => { const v = D[dial]; if (v === null) return; if (Array.isArray(v)) { if (Array.isArray(now[dial]) && v[0] === now[dial][0] && v[1] === now[dial][1]) return; P[field] = v[0] + (v[1] - v[0]) * simRnd(); } else P[field] = v; };
+  put('refineries', 'refDelta'); put('earlyArmy', 'earlyFill'); put('upgradeAt', 'upShift'); put('waveSize', 'wave'); put('fieldEdge', 'fieldEdge'); put('attackEdge', 'attackEdge'); put('deadline', 'deadline'); put('feint', 'feint'); put('opportunist', 'opportunist');
+  if (D.armyFirst) P.unitsFirst = true; else delete P.unitsFirst;
+  if (D.opening) P.plan = OPEN9[D.opening].slice();
+  if (D.upgrades) P.upgFirst = UPG9[D.upgrades].map(a => a.slice());
+  P.paths = { barracks: D.pathBarracks, factory: D.pathFactory, techlab: D.pathAir };
+  if (D.taste !== P.kind) P.bias = rollPersona0Bias(D.taste);
+  for (const k of ['bank', 'turrets', 'minArmy', 'attackAt', 'retreat', 'scout']) P.dial[k] = D[k];
+  RNG.ai = -1;
+}
+// The unit tastes a personality rolls with (constants of rollPersona0; drawn on a stream of its own so no match dice move)
+function rollPersona0Bias(kind) { const g = RNG.g; RNG.g = null; try { return rollPersona0(kind).bias; } finally { RNG.g = g; } }
+// sgNeed: units worth this much that outrange every gun it knows near the enemy base (none known: any unit that outranges a T1 Turret)
+function guns9(g, s, army, ehq, need) {
+  const G = guns8a(g, s, ehq, 700), R = G.length ? Math.max(...G.map(x => x.R)) : BD(facOf(g.sides[1 - s].faction), 'turret').gun[1].range;
+  return armyValue(long8a(g, army, R)) >= need;
 }
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
@@ -11477,6 +11636,7 @@ function aiUpdate(g, s, dt) {
   if (side.aiT > 0) return;
   const D = aiDiff(g, s);
   side.aiT = D.delay * aiDials(side.persona).delay * rand(0.8, 1.2); // v2.38: the reaction-delay dial (legacy 1)
+  const Z = dial9(g, s); // v3.20 (batch 9a): what this side plays by (src/sim/ai-dials.js)
   const opp = 1 - s, dir = dirOf(s), fog = g.fog[s], oppTier = fog.lastHQ.tier;
 
   const mine = [];
@@ -11669,7 +11829,7 @@ function aiUpdate(g, s, dt) {
     // Interceptors can't touch the ground, so only ground-attacking aircraft count as an air threat
     // (counting them made both sides race to build Interceptors against each other's Interceptors)
     for (const u of theirs) { const d = UDEF[u.type], v = (d.cost.c + d.cost.e) * u.w; comp[d.armor === 'air' && d.hitsGround === false ? 'harmless' : d.armor] = (comp[d.armor === 'air' && d.hitsGround === false ? 'harmless' : d.armor] || 0) + v; tot += v; }
-    if (tot > 0) for (const k in comp) comp[k] /= tot;
+    if (tot > 0) for (const k in comp) comp[k] = comp[k] / tot * Z.counter; // v3.20: how much what it has seen of the enemy steers its own army (a dial)
     const antiAir = theirs.length ? theirs.filter(u => UDEF[u.type].hitsAir).length / theirs.length : 0.5;
     const airV = theirs.reduce((a, u) => a + (UDEF[u.type].air && UDEF[u.type].hitsGround !== false ? (UDEF[u.type].cost.c + UDEF[u.type].cost.e) * u.w : 0), 0);
     const myInterceptV = mine.reduce((a, u) => a + (u.type === 'interceptor' ? UDEF.interceptor.cost.c + UDEF.interceptor.cost.e : 0), 0);
@@ -11685,7 +11845,7 @@ function aiUpdate(g, s, dt) {
       titan: 1.2 + comp.vehicle * 0.8 + comp.heavy * 0.8 + comp.light * 0.4 - comp.air * 1.2 + (turtle ? 0.4 : 0),
       aircraft: 1.2 + comp.vehicle * 1.2 + comp.heavy * 0.4 - comp.air * 0.3 + (antiAir < 0.45 ? 0.9 : 0),
       // only while its Interceptors don't already outnumber the enemy's ground-attack aircraft
-      interceptor: comp.air > 0.12 && myInterceptV < airV * 1.2 ? 1 + comp.air * 3.2 : 0.05,
+      interceptor: comp.air > 0.12 * Z.counter && myInterceptV < airV * 1.2 ? 1 + comp.air * 3.2 : 0.05,
       flame: 1.3 + comp.light * 2.2 + comp.heavy * 0.6 - comp.vehicle * 1.0 - comp.air * 0.8, // simple scoring for now (v2.14)
       hydra: 1.4 + comp.air * 2.0 + comp.light * 0.7 - comp.vehicle * 0.8,
       leviathan: 1.7 + comp.vehicle * 0.5 + (turtle ? 0.8 : 0) - antiAir * 1.2, // simple scoring for now (v2.15)
@@ -11773,8 +11933,9 @@ function aiUpdate(g, s, dt) {
     aiScores6h(g, s, sc, { comp, theirs, mine });
     aiScores6j(g, s, sc, mine); // v3.00 (batch 6j): a first Leviathan (src/sim/rework-6j.js)
     aiScores6i(g, s, sc, { comp, theirs, mine }); // v2.99 (batch 6i): the Bloomspire's five (src/sim/rework-6i.js) // v2.98 (batch 6h): openers, Queens, Broodbacks, Wardens against area damage (src/sim/rework-6h.js) // v2.88 (rework batch 5b): broods are the swarm's backbone; Spitters and Needlewings answer aircraft
-    if (!threat) for (const t of types) { const b = P.bias[t] || (RW6I_TASTE[t] ? RW6I_TASTE[t][P.kind] : RW6H_TASTE[t] ? RW6H_TASTE[t][P.kind] : RW4B_TASTE[t] ? RW4B_TASTE[t][P.kind] : RW4A_TASTE[t] ? RW4A_TASTE[t][P.kind] : RW3B_TASTE[t] ? RW3B_TASTE[t][P.kind] : RW3A_TASTE[t] ? RW3A_TASTE[t][P.kind] : RW2B_TASTE[t] ? RW2B_TASTE[t][P.kind] : P.bias[AI_TWIN[t]]); if (b && sc[t] > 0) sc[t] *= b; } // v2.84: batch 3a's four have tastes of their own; // v2.83: the Ruinmaw and Worldbreaker have tastes of their own in batch 2b // the personality's taste in units (threats are answered on merit)
-    for (const t of types) if (dl.comp[t] !== undefined) sc[t] *= dl.comp[t]; // the composition dial (v2.38; legacy has none)
+    if (!threat) for (const t of types) { const b = P.bias[t] || (RW6I_TASTE[t] ? RW6I_TASTE[t][Z.taste] : RW6H_TASTE[t] ? RW6H_TASTE[t][Z.taste] : RW4B_TASTE[t] ? RW4B_TASTE[t][Z.taste] : RW4A_TASTE[t] ? RW4A_TASTE[t][Z.taste] : RW3B_TASTE[t] ? RW3B_TASTE[t][Z.taste] : RW3A_TASTE[t] ? RW3A_TASTE[t][Z.taste] : RW2B_TASTE[t] ? RW2B_TASTE[t][Z.taste] : P.bias[AI_TWIN[t]]); if (b && sc[t] > 0) sc[t] *= b; } // v2.84: batch 3a's four have tastes of their own; // v2.83: the Ruinmaw and Worldbreaker have tastes of their own in batch 2b // the personality's taste in units (threats are answered on merit)
+    for (const t of types) if (dl.comp[t] !== undefined) sc[t] *= dl.comp[t]; for (const t of types) { const m = Z.mix[mixOf9(t)]; if (m !== 1) sc[t] *= m; } // v3.20: the army mix dials
+    // the composition dial (v2.38; legacy has none)
     if (smart) aiSmartScores(g, s, sc, types, { comp, antiAir, theirs, mine, nFront, turtle, log, threat, P }); // v2.38: the Default AI values v2.37 roles
     if (holdEarly) for (const t of types) { if (t === 'tank' || t === 'bulwark' || t === 'bastion') sc[t] *= 1.6; if (t === 'shardling' || t === 'skitterling') sc[t] *= 0.6; } // v2.40 (hold)
     // Bloomspire path units (v2.21, minimal): one the AI has never trained goes to the top once, so it saves for it (its
@@ -11786,10 +11947,10 @@ function aiUpdate(g, s, dt) {
     // units over 55% of what it knows of) calls for splash and flame over more of its own basic infantry
     if (aiFix(P, 'counter')) for (const t of types) {
       const d = UDEF[t];
-      if (d.hitsGround === false && !d.support && comp.air <= 0.12) sc[t] = 0.05;
-      else if (comp.light >= (dl.flood || 0.55) && theirs.length >= 5) { /* v2.42: the flood share is a dial (flood; v2.41 0.55) */ if (d.splash || d.weapon === 'flame' || t === 'thornback' || t === 'broodback' || t === 'gravemantle') sc[t] *= 1.4; else if (t === 'rifle' || t === 'skitterling' || t === 'shardling') sc[t] *= 0.7; }
+      if (d.hitsGround === false && !d.support && comp.air <= 0.12 * Z.counter) sc[t] = 0.05;
+      else if (comp.light >= (dl.flood || 0.55) * Z.counter && theirs.length >= 5) { /* v2.42: the flood share is a dial (flood; v2.41 0.55) */ if (d.splash || d.weapon === 'flame' || t === 'thornback' || t === 'broodback' || t === 'gravemantle') sc[t] *= 1.4; else if (t === 'rifle' || t === 'skitterling' || t === 'shardling') sc[t] *= 0.7; }
     }
-    const spend = aiFix(P, 'spend'), noAA = aiFix(P, 'counter') && comp.air <= 0.12;
+    const spend = aiFix(P, 'spend'), noAA = aiFix(P, 'counter') && comp.air <= 0.12 * Z.counter;
     const fits = t => used + trainPop(g, t) <= cap * fillNow && (freeProducer(g, s, t) || (spend && side.res.c > 900 && g.ents.some(e => e.side === s && canMake(e, t, g) && e.queue.length < 3))); // v2.38 (Default): rich, it queues up to 3
     const top = types.filter(fits).sort((a, b) => sc[b] - sc[a])[0];
     // v2.38 (Default): a big unit it has never trained, which its army is too full to fit, gets room: it stops training
@@ -11807,7 +11968,7 @@ function aiUpdate(g, s, dt) {
     for (let k = 0; k < D.trainPer && !saveRoom; k++) {
       const cand = types.filter(t => { const d = UDEF[t], tc = trainCost(g, t); return fits(t) && side.res.c - tc.c >= reserve.c && side.res.e - tc.e >= reserve.e && !(noAA && d.hitsGround === false && !d.support); }); // v2.41 (counter): not even as a spare buy
       if (!cand.length) break;
-      const flush = spend && side.res.c > b6aiFlush(g, P); // v2.94 (b6ai): the batch 6d Economist at B6AI.eco.cap // v2.38 (Default): credits piling up: buy what it can afford now instead of waiting
+      const flush = spend && side.res.c > Z.flush; // v2.94 (b6ai): the batch 6d Economist at B6AI.eco.cap // v2.38 (Default): credits piling up: buy what it can afford now instead of waiting
       if (top && !cand.includes(top) && !mustSpend && !flush && (saving || simRnd() < 0.6)) break;
       if (flush && side.res.e < 80) { const free = cand.filter(t => UDEF[t].cost.e <= 10); if (free.length) cand.splice(0, cand.length, ...free); } // energy-starved: credit-only units
       let pick;
@@ -11899,7 +12060,7 @@ function aiUpdate(g, s, dt) {
   }
   else if (side.stance !== 'attack' && g.t >= EXT.warn && myV >= 200 && myV >= thV * 0.7) go(null, 'all'); // the storm is coming: everything in
   else if (side.stance !== 'attack' && punishOn && aiFix(P, 'punish') && g.t >= 105 && myV >= 400 && aiPower(mine) >= aiPower(theirs) * 1.5) go(fieldLine, 'field', true); // v2.41 (read): the timed push on a greedy opening: the field and its nodes, then the base once clearly stronger
-  else if (side.stance !== 'attack' && (b6p = aiB6ai(g, s, P, { myV, thV, threat, nSiege, siegeLine }))) go(b6p[0], b6p[1], true); // v2.94 (b6ai): the Turtle's and Economist's own attacks
+  else if (side.stance !== 'attack' && (b6p = aiB6ai(g, s, Z, { myV, thV, threat, nSiege, siegeLine }))) go(b6p[0], b6p[1], true); // v2.94 (b6ai): the Turtle's and Economist's own attacks
   else if (side.stance !== 'attack' && prPush) go(nSiege >= 2 ? siegeLine : null, nSiege >= 2 ? 'siege' : 'all', true); // v2.60 (press)
   else if (side.stance !== 'attack' && prField) go(fieldLine, 'field', true); // v2.60 (press): the centre node, at parity
   else if (side.stance !== 'attack' && holdForStrike) { /* wait */ }
@@ -23971,7 +24132,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b8a', 'Batch 8a controls']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
+const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The

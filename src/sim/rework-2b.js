@@ -36,7 +36,15 @@ const RW2B_D = {
   worldbreaker: () => Object.assign({}, UDEF.worldbreaker, { weapon: 'rupture', range: WB.range, cd: WB.cd, dmg: WB.dmg, splash: 0, acid: undefined, rupture: true }),
 };
 const RWD_C = { g: null, t: -1, m: {} };
+// v3.20 (batch 9a, step 3): the headless match runner's switches (audit/sim/fast.js; never on in the game): on = keep a game's unit
+// definitions for the whole match (they never change during one), build = works them all out as the match starts. The results are
+// the same.
+const FAST = { on: false, g: null, m: null, build: null };
 function rwD(g, t) { // the definition a unit of type t plays by in game g
+  if (FAST.on && g) { if (FAST.g !== g) { FAST.g = g; FAST.m = FAST.build(g); } return FAST.m[t]; }
+  return rwD0(g, t);
+}
+function rwD0(g, t) {
   if (g && RWD_C.g === g && RWD_C.t === g.t) { const c = RWD_C.m[t]; if (c) return c; } // v3.17 (batch 7g, step 2): this tick's answer before working it out again (the plain definition is kept too)
   const f = (RW2B_D[t]) || (RW3A_D[t]) || (RW3B_D[t]) || (RW4A_D[t]) || (RW4B_D[t]) || (RW5B_D[t]) || (RW6A_D[t]), o6 = rwOver6(g, t); if (!f && !o6) { if (g) { if (RWD_C.g !== g || RWD_C.t !== g.t) { RWD_C.g = g; RWD_C.t = g.t; RWD_C.m = {}; } RWD_C.m[t] = UDEF[t]; } return UDEF[t]; } // v2.95: and batch 6e's Axiarch costs (rwOver6) // v2.94: batch 6d's values on top (rw6dUnit) // v2.92: batch 6b's Artillery; // v2.87: batch 4b's five; // v2.84: batch 3a's four too; v2.85: 3b's
   if (RWD_C.g !== g || RWD_C.t !== g.t) { RWD_C.g = g; RWD_C.t = g.t; RWD_C.m = {}; }

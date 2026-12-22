@@ -240,9 +240,9 @@ function update7g(g) {
   }
 }
 // The Outpost (pods) and the Hive Bud (tunnel exit) as a Relay: relay7 with i >= EXR7. A point beside the structure, out of its pads
-function exOut7(i) {
-  const S = MAP.sites[i]; let u = S.at[0], v = S.at[1] + B7G.ex.out;
-  if (Math.abs(v) > MAP.size.h / 2 - 20 || (NAV.on && navShut(u, v))) v = S.at[1] - B7G.ex.out;
+function exOut7(i, g) { // g (v3.20, b9a): the east half's sites open to the image of the west's side
+  const S = MAP.sites[i], o = east9a(g, i) ? -B7G.ex.out : B7G.ex.out; let u = S.at[0], v = S.at[1] + o;
+  if (Math.abs(v) > MAP.size.h / 2 - 20 || (NAV.on && navShut(u, v))) v = S.at[1] - o;
   if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
   return [u, v];
 }
@@ -250,7 +250,7 @@ function exRelay7g(g, s, i) {
   if (!ex7On(g) || i < EXR7) return null;
   const k = i - EXR7, b = exB7g(g, k); if (!b || b.side !== s || !b.built) return null;
   const f = facOf(g.sides[s].faction); if (f === 'axiarchs') return null;
-  const [u, v] = exOut7(k), c = [0, 0];
+  const [u, v] = exOut7(k, g), c = [0, 0];
   for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && (e.side === 0 || e.side === 1) && !UDEF[e.type].air && Math.hypot(e.u - u, e.v - v) < B7G.ex.r) c[e.side]++;
   return { id: i, u, v, owner: s, c, t7: 'relay', ex7: k };
 }
@@ -262,7 +262,7 @@ function exRelayPick7g(g, s, R, opp) {
 }
 // Units made on an expansion pad: Axiarch warp-ins beside the site (startWarp's spot search from there)
 function exWarp7g(g, s, type, b) {
-  const [u, v] = exOut7(exSite7(b.slot)), p = warpSpot(g, s, u, v);
+  const [u, v] = exOut7(exSite7(b.slot), g), p = warpSpot(g, s, u, v);
   g.warps.push({ side: s, type, u: p.u, v: p.v, t0: g.t, end: g.t + WARP.ch, r7: 1 }); // r7: kept where it is (a Relay warp's rule)
 }
 // The Power Anchor: Axiarch shields recharge faster within its reach
@@ -271,7 +271,7 @@ function anchor7g(g, e) {
   return 1;
 }
 // A direct side's units trained on an expansion pad: they hold beside the site (ctlTrained's spot)
-const exFr7g = b => { const [u, v] = exOut7(exSite7(b.slot)); return { u, v }; };
+const exFr7g = (b, g) => { const [u, v] = exOut7(exSite7(b.slot), g); return { u, v }; };
 
 /* ---- Part 3: the Frontier flood (EV7B.T.frontier, kind 'fl7g'; the 7b framework) ----
    The map's flood levels (MAP.flood: 1 the basin, the lowest ground; 2 each contested site's surroundings; 3 their approaches). Each
@@ -340,7 +340,7 @@ function exKnow7g(g, s, i) {
   return 'free';
 }
 function ai7g(g, s, D, P, mine, theirs, myV, thV) {
-  const side = g.sides[s], kind = (P && P.kind) || 'economist', K = B7G.ai.pk[kind] || B7G.ai.pk.economist, A = B7G.ai, L0 = D.label in A.strike.every ? D.label : 'Normal';
+  const side = g.sides[s], Z = dial9(g, s), A = B7G.ai; // v3.20: Z, the side's dials (from B7G.ai.pk by personality)
   // 1. the claim under way: walk, claim, guard, done
   const J = side.xg7;
   if (J) {
@@ -359,29 +359,29 @@ function ai7g(g, s, D, P, mine, theirs, myV, thV) {
     for (let i = 0; i < g.ex7.length; i++) {
       const b = exB7g(g, i); if (!b || b.side !== s || !b.built) continue;
       const have = exPadsOf7(g, i), free = [1, 2, 3, 4].filter(k => !exAt7(g, EXP7 + 5 * i + k)); if (!free.length) continue;
-      const order = MAP.sites[i].kind === 'contested' ? ['turret'].concat(K.first) : K.first, want = order[Math.min(have.length, order.length - 1)];
+      const order = MAP.sites[i].kind === 'contested' ? ['turret'].concat(Z.exPads) : Z.exPads, want = order[Math.min(have.length, order.length - 1)];
       const d = bdS(g, s, want); if (!d || (d.req && !hasBuilt(g, s, d.req))) continue;
       if (side.res.c < d.cost.c + A.reserve || side.res.e < d.cost.e) continue;
-      if (tryBuild(g, s, want, EXP7 + 5 * i + free[0]).ok) { side.x7p = g.t; break; }
+      if (tryBuild(g, s, want, EXP7 + 5 * i + (east9a(g, i) ? free[free.length - 1] : free[0])).ok) { side.x7p = g.t; break; }
     }
   }
   // 3. a new claim (or a rebuild): personality, money, a free site it can reach dry
   const X = g.x7b, own = g.ex7.filter((S, i) => S.o === s).length;
-  if (!side.xg7 && g.t >= K.from && (own < K.max || g.ex7.some(S => S.o === s && !S.b)) && g.t - (side.xg7t || -1e9) >= (own ? K.gap : 0) && side.res.c >= B7G.ex.cost.c + A.reserve && side.res.e >= B7G.ex.cost.e) {
+  if (!side.xg7 && g.t >= Z.exFrom && (own < Z.exMax || g.ex7.some(S => S.o === s && !S.b)) && g.t - (side.xg7t || -1e9) >= (own ? Z.exGap : 0) && side.res.c >= B7G.ex.cost.c + A.reserve && side.res.e >= B7G.ex.cost.e) {
     const home = [hqU(s), MAP.bases[s].hq[1] || 0];
     let best = null, bs = -1e9;
     for (let i = 0; i < g.ex7.length; i++) {
       const S = MAP.sites[i], kn = exKnow7g(g, s, i), rebuild = g.ex7[i].o === s && !g.ex7[i].b;
       if (exB7g(g, i) && exB7g(g, i).side === s) continue;
       if (fer7Site(g, i)) continue; // v3.18 (b7h): Ferals guard it (ai7h decides when to clear them)
-      if (!rebuild && (kn !== 'free' || own >= K.max)) continue;
-      if (!K.kinds.includes(S.kind) || (S.kind === 'safe' && S.near !== s && S.near !== -1)) continue; // its own safe sites (and the contested ones)
-      if (S.kind === 'contested' && K.cont && g.t < K.cont) continue;
+      if (!rebuild && (kn !== 'free' || own >= Z.exMax)) continue;
+      if (S.kind === 'safe' && S.near !== s && S.near !== -1) continue; // its own safe sites (and the contested ones)
+      if (S.kind === 'contested' && g.t < Z.exContested) continue;
       if (X && X.st >= 1 && X.zEnd && hazZ7b(g, X.zEnd, S.at[0], S.at[1]) >= 2) continue; // it will go under
       const near = theirs.filter(e => e.fresh && Math.hypot(e.u - S.at[0], e.v - S.at[1]) < 350); if (near.length && aiPower(near) > 0) continue;
       const d = len7f2(home, S.at);
       let sc = rebuild ? 1e5 : 0;
-      sc += K.order === 'safe' ? (S.kind === 'safe' ? 5000 : 0) - d : -d + (S.kind === 'contested' ? 300 : 0);
+      sc += Z.exOrder === 'safe' ? (S.kind === 'safe' ? 5000 : 0) - d : -d + (S.kind === 'contested' ? 300 : 0);
       if (sc > bs) { bs = sc; best = i; }
     }
     if (best !== null) {
@@ -389,12 +389,12 @@ function ai7g(g, s, D, P, mine, theirs, myV, thV) {
       const pool = mine.filter(u => { const d = UDEF[u.type]; return !d.air && !d.support && !d.tunnel && !u.temp && !busy(u.id) && !d.siege; }).sort((a, b) => Math.hypot(a.u - S.at[0], a.v - S.at[1]) - Math.hypot(b.u - S.at[0], b.v - S.at[1]) || a.id - b.id);
       if (pool.length >= n + (S.kind === 'contested' ? 4 : 1)) {
         const ids = pool.slice(0, n).map(u => u.id);
-        side.xg7 = { i: best, ids, end: g.t + A.dur, u: S.at[0], v: S.at[1] + 30 }; side.xg7t = g.t; // u, v: where the group stands (updateUnit's capture-group rule)
+        side.xg7 = { i: best, ids, end: g.t + A.dur, u: S.at[0], v: S.at[1] + (east9a(g, best) ? -30 : 30) }; side.xg7t = g.t; // u, v: where the group stands (updateUnit's capture-group rule)
       }
     }
   }
   // 4. a strike at an enemy expansion it knows of, little defended (the raid slot)
-  if (!side.r7 && ai7f2On(g) && g.t - (side.x7s || -1e9) >= A.strike.every[L0] && kind !== 'turtle') {
+  if (!side.r7 && ai7f2On(g) && g.t - (side.x7s || -1e9) >= Z.strikeEvery && Z.exStrike) {
     side.x7s = g.t;
     const f = g.fog[s], fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), army = mine.filter(u => !UDEF[u.type].air && !UDEF[u.type].support && !u.temp && !capBusy(side, u.id) && !(side.xg7 && side.xg7.ids.includes(u.id)));
     let best = null, bs = 0;

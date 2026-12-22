@@ -167,11 +167,11 @@ function guns7f2(g, s, p, r) {
 // Per-side telemetry (the self-play report): flanks, raids, pull-backs, attacks, decisions by mode
 const x7f2 = side => side.f7 || (side.f7 = { fl: 0, rd: 0, bk: 0, at: 0, df: 0, en: 0, ct: 0 });
 function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
-  const side = g.sides[s], A = B7F2.ai, L0 = D.label in A.think ? D.label : 'Normal', X = x7f2(side);
+  const side = g.sides[s], A = B7F2.ai, Z = dial9(g, s), X = x7f2(side); // v3.20: Z, the side's dials (src/sim/ai-dials.js)
   if (g.t < (side.t7 || 0)) return;
-  side.t7 = g.t + A.think[L0];
-  const err = A.err[L0] > 0 && simRnd() < A.err[L0];
-  const kind = (P && P.kind) || 'economist', opp = 1 - s;
+  side.t7 = g.t + Z.think;
+  const err = Z.mistakes > 0 && simRnd() < Z.mistakes;
+  const opp = 1 - s;
   const sp = side.p7 || (side.p7 = { m: 'hold', at: null, bk: 0, a: null });
   const nm = nodeMem7f2(g, s);
   // the army: every fighting unit not on another job (capture groups, scouts, the raid, tunnellers, support)
@@ -186,9 +186,9 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), myPow = aiPower(army), thPow = aiPower(fresh);
   const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army) || pos7f2(s, 'gate');
   const home = [hqU(s), MAP.bases[s].hq[1] || 0], gate = pos7f2(s, 'gate');
-  const b8 = rwB8a(g), t8 = b8 && kind === 'turtle' ? turtle8a(g, s, side, sp, army, side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !!sp.a) : null; // v3.19 (b8a): the Turtle's one committed attack (src/sim/rework-8a.js)
+  const b8 = rwB8a(g), t8 = b8 && Z.lastCall < NEVER9 ? turtle8a(g, s, side, sp, army, side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !!sp.a, Z) : null; // v3.19 (b8a): the Turtle's one committed attack (src/sim/rework-8a.js)
   if (b8 && g.x7h) ferSee8a(g, s);
-  const K7 = t8 || siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV); // v3.18 (b7h): clearly ahead: committed to the enemy HQ (src/sim/rework-7h.js)
+  const K7 = t8 || siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV, Z); // v3.18 (b7h): clearly ahead: committed to the enemy HQ (src/sim/rework-7h.js)
   // 1. the raid: kept, ended, or started
   if (raid) {
     const live = raid.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), n = raid.x !== undefined ? exRaid7g(g, s, raid) : g.nodes.find(q => q.id === raid.n); // v3.17 (b7g): a strike at an enemy expansion (src/sim/rework-7g.js)
@@ -201,12 +201,12 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const atHome = fresh.filter(e => Math.hypot(e.u - home[0], e.v - home[1]) < A.homeR || Math.hypot(e.u - gate[0], e.v - gate[1]) < A.gateR || (xh && !atk0 && xh.some(p => Math.hypot(e.u - p[0], e.v - p[1]) < 320)));
   const local = near7(fresh, c0, A.near), myLocal = near7(army, c0, A.near);
   const onPos = ['ramp', 'top', 'gate', 'nck', 'pass'].some(k => { const p = pos7f2(s, k); return Math.hypot(c0[0] - p[0], c0[1] - p[1]) < 90; });
-  const wantAtk = side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !(kind === 'turtle' && g.t < 540 && myV < thV * 2);
+  const wantAtk = side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !(g.t < Z.openAt && myV < thV * 2);
   let m = sp.m, goal = null, back = 0;
   const thL = aiPower(local), myL = aiPower(myLocal) * (onPos ? A.hold : 1);
   if (g.t < sp.bk && !K7) m = 'hold'; // regrouping after a pull-back
-  else if (!err && local.length && thL > myL * (K7 ? Math.max(A.back[L0], B7H.sg.turn) : A.back[L0]) && myL > 0 && !(b8 && stay8a(g, s, K7, army, myPow, fresh, c0))) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it (v3.18, b7h: committed, only when the fight there turned)
-    m = 'back'; sp.bk = g.t + A.regroup; X.bk++; if (K7) { sp.k7 = null; sp.k7n = g.t + B7H.sg.again; x7h(side).off++; }
+  else if (!err && local.length && thL > myL * (K7 ? Math.max(Z.pullBack, Z.sgTurn) : Z.pullBack) && myL > 0 && !(b8 && stay8a(g, s, K7, army, myPow, fresh, c0))) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it (v3.18, b7h: committed, only when the fight there turned)
+    m = 'back'; sp.bk = g.t + A.regroup; X.bk++; if (K7) { sp.k7 = null; sp.k7n = g.t + Z.sgAgain; x7h(side).off++; }
     if (side.stance === 'attack') { side.stance = 'retreat'; side.pushTo = null; side.pushMode = null; side.stanceAt = g.t; side.regroupT = g.t + A.regroup; }
     sp.a = null;
   } else if (atHome.length && armyValue(atHome) >= A.homeV) { // 2b. at home (more than a scout): fight it if it can, else up on the plateau under the HQ gun
@@ -214,10 +214,9 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   } else if (wantAtk || K7) m = 'attack';
   else {
     const ec = cen7(fresh.filter(e => !(UDEF[e.type] || {}).air)), dEc = ec ? Math.hypot(ec[0] - gate[0], ec[1] - gate[1]) : 1e9;
-    const ct = { economist: 1.0, aggressor: 1.0, boomer: 1.3, trickster: 1.2, turtle: 2.0 }[kind] || 1.2;
-    if (ec && dEc < A.fieldR && myPow >= thPow * A.engage[L0]) m = 'engage';            // 2c. stronger: at the enemy army in the field
+    if (ec && dEc < A.fieldR && myPow >= thPow * Z.engage) m = 'engage';            // 2c. stronger: at the enemy army in the field
     else if (ec && dEc < A.fieldR) m = 'choke';                                         // 2d. it comes: meet it at the entry it comes by
-    else if ((side.stance === 'attack' && (side.pushMode === 'field' || side.pushMode === 'node')) || (g.t > (kind === 'turtle' ? 540 : 150) && myPow >= Math.max(1, thPow) * ct && myV >= 300)) m = 'contest'; // 2e. the centre (a Turtle: late only)
+    else if ((side.stance === 'attack' && (side.pushMode === 'field' || side.pushMode === 'node')) || (g.t > Z.contestAt && myPow >= Math.max(1, thPow) * Z.contest && myV >= 300)) m = 'contest'; // 2e. the centre (a Turtle: late only)
     else m = 'hold';
   }
   if (m !== 'attack') sp.a = null;
@@ -228,18 +227,18 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   else if (m === 'contest') { goal = pos7f2(s, 'cache'); X.ct += sp.m !== 'contest' ? 1 : 0; }
   else if (m === 'hold') { // Turtle: the ramp; Boomer, early: beside its own Relay when it holds it (the far nodes); else the gate
     const rl = g.nodes.find(n => n.t7 === 'relay' && Math.hypot(n.u - home[0], n.v - home[1]) < Math.hypot(n.u - hqU(opp), n.v - (MAP.bases[opp].hq[1] || 0)));
-    goal = kind === 'turtle' ? pos7f2(s, 'ramp') : kind === 'boomer' && g.t < 420 && rl && nm[rl.id] === s ? pos7f2(s, 'south') : gate;
+    goal = Z.hold === 'ramp' ? pos7f2(s, 'ramp') : Z.hold === 'south' && g.t < 420 && rl && nm[rl.id] === s ? pos7f2(s, 'south') : gate;
   }
-  else if (m === 'attack') goal = K7 && sp.k7 ? siegeGoal7h(g, s, sp, K7, army, fresh, c0) : atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X); // v3.18 (b7h): the siege's route and goal
+  else if (m === 'attack') goal = K7 && sp.k7 ? siegeGoal7h(g, s, sp, K7, army, fresh, c0) : atk7f2(g, s, sp, army, c0, fresh, Z, err, X); // v3.18 (b7h): the siege's route and goal
   if (m !== 'back' && m !== 'defend' && Array.isArray(goal)) goal = stage7g(g, s, sp, goal, c0, army.filter(u => !UDEF[u.type].air)); // v3.17 (b7g): a big army gathers outside a narrow opening first (src/sim/rework-7g.js)
   const led = b8 && m === 'attack' && sp.k7 && goal && sp.a && sp.a.i >= route7f2(s, sp.a.r).length && lead8a(g, s, sp.k7, army, c0); // v3.19 (b8a): its long guns first (src/sim/rework-8a.js)
-  if (g.x7h) { const f = ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal); if (f) { m = f.m; goal = f.goal; } } // v3.18 (b7h): Feral packs: clear one, wait for the enemy to weaken it, or keep off it (src/sim/rework-7h.js)
+  if (g.x7h) { const f = ai7h(g, s, sp, army, fresh, myPow, Z, err, m, goal); if (f) { m = f.m; goal = f.goal; } } // v3.18 (b7h): Feral packs: clear one, wait for the enemy to weaken it, or keep off it (src/sim/rework-7h.js)
   sp.m = m; sp.at = goal;
   if (led) { /* its spots are set */ } else if (b8 && m === 'clear' && sp.f7) clear8a(g, s, sp.f7, g.x7h.pk[sp.f7.i], army);
   else if (goal === 'end') { let i = 0; for (const u of army) u.p7 = spotEnd7f2(g, u, i++); }
   else if (goal) { if (NAV.on && navShut(goal[0], goal[1])) goal = navOpen(goal[0], goal[1]); let i = 0; for (const u of army) u.p7 = spot7f2(u, goal, i++, back); }
   // 3. a raid at a weakly held enemy node while the main army holds or contests
-  if (!side.r7 && (m === 'hold' || m === 'contest' || m === 'choke') && m !== 'defend') raid7f2(g, s, side, army, fresh, nm, L0, kind, X);
+  if (!side.r7 && (m === 'hold' || m === 'contest' || m === 'choke') && m !== 'defend') raid7f2(g, s, side, army, fresh, nm, Z, X);
 }
 // A unit's own spot around the army's goal (a sunflower spread; never in a cliff)
 function spot7f2(u, p, i, back) {
@@ -257,7 +256,7 @@ function spotEnd7f2(g, u, i) {
 /* The attack: a route (the shorter one from the army, unless its entry is held: the other, a flank), a regroup at its first waypoint
    (at least B7F2.ai.gather of the army there, or B7F2.ai.gatherMax s), then waypoint by waypoint, then the base. sp.a = { at: the
    Classic AI's stanceAt this attack belongs to, r, i, t0, go } */
-function atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X) {
+function atk7f2(g, s, sp, army, c0, fresh, Z, err, X) {
   const A = B7F2.ai, side = g.sides[s];
   if (!sp.a || sp.a.at !== side.stanceAt) {
     const ln = { n: routeLen7f2(s, 'n', c0), s: routeLen7f2(s, 's', c0) }, direct = ln.n <= ln.s ? 'n' : 's', other = direct === 'n' ? 's' : 'n';
@@ -266,15 +265,15 @@ function atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X) {
       const held = k => { const p = pos7f2(1 - s, POS7F2[MAP.id].entry[k]); return aiPower(near7(fresh, p, 200), guns7f2(g, s, p, 60)); }; // the enemy's two entries are about 300 apart
       const hd = held(direct), ho = held(other), my = aiPower(army);
       if (hd > 0 && hd >= my * A.flank * 0.25 && ho < hd * 0.6) r = other; // its entry held (by a known fighting force) and the other less so
-      else if ((kind === 'trickster' || kind === 'boomer') && simRnd() < 0.2 && ln[other] < ln[direct] * 1.4) r = other; // now and then by the other way anyway
+      else if (Z.flank > 0 && simRnd() < Z.flank && ln[other] < ln[direct] * 1.4) r = other; // now and then by the other way anyway
     }
-    sp.a = { at: side.stanceAt, r, i: 0, t0: g.t, go: A.gather[L0] > 0 && !err ? 0 : 1, fl: r !== direct ? 1 : 0 };
+    sp.a = { at: side.stanceAt, r, i: 0, t0: g.t, go: Z.gather > 0 && !err ? 0 : 1, fl: r !== direct ? 1 : 0 };
     X.at++; if (sp.a.fl) X.fl++;
   }
   const T = sp.a, W = route7f2(s, T.r);
   if (!T.go) { // regroup at the first waypoint before going in
     const v = armyValue(army), at = armyValue(near7(army, W[0], A.gatherR));
-    if ((v > 0 && at >= v * A.gather[L0]) || g.t - T.t0 > A.gatherMax) T.go = 1; else return W[0];
+    if ((v > 0 && at >= v * Z.gather) || g.t - T.t0 > A.gatherMax) T.go = 1; else return W[0];
   }
   while (T.i < W.length && Math.hypot(c0[0] - W[T.i][0], c0[1] - W[T.i][1]) < A.wp) T.i++;
   return T.i < W.length ? W[T.i] : 'end';
@@ -282,9 +281,9 @@ function atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X) {
 /* The raid: up to B7F2.ai.raid.n of its fastest ground units (worth min..max, at most share of the army) at an enemy node the side
    knows it holds, with little of the enemy near it (its known power there under weak × the raid's) and the enemy army it knows of far
    away; never Turtle; Easy and Normal less often. side.r7 = { ids, n, end, v0 } */
-function raid7f2(g, s, side, army, fresh, nm, L0, kind, X) {
+function raid7f2(g, s, side, army, fresh, nm, Z, X) {
   const R = B7F2.ai.raid;
-  if (kind === 'turtle' || g.t < 240 || g.t - (side.r7T || -1e9) < R.every[L0] * (kind === 'economist' ? 1.5 : 1)) return;
+  if (!Z.raid || g.t < 240 || g.t - (side.r7T || -1e9) < Z.raidEvery * Z.raid) return;
   side.r7T = g.t;
   const fast = army.filter(u => { const d = UDEF[u.type]; return !d.air && !d.siege && !d.minRange && d.speed >= 30; }).sort((a, b) => UDEF[b.type].speed - UDEF[a.type].speed || a.id - b.id);
   const cap = Math.min(R.max, armyValue(army) * R.share), grp = []; let v = 0;
@@ -338,8 +337,8 @@ function aiBeam7f2(g, s, kind, lvl, seen, ctx) {
   const known = Object.values(f.ghosts).filter(gh => gh.side !== s && !(gh.type === 'hq' && f.lastHQ.shielded));
   const hit = hp => Math.min(1, A.dmg / hp);
   const anchors = ground.map(e => [e.u, e.v]).concat(known.map(gh => [gh.u, gh.v]));
-  const nd = lvl === 2 ? 8 : 4, dirs = [];
-  for (let k = 0; k < nd; k++) { const an = k * Math.PI * 2 / nd; dirs.push([Math.cos(an), Math.sin(an)]); }
+  const nd = lvl === 2 ? 8 : 4, dirs = [], T9 = turn9a(g, s); // v3.20 (b9a): of equal aims the first counts: each side tries the way it is facing first (it was due east for both)
+  for (let k = 0; k < nd; k++) { const an = k * Math.PI * 2 / nd; dirs.push([T9[0] * Math.cos(an), T9[1] * Math.sin(an)]); }
   let best = null, bs = [Infinity, 340, 300][lvl];
   for (const p of anchors) for (const [du, dv] of dirs) for (const back of [0.15, 0.45]) {
     const u = p[0] - du * A.len * back, v = p[1] - dv * A.len * back;

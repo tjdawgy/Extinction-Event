@@ -166,8 +166,9 @@ function mapNav() {
 }
 mapNav(); MAP_HOOKS.push(mapNav);
 const navCell = (u, v) => [clamp(Math.floor(u / NAV.cell), 0, NAV.nx - 1), clamp(Math.floor((v - NAV.y0) / NAV.cell), 0, NAV.ny - 1)];
-const navShut = (u, v) => { const [i, j] = navCell(u, v); return NAV.b[j * NAV.nx + i] === 1; };
-const navHz = (u, v) => { const [i, j] = navCell(u, v); return NAV.h[j * NAV.nx + i] === 1; }; // v3.08 (b7b): lava or deep water (NAV.h, only while NAV.hOn)
+const navIx = (u, v) => { let i = Math.floor(u / NAV.cell), j = Math.floor((v - NAV.y0) / NAV.cell); const nx = NAV.nx, ny = NAV.ny; i = i < 0 ? 0 : i > nx - 1 ? nx - 1 : i; j = j < 0 ? 0 : j > ny - 1 ? ny - 1 : j; return j * nx + i; }; // v3.20 (batch 9a, step 3): navCell's index without its array
+const navShut = (u, v) => NAV.b[navIx(u, v)] === 1;
+const navHz = (u, v) => NAV.h[navIx(u, v)] === 1; // v3.08 (b7b): lava or deep water (NAV.h, only while NAV.hOn)
 function navClear(u0, v0, u1, v1) { // the straight line between two points crosses no closed cell
   const n = Math.ceil(Math.hypot(u1 - u0, v1 - v0) / (NAV.cell / 2));
   for (let k = 1; k <= n; k++) { const x = u0 + (u1 - u0) * k / n, y = v0 + (v1 - v0) * k / n; if (navShut(x, y) || (NAV.hOn && navHz(x, y))) return false; }

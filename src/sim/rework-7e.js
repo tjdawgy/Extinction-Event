@@ -34,7 +34,7 @@ EV7B.T.citadel = { kind: 'meteor', name: 'Meteor storm', warn: 855, s1: 900, s2:
 LAYOUT7A.citadel = { wr: 'ref', er: 'ref', c: 'vault', g: 'gun', wf: 'forge', ef: 'forge', wt: 'tower', et: 'tower', wy: 'relay', ey: 'relay', ws: 'spring', es: 'spring' };
 // What the Vault and the Gun are worth to an AI on The Citadel, by personality (VAL7's other types unchanged)
 const VAL7E = { base: { vault: 1.6, gun: 1.2 }, boomer: { vault: 1.3, gun: 0.9 }, economist: { vault: 1.6, gun: 1.0 }, turtle: { vault: 1.0, gun: 1.6 }, aggressor: { vault: 1.2, gun: 1.3 }, trickster: { vault: 1.3, gun: 1.0 } };
-const val7e = (g, P, t) => t === 'vault' || (t === 'gun' && g.x7e) ? VAL7E.base[t] * ((VAL7E[P && P.kind] || {})[t] || 1) : val7(P, t);
+const val7e = (g, P, t, Z) => t === 'vault' || (t === 'gun' && g.x7e) ? VAL7E.base[t] * ((VAL7E[P && P.kind] || {})[t] || 1) : val7(P, t, Z);
 /* ---- the water warnings ---- */
 // Shattered Isles, once a tick (sea7dTick): the ripple line 10 s ahead, the high tide announced 10 s before it starts
 function sea7eTick(g, T, t) {

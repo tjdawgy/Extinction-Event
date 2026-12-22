@@ -1,0 +1,5 @@
+// v3.20 (batch 9a): the seven whole fingerprint matches (one per map family) that npm test's short check (tests/determinism.test.js) only
+// begins. Intended rules change: re-record with node tests/fingerprints.js --print and say so in the commit.
+const test = require('node:test'), assert = require('node:assert'), { modern, ALL7, SETS } = require('../fingerprints');
+const FP_V319 = ["671f5fc261925c1c65f70243e39af6b3cfab02b1ea50f991e1f4eb4bbbad0188","bc2db5768dd047b600e77703b1e3d09d2fe36acf13b52daa2b04529c3ae0df62","e10b04f4d6d9e95577721e7a9eb0277b4324aff4bf90c0526a5b657742d91a0b","7f2c02ad20ae5d96d37474b489ebe080e6feb98c92789dc2962fb52aa47b714b","a531d43a6d50b3bed7355684be3d20936ed0d280da38812b88f34df9f5f97f1f","236b200be6348f43b37dda5c83b753c8e79acbb518d6c51d64b3bd8c37649346","fb10fcdcd3a551ed484886beb97ca9f0b9df39d986c4e0e0f05197ada0f2bf6f"]; // recorded on v3.19 (every switch on)
+ALL7.forEach((m, i) => test(`v3.19 (batch 9a off): ${m[0]} reproduces FP_V319 exactly`, () => { assert.deepStrictEqual(modern(...SETS.v319, [m]), [FP_V319[i]]); }));

@@ -45,11 +45,11 @@ function safe6g(g, s, u, v, ai) { // ai: the AI's wider berth (B6G.aiSafe, B6G.a
 const open6g = (g, s, u, v) => u >= 0 && u <= L && (MAP_2D ? Math.abs(v) <= MAP.size.h / 2 - 12 && !(NAV.on && navShut(u, v)) : Math.abs(v) <= LANE_V) && onField(g, s, u, v);
 // Candidate spots: each field patch's centre and two rings of 8
 function cands6g(g, s) {
-  const out = [];
+  const out = [], T9 = turn9a(g, s); // v3.20 (b9a)
   for (const p of g.field[s]) {
     if (p.r < 20) continue;
     if (open6g(g, s, p.u, p.v)) out.push([p.u, p.v]);
-    for (const k of [0.45, 0.8]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, u = p.u + Math.cos(a) * p.r * k, v = p.v + Math.sin(a) * p.r * k; if (open6g(g, s, u, v)) out.push([u, v]); }
+    for (const k of [0.45, 0.8]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, u = p.u + T9[0] * Math.cos(a) * p.r * k, v = p.v + T9[1] * Math.sin(a) * p.r * k; if (open6g(g, s, u, v)) out.push([u, v]); }
   }
   return out;
 }

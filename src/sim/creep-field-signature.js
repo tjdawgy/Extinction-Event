@@ -153,9 +153,10 @@ function warpOk(g, s, u, v, taken) {
 }
 // The nearest valid spot to (u, v), searching outward in rings; none: the Axis
 function warpSpot(g, s, u, v, taken) {
+  const T9 = turn9a(g, s); // v3.20 (b9a): the east side's search turned, so both sides look the same way first (src/sim/rework-9a.js)
   for (let i = 0; i <= WARP.rings; i++) {
     const n = i ? 8 * i : 1;
-    for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, pu = u + Math.cos(a) * i * WARP.step, pv = v + Math.sin(a) * i * WARP.step; if (warpOk(g, s, pu, pv, taken)) return { u: pu, v: pv }; }
+    for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, pu = u + T9[0] * Math.cos(a) * i * WARP.step, pv = v + T9[1] * Math.sin(a) * i * WARP.step; if (warpOk(g, s, pu, pv, taken)) return { u: pu, v: pv }; }
   }
   return axisSpot(g, s);
 }

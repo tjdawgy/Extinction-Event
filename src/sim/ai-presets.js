@@ -198,7 +198,7 @@ const aiFortified = (g, s) => !!g.sides[s].failV || Object.values(g.fog[s].ghost
 function aiAbility(g, s, P, ctx) {
   if (!FACTIONS[facOf(g.sides[s].faction)].abilities) return;
   const D = aiDiff(g, s), lvl = D.label === 'Easy' ? 0 : D.label === 'Hard' ? 2 : 1;
-  const side = g.sides[s], f = g.fog[s], log = side.aiLog, kind = P.kind;
+  const side = g.sides[s], f = g.fog[s], log = side.aiLog, kind = dial9(g, s).abilities; // v3.20: whose ability habits it has (a dial)
   if (g.t < ABIL.shield.first || simRnd() > [0.2, 0.5, 1][lvl]) return; // slower to react on lower difficulties
   const seen = g.ents.filter(e => e.side !== s && e.hp > 0 && visibleTo(g, s, e));
   const use = (k, t) => {

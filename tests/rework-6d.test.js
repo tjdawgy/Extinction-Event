@@ -34,16 +34,16 @@ test('b6ai: the Turtle and the Economist take their batch 6d plans; the Boomer n
 
 test('b6ai: the Economist spends past its cap; the Turtle attacks on army size, on time, and after a won defence', () => {
   const g = game(), E = sim.rollPersona('economist', 'hard', 'lastfist', 'hard', g), T = sim.rollPersona('turtle', 'hard', 'lastfist', 'hard', g);
-  assert.strictEqual(sim.b6aiFlush(g, E), sim.B6AI.eco.cap); assert.strictEqual(sim.b6aiFlush(g, T), 900);
+  const Z = P => sim.dialsOf(P.kind, 'Hard', !!P.b6); assert.strictEqual(Z(E).flush, sim.B6AI.eco.cap); assert.strictEqual(Z(T).flush, 900); // v3.20: dials
   const c = (o) => Object.assign({ myV: 0, thV: 0, threat: false, nSiege: 0, siegeLine: 500 }, o);
   g.t = 400;
-  same(sim.aiB6ai(g, 1, E, c({ myV: 1200, thV: 1000 })), [null, 'all'], 'the Economist: its army leads');
-  assert.strictEqual(sim.aiB6ai(g, 1, E, c({ myV: 1050, thV: 1000 })), null, 'not by enough');
-  assert.strictEqual(sim.aiB6ai(g, 1, E, c({ myV: 1200, thV: 1000, threat: true })), null, 'not while threatened');
-  g.t = 200; assert.strictEqual(sim.aiB6ai(g, 1, T, c({ myV: 1000, thV: 1100 })), null, 'the Turtle waits early with an even army');
-  same(sim.aiB6ai(g, 1, T, c({ myV: sim.B6AI.turtle.army, thV: 2000, nSiege: 2 })), [500, 'siege'], 'a big enough army goes');
-  g.t = sim.B6AI.turtle.at + 1; assert.ok(sim.aiB6ai(g, 1, T, c({ myV: 1000, thV: 1100 })), 'by its time, an even army goes');
-  g.t = 200; g.sides[1].lastDanger = 190; assert.ok(sim.aiB6ai(g, 1, T, c({ myV: 800, thV: 700 })), 'a defence won: counterattack');
+  same(sim.aiB6ai(g, 1, Z(E), c({ myV: 1200, thV: 1000 })), [null, 'all'], 'the Economist: its army leads');
+  assert.strictEqual(sim.aiB6ai(g, 1, Z(E), c({ myV: 1050, thV: 1000 })), null, 'not by enough');
+  assert.strictEqual(sim.aiB6ai(g, 1, Z(E), c({ myV: 1200, thV: 1000, threat: true })), null, 'not while threatened');
+  g.t = 200; assert.strictEqual(sim.aiB6ai(g, 1, Z(T), c({ myV: 1000, thV: 1100 })), null, 'the Turtle waits early with an even army');
+  same(sim.aiB6ai(g, 1, Z(T), c({ myV: sim.B6AI.turtle.army, thV: 2000, nSiege: 2 })), [500, 'siege'], 'a big enough army goes');
+  g.t = sim.B6AI.turtle.at + 1; assert.ok(sim.aiB6ai(g, 1, Z(T), c({ myV: 1000, thV: 1100 })), 'by its time, an even army goes');
+  g.t = 200; g.sides[1].lastDanger = 190; assert.ok(sim.aiB6ai(g, 1, Z(T), c({ myV: 800, thV: 700 })), 'a defence won: counterattack');
 });
 
 test('b6d: a kill pays the Salvage Yard\'s batch 6d share', () => {

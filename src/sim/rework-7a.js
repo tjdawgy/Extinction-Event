@@ -174,8 +174,8 @@ function pods7(g) {
 function warp7(g, s, type, extra) {
   const sd = g.sides[s]; if (sd.wr7 === undefined || sd.wr7 === null) return false;
   const n = relay7(g, s, sd.wr7); if (!n || n.c[1 - s] > 0) return false;
-  let p = null;
-  for (let i = 0; i <= WARP.rings && !p; i++) { const m = i ? 8 * i : 1; for (let j = 0; j < m; j++) { const a = j / m * Math.PI * 2, pu = n.u + Math.cos(a) * i * WARP.step, pv = n.v + Math.sin(a) * i * WARP.step * 0.8; if (warp7Ok(g, s, pu, pv)) { p = { u: pu, v: pv }; break; } } }
+  let p = null; const T9 = turn9a(g, s); // v3.20 (b9a)
+  for (let i = 0; i <= WARP.rings && !p; i++) { const m = i ? 8 * i : 1; for (let j = 0; j < m; j++) { const a = j / m * Math.PI * 2, pu = n.u + T9[0] * Math.cos(a) * i * WARP.step, pv = n.v + T9[1] * Math.sin(a) * i * WARP.step * 0.8; if (warp7Ok(g, s, pu, pv)) { p = { u: pu, v: pv }; break; } } }
   if (!p) return false;
   g.warps.push(Object.assign({ side: s, type, u: p.u, v: p.v, t0: g.t, end: g.t + WARP.ch + N7.relay.warp, r7: 1 }, extra));
   sd.n7s.warps++;
@@ -260,10 +260,10 @@ const VAL7 = {
   trickster: { tower: 1.5, relay: 1.4, cache: 1.3 },
 };
 const AI7 = { gap: 12, gapEasy: 40, n: 6, nMax: 10, minArmy: 250, odds: 0.6, far: 900, punish: 1.4, relayNear: 700, tunnelEvery: 6, tunnelN: 6, from: 60 };
-const val7 = (P, t) => VAL7.base[t] * ((VAL7[P && P.kind] || {})[t] || 1);
+const val7 = (P, t, Z) => VAL7.base[t] * (Z ? Z.nodes[t] ?? 1 : (VAL7[P && P.kind] || {})[t] || 1); // v3.20: Z, the side's dials
 const cap7Busy = (side, id) => !!(side.cap7 && side.cap7.ids.includes(id));
 function ai7a(g, s, D, P, mine, theirs, threat, myV) {
-  const side = g.sides[s], easy = D.label === 'Easy';
+  const side = g.sides[s], easy = D.label === 'Easy', Z = dial9(g, s); // v3.20: Z, the side's dials
   relayAi7(g, s, side, mine, theirs);
   const near = n => armyValue(theirs.filter(e => e.fresh && e.v !== undefined && Math.hypot(e.u - n.u, (e.v - n.v) * (MAP_2D || n.x7 ? 1 : 0)) < 260));
   const free = u => !UDEF[u.type].air && !UDEF[u.type].support && !UDEF[u.type].noCap && !u.noCap && !UDEF[u.type].siege && !u.tn7 && !u.tn && !u.gone && u.id !== side.scoutId && !(side.raid && side.raid.ids.includes(u.id)) && !capBusy(side, u.id) && u.hp >= u.maxHp * 0.7;
@@ -296,7 +296,7 @@ function ai7a(g, s, D, P, mine, theirs, threat, myV) {
   for (const n of g.nodes) {
     if (!n.t7 || n.dp7 || n.owner === s || taken.has(n.id) || (n.type === 'relic') || fer7Node(g, n) /* v3.18 (b7h): Ferals guard it */ || (g.x7b && doom7b(g, n))) continue; // v3.08 (b7b): a node that will flood
     const nv = near(n) + (g.x7e ? gunNear7e(g, s, n) : 0); if (nv > myV * AI7.odds) continue; // v3.13 (b7e): an enemy Gun covering it counts (src/sim/rework-7e.js)
-    const dh = MAP.open ? pathLen7f(s, n) : Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7e(g, P, n.t7) * (g.x7e ? rush7e(g, s, n) : 1) / (1 + dh / AI7.far) / (1 + nv / 400); // v3.13 (b7e): the Vault by personality, a breach's rush
+    const dh = MAP.open ? pathLen7f(s, n) : Math.hypot(n.u - hqU(s), n.v - (MAP.bases[s].hq[1] || 0)), sc = val7e(g, P, n.t7, Z) * (g.x7e ? rush7e(g, s, n) : 1) / (1 + dh / AI7.far) / (1 + nv / 400); // v3.13 (b7e): the Vault by personality, a breach's rush
     if (sc > bs + 1e-9) { bs = sc; best = n; }
   }
   if (!best) return;
@@ -335,7 +335,7 @@ const SIG7 = {
 function sig7a(g, s, P) {
   const side = g.sides[s]; if (side.sig7) return side.sig7;
   const f = facOf(side.faction), W = SIG7[f] || SIG7.lastfist;
-  const p = clamp((W[P && P.kind] ?? W.base) + (MAP_LANED ? W.lanes : 0), 0.1, 0.9);
+  const own = dial9(g, s).sig[f] ?? W.base, p = own === 0 || own === 1 ? own : clamp(own + (MAP_LANED ? W.lanes : 0), 0.1, 0.9); // v3.20: a dial (0 or 1: always that one)
   const r = rng7(((g.seed >>> 0) ^ (0x51A70000 + s * 7919 + f.length * 131)) >>> 0)();
   side.sig7 = r < p ? 'sigA' : 'sigB';
   return side.sig7;

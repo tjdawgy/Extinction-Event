@@ -36,23 +36,15 @@ function b6aiPersona(P) {
   if (k.plan) P.plan = k.plan.slice();
   P.upgFirst = k.upgFirst.map(a => a.slice());
 }
-// The credit level above which the AI buys what it can now (v2.38's flush at 900; the batch 6d Economist at B6AI.eco.cap)
 // v2.94: the batch 6d Turtle and Economist keep upgrading while merely threatened (B6AI.calmUp; v2.93 held every upgrade)
 const b6aiCalmUp = (g, P) => !!(B6AI.calmUp && P && P.b6);
-const b6aiFlush = (g, P) => P && P.b6 && P.kind === 'economist' ? B6AI.eco.cap : 900;
 // A batch 6d push this decision, or null: [pushTo, mode] with pushTo null for the enemy base. c: the decision's numbers
-function aiB6ai(g, s, P, c) {
-  if (!P || !P.b6) return null;
+function aiB6ai(g, s, Z, c) { // v3.20 (batch 9a): by the side's dials: off (NEVER9) for every AI but today's Hard Economist (lead) and Turtle (mass)
   const side = g.sides[s], base = c.nSiege >= 2 ? [c.siegeLine, 'siege'] : [null, 'all'];
-  if (P.kind === 'economist') {
-    const E = B6AI.eco;
-    if (g.t >= E.from && c.myV >= E.min && c.myV >= c.thV * E.lead && !c.threat) return base;
-    return null;
-  }
-  const T = B6AI.turtle;
-  if (!c.threat && side.lastDanger !== undefined && g.t - side.lastDanger < T.won && c.myV >= T.counterMin && c.myV >= c.thV * T.counter) return base; // a defence won: out after them
-  if (c.myV >= T.army && c.myV >= c.thV * T.armyEdge) return base;
-  if (g.t >= T.at && c.myV >= 500 && c.myV >= c.thV * T.atEdge) return base;
+  if (g.t >= Z.leadAt && c.myV >= Z.leadArmy && c.myV >= c.thV * Z.leadEdge && !c.threat) return base; // clearly ahead
+  if (Z.counterAttack && !c.threat && side.lastDanger !== undefined && g.t - side.lastDanger < B6AI.turtle.won && c.myV >= B6AI.turtle.counterMin && c.myV >= c.thV * B6AI.turtle.counter) return base; // a defence won: out after them
+  if (c.myV >= Z.massArmy && c.myV >= c.thV * Z.massEdge) return base;
+  if (g.t >= Z.massBy && c.myV >= 500 && c.myV >= c.thV * Z.massByEdge) return base;
   return null;
 }
 

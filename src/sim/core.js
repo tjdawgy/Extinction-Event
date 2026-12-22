@@ -65,7 +65,8 @@ const LADDER_D = {};
 for (const k in DIFF) LADDER_D[k] = Object.assign(Object.create(DIFF[k]), LADDER[k] || {});
 function aiDiff(g, s) { // the difficulty a side's AI plays: its DIFF entry, with the ladder's settings when its preset uses them
   const base = s !== (g.me | 0) ? g.diff : (DIFF[g.autoDiff] || DIFF.normal); // v2.93: the opponent plays the chosen difficulty, whichever side it is
-  return aiFix(g.sides[s].persona, 'ladder') ? LADDER_D[base.label.toLowerCase()] : base;
+  const D = aiFix(g.sides[s].persona, 'ladder') ? LADDER_D[base.label.toLowerCase()] : base, own = g.sides[s].dials;
+  return own ? Object.assign(Object.create(D), own.skill) : D; // v3.20 (batch 9a): a side with its own dial settings (src/sim/ai-dials.js; none in a normal game)
 }
 
 // Seconds of "GET READY" at match start. The world is frozen and the clock (g.t) starts at GO.

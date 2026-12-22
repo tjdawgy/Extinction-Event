@@ -37,6 +37,7 @@ function aiUpdate(g, s, dt) {
   if (side.aiT > 0) return;
   const D = aiDiff(g, s);
   side.aiT = D.delay * aiDials(side.persona).delay * rand(0.8, 1.2); // v2.38: the reaction-delay dial (legacy 1)
+  const Z = dial9(g, s); // v3.20 (batch 9a): what this side plays by (src/sim/ai-dials.js)
   const opp = 1 - s, dir = dirOf(s), fog = g.fog[s], oppTier = fog.lastHQ.tier;
 
   const mine = [];
@@ -229,7 +230,7 @@ function aiUpdate(g, s, dt) {
     // Interceptors can't touch the ground, so only ground-attacking aircraft count as an air threat
     // (counting them made both sides race to build Interceptors against each other's Interceptors)
     for (const u of theirs) { const d = UDEF[u.type], v = (d.cost.c + d.cost.e) * u.w; comp[d.armor === 'air' && d.hitsGround === false ? 'harmless' : d.armor] = (comp[d.armor === 'air' && d.hitsGround === false ? 'harmless' : d.armor] || 0) + v; tot += v; }
-    if (tot > 0) for (const k in comp) comp[k] /= tot;
+    if (tot > 0) for (const k in comp) comp[k] = comp[k] / tot * Z.counter; // v3.20: how much what it has seen of the enemy steers its own army (a dial)
     const antiAir = theirs.length ? theirs.filter(u => UDEF[u.type].hitsAir).length / theirs.length : 0.5;
     const airV = theirs.reduce((a, u) => a + (UDEF[u.type].air && UDEF[u.type].hitsGround !== false ? (UDEF[u.type].cost.c + UDEF[u.type].cost.e) * u.w : 0), 0);
     const myInterceptV = mine.reduce((a, u) => a + (u.type === 'interceptor' ? UDEF.interceptor.cost.c + UDEF.interceptor.cost.e : 0), 0);
@@ -245,7 +246,7 @@ function aiUpdate(g, s, dt) {
       titan: 1.2 + comp.vehicle * 0.8 + comp.heavy * 0.8 + comp.light * 0.4 - comp.air * 1.2 + (turtle ? 0.4 : 0),
       aircraft: 1.2 + comp.vehicle * 1.2 + comp.heavy * 0.4 - comp.air * 0.3 + (antiAir < 0.45 ? 0.9 : 0),
       // only while its Interceptors don't already outnumber the enemy's ground-attack aircraft
-      interceptor: comp.air > 0.12 && myInterceptV < airV * 1.2 ? 1 + comp.air * 3.2 : 0.05,
+      interceptor: comp.air > 0.12 * Z.counter && myInterceptV < airV * 1.2 ? 1 + comp.air * 3.2 : 0.05,
       flame: 1.3 + comp.light * 2.2 + comp.heavy * 0.6 - comp.vehicle * 1.0 - comp.air * 0.8, // simple scoring for now (v2.14)
       hydra: 1.4 + comp.air * 2.0 + comp.light * 0.7 - comp.vehicle * 0.8,
       leviathan: 1.7 + comp.vehicle * 0.5 + (turtle ? 0.8 : 0) - antiAir * 1.2, // simple scoring for now (v2.15)
@@ -333,8 +334,9 @@ function aiUpdate(g, s, dt) {
     aiScores6h(g, s, sc, { comp, theirs, mine });
     aiScores6j(g, s, sc, mine); // v3.00 (batch 6j): a first Leviathan (src/sim/rework-6j.js)
     aiScores6i(g, s, sc, { comp, theirs, mine }); // v2.99 (batch 6i): the Bloomspire's five (src/sim/rework-6i.js) // v2.98 (batch 6h): openers, Queens, Broodbacks, Wardens against area damage (src/sim/rework-6h.js) // v2.88 (rework batch 5b): broods are the swarm's backbone; Spitters and Needlewings answer aircraft
-    if (!threat) for (const t of types) { const b = P.bias[t] || (RW6I_TASTE[t] ? RW6I_TASTE[t][P.kind] : RW6H_TASTE[t] ? RW6H_TASTE[t][P.kind] : RW4B_TASTE[t] ? RW4B_TASTE[t][P.kind] : RW4A_TASTE[t] ? RW4A_TASTE[t][P.kind] : RW3B_TASTE[t] ? RW3B_TASTE[t][P.kind] : RW3A_TASTE[t] ? RW3A_TASTE[t][P.kind] : RW2B_TASTE[t] ? RW2B_TASTE[t][P.kind] : P.bias[AI_TWIN[t]]); if (b && sc[t] > 0) sc[t] *= b; } // v2.84: batch 3a's four have tastes of their own; // v2.83: the Ruinmaw and Worldbreaker have tastes of their own in batch 2b // the personality's taste in units (threats are answered on merit)
-    for (const t of types) if (dl.comp[t] !== undefined) sc[t] *= dl.comp[t]; // the composition dial (v2.38; legacy has none)
+    if (!threat) for (const t of types) { const b = P.bias[t] || (RW6I_TASTE[t] ? RW6I_TASTE[t][Z.taste] : RW6H_TASTE[t] ? RW6H_TASTE[t][Z.taste] : RW4B_TASTE[t] ? RW4B_TASTE[t][Z.taste] : RW4A_TASTE[t] ? RW4A_TASTE[t][Z.taste] : RW3B_TASTE[t] ? RW3B_TASTE[t][Z.taste] : RW3A_TASTE[t] ? RW3A_TASTE[t][Z.taste] : RW2B_TASTE[t] ? RW2B_TASTE[t][Z.taste] : P.bias[AI_TWIN[t]]); if (b && sc[t] > 0) sc[t] *= b; } // v2.84: batch 3a's four have tastes of their own; // v2.83: the Ruinmaw and Worldbreaker have tastes of their own in batch 2b // the personality's taste in units (threats are answered on merit)
+    for (const t of types) if (dl.comp[t] !== undefined) sc[t] *= dl.comp[t]; for (const t of types) { const m = Z.mix[mixOf9(t)]; if (m !== 1) sc[t] *= m; } // v3.20: the army mix dials
+    // the composition dial (v2.38; legacy has none)
     if (smart) aiSmartScores(g, s, sc, types, { comp, antiAir, theirs, mine, nFront, turtle, log, threat, P }); // v2.38: the Default AI values v2.37 roles
     if (holdEarly) for (const t of types) { if (t === 'tank' || t === 'bulwark' || t === 'bastion') sc[t] *= 1.6; if (t === 'shardling' || t === 'skitterling') sc[t] *= 0.6; } // v2.40 (hold)
     // Bloomspire path units (v2.21, minimal): one the AI has never trained goes to the top once, so it saves for it (its
@@ -346,10 +348,10 @@ function aiUpdate(g, s, dt) {
     // units over 55% of what it knows of) calls for splash and flame over more of its own basic infantry
     if (aiFix(P, 'counter')) for (const t of types) {
       const d = UDEF[t];
-      if (d.hitsGround === false && !d.support && comp.air <= 0.12) sc[t] = 0.05;
-      else if (comp.light >= (dl.flood || 0.55) && theirs.length >= 5) { /* v2.42: the flood share is a dial (flood; v2.41 0.55) */ if (d.splash || d.weapon === 'flame' || t === 'thornback' || t === 'broodback' || t === 'gravemantle') sc[t] *= 1.4; else if (t === 'rifle' || t === 'skitterling' || t === 'shardling') sc[t] *= 0.7; }
+      if (d.hitsGround === false && !d.support && comp.air <= 0.12 * Z.counter) sc[t] = 0.05;
+      else if (comp.light >= (dl.flood || 0.55) * Z.counter && theirs.length >= 5) { /* v2.42: the flood share is a dial (flood; v2.41 0.55) */ if (d.splash || d.weapon === 'flame' || t === 'thornback' || t === 'broodback' || t === 'gravemantle') sc[t] *= 1.4; else if (t === 'rifle' || t === 'skitterling' || t === 'shardling') sc[t] *= 0.7; }
     }
-    const spend = aiFix(P, 'spend'), noAA = aiFix(P, 'counter') && comp.air <= 0.12;
+    const spend = aiFix(P, 'spend'), noAA = aiFix(P, 'counter') && comp.air <= 0.12 * Z.counter;
     const fits = t => used + trainPop(g, t) <= cap * fillNow && (freeProducer(g, s, t) || (spend && side.res.c > 900 && g.ents.some(e => e.side === s && canMake(e, t, g) && e.queue.length < 3))); // v2.38 (Default): rich, it queues up to 3
     const top = types.filter(fits).sort((a, b) => sc[b] - sc[a])[0];
     // v2.38 (Default): a big unit it has never trained, which its army is too full to fit, gets room: it stops training
@@ -367,7 +369,7 @@ function aiUpdate(g, s, dt) {
     for (let k = 0; k < D.trainPer && !saveRoom; k++) {
       const cand = types.filter(t => { const d = UDEF[t], tc = trainCost(g, t); return fits(t) && side.res.c - tc.c >= reserve.c && side.res.e - tc.e >= reserve.e && !(noAA && d.hitsGround === false && !d.support); }); // v2.41 (counter): not even as a spare buy
       if (!cand.length) break;
-      const flush = spend && side.res.c > b6aiFlush(g, P); // v2.94 (b6ai): the batch 6d Economist at B6AI.eco.cap // v2.38 (Default): credits piling up: buy what it can afford now instead of waiting
+      const flush = spend && side.res.c > Z.flush; // v2.94 (b6ai): the batch 6d Economist at B6AI.eco.cap // v2.38 (Default): credits piling up: buy what it can afford now instead of waiting
       if (top && !cand.includes(top) && !mustSpend && !flush && (saving || simRnd() < 0.6)) break;
       if (flush && side.res.e < 80) { const free = cand.filter(t => UDEF[t].cost.e <= 10); if (free.length) cand.splice(0, cand.length, ...free); } // energy-starved: credit-only units
       let pick;
@@ -459,7 +461,7 @@ function aiUpdate(g, s, dt) {
   }
   else if (side.stance !== 'attack' && g.t >= EXT.warn && myV >= 200 && myV >= thV * 0.7) go(null, 'all'); // the storm is coming: everything in
   else if (side.stance !== 'attack' && punishOn && aiFix(P, 'punish') && g.t >= 105 && myV >= 400 && aiPower(mine) >= aiPower(theirs) * 1.5) go(fieldLine, 'field', true); // v2.41 (read): the timed push on a greedy opening: the field and its nodes, then the base once clearly stronger
-  else if (side.stance !== 'attack' && (b6p = aiB6ai(g, s, P, { myV, thV, threat, nSiege, siegeLine }))) go(b6p[0], b6p[1], true); // v2.94 (b6ai): the Turtle's and Economist's own attacks
+  else if (side.stance !== 'attack' && (b6p = aiB6ai(g, s, Z, { myV, thV, threat, nSiege, siegeLine }))) go(b6p[0], b6p[1], true); // v2.94 (b6ai): the Turtle's and Economist's own attacks
   else if (side.stance !== 'attack' && prPush) go(nSiege >= 2 ? siegeLine : null, nSiege >= 2 ? 'siege' : 'all', true); // v2.60 (press)
   else if (side.stance !== 'attack' && prField) go(fieldLine, 'field', true); // v2.60 (press): the centre node, at parity
   else if (side.stance !== 'attack' && holdForStrike) { /* wait */ }

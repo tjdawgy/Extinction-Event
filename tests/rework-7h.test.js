@@ -207,17 +207,17 @@ test('7h (3): the AI and the packs: not before its personality\'s time, never a 
   for (let k = 0; k < 20; k++) army.push(put(g, 0, 'tank', 600 + (k % 5) * 20, 300 + Math.floor(k / 5) * 20));
   const pow = sim.aiPower(army);
   g.t = 200;
-  assert.strictEqual(sim.ai7h(g, 0, {}, army, [], pow, 'turtle', 0, 'hold', null), null, 'a Turtle waits until 12:00');
-  const b = sim.ai7h(g, 0, {}, army, [], pow, 'boomer', 0, 'hold', null); assert.ok(b && b.m === 'clear', 'a Boomer goes early');
-  assert.strictEqual(sim.ai7h(g, 0, {}, army.slice(0, 2), [], sim.aiPower(army.slice(0, 2)), 'boomer', 0, 'hold', null), null, 'never a weak group');
+  assert.strictEqual(sim.ai7h(g, 0, {}, army, [], pow, sim.dialsOf('turtle'), 0, 'hold', null), null, 'a Turtle waits until 12:00');
+  const b = sim.ai7h(g, 0, {}, army, [], pow, sim.dialsOf('boomer'), 0, 'hold', null); assert.ok(b && b.m === 'clear', 'a Boomer goes early');
+  assert.strictEqual(sim.ai7h(g, 0, {}, army.slice(0, 2), [], sim.aiPower(army.slice(0, 2)), sim.dialsOf('boomer'), 0, 'hold', null), null, 'never a weak group');
   g.t = 800;
   const foes = []; for (let k = 0; k < 4; k++) { const f = put(g, 1, 'skitterling', P.at[0] + 150, P.at[1] + k * 10); foes.push(f); }
   for (const i of [0, 1]) for (const x of ferals(g, i)) x.hp = 0; // only the Cache pack left
   look(g, 0);
-  const w = sim.ai7h(g, 0, {}, army, foes, pow, 'economist', 0, 'hold', null);
+  const w = sim.ai7h(g, 0, {}, army, foes, pow, sim.dialsOf('economist'), 0, 'hold', null);
   assert.ok(w && w.m === 'hold', 'waits while the enemy fights the pack'); assert.ok(side.f7h.wait >= 1);
   for (const x of ferals(g, 2)) x.hp = x.maxHp * 0.3; look(g, 0);
-  const go = sim.ai7h(g, 0, {}, army, foes, pow, 'economist', 0, 'hold', null);
+  const go = sim.ai7h(g, 0, {}, army, foes, pow, sim.dialsOf('economist'), 0, 'hold', null);
   assert.ok(go && go.m === 'clear', 'goes in once the pack is weak');
 });
 

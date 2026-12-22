@@ -25,7 +25,7 @@ function aiNote5c(g, s, theirs) {
 function aiBloomRoll5c(g, s, def, theirs) {
   const side = g.sides[s], R = side.pRoll || (side.pRoll = {});
   if (!R.techlab) {
-    const pSwarm = (def === 'B' ? PATHROLL.keep : 1 - PATHROLL.keep);
+    const pSwarm = (k => def === 'B' ? k : 1 - k)(dial9(g, s).pathKeep);
     R.techlab = simRnd() < pSwarm ? 'B' : 'A';
     rw5cCount(g, s, R.techlab === 'B' ? 'swarm' : 'apex'); 
   }
