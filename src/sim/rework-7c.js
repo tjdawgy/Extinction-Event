@@ -10,7 +10,7 @@
      chokes and a narrow middle), a canyon wall between them open at two burrow passages, each one navigation cell wide (single
      file). A ground unit inside a passage (pass7c) moves at B7C.pass.slow (half) speed, a burrowed one (a Gorebore or Ruinmaw
      underground, u.bur) at full speed; aircraft fly over. Moves need nothing new: a tap in the other lane plans a path (NAV) through
-     the nearest open passage; Attack and the lane picker treat the lanes as on any lane map.
+     the nearest open passage; orders treat the lanes as on any lane map.
    - Its node layout (LAYOUT7A.riftcanyon): each side's Refinery, a Spring behind its Floor choke, a Relay at the Rim mouth of its
      passage and a Watchtower on the Rim above the Floor's middle; the shared Supply Cache in the Floor's narrowest spot. Shuffle
      works as on every map (7a's rules).
@@ -231,7 +231,7 @@ function clear7c(g, s, us, id) {
 }
 // The pile at a point (the UI's tap), or null
 const pileAt7c = (g, u, v, pad = 0) => rock7c(g) ? g.x7b.rb.find(p => Math.hypot(u - p.u, v - p.v) <= p.r + pad) || null : null;
-// The lane picker (laneState7b; the UI only): 0 clear, 1 a warning (a slide announced on the Floor), 2 closed (a pile across the
+// The note on an order into a lane (laneState7b; the UI only): 0 clear, 1 a warning (a slide announced on the Floor), 2 closed (a pile across the
 // Floor). The Rim never gets rubble; a buried passage closes neither lane
 function laneState7c(g, k) {
   const X = g.x7b; if (k !== FLOOR7C) return 0;

@@ -151,7 +151,7 @@ damage** (`EV7B.hqMul`), and the Stage 3 banner says so.
 - **Nothing moves a player's units.** A player's units in lava stay where they were told. A player's **Retreat** plans its path
   around lava and deep water when a dry way exists (A* with a high cost on hazard cells, so the way out when standing inside and
   the shortest way through only when nothing is dry).
-- The **Attack lane picker** marks a lane being consumed ("lava coming", "flooding") and greys out a closed lane (lava or deep water
+- (Until v3.19; since then the order's own toast says it, "8a".) The **Attack lane picker** marks a lane being consumed ("lava coming", "flooding") and greys out a closed lane (lava or deep water
   across its middle).
 - Hazard art is flat and crisp: solid bands with a hard edge, a hatched strip where the lava will be 4 s from now, a dashed ripple
   line where the water will be 5 s from now, meteor markers as a flat disc that fills with a dashed ring. No glow, blur or halos.
@@ -224,7 +224,7 @@ Off: v3.09 exactly (FP_V309) and Rift Canyon is not listed (newGame refuses it).
   A passage is one navigation cell wide: ground units cross single file at **half speed** (`B7C.pass.slow`). A burrowed unit
   (the Gorebore, a moving Ruinmaw) crosses at full speed. Aircraft fly over the wall.
 - A player's tap in the other lane plans its path through the nearest open passage (the navigation grid). Nothing picks a lane for
-  the player, and nothing overrides a move order. The lane picker works as on the other lane maps.
+  the player, and nothing overrides a move order. The lane picker (until v3.19) works as on the other lane maps.
 
 | Node (per side) | Type | Where |
 |---|---|---|
@@ -258,7 +258,7 @@ mouth. No glow, blur or filters. The map select card draws its preview from the 
   gets a normal pile.
 - **Stage 3**: the other passage is buried (announced 30 s ahead), and a big pile lands on the Floor's middle, burying the Cache.
   A pile cleared in Stage 3 slides again 60 s later.
-- The lane picker warns about the Floor ("rockslide warning") 30 s before a slide on it. It greys out the Floor while a
+- (Until v3.19; since then the order's own toast says it, "8a".) The lane picker warns about the Floor ("rockslide warning") 30 s before a slide on it. It greys out the Floor while a
   pile blocks it.
 
 ### The AI
@@ -347,7 +347,7 @@ Stage 2 19:00, Stage 3 23:00.
   at Stage 3's high tide too. The north bridges stay shallow.
 - **Banner and countdown**: each tide change has a banner naming the next high and low tide; the minimap pill shows the tide now
   and the time to the next high (▲) and low (▼).
-- **The lane picker** warns about the south lane before Stage 3's high tide ("closes at high tide") and greys it out while it is
+- (Until v3.19; since then the order's own toast says it, "8a".) **The lane picker** warns about the south lane before Stage 3's high tide ("closes at high tide") and greys it out while it is
   closed ("high tide: closed").
 
 ### The AI

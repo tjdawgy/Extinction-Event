@@ -162,7 +162,7 @@ function shut7d(g) {
   for (let k = 0; k < MAP.lanes.length; k++) if (Math.max(g.x7b.L, level7d(T, t + 15)) - I.h[k] > B7D.sea.deep) out.push(k);
   return out;
 }
-// The lane picker (laneState7b): 2 closed now (the lane's bridges deep), 1 it closes at the next high tide, 0 open
+// The note on an order into a lane (laneState7b): 2 closed now (the lane's bridges deep), 1 it closes at the next high tide, 0 open
 function laneState7d(g, k) {
   const X = g.x7b, I = MAP.isles, T = EV7B.T[MAP.id]; if (!I || X.st < 1) return 0;
   const lim = I.h[k] + B7D.sea.deep, t = te7b(g);

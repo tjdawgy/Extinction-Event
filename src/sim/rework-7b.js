@@ -300,7 +300,7 @@ function ai7b(g, s, D, mine, theirs, threat, myV, thV) {
 }
 // A spot a pod, warp-in or tunnel exit may use: not in lava or deep water
 const dry7b = (g, u, v) => !g.x7b || (g.x7b.m === 'sea' ? seaAt7d(g, u, v) : haz7b(g, u, v)) < 2; // v3.11 (b7d): the rising sea
-// The player's Attack lane picker: 0 dry, 1 being consumed (announced), 2 closed (deep water or lava across it)
+// The note on an order into a lane (laneNote7b; before v3.19 the Attack lane picker): 0 dry, 1 being consumed (announced), 2 closed (deep water or lava across it)
 function laneState7b(g, k) {
   const X = g.x7b; if (X && X.m === 'rock') return laneState7c(g, k); // v3.10 (b7c): rubble on Rift Canyon
   if (X && X.m === 'sea') return laneState7d(g, k); // v3.11 (b7d): the south lane at high tide
