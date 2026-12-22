@@ -110,6 +110,17 @@ test('8a: every unit sees 1.5 × as far, for both sides alike; buildings as befo
   const g = quiet('dustbasin'), tw = g.nodes.find(n => n.t7 === 'tower'), hi = Math.max(...Object.keys(UDEF).filter(t => t !== 'drone').map(t => sim.sight8a(g, t)));
   assert.ok(sim.tower8a(g, tw) >= hi * 1.4, `Watchtower ${sim.tower8a(g, tw)}, the best fighting unit ${hi}`); assert.ok(sim.tower8a(g, tw) > sim.sight8a(g, 'drone'));
 });
+test('8a: a Sniper sees its whole range and needs no spotter; Artillery still fires only at what its side can see (counterparts of fog.test\'s spotter tests)', () => {
+  for (const [type, gap, alone] of [['sniper', 250, true], ['artillery', 400, false]]) {
+    const g = sim.newGame('normal', { seed: 5 }); g.countdown = 0; g.ents = g.ents.filter(e => e.type === 'hq'); sim.directControl(g, 0);
+    put(g, 0, type, 700, 0); const foe = put(g, 1, 'heavy', 700 + gap, 0)[0]; foe.hp = foe.maxHp = 1e5;
+    step(g, 6, () => { foe.u = 700 + gap; foe.v = 0; });
+    assert.strictEqual(sim.visibleTo(g, 0, foe), alone, type); assert.strictEqual(foe.hp < foe.maxHp, alone, `${type}: ${foe.hp}`);
+    if (alone) continue;
+    const eye = put(g, 0, 'rifle', 700 + gap - 200, 0)[0]; eye.hp = eye.maxHp = 1e5; step(g, 10, () => { foe.u = 700 + gap; foe.v = 0; });
+    assert.ok(foe.hp < foe.maxHp, 'with a Marine watching it is shelled');
+  }
+});
 test('8a: the three fog states in the SIM: never seen, seen before (its buildings remembered, its units not), in view', () => {
   const g = quiet('dustbasin'), c = sim.cur(), at = [1000, 330], k = c.cellOf(...at), f = g.fog[0]; g.nodes = [];
   sim.updateVision(g); assert.deepStrictEqual([f.vis[k], f.exp[k]], [0, 0]);

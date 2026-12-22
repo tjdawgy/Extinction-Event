@@ -70,17 +70,17 @@ test('Worldbreaker: a crack through its target to full range hits everything on 
 test('Worldbreaker ridge: enemy ground units walk around it (never through), its own side passes; units under it are pushed aside', () => {
   const s = loadSim();
   const g = s.rangeGame({ factions: ['axiarchs', 'lastfist'] });
-  const foes = s.rangeUnits(g, 1, 'rifle', 900, 0, 8), own = s.rangeUnit(g, 0, 'shardling', 640, 0);
+  const foes = s.rangeUnits(g, 1, 'rifle', 900, 0, 8), own = s.rangeUnit(g, 0, 'shardling', 640, 0); for (const e of [...foes, own]) e.hp = e.maxHp = 1e6; /* v3.19 (b8a): a Move doesn't stop to fight, so nobody may fall on the way */
   g.rdg = [{ id: 1, side: 0, au: 700, av: -60, bu: 700, bv: 80, t0: 0, t1: 1e9, oa: 1, ob: 1 }];
   s.command(g, 1, foes.map(e => e.id), 'go', 500, 0); s.command(g, 0, [own.id], 'go', 760, 0);
-  let cross = 0; const prev = new Map(foes.map(e => [e.id, [e.u, e.v]]));
+  let cross = 0, far = 0; const prev = new Map(foes.map(e => [e.id, [e.u, e.v]]));
   for (let i = 0; i < 60 * 30; i++) {
-    s.rangeStep(g);
+    s.rangeStep(g); far = Math.max(far, own.u);
     for (const e of foes) { const [pu] = prev.get(e.id); if (pu > 700 && e.u <= 700 && e.v > -60 && e.v < 80) cross++; prev.set(e.id, [e.u, e.v]); }
   }
   assert.strictEqual(cross, 0, 'nobody through the ridge');
-  assert.ok(foes.every(e => e.u < 560), 'everyone got around it');
-  assert.ok(own.u > 700, 'its own side walks through');
+  assert.ok(foes.every(e => e.u < 690), 'everyone got around it'); // v3.19: past the ridge (settled, they may step up to their leash towards an enemy)
+  assert.ok(far > 700, 'its own side walks through');
   // pushed aside: a unit standing where a ridge rises
   const h = s.rangeGame({ factions: ['axiarchs', 'lastfist'] });
   s.rangeUnit(h, 0, 'worldbreaker', 500, 0); const v = s.rangeUnit(h, 1, 'heavy', 690, 0);

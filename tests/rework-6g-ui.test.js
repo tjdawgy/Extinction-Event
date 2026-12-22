@@ -84,11 +84,11 @@ test('b6g: the player\'s Attack order fights at the enemy HQ instead of walking 
   assert.deepStrictEqual(errors, []); await page.close();
 });
 
-test('b6g: Bloomhost melee on Hold charge Marines shooting them from beyond their reach', { skip }, async () => {
+test('b6g: Bloomhost melee guarding a spot charge Marines shooting them from beyond their reach', { skip }, async () => {
   const { page, errors } = await match('bloomhost', 'lastfist', 'classic');
   const r = await page.evaluate(() => {
     const g = game, mine = []; directControl(g, 1);
-    for (let i = 0; i < 8; i++) { const u = spawnUnit(g, 0, i < 6 ? 'skitterling' : 'bulwark', 800 + (i % 4) * 12, (i - 3.5) * 14); u.po = { o: 'hold' }; u.holdU = u.u; u.holdV = u.v; mine.push(u); }
+    for (let i = 0; i < 8; i++) { const u = spawnUnit(g, 0, i < 6 ? 'skitterling' : 'bulwark', 800 + (i % 4) * 12, (i - 3.5) * 14); u.po = { o: 'hold', g: 1 }; /* v3.19 (b8a): guarding its spot, as after a Move; the Hold order never charges */ u.holdU = u.u; u.holdV = u.v; mine.push(u); }
     for (let i = 0; i < 6; i++) { const u = spawnUnit(g, 1, 'rifle', 935 + (i % 2) * 14, (i - 2.5) * 16); u.po = { o: 'hold' }; u.holdU = u.u; u.holdV = u.v; }
     updateVision(g); let ch = 0;
     for (let i = 0; i < 60 * 3.2; i++) { update(g, TICK); for (const u of mine) if (u.r6 && u.r6.m === 'c') ch++; }

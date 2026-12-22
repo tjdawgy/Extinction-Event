@@ -93,7 +93,7 @@ test('the Ruinmaw: surfacing erupts (120 within 70, knocked aside), it stays up 
 
 test('bodies: ground units stop overlapping; air flies over them; burrowed units ignore them (b6hbody)', () => {
   const spread = rw => { const g = range(rw, ['lastfist', 'axiarchs']); const us = []; for (let i = 0; i < 12; i++) us.push(sim.rangeUnit ? null : null);
-    const ts = []; for (let i = 0; i < 12; i++) { const e = sim.spawnUnit(g, 0, 'tank', 700, 0); sim.ctlHold(e, 700, 0); ts.push(e); }
+    const ts = []; for (let i = 0; i < 12; i++) { const e = sim.spawnUnit(g, 0, 'tank', 700, 0); sim.ctlStay(g, e, 700, 0); /* v3.19 (b8a): settled there, as a unit is after a Move (on the Hold order nothing pushes it) */ ts.push(e); }
     g.sides[0].hush = true; step(g, 3); let m = 1e9; for (const a of ts) for (const b of ts) if (a !== b) m = Math.min(m, Math.hypot(a.u - b.u, (a.v - b.v) * sim.DY)); return m; };
   const on = spread(ON);
   assert.ok(on >= 2 * sim.BODY6H_R.large - 6, `Tanks apart with bodies (${on.toFixed(1)})`);

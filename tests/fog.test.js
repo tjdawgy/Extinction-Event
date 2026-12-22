@@ -11,6 +11,7 @@ const sim = loadSim({ random: () => rnd() }); sim.setBalance7b(false); // v2.42:
 const STEP = 1 / 30;
 const run = (g, sec, each) => { for (let i = Math.round(sec / STEP); i > 0; i--) { sim.update(g, STEP); if (each && each(g) === false) return; } };
 const quiet = (diff = 'normal') => { const g = sim.newGame(diff); g.sides[0].aiT = g.sides[1].aiT = 1e9; return g; };
+const before8a = fn => { const w = sim.REWORK.b8a; sim.REWORK.b8a = false; try { return fn(); } finally { sim.REWORK.b8a = w; } }; // v3.19: units see 1.5 × as far with b8a: a Sniper sees its whole range (counterparts in tests/rework-8a.test.js)
 const lit = (g, s, u) => g.fog[s].vis[sim.cellOf(u)] === 1;
 const explored = (g, s, u) => g.fog[s].exp[sim.cellOf(u)] === 1;
 const hold = (g, u) => { u.holdU = u.u; u.holdV = u.v; };
@@ -89,7 +90,7 @@ test('enemies appear and disappear with vision; "spotted" at most once per 10 s'
   assert.strictEqual(spots(), 2, 'after 10 s: spotted again');
 });
 
-test('Artillery and Snipers do not fire beyond sight until a spotter arrives', () => {
+test('Artillery and Snipers do not fire beyond sight until a spotter arrives', () => before8a(() => {
   for (const [type, gap] of [['artillery', 400], ['sniper', 250]]) {
     const g = quiet();
     const gun = unit(g, 0, type, 700), foe = unit(g, 1, 'heavy', 700 + gap);
@@ -101,7 +102,7 @@ test('Artillery and Snipers do not fire beyond sight until a spotter arrives', (
     assert.ok(foe.hp < foe.maxHp, `${type}: spotted target gets hit (${foe.hp})`);
     assert.ok(gun.hp > 0);
   }
-});
+}));
 
 test('enemy HQ readout shows last-known health and shield until seen', () => {
   const g = quiet(); const hq1 = g.sides[1].hq;
@@ -237,7 +238,7 @@ test('a maxed-out AI with money banked is not held back by a failed-attack bar i
 
 // v3.09 (batch 7b2): today's Artillery (deploy, telegraphed shells, batch 6b and 6d salvos) on the v2.45 seeded case; the bar is the one
 // the every-switch-on variant used (5% of the base's health; the 80% bar was for v2.81's Artillery, retired with the switches)
-test('AI siege under fog: a spotter walks up and Artillery hits the player\'s buildings', () => seeded(7, () => {
+test('AI siege under fog: a spotter walks up and Artillery hits the player\'s buildings', () => before8a(() => seeded(7, () => {
   const setup = withSpotter => {
     const g = quiet(); give(g, 0);
     ['barracks', 'refinery', 'reactor', 'habitat'].forEach((t, i) => assert.ok(sim.tryBuild(g, 0, t, [4, 1, 6, 3][i]).ok)); // the front pads
@@ -258,4 +259,4 @@ test('AI siege under fog: a spotter walks up and Artillery hits the player\'s bu
   const lone = setup(false), hpL = hpOf(lone);
   run(lone, 70);
   assert.strictEqual(hpOf(lone), hpL, 'without a spotter the Artillery cannot see the base and does not fire');
-}));
+})));
