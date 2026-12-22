@@ -107,6 +107,18 @@ test('fog: never seen black; seen before grey, the terrain and the last-seen bui
   assert.deepStrictEqual(errors, []); await page.close();
 });
 
+test('Attack, then a tap on an enemy HQ still in the fog: an attack-move to it (its picture reaches above the horizon)', { skip }, async () => {
+  const { page, errors } = await openPage(browser, NARROW); await match(page, 'classic');
+  const r = await page.evaluate(() => {
+    game.ents = game.ents.filter(e => e.type === 'hq'); const u = spawnUnit(game, 0, 'tank', 600, 0), hq = game.sides[1].hq; updateVision(game); selSet([u]);
+    let hit = null; // a point on its picture, above the field
+    for (let sy = 0; sy < V.ch && !hit; sy += 6) for (let sx = 0; sx < V.cw && !hit; sx += 6) { cam.x = clamp(hq.u - 300, 0, 1e9); clampCam(); const b = foeGhostAt(sx, sy); if (b && Math.abs(toWorld(sx, sy).y / DY) > 240) hit = [sx, sy]; }
+    atk7fStart(); const ok = hit && ctlFieldTap(...hit); return { hit: !!hit, ok, seen: visibleTo(game, 0, hq), po: u.po, hq: [hq.u, hq.v] };
+  });
+  assert.ok(r.hit && r.ok && !r.seen, JSON.stringify(r)); assert.strictEqual(r.po.o, 'attack', JSON.stringify(r)); assert.ok(Math.hypot(r.po.au - r.hq[0], r.po.av - r.hq[1]) < 60, JSON.stringify(r));
+  assert.deepStrictEqual(errors, []); await page.close();
+});
+
 test('the tutorial teaches the new controls: Move, press and hold, Attack and a spot, Hold', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW);
   const T = await page.evaluate(() => { const out = []; for (const c of TUT_CH) for (const s of c.steps) { try { out.push(typeof s.txt === 'function' ? s.txt() : s.txt); } catch (e) { out.push(''); } } return out.join('\n'); });

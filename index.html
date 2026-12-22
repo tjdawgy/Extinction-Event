@@ -21668,6 +21668,12 @@ function foeBldAt(x, y) { // an enemy building you can see under a tap (its body
   const w = toWorld(x, y);
   return game.ents.find(b => { if (b.kind !== 'b' || b.side === myS() || b.hp <= 0 || !visibleTo(game, myS(), b)) return false; const d = bdOf(b), p = P(b.u, b.v), hw = 2 * d.half * IX * BS + 6; return Math.abs(w.x - p.x) <= hw && w.y >= p.y - (d.half + d.h) * BS - 12 && w.y <= p.y + d.half * BS + 6; });
 }
+// v3.19 (b8a): Attack tapped on an enemy building only remembered in the fog (its picture can stand above the horizon, where there is no
+// ground to tap): the attack-move goes to that building's spot
+function foeGhostAt(x, y) {
+  const w = toWorld(x, y), F = game.fog[myS()]; if (!F || game.range) return null;
+  return Object.values(F.ghosts).find(b => { if (b.side === myS()) return false; const d = bdOf(b), p = P(b.u, b.v), hw = 2 * d.half * IX * BS + 6; return Math.abs(w.x - p.x) <= hw && w.y >= p.y - (d.half + d.h) * BS - 12 && w.y <= p.y + d.half * BS + 6; }) || null;
+}
 function selSet(list, add) { if (!add) SELN.clear(); for (const e of list) SELN.add(e.id); if (SELN.size) { closePanel(); hideInfo(); endAim(); } refreshCtl(); }
 const selAll = () => selSet(myUnits());
 const selType = t => { const F = fieldView(); selSet(myUnits().filter(e => e.type === t && onScreen(e, F)), true); }; // v2.78: only those on screen (added to the selection)
@@ -21719,6 +21725,7 @@ function ctlFieldTap(x, y) {
   if (foe && (!mine || foe.d < mine.d)) { ctlTap.t = 0; issue('target', foe.e.id); return true; }
   if (live && (!mine || mine.d > CT.onBld)) { const b = foeBldAt(x, y); if (b) { ctlTap.t = 0; issue('target', b.id); return true; } }
   if (live && (!mine || mine.d > CT.onBld) && game.x7b && game.x7b.rb) { const w = toWorld(x, y), p = pileAt7c(game, w.x, w.y / DY, 10); if (p) { ctlTap.t = 0; issue('clear', p.i); return true; } } // v3.10 (b7c): a tap on rubble: clear it
+  if (atk7f && live && rwB8a(game)) { const b = foeGhostAt(x, y); if (b) { ctlTap.t = 0; issueAtk(b.u, b.v); return true; } }
   if (atk7f && live) { const w = toWorld(x, y); issueAtk(clamp(w.x, 0, L), w.y / DY); return true; } // v3.14 (b7f): the spot Attack goes to (v3.19, b8a: on every map); a tap on an enemy targets it (above)
   const e = mine && mine.e;
   if (e) {
@@ -24465,8 +24472,8 @@ const TUT_CH = [
         enter: () => { TUT.wave = tSquad('rifle', 4, 1).map(u => u.id); setStance(game, 1, 'attack'); },
         done: () => { const left = game.ents.some(e => e.kind === 'u' && e.side === 1 && e.hp > 0 && TUT.wave.includes(e.id)); if (!left) setStance(game, 1, 'retreat'); return !left; } },
       { act: true, txt: () => 'Now take the fight to them: tap All, then Attack, then a spot near the enemy base.', hi: () => atk7f ? tField() : tCmd('attack'), enter: () => { TUT.sig.attack = false; }, done: () => TUT.sig.attack },
-      { act: true, pan: false, txt: () => `Destroy the enemy ${tN('hq')}. It has no other buildings left to shield it. If your troops stop short, select them again and attack a spot beside it, or tap the ${tN('hq')} itself.`, hi: () => tB(game.sides[1].hq),
-        enter: () => { const h = game.sides[1].hq, idle = myUnits().filter(e => e.po.o !== 'attack').map(e => e.id); if (idle.length) command(game, 0, idle, 'attack', h.u, h.v); selClear(); }, done: () => game.sides[1].hq.hp <= 0 || (game.over && game.winner === 0) },
+      { act: true, txt: () => `They stop at the spot you gave them. Now destroy the enemy ${tN('hq')}: tap All, then Attack, then the ${tN('hq')}. It has no other buildings left to shield it.`,
+        hi: () => atk7f ? tB(game.sides[1].hq) : SELN.size ? tCmd('attack') : tEl('#lanes [data-k="all"]'), enter: () => { selClear(); }, done: () => game.sides[1].hq.hp <= 0 || (game.over && game.winner === 0) },
       { txt: () => `Victory! Destroying the enemy ${tN('hq')} wins the match. In a real match it stays ${hqShieldTxt(REWORK, 'its').replace(/^Shielded/, 'shielded')}.` },
     ] },
   { key: 'factions', name: 'Factions', blurb: 'Last Fist, Bloomhost and Axiarchs',

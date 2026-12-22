@@ -36,6 +36,12 @@ function foeBldAt(x, y) { // an enemy building you can see under a tap (its body
   const w = toWorld(x, y);
   return game.ents.find(b => { if (b.kind !== 'b' || b.side === myS() || b.hp <= 0 || !visibleTo(game, myS(), b)) return false; const d = bdOf(b), p = P(b.u, b.v), hw = 2 * d.half * IX * BS + 6; return Math.abs(w.x - p.x) <= hw && w.y >= p.y - (d.half + d.h) * BS - 12 && w.y <= p.y + d.half * BS + 6; });
 }
+// v3.19 (b8a): Attack tapped on an enemy building only remembered in the fog (its picture can stand above the horizon, where there is no
+// ground to tap): the attack-move goes to that building's spot
+function foeGhostAt(x, y) {
+  const w = toWorld(x, y), F = game.fog[myS()]; if (!F || game.range) return null;
+  return Object.values(F.ghosts).find(b => { if (b.side === myS()) return false; const d = bdOf(b), p = P(b.u, b.v), hw = 2 * d.half * IX * BS + 6; return Math.abs(w.x - p.x) <= hw && w.y >= p.y - (d.half + d.h) * BS - 12 && w.y <= p.y + d.half * BS + 6; }) || null;
+}
 function selSet(list, add) { if (!add) SELN.clear(); for (const e of list) SELN.add(e.id); if (SELN.size) { closePanel(); hideInfo(); endAim(); } refreshCtl(); }
 const selAll = () => selSet(myUnits());
 const selType = t => { const F = fieldView(); selSet(myUnits().filter(e => e.type === t && onScreen(e, F)), true); }; // v2.78: only those on screen (added to the selection)
@@ -87,6 +93,7 @@ function ctlFieldTap(x, y) {
   if (foe && (!mine || foe.d < mine.d)) { ctlTap.t = 0; issue('target', foe.e.id); return true; }
   if (live && (!mine || mine.d > CT.onBld)) { const b = foeBldAt(x, y); if (b) { ctlTap.t = 0; issue('target', b.id); return true; } }
   if (live && (!mine || mine.d > CT.onBld) && game.x7b && game.x7b.rb) { const w = toWorld(x, y), p = pileAt7c(game, w.x, w.y / DY, 10); if (p) { ctlTap.t = 0; issue('clear', p.i); return true; } } // v3.10 (b7c): a tap on rubble: clear it
+  if (atk7f && live && rwB8a(game)) { const b = foeGhostAt(x, y); if (b) { ctlTap.t = 0; issueAtk(b.u, b.v); return true; } }
   if (atk7f && live) { const w = toWorld(x, y); issueAtk(clamp(w.x, 0, L), w.y / DY); return true; } // v3.14 (b7f): the spot Attack goes to (v3.19, b8a: on every map); a tap on an enemy targets it (above)
   const e = mine && mine.e;
   if (e) {
