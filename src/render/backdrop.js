@@ -629,7 +629,50 @@ function drawFog2(c, F) {
   }
   c.save(); c.imageSmoothingEnabled = true; c.drawImage(G.off, 0, 0, FOG_NX, FOG_NY, -FOG_CELL / 2, (FOG_Y0 - FOG_CELL / 2) * DY, FOG_NX * FOG_CELL, FOG_NY * FOG_CELL * DY); c.restore();
 }
+/* v3.19 (batch 8a): three flat states: never seen black, seen before grey (the terrain and the remembered buildings show through, never a
+   unit), in view clear. One small image, a pixel a cell (a map with one fog row: one row), stretched over the ground like drawFog2's.
+   Each cell eases to its state over FOG8.t s, so the fog opens smoothly as units move; the image is written only while something eases.
+   The minimaps draw the same image. */
+const FOG8 = { t: 0.25, grey: [44, 49, 60, 0.6], dark: [3, 5, 10, 1], off: null, oc: null, img: null, F: null, a: null, m: null, n: 0, last: 0, writes: 0 };
+MAP_HOOKS.push(() => { FOG8.off = null; });
+const fog8On = () => typeof game !== 'undefined' && rwB8a(game);
+function fog8(F) { // the image, up to date
+  const G = FOG8, now = performance.now();
+  if (!G.off || G.n !== FOG_N) { G.off = document.createElement('canvas'); G.off.width = FOG_NX; G.off.height = FOG_NY; G.oc = G.off.getContext('2d'); G.img = G.oc.createImageData(FOG_NX, FOG_NY); G.a = new Float32Array(FOG_N); G.m = new Float32Array(FOG_N); G.n = FOG_N; G.F = null; }
+  const snap = G.F !== F, k = snap ? 1 : Math.min(1, (now - G.last) / 1000 / G.t); if (!snap && k < 0.03) return G.off; // twice in one frame (the field, the minimaps)
+  G.F = F; G.last = now;
+  const a = G.a, m = G.m, d = G.img.data, E = G.grey, D = G.dark, vis = F.vis, exp = F.exp; let ch = snap;
+  for (let i = 0; i < FOG_N; i++) {
+    const ta = vis[i] ? 0 : exp[i] ? E[3] : D[3], tm = vis[i] || exp[i] ? 0 : 1; let x = a[i], y = m[i];
+    if (!snap && x === ta && y === tm) continue;
+    ch = true;
+    if (snap) { x = ta; y = tm; } else { x += clamp(ta - x, -k, k); y += clamp(tm - y, -k, k); }
+    a[i] = x; m[i] = y;
+    const q = i * 4; d[q] = E[0] + (D[0] - E[0]) * y; d[q + 1] = E[1] + (D[1] - E[1]) * y; d[q + 2] = E[2] + (D[2] - E[2]) * y; d[q + 3] = x * 255;
+  }
+  if (ch) { G.oc.putImageData(G.img, 0, 0); G.writes++; }
+  return G.off;
+}
+function drawFog8(c, F) {
+  const im = fog8(F); c.save(); c.imageSmoothingEnabled = true;
+  if (MAP_2D) {
+    const x0 = -FOG_CELL / 2, y0 = (FOG_Y0 - FOG_CELL / 2) * DY, w = FOG_NX * FOG_CELL, h = FOG_NY * FOG_CELL * DY;
+    c.drawImage(im, 0, 0, FOG_NX, FOG_NY, x0, y0, w, h);
+    // the ground past the map's edge: the edge cells drawn on outward
+    const x1 = x0 + w, y1 = y0 + h, lx = x0 - GB.x0, rx = GB.x1 - x1, ty = y0 - GB.y0, by = GB.y1 - y1, X = FOG_NX, Y = FOG_NY;
+    if (lx > 0) c.drawImage(im, 0, 0, 1, Y, GB.x0, y0, lx + 1, h); if (rx > 0) c.drawImage(im, X - 1, 0, 1, Y, x1 - 1, y0, rx + 1, h);
+    if (ty > 0) c.drawImage(im, 0, 0, X, 1, x0, GB.y0, w, ty + 1); if (by > 0) c.drawImage(im, 0, Y - 1, X, 1, x0, y1 - 1, w, by + 1);
+    if (by > 0 && lx > 0) c.drawImage(im, 0, Y - 1, 1, 1, GB.x0, y1 - 1, lx + 1, by + 1); if (by > 0 && rx > 0) c.drawImage(im, X - 1, Y - 1, 1, 1, x1 - 1, y1 - 1, rx + 1, by + 1);
+    if (ty > 0 && lx > 0) c.drawImage(im, 0, 0, 1, 1, GB.x0, GB.y0, lx + 1, ty + 1); if (ty > 0 && rx > 0) c.drawImage(im, X - 1, 0, 1, 1, x1 - 1, GB.y0, rx + 1, ty + 1);
+  } else {
+    const strip = (y, h) => { c.drawImage(im, 0, 0, FOG_NX, 1, 0, y, FOG_NX * FOG_CELL, h); if (GB.x0 < 0) c.drawImage(im, 0, 0, 1, 1, GB.x0, y, -GB.x0 + 1, h); const e = FOG_NX * FOG_CELL; if (GB.x1 > e) c.drawImage(im, FOG_NX - 1, 0, 1, 1, e - 1, y, GB.x1 - e + 1, h); };
+    strip(HORIZON, GB.y1 - HORIZON);
+    for (let k = 1; k <= 6; k++) { c.globalAlpha = 1 - k / 7; strip(HORIZON - k * 20, 20); } // fade out over the ridges
+  }
+  c.restore();
+}
 function drawFog(c, F) {
+  if (fog8On()) return drawFog8(c, F);
   if (MAP_2D) return drawFog2(c, F);
   const a = fogAlpha(F);
   if (FOGA.gradVer !== FOGA.ver) { // the gradient is in world units, so it stays valid while the camera moves

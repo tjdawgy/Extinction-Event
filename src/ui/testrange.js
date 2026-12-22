@@ -37,7 +37,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = []; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
+const TR_RW = [['b8a', 'Batch 8a controls']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
@@ -157,7 +157,7 @@ function trState(g, e) {
   if (sd.hush) return 'Not fighting back (the right side holds its fire)';
   if (e.kind === 'b') return `T${e.tier}, ${bdOf(e).gun ? 'its gun fires at enemies in range' : 'no weapon'}`;
   const po = e.po || HOLD_PO, T = po.o === 'target' ? ctlEnt(g, po.id) : null, tg = e.tgt ? g.ents.find(x => x.id === e.tgt) : null;
-  out.push(po.o === 'target' ? `attacking ${T && T.hp > 0 ? (T.kind === 'u' ? UDEF[T.type].name : bdOf(T).name) : 'its target'}` : po.o === 'go' ? (po.back ? 'falling back' : 'moving') : po.o === 'retreat' ? 'retreating' : po.o === 'attack' ? 'attacking down the lane' : 'holding');
+  out.push(po.o === 'target' ? `attacking ${T && T.hp > 0 ? (T.kind === 'u' ? UDEF[T.type].name : bdOf(T).name) : 'its target'}` : po.o === 'go' ? (po.back ? 'falling back' : 'moving') : po.o === 'retreat' ? 'retreating' : po.o === 'attack' ? (po.au != null ? 'attack-moving' : 'attacking down the lane') : po.g ? 'guarding its spot' : 'holding');
   if (tg) out.push(`firing at ${tg.kind === 'u' ? UDEF[tg.type].name : bdOf(tg).name}`); else if (e.moving) out.push('on the move');
   if (e.siege) out.push(['', 'planting', 'planted', 'unplanting'][e.siege]);
   if (e.dep) out.push(['', 'deploying', 'deployed', 'packing up'][e.dep]); // v2.82

@@ -280,12 +280,18 @@ cv.addEventListener('pointerdown', e => {
   gest = { id: e.pointerId, lx: p.x, ly: p.y, sx: p.x, sy: p.y, t0: performance.now(), t: performance.now(), moved: 0 };
   if (beam7f2Aim() && !paused) gest.beam = true; // v3.16 (b7f2): aiming the Beam: a drag aims it instead of moving the camera
   // v2.74: hold still a moment, then drag: a box (v2.78; it was a lasso). A quick drag still scrolls
-  if (ctlOn() && !paused && !aim && !wpt) { const G = gest; G.armT = setTimeout(() => { if (gest === G && G.moved < CT.still) { G.box = true; cam.vx = 0; } }, CT.lassoMs); }
+  if (ctlOn() && !paused && !aim && !wpt) { const G = gest; G.armT = setTimeout(() => { if (gest === G && G.moved < CT.still) { G.box = true; cam.vx = 0; } }, CT.lassoMs);
+    const h = !game.range || game.sides[myS()].manual ? unitHit(p.x, p.y, myUnits()) : null; // v3.19 (b8a): press and hold one of your units: every unit of its type on the map
+    if (h) { G.unit = h.e.type; G.longT = setTimeout(() => { if (gest !== G || G.moved >= CT.still || !ctlOn() || paused) return; G.box = false; G.lp = true; G.lpS = [...SELN]; selTypeAll(G.unit); }, CT.longMs); } }
 });
 cv.addEventListener('pointermove', e => {
   if (pan7fMove(e)) return; // v3.14 (b7f): a two-finger pan
   if (!gest || e.pointerId !== gest.id) return;
   const p = localXY(e);
+  if (gest.lp) { // v3.19 (b8a): its long press is done; dragged well away after all: it is the box, with the selection from before
+    if (Math.hypot(p.x - gest.sx, p.y - gest.sy) < CT.longOut) return;
+    gest.lp = false; gest.box = true; gest.moved = CT.longOut; SELN.clear(); for (const i of gest.lpS) SELN.add(i); refreshCtl();
+  }
   if (gest.beam) { gest.lx = p.x; gest.ly = p.y; gest.moved = Math.max(gest.moved, Math.hypot(p.x - gest.sx, p.y - gest.sy)); if (beam7f2Aim()) beamDrag7f2(gest, p.x, p.y); return; } // v3.16 (b7f2)
   const dx = p.x - gest.lx, dy = p.y - gest.ly, now = performance.now(), dtm = Math.max(8, now - gest.t);
   if (gest.box) { gest.lx = p.x; gest.ly = p.y; gest.moved = Math.max(gest.moved, Math.hypot(p.x - gest.sx, p.y - gest.sy)); return; } // v2.78: drawing a box, not scrolling
@@ -300,7 +306,8 @@ function endPtr(e) {
   if (pan7fEnd(e)) return; // v3.14 (b7f)
   if (!gest || e.pointerId !== gest.id) return;
   const p = localXY(e);
-  clearTimeout(gest.armT);
+  clearTimeout(gest.armT); clearTimeout(gest.longT);
+  if (gest.lp) { gest = null; return; } // v3.19 (b8a)
   if (gest.box && e.type === 'pointerup') { // v2.78: a box drawn (a hold without dragging is still a tap)
     if (Math.max(Math.abs(p.x - gest.sx), Math.abs(p.y - gest.sy)) >= CT.lassoMin) boxSelect(gest.sx, gest.sy, p.x, p.y);
     else if (gest.moved < 10 && performance.now() - gest.t0 < 800) handleTap(p.x, p.y);
@@ -317,6 +324,7 @@ function mmJump(e) { camTouched = true; TUT.sig.mm = true; const r = mm.getBound
   if (e.type === 'pointerdown' && game) { const p = alerts.pings.filter(p => game.t - p.t < ALERT.ping).sort((a, b) => Math.abs(a.u - cam.x) - Math.abs(b.u - cam.x))[0]; if (p && Math.abs(p.u - cam.x) * k <= 12) cam.x = p.u; } // v2.53: a tap on an alert's ping lands on it
   clampCam(); }
 mm.addEventListener('pointerdown', e => {
+  if (mmAtk8a(mm, e)) return; // v3.19 (b8a): Attack, then a tap on the minimap (open maps)
   mmDrag = true; try { mm.setPointerCapture(e.pointerId); } catch (_) {} mmJump(e); });
 mm.addEventListener('pointermove', e => { if (mmDrag) mmJump(e); });
 mm.addEventListener('pointerup', () => { mmDrag = false; });

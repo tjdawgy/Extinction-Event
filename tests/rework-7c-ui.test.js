@@ -1,6 +1,6 @@
 // v3.10 (batch 7c) in a real browser at 667×375: Rift Canyon on the map select (with its preview), a match start, a passage in
 // use, the rockslides at the Warning and Stages 1-3, rubble being cleared (a tap on a pile with units selected), a buried node, the
-// Attack lane picker with the Floor blocked, the 30:00 Draw, the Test Range's Rework switches label above its switches and its
+// orders onto a blocked Floor, the 30:00 Draw, the Test Range's Rework switches label above its switches and its
 // event preview on Rift Canyon; with batch 7c off Rift Canyon is not listed.
 // Screenshots: tests/screenshots/map7c-*.png (docs/screenshots with EE_DOC_SHOTS=1).
 const test = require('node:test');
@@ -105,24 +105,15 @@ test('rubble: a tap on a pile with units selected clears it; the buried Supply C
   await page.close();
 });
 
-test('the Attack lane picker: the Floor warned before a slide, greyed out and closed while rubble blocks it; the Rim open', { skip }, async () => {
+test('v3.19: no lane picker: an order onto the Floor says a rockslide is coming, then that rubble blocks it; the Rim nothing', { skip }, async () => {
   const { page, errors } = await match('lastfist', 'bloomhost');
   await page.evaluate(`(${ARMY})()`);
-  const pick = async () => {
-    await page.evaluate(() => { paused = false; game.speed = 0; }); await page.click('#lanes [data-k="all"]'); await page.click('#cmdbar [data-c="attack"]');
-    return page.evaluate(() => [...document.querySelectorAll('#lpick button')].map(b => ({ k: +b.dataset.k, cls: b.className, dis: b.disabled, txt: b.textContent })));
-  };
+  const go = async (u, v) => { await page.evaluate(([a, b]) => { paused = false; game.speed = 0; $('toasts').innerHTML = ''; selAll(); issueAtk(a, b); }, [u, v]); return page.evaluate(() => $('toasts').textContent); };
+  const rim = await page.evaluate(() => [1150, laneYOf(MAP.lanes[0], 1150)]), floor = await page.evaluate(() => [1150, laneYOf(MAP.lanes[1], 1150)]);
   await page.evaluate(([STEP]) => { game.t = EV7B.T.riftcanyon.s2 - 20; eval(STEP)(0.2); }, [STEP]);
-  let bs = await pick();
-  assert.ok(/warn7/.test(bs[1].cls) && !bs[1].dis && /rockslide/.test(bs[1].txt), JSON.stringify(bs));
-  await page.evaluate(() => closePick());
-  await page.evaluate(([STEP]) => { game.t = EV7B.T.riftcanyon.s2 + 1; eval(STEP)(0.3); $('toasts').innerHTML = ''; }, [STEP]);
-  bs = await pick(); await page.evaluate(() => refreshUI(true));
-  assert.ok(/shut7/.test(bs[1].cls) && bs[1].dis && /blocked/.test(bs[1].txt), JSON.stringify(bs));
-  assert.ok(!bs[0].dis);
-  await snap(page, 'lanepick-blocked');
-  await page.click('#lpick button[data-k="1"]', { force: true });
-  assert.ok(await page.isVisible('#lpick'), 'a tap on the blocked lane does nothing');
+  assert.match(await go(...floor), /rockslide warning/); assert.doesNotMatch(await go(...rim), /rock|rubble/);
+  await page.evaluate(([STEP]) => { game.t = EV7B.T.riftcanyon.s2 + 1; eval(STEP)(0.3); }, [STEP]);
+  assert.match(await go(...floor), /rubble blocks/); assert.doesNotMatch(await go(...rim), /rock|rubble/);
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

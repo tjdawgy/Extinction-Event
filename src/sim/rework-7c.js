@@ -181,13 +181,13 @@ function impact7c(g, m) {
   ev(g, { type: 'ev7cImpact', u: m.u, v: m.v, r: m.r });
 }
 // A pile that blocks a unit's lane ahead (the Floor's chokes and middle; the passages block no lane): within B7C.pile.near ahead
-function block7c(g, u) {
+function block7c(g, u, au) { // au (v3.19, b8a): an attack-move's spot: only a pile on the way there
   if (u.lane !== FLOOR7C) return null;
-  const dir = dirOf(u.side);
+  const dir = au !== undefined ? Math.sign(au - u.u) || 1 : dirOf(u.side);
   for (const p of g.x7b.rb) {
     if (p.kind === 'pass') continue;
     const a = (p.u - u.u) * dir; if (a < -p.r || a > p.r + B7C.pile.near) continue;
-    if (Math.abs(u.v - p.v) > 110) continue;
+    if (Math.abs(u.v - p.v) > 110 || (au !== undefined && (au - p.u) * dir < 0)) continue;
     return p;
   }
   return null;
@@ -198,11 +198,11 @@ function block7c(g, u) {
 function rub7c(g, u, d, st, best, side, dt, sp) {
   const X = g.x7b; let p = null;
   const ord = u.po && u.po.o === 'clear';
-  if (ord) { p = X.rb.find(q => q.i === u.po.id); if (!p) { ctlHold(u, u.u, u.v); return false; } }
+  if (ord) { p = X.rb.find(q => q.i === u.po.id); if (!p) { ctlStay(g, u, u.u, u.v); return false; } }
   else {
-    if (st !== 'attack' || best) { if (u.rb7) u.rb7 = 0; return false; }
+    if (!(st === 'attack' || amove8a(u.po)) || best) { if (u.rb7) u.rb7 = 0; return false; }
     p = u.rb7 ? X.rb.find(q => q.i === u.rb7) : null;
-    if (!p) { p = block7c(g, u); if (p && !side.direct && X.aiR[u.side][p.i] !== 'clear') p = null; }
+    if (!p) { p = block7c(g, u, amove8a(u.po) ? u.po.au : undefined); if (p && !side.direct && X.aiR[u.side][p.i] !== 'clear') p = null; }
     if (!p) { u.rb7 = 0; return false; }
     u.rb7 = p.i;
   }

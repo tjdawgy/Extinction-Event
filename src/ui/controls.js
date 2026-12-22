@@ -1,14 +1,15 @@
 /* ---------- Army controls (v2.74, docs/CONTROLS.md): select units, then command them ----------
-   Select: tap a unit (more taps add), double-tap a unit (every unit of its type on screen; v2.78), hold a moment then drag
+   Select: tap a unit (more taps add), double-tap a unit (every unit of its type on screen; v2.78), press and hold a unit (every unit
+   of its type on the whole map; v3.19), hold a moment then drag
    a rectangle box (v2.78; it replaced the lasso), All (the whole army), a lane's name (every unit in that lane; v2.76: one tap, and no active lane or base flags any more).
-   Only your own units, never enemies or relic guards. Command: tap the ground (move there and hold), tap an enemy you can
-   see (attack it, then hold; v2.77), or the command bar's Attack (on a lane map it first asks which lane, the one nearest
-   the selection highlighted; v2.77), Hold, Retreat. The command bar takes the bottom panel's place while anything is selected; the selection clears
+   Only your own units, never enemies or relic guards. Command: tap the ground (Move: there, without stopping to fight; v3.19), tap an enemy you can
+   see (attack it, then stay; v2.77), or the command bar's Attack (then a tap on a spot, on every map: an attack-move there; on an open
+   map the minimap takes that tap too; v3.19, batch 8a: the lane picker is gone), Hold, Retreat. The command bar takes the bottom panel's place while anything is selected; the selection clears
    after an order or with the tag's ×. Control groups (v2.79): three slots at the right end of the bottom panel; hold one to
    save the selection into it, tap it to select the group, double-tap it to jump the camera there; each shows its count.
    The SIM side is directControl / command / setGroup (src/sim/control.js). */
 const SELN = new Set(); // the selected units' ids
-const CT = { hitPx: 26, dbl: 350, lassoMs: 260, lassoMin: 14, lineSel: 22, still: 8, baseOut: 140, onBld: 12 }; // onBld: a tap on an enemy building targets it unless one of yours is this close under the tap
+const CT = { hitPx: 26, dbl: 350, lassoMs: 260, longMs: 550, longOut: 24, lassoMin: 14, lineSel: 22, still: 8, baseOut: 140, onBld: 12 }; // onBld: a tap on an enemy building targets it unless one of yours is this close under the tap
 let ctlMark = null, ctlLoop = null; // ctlLoop: the last box, fading out; ctlMark: where the last move order went (or its target)
 const ctlOn = () => !!(game && running && !game.over && !game.spectate && game.sides[myS()].direct && (!game.range || game.sides[myS()].manual)); // v2.81: in the Test Range only with Control blue myself
 const laneName = k => MAP.lanes[k].id[0].toUpperCase() + MAP.lanes[k].id.slice(1);
@@ -41,8 +42,9 @@ const selType = t => { const F = fieldView(); selSet(myUnits().filter(e => e.typ
 // v2.76: the lane a unit is in, from where it stands (the lane's centre line nearest it); in the base (up to CT.baseOut
 // beyond the base rally point, where the lanes meet) it is in none, and counts toward All only
 const unitLane = e => { if (!MAP_LANED || dirOf(myS()) * (e.u - ctlBase(myS()).u) <= CT.baseOut) return null; return laneAt(e.u, e.v); };
+const selTypeAll = t => { const us = myUnits().filter(e => e.type === t); selSet(us); TUT.sig.selLong = true; toast(`All ${us.length} ${us.length === 1 ? UDEF[t].name : PLURAL[t] || UDEF[t].name} on the map selected`, 'ok'); }; // v3.19 (b8a): press and hold a unit
 const selLane = k => selSet(myUnits().filter(e => unitLane(e) === k), true);
-function selClear() { SELN.clear(); closePick(); refreshCtl(); }
+function selClear() { SELN.clear(); refreshCtl(); }
 // An order for the selection; it clears afterwards
 // v2.98 (b6h): the Ruinmaw rally: every Larva Pit and Evolution Chamber of yours rallies its new units to it (or back to base)
 const rally6Bld = () => game.ents.filter(b => b.kind === 'b' && b.side === myS() && b.hp > 0 && (b.type === 'barracks' || b.type === 'factory') && facOf(b.fac) === 'bloomhost');
@@ -54,49 +56,24 @@ function rally6Issue() {
   for (const b of bs) setRally6h(game, myS(), b.id, on ? R.id : 0);
   toast(on ? `New units from ${bs.length} building${bs.length === 1 ? '' : 's'} tunnel to the Ruinmaw` : 'New units gather at the base again', 'ok'); refreshCtl();
 }
+// v3.19 (b8a): Attack at a spot. A match from before b8a (a save): the old Attack, down the lane at that spot (Classic: down the field)
+function issueAtk(u, v) {
+  atk7fEnd();
+  if (MAP.open || rwB8a(game)) issue('attack', u, v); else issue('attack', MAP_LANED ? laneAt(u, v) : undefined);
+}
 function issue(o, u, v) {
   if (!ctlOn()) return;
   if (o === 'rally6') { rally6Issue(); return; }
   const ids = selLive().map(e => e.id);
   const r = command(game, myS(), ids, o, u, v);
-  toast(r.msg, r.ok ? (o === 'attack' ? 'warn' : 'ok') : 'bad');
+  const nt = r.ok && (o === 'go' || o === 'attack') && v != null ? laneNote7b(u, v) : ''; // v3.19: into a lane that is closed or closing (the picker used to say so)
+  toast(r.msg + (nt ? ` (${nt})` : ''), r.ok ? (o === 'attack' || nt ? 'warn' : 'ok') : 'bad');
   if (!r.ok) { shake($('cmdbar')); return; }
   if (o === 'go' || (o === 'attack' && v != null)) ctlMark = { u, v, t: performance.now(), atk: o === 'attack' }; // v3.14: an attack-move's spot (red)
   TUT.sig[o] = true; // the tutorial waits for these
   if (o === 'target') ctlMark = { id: u, t: performance.now() };
   SELN.clear(); refreshCtl(); refreshUI(true);
 }
-// v2.77: Attack on a lane map first asks which lane (North on top, as on the map). The lane most of the selection is
-// nearest is highlighted (ties: the northern one). A tap on a lane attacks down it; a tap anywhere else cancels, keeping the
-// selection. Classic: Attack goes at once.
-function pickNear() {
-  const n = MAP.lanes.length, c = new Array(n).fill(0);
-  for (const e of selLive()) c[laneAt(e.u, e.v)]++;
-  let k = 0; for (let i = 1; i < n; i++) if (c[i] > c[k]) k = i;
-  return k;
-}
-function openPick() {
-  if (!ctlOn() || !selLive().length) return;
-  const box = $('lpick').querySelector('.lpbox'), near = pickNear();
-  for (const b of box.querySelectorAll('button')) b.remove();
-  MAP.lanes.forEach((ln, k) => {
-    const b = document.createElement('button'); b.dataset.k = k; b.setAttribute('aria-label', `Attack down the ${ln.id} lane`);
-    const n7 = pickNote7b(k); // v3.08 (b7b): a lane being consumed: a warning; closed: greyed out (src/ui/events-7b.js)
-    b.innerHTML = `<b>${laneName(k)}</b>${n7 ? `<i class="${n7.cls}">${n7.txt}</i>` : k === near ? '<i>nearest</i>' : ''}`; b.classList.toggle('near', k === near && !(n7 && n7.cls === 'shut7')); if (n7) b.classList.add(n7.cls);
-    if (n7 && n7.cls === 'shut7') { b.disabled = true; b.setAttribute('aria-label', `The ${ln.id} lane is closed`); }
-    b.addEventListener('click', ev => { ev.stopPropagation(); if (b.disabled) return; closePick(); if (!paused) issue('attack', k); });
-    box.appendChild(b);
-  });
-  $('lpick').classList.remove('hide');
-  const a = $('cmdbar').querySelector('[data-c="attack"]').getBoundingClientRect(), w = Math.max(a.width, 128);
-  box.style.width = w + 'px'; box.style.left = Math.max(4, Math.min(innerWidth - w - 4, a.left + a.width / 2 - w / 2)) + 'px';
-  const bt = $('cmdbar').getBoundingClientRect().top, top = $('hud').getBoundingClientRect().bottom;
-  box.classList.remove('tight'); box.style.bottom = (innerHeight - bt + 6) + 'px';
-  if (box.getBoundingClientRect().top < top + 4) { box.classList.add('tight'); box.style.bottom = (innerHeight - bt + 1) + 'px'; } // v2.79: a short screen: drop the title and close up
-}
-const pickOpen = () => !$('lpick').classList.contains('hide');
-function closePick() { $('lpick').classList.add('hide'); }
-$('lpick').addEventListener('click', ev => { if (ev.target === $('lpick')) { closePick(); TUT.sig.pickX = true; } }); // a tap outside the box: cancel
 // A tap on the battlefield (true: the controls took it). A unit: select it (a second tap within CT.dbl on the same type
 // selects every unit of that type). With units selected: an enemy you can see is their target (v2.77; an enemy unit nearer
 // the tap than any of yours, or an enemy building with none of yours right under the tap); the ground is where they go.
@@ -110,7 +87,7 @@ function ctlFieldTap(x, y) {
   if (foe && (!mine || foe.d < mine.d)) { ctlTap.t = 0; issue('target', foe.e.id); return true; }
   if (live && (!mine || mine.d > CT.onBld)) { const b = foeBldAt(x, y); if (b) { ctlTap.t = 0; issue('target', b.id); return true; } }
   if (live && (!mine || mine.d > CT.onBld) && game.x7b && game.x7b.rb) { const w = toWorld(x, y), p = pileAt7c(game, w.x, w.y / DY, 10); if (p) { ctlTap.t = 0; issue('clear', p.i); return true; } } // v3.10 (b7c): a tap on rubble: clear it
-  if (atk7f && live) { const w = toWorld(x, y); atk7fEnd(); issue('attack', clamp(w.x, 0, L), w.y / DY); return true; } // v3.14 (b7f): the spot an open map's Attack goes to (on an enemy unit or building too: attack-move there)
+  if (atk7f && live) { const w = toWorld(x, y); issueAtk(clamp(w.x, 0, L), w.y / DY); return true; } // v3.14 (b7f): the spot Attack goes to (v3.19, b8a: on every map); a tap on an enemy targets it (above)
   const e = mine && mine.e;
   if (e) {
     if (ctlTap.type === e.type && now - ctlTap.t < CT.dbl && Math.hypot(x - ctlTap.x, y - ctlTap.y) < 44) { selType(e.type); ctlTap.t = 0; TUT.sig.selType = true; }
@@ -162,7 +139,7 @@ function refreshCtl() {
   box.classList.toggle('hide', !on); V.lpad = game && !game.spectate && game.sides[myS()].direct && (!game.range || game.sides[myS()].manual) ? 58 : 0; // the column's width: the camera can scroll the field's left edge clear of it
   refreshGroups(on);
   if (!on || !selLive().length) atk7fEnd(); // v3.14 (b7f): nothing selected: no Attack spot to pick
-  if (!on) { bar.classList.add('hide'); closePick(); document.body.classList.remove('selecting'); return; }
+  if (!on) { bar.classList.add('hide'); document.body.classList.remove('selecting'); return; }
   const us = myUnits(), n = MAP_LANED ? MAP.lanes.length : 0, cnt = new Array(n).fill(0);
   for (const e of us) { const k = n ? unitLane(e) : null; if (k != null) cnt[k]++; }
   for (const b of box.children) {
@@ -170,13 +147,13 @@ function refreshCtl() {
     setHTML(b.querySelector('i'), String(k < 0 ? us.length : cnt[k]));
   }
   const sl = selLive(), m = sl.length;
-  bar.classList.toggle('hide', !m); document.body.classList.toggle('selecting', !!m); if (!m) closePick();
+  bar.classList.toggle('hide', !m); document.body.classList.toggle('selecting', !!m);
   if (m) setHTML($('selN'), String(m));
   const rb = bar.querySelector('[data-c="rally6"]'), rm = (m === 1 && sl[0].type === 'ruinmaw') && ruinGate(sl[0]) ? sl[0] : null; // v2.98 (b6h): one surfaced Ruinmaw selected: Rally (production tunnels to it)
   if (rb) { rb.classList.toggle('hide', !rm); if (rm) setHTML(rb, rally6On(rm) ? 'Rally off' : 'Rally'); }
   const tb = bar.querySelector('[data-c="tunnel"]'); tb.classList.toggle('hide', !(m && sl.some(tunnelOk) && ((tunnelGate(game, myS())) || (game.n7 && tunnelRelay7(game, myS()))))); // v3.07 (b7a): or a held Relay // v2.83: Tunnel, while a Ruinmaw of yours is surfaced and Bloomhost ground units are selected
 }
-for (const b of document.querySelectorAll('#cmdbar [data-c]')) b.addEventListener('click', () => { if (paused) return; if (b.dataset.c === 'attack' && MAP.open) { if (atk7f) atk7fEnd(); else atk7fStart(); } else if (b.dataset.c === 'attack' && MAP_LANED) { TUT.sig.pick = true; openPick(); } else { atk7fEnd(); issue(b.dataset.c); } }); // v3.14 (b7f): on an open map, Attack then a tap on a spot (src/ui/open-7f.js) // v2.77: on a lane map, Attack asks which lane
+for (const b of document.querySelectorAll('#cmdbar [data-c]')) b.addEventListener('click', () => { if (paused) return; if (b.dataset.c === 'attack') { if (atk7f) atk7fEnd(); else atk7fStart(); } else { atk7fEnd(); issue(b.dataset.c); } }); // v3.14 (b7f), every map since v3.19 (b8a): Attack, then a tap on a spot (src/ui/open-7f.js)
 $('selX').addEventListener('click', selClear);
 $('cmdbar').addEventListener('animationend', () => $('cmdbar').classList.remove('shake'));
 // Drawn over the battlefield in screen space: the hold ring before a box, the box being drawn, and where a move went
@@ -188,7 +165,12 @@ function drawCtlOverlay(c) {
     const k = clamp((now - gest.t0 - 60) / (CT.lassoMs - 60), 0, 1);
     if (k > 0) { c.strokeStyle = 'rgba(127,227,255,0.9)'; c.lineWidth = 3; c.beginPath(); c.arc(gest.sx, gest.sy, 22, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke(); }
   }
-  const bx = gest && gest.box ? { b: [Math.min(gest.sx, gest.lx), Math.min(gest.sy, gest.ly), Math.max(gest.sx, gest.lx), Math.max(gest.sy, gest.ly)], a: 1 } : ctlLoop && now - ctlLoop.t < 600 ? { b: ctlLoop.box, a: 1 - (now - ctlLoop.t) / 600 } : null;
+  if (gest && gest.box && gest.unit && gest.moved < CT.still) { // v3.19 (b8a): still holding a unit: a second ring; full, every unit of its type is selected
+    const k = clamp((now - gest.t0 - CT.lassoMs) / (CT.longMs - CT.lassoMs), 0, 1);
+    c.lineWidth = 3; c.strokeStyle = 'rgba(127,227,255,0.35)'; c.beginPath(); c.arc(gest.sx, gest.sy, 22, 0, 7); c.stroke();
+    c.strokeStyle = 'rgba(255,211,77,0.95)'; c.beginPath(); c.arc(gest.sx, gest.sy, 22, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke();
+  }
+  const bx = gest && gest.box && !(gest.unit && gest.moved < CT.still) ? { b: [Math.min(gest.sx, gest.lx), Math.min(gest.sy, gest.ly), Math.max(gest.sx, gest.lx), Math.max(gest.sy, gest.ly)], a: 1 } : ctlLoop && now - ctlLoop.t < 600 ? { b: ctlLoop.box, a: 1 - (now - ctlLoop.t) / 600 } : null;
   if (bx) { // the box being drawn, then fading for a moment once let go
     const [l, t, r, b] = bx.b; c.globalAlpha = bx.a;
     c.fillStyle = 'rgba(127,227,255,0.12)'; c.fillRect(l, t, r - l, b - t);
@@ -254,4 +236,4 @@ function refreshGroups(on) {
   for (const b of box.children) { const n = groupUnits(game, myS(), +b.dataset.g).length; setHTML(b.querySelector('i'), n ? String(n) : '–'); b.classList.toggle('empty', !n); }
 }
 // A new or resumed match: under direct control, nothing selected, the column for its map
-function ctlStart() { SELN.clear(); closePick(); grpTap = { t: 0, k: -1 }; ctlMark = null; ctlLoop = null; if (game && !game.spectate) directControl(game, myS()); buildLanes(); }
+function ctlStart() { SELN.clear(); grpTap = { t: 0, k: -1 }; ctlMark = null; ctlLoop = null; if (game && !game.spectate) directControl(game, myS()); buildLanes(); }

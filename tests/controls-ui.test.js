@@ -117,12 +117,12 @@ test('commands: move to a tapped spot (then Hold), Attack down the lane, Hold, R
   assert.ok(await page.evaluate(([u, v]) => myUnits().every(e => e.po.o === 'go' && Math.hypot(e.po.u - u, e.po.v - v) < 60), W), 'walking to the tapped spot');
   await page.evaluate(() => __run(12));
   assert.ok(await page.evaluate(([u, v]) => myUnits().every(e => e.po.o === 'hold' && Math.hypot(e.u - u, e.v - v) < 65), W), 'there, holding');
-  // Attack: down the north lane
-  await page.click('#lanes [data-k="all"]'); await selected(page); await page.click('#cmdbar [data-c="attack"]'); await page.click('#lpick button[data-k="0"]'); // v2.77: the lane picker
+  // Attack: at a spot in the north lane
+  await page.click('#lanes [data-k="all"]'); await selected(page); await page.click('#cmdbar [data-c="attack"]'); await page.evaluate(() => { __look(1000, -280); drawNow(); }); await tapGround(page, 1100, -300); // v3.19: Attack, then a spot
   await ordered(page, 'attack'); // v2.94: waits for the order rather than a fixed time (it failed once under load)
   assert.deepStrictEqual(await selIds(page), []);
   await page.evaluate(() => __run(6));
-  assert.ok(await page.evaluate(() => myUnits().every(e => e.po.o === 'attack' && e.u > 860 && e.v < -150)), 'advancing down the north lane');
+  assert.ok(await page.evaluate(() => myUnits().every(e => e.po.o === 'attack' && e.u > 840 && e.v < -150)), 'advancing up the north lane');
   // Hold: they stop
   await page.click('#lanes [data-k="all"]'); await selected(page); await page.click('#cmdbar [data-c="hold"]');
   await ordered(page, 'hold'); // v2.94: the Hold order has landed before the positions are read

@@ -18,7 +18,10 @@ function drawMinimap(c, g, w, h) {
     if (MAP.citadel) drawMinimap7e(c, g, mx, my); // v3.13 (b7e): The Citadel's walls (src/render/events-7e.js)
     c.lineCap = 'butt';
   }
-  if (g && MAP_2D) { // fog cells, a few rows at a time (the minimap is small)
+  if (g && rwB8a(g)) { // v3.19 (b8a): the field's own fog image
+    const im = fog8(F); c.save(); c.beginPath(); c.rect(2, 1.5, w - 4, h - 3); c.clip(); c.imageSmoothingEnabled = true; c.globalAlpha = 0.9;
+    const y0 = MAP_2D ? my(FOG_Y0) : 0; c.drawImage(im, 0, 0, FOG_NX, FOG_NY, mx(0), y0, k * FOG_CELL * FOG_NX, MAP_2D ? my(-FOG_Y0) - y0 : h); c.restore();
+  } else if (g && MAP_2D) { // fog cells, a few rows at a time (the minimap is small)
     const st = Math.max(1, Math.round(FOG_NY / 12)), cw = k * FOG_CELL + 0.6;
     for (let r = 0; r < FOG_NY; r += st) { const y0 = my(FOG_Y0 + r * FOG_CELL), y1 = my(FOG_Y0 + (r + st) * FOG_CELL);
       for (let i = 0; i < FOG_NX; i++) { const q = r * FOG_NX + i, a = F.vis[q] ? 0 : F.exp[q] ? FOG_EXP : FOG_DARK; if (a > 0.02) { c.fillStyle = `rgba(${FOG_RGB},${a * 0.9})`; c.fillRect(mx(i * FOG_CELL), y0, cw, y1 - y0 + 0.5); } } }

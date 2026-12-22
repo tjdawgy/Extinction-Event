@@ -537,7 +537,7 @@ function aiSpotter(g, s) {
   const gh = Object.values(g.fog[s].ghosts);
   if (gh.length) front = Math.max(...gh.map(b => -dir * b.u + b.half));
   side.spotter = sp.id;
-  side.spotU = clamp(-dir * (front + SIGHT[sp.type] - 15), 0, L);
+  side.spotU = clamp(-dir * (front + sight8a(g, sp.type) - 15), 0, L);
 }
 
 /* ---------- The Default AI's competence (v2.38, audit phase 4) ----------
@@ -952,7 +952,7 @@ function aiSmartSpotter(g, s) {
   side.spotAny = true;
   const reach = u => { const d = rwD(g, u.type); return d.siege ? d.range + d.siege.reach : d.range; }; // v2.83: a batch 2b Titan doesn't plant for range
   const mine = side.stance === 'attack' ? g.ents.filter(e => e.kind === 'u' && e.side === s && e.hp > 0) : [];
-  const longs = mine.filter(u => UDEF[u.type].weapon && !UDEF[u.type].air && reach(u) > SIGHT[u.type] + 10);
+  const longs = mine.filter(u => UDEF[u.type].weapon && !UDEF[u.type].air && reach(u) > sight8a(g, u.type) + 10);
   if (!longs.length) { side.spotter = null; side.spotU = null; return; }
   const lead = longs.reduce((a, u) => dir * u.u > dir * a.u ? u : a, longs[0]);
   const ok = u => !longs.includes(u) && !UDEF[u.type].siege && u.id !== side.scoutId;
@@ -962,7 +962,7 @@ function aiSmartSpotter(g, s) {
   if (!sp) { side.spotter = null; side.spotU = null; return; }
   side.spotter = sp.id;
   const rest = mine.filter(u => u !== sp && !UDEF[u.type].air), front = rest.length ? rest.reduce((a, u) => dir * u.u > dir * a ? u.u : a, rest[0].u) : lead.u;
-  const want = lead.u + dir * Math.max(0, reach(lead) - SIGHT[sp.type] + 20);
+  const want = lead.u + dir * Math.max(0, reach(lead) - sight8a(g, sp.type) + 20);
   side.spotU = clamp(dir > 0 ? Math.min(want, front + 80) : Math.max(want, front - 80), 0, L);
 }
 

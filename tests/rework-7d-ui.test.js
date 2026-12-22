@@ -1,5 +1,5 @@
 // v3.11 (batch 7d) in a real browser at 667×375: Shattered Isles on the map select (with its preview), a match start, aircraft
-// capturing a cliff island, high and low tide in each stage (banner, minimap tide line, the water), the Attack lane picker with the
+// capturing a cliff island, high and low tide in each stage (banner, minimap tide line, the water), an order into the
 // south lane warned and then closed, the 30:00 Draw, the Test Range's Batch 7d switch and event preview, and Rift Canyon v2's wider
 // passage; with batch 7d off Shattered Isles is not listed.
 // Screenshots: tests/screenshots/map7d-*.png (docs/screenshots with EE_DOC_SHOTS=1).
@@ -81,24 +81,16 @@ test('high and low tide in each stage: the banner names the next high and low ti
   await page.close();
 });
 
-test('the Attack lane picker: the south lane warned before Stage 3\'s high tide, greyed out and closed during it; the north open', { skip }, async () => {
+test('v3.19: no lane picker: an order into the south lane says it closes at high tide, then that it is closed; the north nothing', { skip }, async () => {
   const { page, errors } = await match('lastfist', 'bloomhost');
-  await page.evaluate(() => { for (let k = 0; k < 2; k++) for (let i = 0; i < 4; i++) { const e = spawnUnit(game, 0, 'rifle', 500 + i * 20, k ? 60 : -60); e.lane = k; e.holdU = e.u; e.holdV = e.v; e.moving = false; } });
-  const pick = async () => {
-    await page.evaluate(() => { paused = false; game.speed = 0; }); await page.click('#lanes [data-k="all"]'); await page.click('#cmdbar [data-c="attack"]');
-    return page.evaluate(() => [...document.querySelectorAll('#lpick button')].map(b => ({ k: +b.dataset.k, cls: b.className, dis: b.disabled, txt: b.textContent })));
-  };
+  await page.evaluate(() => { for (let i = 0; i < 4; i++) spawnUnit(game, 0, 'rifle', 500 + i * 20, 60); });
+  const go = async (u, v) => { await page.evaluate(([a, b]) => { paused = false; game.speed = 0; $('toasts').innerHTML = ''; selAll(); issueAtk(a, b); }, [u, v]); return page.evaluate(() => $('toasts').textContent); };
+  const n = await page.evaluate(() => [900, laneYOf(MAP.lanes[0], 900)]), s = await page.evaluate(() => [900, laneYOf(MAP.lanes[1], 900)]);
   await page.evaluate(([STEP, AT, t]) => { eval(AT)(t); eval(STEP)(0.3); }, [STEP, AT, T7.s3 + 2]);
-  let bs = await pick();
-  assert.ok(/warn7/.test(bs[1].cls) && !bs[1].dis && /high tide/.test(bs[1].txt), JSON.stringify(bs));
-  await page.evaluate(() => closePick());
-  await page.evaluate(([STEP, AT, t]) => { eval(AT)(t); eval(STEP)(0.3); $('toasts').innerHTML = ''; }, [STEP, AT, T7.s3 + 35]);
-  bs = await pick(); await page.evaluate(([view]) => { eval(view)(1200, 200); }, [view]); await page.evaluate(() => refreshUI(true));
-  assert.ok(/shut7/.test(bs[1].cls) && bs[1].dis && /closed/.test(bs[1].txt), JSON.stringify(bs));
-  assert.ok(!bs[0].dis);
-  await snap(page, 'south-closed');
-  await page.click('#lpick button[data-k="1"]', { force: true });
-  assert.ok(await page.isVisible('#lpick'), 'a tap on the closed lane does nothing');
+  assert.match(await go(...s), /closes at high tide/); assert.doesNotMatch(await go(...n), /tide/);
+  await page.evaluate(([STEP, AT, t]) => { eval(AT)(t); eval(STEP)(0.3); }, [STEP, AT, T7.s3 + 35]);
+  assert.match(await go(...s), /closed/); assert.doesNotMatch(await go(...n), /tide/);
+  await page.evaluate(([view]) => { eval(view)(1200, 200); refreshUI(true); }, [view]); await snap(page, 'south-closed');
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

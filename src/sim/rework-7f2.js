@@ -186,7 +186,9 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), myPow = aiPower(army), thPow = aiPower(fresh);
   const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army) || pos7f2(s, 'gate');
   const home = [hqU(s), MAP.bases[s].hq[1] || 0], gate = pos7f2(s, 'gate');
-  const K7 = siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV); // v3.18 (b7h): clearly ahead: committed to the enemy HQ (src/sim/rework-7h.js)
+  const b8 = rwB8a(g), t8 = b8 && kind === 'turtle' ? turtle8a(g, s, side, sp, army, side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !!sp.a) : null; // v3.19 (b8a): the Turtle's one committed attack (src/sim/rework-8a.js)
+  if (b8 && g.x7h) ferSee8a(g, s);
+  const K7 = t8 || siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV); // v3.18 (b7h): clearly ahead: committed to the enemy HQ (src/sim/rework-7h.js)
   // 1. the raid: kept, ended, or started
   if (raid) {
     const live = raid.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), n = raid.x !== undefined ? exRaid7g(g, s, raid) : g.nodes.find(q => q.id === raid.n); // v3.17 (b7g): a strike at an enemy expansion (src/sim/rework-7g.js)
@@ -203,7 +205,7 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   let m = sp.m, goal = null, back = 0;
   const thL = aiPower(local), myL = aiPower(myLocal) * (onPos ? A.hold : 1);
   if (g.t < sp.bk && !K7) m = 'hold'; // regrouping after a pull-back
-  else if (!err && local.length && thL > myL * (K7 ? Math.max(A.back[L0], B7H.sg.turn) : A.back[L0]) && myL > 0) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it (v3.18, b7h: committed, only when the fight there turned)
+  else if (!err && local.length && thL > myL * (K7 ? Math.max(A.back[L0], B7H.sg.turn) : A.back[L0]) && myL > 0 && !(b8 && stay8a(g, s, K7, army, myPow, fresh, c0))) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it (v3.18, b7h: committed, only when the fight there turned)
     m = 'back'; sp.bk = g.t + A.regroup; X.bk++; if (K7) { sp.k7 = null; sp.k7n = g.t + B7H.sg.again; x7h(side).off++; }
     if (side.stance === 'attack') { side.stance = 'retreat'; side.pushTo = null; side.pushMode = null; side.stanceAt = g.t; side.regroupT = g.t + A.regroup; }
     sp.a = null;
@@ -230,9 +232,11 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   }
   else if (m === 'attack') goal = K7 && sp.k7 ? siegeGoal7h(g, s, sp, K7, army, fresh, c0) : atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X); // v3.18 (b7h): the siege's route and goal
   if (m !== 'back' && m !== 'defend' && Array.isArray(goal)) goal = stage7g(g, s, sp, goal, c0, army.filter(u => !UDEF[u.type].air)); // v3.17 (b7g): a big army gathers outside a narrow opening first (src/sim/rework-7g.js)
+  const led = b8 && m === 'attack' && sp.k7 && goal && sp.a && sp.a.i >= route7f2(s, sp.a.r).length && lead8a(g, s, sp.k7, army, c0); // v3.19 (b8a): its long guns first (src/sim/rework-8a.js)
   if (g.x7h) { const f = ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal); if (f) { m = f.m; goal = f.goal; } } // v3.18 (b7h): Feral packs: clear one, wait for the enemy to weaken it, or keep off it (src/sim/rework-7h.js)
   sp.m = m; sp.at = goal;
-  if (goal === 'end') { let i = 0; for (const u of army) u.p7 = spotEnd7f2(g, u, i++); }
+  if (led) { /* its spots are set */ } else if (b8 && m === 'clear' && sp.f7) clear8a(g, s, sp.f7, g.x7h.pk[sp.f7.i], army);
+  else if (goal === 'end') { let i = 0; for (const u of army) u.p7 = spotEnd7f2(g, u, i++); }
   else if (goal) { if (NAV.on && navShut(goal[0], goal[1])) goal = navOpen(goal[0], goal[1]); let i = 0; for (const u of army) u.p7 = spot7f2(u, goal, i++, back); }
   // 3. a raid at a weakly held enemy node while the main army holds or contests
   if (!side.r7 && (m === 'hold' || m === 'contest' || m === 'choke') && m !== 'defend') raid7f2(g, s, side, army, fresh, nm, L0, kind, X);

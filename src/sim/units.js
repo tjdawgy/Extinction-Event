@@ -267,7 +267,8 @@ function updateUnit(g, u, foes, dt) {
   if (po) st = cs && cs.go ? 'adv' : cs && cs.run ? 'retreat' : (u.po || HOLD_PO).o; // 'adv': on the way, stopping to fight what it meets (a Titan plants for it)
   const p7 = NAV.q7 && !po && !runs && !ord && u.p7 ? u.p7 : null; // v3.16 (b7f2): an AI unit's goal from the positional AI (src/sim/rework-7f2.js)
   if (p7) st = 'p7';
-  if (d.pounce) pounce6h(g, u, d, st, cs, A); // v2.98 (b6h): a lunge into contact (src/sim/rework-6h.js)
+  const h8 = !!po && strict8a(g, u); if (h8 && !u.leaping) { u.holdU = u.u; u.holdV = u.v; } // v3.19 (b8a): the player's Hold: nothing below moves it (src/sim/rework-8a.js)
+  if (d.pounce && !h8) pounce6h(g, u, d, st, cs, A); // v2.98 (b6h): a lunge into contact (src/sim/rework-6h.js)
   const sp = u.bur ? (d.bore ? BORE.speed / d.speed : 1) : (d.fac === 'bloomhost' && !d.air && onCreep(g, u.side, u.u, u.v) ? CREEP.speed : 1) * (frz ? ABIL.frenzy.speed : 1) * (u.slowT > g.t ? 1 - u.slow : 1) * (u.snT > g.t ? 0 : 1) * (u.ltT > g.t ? 1 - LATCH.slow : 1) * (pin ? 0 : 1) * (u.sgN ? surgeMul(u) : 1) * (u.pcT > g.t ? B6H.pounce.mul : 1) * (u.bb6 === g.t ? B6H.brood.move : 1) * (u.fl6N ? 1 + Math.min(B6I.razor.max, u.fl6N * B6I.razor.per) : 1) * (u.wt7 && u.wt7 < 3 ? 1 - EV7B.flood.slow : 1); // v2.99 (b6i): a Razorwing flock's speed // v2.98 (b6h): Pounce, a Bile Bloom // v2.88: batch 5b swarm surge (sgN never set with b5b off) // v2.86: pinned; v2.84: Leapers latched on it // creep (v2.18), Frenzy Bloom (v2.20), a Gravemantle's slow (v2.27), a Rootheart's snare (v2.33)
   if (d.latch && (u.ltH || u.lt) && latchRide(g, u, d, side, dt)) return; // v2.84: a batch 3a Leaper in flight onto its host, or riding it
   if (u.leaping) { // mid-leap (v2.19): fly to the landing spot, nothing else
@@ -279,12 +280,13 @@ function updateUnit(g, u, foes, dt) {
   if (u.tn && tunnelStep(g, u, d, side, dt, sp)) return; // v2.83: walking to the tunnel entrance, or inside it
   if (side.hush) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.81
   if (u.qm && qMite6h(g, u, d, A, dt, sp)) return; // v2.98 (b6h): a Queen's Mite stays by her (src/sim/rework-6h.js): a Test Range side told not to fight back stands still (never set in a match)
-  if (d.swap && !pin && pxStep(g, u, side)) return; // v2.84: a batch 3a Parallax swapped places with a wounded ally
-  if (d.devour3 && ravStep(g, u, d, side, st, cs, best, A.prey, dt, sp)) return; // v2.84: a batch 3a Ravager devouring remains (or an AI's going to feed)
-  if (d.bore && boreStep(g, u, d, st, cs, foes, dt)) return;
+  if (d.swap && !pin && !h8 && pxStep(g, u, side)) return; // v2.84: a batch 3a Parallax swapped places with a wounded ally
+  if (d.devour3 && !h8 && ravStep(g, u, d, side, st, cs, best, A.prey, dt, sp)) return; // v2.84: a batch 3a Ravager devouring remains (or an AI's going to feed)
+  if (d.bore && h8) { if (u.bur) boreUp(u); }
+  else if (d.bore && boreStep(g, u, d, st, cs, foes, dt)) return;
   if (d.tunnel && ruinStep(g, u, d, side, dt, st, cs)) return; // v2.83: an AI's Ruinmaw on its way to, or at, its spot // v2.82: a Gorebore underground on its way, or erupting
   if (u.type === 'artillery') { // v2.82: the Artillery deploys before firing and packs up before moving
-    const tb = cs && cs.want ? cs.want : cs && cs.go && best && best.side === NEUTRAL ? null : best;
+    const tb = cs && cs.want ? cs.want : cs && cs.only ? null : cs && cs.go && !cs.atk && best && best.side === NEUTRAL ? null : best;
     if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t || (!!u.ex7 && sea7d(g) && !(u.ex7.at > g.t)), st === 'hold')) return; // v3.11 (b7d): an AI's Artillery packs up to walk out of the rising sea
   }
   if (u.ex7 && ex7b(g, u, d, dt, sp)) return;
@@ -303,7 +305,13 @@ function updateUnit(g, u, foes, dt) {
   if (cs && cs.run) { u.tgt = 0; u.chT = 0; moveToward(u, d, cs.run[0], cs.run[1], dt, sp); return; } // v2.73: retreating to the base rally point, holding fire and ignoring enemies
   if (p7 && p7[2] === 1 && Math.hypot(p7[0] - u.u, p7[1] - u.v) > 30) { u.tgt = 0; u.chT = 0; moveToward(u, d, p7[0], p7[1], dt, sp); return; } // v3.16 (b7f2): pulling back to a held position, holding fire
   if (cs && cs.want) { best = cs.want; close = false; } // v2.76: a target order's target in reach comes first
-  else if (cs && cs.go && best && best.side === NEUTRAL) best = null; // v2.77: on the move, relic guards are passed by (unless targeted)
+  else if (cs && cs.only) { best = null; close = false; } // v3.19 (b8a): on its way to the player's target, past everything else
+  else if (cs && cs.go && !cs.atk && best && best.side === NEUTRAL) best = null; // v2.77: on the move, relic guards are passed by (unless targeted)
+  if (po && po.g && !h8) { // v3.19 (b8a): a guarding flyer lets go of a target that led it past its leash
+    const far = (x, y) => Math.hypot(x - u.holdU, y - u.holdV) > B8A.leash + (d.range || 0);
+    if (best && (d.gn6 || d.blink || d.bombRun) && far(best.u, best.v)) best = null;
+    if (u.lvR && far(u.lvR.tu, u.lvR.tv)) { u.lvR = undefined; u.lvB = 0; }
+  }
   if (!(cs && cs.want)) { // v2.86 (batch 4a): an AI's aims for its Snipers, Marksmen, Bilecasters and Gunships; Axiarch units switch to a marked target in reach
     if (best && !side.direct) best = aim4(g, u, d, best, foes);
     best = markSwitch(g, u, d, best);
@@ -311,8 +319,8 @@ function updateUnit(g, u, foes, dt) {
   }
   // v2.87 (batch 4b): the AI's aims for Sovereigns, Brood Tyrants and Worldrenders; Leviathan runs, Worldrender landings, the AI's escorts and Voidcarriers
     if (!side.direct && !(cs && cs.want) && (best ? !d.lands || best.kind === 'b' : d.lands && !u.lnd && st !== 'retreat')) best = aim4b(g, u, d, best, foes); // an AI's Worldrender fights units in reach from the air, and picks the building it lands on
-    if (rw4bStep(g, u, d, side, st, cs, best, A, dt, sp)) return;
-  if ((u.r6 || u.hb6) && (fire6i(g, u, d, side, st, cs, po, best, home, dt, sp))) return; // v2.99 (b6iresp): the reworked response (src/sim/rework-6i.js) // v2.97 (b6g): under fire from beyond its reach: charge or pull back (src/sim/rework-6g.js)
+    if ((!h8 || u.lnd) && rw4bStep(g, u, d, side, st, cs, best, A, dt, sp)) return;
+  if ((u.r6 || u.hb6) && !h8 && (fire6i(g, u, d, side, st, cs, po, best, home, dt, sp))) return; // v2.99 (b6iresp): the reworked response (src/sim/rework-6i.js) // v2.97 (b6g): under fire from beyond its reach: charge or pull back (src/sim/rework-6g.js)
   if (st === 'retreat' && Math.abs(home - u.u) > 12) {
     if (!RETREAT.fire) { u.tgt = 0; u.chT = 0; }
     else if (best && u.cd <= 0) { fire(g, u, best, d); u.cd = d.cd * rand(0.9, 1.1); } // the v2.34 rule, for the tests' fixed replays
@@ -321,24 +329,25 @@ function updateUnit(g, u, foes, dt) {
   }
   if (u.aiWait > g.t && !p7 && !best && !(MECH7C.on && d.chase && A.prey && Math.hypot(A.prey.u - u.u, A.prey.v - u.v) <= MECH7C.holdR + d.range)) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.43: a holding melee unit still engages within holdR (falls through to the chase below) // v2.40: a Default AI holds a front-runner until its army catches up (fights only what is in reach, never chases)
   if (d.exile && sevStep(g, u, foes, st)) { u.moving = false; return; } // v2.82: a Severance's rift orb, when a group is worth it
-  if (d.latch && !pin && latchJump(g, u, d, st, cs, foes, best, dt, sp, side)) return; // v2.84: a batch 3a Leaper leaps onto a host
+  if (d.latch && !pin && !h8 && latchJump(g, u, d, st, cs, foes, best, dt, sp, side)) return; // v2.84: a batch 3a Leaper leaps onto a host
   if (d.rsChain && u.rsH && !u.leaping && rsOut(g, u, best, st, cs)) return; // v2.85: out on a strike with nothing left in reach: home
-  if (d.rsChain && !pin && rsJump(g, u, d, st, cs, foes, best, dt, sp, side)) return; // v2.84: a batch 3a Riftstalker's strike onto a ranged unit
-  if (d.trample && !pin && trampleGo(g, u, d, st, cs, foes, best, side)) return; // v2.85: a batch 3b Dreadthorn's charge
+  if (d.rsChain && !pin && !h8 && rsJump(g, u, d, st, cs, foes, best, dt, sp, side)) return; // v2.84: a batch 3a Riftstalker's strike onto a ranged unit
+  if (d.trample && !pin && !h8 && trampleGo(g, u, d, st, cs, foes, best, side)) return; // v2.85: a batch 3b Dreadthorn's charge
   if (d.barrier && !side.direct && u.bsG && !best && st !== 'retreat' && !(cs && cs.run) && bastionGuard(g, u, d, dt, sp)) return; // v2.85: an AI's Bastion screening its ranged units
   if (d.swap && !side.direct && u.pxG && !best && !A.prey && st !== 'retreat' && !(cs && cs.run) && pxGuard(g, u, d, dt, sp)) return; // v2.84: an AI's Parallax beside the unit it guards
   if (d.blink) { if (cs && cs.want) u.wwK = cs.want.id; else best = ww6g(g, u, d, best); } // v2.97 (b6g): a Wraithwing keeps its target through its hops (a target order's target is the one it keeps)
-  if (d.tm6 && talon6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Talonmaw's Snatch, Rend and dive (src/sim/rework-6i.js)
-  if (d.gn6 && gnat6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Gnatcloud flies onto its target (its cloud does the damage)
+  if (d.tm6 && !h8 && talon6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Talonmaw's Snatch, Rend and dive (src/sim/rework-6i.js)
+  if (d.gn6 && !h8 && gnat6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Gnatcloud flies onto its target (its cloud does the damage)
   if (!best && d.melee && u.k6s) best = ring7best(g, u, d); // v3.07 (b7ring): a Skitterling or Mite on a big target's second ring strikes from there
   const act = !(u.phT > g.t) && !d.siege && !u.bur; // v2.82: a burrowed Gorebore doesn't fight // v2.37: a phased Wraithwing can't fire (P13); a Titan fires only when planted (P8)
   u.tgt = best && act ? best.id : 0;
   if (!best || best.id !== u.chTgt || !act) u.chT = 0; // the Astral Marksman's charge starts over on a new target (v2.27)
   if (best && act) {
+    if (po && po.g && !d.chase) u.g8 = best.id; // v3.19 (b8a): what a guarding unit may follow, within its leash
     u.moving = false;
     if (Math.abs(best.u - u.u) > 1) u.face = best.u >= u.u ? 1 : -1;
     if (d.swing) { const air = best.kind === 'u' && UDEF[best.type].air ? 1 : 0; if (air !== u.aimAir) { u.aimAir = air; u.cd = Math.max(u.cd, d.swing); } } // the Hydra's guns swing between ground and air
-    if (d.blink) { wwFight(g, u, d, best); return; } // v2.86: a batch 4a Wraithwing hops around its target, firing as it lands
+    if (d.blink && !h8) { wwFight(g, u, d, best); return; } // v2.86: a batch 4a Wraithwing hops around its target, firing as it lands
     if (u.cd <= 0 && d.charge) { // v2.27: a visible charge-up on the same target before each shot
       if (!u.chT) { u.chT = g.t + d.charge; u.chTgt = best.id; }
       else if (g.t >= u.chT) { fire(g, u, best, d); u.cd = d.cd * rand(0.9, 1.1); u.chT = 0; }
@@ -355,6 +364,7 @@ function updateUnit(g, u, foes, dt) {
     }
     return;
   }
+  if (h8) { u.moving = false; return; } // v3.19 (b8a): Hold
   if (close && !u.bur) { u.moving = false; return; } // artillery: enemy is inside minimum range
   if (d.chase && !u.bur && st !== 'move' && !(st === 'hold' && u.holdU !== undefined) && !(cs && cs.chase)) { // melee (v2.17): close on the nearest enemy it can see and hurt (v2.76: not when it has a target to close on)
     let prey = A.prey !== undefined ? A.prey : acquire(g, u, { ...d, range: d.chase }, foes).best;
@@ -367,14 +377,15 @@ function updateUnit(g, u, foes, dt) {
         if (d.fade) { u.fu = u.u; u.fv = u.v; u.fadeArm = 1; if (d.rsChain) { u.rsH = 1; u.rsC = 0; } } // P5: remember where it leapt from (v2.84: out on a strike)
         return; }
     }
-    if (prey && !(cs && cs.go && prey.side === NEUTRAL)) { if (!(d.melee && melee6k(g, u, d, prey, dt, sp))) moveToward(u, d, prey.u, prey.v, dt, sp); return; } // v3.05 (b6k): to its own contact spot
+    if (prey && !(cs && cs.go && !cs.atk && prey.side === NEUTRAL)) { if (!(d.melee && melee6k(g, u, d, prey, dt, sp))) moveToward(u, d, prey.u, prey.v, dt, sp); return; } // v3.05 (b6k): to its own contact spot
   } else if (d.chase && !u.bur && MECH7C.on && (st === 'move' || (st === 'hold' && u.holdU !== undefined))) { // v2.43: on Hold or a Regroup flag a melee unit engages
     // enemies within holdR of the spot it holds, and never chases further; with none, it walks back to its spot (below)
     const [hu, hv] = st === 'move' ? slotOf(u, ord) : [u.holdU, u.holdV];
     const prey = A.prey !== undefined ? A.prey : acquire(g, u, { ...d, range: d.chase }, foes).best;
-    if (prey && Math.hypot(prey.u - hu, prey.v - hv) <= MECH7C.holdR + d.range) { if (!(d.melee && melee6k(g, u, d, prey, dt, sp))) moveToward(u, d, prey.u, prey.v, dt, sp); return; } // v3.05 (b6k): to its own contact spot
+    if (prey && Math.hypot(prey.u - hu, prey.v - hv) <= holdR8a(u) + d.range) { if (!(d.melee && melee6k(g, u, d, prey, dt, sp))) moveToward(u, d, prey.u, prey.v, dt, sp); return; } // v3.05 (b6k): to its own contact spot
   }
   if (cs && cs.go) { if ((cs.chase && d.melee) && melee6k(g, u, d, cs.chase, dt, sp)) return; /* v3.05 (b6k): a melee unit's target: its own contact spot */ if (!moveToward(u, d, cs.go[0], cs.go[1], dt, sp)) u.face = dir; return; } // v2.76: on its way (nothing to fight right here)
+  if (po && po.g && !best && !d.chase && !pin && chase8a(g, u, d, dt, sp)) return; // v3.19 (b8a)
   let tu = home, tv = u.laneV;
   if (u.id === side.scoutId && side.scoutU != null && st !== 'retreat') tu = side.scoutU; // v2.38: a Default AI's scout
   else if (st === 'run' && capBusy(side, u.id)) { const T = side.capT && side.capT.ids.includes(u.id) ? side.capT : side.capT2 && side.capT2.ids.includes(u.id) ? side.capT2 : side.capN && side.capN.ids.includes(u.id) ? side.capN : side.cap7 && side.cap7.ids.includes(u.id) ? side.cap7 : side.xg7 && side.xg7.ids.includes(u.id) ? side.xg7 : side.relicG; /* v3.17: xg7 (b7g), an expansion claim group */ /* v3.07: cap7 (b7a) */ /* v2.97: capN (b6g) */ tu = T.u + ((u.id * 37) % 5 - 2) * 10; tv = T.v + ((u.id * 53) % 5 - 2) * 8; } // v2.67: a capture group stands on its node (v2.70: either group)

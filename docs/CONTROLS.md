@@ -9,11 +9,15 @@ Attack picks a lane, units always engage while moving (Retreat excepted), units 
 box replaces the lasso, double-tap selects only what is on screen, a tap on an enemy targets it, and three control groups.
 KNOWN_ISSUES.md "Army controls redesign".*
 
+*v3.19 (batch 8a) made them StarCraft-style, on every map: a tap is **Move** (no stopping, no chasing), **Attack** takes a spot
+(an attack-move that stays there), **Hold** never moves, the lane picker is gone, and pressing and holding a unit selects its
+whole type. All of it sits behind `REWORK.b8a`; a match saved before v3.19 keeps its old orders.*
+
 The old controls were clunky on multi-lane maps: commands lived in the Army tab, too many orders overlapped (the global
 stance, group and type orders, squad orders, Regroup, Rally, Send damaged home), and key actions hid in long-presses.
 
 **The principle:** the player selects units, then tells them where to go or what to do. Nothing moves on its own; the only
-automatic behaviours are Attack, Hold and Retreat.
+automatic behaviours are Attack, Hold and Retreat. Nothing overrides a direct order.
 
 ## Screen layout (landscape)
 
@@ -57,6 +61,8 @@ clears it.
 - **Double-tap a unit** to select all your units of that type **visible on screen** (not the ones scrolled out of view).
   There is no triple tap and no waiting for more taps: the first tap selects at once, the second (within 350 ms, on the
   same type) widens it.
+- **Press and hold a unit** (about half a second, without moving): every unit of its type **on the whole map** (v3.19). A second ring
+  fills round the finger. Moving the finger before it fills makes it the box instead.
 - **Rectangle box:** press and hold on the battlefield for a moment (a ring fills under the finger, as before), then drag:
   a box is drawn from the corner where the finger went down to where it is now, like a mouse on a computer. On release the
   units inside the box are selected. A quick drag still scrolls the camera; the short hold is what tells a box from a
@@ -70,34 +76,33 @@ clears it.
 
 ## Commands for the selected units
 
-- **Tap a spot on the battlefield:** they move there and hold. On the way they **stop to fight** enemies they meet (an
-  enemy in weapon range; melee units close on one nearby), then carry on. Once there they spread into a loose cluster
-  around the spot (see Spacing) and fight anything in range.
-- **Tap an enemy** (a unit, a building or a relic guard you can see): they go and attack that target, fighting enemies
-  they meet on the way. Once it is dead they **Hold** where they are, unless an enemy static defence (an HQ's gun, a
+- **Tap a spot = Move:** they go straight there without stopping to fight or chasing anyone. There each takes its own space (see
+  Spacing) and **guards** it, as after an attack-move.
+- **Tap an enemy** (a unit, a building or a relic guard you can see): they go straight for that target, past
+  everything else (a unit that can't hurt it fights what it meets). Once it is dead they stay where they are, unless an enemy static defence (an HQ's gun, a
   Turret, a bunker or another faction's equivalent: any finished enemy building with a gun) can reach any unit of the
   group. Then the whole group (the units given that target) **falls back** toward its own base, along the lane it is in,
   to just outside the reach of every enemy defence (a small margin past each gun's range, which depends on the unit:
   aircraft against anti-air range, units a gun can't hurt don't count), each to its own spot (spacing), holding its fire
   on the way like Retreat (or it would stop to fight the defence), and holds there (v2.80). If the target slips out of
   sight they go to where it was last seen and hold there if it is gone.
-- **Attack:**
-  - On a multi-lane map, tapping Attack shows the lanes (N, C, S) as buttons, stacked as on the map, with the lane nearest
-    the selected units highlighted (the lane most of them are nearest; ties go north first). Tapping a lane sends the
-    units to it and they attack down it, fighting their way to the enemy base. Tapping anywhere else cancels (that tap
-    does nothing else) and keeps the selection.
-  - On Classic, Attack goes down the single lane at once.
-- **Hold:** they stop and fight anything in range (melee units step out to enemies close to the spot they hold). Units
-  standing on top of each other step apart into their own spaces.
-- **Retreat:** they return to the **base rally point**, holding their fire and ignoring enemies, and hold there. Retreat is
-  the only order that ignores enemies.
+- **Attack, then tap a spot = attack-move,** on every map: they fight everything they meet on the way, carry on to the spot and
+  **stay there**. Guarding a spot, they fight what comes into range, follow it no further than about 150 px (`B8A.leash`), then
+  return to **that spot**, never to where they started.
+  - After Attack a banner under the top bar asks for the spot. Attack again, or Cancel, calls it off and keeps the selection.
+  - On an **open map** the spot can be a tap on the minimap (the corner one or the top bar's).
+  - An order into a lane that an event has closed or is about to close says so in its message.
+- **Hold:** they stand exactly where they are, never move, and fire at enemies in range. Nothing pushes them aside; friends walk
+  round them.
+- **Retreat:** they return to the **base rally point**, holding their fire and ignoring enemies, and hold there. Move
+  ignores enemies too, but ends at the spot you tap.
 
-A unit has exactly one order. Units that were never ordered (new units) hold.
+A unit has exactly one order. Units that were never ordered (new units) guard the spot they gather at.
 
 ## Spacing
 
 Units never stack into one spot. Wherever they gather (the base rally point, a tapped spot, a depot, beside a forward
-Barracks, where Hold finds them) each unit takes its own space in a loose cluster:
+Barracks, after a Move) each unit takes its own space in a loose cluster:
 
 - Each unit type has a footprint sized from its body (small infantry close together, Titans and other big units further
   apart); two units stand at least the sum of their footprints apart, measured as they appear on screen.
@@ -115,12 +120,12 @@ Barracks, where Hold finds them) each unit takes its own space in a loose cluste
 ## New units
 
 - Trained units gather at **one rally point in the middle of the player's base** (the map's rally point, where the lanes
-  meet) and **wait on Hold** until the player orders them, each in its own space.
+  meet) and **guard it** until the player orders them, each in its own space.
 - Units trained at a **forward Barracks** (each faction's Barracks role on a forward pad) gather beside it instead and
-  wait on Hold.
+  guard it.
 - Units that appear somewhere else (an Axiarch warp-in at the warp point, Emergency Brood, Mites, Cloudwing offspring)
   hold where they appear, stepping apart if they would stack.
-- There are no lane flags, no active lane and no "Training to N": the lane is chosen when the player gives Attack.
+- There are no lane flags, no active lane and no "Training to N": the player's tap says where they go.
 
 ## Control groups
 
@@ -128,7 +133,7 @@ Barracks, where Hold finds them) each unit takes its own space in a loose cluste
 - **Hold a slot** (about half a second) to save the current selection into it; the slot flashes and a toast confirms
   ("Group 2: 12 units"). With nothing selected, holding a slot only explains how.
 - **Tap a slot** to select that group (it replaces the current selection). **Double-tap** it to jump the camera to the
-  group (the first tap has already selected it; no waiting).
+  group, up and down too on the deep and open maps (the first tap has already selected it; no waiting).
 - Each slot shows its unit count. Dead units drop out; new units are never added on their own. An empty slot shows a dash.
 - Groups are saved with the match and survive save and load.
 
@@ -141,8 +146,8 @@ flag and moving them, the active lane and "Training to N", the lasso, and double
 
 ## Classic
 
-The All button and a unit count (no lane entries), plus all selection methods, commands and control groups. Attack goes
-down the single lane without a picker. Retreat goes to the base rally point.
+The All button and a unit count (no lane entries), plus all selection methods, commands and control groups. Attack takes a
+spot, as on every map. Retreat goes to the base rally point.
 
 ## Rules for the build
 

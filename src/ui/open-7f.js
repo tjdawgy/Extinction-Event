@@ -18,7 +18,7 @@ function home7f() { // the camera on the middle of your base (the HQ and its pad
 function pan7fC() { let x = 0, y = 0; for (const p of P7F.pts.values()) { x += p.x; y += p.y; } const n = Math.max(1, P7F.pts.size); return [x / n, y / n]; }
 function pan7fStart(e) { // a second finger while the first one's gesture is live
   if (!gest || !open7f()) return false;
-  clearTimeout(gest.armT);
+  clearTimeout(gest.armT); clearTimeout(gest.longT);
   P7F.pts.clear(); P7F.pts.set(gest.id, { x: gest.lx, y: gest.ly });
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   P7F.pts.set(e.pointerId, localXY(e)); [P7F.cx, P7F.cy] = pan7fC();
@@ -36,12 +36,19 @@ function pan7fEnd(e) {
   P7F.pts.delete(e.pointerId); if (P7F.pts.size < 2) { P7F.on = false; P7F.pts.clear(); } // the finger left behind does nothing until it lifts
   return true;
 }
+// v3.19 (batch 8a): while Attack waits for its spot, a tap on an open map's minimap (the corner's or the top bar's) is that spot
+function mmAtk8a(el, e) {
+  if (!atk7f || !MAP.open || paused || !ctlOn() || !selLive().length) return false;
+  const r = el.getBoundingClientRect(), k = (r.width - 8) / (UMAX - UMIN);
+  issueAtk(clamp(UMIN + (e.clientX - r.left - 4) / k, 0, L), mmV(e.clientY - r.top, r.height)); TUT.sig.mmAtk = true;
+  return true;
+}
 let mm7fDrag = false;
 function mm7fJump(e) {
   const r = mm7f.getBoundingClientRect(), k = (r.width - 8) / (UMAX - UMIN), u = UMIN + (e.clientX - r.left - 4) / k, v = mmV(e.clientY - r.top, r.height);
   camTouched = true; cam.x = u; cam.vx = 0; cam.y = v * DY - (Y_TOP + Y_BOT) / 2; clampCam();
 }
-mm7f.addEventListener('pointerdown', e => { e.stopPropagation(); mm7fDrag = true; try { mm7f.setPointerCapture(e.pointerId); } catch (_) {} mm7fJump(e); });
+mm7f.addEventListener('pointerdown', e => { e.stopPropagation(); if (mmAtk8a(mm7f, e)) return; mm7fDrag = true; try { mm7f.setPointerCapture(e.pointerId); } catch (_) {} mm7fJump(e); });
 mm7f.addEventListener('pointermove', e => { if (mm7fDrag) mm7fJump(e); });
 mm7f.addEventListener('pointerup', () => { mm7fDrag = false; });
 mm7f.addEventListener('pointercancel', () => { mm7fDrag = false; });
@@ -71,17 +78,18 @@ function ping7f(g) {
     P7F.last[k] = g.t; alerts.pings.push({ u: e.u, v: e.v, t: g.t, kind: 'unit' }); if (alerts.pings.length > 8) alerts.pings.shift();
   }
 }
-// Attack on an open map (v3.14): the button, then a tap on a spot (ctlFieldTap issues the attack-move); the aim banner says so, and
+// Attack (v3.14 on an open map, v3.19 on every map): the button, then a tap on a spot (ctlFieldTap issues the attack-move); the aim banner says so, and
 // Cancel or Attack again leaves it
 let atk7f = false;
 function atk7fStart() {
   if (!ctlOn() || !selLive().length) return;
   endAim(); atk7f = true;
-  $('aimName').textContent = 'Attack'; $('aimTxt').textContent = 'Tap a spot: they attack-move there, fighting what they meet'; $('aim').classList.remove('hide');
+  $('aimName').textContent = 'Attack'; $('aimTxt').textContent = MAP.open ? ': tap a spot or the minimap' : ': tap a spot; they fight their way there'; $('aim').classList.remove('hide');
+  document.body.classList.add('atk8'); // v3.19 (b8a): under the top bar, clear of the field; taps go through it (not through Cancel)
   const b = $('cmdbar').querySelector('[data-c="attack"]'); if (b) b.classList.add('on');
 }
 function atk7fEnd() {
-  if (!atk7f) return; atk7f = false;
+  if (!atk7f) return; atk7f = false; document.body.classList.remove('atk8');
   if (!aim && !wpt) $('aim').classList.add('hide');
   const b = $('cmdbar').querySelector('[data-c="attack"]'); if (b) b.classList.remove('on');
 }

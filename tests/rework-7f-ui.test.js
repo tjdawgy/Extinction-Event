@@ -135,8 +135,8 @@ test('Attack, then a tap on a spot: an attack-move there (no lane picker); a gro
   await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(380); await page.mouse.move(b[2], b[3], { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(80);
   assert.strictEqual((await sel(page)).length, 12);
   await page.click('#cmdbar [data-c="attack"]'); await page.waitForTimeout(80);
-  const a = await page.evaluate(() => ({ aim: !$('aim').classList.contains('hide'), txt: $('aimTxt').textContent, pick: !$('lpick').classList.contains('hide') }));
-  assert.ok(a.aim && /Tap a spot/.test(a.txt) && !a.pick, `the aim banner, not the lane picker ${JSON.stringify(a)}`);
+  const a = await page.evaluate(() => ({ aim: !$('aim').classList.contains('hide'), txt: $('aimTxt').textContent, pick: !!document.getElementById('lpick') }));
+  assert.ok(a.aim && /tap a spot/.test(a.txt) && !a.pick, `the aim banner, not the lane picker ${JSON.stringify(a)}`);
   const [tx, ty] = await page.evaluate(() => __gscr(900, -60)); await page.mouse.click(tx, ty); await page.waitForTimeout(80);
   const o = await page.evaluate(ids => ids.map(i => game.ents.find(e => e.id === i).po), ids);
   assert.ok(o.every(p => p.o === 'attack' && p.au != null && Math.hypot(p.au - 900, p.av + 60) < 120), JSON.stringify(o[0]));

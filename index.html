@@ -158,7 +158,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .ab.src{border-color:var(--ac);border-style:dashed} /* the ability that started the shared cooldown */
 .ab.shake{animation:shake .3s}
 #aim{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);display:flex;align-items:center;gap:0;padding:6px 6px 6px 12px;border-radius:12px;background:rgba(12,18,34,.92);border:1px solid var(--ac);color:#e6eefc;font-size:13px;white-space:nowrap;pointer-events:auto}
-#aim b{color:#fff} #aimX{margin-left:10px;height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.1);font-weight:700}
+#aim b{color:#fff} .atk8 #aim{top:calc(env(safe-area-inset-top,0px) + 53px);bottom:auto;padding:3px 3px 3px 12px;pointer-events:none} .atk8 #aimX{pointer-events:auto;position:relative} .atk8 #aimX::after{content:'';position:absolute;inset:-6px} .atk8 #toasts{top:calc(env(safe-area-inset-top,0px) + 96px)} /* v3.19 */ #aimX{margin-left:10px;height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.1);font-weight:700}
 @media (max-height:380px){#abil{gap:5px}.ab{width:46px;height:46px}.ab svg{width:20px;height:20px;margin-top:4px}}
 #info .ih{display:flex;align-items:center;gap:8px}
 #info .ih b{font-size:14.5px}
@@ -412,13 +412,6 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #grps button.saved{animation:grpSaved .8s ease-out}
 @keyframes grpSaved{0%{background:#1f6f3a;border-color:#5dff9a;box-shadow:0 0 0 3px rgba(93,255,154,.7)}100%{box-shadow:0 0 0 0 rgba(93,255,154,0)}}
 .spectate #grps{display:none}
-#lpick{position:fixed;inset:0;z-index:7;pointer-events:auto;background:rgba(3,6,14,.18)} #lpick.hide{display:none} /* v2.77: the Attack lane picker; a tap outside its box cancels */
-#lpick .lpbox{position:absolute;display:flex;flex-direction:column;gap:5px;padding:6px;background:rgba(12,22,40,.97);border:1px solid rgba(255,77,77,.6);border-radius:13px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-#lpick small{color:#ffd6d6;font-size:11px;font-weight:700;text-align:center;line-height:1.2} #lpick .lpbox.tight{gap:3px;padding:4px} #lpick .lpbox.tight small{display:none} /* short screens: no title, so the lanes fit between the top bar and the command bar */
-#lpick button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(30,46,76,.85);color:var(--text);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px}
-#lpick button i{font-style:normal;font-size:10px;font-weight:700;color:var(--muted)}
-#lpick button.warn7{border-color:#ff9a3d} #lpick button i.warn7{color:#ffb36b} #lpick button.shut7{opacity:.45;background:rgba(40,44,54,.85);border-style:dashed;color:#9aa3b5} #lpick button i.shut7{color:#c7ccd8} /* v3.08 (b7b): a lane being consumed, a closed one */
-#lpick button.near{background:#3a1616;border-color:#ff6b6b;box-shadow:inset 0 0 0 1.5px #ff6b6b;color:#ffd6d6} #lpick button.near i{color:#ffb0b0}
 #cmdbar>button{flex:0 1 96px;min-width:64px;border-radius:10px;border:1px solid var(--line);background:rgba(30,46,76,.85);color:var(--text);font-weight:800;font-size:14px}
 #cmdbar>button[data-c="attack"]{background:#3a1616;border-color:rgba(255,77,77,.7);color:#ffd6d6}
 #cmdbar>button[data-c="retreat"]{background:#3a3014;border-color:rgba(255,211,77,.6);color:#ffeab0}
@@ -558,7 +551,6 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
     <div id="ext" class="hide" aria-live="assertive"></div>
     <div id="od" class="hide" role="status" aria-label="Overdrive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2 3 3.5-1 .5 3.6 3.4 1.3-1.6 3.1 1.6 3.1-3.4 1.3-.5 3.6-3.5-1-2 3-2-3-3.5 1-.5-3.6L2.6 15l1.6-3.1L2.6 8.9 6 7.6 6.5 4l3.5 1z" fill="#ffaa3c"/><circle cx="12" cy="12" r="3.6" fill="#2a1606"/><path d="M13 8l-3 5h2.4l-1 3.5 3-5h-2.4z" fill="#fff1c8"/></svg><b>Overdrive</b><span id="odT"></span></div>
     <div id="abil" class="hide" aria-label="Commander abilities"></div>
-    <div id="lpick" class="hide" role="dialog" aria-label="Attack down which lane?"><div class="lpbox"><small>Attack down</small></div></div>
     <div id="aim" class="hide" role="status"><b id="aimName"></b><span id="aimTxt"></span><button id="aimX">Cancel</button></div>
     <div id="fps7" class="hide" aria-hidden="true"></div>
     <div id="mm7f" class="hide"><canvas id="mmc7f" aria-label="Map: tap or drag to move the view"></canvas><button id="bHome7f" aria-label="Back to your base"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 10.5L10 4l7 6.5M5.5 9v7h3.5v-4.5h2V16h3.5V9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button></div>
@@ -1138,7 +1130,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.18'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.19'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -2515,9 +2507,9 @@ function updateVision(g) {
     const reveal = MAP_2D ? (u, r, v) => { // v2.63: a circle of sight, a span per row
       for (let row = fogRow(v - r), r1 = fogRow(v + r); row <= r1; row++) { const y = FOG_Y0 + row * FOG_CELL + FOG_CELL / 2, dy = y - v; if (dy > r || dy < -r) continue; const dx = Math.sqrt(r * r - dy * dy), b = row * FOG_NX; vis.fill(1, b + fogCol(u - dx), b + fogCol(u + dx) + 1); }
     } : (u, r) => { for (let i = cellOf(u - r), b = cellOf(u + r); i <= b; i++) vis[i] = 1; };
-    const sm = sightMul(g); // v2.72: heavy fog
-    for (const e of g.ents) if (e.side === s && e.hp > 0) reveal(e.u, sightOf(e) * sm, e.v);
-    for (const n of g.nodes) if (n.owner === s) reveal(n.u, n.sight ? n.sight * (sm < 1 ? COND.heavyFog.tower : 1) : NODE_SIGHT * sm, n.v); // v2.65: a watchtower sees further
+    const sm = sightMul(g), b8 = rwB8a(g); // v2.72: heavy fog; v3.19 (b8a): every unit sees 1.5 × as far (sight8a), Watchtowers further still
+    for (const e of g.ents) if (e.side === s && e.hp > 0) reveal(e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm, e.v);
+    for (const n of g.nodes) if (n.owner === s) reveal(n.u, n.sight ? tower8a(g, n) * (sm < 1 ? COND.heavyFog.tower : 1) : NODE_SIGHT * sm, n.v); // v2.65: a watchtower sees further
     if (sm < 1) { // v2.72 (heavy fog): explored ground fades back to unexplored after COND.heavyFog.fade s out of sight
       const T = f.expT || (f.expT = new Float64Array(FOG_N).fill(g.t)), fade = COND.heavyFog.fade;
       for (let i = 0; i < FOG_N; i++) { if (vis[i]) { exp[i] = f.seen[i] = 1; T[i] = g.t; } else if (exp[i] && g.t - T[i] > fade) exp[i] = 0; }
@@ -2549,6 +2541,7 @@ function update(g, dt) {
   RNG.g = g; // v2.50
   updateFx(g, dt);
   if (g.over) return;
+  nav8a(g); // v3.19 (b8a): Frontier's cliff tip
   refreshShields(g);
   updateVision(g);
   if (g.countdown > 0) { // GET READY: orders can be queued, but nothing progresses and the AI waits
@@ -3164,7 +3157,8 @@ function updateUnit(g, u, foes, dt) {
   if (po) st = cs && cs.go ? 'adv' : cs && cs.run ? 'retreat' : (u.po || HOLD_PO).o; // 'adv': on the way, stopping to fight what it meets (a Titan plants for it)
   const p7 = NAV.q7 && !po && !runs && !ord && u.p7 ? u.p7 : null; // v3.16 (b7f2): an AI unit's goal from the positional AI (src/sim/rework-7f2.js)
   if (p7) st = 'p7';
-  if (d.pounce) pounce6h(g, u, d, st, cs, A); // v2.98 (b6h): a lunge into contact (src/sim/rework-6h.js)
+  const h8 = !!po && strict8a(g, u); if (h8 && !u.leaping) { u.holdU = u.u; u.holdV = u.v; } // v3.19 (b8a): the player's Hold: nothing below moves it (src/sim/rework-8a.js)
+  if (d.pounce && !h8) pounce6h(g, u, d, st, cs, A); // v2.98 (b6h): a lunge into contact (src/sim/rework-6h.js)
   const sp = u.bur ? (d.bore ? BORE.speed / d.speed : 1) : (d.fac === 'bloomhost' && !d.air && onCreep(g, u.side, u.u, u.v) ? CREEP.speed : 1) * (frz ? ABIL.frenzy.speed : 1) * (u.slowT > g.t ? 1 - u.slow : 1) * (u.snT > g.t ? 0 : 1) * (u.ltT > g.t ? 1 - LATCH.slow : 1) * (pin ? 0 : 1) * (u.sgN ? surgeMul(u) : 1) * (u.pcT > g.t ? B6H.pounce.mul : 1) * (u.bb6 === g.t ? B6H.brood.move : 1) * (u.fl6N ? 1 + Math.min(B6I.razor.max, u.fl6N * B6I.razor.per) : 1) * (u.wt7 && u.wt7 < 3 ? 1 - EV7B.flood.slow : 1); // v2.99 (b6i): a Razorwing flock's speed // v2.98 (b6h): Pounce, a Bile Bloom // v2.88: batch 5b swarm surge (sgN never set with b5b off) // v2.86: pinned; v2.84: Leapers latched on it // creep (v2.18), Frenzy Bloom (v2.20), a Gravemantle's slow (v2.27), a Rootheart's snare (v2.33)
   if (d.latch && (u.ltH || u.lt) && latchRide(g, u, d, side, dt)) return; // v2.84: a batch 3a Leaper in flight onto its host, or riding it
   if (u.leaping) { // mid-leap (v2.19): fly to the landing spot, nothing else
@@ -3176,12 +3170,13 @@ function updateUnit(g, u, foes, dt) {
   if (u.tn && tunnelStep(g, u, d, side, dt, sp)) return; // v2.83: walking to the tunnel entrance, or inside it
   if (side.hush) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.81
   if (u.qm && qMite6h(g, u, d, A, dt, sp)) return; // v2.98 (b6h): a Queen's Mite stays by her (src/sim/rework-6h.js): a Test Range side told not to fight back stands still (never set in a match)
-  if (d.swap && !pin && pxStep(g, u, side)) return; // v2.84: a batch 3a Parallax swapped places with a wounded ally
-  if (d.devour3 && ravStep(g, u, d, side, st, cs, best, A.prey, dt, sp)) return; // v2.84: a batch 3a Ravager devouring remains (or an AI's going to feed)
-  if (d.bore && boreStep(g, u, d, st, cs, foes, dt)) return;
+  if (d.swap && !pin && !h8 && pxStep(g, u, side)) return; // v2.84: a batch 3a Parallax swapped places with a wounded ally
+  if (d.devour3 && !h8 && ravStep(g, u, d, side, st, cs, best, A.prey, dt, sp)) return; // v2.84: a batch 3a Ravager devouring remains (or an AI's going to feed)
+  if (d.bore && h8) { if (u.bur) boreUp(u); }
+  else if (d.bore && boreStep(g, u, d, st, cs, foes, dt)) return;
   if (d.tunnel && ruinStep(g, u, d, side, dt, st, cs)) return; // v2.83: an AI's Ruinmaw on its way to, or at, its spot // v2.82: a Gorebore underground on its way, or erupting
   if (u.type === 'artillery') { // v2.82: the Artillery deploys before firing and packs up before moving
-    const tb = cs && cs.want ? cs.want : cs && cs.go && best && best.side === NEUTRAL ? null : best;
+    const tb = cs && cs.want ? cs.want : cs && cs.only ? null : cs && cs.go && !cs.atk && best && best.side === NEUTRAL ? null : best;
     if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t || (!!u.ex7 && sea7d(g) && !(u.ex7.at > g.t)), st === 'hold')) return; // v3.11 (b7d): an AI's Artillery packs up to walk out of the rising sea
   }
   if (u.ex7 && ex7b(g, u, d, dt, sp)) return;
@@ -3200,7 +3195,13 @@ function updateUnit(g, u, foes, dt) {
   if (cs && cs.run) { u.tgt = 0; u.chT = 0; moveToward(u, d, cs.run[0], cs.run[1], dt, sp); return; } // v2.73: retreating to the base rally point, holding fire and ignoring enemies
   if (p7 && p7[2] === 1 && Math.hypot(p7[0] - u.u, p7[1] - u.v) > 30) { u.tgt = 0; u.chT = 0; moveToward(u, d, p7[0], p7[1], dt, sp); return; } // v3.16 (b7f2): pulling back to a held position, holding fire
   if (cs && cs.want) { best = cs.want; close = false; } // v2.76: a target order's target in reach comes first
-  else if (cs && cs.go && best && best.side === NEUTRAL) best = null; // v2.77: on the move, relic guards are passed by (unless targeted)
+  else if (cs && cs.only) { best = null; close = false; } // v3.19 (b8a): on its way to the player's target, past everything else
+  else if (cs && cs.go && !cs.atk && best && best.side === NEUTRAL) best = null; // v2.77: on the move, relic guards are passed by (unless targeted)
+  if (po && po.g && !h8) { // v3.19 (b8a): a guarding flyer lets go of a target that led it past its leash
+    const far = (x, y) => Math.hypot(x - u.holdU, y - u.holdV) > B8A.leash + (d.range || 0);
+    if (best && (d.gn6 || d.blink || d.bombRun) && far(best.u, best.v)) best = null;
+    if (u.lvR && far(u.lvR.tu, u.lvR.tv)) { u.lvR = undefined; u.lvB = 0; }
+  }
   if (!(cs && cs.want)) { // v2.86 (batch 4a): an AI's aims for its Snipers, Marksmen, Bilecasters and Gunships; Axiarch units switch to a marked target in reach
     if (best && !side.direct) best = aim4(g, u, d, best, foes);
     best = markSwitch(g, u, d, best);
@@ -3208,8 +3209,8 @@ function updateUnit(g, u, foes, dt) {
   }
   // v2.87 (batch 4b): the AI's aims for Sovereigns, Brood Tyrants and Worldrenders; Leviathan runs, Worldrender landings, the AI's escorts and Voidcarriers
     if (!side.direct && !(cs && cs.want) && (best ? !d.lands || best.kind === 'b' : d.lands && !u.lnd && st !== 'retreat')) best = aim4b(g, u, d, best, foes); // an AI's Worldrender fights units in reach from the air, and picks the building it lands on
-    if (rw4bStep(g, u, d, side, st, cs, best, A, dt, sp)) return;
-  if ((u.r6 || u.hb6) && (fire6i(g, u, d, side, st, cs, po, best, home, dt, sp))) return; // v2.99 (b6iresp): the reworked response (src/sim/rework-6i.js) // v2.97 (b6g): under fire from beyond its reach: charge or pull back (src/sim/rework-6g.js)
+    if ((!h8 || u.lnd) && rw4bStep(g, u, d, side, st, cs, best, A, dt, sp)) return;
+  if ((u.r6 || u.hb6) && !h8 && (fire6i(g, u, d, side, st, cs, po, best, home, dt, sp))) return; // v2.99 (b6iresp): the reworked response (src/sim/rework-6i.js) // v2.97 (b6g): under fire from beyond its reach: charge or pull back (src/sim/rework-6g.js)
   if (st === 'retreat' && Math.abs(home - u.u) > 12) {
     if (!RETREAT.fire) { u.tgt = 0; u.chT = 0; }
     else if (best && u.cd <= 0) { fire(g, u, best, d); u.cd = d.cd * rand(0.9, 1.1); } // the v2.34 rule, for the tests' fixed replays
@@ -3218,24 +3219,25 @@ function updateUnit(g, u, foes, dt) {
   }
   if (u.aiWait > g.t && !p7 && !best && !(MECH7C.on && d.chase && A.prey && Math.hypot(A.prey.u - u.u, A.prey.v - u.v) <= MECH7C.holdR + d.range)) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.43: a holding melee unit still engages within holdR (falls through to the chase below) // v2.40: a Default AI holds a front-runner until its army catches up (fights only what is in reach, never chases)
   if (d.exile && sevStep(g, u, foes, st)) { u.moving = false; return; } // v2.82: a Severance's rift orb, when a group is worth it
-  if (d.latch && !pin && latchJump(g, u, d, st, cs, foes, best, dt, sp, side)) return; // v2.84: a batch 3a Leaper leaps onto a host
+  if (d.latch && !pin && !h8 && latchJump(g, u, d, st, cs, foes, best, dt, sp, side)) return; // v2.84: a batch 3a Leaper leaps onto a host
   if (d.rsChain && u.rsH && !u.leaping && rsOut(g, u, best, st, cs)) return; // v2.85: out on a strike with nothing left in reach: home
-  if (d.rsChain && !pin && rsJump(g, u, d, st, cs, foes, best, dt, sp, side)) return; // v2.84: a batch 3a Riftstalker's strike onto a ranged unit
-  if (d.trample && !pin && trampleGo(g, u, d, st, cs, foes, best, side)) return; // v2.85: a batch 3b Dreadthorn's charge
+  if (d.rsChain && !pin && !h8 && rsJump(g, u, d, st, cs, foes, best, dt, sp, side)) return; // v2.84: a batch 3a Riftstalker's strike onto a ranged unit
+  if (d.trample && !pin && !h8 && trampleGo(g, u, d, st, cs, foes, best, side)) return; // v2.85: a batch 3b Dreadthorn's charge
   if (d.barrier && !side.direct && u.bsG && !best && st !== 'retreat' && !(cs && cs.run) && bastionGuard(g, u, d, dt, sp)) return; // v2.85: an AI's Bastion screening its ranged units
   if (d.swap && !side.direct && u.pxG && !best && !A.prey && st !== 'retreat' && !(cs && cs.run) && pxGuard(g, u, d, dt, sp)) return; // v2.84: an AI's Parallax beside the unit it guards
   if (d.blink) { if (cs && cs.want) u.wwK = cs.want.id; else best = ww6g(g, u, d, best); } // v2.97 (b6g): a Wraithwing keeps its target through its hops (a target order's target is the one it keeps)
-  if (d.tm6 && talon6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Talonmaw's Snatch, Rend and dive (src/sim/rework-6i.js)
-  if (d.gn6 && gnat6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Gnatcloud flies onto its target (its cloud does the damage)
+  if (d.tm6 && !h8 && talon6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Talonmaw's Snatch, Rend and dive (src/sim/rework-6i.js)
+  if (d.gn6 && !h8 && gnat6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Gnatcloud flies onto its target (its cloud does the damage)
   if (!best && d.melee && u.k6s) best = ring7best(g, u, d); // v3.07 (b7ring): a Skitterling or Mite on a big target's second ring strikes from there
   const act = !(u.phT > g.t) && !d.siege && !u.bur; // v2.82: a burrowed Gorebore doesn't fight // v2.37: a phased Wraithwing can't fire (P13); a Titan fires only when planted (P8)
   u.tgt = best && act ? best.id : 0;
   if (!best || best.id !== u.chTgt || !act) u.chT = 0; // the Astral Marksman's charge starts over on a new target (v2.27)
   if (best && act) {
+    if (po && po.g && !d.chase) u.g8 = best.id; // v3.19 (b8a): what a guarding unit may follow, within its leash
     u.moving = false;
     if (Math.abs(best.u - u.u) > 1) u.face = best.u >= u.u ? 1 : -1;
     if (d.swing) { const air = best.kind === 'u' && UDEF[best.type].air ? 1 : 0; if (air !== u.aimAir) { u.aimAir = air; u.cd = Math.max(u.cd, d.swing); } } // the Hydra's guns swing between ground and air
-    if (d.blink) { wwFight(g, u, d, best); return; } // v2.86: a batch 4a Wraithwing hops around its target, firing as it lands
+    if (d.blink && !h8) { wwFight(g, u, d, best); return; } // v2.86: a batch 4a Wraithwing hops around its target, firing as it lands
     if (u.cd <= 0 && d.charge) { // v2.27: a visible charge-up on the same target before each shot
       if (!u.chT) { u.chT = g.t + d.charge; u.chTgt = best.id; }
       else if (g.t >= u.chT) { fire(g, u, best, d); u.cd = d.cd * rand(0.9, 1.1); u.chT = 0; }
@@ -3252,6 +3254,7 @@ function updateUnit(g, u, foes, dt) {
     }
     return;
   }
+  if (h8) { u.moving = false; return; } // v3.19 (b8a): Hold
   if (close && !u.bur) { u.moving = false; return; } // artillery: enemy is inside minimum range
   if (d.chase && !u.bur && st !== 'move' && !(st === 'hold' && u.holdU !== undefined) && !(cs && cs.chase)) { // melee (v2.17): close on the nearest enemy it can see and hurt (v2.76: not when it has a target to close on)
     let prey = A.prey !== undefined ? A.prey : acquire(g, u, { ...d, range: d.chase }, foes).best;
@@ -3264,14 +3267,15 @@ function updateUnit(g, u, foes, dt) {
         if (d.fade) { u.fu = u.u; u.fv = u.v; u.fadeArm = 1; if (d.rsChain) { u.rsH = 1; u.rsC = 0; } } // P5: remember where it leapt from (v2.84: out on a strike)
         return; }
     }
-    if (prey && !(cs && cs.go && prey.side === NEUTRAL)) { if (!(d.melee && melee6k(g, u, d, prey, dt, sp))) moveToward(u, d, prey.u, prey.v, dt, sp); return; } // v3.05 (b6k): to its own contact spot
+    if (prey && !(cs && cs.go && !cs.atk && prey.side === NEUTRAL)) { if (!(d.melee && melee6k(g, u, d, prey, dt, sp))) moveToward(u, d, prey.u, prey.v, dt, sp); return; } // v3.05 (b6k): to its own contact spot
   } else if (d.chase && !u.bur && MECH7C.on && (st === 'move' || (st === 'hold' && u.holdU !== undefined))) { // v2.43: on Hold or a Regroup flag a melee unit engages
     // enemies within holdR of the spot it holds, and never chases further; with none, it walks back to its spot (below)
     const [hu, hv] = st === 'move' ? slotOf(u, ord) : [u.holdU, u.holdV];
     const prey = A.prey !== undefined ? A.prey : acquire(g, u, { ...d, range: d.chase }, foes).best;
-    if (prey && Math.hypot(prey.u - hu, prey.v - hv) <= MECH7C.holdR + d.range) { if (!(d.melee && melee6k(g, u, d, prey, dt, sp))) moveToward(u, d, prey.u, prey.v, dt, sp); return; } // v3.05 (b6k): to its own contact spot
+    if (prey && Math.hypot(prey.u - hu, prey.v - hv) <= holdR8a(u) + d.range) { if (!(d.melee && melee6k(g, u, d, prey, dt, sp))) moveToward(u, d, prey.u, prey.v, dt, sp); return; } // v3.05 (b6k): to its own contact spot
   }
   if (cs && cs.go) { if ((cs.chase && d.melee) && melee6k(g, u, d, cs.chase, dt, sp)) return; /* v3.05 (b6k): a melee unit's target: its own contact spot */ if (!moveToward(u, d, cs.go[0], cs.go[1], dt, sp)) u.face = dir; return; } // v2.76: on its way (nothing to fight right here)
+  if (po && po.g && !best && !d.chase && !pin && chase8a(g, u, d, dt, sp)) return; // v3.19 (b8a)
   let tu = home, tv = u.laneV;
   if (u.id === side.scoutId && side.scoutU != null && st !== 'retreat') tu = side.scoutU; // v2.38: a Default AI's scout
   else if (st === 'run' && capBusy(side, u.id)) { const T = side.capT && side.capT.ids.includes(u.id) ? side.capT : side.capT2 && side.capT2.ids.includes(u.id) ? side.capT2 : side.capN && side.capN.ids.includes(u.id) ? side.capN : side.cap7 && side.cap7.ids.includes(u.id) ? side.cap7 : side.xg7 && side.xg7.ids.includes(u.id) ? side.xg7 : side.relicG; /* v3.17: xg7 (b7g), an expansion claim group */ /* v3.07: cap7 (b7a) */ /* v2.97: capN (b6g) */ tu = T.u + ((u.id * 37) % 5 - 2) * 10; tv = T.v + ((u.id * 53) % 5 - 2) * 8; } // v2.67: a capture group stands on its node (v2.70: either group)
@@ -3374,7 +3378,7 @@ function updateMedics(g, dt) {
    A mode of one side (side.direct), switched on by directControl: the game's UI does it for the player; the AI's sides and
    the audit bots never have it, so they keep their stance, group, type and lane orders and play exactly as before.
    On a direct side every unit has its own order (u.po), given by command(): 'go' (walk to a spot, stopping to fight what
-   it meets, then hold there), 'target' (go and attack one enemy, fighting what it meets; hold where it is once the target
+   it meets, then hold there), 'target' (go and attack one enemy, fighting what it meets (v3.19, b8a: straight to it); hold where it is once the target
    is dead), 'attack' (down a lane to the enemy base: the lane the player picked, else the one it is in), 'hold' (stop and
    fight what is in reach; the spot is holdU/holdV) or 'retreat' (back to the base rally point holding fire and ignoring
    enemies, then hold there). Nothing else moves a unit: new units gather at the base rally point (the map's rally point,
@@ -3396,7 +3400,7 @@ const ctlHold = (e, u, v) => { e.po = { o: 'hold' }; e.holdU = u; e.holdV = v; }
 // Spacing (v2.76). A unit's footprint (its body's half width, from its type's height) and the spots a side's units hold or
 // are heading for, in cells of the screen's metric (x = u, y = v * DY), aircraft and ground apart.
 const ctlFoot = (t, g) => g ? Math.max(clamp(UDEF[t].h * CTRL.foot, CTRL.footMin, CTRL.footMax), body6hR(t)) : clamp(UDEF[t].h * CTRL.foot, CTRL.footMin, CTRL.footMax); // v2.98 (b6hbody): at least its body
-const ctlSpot = e => !e.po ? null : e.po.o === 'hold' ? (e.holdU !== undefined ? [e.holdU, e.holdV] : null) : (e.po.o === 'go' || e.po.o === 'retreat') && e.po.u != null ? [e.po.u, e.po.v] : null;
+const ctlSpot = e => !e.po ? null : e.po.o === 'hold' ? (e.holdU !== undefined ? [e.holdU, e.holdV] : null) : (e.po.o === 'go' || e.po.o === 'retreat') && e.po.u != null ? [e.po.u, e.po.v] : amove8a(e.po) ? [e.po.au, e.po.av] : null; // v3.19 (b8a): and an attack-move's
 function ctlTaken(g, s, skip) {
   const C = 48, M = [new Map(), new Map()], key = (x, y) => Math.floor(x / C) * 100003 + Math.floor(y / C);
   const add = (u, v, air, r) => { const m = M[air ? 1 : 0], k = key(u, v * DY); let a = m.get(k); if (!a) m.set(k, a = []); a.push(u, v * DY, r); };
@@ -3438,8 +3442,8 @@ function ctlPack(g, s, us, cu, cv, own, airC) { // airC (v3.11, b7d): where airc
 // One unit to a free spot near (u, v): there already, it holds; else it walks there (fighting what it meets) and holds
 function ctlSettle(g, e, u, v) {
   const p = ctlPack(g, e.side, [e], u, v, false).get(e.id);
-  if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlHold(e, p[0], p[1]);
-  else { e.po = { o: 'go', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; }
+  if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlStay(g, e, p[0], p[1]);
+  else { e.po = rwB8a(g) ? { o: 'attack', au: p[0], av: p[1], b8: 1 } : { o: 'go', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; } // v3.19 (b8a): Move never stops to fight, so a unit gathering on its own attack-moves
 }
 const ctlHere = (g, e) => ctlSettle(g, e, e.u, e.v); // hold where it is, stepping apart from units already there
 // Static defences (v2.80): side s's finished buildings with a gun (the HQ's gun, Turrets, bunkers and each faction's
@@ -3476,7 +3480,7 @@ function ctlFollow(g, s, id) {
     if (!p0) p0 = [B.u, B.v];
     const p = ctlFree(T, air, r, p0[0], p0[1], ok, dirOf(s));
     T.add(p[0], p[1], air, r);
-    if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlHold(e, p[0], p[1]);
+    if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlStay(g, e, p[0], p[1]);
     else { e.po = { o: 'go', u: p[0], v: p[1], back: 1 }; e.holdU = undefined; e.holdV = undefined; } // back: holding fire on the way, like Retreat
   }
 }
@@ -3493,8 +3497,8 @@ function directControl(g, s) {
     const ord = unitOrder(side, e.type, e.lane), st = e.medHome ? 'retreat' : ord ? ord.o : side.stance;
     if (st === 'attack') { e.po = { o: st }; e.holdU = undefined; e.holdV = undefined; }
     else if (st === 'retreat') back.push(e);
-    else if (st === 'move') { const [su, sv] = slotOf(e, ord); if (ord.done) ctlHold(e, su, sv); else { e.po = { o: 'go', u: su, v: sv }; e.holdU = undefined; e.holdV = undefined; } }
-    else ctlHold(e, e.holdU !== undefined ? e.holdU : e.u, e.holdV !== undefined ? e.holdV : e.v);
+    else if (st === 'move') { const [su, sv] = slotOf(e, ord); if (ord.done) ctlStay(g, e, su, sv); else { e.po = { o: 'go', u: su, v: sv }; e.holdU = undefined; e.holdV = undefined; } }
+    else ctlStay(g, e, e.holdU !== undefined ? e.holdU : e.u, e.holdV !== undefined ? e.holdV : e.v);
     e.medHome = 0; e.fwdHome = undefined; e.rwT = 0; e.rwGo = 0;
   }
   side.orders = newOrders(); side.stance = 'hold'; side.sel = null;
@@ -3519,7 +3523,7 @@ function ctlRetreat(g, s, us) { // back to the base rally point, each to its own
   for (const e of us) { const p = P_.get(e.id); e.po = { o: 'retreat', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; }
 }
 // A new unit on a direct side (spawnUnit): it holds where it appears until something else says otherwise
-function ctlSpawn(g, e) { ctlHold(e, e.u, e.v); if (MAP_LANED) e.lane = laneAt(e.u, e.v); } // v2.76: in the lane where it stands
+function ctlSpawn(g, e) { ctlStay(g, e, e.u, e.v); if (MAP_LANED) e.lane = laneAt(e.u, e.v); } // v2.76: in the lane where it stands
 // A unit that appears elsewhere (arriveOrders: a warp-in, Brood, Mites, offspring): it holds where it appeared, stepping
 // apart from units already there
 function ctlArrive(g, e) { ctlHere(g, e); }
@@ -3529,7 +3533,7 @@ function ctlTrained(g, e, fr) {
   e.fwdHome = undefined;
   const at = fr || ctlBase(e.side);
   ctlSettle(g, e, at.u, at.v);
-  if (MAP_LANED) e.lane = fr ? fr.lane : laneAt(e.po.o === 'go' ? e.po.u : e.holdU, e.po.o === 'go' ? e.po.v : e.holdV);
+  if (MAP_LANED) { const p = ctlSpot(e); e.lane = fr ? fr.lane : laneAt(p[0], p[1]); }
 }
 // Where a forward Barracks' units appear on a direct side: beside the building, toward the enemy
 const ctlFwdSpot = (g, s, b, lane, n) => ({ u: clamp(b.u + dirOf(s) * (b.half + 26), 0, L), v: b.v, lane, n });
@@ -3560,6 +3564,7 @@ function command(g, s, ids, o, a, b) {
   if (!us.length) return { ok: false, msg: 'No units selected' };
   if (o === 'tunnel') return ctlTunnel(g, s, us);
   if (o === 'clear') { const r = clear7c(g, s, us, a); if (r.ok) { for (const e of us) e.tn = undefined; lg(g, s, 'O', 'sel', us.length, 'clear'); } return r; } // v3.10 (b7c): a tap on rubble (src/sim/rework-7c.js)
+  const b8 = rwB8a(g); if (b8) for (const e of us) stop8a(e); // v3.19 (b8a): nothing a unit was doing on its own outlives a new order
   for (const e of us) e.tn = undefined; // v2.83: any other order calls a unit on its way to a tunnel back
   let T = null;
   if (o === 'go') {
@@ -3573,13 +3578,13 @@ function command(g, s, ids, o, a, b) {
     T = ctlEnt(g, a);
     if (!T || T.hp <= 0 || T.side === s || T.gone || !ctlSees(g, s, T)) return { ok: false, msg: 'Pick an enemy you can see' };
     const lane = laneAt(T.u, T.v);
-    for (const e of us) { e.po = { o: 'target', id: T.id, u: T.u, v: T.v }; e.holdU = undefined; e.holdV = undefined; if (lane != null && !UDEF[e.type].air) e.lane = lane; }
-  } else if (o === 'attack' && MAP.open && a != null && b != null) { // v3.14 (b7f): an open map's Attack takes a spot: an attack-move there, then Hold
+    for (const e of us) { e.po = { o: 'target', id: T.id, u: T.u, v: T.v }; if (b8) e.po.b8 = 1; e.holdU = undefined; e.holdV = undefined; if (lane != null && !UDEF[e.type].air) e.lane = lane; }
+  } else if (o === 'attack' && (MAP.open || b8) && a != null && b != null) { // v3.14 (b7f): Attack takes a spot (v3.19, b8a: on every map): an attack-move there, then it stays at that spot
     let u = a, v = b;
-    if (!(u >= 0 && u <= L && Math.abs(v) <= MAP.size.h / 2)) return { ok: false, msg: 'Target the battlefield' };
+    if (!(u >= 0 && u <= L && Math.abs(v) <= (MAP_2D ? MAP.size.h / 2 : 220))) return { ok: false, msg: 'Target the battlefield' };
     const air0 = [u, v]; if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
-    const P_ = ctlPack(g, s, us, u, v, false, air0);
-    for (const e of us) { const p = P_.get(e.id); e.po = { o: 'attack', au: p[0], av: p[1] }; e.holdU = undefined; e.holdV = undefined; }
+    const P_ = ctlPack(g, s, us, u, v, false, air0), lane = b8 ? laneAt(u, v) : null;
+    for (const e of us) { const p = P_.get(e.id); e.po = { o: 'attack', au: p[0], av: p[1] }; if (b8) e.po.b8 = 1; e.holdU = undefined; e.holdV = undefined; if (lane != null) e.lane = lane; }
   } else if (o === 'attack') {
     const k = MAP_LANED && a != null ? a : null;
     if (MAP_LANED && a != null && !(a >= 0 && a < MAP.lanes.length)) return { ok: false, msg: 'Unknown lane' };
@@ -3590,7 +3595,8 @@ function command(g, s, ids, o, a, b) {
       let ju = e.u, jv = laneY(ln, e.u); if (NAV.on && navShut(ju, jv)) [ju, jv] = navOpen(ju, jv); // v2.76: off that lane: first over to it
       e.po.ju = ju; e.po.jv = jv;
     }
-  } else if (o === 'hold') { const P_ = ctlPack(g, s, us, 0, 0, true); for (const e of us) { const p = P_.get(e.id); if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlHold(e, p[0], p[1]); else { e.po = { o: 'go', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; } } }
+  } else if (o === 'hold' && b8) { for (const e of us) ctlHold(e, e.u, e.v); } // v3.19 (b8a): exactly where they stand
+  else if (o === 'hold') { const P_ = ctlPack(g, s, us, 0, 0, true); for (const e of us) { const p = P_.get(e.id); if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlHold(e, p[0], p[1]); else { e.po = { o: 'go', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; } } }
   else { if (MAP_LANED) for (const e of us) e.lane = laneAt(e.u, e.v); ctlRetreat(g, s, us); } // back along the lane it is in
   lg(g, s, 'O', 'sel', us.length, o === 'go' ? 'move' : o);
   const n = us.length, who = `${n} unit${n === 1 ? '' : 's'}`;
@@ -3634,17 +3640,17 @@ function updateBaseHeal(g, dt) {
 // attack), or { go: [u, v] } (heading there, fighting what it meets), or { run: [u, v] } (retreating: holding fire), with
 // want: a target in reach to fire at first.
 function ctlStep(g, u, d) {
-  const po = u.po, settle = () => { ctlHere(g, u); return u.po.o === 'go' ? { go: [u.po.u, u.po.v] } : null; };
+  const po = u.po, settle = () => { ctlHere(g, u); return u.po.o === 'go' ? { go: [u.po.u, u.po.v] } : amove8a(u.po) ? { go: [u.po.au, u.po.av], atk: 1 } : null; };
   if (po.o === 'retreat') {
     if (po.u == null) { const B = ctlBase(u.side); po.u = B.u; po.v = B.v; }
     if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive && !(bodyNear6h(g, u, po))) return { run: [po.u, po.v] };
-    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
-    ctlHold(u, po.u, po.v); return null;
+    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlStay(g, u, u.u, u.v); return null; }
+    ctlStay(g, u, po.u, po.v); return null;
   }
   if (po.o === 'attack' && po.au != null) { // v3.14 (b7f): an attack-move to a spot (an open map): on its way, fighting what it meets; there, it holds
-    if (Math.hypot(po.au - u.u, po.av - u.v) > CTRL.arrive && !(bodyNear6h(g, u, { u: po.au, v: po.av }))) return { go: [po.au, po.av] };
-    if (Math.hypot(po.au - u.u, po.av - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
-    ctlHold(u, po.au, po.av); return null;
+    if (Math.hypot(po.au - u.u, po.av - u.v) > CTRL.arrive && !(bodyNear6h(g, u, { u: po.au, v: po.av }))) return po.b8 ? { go: [po.au, po.av], atk: 1 } : { go: [po.au, po.av] };
+    if (Math.hypot(po.au - u.u, po.av - u.v) > CTRL.arrive) { ctlStay(g, u, u.u, u.v); return null; }
+    ctlStay(g, u, po.au, po.av); return null;
   }
   if (po.o === 'attack') { // v2.76: crossing over to the lane picked, fighting what it meets; then down it
     if (Math.hypot(po.ju - u.u, po.jv - u.v) > CTRL.arrive * 3) return { go: [po.ju, po.jv] };
@@ -3652,15 +3658,15 @@ function ctlStep(g, u, d) {
   }
   if (po.o === 'tunnel') { if (!u.tn) ctlHere(g, u); return null; } // v2.83: tunnelStep moves it; without a tunnel left, it holds
   if (po.o === 'go') {
-    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive && !(bodyNear6h(g, u, po))) return po.back ? { run: [po.u, po.v] } : { go: [po.u, po.v] }; // v2.98 (b6hbody): or close and blocked by bodies
-    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
-    ctlHold(u, po.u, po.v); return null;
+    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive && !(bodyNear6h(g, u, po))) return po.back || rwB8a(g) ? { run: [po.u, po.v] } : { go: [po.u, po.v] }; /* v3.19 (b8a): Move never stops for enemies */ // v2.98 (b6hbody): or close and blocked by bodies
+    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlStay(g, u, u.u, u.v); return null; }
+    ctlStay(g, u, po.u, po.v); return null;
   }
   if (po.o === 'target') {
-    const T = ctlEnt(g, po.id);
-    if (!T || T.hp <= 0) { ctlFollow(g, u.side, po.id); return u.po.o === 'go' ? (u.po.back ? { run: [u.po.u, u.po.v] } : { go: [u.po.u, u.po.v] }) : null; } // dead: hold where it is, or just outside the enemy defences' reach (v2.80)
-    if (ctlSees(g, u.side, T)) { po.u = T.u; po.v = T.v; return { go: [T.u, T.v], want: ctlCanHit(g, u, d, T) ? T : null, chase: T }; }
-    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive + (d.range || 0) * 0.5) return { go: [po.u, po.v] }; // out of sight: where it was last seen
+    const T = ctlEnt(g, po.id), only = !!po.b8 && !!T && !T.shielded && !T.gone && rangeHurts(d, T); // v3.19 (b8a): the player's target: straight to it, past everything else (a unit that can't hurt it still fights what it meets)
+    if (!T || T.hp <= 0) { ctlFollow(g, u.side, po.id); return u.po.o === 'go' ? (u.po.back ? { run: [u.po.u, u.po.v] } : { go: [u.po.u, u.po.v] }) : amove8a(u.po) ? { go: [u.po.au, u.po.av], atk: 1 } : null; } // dead: hold where it is, or just outside the enemy defences' reach (v2.80)
+    if (ctlSees(g, u.side, T)) { po.u = T.u; po.v = T.v; return { go: [T.u, T.v], want: ctlCanHit(g, u, d, T) ? T : null, chase: T, only }; }
+    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive + (d.range || 0) * 0.5) return { go: [po.u, po.v], only }; // out of sight: where it was last seen
     return settle(); // gone from there
   }
   return null;
@@ -5107,7 +5113,7 @@ function titanBreach(g, u, d, st, cs, foes, dt, sp) {
   }
   if (go) return false;
   if (!B) {
-    if (st === 'hold' || (cs && cs.go && !cs.chase)) return false;
+    if (st === 'hold' || (cs && cs.go && !cs.chase && !cs.atk)) return false;
     const T = cs && cs.chase ? cs.chase : acquire(g, u, d, foes).best;
     if (!T || T.kind !== 'b' || T.shielded) return false;
     u.tgt = 0; moveToward(u, d, T.u, T.v, dt, sp); return true;
@@ -5194,7 +5200,7 @@ function ruinStep(g, u, d, side, dt, st, cs) {
   }
   u.rmAt = 0;
   // on Attack, or sent at a target: it comes up to fight what it reaches (a move order picks its spot: it never stops on the way)
-  const T = cs && cs.chase, near = T ? T.hp > 0 && effDist(u, T) <= ruinReach(T) : (st === 'attack' || st === 'run') && ruinFoe(g, u);
+  const T = cs && cs.chase, near = T ? T.hp > 0 && effDist(u, T) <= ruinReach(T) : (st === 'attack' || st === 'run' || (cs && cs.atk)) && ruinFoe(g, u);
   if (near) { u.moving = false; if (u.bur) ruinUp(g, u); ruinFight(g, u); ruinEmit(g, u); return true; }
   if (u.bur) { if (u.moving) return false; ruinUp(g, u); } // stopped: it surfaces where it is
   else if (u.moving) { ruinDig(g, u); return false; }
@@ -5479,7 +5485,7 @@ function latchPick(g, u, foes, R, only) {
 function latchJump(g, u, d, st, cs, foes, best, dt, sp, side) {
   if (g.t < u.leapCd || u.snT > g.t || u.aiHold > g.t || st === 'retreat' || st === 'move' || (cs && cs.run) || best) return false;
   let H = latchPick(g, u, foes, d.leap.range, cs && cs.chase && cs.chase.kind === 'u' ? cs.chase : null);
-  if (H && st === 'hold' && u.holdU !== undefined && Math.hypot(H.u - u.holdU, H.v - u.holdV) > MECH7C.holdR + d.range) H = null;
+  if (H && st === 'hold' && u.holdU !== undefined && Math.hypot(H.u - u.holdU, H.v - u.holdV) > holdR8a(u) + d.range) H = null;
   if (H) {
     u.ltH = H.id; u.lu = H.u; u.lv = H.v; u.ld = Math.max(1, Math.hypot(H.u - u.u, H.v - u.v)); u.leaping = 1; u.tgt = 0; u.chT = 0;
     ev(g, { type: 'leap', u: u.u, side: u.side });
@@ -5626,7 +5632,7 @@ function pxStep(g, u, side) { // true: it swapped this tick
   [u.u, A.u] = [A.u, u.u]; [u.v, A.v] = [A.v, u.v];
   for (const e of [u, A]) {
     e.nav = undefined; e.moving = false; e.chT = 0; if (MAP_LANED) e.lane = laneAt(e.u, e.v);
-    if (side.direct) { if (e.po && e.po.o === 'hold') ctlHold(e, e.u, e.v); }
+    if (side.direct) { if (e.po && e.po.o === 'hold') { if (e.po.g) ctlStay(g, e, e.u, e.v); else ctlHold(e, e.u, e.v); } }
     else if (e.holdU !== undefined) { e.holdU = e.u; e.holdV = e.v; }
   }
   A.tgt = 0; u.swCd = g.t + SWAP.cd;
@@ -5825,12 +5831,12 @@ function trampleGo(g, u, d, st, cs, foes, best, side) {
     for (const e of foes) {
       if (!trampleFoe(g, u, e) || !visibleTo(g, u.side, e)) continue;
       const k = effDist(u, e); if (k < TRAMPLE.min || k > TRAMPLE.max) continue;
-      if (hold && Math.hypot(e.u - u.holdU, e.v - u.holdV) > MECH7C.holdR + d.range) continue;
+      if (hold && Math.hypot(e.u - u.holdU, e.v - u.holdV) > holdR8a(u) + d.range) continue;
       const L_ = trampleLine(g, u, e, foes);
       if (L_.len < TRAMPLE.min * 0.5) continue; // a wall right ahead
       if (L_.sup > bs || (L_.sup === bs && k < bd)) { bs = L_.sup; bd = k; pick = L_; }
     }
-    { const A6 = art6Pick(g, u, foes, u.u, u.v, TRAMPLE.max, e => trampleFoe(g, u, e) && effDist(u, e) >= TRAMPLE.min && !(hold && Math.hypot(e.u - u.holdU, e.v - u.holdV) > MECH7C.holdR + d.range)); // v2.92 (batch 6b): an AI's Dreadthorn charges a deployed Artillery first
+    { const A6 = art6Pick(g, u, foes, u.u, u.v, TRAMPLE.max, e => trampleFoe(g, u, e) && effDist(u, e) >= TRAMPLE.min && !(hold && Math.hypot(e.u - u.holdU, e.v - u.holdV) > holdR8a(u) + d.range)); // v2.92 (batch 6b): an AI's Dreadthorn charges a deployed Artillery first
       if (A6) { const L6 = trampleLine(g, u, A6, foes); if (L6.len >= TRAMPLE.min * 0.5) { pick = L6; pick.sup = Math.max(pick.sup, TRAMPLE.aiMin); } } }
     if (!pick || (!side.direct && pick.sup < TRAMPLE.aiMin)) return false; // an AI's charge needs a group (or one big unit) on the line
   }
@@ -6413,7 +6419,7 @@ function pusBurst(g, b) { // the building fell with pustules on it: each bursts 
 
 /* ---- Worldrender: landing ---- */
 function lnStep(g, u, d, s, st, cs, best, dt, sp) {
-  const away = st === 'retreat' || !!(cs && (cs.run || (cs.go && !(cs.chase && cs.chase.kind === 'b' && (!u.lnd || cs.chase.id === u.lnB))))); // retreating, or ordered somewhere else (a move, another target)
+  const away = st === 'retreat' || !!(cs && (cs.run || (cs.go && !cs.atk && !(cs.chase && cs.chase.kind === 'b' && (!u.lnd || cs.chase.id === u.lnB))))); // retreating, or ordered somewhere else (a move, another target)
   if (u.lnd) {
     const B = b4Alive(g, u.lnB);
     u.moving = false; u.tgt = B ? B.id : 0;
@@ -7321,7 +7327,7 @@ function aiNode6g(g, s, D, mine, theirs, threat, myV) {
   if (side.capN) { // the assault under way
     const T = side.capN, n = g.nodes[T.node], live = mine.filter(u => T.ids.includes(u.id));
     const hp = live.reduce((a, u) => a + u.hp, 0), max = live.reduce((a, u) => a + u.maxHp, 0);
-    const guns = g.ents.filter(b => b.side === 1 - s && gunOf6g(b) && b.type !== 'hq' && Math.hypot(b.u - n.u, b.v - n.v) <= B6G4.gunR);
+    const guns = g.ents.filter(b => b.side === 1 - s && gunOf6g(b) && b.type !== 'hq' && Math.hypot(b.u - n.u, b.v - n.v) <= B6G4.gunR && (!rwB8a(g) || visibleTo(g, s, b) || g.fog[s].ghosts[b.id]));
     const why6 = T.h6 ? capN6hEnd(g, s, T, live, guns, theirs) : null; // v2.98 (b6hnode): batch 6h's assault ends by its own rules (src/sim/rework-6h.js)
     if (T.h6 ? why6 : (!live.length || hp < max * B6G4.minHp || g.t > T.end || threat || (side.stance === 'attack' && side.pushMode === 'all') || (n.owner === s && !guns.length))) {
       if (NODE6H.log) NODE6H.log(g, { k: 'end', s, node: T.node, won: n.owner === s && !guns.length, left: live.length, hp: Math.round(hp), max: Math.round(max), why: why6 || (!live.length ? 'dead' : hp < max * B6G4.minHp ? 'hurt' : g.t > T.end ? 'time' : threat ? 'threat' : n.owner === s ? 'won' : 'allin'), ph: T.ph, guns: guns.length });
@@ -7551,14 +7557,14 @@ function mound6h(g, s, m) {
 /* ---- Pounce ---- */
 function pounce6h(g, u, d, st, cs, A) {
   if (!d.pounce || u.pcT > g.t || g.t < (u.pcCd || 0)) return;
-  if (st === 'retreat' || st === 'move' || (cs && (cs.run || (cs.go && !cs.chase && !cs.want)))) return; // never on a move order or a retreat
+  if (st === 'retreat' || st === 'move' || (cs && (cs.run || (cs.go && !cs.chase && !cs.want && !cs.atk)))) return; // never on a move order or a retreat
   if (u.bur || u.gone || u.dzT > g.t || u.pinT > g.t || u.snT > g.t || u.crg) return;
   if (d.trample && !(u.crCd > g.t)) return; // a Dreadthorn only while its charge is on cooldown
   if (A.best) return; // already in contact with something
   const T = cs && cs.chase && cs.chase.kind === 'u' ? cs.chase : A.prey;
   if (!T || T.kind !== 'u' || (UDEF[T.type].air && !(T.lnd >= 2))) return;
   const k = effDist(u, T); if (k > B6H.pounce.r || k <= d.range) return;
-  if (st === 'hold' && u.holdU !== undefined && Math.hypot(T.u - u.holdU, T.v - u.holdV) > MECH7C.holdR + d.range) return;
+  if (st === 'hold' && u.holdU !== undefined && Math.hypot(T.u - u.holdU, T.v - u.holdV) > holdR8a(u) + d.range) return;
   u.pcT = g.t + B6H.pounce.dur; u.pcCd = g.t + B6H.pounce.cd; u.pcU = u.u; u.pcV = u.v;
   sw6h(g, u.side).pounce++;
   const w = P(u.u, u.v, 4); g.fx.push({ k: 'pounce6', side: u.side, u: u.u, x: w.x, y: w.y, face: T.u >= u.u ? 1 : -1, t: 0, life: 0.45 });
@@ -7730,7 +7736,7 @@ function body6h(g, dt) {
     let r = (air ? BODY6H_AIR[cl] : BODY6H_R[cl]);
     if (!air && LOOSE6H[e.type] && !atk) r += B6H.loose / 2;
     const m = (air ? 1 : BODY6H_M[cl]) * (atk ? (B6K.hold) : e.moving ? 1 : BODY6.yieldK); // fighting units hold their line; standing ones make way for units on the move
-    const it = { e, air, r, m, cm: air ? 1 : BODY6H_M[cl], pu: 0, pv: 0, st: !e.moving, n: 0, tg: atk && UDEF[e.type].melee ? e.tgt : 0 }, gx = Math.floor(e.u / C), gy = Math.floor(e.v * DY / C) + (air ? 100000 : 0), key = gx * 400003 + gy;
+    const it = { e, h8: strict8a(g, e), air, r, m, cm: air ? 1 : BODY6H_M[cl], pu: 0, pv: 0, st: !e.moving, n: 0, tg: atk && UDEF[e.type].melee ? e.tgt : 0 }, gx = Math.floor(e.u / C), gy = Math.floor(e.v * DY / C) + (air ? 100000 : 0), key = gx * 400003 + gy;
     it.gx = gx; it.gy = gy;
     let cell = G.get(key); if (!cell) G.set(key, cell = []); cell.push(it); list.push(it);
   }
@@ -7745,6 +7751,7 @@ function body6h(g, dt) {
          // the loose swarm alone spaces only its own side
         const A = a.e, B = b.e;
         if ((A.tgt === B.id && UDEF[A.type].melee) || (B.tgt === A.id && UDEF[B.type].melee)) continue;
+        if ((a.h8 || b.h8) && (a.h8 && b.h8 || (A.side === B.side && (A.moving || B.moving)))) continue; // v3.19 (b8a): a unit on the player's Hold never gives way; friends on the move slip past it
         if (A.qm === B.id || B.qm === A.id) continue; // a Queen and her own Mites swarm through each other // a melee unit stops at its target's edge: no push between them
         let min = a.r + b.r - BODY6.allow;
         if (A.side !== B.side) { const ma = UDEF[A.type].melee ? rwD(g, A.type).range * 0.8 : 1e9, mb = UDEF[B.type].melee ? rwD(g, B.type).range * 0.8 : 1e9; min = Math.min(min, ma, mb); } // a melee unit can always close to its reach on an enemy
@@ -7753,7 +7760,7 @@ function body6h(g, dt) {
         if (d >= min) continue;
         let nx, ny;
         if (d > 1e-6) { nx = du / d; ny = dy2 / d; } else { const an = (A.id * 7 + B.id * 13) % 628 / 100; nx = Math.cos(an); ny = Math.sin(an); }
-        const mp = mitePush6j(g, A, B), o = (min - d) * (a.air ? BODY6.kAir : B6K.k), wa = mp ? (mp === 1 ? 1 : 0) : b.m / (a.m + b.m), wb = mp ? (mp === 2 ? 1 : 0) : a.m / (a.m + b.m); // v3.00 (b6jfix): a Mite takes the whole push from its own side
+        const mp = mitePush6j(g, A, B), o = (min - d) * (a.air ? BODY6.kAir : B6K.k), wa = a.h8 ? 0 : b.h8 ? 1 : mp ? (mp === 1 ? 1 : 0) : b.m / (a.m + b.m), wb = b.h8 ? 0 : a.h8 ? 1 : mp ? (mp === 2 ? 1 : 0) : a.m / (a.m + b.m); // v3.00 (b6jfix): a Mite takes the whole push from its own side
         a.pu -= nx * o * wa; a.pv -= ny * o * wa; b.pu += nx * o * wb; b.pv += ny * o * wb;
         if (wa) a.n++; if (wb) b.n++;
         if (!mp) { if (B.moving) a.pm = 1; if (A.moving) b.pm = 1; } // pushed by a unit on the move (a standing one makes way for it)
@@ -8081,7 +8088,7 @@ function update6i(g, dt) {
 // Its part of a tick: true when handled. A target in reach: it flies onto it (the aura does the eating; it never fires). An AI's
 // cloud picks the thickest clump of enemies it can see within its chase (aircraft count double) every 0.5 s.
 function gnat6i(g, u, d, best, A, side, st, cs, dt, sp) {
-  if (st === 'retreat' || st === 'move' || (cs && (cs.run || (cs.go && !cs.want)))) return false;
+  if (st === 'retreat' || st === 'move' || (cs && (cs.run || (cs.go && !cs.want && !cs.atk)))) return false;
   if (best) { u.moving = false; u.tgt = best.id; const dd = Math.hypot(best.u - u.u, best.v - u.v) - (best.kind === 'b' ? best.half * 0.5 : 0); if (dd > 4) moveToward(u, d, best.u, best.v, dt, sp); if (Math.abs(best.u - u.u) > 1) u.face = best.u >= u.u ? 1 : -1; return true; }
   if (side.direct || side.hush) return false;
   if (!(u.gnP6 > g.t)) {
@@ -8133,7 +8140,7 @@ const snatchOk6i = (g, e) => smallG6i(e) && e.side !== NEUTRAL && e.hp > 0 && !e
 // Its part of a tick, before the usual attack: true when handled (a Snatch or a Rend this tick, or an AI's Talonmaw hunting)
 function talon6i(g, u, d, best, A, side, st, cs, dt, sp) {
   const K = B6I.talon, sRdy = !u.snV6 && g.t >= (u.snCd6 || 0), rRdy = g.t >= (u.rnCd6 || 0);
-  if (st === 'retreat' || st === 'move' || (cs && (cs.run || (cs.go && !cs.want)))) return false;
+  if (st === 'retreat' || st === 'move' || (cs && (cs.run || (cs.go && !cs.want && !cs.atk)))) return false;
   if (best && best.kind === 'u' && u.cd <= 0 && !(u.phT > g.t)) {
     if (sRdy && snatchOk6i(g, best)) { snatch6i(g, u, best); u.cd = d.cd; return true; }
     if (rRdy && rendOk6i(best) && !best.gone) { rend6i(g, u, best); u.cd = d.cd; return true; }
@@ -8328,19 +8335,19 @@ function fire6i(g, u, d, side, st, cs, po, best, home, dt, sp) {
   const R = u.r6, K = B6I.resp;
   if (R) {
     const T = ctlEnt(g, R.id), end = () => { u.r6 = undefined; return false; };
-    if (R.m !== 'c' || !T || T.hp <= 0 || T.gone || T.phT > g.t || (po ? po.o !== R.o || (cs && (cs.go || cs.run)) : side.stance !== R.o)) return end();
+    if (R.m !== 'c' || !T || T.hp <= 0 || T.gone || T.phT > g.t || (po ? po.o !== R.o || (cs && ((cs.go && !cs.atk) || cs.run)) : side.stance !== R.o)) return end();
     if (g.t - R.t0 > K.charge || Math.hypot(u.u - R.au, u.v - R.av) > R.lsh || !visibleTo(g, u.side, T)) return end();
     if (best) return false;
     if (Math.hypot(T.u - R.au, T.v - R.av) > R.lsh + d.range) return end(); // it would have to leave its leash to reach it
     go6g(u, d, T.u, T.v, dt, sp); return true;
   }
   if (best || !u.hb6 || g.t - u.hbT > B6G3.recent || side.hush || u.siege || u.dep || u.bur || u.leaping || u.lt || u.tn || d.support || !d.weapon) return false;
-  if (po) { if (!(po.o === 'hold' || (po.o === 'attack' && !cs))) return false; }
+  if (po) { if (!(po.o === 'hold' || (po.o === 'attack' && (!cs || cs.atk)))) return false; }
   else if (!(st === 'attack' || st === 'hold' || (st === 'retreat' && Math.abs(home - u.u) <= B6G3.home)) || u.aiBack > g.t) return false;
   const T = ctlEnt(g, u.hb6);
   if (!T || T.kind !== 'u' || T.hp <= 0 || T.gone || T.side === u.side || T.shielded || T.phT > g.t || T.wwT > g.t || !hits6g(g, d, T) || !visibleTo(g, u.side, T)) return false;
   if (effDist(u, T) > (d.melee ? K.melee : (d.range || 0) + K.near)) return false; // too far: no response (long guns)
-  const o = po ? po.o : side.stance, hold = o !== 'attack', au = hold && u.holdU !== undefined ? u.holdU : u.u, av = hold && u.holdU !== undefined ? u.holdV : u.v, lsh = hold ? K.hold : K.attack;
+  const o = po ? po.o : side.stance, hold = o !== 'attack', au = hold && u.holdU !== undefined ? u.holdU : u.u, av = hold && u.holdU !== undefined ? u.holdV : u.v, lsh = hold ? (po && po.g ? B8A.leash : K.hold) : K.attack;
   if (Math.hypot(T.u - au, T.v - av) > lsh + d.range) return false;
   u.r6 = { m: 'c', id: T.id, t0: g.t, au, av, o, lsh }; sw6iR(g, u.side).charge++;
   go6g(u, d, T.u, T.v, dt, sp); return true;
@@ -9537,13 +9544,13 @@ function impact7c(g, m) {
   ev(g, { type: 'ev7cImpact', u: m.u, v: m.v, r: m.r });
 }
 // A pile that blocks a unit's lane ahead (the Floor's chokes and middle; the passages block no lane): within B7C.pile.near ahead
-function block7c(g, u) {
+function block7c(g, u, au) { // au (v3.19, b8a): an attack-move's spot: only a pile on the way there
   if (u.lane !== FLOOR7C) return null;
-  const dir = dirOf(u.side);
+  const dir = au !== undefined ? Math.sign(au - u.u) || 1 : dirOf(u.side);
   for (const p of g.x7b.rb) {
     if (p.kind === 'pass') continue;
     const a = (p.u - u.u) * dir; if (a < -p.r || a > p.r + B7C.pile.near) continue;
-    if (Math.abs(u.v - p.v) > 110) continue;
+    if (Math.abs(u.v - p.v) > 110 || (au !== undefined && (au - p.u) * dir < 0)) continue;
     return p;
   }
   return null;
@@ -9554,11 +9561,11 @@ function block7c(g, u) {
 function rub7c(g, u, d, st, best, side, dt, sp) {
   const X = g.x7b; let p = null;
   const ord = u.po && u.po.o === 'clear';
-  if (ord) { p = X.rb.find(q => q.i === u.po.id); if (!p) { ctlHold(u, u.u, u.v); return false; } }
+  if (ord) { p = X.rb.find(q => q.i === u.po.id); if (!p) { ctlStay(g, u, u.u, u.v); return false; } }
   else {
-    if (st !== 'attack' || best) { if (u.rb7) u.rb7 = 0; return false; }
+    if (!(st === 'attack' || amove8a(u.po)) || best) { if (u.rb7) u.rb7 = 0; return false; }
     p = u.rb7 ? X.rb.find(q => q.i === u.rb7) : null;
-    if (!p) { p = block7c(g, u); if (p && !side.direct && X.aiR[u.side][p.i] !== 'clear') p = null; }
+    if (!p) { p = block7c(g, u, amove8a(u.po) ? u.po.au : undefined); if (p && !side.direct && X.aiR[u.side][p.i] !== 'clear') p = null; }
     if (!p) { u.rb7 = 0; return false; }
     u.rb7 = p.i;
   }
@@ -10414,7 +10421,9 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   const fresh = theirs.filter(e => e.fresh && !(UDEF[e.type] || {}).support), myPow = aiPower(army), thPow = aiPower(fresh);
   const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army) || pos7f2(s, 'gate');
   const home = [hqU(s), MAP.bases[s].hq[1] || 0], gate = pos7f2(s, 'gate');
-  const K7 = siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV); // v3.18 (b7h): clearly ahead: committed to the enemy HQ (src/sim/rework-7h.js)
+  const b8 = rwB8a(g), t8 = b8 && kind === 'turtle' ? turtle8a(g, s, side, sp, army, side.stance === 'attack' && (side.pushMode === 'all' || side.pushMode === 'siege') && !!sp.a) : null; // v3.19 (b8a): the Turtle's one committed attack (src/sim/rework-8a.js)
+  if (b8 && g.x7h) ferSee8a(g, s);
+  const K7 = t8 || siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV); // v3.18 (b7h): clearly ahead: committed to the enemy HQ (src/sim/rework-7h.js)
   // 1. the raid: kept, ended, or started
   if (raid) {
     const live = raid.ids.map(id => g.ents.find(e => e.id === id && e.hp > 0)).filter(Boolean), n = raid.x !== undefined ? exRaid7g(g, s, raid) : g.nodes.find(q => q.id === raid.n); // v3.17 (b7g): a strike at an enemy expansion (src/sim/rework-7g.js)
@@ -10431,7 +10440,7 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   let m = sp.m, goal = null, back = 0;
   const thL = aiPower(local), myL = aiPower(myLocal) * (onPos ? A.hold : 1);
   if (g.t < sp.bk && !K7) m = 'hold'; // regrouping after a pull-back
-  else if (!err && local.length && thL > myL * (K7 ? Math.max(A.back[L0], B7H.sg.turn) : A.back[L0]) && myL > 0) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it (v3.18, b7h: committed, only when the fight there turned)
+  else if (!err && local.length && thL > myL * (K7 ? Math.max(A.back[L0], B7H.sg.turn) : A.back[L0]) && myL > 0 && !(b8 && stay8a(g, s, K7, army, myPow, fresh, c0))) { // 2a. clearly outnumbered where it stands: pull back to a held position behind it (v3.18, b7h: committed, only when the fight there turned)
     m = 'back'; sp.bk = g.t + A.regroup; X.bk++; if (K7) { sp.k7 = null; sp.k7n = g.t + B7H.sg.again; x7h(side).off++; }
     if (side.stance === 'attack') { side.stance = 'retreat'; side.pushTo = null; side.pushMode = null; side.stanceAt = g.t; side.regroupT = g.t + A.regroup; }
     sp.a = null;
@@ -10458,9 +10467,11 @@ function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
   }
   else if (m === 'attack') goal = K7 && sp.k7 ? siegeGoal7h(g, s, sp, K7, army, fresh, c0) : atk7f2(g, s, sp, army, c0, fresh, L0, err, kind, X); // v3.18 (b7h): the siege's route and goal
   if (m !== 'back' && m !== 'defend' && Array.isArray(goal)) goal = stage7g(g, s, sp, goal, c0, army.filter(u => !UDEF[u.type].air)); // v3.17 (b7g): a big army gathers outside a narrow opening first (src/sim/rework-7g.js)
+  const led = b8 && m === 'attack' && sp.k7 && goal && sp.a && sp.a.i >= route7f2(s, sp.a.r).length && lead8a(g, s, sp.k7, army, c0); // v3.19 (b8a): its long guns first (src/sim/rework-8a.js)
   if (g.x7h) { const f = ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal); if (f) { m = f.m; goal = f.goal; } } // v3.18 (b7h): Feral packs: clear one, wait for the enemy to weaken it, or keep off it (src/sim/rework-7h.js)
   sp.m = m; sp.at = goal;
-  if (goal === 'end') { let i = 0; for (const u of army) u.p7 = spotEnd7f2(g, u, i++); }
+  if (led) { /* its spots are set */ } else if (b8 && m === 'clear' && sp.f7) clear8a(g, s, sp.f7, g.x7h.pk[sp.f7.i], army);
+  else if (goal === 'end') { let i = 0; for (const u of army) u.p7 = spotEnd7f2(g, u, i++); }
   else if (goal) { if (NAV.on && navShut(goal[0], goal[1])) goal = navOpen(goal[0], goal[1]); let i = 0; for (const u of army) u.p7 = spot7f2(u, goal, i++, back); }
   // 3. a raid at a weakly held enemy node while the main army holds or contests
   if (!side.r7 && (m === 'hold' || m === 'contest' || m === 'choke') && m !== 'defend') raid7f2(g, s, side, army, fresh, nm, L0, kind, X);
@@ -11179,8 +11190,9 @@ function siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV) {
   const def = () => aiPower(fresh, guns7f2(g, s, ehq, 500));
   let K = sp.k7;
   if (K) {
-    const v = armyValue(army);
-    if (!army.length || (v < K.v0 * S.keep && def() > myPow)) { sp.k7 = null; sp.k7n = g.t + S.again; X.off++; return null; }
+    const v = armyValue(army), b8 = rwB8a(g);
+    if (!army.length || (K.force ? v < K.v0 * B8A.turtle.keep || g.t - K.t0 > B8A.turtle.dur : v < K.v0 * S.keep && def() > myPow && !(b8 && stay8a(g, s, K, army, myPow, fresh, cen7(army))))) { // v3.19 (b8a): not while its long guns outrange the guns and it is still clearly stronger; the Turtle's committed attack by its own rule
+      sp.k7 = null; sp.k7n = g.t + S.again; X.off++; return null; }
     return K;
   }
   if (err || g.t < S.from || g.t < (sp.k7n || 0) || armyValue(army) < S.min) return null;
@@ -11230,23 +11242,25 @@ function siegeGoal7h(g, s, sp, K, army, fresh, c0) {
    army falls under the pack's power (then not that pack again for B7H.ai.again s). Contest at a guarded spot without a clear: hold.
    Telemetry side.f7h { go, done, quit, wait }. */
 const xf7h = side => side.f7h || (side.f7h = { go: 0, done: 0, quit: 0, wait: 0 });
-const ferPow7h = (g, i) => aiPower(fer7Live(g, i).map(x => ({ type: x.type, w: x.hp / x.maxHp })));
+const ferPow7h = (g, i, s) => rwB8a(g) ? aiPower(ferEst8a(g, s, i)) : aiPower(fer7Live(g, i).map(x => ({ type: x.type, w: x.hp / x.maxHp }))); // v3.19 (b8a): as the side has seen it
 function ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal) {
   const side = g.sides[s], X = xf7h(side), K = B7H.ai[kind] || B7H.ai.economist, A = B7H.ai, x = g.x7h;
-  const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army);
+  const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army), b8 = rwB8a(g), up = i => b8 ? ferEst8a(g, s, i).length > 0 : fer7Up(g, i);
   if (sp.f7) { // a clear under way
     const P = x.pk[sp.f7.i];
-    if (!fer7Up(g, sp.f7.i)) { X.done++; sp.f7 = null; }
-    else if (g.t - sp.f7.t0 > A.max || myPow < ferPow7h(g, sp.f7.i)) { X.quit++; (sp.f7q || (sp.f7q = {}))[sp.f7.i] = g.t + A.again; sp.f7 = null; }
+    if (!up(sp.f7.i)) { X.done++; sp.f7 = null; }
+    else if (g.t - sp.f7.t0 > (b8 ? B8A.fer.max : A.max) || myPow < ferPow7h(g, sp.f7.i, s) || (b8 && !army.some(u => sturdy8a(g, u)))) { X.quit++; (sp.f7q || (sp.f7q = {}))[sp.f7.i] = g.t + A.again; sp.f7 = null; }
     else if (m === 'hold' || m === 'contest') return { m: 'clear', goal: P.at };
     else return null;
   }
   if (!c0 || (m !== 'hold' && m !== 'contest')) return null;
   let best = null, bs = -1, wait = null;
-  if (!err && g.t >= K.from) for (let i = 0; i < x.pk.length; i++) {
-    if (!fer7Up(g, i) || (sp.f7q && sp.f7q[i] > g.t)) continue;
-    const P = x.pk[i], pp = ferPow7h(g, i), foes = near7(fresh, P.at, A.near);
-    const fight = foes.length > 0, hf = fer7Live(g, i).reduce((a, f) => a + f.hp, 0) / fer7Live(g, i).reduce((a, f) => a + f.maxHp, 0);
+  const from = b8 && kind === 'turtle' ? B8A.turtle.fer : K.from;
+  if (!err && g.t >= from && (!b8 || mix8a(g, army))) for (let i = 0; i < x.pk.length; i++) {
+    if (!up(i) || (sp.f7q && sp.f7q[i] > g.t)) continue;
+    if (b8 && g.t < K.from && !own8a(s, x.pk[i])) continue; // v3.19 (b8a): a Turtle, before its old time: its own half's packs only
+    const P = x.pk[i], pp = ferPow7h(g, i, s), foes = near7(fresh, P.at, A.near);
+    const fight = foes.length > 0, hf = b8 ? (E => E.reduce((a, f) => a + f.w, 0) / E.length)(ferEst8a(g, s, i)) : fer7Live(g, i).reduce((a, f) => a + f.hp, 0) / fer7Live(g, i).reduce((a, f) => a + f.maxHp, 0);
     if (fight && kind !== 'boomer' && hf > A.steal) { if (myPow >= (pp + aiPower(foes)) * 0.8) wait = P; continue; } // the enemy is at it: let it weaken the pack
     if (myPow < (pp + aiPower(foes)) * K.need) continue; // never a weak group into a pack
     const sc = 1 / (1 + len7f2(c0, P.at) / 900) * (P.site >= 0 ? 1 : 1.3); // nearer first; a Supply Cache pays more
@@ -11254,13 +11268,176 @@ function ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal) {
   }
   if (best !== null) { sp.f7 = { i: best, t0: g.t }; X.go++; return { m: 'clear', goal: x.pk[best].at }; }
   if (wait) { X.wait++; const d = Math.hypot(wait.at[0] - c0[0], wait.at[1] - c0[1]) || 1, k = Math.max(0, d - A.wait) / d; return { m: 'hold', goal: [c0[0] + (wait.at[0] - c0[0]) * k, c0[1] + (wait.at[1] - c0[1]) * k] }; }
-  if (m === 'contest' && Array.isArray(goal) && x.pk.some((P, i) => fer7Up(g, i) && Math.hypot(P.at[0] - goal[0], P.at[1] - goal[1]) < B7H.f.aggro + 60)) return { m: 'hold', goal: pos7f2(s, 'gate') }; // contest a guarded spot only by clearing it
+  if (m === 'contest' && Array.isArray(goal) && x.pk.some((P, i) => up(i) && Math.hypot(P.at[0] - goal[0], P.at[1] - goal[1]) < B7H.f.aggro + 60)) return { m: 'hold', goal: pos7f2(s, 'gate') }; // contest a guarded spot only by clearing it
   return null;
 }
 // The back ramp's positions (Frontier v2; the west side's frame): the low ground outside the far site's mesa ramp, the mesa, the back
 // ramp's mesa side and its plateau side; route 'b' to the enemy base by them (the north road first, clear of the contested site's pack)
 Object.assign(POS7F2.frontier, { bOut: [1080, 380], bIn: [1000, 620], brO: [840, 655], brI: [680, 655] });
 POS7F2.frontier.routes.b = [['m', 'nck'], ['m', 'north'], ['e', 'bOut'], ['e', 'bIn'], ['e', 'brO'], ['e', 'brI']];
+/* ---------- Batch 8a (v3.19, docs/MAPS.md "8a", docs/CONTROLS.md): StarCraft-style controls, better fog, open-map AI fixes ----------
+   One switch, REWORK.b8a (rwB8a), stored per game in g.rw, on by default, with a Test Range switch ("Batch 8a controls"). Off: v3.18
+   exactly (FP_V318). On:
+   1. Controls (a side under direct control: the player's; the AI has no such orders). Every map:
+      - Move ('go', a tap on the ground): walks to its spot without stopping for enemies (what works on the move, a Gnatcloud's cloud,
+        still works). There it guards the spot.
+      - Attack-move ('attack' with a spot, po.b8, a tap after Attack or on an open map's minimap): fights everything it meets on the way
+        (Ferals and relic guards too), carries on, and guards the spot it was sent to.
+      - Guard (po { o: 'hold', g: 1 }): what a unit does at the end of a Move, an attack-move, a Retreat, or where it gathers: it fights
+        what comes into its range, follows it no further than B8A.leash from its spot, then walks back to that spot.
+      - Hold (po { o: 'hold' } without g): it stays exactly where it stands: no chase, leap, charge, hop or landing, never pushed aside; it
+        fires at what is in range. Friends on the move slip past it.
+      - A tapped enemy ('target', po.b8): straight to it, past everything else (a unit that can't hurt it fights what it meets). Retreat as
+        before. No lane is ever picked.
+   2. Fog: every unit sees B8A.sight × as far (sight8a), Watchtowers B8A.tower / B8A.towerMap. Both sides alike (updateVision). The three
+      states are drawn by src/render/backdrop.js (FOG8).
+   3. The open-map AI: sieges led by what outranges the guns (lead8a, stay8a), the Turtle's committed attack (turtle8a) and earlier
+      Feral clears, Feral packs known only by sight (ferEst8a) and never attacked by a swarm alone (mix8a), Frontier's rounded cliff tip
+      (nav8a). */
+REWORK.b8a = true; RW_KEYS.push('b8a');
+const rwB8a = g => !!(g && g.rw && g.rw.b8a);
+const B8A = {
+  leash: 150,                        // a guarding unit follows an enemy no further than this from its spot
+  sight: 1.5, tower: 640, towerMap: 750, // unit sight ×; the typed Watchtower (was 350), a map's own watchtowers (were 600)
+  sg: { gun: 620, clear: 1.3, gap: 14, screen: 40, max: 45, minV: 100 }, // the siege: known guns within 620 of the army; its army this many times the defence is "clearly stronger"; its long guns stand gap outside the gun's reach, the rest screen px outside it; at most max s on one gun, then everyone goes in; long guns worth at least minV
+  turtle: { by: 1170, seen: 1080, dur: 240, keep: 0.35, fer: 480 }, // the Turtle: commits at 19:30 unless it was already attacking from 18:00; for at most 240 s or until 35% of its start; its own half's packs from 8:00
+  fer: { hp: 220, share: 0.3, n: 2, stage: 330, near: 240, ready: 0.7, wait: 25, max: 100, forget: 20 }, // a sturdy unit has 220+ health and shields; a group for a pack needs 2+ of them, 30% of its value; it gathers 330 short until 70% of it is within 240 (25 s at most); 100 s for a clear; a pack out of sight for 20 s is taken to have healed
+};
+
+/* ---- 1. Controls ---- */
+const strict8a = (g, u) => !!u.po && u.po.o === 'hold' && !u.po.g && rwB8a(g) && !!g.sides[u.side] && !!g.sides[u.side].direct; // the player's Hold
+const amove8a = po => !!po && po.o === 'attack' && !!po.b8;
+const holdR8a = u => u.po && u.po.g ? B8A.leash : MECH7C.holdR; // how far from its spot a melee unit goes for an enemy
+function ctlStay(g, e, u, v) { ctlHold(e, u, v); if (rwB8a(g)) e.po.g = 1; } // settled at a spot: guards it (b8a), or holds there (off)
+function stop8a(u) { // Hold: every chase, strike or run it was on is over
+  u.r6 = undefined; u.g8 = 0; u.rsH = 0; u.fadeArm = 0; u.rsIdle = 0; u.rsBrk = 0; u.lvR = undefined; u.lvB = 0; u.btg = 0; u.nav = undefined; u.moving = false; u.k6 = undefined;
+}
+// A guarding unit whose target (u.g8, the last it fired at) left its range: after it, never further than the leash from its spot.
+// Dug-in and planted units (Artillery, Titan) stay put. True: it moved.
+function chase8a(g, u, d, dt, sp) {
+  if (!u.g8) return false;
+  const T = ctlEnt(g, u.g8), Lm = B8A.leash;
+  if (d.siege || d.minRange || d.tunnel || !T || T.kind !== 'u' || T.hp <= 0 || T.gone || T.shielded || T.phT > g.t || !ctlSees(g, u.side, T)
+    || Math.hypot(u.u - u.holdU, u.v - u.holdV) >= Lm || Math.hypot(T.u - u.holdU, T.v - u.holdV) > Lm + (d.range || 0)) { u.g8 = 0; return false; }
+  u.tgt = 0; moveToward(u, d, T.u, T.v, dt, sp); return true;
+}
+
+/* ---- 2. Sight ---- */
+const sight8a = (g, t) => rwB8a(g) ? Math.round(SIGHT[t] * B8A.sight) : SIGHT[t];
+const tower8a = (g, n) => !rwB8a(g) ? n.sight : n.sight >= 500 ? B8A.towerMap : B8A.tower; // a node with its own sight
+
+/* ---- 3a. The siege: long guns first (siegeGoal7h's end, ai7f2) ----
+   reach8a: how far a unit can hit a building from (a Titan planted). guns8a: the enemy guns the side knows (its fog's ghosts) near the
+   army, never the HQ's own (nothing outranges it at T3). lead8a: with units that outrange the nearest gun, they stand just inside their own
+   reach of it and the rest of the army screens them just outside the gun's; without any, everyone goes at the gun, as before. */
+function reach8a(g, u) {
+  const d = rwD(g, u.type); if (!d.weapon || d.support || d.tunnel || d.hitsGround === false || !DMG[d.weapon] || !DMG[d.weapon].building) return 0;
+  return d.siege ? d.range + d.siege.reach : d.range;
+}
+function guns8a(g, s, c, r) {
+  const out = [];
+  for (const gh of Object.values(g.fog[s].ghosts)) {
+    if (gh.side === s || gh.type === 'hq') continue; const bd = BD(gh.fac, gh.type), G = bd && bd.gun && bd.gun[gh.tier || 1]; if (!G || G.hitsGround === false) continue;
+    const dd = Math.hypot(gh.u - c[0], (gh.v || 0) - c[1]); if (dd <= r) out.push({ gh, R: G.range, d: dd });
+  }
+  return out.sort((a, b) => a.d - b.d || a.gh.id - b.gh.id);
+}
+const long8a = (g, army, R) => army.filter(u => reach8a(g, u) >= R + 10);
+// The siege goes on although the fight near the army looks lost: its long guns still outrange every gun it faces and its whole army is
+// clearly stronger than all it knows of the defence; or it is the Turtle's committed attack
+function stay8a(g, s, K, army, myPow, fresh, c0) {
+  if (!K) return false;
+  if (K.force) return armyValue(army) >= K.v0 * B8A.turtle.keep;
+  const G = guns8a(g, s, c0, B8A.sg.gun); if (!G.length) return false;
+  const R = Math.max(...G.map(x => x.R)), ehq = [hqU(1 - s), MAP.bases[1 - s].hq[1] || 0];
+  return armyValue(long8a(g, army, R)) >= B8A.sg.minV && myPow >= aiPower(fresh, guns7f2(g, s, ehq, 500)) * B8A.sg.clear;
+}
+// Each unit's own spot (u.p7) for the gun it is taking. True: it set them
+function lead8a(g, s, K, army, c0) {
+  const G = guns8a(g, s, c0, B8A.sg.gun)[0]; if (!G) { K.g8 = null; return false; }
+  const L8 = long8a(g, army, G.R); if (armyValue(L8) < B8A.sg.minV) { K.g8 = null; return false; }
+  if (!K.g8 || K.g8.id !== G.gh.id) K.g8 = { id: G.gh.id, t: g.t };
+  const X = x7h(g.sides[s]); if (!K.ld) { K.ld = 1; X.ld = (X.ld || 0) + 1; }
+  if (g.t - K.g8.t > B8A.sg.max) return false; // too long on this one: everyone in
+  const gu = G.gh.u, gv = G.gh.v || 0, a0 = Math.atan2(c0[1] - gv, c0[0] - gu), ids = new Set(L8.map(u => u.id));
+  const lo = G.R + B8A.sg.gap, place = (list, rad, per, back) => {
+    let n = -1;
+    for (const u of list) { // each unit the next open spot of its row (9 or 15 a row, from the middle out); a spot on a cliff is tried nearer the gun, still out of its reach, then skipped
+      const r0 = rad(u); let p = null;
+      for (let t = 0; t < 40 && !p; t++) {
+        const i = ++n, row = Math.floor(i / per), k = i % per, r = r0 + row * back, a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 26 / Math.max(80, r), f = Math.hypot(Math.cos(a), Math.sin(a) * DV_W); // ranges count depth at DV_W
+        for (let q = r; q >= lo && !p; q -= 12) { const x = gu + Math.cos(a) * q / f, y = gv + Math.sin(a) * q / f; if (x > 10 && x < L - 10 && Math.abs(y) < MAP.size.h / 2 - 20 && (UDEF[u.type].air || !NAV.on || !navShut(x, y))) p = [x, y, 0]; }
+      }
+      u.p7 = p || [c0[0], c0[1], 0];
+    }
+  };
+  place(L8, u => Math.max(lo, reach8a(g, u) + (G.gh.half || 0) - 10), 9, 0);
+  place(army.filter(u => !ids.has(u.id)), () => G.R + B8A.sg.screen, 15, 26);
+  return true;
+}
+
+/* ---- 3b. The Turtle's one committed attack ----
+   From B8A.turtle.by (19:30, so the army is on its way by 20:00) a Turtle that hasn't attacked since B8A.turtle.seen sends its whole army at
+   the enemy HQ, whatever it knows of the defence, for B8A.turtle.dur s or until B8A.turtle.keep of it is left. Once a match. */
+function turtle8a(g, s, side, sp, army, attacking) {
+  if (sp.t8 || g.t < B8A.turtle.seen) return null;
+  if (attacking) { sp.t8 = Math.round(g.t); x7h(side).t8 = sp.t8; x7h(side).t8f = 0; return null; }
+  if (g.t < B8A.turtle.by || !army.length) return null;
+  sp.t8 = Math.round(g.t); const X = x7h(side); X.t8 = sp.t8; X.t8f = 1; X.n++;
+  sp.bk = 0; sp.f7 = null; side.regroupT = 0;
+  return sp.k7 = { t0: g.t, v0: armyValue(army), at: g.t, r: null, rt: 0, force: 1 };
+}
+
+/* ---- 3c. Feral packs: only what the side has seen, and never a swarm alone ----
+   side.fm8: per Feral [health, when] as last seen (ferSee8a, each decision). The packs' places and make-up are on the map (the Codex
+   says so); their health and whether they still stand are not. A Feral not seen for B8A.fer.forget s is taken to have healed. */
+const packTypes8a = P => { const out = []; for (const [t, n] of B7H.f.make[P.site >= 0 ? 'site' : 'node']) for (let k = 0; k < n; k++) out.push(t); return out; };
+function ferSee8a(g, s) {
+  const M = g.sides[s].fm8 || (g.sides[s].fm8 = {}), vis = g.fog[s].vis;
+  for (const P of g.x7h.pk) for (const id of P.ids) {
+    if (M[id] && M[id][0] <= 0) continue;
+    const x = g.guards.find(e => e.id === id && e.hp > 0);
+    if (x) { if (visibleTo(g, s, x)) M[id] = [Math.round(x.hp), Math.round(g.t * 10) / 10]; }
+    else if (vis[cellOf(P.at[0], P.at[1])]) M[id] = [0, Math.round(g.t * 10) / 10]; // its place in view and it isn't there any more
+  }
+  return M;
+}
+function ferEst8a(g, s, i) { // the pack as the side knows it: [{ type, w }], w its health's share
+  const P = g.x7h.pk[i], M = g.sides[s].fm8 || {}, T = packTypes8a(P), out = [];
+  P.ids.forEach((id, k) => { const m = M[id]; if (m && m[0] <= 0) return; out.push({ type: T[k], w: m && g.t - m[1] <= B8A.fer.forget ? m[0] / UDEF[T[k]].hp : 1 }); });
+  return out;
+}
+const sturdy8a = (g, u) => { const d = rwD(g, u.type); return !u.temp && !d.support && !!d.weapon && d.hitsGround !== false && d.hp + (d.shp || 0) >= B8A.fer.hp; };
+const own8a = (s, P) => { const d = k => Math.hypot(P.at[0] - hqU(k), P.at[1] - (MAP.bases[k].hq[1] || 0)); return d(s) < d(1 - s) - 100; }; // a pack in side s's own half (not one in the middle)
+function mix8a(g, army) { // can this army stand up to Brutes?
+  const st = army.filter(u => sturdy8a(g, u)), v = armyValue(army);
+  return st.length >= B8A.fer.n && armyValue(st) >= v * B8A.fer.share;
+}
+// A clear under way: gather short of the pack, then the sturdy and ranged units in first; small melee units wait until one of the sturdy
+// is at the pack
+function clear8a(g, s, F, P, army) {
+  const K = B8A.fer;
+  if (!F.st) {
+    const c = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army), d = Math.hypot(c[0] - P.at[0], c[1] - P.at[1]) || 1, k = Math.min(1, K.stage / d);
+    let p = [P.at[0] + (c[0] - P.at[0]) * k, P.at[1] + (c[1] - P.at[1]) * k]; if (NAV.on && navShut(p[0], p[1])) p = navOpen(p[0], p[1]);
+    F.st = [Math.round(p[0]), Math.round(p[1])];
+  }
+  if (!F.go) { const v = armyValue(army); if (g.t - F.t0 > K.wait + 20 || (v > 0 && armyValue(near7(army, F.st, K.near)) >= v * K.ready)) F.go = 1; }
+  const at = army.some(u => sturdy8a(g, u) && Math.hypot(u.u - P.at[0], u.v - P.at[1]) <= B7H.f.aggro);
+  army.forEach((u, i) => { const small = UDEF[u.type].melee && !sturdy8a(g, u); u.p7 = spot7f2(u, F.go && (!small || at) ? P.at : F.st, i, 0); });
+}
+
+/* ---- 3d. Frontier's cliff tip ----
+   The far mesa's rim ends in a two-cell step at the top of its ramp (west frame 1160-1200, 400-420; the east's turned); behind it lies a
+   notch where a crowd coming from the middle wedged itself. With b8a those cells are open: the corner is one straight edge. The grid is a
+   copy, swapped in at the start of the game's tick (a game with b8a off keeps the map's own). */
+const NAV8 = { map: null, src: null, b: null, open: { frontier: [[1160, 400], [1180, 400]] } };
+function nav8a(g) {
+  const O = NAV8.open[MAP.id]; if (!O || !NAV.on) return;
+  if (NAV8.map !== MAP) { NAV8.map = MAP; NAV8.src = NAV.b; NAV8.b = NAV.b.slice(); for (const [u, v] of O) { const [i, j] = navCell(u + 1, v + 1); NAV8.b[j * NAV.nx + i] = 0; NAV8.b[(NAV.ny - 1 - j) * NAV.nx + NAV.nx - 1 - i] = 0; } }
+  const want = rwB8a(g) ? NAV8.b : NAV8.src;
+  if (NAV.b !== want) { NAV.b = want; PC7F.m.clear(); PC7F.n = 0; PL7F.map = null; RL7.map = null; }
+}
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
 const HQ_VAL = 400, TURRET_VAL = 300;
@@ -11800,7 +11977,7 @@ function aiSpotter(g, s) {
   const gh = Object.values(g.fog[s].ghosts);
   if (gh.length) front = Math.max(...gh.map(b => -dir * b.u + b.half));
   side.spotter = sp.id;
-  side.spotU = clamp(-dir * (front + SIGHT[sp.type] - 15), 0, L);
+  side.spotU = clamp(-dir * (front + sight8a(g, sp.type) - 15), 0, L);
 }
 
 /* ---------- The Default AI's competence (v2.38, audit phase 4) ----------
@@ -12215,7 +12392,7 @@ function aiSmartSpotter(g, s) {
   side.spotAny = true;
   const reach = u => { const d = rwD(g, u.type); return d.siege ? d.range + d.siege.reach : d.range; }; // v2.83: a batch 2b Titan doesn't plant for range
   const mine = side.stance === 'attack' ? g.ents.filter(e => e.kind === 'u' && e.side === s && e.hp > 0) : [];
-  const longs = mine.filter(u => UDEF[u.type].weapon && !UDEF[u.type].air && reach(u) > SIGHT[u.type] + 10);
+  const longs = mine.filter(u => UDEF[u.type].weapon && !UDEF[u.type].air && reach(u) > sight8a(g, u.type) + 10);
   if (!longs.length) { side.spotter = null; side.spotU = null; return; }
   const lead = longs.reduce((a, u) => dir * u.u > dir * a.u ? u : a, longs[0]);
   const ok = u => !longs.includes(u) && !UDEF[u.type].siege && u.id !== side.scoutId;
@@ -12225,7 +12402,7 @@ function aiSmartSpotter(g, s) {
   if (!sp) { side.spotter = null; side.spotU = null; return; }
   side.spotter = sp.id;
   const rest = mine.filter(u => u !== sp && !UDEF[u.type].air), front = rest.length ? rest.reduce((a, u) => dir * u.u > dir * a ? u.u : a, rest[0].u) : lead.u;
-  const want = lead.u + dir * Math.max(0, reach(lead) - SIGHT[sp.type] + 20);
+  const want = lead.u + dir * Math.max(0, reach(lead) - sight8a(g, sp.type) + 20);
   side.spotU = clamp(dir > 0 ? Math.min(want, front + 80) : Math.max(want, front - 80), 0, L);
 }
 
@@ -12522,11 +12699,11 @@ function rangeUnits(g, s, type, u, v, n = 1) {
   const us = [];
   for (let i = 0; i < n * flockN6i(type); i++) us.push(spawnUnit(g, s, type, u, v)); // v2.99 (b6i): a Razorwing is placed as a flock of three
   const P_ = ctlPack(g, s, us, u, v, false);
-  for (const e of us) { const p = P_.get(e.id); e.u = p[0]; e.v = p[1]; ctlHold(e, p[0], p[1]); }
+  for (const e of us) { const p = P_.get(e.id); e.u = p[0]; e.v = p[1]; ctlStay(g, e, p[0], p[1]); }
   return us;
 }
 // One unit exactly at (u, v), holding there (a Reset places each recorded unit this way)
-function rangeUnit(g, s, type, u, v) { RNG.g = g; type = rwType(g, type); const e = spawnUnit(g, s, type, u, v); ctlHold(e, u, v); return e; }
+function rangeUnit(g, s, type, u, v) { RNG.g = g; type = rwType(g, type); const e = spawnUnit(g, s, type, u, v); ctlStay(g, e, u, v); return e; }
 // A finished T1 building of a faction's role for side s at (u, v): no pad, no cost
 function rangeBuilding(g, s, fac, role, u, v) {
   RNG.g = g;
@@ -19404,7 +19581,50 @@ function drawFog2(c, F) {
   }
   c.save(); c.imageSmoothingEnabled = true; c.drawImage(G.off, 0, 0, FOG_NX, FOG_NY, -FOG_CELL / 2, (FOG_Y0 - FOG_CELL / 2) * DY, FOG_NX * FOG_CELL, FOG_NY * FOG_CELL * DY); c.restore();
 }
+/* v3.19 (batch 8a): three flat states: never seen black, seen before grey (the terrain and the remembered buildings show through, never a
+   unit), in view clear. One small image, a pixel a cell (a map with one fog row: one row), stretched over the ground like drawFog2's.
+   Each cell eases to its state over FOG8.t s, so the fog opens smoothly as units move; the image is written only while something eases.
+   The minimaps draw the same image. */
+const FOG8 = { t: 0.25, grey: [44, 49, 60, 0.6], dark: [3, 5, 10, 1], off: null, oc: null, img: null, F: null, a: null, m: null, n: 0, last: 0, writes: 0 };
+MAP_HOOKS.push(() => { FOG8.off = null; });
+const fog8On = () => typeof game !== 'undefined' && rwB8a(game);
+function fog8(F) { // the image, up to date
+  const G = FOG8, now = performance.now();
+  if (!G.off || G.n !== FOG_N) { G.off = document.createElement('canvas'); G.off.width = FOG_NX; G.off.height = FOG_NY; G.oc = G.off.getContext('2d'); G.img = G.oc.createImageData(FOG_NX, FOG_NY); G.a = new Float32Array(FOG_N); G.m = new Float32Array(FOG_N); G.n = FOG_N; G.F = null; }
+  const snap = G.F !== F, k = snap ? 1 : Math.min(1, (now - G.last) / 1000 / G.t); if (!snap && k < 0.03) return G.off; // twice in one frame (the field, the minimaps)
+  G.F = F; G.last = now;
+  const a = G.a, m = G.m, d = G.img.data, E = G.grey, D = G.dark, vis = F.vis, exp = F.exp; let ch = snap;
+  for (let i = 0; i < FOG_N; i++) {
+    const ta = vis[i] ? 0 : exp[i] ? E[3] : D[3], tm = vis[i] || exp[i] ? 0 : 1; let x = a[i], y = m[i];
+    if (!snap && x === ta && y === tm) continue;
+    ch = true;
+    if (snap) { x = ta; y = tm; } else { x += clamp(ta - x, -k, k); y += clamp(tm - y, -k, k); }
+    a[i] = x; m[i] = y;
+    const q = i * 4; d[q] = E[0] + (D[0] - E[0]) * y; d[q + 1] = E[1] + (D[1] - E[1]) * y; d[q + 2] = E[2] + (D[2] - E[2]) * y; d[q + 3] = x * 255;
+  }
+  if (ch) { G.oc.putImageData(G.img, 0, 0); G.writes++; }
+  return G.off;
+}
+function drawFog8(c, F) {
+  const im = fog8(F); c.save(); c.imageSmoothingEnabled = true;
+  if (MAP_2D) {
+    const x0 = -FOG_CELL / 2, y0 = (FOG_Y0 - FOG_CELL / 2) * DY, w = FOG_NX * FOG_CELL, h = FOG_NY * FOG_CELL * DY;
+    c.drawImage(im, 0, 0, FOG_NX, FOG_NY, x0, y0, w, h);
+    // the ground past the map's edge: the edge cells drawn on outward
+    const x1 = x0 + w, y1 = y0 + h, lx = x0 - GB.x0, rx = GB.x1 - x1, ty = y0 - GB.y0, by = GB.y1 - y1, X = FOG_NX, Y = FOG_NY;
+    if (lx > 0) c.drawImage(im, 0, 0, 1, Y, GB.x0, y0, lx + 1, h); if (rx > 0) c.drawImage(im, X - 1, 0, 1, Y, x1 - 1, y0, rx + 1, h);
+    if (ty > 0) c.drawImage(im, 0, 0, X, 1, x0, GB.y0, w, ty + 1); if (by > 0) c.drawImage(im, 0, Y - 1, X, 1, x0, y1 - 1, w, by + 1);
+    if (by > 0 && lx > 0) c.drawImage(im, 0, Y - 1, 1, 1, GB.x0, y1 - 1, lx + 1, by + 1); if (by > 0 && rx > 0) c.drawImage(im, X - 1, Y - 1, 1, 1, x1 - 1, y1 - 1, rx + 1, by + 1);
+    if (ty > 0 && lx > 0) c.drawImage(im, 0, 0, 1, 1, GB.x0, GB.y0, lx + 1, ty + 1); if (ty > 0 && rx > 0) c.drawImage(im, X - 1, 0, 1, 1, x1 - 1, GB.y0, rx + 1, ty + 1);
+  } else {
+    const strip = (y, h) => { c.drawImage(im, 0, 0, FOG_NX, 1, 0, y, FOG_NX * FOG_CELL, h); if (GB.x0 < 0) c.drawImage(im, 0, 0, 1, 1, GB.x0, y, -GB.x0 + 1, h); const e = FOG_NX * FOG_CELL; if (GB.x1 > e) c.drawImage(im, FOG_NX - 1, 0, 1, 1, e - 1, y, GB.x1 - e + 1, h); };
+    strip(HORIZON, GB.y1 - HORIZON);
+    for (let k = 1; k <= 6; k++) { c.globalAlpha = 1 - k / 7; strip(HORIZON - k * 20, 20); } // fade out over the ridges
+  }
+  c.restore();
+}
 function drawFog(c, F) {
+  if (fog8On()) return drawFog8(c, F);
   if (MAP_2D) return drawFog2(c, F);
   const a = fogAlpha(F);
   if (FOGA.gradVer !== FOGA.ver) { // the gradient is in world units, so it stays valid while the camera moves
@@ -20735,7 +20955,10 @@ function drawMinimap(c, g, w, h) {
     if (MAP.citadel) drawMinimap7e(c, g, mx, my); // v3.13 (b7e): The Citadel's walls (src/render/events-7e.js)
     c.lineCap = 'butt';
   }
-  if (g && MAP_2D) { // fog cells, a few rows at a time (the minimap is small)
+  if (g && rwB8a(g)) { // v3.19 (b8a): the field's own fog image
+    const im = fog8(F); c.save(); c.beginPath(); c.rect(2, 1.5, w - 4, h - 3); c.clip(); c.imageSmoothingEnabled = true; c.globalAlpha = 0.9;
+    const y0 = MAP_2D ? my(FOG_Y0) : 0; c.drawImage(im, 0, 0, FOG_NX, FOG_NY, mx(0), y0, k * FOG_CELL * FOG_NX, MAP_2D ? my(-FOG_Y0) - y0 : h); c.restore();
+  } else if (g && MAP_2D) { // fog cells, a few rows at a time (the minimap is small)
     const st = Math.max(1, Math.round(FOG_NY / 12)), cw = k * FOG_CELL + 0.6;
     for (let r = 0; r < FOG_NY; r += st) { const y0 = my(FOG_Y0 + r * FOG_CELL), y1 = my(FOG_Y0 + (r + st) * FOG_CELL);
       for (let i = 0; i < FOG_NX; i++) { const q = r * FOG_NX + i, a = F.vis[q] ? 0 : F.exp[q] ? FOG_EXP : FOG_DARK; if (a > 0.02) { c.fillStyle = `rgba(${FOG_RGB},${a * 0.9})`; c.fillRect(mx(i * FOG_CELL), y0, cw, y1 - y0 + 0.5); } } }
@@ -21018,7 +21241,7 @@ const UNIT_TIPS = {
   get interceptor() { return ['Aircraft only, Wraithwings included (it tracks them through their hops); escorts your Leviathans and Gunships', 'Heavies, Marines, Turrets']; }, // v2.87
   get leviathan() { const u = UDEF.leviathan; { const d = rwShow(null, 'leviathan'); return [`Buildings and slow groups: with a target within ${txN(LEV.reach)} it flies a bombing run straight across it, dropping ${d.carpet.n} bombs ${txN(d.carpet.gap)} apart along its path (${txN(d.dmg)} each), carries on ${txN(LEV.over)} beyond and turns (${txN(LEV.turn)} s, no bombs) for the next pass`, 'Interceptors, Heavies, Hydras, Turrets; anything fast that dodges its line; it can\'t hit aircraft and needs Interceptor escorts']; } }, // v2.37
   get medic() { const u = UDEF.medic; return [`No weapon: heals your infantry nearby (${txP(u.heal)} of HP per second)`, 'Anything that hits air']; },
-  get drone() { const u = UDEF.drone; return [`No weapon: sees ${txN(SIGHT.drone)} far, spots for Artillery (at most ${u.max})`, 'Anything that hits air']; },
+  get drone() { const u = UDEF.drone; return [`No weapon: sees ${txN(Math.round(SIGHT.drone * (REWORK.b8a ? B8A.sight : 1)))} far, spots for Artillery (at most ${u.max})`, 'Anything that hits air']; },
   flame: ['Massed infantry at close range, anyone on a node', 'Tanks, Artillery, Heavies, Titans'],
   get hydra() { return ['Aircraft first (it tracks Wraithwings through their hops), then infantry swarms; slowly chips buildings', 'Tanks, Titans, Artillery']; }, // v2.87
   get skitterling() { const u = UDEF.skitterling; return [`Lone units, ranged units and nodes, in numbers: one order hatches a brood of ${BROOD.n} (${broodCost({ rw: REWORK })} credits, ${txN(BROOD.time)} s, ${BROOD.hp} health each); it bites harder when several attack one target (up to +${txP(u.swarm.max)}), runs up to +${txP(SURGE.max)} faster with the swarm around it and attacks ${txP(KFRENZY.rate - 1)} faster for ${txN(KFRENZY.dur)} s after a kill nearby. ${txN(u.pop)} supply each, at most ${u.max} alive`, "Splash damage: Tanks, Flame Tanks, Worldbreaker lines, Shardstorm chains; walls and barriers; Turrets; it can't hit aircraft"]; }, // v2.37; v2.88: broods, surge, frenzy (batch 5b)
@@ -21408,16 +21631,17 @@ function refreshExt() {
 }
 
 /* ---------- Army controls (v2.74, docs/CONTROLS.md): select units, then command them ----------
-   Select: tap a unit (more taps add), double-tap a unit (every unit of its type on screen; v2.78), hold a moment then drag
+   Select: tap a unit (more taps add), double-tap a unit (every unit of its type on screen; v2.78), press and hold a unit (every unit
+   of its type on the whole map; v3.19), hold a moment then drag
    a rectangle box (v2.78; it replaced the lasso), All (the whole army), a lane's name (every unit in that lane; v2.76: one tap, and no active lane or base flags any more).
-   Only your own units, never enemies or relic guards. Command: tap the ground (move there and hold), tap an enemy you can
-   see (attack it, then hold; v2.77), or the command bar's Attack (on a lane map it first asks which lane, the one nearest
-   the selection highlighted; v2.77), Hold, Retreat. The command bar takes the bottom panel's place while anything is selected; the selection clears
+   Only your own units, never enemies or relic guards. Command: tap the ground (Move: there, without stopping to fight; v3.19), tap an enemy you can
+   see (attack it, then stay; v2.77), or the command bar's Attack (then a tap on a spot, on every map: an attack-move there; on an open
+   map the minimap takes that tap too; v3.19, batch 8a: the lane picker is gone), Hold, Retreat. The command bar takes the bottom panel's place while anything is selected; the selection clears
    after an order or with the tag's ×. Control groups (v2.79): three slots at the right end of the bottom panel; hold one to
    save the selection into it, tap it to select the group, double-tap it to jump the camera there; each shows its count.
    The SIM side is directControl / command / setGroup (src/sim/control.js). */
 const SELN = new Set(); // the selected units' ids
-const CT = { hitPx: 26, dbl: 350, lassoMs: 260, lassoMin: 14, lineSel: 22, still: 8, baseOut: 140, onBld: 12 }; // onBld: a tap on an enemy building targets it unless one of yours is this close under the tap
+const CT = { hitPx: 26, dbl: 350, lassoMs: 260, longMs: 550, longOut: 24, lassoMin: 14, lineSel: 22, still: 8, baseOut: 140, onBld: 12 }; // onBld: a tap on an enemy building targets it unless one of yours is this close under the tap
 let ctlMark = null, ctlLoop = null; // ctlLoop: the last box, fading out; ctlMark: where the last move order went (or its target)
 const ctlOn = () => !!(game && running && !game.over && !game.spectate && game.sides[myS()].direct && (!game.range || game.sides[myS()].manual)); // v2.81: in the Test Range only with Control blue myself
 const laneName = k => MAP.lanes[k].id[0].toUpperCase() + MAP.lanes[k].id.slice(1);
@@ -21450,8 +21674,9 @@ const selType = t => { const F = fieldView(); selSet(myUnits().filter(e => e.typ
 // v2.76: the lane a unit is in, from where it stands (the lane's centre line nearest it); in the base (up to CT.baseOut
 // beyond the base rally point, where the lanes meet) it is in none, and counts toward All only
 const unitLane = e => { if (!MAP_LANED || dirOf(myS()) * (e.u - ctlBase(myS()).u) <= CT.baseOut) return null; return laneAt(e.u, e.v); };
+const selTypeAll = t => { const us = myUnits().filter(e => e.type === t); selSet(us); TUT.sig.selLong = true; toast(`All ${us.length} ${us.length === 1 ? UDEF[t].name : PLURAL[t] || UDEF[t].name} on the map selected`, 'ok'); }; // v3.19 (b8a): press and hold a unit
 const selLane = k => selSet(myUnits().filter(e => unitLane(e) === k), true);
-function selClear() { SELN.clear(); closePick(); refreshCtl(); }
+function selClear() { SELN.clear(); refreshCtl(); }
 // An order for the selection; it clears afterwards
 // v2.98 (b6h): the Ruinmaw rally: every Larva Pit and Evolution Chamber of yours rallies its new units to it (or back to base)
 const rally6Bld = () => game.ents.filter(b => b.kind === 'b' && b.side === myS() && b.hp > 0 && (b.type === 'barracks' || b.type === 'factory') && facOf(b.fac) === 'bloomhost');
@@ -21463,49 +21688,24 @@ function rally6Issue() {
   for (const b of bs) setRally6h(game, myS(), b.id, on ? R.id : 0);
   toast(on ? `New units from ${bs.length} building${bs.length === 1 ? '' : 's'} tunnel to the Ruinmaw` : 'New units gather at the base again', 'ok'); refreshCtl();
 }
+// v3.19 (b8a): Attack at a spot. A match from before b8a (a save): the old Attack, down the lane at that spot (Classic: down the field)
+function issueAtk(u, v) {
+  atk7fEnd();
+  if (MAP.open || rwB8a(game)) issue('attack', u, v); else issue('attack', MAP_LANED ? laneAt(u, v) : undefined);
+}
 function issue(o, u, v) {
   if (!ctlOn()) return;
   if (o === 'rally6') { rally6Issue(); return; }
   const ids = selLive().map(e => e.id);
   const r = command(game, myS(), ids, o, u, v);
-  toast(r.msg, r.ok ? (o === 'attack' ? 'warn' : 'ok') : 'bad');
+  const nt = r.ok && (o === 'go' || o === 'attack') && v != null ? laneNote7b(u, v) : ''; // v3.19: into a lane that is closed or closing (the picker used to say so)
+  toast(r.msg + (nt ? ` (${nt})` : ''), r.ok ? (o === 'attack' || nt ? 'warn' : 'ok') : 'bad');
   if (!r.ok) { shake($('cmdbar')); return; }
   if (o === 'go' || (o === 'attack' && v != null)) ctlMark = { u, v, t: performance.now(), atk: o === 'attack' }; // v3.14: an attack-move's spot (red)
   TUT.sig[o] = true; // the tutorial waits for these
   if (o === 'target') ctlMark = { id: u, t: performance.now() };
   SELN.clear(); refreshCtl(); refreshUI(true);
 }
-// v2.77: Attack on a lane map first asks which lane (North on top, as on the map). The lane most of the selection is
-// nearest is highlighted (ties: the northern one). A tap on a lane attacks down it; a tap anywhere else cancels, keeping the
-// selection. Classic: Attack goes at once.
-function pickNear() {
-  const n = MAP.lanes.length, c = new Array(n).fill(0);
-  for (const e of selLive()) c[laneAt(e.u, e.v)]++;
-  let k = 0; for (let i = 1; i < n; i++) if (c[i] > c[k]) k = i;
-  return k;
-}
-function openPick() {
-  if (!ctlOn() || !selLive().length) return;
-  const box = $('lpick').querySelector('.lpbox'), near = pickNear();
-  for (const b of box.querySelectorAll('button')) b.remove();
-  MAP.lanes.forEach((ln, k) => {
-    const b = document.createElement('button'); b.dataset.k = k; b.setAttribute('aria-label', `Attack down the ${ln.id} lane`);
-    const n7 = pickNote7b(k); // v3.08 (b7b): a lane being consumed: a warning; closed: greyed out (src/ui/events-7b.js)
-    b.innerHTML = `<b>${laneName(k)}</b>${n7 ? `<i class="${n7.cls}">${n7.txt}</i>` : k === near ? '<i>nearest</i>' : ''}`; b.classList.toggle('near', k === near && !(n7 && n7.cls === 'shut7')); if (n7) b.classList.add(n7.cls);
-    if (n7 && n7.cls === 'shut7') { b.disabled = true; b.setAttribute('aria-label', `The ${ln.id} lane is closed`); }
-    b.addEventListener('click', ev => { ev.stopPropagation(); if (b.disabled) return; closePick(); if (!paused) issue('attack', k); });
-    box.appendChild(b);
-  });
-  $('lpick').classList.remove('hide');
-  const a = $('cmdbar').querySelector('[data-c="attack"]').getBoundingClientRect(), w = Math.max(a.width, 128);
-  box.style.width = w + 'px'; box.style.left = Math.max(4, Math.min(innerWidth - w - 4, a.left + a.width / 2 - w / 2)) + 'px';
-  const bt = $('cmdbar').getBoundingClientRect().top, top = $('hud').getBoundingClientRect().bottom;
-  box.classList.remove('tight'); box.style.bottom = (innerHeight - bt + 6) + 'px';
-  if (box.getBoundingClientRect().top < top + 4) { box.classList.add('tight'); box.style.bottom = (innerHeight - bt + 1) + 'px'; } // v2.79: a short screen: drop the title and close up
-}
-const pickOpen = () => !$('lpick').classList.contains('hide');
-function closePick() { $('lpick').classList.add('hide'); }
-$('lpick').addEventListener('click', ev => { if (ev.target === $('lpick')) { closePick(); TUT.sig.pickX = true; } }); // a tap outside the box: cancel
 // A tap on the battlefield (true: the controls took it). A unit: select it (a second tap within CT.dbl on the same type
 // selects every unit of that type). With units selected: an enemy you can see is their target (v2.77; an enemy unit nearer
 // the tap than any of yours, or an enemy building with none of yours right under the tap); the ground is where they go.
@@ -21519,7 +21719,7 @@ function ctlFieldTap(x, y) {
   if (foe && (!mine || foe.d < mine.d)) { ctlTap.t = 0; issue('target', foe.e.id); return true; }
   if (live && (!mine || mine.d > CT.onBld)) { const b = foeBldAt(x, y); if (b) { ctlTap.t = 0; issue('target', b.id); return true; } }
   if (live && (!mine || mine.d > CT.onBld) && game.x7b && game.x7b.rb) { const w = toWorld(x, y), p = pileAt7c(game, w.x, w.y / DY, 10); if (p) { ctlTap.t = 0; issue('clear', p.i); return true; } } // v3.10 (b7c): a tap on rubble: clear it
-  if (atk7f && live) { const w = toWorld(x, y); atk7fEnd(); issue('attack', clamp(w.x, 0, L), w.y / DY); return true; } // v3.14 (b7f): the spot an open map's Attack goes to (on an enemy unit or building too: attack-move there)
+  if (atk7f && live) { const w = toWorld(x, y); issueAtk(clamp(w.x, 0, L), w.y / DY); return true; } // v3.14 (b7f): the spot Attack goes to (v3.19, b8a: on every map); a tap on an enemy targets it (above)
   const e = mine && mine.e;
   if (e) {
     if (ctlTap.type === e.type && now - ctlTap.t < CT.dbl && Math.hypot(x - ctlTap.x, y - ctlTap.y) < 44) { selType(e.type); ctlTap.t = 0; TUT.sig.selType = true; }
@@ -21571,7 +21771,7 @@ function refreshCtl() {
   box.classList.toggle('hide', !on); V.lpad = game && !game.spectate && game.sides[myS()].direct && (!game.range || game.sides[myS()].manual) ? 58 : 0; // the column's width: the camera can scroll the field's left edge clear of it
   refreshGroups(on);
   if (!on || !selLive().length) atk7fEnd(); // v3.14 (b7f): nothing selected: no Attack spot to pick
-  if (!on) { bar.classList.add('hide'); closePick(); document.body.classList.remove('selecting'); return; }
+  if (!on) { bar.classList.add('hide'); document.body.classList.remove('selecting'); return; }
   const us = myUnits(), n = MAP_LANED ? MAP.lanes.length : 0, cnt = new Array(n).fill(0);
   for (const e of us) { const k = n ? unitLane(e) : null; if (k != null) cnt[k]++; }
   for (const b of box.children) {
@@ -21579,13 +21779,13 @@ function refreshCtl() {
     setHTML(b.querySelector('i'), String(k < 0 ? us.length : cnt[k]));
   }
   const sl = selLive(), m = sl.length;
-  bar.classList.toggle('hide', !m); document.body.classList.toggle('selecting', !!m); if (!m) closePick();
+  bar.classList.toggle('hide', !m); document.body.classList.toggle('selecting', !!m);
   if (m) setHTML($('selN'), String(m));
   const rb = bar.querySelector('[data-c="rally6"]'), rm = (m === 1 && sl[0].type === 'ruinmaw') && ruinGate(sl[0]) ? sl[0] : null; // v2.98 (b6h): one surfaced Ruinmaw selected: Rally (production tunnels to it)
   if (rb) { rb.classList.toggle('hide', !rm); if (rm) setHTML(rb, rally6On(rm) ? 'Rally off' : 'Rally'); }
   const tb = bar.querySelector('[data-c="tunnel"]'); tb.classList.toggle('hide', !(m && sl.some(tunnelOk) && ((tunnelGate(game, myS())) || (game.n7 && tunnelRelay7(game, myS()))))); // v3.07 (b7a): or a held Relay // v2.83: Tunnel, while a Ruinmaw of yours is surfaced and Bloomhost ground units are selected
 }
-for (const b of document.querySelectorAll('#cmdbar [data-c]')) b.addEventListener('click', () => { if (paused) return; if (b.dataset.c === 'attack' && MAP.open) { if (atk7f) atk7fEnd(); else atk7fStart(); } else if (b.dataset.c === 'attack' && MAP_LANED) { TUT.sig.pick = true; openPick(); } else { atk7fEnd(); issue(b.dataset.c); } }); // v3.14 (b7f): on an open map, Attack then a tap on a spot (src/ui/open-7f.js) // v2.77: on a lane map, Attack asks which lane
+for (const b of document.querySelectorAll('#cmdbar [data-c]')) b.addEventListener('click', () => { if (paused) return; if (b.dataset.c === 'attack') { if (atk7f) atk7fEnd(); else atk7fStart(); } else { atk7fEnd(); issue(b.dataset.c); } }); // v3.14 (b7f), every map since v3.19 (b8a): Attack, then a tap on a spot (src/ui/open-7f.js)
 $('selX').addEventListener('click', selClear);
 $('cmdbar').addEventListener('animationend', () => $('cmdbar').classList.remove('shake'));
 // Drawn over the battlefield in screen space: the hold ring before a box, the box being drawn, and where a move went
@@ -21597,7 +21797,12 @@ function drawCtlOverlay(c) {
     const k = clamp((now - gest.t0 - 60) / (CT.lassoMs - 60), 0, 1);
     if (k > 0) { c.strokeStyle = 'rgba(127,227,255,0.9)'; c.lineWidth = 3; c.beginPath(); c.arc(gest.sx, gest.sy, 22, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke(); }
   }
-  const bx = gest && gest.box ? { b: [Math.min(gest.sx, gest.lx), Math.min(gest.sy, gest.ly), Math.max(gest.sx, gest.lx), Math.max(gest.sy, gest.ly)], a: 1 } : ctlLoop && now - ctlLoop.t < 600 ? { b: ctlLoop.box, a: 1 - (now - ctlLoop.t) / 600 } : null;
+  if (gest && gest.box && gest.unit && gest.moved < CT.still) { // v3.19 (b8a): still holding a unit: a second ring; full, every unit of its type is selected
+    const k = clamp((now - gest.t0 - CT.lassoMs) / (CT.longMs - CT.lassoMs), 0, 1);
+    c.lineWidth = 3; c.strokeStyle = 'rgba(127,227,255,0.35)'; c.beginPath(); c.arc(gest.sx, gest.sy, 22, 0, 7); c.stroke();
+    c.strokeStyle = 'rgba(255,211,77,0.95)'; c.beginPath(); c.arc(gest.sx, gest.sy, 22, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke();
+  }
+  const bx = gest && gest.box && !(gest.unit && gest.moved < CT.still) ? { b: [Math.min(gest.sx, gest.lx), Math.min(gest.sy, gest.ly), Math.max(gest.sx, gest.lx), Math.max(gest.sy, gest.ly)], a: 1 } : ctlLoop && now - ctlLoop.t < 600 ? { b: ctlLoop.box, a: 1 - (now - ctlLoop.t) / 600 } : null;
   if (bx) { // the box being drawn, then fading for a moment once let go
     const [l, t, r, b] = bx.b; c.globalAlpha = bx.a;
     c.fillStyle = 'rgba(127,227,255,0.12)'; c.fillRect(l, t, r - l, b - t);
@@ -21663,7 +21868,7 @@ function refreshGroups(on) {
   for (const b of box.children) { const n = groupUnits(game, myS(), +b.dataset.g).length; setHTML(b.querySelector('i'), n ? String(n) : '–'); b.classList.toggle('empty', !n); }
 }
 // A new or resumed match: under direct control, nothing selected, the column for its map
-function ctlStart() { SELN.clear(); closePick(); grpTap = { t: 0, k: -1 }; ctlMark = null; ctlLoop = null; if (game && !game.spectate) directControl(game, myS()); buildLanes(); }
+function ctlStart() { SELN.clear(); grpTap = { t: 0, k: -1 }; ctlMark = null; ctlLoop = null; if (game && !game.spectate) directControl(game, myS()); buildLanes(); }
 /* ---------- Batch 7a (v3.07): node types in the UI (b7a; nothing here acts without game.n7) ----------
    A tap on a typed node (nothing selected) opens the info card: its type, holder, capture time and effect; on a Relay you hold, the
    faction's button (Last Fist: drop new units here; Axiarchs: warp in here; Bloomhost: the Tunnel order exits here). Toasts for
@@ -21677,7 +21882,7 @@ const RELAY7_TXT = {
 const inc7 = t => N7[t].inc > 0 && N7[t].inc < 1 ? ` It also pays ${N7[t].inc === 0.5 ? 'half' : Math.round(N7[t].inc * 100) + '%'} of a Refinery's income.` : ''; // the share of a Refinery's income a lasting type pays
 const NODE7_TXT = {
   ref: () => `Income: +${NODE_INC.c} credits and +${NODE_INC.e} energy a second for its holder (a rich node more).`,
-  tower: () => `Its holder sees ${N7.tower.sight} around it (map watchtowers see further).` + inc7('tower'),
+  tower: () => `Its holder sees ${!game || game.over || rwB8a(game) ? B8A.tower : N7.tower.sight} around it (map watchtowers see further).` + inc7('tower'),
   forge: () => `All of its holder's production runs ${Math.round((N7.forge.prod - 1) * 100)}% faster. Two Forges don't stack.` + inc7('forge'),
   relay: () => 'A forward reinforcement point, used differently by each faction. Nothing arrives instantly, and every arrival can be seen.' + inc7('relay'),
   spring: () => `Its holder's units within ${N7.spring.r} heal ${Math.round(N7.spring.heal * 100)}% of their health a second (it doesn't stack with other healing: the larger applies).` + inc7('spring'),
@@ -21729,8 +21934,8 @@ function layoutLine7(g) {
    A banner (the top bar's #ext line) at the Warning and at each stage, saying what comes and where (ev7bText in the SIM reads the
    data), a cue from the existing sounds (the siren at the Warning, the rumble at each stage), a toast when one of your nodes goes
    dormant or comes back. The countdown to the next stage sits inside the minimap frame (drawMinimap7b, src/render/events-7b.js),
-   the hazards on the minimap and the field are drawn there too. The Attack lane picker marks a lane being consumed and greys out a
-   closed one (laneState7b). */
+   the hazards on the minimap and the field are drawn there too. An order into a closed or closing lane says so
+   (laneNote7b). */
 const UI7B = { txt: '', until: -1, show: 8 };
 function ev7bUi(e) {
   if (!game.x7b) return;
@@ -21747,7 +21952,7 @@ function ev7bNodeUi(e) {
 const nodeName7b = n => (n.t7 && N7[n.t7] ? N7[n.t7].name : n.type === 'watchtower' ? 'Watchtower' : n.type === 'forwardPad' ? 'Forward pad' : n.type === 'repair' ? 'Repair depot' : 'Field node');
 // The #ext line while the map's event runs (refreshExt calls it): the stage banner for UI7B.show game seconds
 function refreshExt7b(el) {
-  const txt = game.over || game.t > UI7B.until || pickOpen() ? '' : UI7B.txt; // (not over the lane picker)
+  const txt = game.over || game.t > UI7B.until ? '' : UI7B.txt;
   if (el.textContent !== txt) el.textContent = txt;
   el.classList.toggle('x7', !!txt);
   el.classList.toggle('hide', !txt); document.body.classList.toggle('ext-on', !!txt);
@@ -21757,12 +21962,13 @@ function ext7bLine(g) {
   const X = g.x7b, T = EV7B.T[MAP.id]; if (!T || !X.reach) return `Not reached (the match ended at ${mmss(g.t)})`;
   return `${T.name}: ${['', 'the Warning', 'Stage 1', 'Stage 2', 'Stage 3'][X.reach]} reached${g.over && g.t >= EV7B.limit - 0.1 ? '; the 30:00 limit decided the match' : ''}`;
 }
-// The lane picker's line for lane k: '' (dry), a warning, or closed
-function pickNote7b(k) {
-  const st = game && game.x7b ? laneState7b(game, k) : 0;
-  if (st && game.x7b.m === 'sea') return st === 2 ? { cls: 'shut7', txt: 'high tide: closed' } : { cls: 'warn7', txt: 'closes at high tide' }; // v3.11 (b7d)
-  if (st && game.x7b.m === 'rock') return st === 2 ? { cls: 'shut7', txt: 'rubble: blocked' } : { cls: 'warn7', txt: 'rockslide warning' }; // v3.10 (b7c)
-  return st === 2 ? { cls: 'shut7', txt: game.x7b.m === 'lava' ? 'lava: closed' : 'flooded: closed' } : st === 1 ? { cls: 'warn7', txt: game.x7b.m === 'lava' ? 'lava coming' : 'flooding' } : null;
+// An order into a lane the event is closing or has closed: what the order's toast adds ('' otherwise; laneState7b)
+function laneNote7b(u, v) {
+  const k = game && game.x7b && MAP_LANED ? laneAt(u, v) : null, st = k == null ? 0 : laneState7b(game, k), m = st && game.x7b.m; if (!st) return '';
+  const nm = (MAP.lanes[k].name || laneName(k)) + ' lane';
+  if (m === 'sea') return st === 2 ? `high tide: the ${nm} is closed` : `the ${nm} closes at high tide`;
+  if (m === 'rock') return st === 2 ? `rubble blocks the ${nm}` : `rockslide warning on the ${nm}`;
+  return st === 2 ? `the ${nm} is closed: ${m === 'lava' ? 'lava' : 'flooded'}` : `${m === 'lava' ? 'lava is coming to' : 'water is rising in'} the ${nm}`;
 }
 // The Test Range's event preview: an AI-vs-AI match (spectated) on the map picked, the event's clock started just before the stage
 const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin', 'frontier'], ev7bMaps = () => EV7B_ALL, EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];
@@ -22086,12 +22292,18 @@ cv.addEventListener('pointerdown', e => {
   gest = { id: e.pointerId, lx: p.x, ly: p.y, sx: p.x, sy: p.y, t0: performance.now(), t: performance.now(), moved: 0 };
   if (beam7f2Aim() && !paused) gest.beam = true; // v3.16 (b7f2): aiming the Beam: a drag aims it instead of moving the camera
   // v2.74: hold still a moment, then drag: a box (v2.78; it was a lasso). A quick drag still scrolls
-  if (ctlOn() && !paused && !aim && !wpt) { const G = gest; G.armT = setTimeout(() => { if (gest === G && G.moved < CT.still) { G.box = true; cam.vx = 0; } }, CT.lassoMs); }
+  if (ctlOn() && !paused && !aim && !wpt) { const G = gest; G.armT = setTimeout(() => { if (gest === G && G.moved < CT.still) { G.box = true; cam.vx = 0; } }, CT.lassoMs);
+    const h = !game.range || game.sides[myS()].manual ? unitHit(p.x, p.y, myUnits()) : null; // v3.19 (b8a): press and hold one of your units: every unit of its type on the map
+    if (h) { G.unit = h.e.type; G.longT = setTimeout(() => { if (gest !== G || G.moved >= CT.still || !ctlOn() || paused) return; G.box = false; G.lp = true; G.lpS = [...SELN]; selTypeAll(G.unit); }, CT.longMs); } }
 });
 cv.addEventListener('pointermove', e => {
   if (pan7fMove(e)) return; // v3.14 (b7f): a two-finger pan
   if (!gest || e.pointerId !== gest.id) return;
   const p = localXY(e);
+  if (gest.lp) { // v3.19 (b8a): its long press is done; dragged well away after all: it is the box, with the selection from before
+    if (Math.hypot(p.x - gest.sx, p.y - gest.sy) < CT.longOut) return;
+    gest.lp = false; gest.box = true; gest.moved = CT.longOut; SELN.clear(); for (const i of gest.lpS) SELN.add(i); refreshCtl();
+  }
   if (gest.beam) { gest.lx = p.x; gest.ly = p.y; gest.moved = Math.max(gest.moved, Math.hypot(p.x - gest.sx, p.y - gest.sy)); if (beam7f2Aim()) beamDrag7f2(gest, p.x, p.y); return; } // v3.16 (b7f2)
   const dx = p.x - gest.lx, dy = p.y - gest.ly, now = performance.now(), dtm = Math.max(8, now - gest.t);
   if (gest.box) { gest.lx = p.x; gest.ly = p.y; gest.moved = Math.max(gest.moved, Math.hypot(p.x - gest.sx, p.y - gest.sy)); return; } // v2.78: drawing a box, not scrolling
@@ -22106,7 +22318,8 @@ function endPtr(e) {
   if (pan7fEnd(e)) return; // v3.14 (b7f)
   if (!gest || e.pointerId !== gest.id) return;
   const p = localXY(e);
-  clearTimeout(gest.armT);
+  clearTimeout(gest.armT); clearTimeout(gest.longT);
+  if (gest.lp) { gest = null; return; } // v3.19 (b8a)
   if (gest.box && e.type === 'pointerup') { // v2.78: a box drawn (a hold without dragging is still a tap)
     if (Math.max(Math.abs(p.x - gest.sx), Math.abs(p.y - gest.sy)) >= CT.lassoMin) boxSelect(gest.sx, gest.sy, p.x, p.y);
     else if (gest.moved < 10 && performance.now() - gest.t0 < 800) handleTap(p.x, p.y);
@@ -22123,6 +22336,7 @@ function mmJump(e) { camTouched = true; TUT.sig.mm = true; const r = mm.getBound
   if (e.type === 'pointerdown' && game) { const p = alerts.pings.filter(p => game.t - p.t < ALERT.ping).sort((a, b) => Math.abs(a.u - cam.x) - Math.abs(b.u - cam.x))[0]; if (p && Math.abs(p.u - cam.x) * k <= 12) cam.x = p.u; } // v2.53: a tap on an alert's ping lands on it
   clampCam(); }
 mm.addEventListener('pointerdown', e => {
+  if (mmAtk8a(mm, e)) return; // v3.19 (b8a): Attack, then a tap on the minimap (open maps)
   mmDrag = true; try { mm.setPointerCapture(e.pointerId); } catch (_) {} mmJump(e); });
 mm.addEventListener('pointermove', e => { if (mmDrag) mmJump(e); });
 mm.addEventListener('pointerup', () => { mmDrag = false; });
@@ -22161,7 +22375,7 @@ function home7f() { // the camera on the middle of your base (the HQ and its pad
 function pan7fC() { let x = 0, y = 0; for (const p of P7F.pts.values()) { x += p.x; y += p.y; } const n = Math.max(1, P7F.pts.size); return [x / n, y / n]; }
 function pan7fStart(e) { // a second finger while the first one's gesture is live
   if (!gest || !open7f()) return false;
-  clearTimeout(gest.armT);
+  clearTimeout(gest.armT); clearTimeout(gest.longT);
   P7F.pts.clear(); P7F.pts.set(gest.id, { x: gest.lx, y: gest.ly });
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   P7F.pts.set(e.pointerId, localXY(e)); [P7F.cx, P7F.cy] = pan7fC();
@@ -22179,12 +22393,19 @@ function pan7fEnd(e) {
   P7F.pts.delete(e.pointerId); if (P7F.pts.size < 2) { P7F.on = false; P7F.pts.clear(); } // the finger left behind does nothing until it lifts
   return true;
 }
+// v3.19 (batch 8a): while Attack waits for its spot, a tap on an open map's minimap (the corner's or the top bar's) is that spot
+function mmAtk8a(el, e) {
+  if (!atk7f || !MAP.open || paused || !ctlOn() || !selLive().length) return false;
+  const r = el.getBoundingClientRect(), k = (r.width - 8) / (UMAX - UMIN);
+  issueAtk(clamp(UMIN + (e.clientX - r.left - 4) / k, 0, L), mmV(e.clientY - r.top, r.height)); TUT.sig.mmAtk = true;
+  return true;
+}
 let mm7fDrag = false;
 function mm7fJump(e) {
   const r = mm7f.getBoundingClientRect(), k = (r.width - 8) / (UMAX - UMIN), u = UMIN + (e.clientX - r.left - 4) / k, v = mmV(e.clientY - r.top, r.height);
   camTouched = true; cam.x = u; cam.vx = 0; cam.y = v * DY - (Y_TOP + Y_BOT) / 2; clampCam();
 }
-mm7f.addEventListener('pointerdown', e => { e.stopPropagation(); mm7fDrag = true; try { mm7f.setPointerCapture(e.pointerId); } catch (_) {} mm7fJump(e); });
+mm7f.addEventListener('pointerdown', e => { e.stopPropagation(); if (mmAtk8a(mm7f, e)) return; mm7fDrag = true; try { mm7f.setPointerCapture(e.pointerId); } catch (_) {} mm7fJump(e); });
 mm7f.addEventListener('pointermove', e => { if (mm7fDrag) mm7fJump(e); });
 mm7f.addEventListener('pointerup', () => { mm7fDrag = false; });
 mm7f.addEventListener('pointercancel', () => { mm7fDrag = false; });
@@ -22214,17 +22435,18 @@ function ping7f(g) {
     P7F.last[k] = g.t; alerts.pings.push({ u: e.u, v: e.v, t: g.t, kind: 'unit' }); if (alerts.pings.length > 8) alerts.pings.shift();
   }
 }
-// Attack on an open map (v3.14): the button, then a tap on a spot (ctlFieldTap issues the attack-move); the aim banner says so, and
+// Attack (v3.14 on an open map, v3.19 on every map): the button, then a tap on a spot (ctlFieldTap issues the attack-move); the aim banner says so, and
 // Cancel or Attack again leaves it
 let atk7f = false;
 function atk7fStart() {
   if (!ctlOn() || !selLive().length) return;
   endAim(); atk7f = true;
-  $('aimName').textContent = 'Attack'; $('aimTxt').textContent = 'Tap a spot: they attack-move there, fighting what they meet'; $('aim').classList.remove('hide');
+  $('aimName').textContent = 'Attack'; $('aimTxt').textContent = MAP.open ? ': tap a spot or the minimap' : ': tap a spot; they fight their way there'; $('aim').classList.remove('hide');
+  document.body.classList.add('atk8'); // v3.19 (b8a): under the top bar, clear of the field; taps go through it (not through Cancel)
   const b = $('cmdbar').querySelector('[data-c="attack"]'); if (b) b.classList.add('on');
 }
 function atk7fEnd() {
-  if (!atk7f) return; atk7f = false;
+  if (!atk7f) return; atk7f = false; document.body.classList.remove('atk8');
   if (!aim && !wpt) $('aim').classList.add('hide');
   const b = $('cmdbar').querySelector('[data-c="attack"]'); if (b) b.classList.remove('on');
 }
@@ -22597,7 +22819,7 @@ function showMC() {
     <div class="how">
       <div><b>Build and upgrade</b>Tap an empty pad then a building card, or just tap a card. Tap a building to upgrade, repair or sell it. Hold any card for details.</div>
       <div><b>Control the field</b>Ground troops standing on a field node capture it for extra income. Your HQ is ${hqShieldTxt(REWORK).replace(/^Shielded/, 'shielded')}.</div>
-      <div><b>Command your army</b>Select units (tap them, double-tap one for its type, hold and draw a box, or All on the left), then tap the ground to move them, or Attack, Hold or Retreat. Drag to look around.</div>
+      <div><b>Command your army</b>Select units (tap one, hold one for all of its type, draw a box, or All on the left). Tap the ground to <b>move</b> them; they don't stop to fight. <b>Attack</b>, then a spot: they fight their way there and stay. <b>Hold</b> or <b>Retreat</b>. Drag to look around.</div>
     </div>
     <div class="setup"><span class="lbl">Difficulty</span>${diffSeg()}<span class="lbl">You</span>${facSeg('meSeg', 'me')}<span class="lbl">Opponent</span>${facSeg('foeSeg', 'foe')}<p class="fdesc" id="facDesc">${factionDesc(facPick.me)}</p></div>
     <div class="row mrow">${sv ? `<button class="big" id="bResume">Resume match</button><button class="ghost" id="bPlay">New match</button><span class="lbl">${DIFF[sv.diffKey] ? DIFF[sv.diffKey].label : ''}${sv.map !== 'classic' ? ', ' + cxEsc(MAPS[sv.map].display.name) : ''}, ${fmtTime(sv.t)} in</span>` : '<button class="big" id="bPlay">Play</button>'}<button class="ghost" id="bRange">Test Range</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bBack">Back</button></div>`);
@@ -22781,13 +23003,13 @@ function lanesTip() {
   let T = {}; try { T = JSON.parse(localStorage.getItem(TIPS_KEY) || '{}') || {}; } catch (e) {}
   if (T.lanes) return;
   const el = document.createElement('div'); el.id = 'tipLanes'; el.className = 'tipcard';
-  el.innerHTML = `<b>${MAP.lanes.length} lanes: select, then command</b><p>The column on the left is your army: <b>All</b>, then each lane with its unit count. <b>Tap a lane</b> to select its units. New units wait at the rally point in your base.</p><p>Select units (tap them, double-tap one for its type on screen, or hold a moment and drag a box), then <b>tap the ground</b> to move them there, <b>tap an enemy</b> to attack it, or use <b>Attack</b>, <b>Hold</b> or <b>Retreat</b>. <b>Attack</b> asks which lane, the nearest highlighted${MAP.lanes.length > 2 ? '; the walls open at the centre node' : ''}. Hold a slot at the bottom right to save a control group.</p>${game && game.n7 ? '<p>Nodes come in types (the icon above each one): <b>tap a node</b> to see what it gives. More in the Codex, Node Types.</p>' : ''}<button id="bTipOk">Got it</button>`;
+  el.innerHTML = `<b>${MAP.lanes.length} lanes: select, then command</b><p>The column on the left is your army: <b>All</b>, then each lane with its unit count. <b>Tap a lane</b> to select its units. New units wait at the rally point in your base.</p><p>Select units, then <b>tap the ground</b> to move them there without stopping to fight, or tap <b>Attack</b> and then a spot in any lane: they fight their way there and stay.${MAP.lanes.length > 2 ? ' The walls open at the centre node.' : ''} Hold a slot at the bottom right to save a control group.</p>${game && game.n7 ? '<p>Nodes come in types (the icon above each one): <b>tap a node</b> to see what it gives. More in the Codex, Node Types.</p>' : ''}<button id="bTipOk">Got it</button>`;
   document.body.appendChild(el);
   $('bTipOk').addEventListener('click', () => { T.lanes = 1; try { localStorage.setItem(TIPS_KEY, JSON.stringify(T)); } catch (e) {} el.remove(); });
 }
 function pauseGame(restored) {
   if (game && game.range) { trHalt(); return; } // v2.81: the Test Range has its own Start / Pause
-  paused = true; endAim(); closePick(); saveGame(); // v2.77: and the Attack lane picker
+  paused = true; endAim(); saveGame();
   if (game.tut) { // v2.46: the tutorial's pause menu
     overlay(`<h1>Paused</h1><p>Tutorial: ${cxEsc(TUT_CH[TUT.ch] ? TUT_CH[TUT.ch].name : '')}</p><div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bEndTut">End Tutorial</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bSettings">Settings</button></div>`);
     wireSettings(() => pauseGame());
@@ -23742,7 +23964,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = []; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; the row hides while the list is empty)
+const TR_RW = [['b8a', 'Batch 8a controls']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
@@ -23862,7 +24084,7 @@ function trState(g, e) {
   if (sd.hush) return 'Not fighting back (the right side holds its fire)';
   if (e.kind === 'b') return `T${e.tier}, ${bdOf(e).gun ? 'its gun fires at enemies in range' : 'no weapon'}`;
   const po = e.po || HOLD_PO, T = po.o === 'target' ? ctlEnt(g, po.id) : null, tg = e.tgt ? g.ents.find(x => x.id === e.tgt) : null;
-  out.push(po.o === 'target' ? `attacking ${T && T.hp > 0 ? (T.kind === 'u' ? UDEF[T.type].name : bdOf(T).name) : 'its target'}` : po.o === 'go' ? (po.back ? 'falling back' : 'moving') : po.o === 'retreat' ? 'retreating' : po.o === 'attack' ? 'attacking down the lane' : 'holding');
+  out.push(po.o === 'target' ? `attacking ${T && T.hp > 0 ? (T.kind === 'u' ? UDEF[T.type].name : bdOf(T).name) : 'its target'}` : po.o === 'go' ? (po.back ? 'falling back' : 'moving') : po.o === 'retreat' ? 'retreating' : po.o === 'attack' ? (po.au != null ? 'attack-moving' : 'attacking down the lane') : po.g ? 'guarding its spot' : 'holding');
   if (tg) out.push(`firing at ${tg.kind === 'u' ? UDEF[tg.type].name : bdOf(tg).name}`); else if (e.moving) out.push('on the move');
   if (e.siege) out.push(['', 'planting', 'planted', 'unplanting'][e.siege]);
   if (e.dep) out.push(['', 'deploying', 'deployed', 'packing up'][e.dep]); // v2.82
@@ -24170,9 +24392,10 @@ const TUT_CH = [
       { txt: () => 'The panel shows what you selected: its tier, health, and what its next upgrade does. Tap × or empty ground to close it.', hi: () => tEl('#bp') },
       // v2.74 (docs/CONTROLS.md): select, then command
       { act: true, txt: () => `These are your ${PLURAL.rifle}. Tap one to select it: a ring marks it, and the command bar takes the bottom panel's place.`, hi: tUnit, enter: () => { closePanel(); homeCamera(); selClear(); }, done: () => SELN.size > 0 },
-      { act: true, txt: () => 'Now tap a spot on open ground. Your selection walks there, holding its fire, and holds the spot.', hi: () => SELN.size ? tField() : tUnit(), enter: () => { TUT.sig.go = false; }, done: () => TUT.sig.go },
+      { act: true, txt: () => 'Now tap a spot on open ground. That is Move: your selection goes straight there without stopping to fight, then guards the spot.', hi: () => SELN.size ? tField() : tUnit(), enter: () => { TUT.sig.go = false; }, done: () => TUT.sig.go },
       { act: true, txt: () => 'Select several at once: press and hold on the battlefield until the ring fills, then drag a box over your troops.', gesture: 'box', hi: tUnits, enter: () => { selClear(); TUT.sig.box = false; }, done: () => TUT.sig.box },
       { act: true, txt: () => 'Tap a unit, then tap it again right away: every unit of that type on screen is selected.', gesture: 'dbl', hi: tUnit, enter: () => { selClear(); TUT.sig.selType = false; }, done: () => TUT.sig.selType },
+      { act: true, txt: () => 'Press and hold a unit without moving your finger: every unit of that type on the whole map is selected.', gesture: 'hold', hi: tUnit, enter: () => { selClear(); TUT.sig.selLong = false; homeCamera(); }, done: () => TUT.sig.selLong },
       { txt: () => 'The tag shows how many are selected; its × clears them. The selection also clears after every order. With nothing selected, tapping the ground does nothing.', hi: () => tEl('#cmdbar .seltag') },
       { txt: () => 'That\'s the basics: drag to look, select your troops, then tap the ground to move them or give an order.', enter: () => selClear() },
     ] },
@@ -24205,19 +24428,20 @@ const TUT_CH = [
     steps: [
       { act: true, txt: () => `Troops come from production buildings like your ${tN('barracks')}. Open the Train tab.`, hi: () => tEl('.tabs [data-tab="train"]'), done: () => tab === 'train' },
       { act: true, txt: () => `Tap the ${UDEF.rifle.name} card to train one.`, hi: () => tCard('rifle'), done: () => { const b = tMy('barracks'); if (b && b.queue.length && !TUT.firstUnit) TUT.firstUnit = b.queue[0]; return !!TUT.firstUnit || game.ents.some(e => e.kind === 'u' && e.side === 0); } },
-      { txt: () => 'New troops gather at the rally point in the middle of your base, each in its own space, and wait there on Hold. Nothing moves until you order it.', hi: tFlag, codex: { label: 'See stats', item: () => 'unit:' + (TUT.firstUnit || 'rifle') },
+      { txt: () => 'New troops gather at the rally point in the middle of your base, each in its own space, and guard it. Nothing moves until you order it.', hi: tFlag, codex: { label: 'See stats', item: () => 'unit:' + (TUT.firstUnit || 'rifle') },
         enter: () => { const b = tMy('barracks'); if (b && !b.queue.length && !game.ents.some(e => e.kind === 'u' && e.side === 0)) tryTrain(game, 0, 'rifle'); if (!TUT.firstUnit) TUT.firstUnit = 'rifle'; } },
       { act: true, txt: () => `Here comes your ${UDEF[TUT.firstUnit || 'rifle'].name}.`, hi: tFlag, done: () => game.ents.some(e => e.kind === 'u' && e.side === 0 && e.hp > 0 && e.po && e.po.o === 'hold') },
       // v2.74 (docs/CONTROLS.md): select, then command
       { act: true, txt: () => 'Tap All on the left to select your whole army.', hi: () => tEl('#lanes [data-k="all"]'), enter: () => selClear(), done: () => SELN.size > 0 && SELN.size === myUnits().length },
-      { act: true, txt: () => 'Tap Attack: they advance down the lane and fight their way to the enemy base.', hi: () => tCmd('attack'), enter: () => { TUT.sig.attack = false; }, done: () => TUT.sig.attack },
-      { act: true, txt: () => 'Select them again with All, then tap Hold: they stop and fight anything in range.', hi: () => tCmd('hold'), enter: () => { TUT.sig.hold = false; }, done: () => TUT.sig.hold },
+      { act: true, txt: () => 'Tap Attack, then tap a spot. They fight everything they meet on the way, then stay at that spot.', hi: () => atk7f ? tField() : tCmd('attack'), enter: () => { TUT.sig.attack = false; }, done: () => TUT.sig.attack },
+      { txt: () => `At the spot they fight what comes into range. They follow an enemy a short way, then return to that spot, never to where they started. Remember: a plain tap is Move, and Move never stops to fight.` },
+      { act: true, txt: () => 'Select them again with All, then tap Hold: they stand exactly where they are and fire at anything in range. They never leave the spot.', hi: () => tCmd('hold'), enter: () => { TUT.sig.hold = false; }, done: () => TUT.sig.hold },
       { act: true, txt: () => 'Control groups: select them with All, then press and hold the first group slot at the bottom right until it flashes. They are saved as that group.', gesture: 'hold', hi: tGrp, enter: () => { TUT.sig.grpSave = false; }, done: () => TUT.sig.grpSave },
       { txt: () => 'Tap a group\'s slot to select that group; tap it again right away to jump the camera there. Its count shows how many are left: new units are never added on their own.', hi: () => tEl('#grps') },
-      { txt: () => 'With units selected, tap an enemy unit or building to attack it. They fight what they meet on the way, then hold where they are once it is destroyed. Moving units always stop to fight; only Retreat ignores enemies.' },
+      { txt: () => 'With units selected, tap an enemy unit or building to attack it. They go straight for it, past anything else, and stay where they are once it is destroyed.' },
       { txt: () => 'Retreat brings them back to the rally point without firing. Units heal at the rally point, and at repair depots you hold, but only when you move them there: nothing goes home on its own.', hi: tFlag },
       { txt: () => `Playing Bloomhost, a Tunnel button joins these while one of your ${UDEF.ruinmaw.name}s is surfaced: the selected ground units standing on your creep burrow where they are and pour out of the ${UDEF.ruinmaw.name}'s mouth, two a second (units off your creep stay). Select the ${UDEF.ruinmaw.name} alone and tap Rally to send new units there too.` }, // v2.83 (v2.98, batch 6h: from the creep, and the Rally)
-      { txt: () => 'On a lane map the column on the left lists each lane with its unit count: tap a lane to select the units in it. There, Attack asks which lane to attack down, with the lane nearest your units highlighted.', hi: () => tEl('#lanes') },
+      { txt: () => 'On a lane map the column on the left lists each lane with its unit count: tap a lane to select the units in it. To attack down a lane, tap Attack and then a spot in that lane.', hi: () => tEl('#lanes') },
     ] },
   { key: 'upgrades', name: 'Upgrades', blurb: 'Upgrade tiers, paths and what they unlock',
     setup: () => { tPlace('barracks', 4); const u = BDEF.barracks.up; tMe().res.c += u[2].c + u[3].c; tMe().res.e += u[2].e + u[3].e; },
@@ -24240,9 +24464,9 @@ const TUT_CH = [
       { act: true, txt: () => 'Hold your ground and defeat the attack.', hi: tFlag,
         enter: () => { TUT.wave = tSquad('rifle', 4, 1).map(u => u.id); setStance(game, 1, 'attack'); },
         done: () => { const left = game.ents.some(e => e.kind === 'u' && e.side === 1 && e.hp > 0 && TUT.wave.includes(e.id)); if (!left) setStance(game, 1, 'retreat'); return !left; } },
-      { act: true, txt: () => 'Now take the fight to them: tap All, then Attack.', hi: () => tCmd('attack'), enter: () => { TUT.sig.attack = false; }, done: () => TUT.sig.attack },
-      { act: true, pan: false, txt: () => `Destroy the enemy ${tN('hq')}. It has no other buildings left to shield it.`, hi: () => tB(game.sides[1].hq),
-        enter: () => { const idle = myUnits().filter(e => e.po.o !== 'attack').map(e => e.id); if (idle.length) command(game, 0, idle, 'attack'); selClear(); }, done: () => game.sides[1].hq.hp <= 0 || (game.over && game.winner === 0) },
+      { act: true, txt: () => 'Now take the fight to them: tap All, then Attack, then a spot near the enemy base.', hi: () => atk7f ? tField() : tCmd('attack'), enter: () => { TUT.sig.attack = false; }, done: () => TUT.sig.attack },
+      { act: true, pan: false, txt: () => `Destroy the enemy ${tN('hq')}. It has no other buildings left to shield it. If your troops stop short, select them again and attack a spot beside it, or tap the ${tN('hq')} itself.`, hi: () => tB(game.sides[1].hq),
+        enter: () => { const h = game.sides[1].hq, idle = myUnits().filter(e => e.po.o !== 'attack').map(e => e.id); if (idle.length) command(game, 0, idle, 'attack', h.u, h.v); selClear(); }, done: () => game.sides[1].hq.hp <= 0 || (game.over && game.winner === 0) },
       { txt: () => `Victory! Destroying the enemy ${tN('hq')} wins the match. In a real match it stays ${hqShieldTxt(REWORK, 'its').replace(/^Shielded/, 'shielded')}.` },
     ] },
   { key: 'factions', name: 'Factions', blurb: 'Last Fist, Bloomhost and Axiarchs',
@@ -24384,7 +24608,8 @@ $('tutSkipC').addEventListener('click', tutSkipChapter);
 CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>Hands-on lessons in a practice match as ${factionName('lastfist')}. You can't lose, every step can be skipped, and any chapter can be played or replayed at any time.</p>` +
   TUT_CH.map((C, i) => `<div class="cxch${D[C.key] ? ' done' : ''}" id="cx-tut-${C.key}"><span class="ck" aria-label="${D[C.key] ? 'Completed' : 'Not played'}">${D[C.key] ? '✓' : ''}</span><div class="cxct"><b>${i + 1}. ${cxEsc(C.name)}</b><small>${cxEsc(C.blurb)}</small></div><button class="cxplay" data-tut="${i}">Play</button></div>`).join('') +
   `<h3 id="cx-menus">Menus</h3><p>The main menu lists the game's modes: <b>Campaign</b> and <b>Multiplayer</b> (coming soon), <b>Military Command</b>, <b>Ground Assault</b> and <b>Settings</b>. <b>Military Command</b> is this strategy game: pick the difficulty, your faction and the opponent's, then <b>Play</b> (the map, start side and colour come next), or open the <b>Test Range</b> or this <b>Codex</b>. A saved match is resumed there too (<b>Resume match</b>).</p>` + // v3.13 (batch 7e)
-  `<h3 id="cx-controls">Army controls</h3><p><b>Select, then command.</b> Tap one of your units to select it; tap more to add them. <b>Double-tap</b> a unit to add every unit of its type that is on screen. <b>Press and hold</b> on the battlefield until the ring fills, then drag a box from corner to corner: the units inside it are selected. <b>All</b>, at the top of the column on the left, selects your whole army. A tag shows how many are selected; its × clears them. Only your own units can be selected.</p><p>With units selected, the command bar takes the bottom panel's place. <b>Tap the ground</b> to send them there: they stop to fight enemies they meet on the way, then hold the spot, each in its own space. <b>Tap an enemy</b> unit or building you can see to attack it; once it is destroyed they hold where they are. <b>Attack</b> sends them down a lane, fighting their way to the enemy base: on a lane map it first shows the lanes, the one nearest them highlighted; tap one, or anywhere else to cancel. On Classic they go at once. <b>Hold</b> stops them to fight anything in range. <b>Retreat</b> brings them back to the rally point in the middle of your base, without firing or stopping for enemies. <b>Tunnel</b> (Bloomhost, while one of your ${UDEF.ruinmaw.name}s is surfaced) appears beside them when you have Bloomhost ground units selected: they walk to the tunnel entrance beside your Hive, go in, and ${RUIN.transit} s later pour out of the ${UDEF.ruinmaw.name}'s mouth, one every ${RUIN.every} s. Moving the ${UDEF.ruinmaw.name} sends anyone inside back out at the entrance; if it dies, everyone inside dies with it. The selection clears after an order. Nothing moves on its own.</p><p><b>New units</b> gather at the rally point and wait there on Hold; from a forward ${tN('barracks')}, beside it. Units never stack: wherever they gather, each takes its own space. <b>Healing:</b> your units heal ${Math.round(CTRL.heal * 100)}% of their health a second, once unhurt for ${CTRL.calm} s, at the rally point and at repair depots you hold, only where you move them.</p><p><b>Lanes</b> (Two-Lane, Three-Lane): the column on the left lists each lane, north on top, with its unit count. <b>Tap a lane</b> to select the units in it (units in your base count toward All only).</p><p><b>Control groups:</b> three slots at the bottom right. <b>Hold</b> a slot to save the selection into it; <b>tap</b> it to select that group; <b>double-tap</b> it to jump the camera there. Each shows how many are left; the dead drop out and new units are never added. Groups are saved with the match. Aircraft fly straight over the ridge and the walls. On Three-Lane the walls between the lanes each have one gap, at the rich centre node.</p>` +
+  `<h3 id="cx-controls">Army controls</h3><p><b>Select, then command.</b> Tap one of your units to select it; tap more to add them. <b>Double-tap</b> a unit to add every unit of its type that is on screen. <b>Press and hold</b> a unit to select every unit of its type on the whole map. <b>Press</b> on the battlefield until the ring fills, then drag a box from corner to corner: the units inside it are selected. <b>All</b>, at the top of the column on the left, selects your whole army. A tag shows how many are selected; its × clears them. Only your own units can be selected.</p><p>With units selected, the command bar takes the bottom panel's place. The orders are the same on every map:</p><p><b>Move</b>: tap the ground. They go straight there without stopping to fight, each to its own space, and guard it.</p><p><b>Attack</b>, then tap a spot: they fight everything they meet on the way, carry on to the spot and stay there. At the spot they fight what comes into range, follow it no further than about ${B8A.leash} px, and return to that spot. On an open map you can tap the minimap instead of the field. Tap Attack again, or Cancel, to call it off.</p><p><b>Tap an enemy</b> unit or building you can see: they go straight for it, past anything else, and once it is destroyed they stay where they are.</p><p><b>Hold</b>: they stand exactly where they are, never move, and fire at enemies in range. <b>Retreat</b> brings them back to the rally point in the middle of your base, without firing or stopping for enemies. <b>Tunnel</b> (Bloomhost, while one of your ${UDEF.ruinmaw.name}s is surfaced) appears beside them when you have Bloomhost ground units selected: they walk to the tunnel entrance beside your Hive, go in, and ${RUIN.transit} s later pour out of the ${UDEF.ruinmaw.name}'s mouth, one every ${RUIN.every} s. Moving the ${UDEF.ruinmaw.name} sends anyone inside back out at the entrance; if it dies, everyone inside dies with it. The selection clears after an order. Nothing moves on its own.</p><p><b>New units</b> gather at the rally point and guard it; from a forward ${tN('barracks')}, beside it. Units never stack: wherever they gather, each takes its own space. <b>Healing:</b> your units heal ${Math.round(CTRL.heal * 100)}% of their health a second, once unhurt for ${CTRL.calm} s, at the rally point and at repair depots you hold, only where you move them.</p><p><b>Lanes</b> (Two-Lane, Three-Lane): the column on the left lists each lane, north on top, with its unit count. <b>Tap a lane</b> to select the units in it (units in your base count toward All only).</p><p><b>Control groups:</b> three slots at the bottom right. <b>Hold</b> a slot to save the selection into it; <b>tap</b> it to select that group; <b>double-tap</b> it to jump the camera there. Each shows how many are left; the dead drop out and new units are never added. Groups are saved with the match. Aircraft fly straight over the ridge and the walls. On Three-Lane the walls between the lanes each have one gap, at the rich centre node.</p>` +
+  `<h3 id="cx-fog8">Fog of war</h3><p>Both sides play in fog, the AI too, on every map. Ground you have <b>never seen</b> is black. Ground you <b>have seen</b> but can't see now is grey: it shows the terrain and enemy buildings as they were when you last saw them, but no units. Ground your units, buildings and nodes <b>see now</b> is clear. A Watchtower sees furthest (${B8A.tower}); most units see ${Math.round(SIGHT.rifle * B8A.sight)} to ${Math.round(SIGHT.interceptor * B8A.sight)}. The Test Range has no fog.</p>` + // v3.19 (batch 8a)
   `<h3 id="cx-beam7">Aiming the Purification Beam</h3><p>The Axiarchs' Purification Beam can start at <b>any spot you can see</b>, on every map (a spot in the fog says "Can't target fog"). Tap its button, then <b>tap a spot</b>: the strip sweeps from there toward the enemy HQ. Or <b>drag from the spot</b> to point the sweep any way you like. Tap inside the strip to fire. After ${ABIL.beam.delay} s it sweeps ${ABIL.beam.len} over ${ABIL.beam.sweep} s: ${ABIL.beam.dmg} damage to everything it crosses.</p>` +
   (`<h3 id="cx-nodes7">Node types</h3><p>Field nodes come in types, each with its own icon: ${N7_KEYS.map(t => `<b>${N7[t].name}</b> (${capS7(t)} s)`).join(', ')}. Your closest node is always a Refinery, which pays full income; every other type pays half of it (a Supply Cache pays once). Tap any node to see what it gives. On The Citadel the fortress holds a <b>Vault</b> (${capS7('vault')} s), which pays ${N7.vault.inc} times a Refinery's income. ${cxLink('tab:nodes', 'Node Types')}</p>`) +
   `<h3 id="cx-citadel">The Citadel</h3><p>Three lanes. The north and south lanes run around a walled fortress; the centre lane runs straight through it, the shortest way, through a gate on each side. Inside are the map's <b>Gun Emplacement</b>, which covers the courtyard (not the ground outside the gates), and the <b>Vault</b>. Walls stop ground units; aircraft fly over them, and burrowed Bloomhost units (a Gorebore or Ruinmaw underground) pass under them. Walls can't be attacked: in the meteor storm (from ${mmss(EV7B.T.citadel.s1)}) a giant meteor breaks one wall on each side at Stage 2 (the banner says which, ${B7E.ann} s ahead), and at Stage 3 every wall falls.</p>` +

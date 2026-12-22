@@ -2,8 +2,8 @@
    A banner (the top bar's #ext line) at the Warning and at each stage, saying what comes and where (ev7bText in the SIM reads the
    data), a cue from the existing sounds (the siren at the Warning, the rumble at each stage), a toast when one of your nodes goes
    dormant or comes back. The countdown to the next stage sits inside the minimap frame (drawMinimap7b, src/render/events-7b.js),
-   the hazards on the minimap and the field are drawn there too. The Attack lane picker marks a lane being consumed and greys out a
-   closed one (laneState7b). */
+   the hazards on the minimap and the field are drawn there too. An order into a closed or closing lane says so
+   (laneNote7b). */
 const UI7B = { txt: '', until: -1, show: 8 };
 function ev7bUi(e) {
   if (!game.x7b) return;
@@ -20,7 +20,7 @@ function ev7bNodeUi(e) {
 const nodeName7b = n => (n.t7 && N7[n.t7] ? N7[n.t7].name : n.type === 'watchtower' ? 'Watchtower' : n.type === 'forwardPad' ? 'Forward pad' : n.type === 'repair' ? 'Repair depot' : 'Field node');
 // The #ext line while the map's event runs (refreshExt calls it): the stage banner for UI7B.show game seconds
 function refreshExt7b(el) {
-  const txt = game.over || game.t > UI7B.until || pickOpen() ? '' : UI7B.txt; // (not over the lane picker)
+  const txt = game.over || game.t > UI7B.until ? '' : UI7B.txt;
   if (el.textContent !== txt) el.textContent = txt;
   el.classList.toggle('x7', !!txt);
   el.classList.toggle('hide', !txt); document.body.classList.toggle('ext-on', !!txt);
@@ -30,12 +30,13 @@ function ext7bLine(g) {
   const X = g.x7b, T = EV7B.T[MAP.id]; if (!T || !X.reach) return `Not reached (the match ended at ${mmss(g.t)})`;
   return `${T.name}: ${['', 'the Warning', 'Stage 1', 'Stage 2', 'Stage 3'][X.reach]} reached${g.over && g.t >= EV7B.limit - 0.1 ? '; the 30:00 limit decided the match' : ''}`;
 }
-// The lane picker's line for lane k: '' (dry), a warning, or closed
-function pickNote7b(k) {
-  const st = game && game.x7b ? laneState7b(game, k) : 0;
-  if (st && game.x7b.m === 'sea') return st === 2 ? { cls: 'shut7', txt: 'high tide: closed' } : { cls: 'warn7', txt: 'closes at high tide' }; // v3.11 (b7d)
-  if (st && game.x7b.m === 'rock') return st === 2 ? { cls: 'shut7', txt: 'rubble: blocked' } : { cls: 'warn7', txt: 'rockslide warning' }; // v3.10 (b7c)
-  return st === 2 ? { cls: 'shut7', txt: game.x7b.m === 'lava' ? 'lava: closed' : 'flooded: closed' } : st === 1 ? { cls: 'warn7', txt: game.x7b.m === 'lava' ? 'lava coming' : 'flooding' } : null;
+// An order into a lane the event is closing or has closed: what the order's toast adds ('' otherwise; laneState7b)
+function laneNote7b(u, v) {
+  const k = game && game.x7b && MAP_LANED ? laneAt(u, v) : null, st = k == null ? 0 : laneState7b(game, k), m = st && game.x7b.m; if (!st) return '';
+  const nm = (MAP.lanes[k].name || laneName(k)) + ' lane';
+  if (m === 'sea') return st === 2 ? `high tide: the ${nm} is closed` : `the ${nm} closes at high tide`;
+  if (m === 'rock') return st === 2 ? `rubble blocks the ${nm}` : `rockslide warning on the ${nm}`;
+  return st === 2 ? `the ${nm} is closed: ${m === 'lava' ? 'lava' : 'flooded'}` : `${m === 'lava' ? 'lava is coming to' : 'water is rising in'} the ${nm}`;
 }
 // The Test Range's event preview: an AI-vs-AI match (spectated) on the map picked, the event's clock started just before the stage
 const EV7B_ALL = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin', 'frontier'], ev7bMaps = () => EV7B_ALL, EV7B_AT = [['warn', 'Warning'], ['s1', 'Stage 1'], ['s2', 'Stage 2'], ['s3', 'Stage 3']];

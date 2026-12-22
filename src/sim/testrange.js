@@ -34,11 +34,11 @@ function rangeUnits(g, s, type, u, v, n = 1) {
   const us = [];
   for (let i = 0; i < n * flockN6i(type); i++) us.push(spawnUnit(g, s, type, u, v)); // v2.99 (b6i): a Razorwing is placed as a flock of three
   const P_ = ctlPack(g, s, us, u, v, false);
-  for (const e of us) { const p = P_.get(e.id); e.u = p[0]; e.v = p[1]; ctlHold(e, p[0], p[1]); }
+  for (const e of us) { const p = P_.get(e.id); e.u = p[0]; e.v = p[1]; ctlStay(g, e, p[0], p[1]); }
   return us;
 }
 // One unit exactly at (u, v), holding there (a Reset places each recorded unit this way)
-function rangeUnit(g, s, type, u, v) { RNG.g = g; type = rwType(g, type); const e = spawnUnit(g, s, type, u, v); ctlHold(e, u, v); return e; }
+function rangeUnit(g, s, type, u, v) { RNG.g = g; type = rwType(g, type); const e = spawnUnit(g, s, type, u, v); ctlStay(g, e, u, v); return e; }
 // A finished T1 building of a faction's role for side s at (u, v): no pad, no cost
 function rangeBuilding(g, s, fac, role, u, v) {
   RNG.g = g;

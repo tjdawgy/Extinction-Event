@@ -157,8 +157,9 @@ function siege7h(g, s, side, sp, army, fresh, myPow, err, myV, thV) {
   const def = () => aiPower(fresh, guns7f2(g, s, ehq, 500));
   let K = sp.k7;
   if (K) {
-    const v = armyValue(army);
-    if (!army.length || (v < K.v0 * S.keep && def() > myPow)) { sp.k7 = null; sp.k7n = g.t + S.again; X.off++; return null; }
+    const v = armyValue(army), b8 = rwB8a(g);
+    if (!army.length || (K.force ? v < K.v0 * B8A.turtle.keep || g.t - K.t0 > B8A.turtle.dur : v < K.v0 * S.keep && def() > myPow && !(b8 && stay8a(g, s, K, army, myPow, fresh, cen7(army))))) { // v3.19 (b8a): not while its long guns outrange the guns and it is still clearly stronger; the Turtle's committed attack by its own rule
+      sp.k7 = null; sp.k7n = g.t + S.again; X.off++; return null; }
     return K;
   }
   if (err || g.t < S.from || g.t < (sp.k7n || 0) || armyValue(army) < S.min) return null;
@@ -208,23 +209,25 @@ function siegeGoal7h(g, s, sp, K, army, fresh, c0) {
    army falls under the pack's power (then not that pack again for B7H.ai.again s). Contest at a guarded spot without a clear: hold.
    Telemetry side.f7h { go, done, quit, wait }. */
 const xf7h = side => side.f7h || (side.f7h = { go: 0, done: 0, quit: 0, wait: 0 });
-const ferPow7h = (g, i) => aiPower(fer7Live(g, i).map(x => ({ type: x.type, w: x.hp / x.maxHp })));
+const ferPow7h = (g, i, s) => rwB8a(g) ? aiPower(ferEst8a(g, s, i)) : aiPower(fer7Live(g, i).map(x => ({ type: x.type, w: x.hp / x.maxHp }))); // v3.19 (b8a): as the side has seen it
 function ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal) {
   const side = g.sides[s], X = xf7h(side), K = B7H.ai[kind] || B7H.ai.economist, A = B7H.ai, x = g.x7h;
-  const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army);
+  const c0 = cen7(army.filter(u => !UDEF[u.type].air)) || cen7(army), b8 = rwB8a(g), up = i => b8 ? ferEst8a(g, s, i).length > 0 : fer7Up(g, i);
   if (sp.f7) { // a clear under way
     const P = x.pk[sp.f7.i];
-    if (!fer7Up(g, sp.f7.i)) { X.done++; sp.f7 = null; }
-    else if (g.t - sp.f7.t0 > A.max || myPow < ferPow7h(g, sp.f7.i)) { X.quit++; (sp.f7q || (sp.f7q = {}))[sp.f7.i] = g.t + A.again; sp.f7 = null; }
+    if (!up(sp.f7.i)) { X.done++; sp.f7 = null; }
+    else if (g.t - sp.f7.t0 > (b8 ? B8A.fer.max : A.max) || myPow < ferPow7h(g, sp.f7.i, s) || (b8 && !army.some(u => sturdy8a(g, u)))) { X.quit++; (sp.f7q || (sp.f7q = {}))[sp.f7.i] = g.t + A.again; sp.f7 = null; }
     else if (m === 'hold' || m === 'contest') return { m: 'clear', goal: P.at };
     else return null;
   }
   if (!c0 || (m !== 'hold' && m !== 'contest')) return null;
   let best = null, bs = -1, wait = null;
-  if (!err && g.t >= K.from) for (let i = 0; i < x.pk.length; i++) {
-    if (!fer7Up(g, i) || (sp.f7q && sp.f7q[i] > g.t)) continue;
-    const P = x.pk[i], pp = ferPow7h(g, i), foes = near7(fresh, P.at, A.near);
-    const fight = foes.length > 0, hf = fer7Live(g, i).reduce((a, f) => a + f.hp, 0) / fer7Live(g, i).reduce((a, f) => a + f.maxHp, 0);
+  const from = b8 && kind === 'turtle' ? B8A.turtle.fer : K.from;
+  if (!err && g.t >= from && (!b8 || mix8a(g, army))) for (let i = 0; i < x.pk.length; i++) {
+    if (!up(i) || (sp.f7q && sp.f7q[i] > g.t)) continue;
+    if (b8 && g.t < K.from && !own8a(s, x.pk[i])) continue; // v3.19 (b8a): a Turtle, before its old time: its own half's packs only
+    const P = x.pk[i], pp = ferPow7h(g, i, s), foes = near7(fresh, P.at, A.near);
+    const fight = foes.length > 0, hf = b8 ? (E => E.reduce((a, f) => a + f.w, 0) / E.length)(ferEst8a(g, s, i)) : fer7Live(g, i).reduce((a, f) => a + f.hp, 0) / fer7Live(g, i).reduce((a, f) => a + f.maxHp, 0);
     if (fight && kind !== 'boomer' && hf > A.steal) { if (myPow >= (pp + aiPower(foes)) * 0.8) wait = P; continue; } // the enemy is at it: let it weaken the pack
     if (myPow < (pp + aiPower(foes)) * K.need) continue; // never a weak group into a pack
     const sc = 1 / (1 + len7f2(c0, P.at) / 900) * (P.site >= 0 ? 1 : 1.3); // nearer first; a Supply Cache pays more
@@ -232,7 +235,7 @@ function ai7h(g, s, sp, army, fresh, myPow, kind, err, m, goal) {
   }
   if (best !== null) { sp.f7 = { i: best, t0: g.t }; X.go++; return { m: 'clear', goal: x.pk[best].at }; }
   if (wait) { X.wait++; const d = Math.hypot(wait.at[0] - c0[0], wait.at[1] - c0[1]) || 1, k = Math.max(0, d - A.wait) / d; return { m: 'hold', goal: [c0[0] + (wait.at[0] - c0[0]) * k, c0[1] + (wait.at[1] - c0[1]) * k] }; }
-  if (m === 'contest' && Array.isArray(goal) && x.pk.some((P, i) => fer7Up(g, i) && Math.hypot(P.at[0] - goal[0], P.at[1] - goal[1]) < B7H.f.aggro + 60)) return { m: 'hold', goal: pos7f2(s, 'gate') }; // contest a guarded spot only by clearing it
+  if (m === 'contest' && Array.isArray(goal) && x.pk.some((P, i) => up(i) && Math.hypot(P.at[0] - goal[0], P.at[1] - goal[1]) < B7H.f.aggro + 60)) return { m: 'hold', goal: pos7f2(s, 'gate') }; // contest a guarded spot only by clearing it
   return null;
 }
 // The back ramp's positions (Frontier v2; the west side's frame): the low ground outside the far site's mesa ramp, the mesa, the back

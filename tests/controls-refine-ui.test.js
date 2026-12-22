@@ -1,6 +1,6 @@
 // v2.76+ (docs/CONTROLS.md, the refinements after the Three-Lane playtest) in headless Chromium, with real taps and drags:
 // the base rally point and spacing (no two units on one spot), units stopping to engage while moving and Retreat not
-// engaging, All and tapping a lane; v2.77: the Attack lane picker (its highlight, cancelling it) and tapping an enemy to
+// engaging, All and tapping a lane; v3.19: Attack then a spot (no lane picker) and tapping an enemy to
 // target it; v2.78: double-tap selecting only on-screen units of the type, the rectangle box; v2.79: control groups (saving,
 // selecting, camera jumps, after units die and after a save and load).
 const test = require('node:test');
@@ -33,7 +33,7 @@ const tapGround = async (page, u, v) => { const [x, y] = await page.evaluate(([a
 const selIds = page => page.evaluate(() => [...SELN].sort((a, b) => a - b));
 const clearToasts = page => page.evaluate(() => { for (const t of document.querySelectorAll('#toasts > *')) t.remove(); });
 
-test('moving units stop to engage enemies they meet; Retreat ignores them and holds fire', { skip }, async () => {
+test('a tapped spot is Move: past the enemies on the way, not stopping (v3.19); Retreat ignores them too', { skip }, async () => {
   const { page, errors } = await openPage(browser, PHONE);
   await start(page, 'classic'); await page.evaluate(HELPERS);
   const I = await page.evaluate(() => {
@@ -44,8 +44,7 @@ test('moving units stop to engage enemies they meet; Retreat ignores them and ho
   await page.click('#lanes [data-k="all"]');
   await tapGround(page, 900, 0); // past the enemy
   const E = await page.evaluate(foe => { let shot = 0, minU = 1e9; for (let i = 0; i < 60 * 8; i++) { update(game, TICK); for (const e of myUnits()) if (e.po.o === 'go' && e.tgt === foe) shot++; } for (const e of myUnits()) minU = Math.min(minU, e.u); refreshUI(true); return { shot, max: Math.max(...myUnits().map(e => e.u)), po: myUnits().map(e => e.po.o) }; }, I.foe);
-  assert.ok(E.shot > 0, 'they fire at the enemy they meet on the way');
-  assert.ok(E.max < 900 - 40 && E.po.includes('go'), `and stop to fight instead of walking past (furthest ${E.max | 0})`);
+  assert.strictEqual(E.shot, 0, 'they walk past the enemy without a shot'); assert.ok(E.max > 860, `and get there (furthest ${E.max | 0})`);
   // Retreat: back to the base rally point, never firing, never stopping
   await page.click('#lanes [data-k="all"]'); await page.click('#cmdbar [data-c="retreat"]');
   const R = await page.evaluate(() => { let shot = 0; for (let i = 0; i < 60 * 30 && myUnits().some(e => e.po.o === 'retreat'); i++) { update(game, TICK); for (const e of myUnits()) if (e.po.o === 'retreat' && e.tgt) shot++; } const B = ctlBase(0); refreshUI(true); return { shot, home: myUnits().every(e => e.po.o === 'hold' && Math.hypot(e.u - B.u, e.v - B.v) < 80) }; });
@@ -76,51 +75,20 @@ test('All selects the whole army; tapping a lane selects the units in it (base u
   await page.close();
 });
 
-// v2.77
-for (const dev of [PHONE, NARROW]) test(`the Attack lane picker at ${dev.width}×${dev.height}: the lanes as buttons, the nearest highlighted; a lane attacks down it; a tap elsewhere cancels`, { skip }, async () => {
+// v3.19 (batch 8a): no lane picker: Attack, then a tap on a spot, on every map
+for (const [dev, map, at] of [[PHONE, 'threelane', [900, 300]], [NARROW, 'classic', [900, 0]]]) test(`Attack at ${dev.width}×${dev.height} on ${map}: the banner, then the spot; Attack again or Cancel calls it off; no lane picker`, { skip }, async () => {
   const { page, errors } = await openPage(browser, dev);
-  await start(page, 'threelane'); await page.evaluate(HELPERS);
-  const I = await page.evaluate(() => {
-    const at = (u, v) => { const e = spawnUnit(game, 0, 'rifle', u, v); e.hp = e.maxHp = 1e6; return e.id; };
-    __look(760, 300); const out = { s: [at(740, 400), at(760, 380), at(780, 410)], n: at(760, -400) }; refreshUI(true); return out;
-  });
-  await page.click('#lanes [data-k="2"]'); await page.click('#lanes [data-k="0"]'); // three in the south, one in the north
-  assert.strictEqual((await selIds(page)).length, 4);
-  await page.click('#cmdbar [data-c="attack"]');
-  const P_ = await page.evaluate(() => {
-    const box = $('lpick').querySelector('.lpbox').getBoundingClientRect(), bar = $('cmdbar').getBoundingClientRect();
-    const bs = [...document.querySelectorAll('#lpick button')].map(b => { const q = b.getBoundingClientRect(), h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return { k: b.dataset.k, near: b.classList.contains('near'), txt: b.textContent, w: q.width, h: q.height, t: q.top, hit: h === b || b.contains(h) }; });
-    return { open: !$('lpick').classList.contains('hide'), bs, box: { l: box.left, r: box.right, t: box.top, b: box.bottom }, barTop: bar.top, hudB: $('hud').getBoundingClientRect().bottom, W: innerWidth, H: innerHeight, orders: myUnits().map(e => e.po.o) };
-  });
-  assert.ok(P_.open, 'the picker is open'); assert.deepStrictEqual(P_.bs.map(b => b.k), ['0', '1', '2'], 'North, Centre, South');
-  assert.deepStrictEqual(P_.bs.map(b => b.near), [false, false, true], 'South (where most of them are) is highlighted');
-  for (const b of P_.bs) assert.ok(b.w >= 44 && b.h >= 44 && b.hit, `a 44 pt, uncovered button ${JSON.stringify(b)}`);
-  for (let k = 1; k < 3; k++) assert.ok(P_.bs[k].t > P_.bs[k - 1].t, 'stacked as on the map');
-  assert.ok(P_.box.l >= 0 && P_.box.r <= P_.W && P_.box.t >= P_.hudB && P_.box.b <= P_.barTop, `on screen, above the command bar, below the top bar ${JSON.stringify(P_.box)}`);
-  assert.ok(P_.orders.every(o => o === 'hold'), 'nothing ordered yet');
-  await page.evaluate(() => drawNow()); await page.waitForTimeout(50);
-  // a tap elsewhere cancels: the picker closes, the selection stays, nobody moves
-  await page.mouse.click(P_.box.r + 120 < P_.W ? P_.box.r + 120 : 120, 140);
-  assert.ok(await page.isHidden('#lpick'), 'cancelled'); assert.strictEqual((await selIds(page)).length, 4, 'the selection stays');
-  assert.ok(await page.evaluate(() => myUnits().every(e => e.po.o === 'hold')), 'nobody ordered by the cancelling tap');
-  // Attack again, then North: all four attack down the north lane
-  await page.click('#cmdbar [data-c="attack"]'); await page.click('#lpick button[data-k="0"]');
-  assert.ok(await page.isHidden('#lpick')); assert.deepStrictEqual(await selIds(page), [], 'the selection clears after the order');
-  assert.deepStrictEqual(await page.evaluate(() => myUnits().map(e => [e.po.o, e.lane])), [['attack', 0], ['attack', 0], ['attack', 0], ['attack', 0]]);
-  await page.evaluate(() => __run(40));
-  const W = await page.evaluate(S => myUnits().filter(e => S.includes(e.id)).map(e => [e.u | 0, e.v | 0]), I.s);
-  assert.ok(W.every(([u, v]) => u > 900 && v < -250), `the south three crossed over and went down the north lane ${JSON.stringify(W)}`);
-  assert.deepStrictEqual(errors, []);
-  await page.close();
-});
-
-test('Classic: Attack goes at once, no picker', { skip }, async () => {
-  const { page, errors } = await openPage(browser, PHONE);
-  await start(page, 'classic'); await page.evaluate(HELPERS);
-  await page.evaluate(() => { for (let i = 0; i < 3; i++) spawnUnit(game, 0, 'rifle', 520 + i * 20, 0); refreshUI(true); });
+  await start(page, map); await page.evaluate(HELPERS);
+  await page.evaluate(([u, v]) => { __look(u - 60, v); for (let i = 0; i < 4; i++) { const e = spawnUnit(game, 0, 'rifle', u - 190 + i * 20, v); e.hp = e.maxHp = 1e6; } refreshUI(true); drawNow(); }, at);
+  const st = () => page.evaluate(() => ({ aim: !$('aim').classList.contains('hide'), txt: $('aimTxt').textContent, pick: !!document.getElementById('lpick'), po: myUnits().map(e => e.po.o), n: SELN.size, aimB: $('aim').getBoundingClientRect().bottom, bar: $('cmdbar').getBoundingClientRect().top }));
   await page.click('#lanes [data-k="all"]'); await page.click('#cmdbar [data-c="attack"]');
-  assert.ok(await page.isHidden('#lpick'));
-  assert.ok(await page.evaluate(() => myUnits().every(e => e.po.o === 'attack')));
+  let s = await st(); assert.ok(s.aim && /tap a spot/.test(s.txt) && !s.pick && s.n === 4 && s.po.every(o => o === 'hold') && s.aimB <= 172, JSON.stringify(s));
+  await page.click('#cmdbar [data-c="attack"]'); s = await st(); assert.ok(!s.aim && s.n === 4 && s.po.every(o => o === 'hold'), 'Attack again calls it off, the selection stays');
+  await page.click('#cmdbar [data-c="attack"]'); await page.click('#aimX'); s = await st(); assert.ok(!s.aim && s.n === 4, 'so does Cancel');
+  await page.click('#cmdbar [data-c="attack"]'); await tapGround(page, ...at); s = await st();
+  assert.ok(!s.aim && !s.n && s.po.every(o => o === 'attack'), JSON.stringify(s));
+  assert.ok(await page.evaluate(([u, v]) => myUnits().every(e => Math.hypot(e.po.au - u, e.po.av - v) < 90), at), 'to the tapped spot');
+  await page.evaluate(() => __run(12)); assert.ok(await page.evaluate(([u, v]) => myUnits().every(e => e.po.o === 'hold' && Math.hypot(e.u - u, e.v - v) < 100), at), 'there, and they stay');
   assert.deepStrictEqual(errors, []);
   await page.close();
 });
@@ -130,7 +98,7 @@ test('tapping an enemy targets it: unit, building; then Hold where they are; wit
   await start(page, 'classic'); await page.evaluate(HELPERS);
   const I = await page.evaluate(() => {
     __look(760, 0); const mine = [0, 1, 2].map(i => spawnUnit(game, 0, 'tank', 640 + i * 20, -30 + i * 30).id);
-    const foe = spawnUnit(game, 1, 'rifle', 830, 30); foe.holdU = 830; foe.holdV = 30; game.sides[1].stance = 'hold';
+    const foe = spawnUnit(game, 1, 'rifle', 830, 30); foe.holdU = 830; foe.holdV = 30; game.sides[1].stance = 'hold'; window.__hp = foe.hp; foe.hp = foe.maxHp = 1e6; /* v3.19: it can't fall while the test taps (it did on a busy machine) */
     const near = spawnUnit(game, 1, 'heavy', 860, -60); near.hp = near.maxHp = 1e6; near.holdU = 860; near.holdV = -60;
     updateVision(game); refreshUI(true); drawNow(); return { mine, foe: foe.id, near: near.id };
   });
@@ -141,7 +109,7 @@ test('tapping an enemy targets it: unit, building; then Hold where they are; wit
   await page.click('#lanes [data-k="all"]'); await tapUnit(page, I.foe);
   assert.deepStrictEqual(await selIds(page), [], 'cleared after the order');
   assert.deepStrictEqual(await page.evaluate(f => myUnits().map(e => [e.po.o, e.po.id === f]), I.foe), [['target', true], ['target', true], ['target', true]]);
-  const first = await page.evaluate(f => { let first = 0; for (let i = 0; i < 60 * 20 && game.ents.some(e => e.id === f && e.hp > 0); i++) { update(game, TICK); if (!first) { const s = myUnits().find(e => e.tgt); if (s) first = s.tgt; } } __run(1); return first; }, I.foe);
+  const first = await page.evaluate(f => { const F = game.ents.find(e => e.id === f); F.hp = F.maxHp = __hp; for (const e of myUnits()) e.tgt = 0; let first = 0; for (let i = 0; i < 60 * 20 && game.ents.some(e => e.id === f && e.hp > 0); i++) { update(game, TICK); if (!first) { const s = myUnits().find(e => e.tgt); if (s) first = s.tgt; } } __run(1); return first; }, I.foe);
   assert.strictEqual(first, I.foe, 'the target is fired at first, though another enemy is about as close');
   assert.ok(await page.evaluate(f => !game.ents.some(e => e.id === f && e.hp > 0), I.foe), 'it is destroyed');
   assert.ok(await page.evaluate(() => myUnits().every(e => e.po.o === 'hold' || (e.po.o === 'go' && Math.hypot(e.po.u - e.u, e.po.v - e.v) < 30))), 'then Hold where they are');

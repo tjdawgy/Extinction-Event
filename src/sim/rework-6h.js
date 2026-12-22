@@ -181,14 +181,14 @@ function mound6h(g, s, m) {
 /* ---- Pounce ---- */
 function pounce6h(g, u, d, st, cs, A) {
   if (!d.pounce || u.pcT > g.t || g.t < (u.pcCd || 0)) return;
-  if (st === 'retreat' || st === 'move' || (cs && (cs.run || (cs.go && !cs.chase && !cs.want)))) return; // never on a move order or a retreat
+  if (st === 'retreat' || st === 'move' || (cs && (cs.run || (cs.go && !cs.chase && !cs.want && !cs.atk)))) return; // never on a move order or a retreat
   if (u.bur || u.gone || u.dzT > g.t || u.pinT > g.t || u.snT > g.t || u.crg) return;
   if (d.trample && !(u.crCd > g.t)) return; // a Dreadthorn only while its charge is on cooldown
   if (A.best) return; // already in contact with something
   const T = cs && cs.chase && cs.chase.kind === 'u' ? cs.chase : A.prey;
   if (!T || T.kind !== 'u' || (UDEF[T.type].air && !(T.lnd >= 2))) return;
   const k = effDist(u, T); if (k > B6H.pounce.r || k <= d.range) return;
-  if (st === 'hold' && u.holdU !== undefined && Math.hypot(T.u - u.holdU, T.v - u.holdV) > MECH7C.holdR + d.range) return;
+  if (st === 'hold' && u.holdU !== undefined && Math.hypot(T.u - u.holdU, T.v - u.holdV) > holdR8a(u) + d.range) return;
   u.pcT = g.t + B6H.pounce.dur; u.pcCd = g.t + B6H.pounce.cd; u.pcU = u.u; u.pcV = u.v;
   sw6h(g, u.side).pounce++;
   const w = P(u.u, u.v, 4); g.fx.push({ k: 'pounce6', side: u.side, u: u.u, x: w.x, y: w.y, face: T.u >= u.u ? 1 : -1, t: 0, life: 0.45 });
@@ -360,7 +360,7 @@ function body6h(g, dt) {
     let r = (air ? BODY6H_AIR[cl] : BODY6H_R[cl]);
     if (!air && LOOSE6H[e.type] && !atk) r += B6H.loose / 2;
     const m = (air ? 1 : BODY6H_M[cl]) * (atk ? (B6K.hold) : e.moving ? 1 : BODY6.yieldK); // fighting units hold their line; standing ones make way for units on the move
-    const it = { e, air, r, m, cm: air ? 1 : BODY6H_M[cl], pu: 0, pv: 0, st: !e.moving, n: 0, tg: atk && UDEF[e.type].melee ? e.tgt : 0 }, gx = Math.floor(e.u / C), gy = Math.floor(e.v * DY / C) + (air ? 100000 : 0), key = gx * 400003 + gy;
+    const it = { e, h8: strict8a(g, e), air, r, m, cm: air ? 1 : BODY6H_M[cl], pu: 0, pv: 0, st: !e.moving, n: 0, tg: atk && UDEF[e.type].melee ? e.tgt : 0 }, gx = Math.floor(e.u / C), gy = Math.floor(e.v * DY / C) + (air ? 100000 : 0), key = gx * 400003 + gy;
     it.gx = gx; it.gy = gy;
     let cell = G.get(key); if (!cell) G.set(key, cell = []); cell.push(it); list.push(it);
   }
@@ -375,6 +375,7 @@ function body6h(g, dt) {
          // the loose swarm alone spaces only its own side
         const A = a.e, B = b.e;
         if ((A.tgt === B.id && UDEF[A.type].melee) || (B.tgt === A.id && UDEF[B.type].melee)) continue;
+        if ((a.h8 || b.h8) && (a.h8 && b.h8 || (A.side === B.side && (A.moving || B.moving)))) continue; // v3.19 (b8a): a unit on the player's Hold never gives way; friends on the move slip past it
         if (A.qm === B.id || B.qm === A.id) continue; // a Queen and her own Mites swarm through each other // a melee unit stops at its target's edge: no push between them
         let min = a.r + b.r - BODY6.allow;
         if (A.side !== B.side) { const ma = UDEF[A.type].melee ? rwD(g, A.type).range * 0.8 : 1e9, mb = UDEF[B.type].melee ? rwD(g, B.type).range * 0.8 : 1e9; min = Math.min(min, ma, mb); } // a melee unit can always close to its reach on an enemy
@@ -383,7 +384,7 @@ function body6h(g, dt) {
         if (d >= min) continue;
         let nx, ny;
         if (d > 1e-6) { nx = du / d; ny = dy2 / d; } else { const an = (A.id * 7 + B.id * 13) % 628 / 100; nx = Math.cos(an); ny = Math.sin(an); }
-        const mp = mitePush6j(g, A, B), o = (min - d) * (a.air ? BODY6.kAir : B6K.k), wa = mp ? (mp === 1 ? 1 : 0) : b.m / (a.m + b.m), wb = mp ? (mp === 2 ? 1 : 0) : a.m / (a.m + b.m); // v3.00 (b6jfix): a Mite takes the whole push from its own side
+        const mp = mitePush6j(g, A, B), o = (min - d) * (a.air ? BODY6.kAir : B6K.k), wa = a.h8 ? 0 : b.h8 ? 1 : mp ? (mp === 1 ? 1 : 0) : b.m / (a.m + b.m), wb = b.h8 ? 0 : a.h8 ? 1 : mp ? (mp === 2 ? 1 : 0) : a.m / (a.m + b.m); // v3.00 (b6jfix): a Mite takes the whole push from its own side
         a.pu -= nx * o * wa; a.pv -= ny * o * wa; b.pu += nx * o * wb; b.pv += ny * o * wb;
         if (wa) a.n++; if (wb) b.n++;
         if (!mp) { if (B.moving) a.pm = 1; if (A.moving) b.pm = 1; } // pushed by a unit on the move (a standing one makes way for it)

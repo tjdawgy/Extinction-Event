@@ -175,7 +175,7 @@ function showMC() {
     <div class="how">
       <div><b>Build and upgrade</b>Tap an empty pad then a building card, or just tap a card. Tap a building to upgrade, repair or sell it. Hold any card for details.</div>
       <div><b>Control the field</b>Ground troops standing on a field node capture it for extra income. Your HQ is ${hqShieldTxt(REWORK).replace(/^Shielded/, 'shielded')}.</div>
-      <div><b>Command your army</b>Select units (tap them, double-tap one for its type, hold and draw a box, or All on the left), then tap the ground to move them, or Attack, Hold or Retreat. Drag to look around.</div>
+      <div><b>Command your army</b>Select units (tap one, hold one for all of its type, draw a box, or All on the left). Tap the ground to <b>move</b> them; they don't stop to fight. <b>Attack</b>, then a spot: they fight their way there and stay. <b>Hold</b> or <b>Retreat</b>. Drag to look around.</div>
     </div>
     <div class="setup"><span class="lbl">Difficulty</span>${diffSeg()}<span class="lbl">You</span>${facSeg('meSeg', 'me')}<span class="lbl">Opponent</span>${facSeg('foeSeg', 'foe')}<p class="fdesc" id="facDesc">${factionDesc(facPick.me)}</p></div>
     <div class="row mrow">${sv ? `<button class="big" id="bResume">Resume match</button><button class="ghost" id="bPlay">New match</button><span class="lbl">${DIFF[sv.diffKey] ? DIFF[sv.diffKey].label : ''}${sv.map !== 'classic' ? ', ' + cxEsc(MAPS[sv.map].display.name) : ''}, ${fmtTime(sv.t)} in</span>` : '<button class="big" id="bPlay">Play</button>'}<button class="ghost" id="bRange">Test Range</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bBack">Back</button></div>`);
@@ -359,13 +359,13 @@ function lanesTip() {
   let T = {}; try { T = JSON.parse(localStorage.getItem(TIPS_KEY) || '{}') || {}; } catch (e) {}
   if (T.lanes) return;
   const el = document.createElement('div'); el.id = 'tipLanes'; el.className = 'tipcard';
-  el.innerHTML = `<b>${MAP.lanes.length} lanes: select, then command</b><p>The column on the left is your army: <b>All</b>, then each lane with its unit count. <b>Tap a lane</b> to select its units. New units wait at the rally point in your base.</p><p>Select units (tap them, double-tap one for its type on screen, or hold a moment and drag a box), then <b>tap the ground</b> to move them there, <b>tap an enemy</b> to attack it, or use <b>Attack</b>, <b>Hold</b> or <b>Retreat</b>. <b>Attack</b> asks which lane, the nearest highlighted${MAP.lanes.length > 2 ? '; the walls open at the centre node' : ''}. Hold a slot at the bottom right to save a control group.</p>${game && game.n7 ? '<p>Nodes come in types (the icon above each one): <b>tap a node</b> to see what it gives. More in the Codex, Node Types.</p>' : ''}<button id="bTipOk">Got it</button>`;
+  el.innerHTML = `<b>${MAP.lanes.length} lanes: select, then command</b><p>The column on the left is your army: <b>All</b>, then each lane with its unit count. <b>Tap a lane</b> to select its units. New units wait at the rally point in your base.</p><p>Select units, then <b>tap the ground</b> to move them there without stopping to fight, or tap <b>Attack</b> and then a spot in any lane: they fight their way there and stay.${MAP.lanes.length > 2 ? ' The walls open at the centre node.' : ''} Hold a slot at the bottom right to save a control group.</p>${game && game.n7 ? '<p>Nodes come in types (the icon above each one): <b>tap a node</b> to see what it gives. More in the Codex, Node Types.</p>' : ''}<button id="bTipOk">Got it</button>`;
   document.body.appendChild(el);
   $('bTipOk').addEventListener('click', () => { T.lanes = 1; try { localStorage.setItem(TIPS_KEY, JSON.stringify(T)); } catch (e) {} el.remove(); });
 }
 function pauseGame(restored) {
   if (game && game.range) { trHalt(); return; } // v2.81: the Test Range has its own Start / Pause
-  paused = true; endAim(); closePick(); saveGame(); // v2.77: and the Attack lane picker
+  paused = true; endAim(); saveGame();
   if (game.tut) { // v2.46: the tutorial's pause menu
     overlay(`<h1>Paused</h1><p>Tutorial: ${cxEsc(TUT_CH[TUT.ch] ? TUT_CH[TUT.ch].name : '')}</p><div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bEndTut">End Tutorial</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bSettings">Settings</button></div>`);
     wireSettings(() => pauseGame());

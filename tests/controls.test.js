@@ -7,7 +7,7 @@
 // control (the AI) is untouched. The browser side is in tests/controls-ui.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim');
+const { loadSim, pin } = require('./load-sim');
 
 const sim = loadSim();
 test.afterEach(() => sim.useMap('classic'));
@@ -40,7 +40,7 @@ test('direct control: the state is created then (control groups, no lane flags o
   }
 });
 
-test('a tapped spot: they spread into their own spaces there, stop to fight enemies they meet on the way, then hold', () => {
+test('a tapped spot: they spread into their own spaces there, stop to fight enemies they meet on the way, then hold', pin(['b8a'], () => {
   const g = mk(); sim.directControl(g, 0);
   const us = [0, 1, 2, 3, 4, 5].map(i => sim.spawnUnit(g, 0, i < 4 ? 'rifle' : 'tank', 450, 0)); // all on one spot
   const r = sim.command(g, 0, ids(us), 'go', 760, 20);
@@ -53,9 +53,9 @@ test('a tapped spot: they spread into their own spaces there, stop to fight enem
   assert.ok(us.every(u => u.u < 700), 'and stop for it'); foe.hp = 0; step(g, 15);
   for (const u of us) { assert.strictEqual(u.po.o, 'hold', 'arrived: Hold'); assert.ok(near(u, u.holdU, u.holdV, 12)); }
   spacedOut(us, 'arrived');
-});
+})); // v3.19: Move never stops to fight and Hold never moves; the counterparts are in tests/rework-8a.test.js
 
-test('melee units close on an enemy they meet on the way; Hold spreads stacked units apart where they stand', () => {
+test('melee units close on an enemy they meet on the way; Hold spreads stacked units apart where they stand', pin(['b8a'], () => {
   const g = mk('classic', 'bloomhost'); sim.directControl(g, 0);
   const sk = sim.spawnUnit(g, 0, 'ravager', 450, 0);
   const foe = tough(sim.spawnUnit(g, 1, 'rifle', 640, 60)); g.sides[1].stance = 'hold'; foe.holdU = 640; foe.holdV = 60;
@@ -67,7 +67,7 @@ test('melee units close on an enemy they meet on the way; Hold spreads stacked u
   sim.command(h, 0, ids(st), 'hold'); step(h, 4);
   for (const u of st) { assert.strictEqual(u.po.o, 'hold'); assert.ok(near(u, 700, 10, 60), 'near where they stood'); }
   spacedOut(st, 'Hold');
-});
+})); // v3.19: Move never stops to fight and Hold never moves; the counterparts are in tests/rework-8a.test.js
 
 test('Attack: down the lane picked (or each unit\'s own); on Classic down the single lane', () => {
   const g = mk('threelane'); sim.directControl(g, 0);

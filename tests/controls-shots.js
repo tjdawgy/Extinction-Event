@@ -1,8 +1,8 @@
 // v2.74 (docs/CONTROLS.md): screenshots of the army controls; v2.79: redone for the refinements after the Three-Lane
 // playtest, at both iPhone sizes on Three-Lane and Classic, made with real taps and drags.
 //   node tests/controls-shots.js   → docs/screenshots/controls-<map>-<shot>-<W>x<H>.png
-// Shots: rally (new units gathered at the base rally point, each in its own space), box (the rectangle box mid-drag), picker
-// (the Attack lane picker, the nearest lane highlighted; Three-Lane only: Classic has no picker), groups (control groups with
+// Shots: rally (new units gathered at the base rally point, each in its own space), box (the rectangle box mid-drag), attack-spot
+// (Attack waiting for its spot; Three-Lane), groups (control groups with
 // counts, while a selection is up), target (a targeted attack on an enemy building, the target reticle and the fight).
 const path = require('path');
 const { findPlaywright, PHONE, NARROW, openPage } = require('./browser-kit');
@@ -37,10 +37,10 @@ const OUT = path.join(__dirname, '..', 'docs', 'screenshots');
     await page.mouse.move(box[2], box[3], { steps: 10 }); await page.waitForTimeout(60);
     await shot('box');
     await page.mouse.up(); await page.waitForTimeout(80);
-    if (map === 'threelane') { // the Attack lane picker: the units walked into the south lane first, so South is highlighted
+    if (map === 'threelane') { // Attack waiting for its spot (v3.19: no lane picker)
       await page.evaluate(() => { command(game, 0, myUnits().map(e => e.id), 'go', 760, 380); __run(16); __look(720, 260); refreshUI(true); selAll(); });
-      await page.click('#cmdbar [data-c="attack"]'); await page.waitForTimeout(150); await shot('picker');
-      await page.mouse.click(200, 150); await page.waitForTimeout(80); // cancel
+      await page.click('#cmdbar [data-c="attack"]'); await page.waitForTimeout(150); await shot('attack-spot');
+      await page.click('#aimX'); await page.waitForTimeout(80); // cancel
     }
     // control groups with counts: three saved (all, the tanks, the infantry), the selection up
     const slot = async (k, ids) => { await page.evaluate(I => { SELN.clear(); for (const i of I) SELN.add(i); refreshCtl(); }, ids); const q = await page.evaluate(i => { const r = document.querySelector(`#grps [data-g="${i}"]`).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, k); await page.mouse.move(...q); await page.mouse.down(); await page.waitForTimeout(600); await page.mouse.up(); };

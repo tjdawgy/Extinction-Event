@@ -113,7 +113,7 @@ function titanBreach(g, u, d, st, cs, foes, dt, sp) {
   }
   if (go) return false;
   if (!B) {
-    if (st === 'hold' || (cs && cs.go && !cs.chase)) return false;
+    if (st === 'hold' || (cs && cs.go && !cs.chase && !cs.atk)) return false;
     const T = cs && cs.chase ? cs.chase : acquire(g, u, d, foes).best;
     if (!T || T.kind !== 'b' || T.shielded) return false;
     u.tgt = 0; moveToward(u, d, T.u, T.v, dt, sp); return true;
@@ -200,7 +200,7 @@ function ruinStep(g, u, d, side, dt, st, cs) {
   }
   u.rmAt = 0;
   // on Attack, or sent at a target: it comes up to fight what it reaches (a move order picks its spot: it never stops on the way)
-  const T = cs && cs.chase, near = T ? T.hp > 0 && effDist(u, T) <= ruinReach(T) : (st === 'attack' || st === 'run') && ruinFoe(g, u);
+  const T = cs && cs.chase, near = T ? T.hp > 0 && effDist(u, T) <= ruinReach(T) : (st === 'attack' || st === 'run' || (cs && cs.atk)) && ruinFoe(g, u);
   if (near) { u.moving = false; if (u.bur) ruinUp(g, u); ruinFight(g, u); ruinEmit(g, u); return true; }
   if (u.bur) { if (u.moving) return false; ruinUp(g, u); } // stopped: it surfaces where it is
   else if (u.moving) { ruinDig(g, u); return false; }

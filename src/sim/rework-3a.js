@@ -76,7 +76,7 @@ function latchPick(g, u, foes, R, only) {
 function latchJump(g, u, d, st, cs, foes, best, dt, sp, side) {
   if (g.t < u.leapCd || u.snT > g.t || u.aiHold > g.t || st === 'retreat' || st === 'move' || (cs && cs.run) || best) return false;
   let H = latchPick(g, u, foes, d.leap.range, cs && cs.chase && cs.chase.kind === 'u' ? cs.chase : null);
-  if (H && st === 'hold' && u.holdU !== undefined && Math.hypot(H.u - u.holdU, H.v - u.holdV) > MECH7C.holdR + d.range) H = null;
+  if (H && st === 'hold' && u.holdU !== undefined && Math.hypot(H.u - u.holdU, H.v - u.holdV) > holdR8a(u) + d.range) H = null;
   if (H) {
     u.ltH = H.id; u.lu = H.u; u.lv = H.v; u.ld = Math.max(1, Math.hypot(H.u - u.u, H.v - u.v)); u.leaping = 1; u.tgt = 0; u.chT = 0;
     ev(g, { type: 'leap', u: u.u, side: u.side });
@@ -223,7 +223,7 @@ function pxStep(g, u, side) { // true: it swapped this tick
   [u.u, A.u] = [A.u, u.u]; [u.v, A.v] = [A.v, u.v];
   for (const e of [u, A]) {
     e.nav = undefined; e.moving = false; e.chT = 0; if (MAP_LANED) e.lane = laneAt(e.u, e.v);
-    if (side.direct) { if (e.po && e.po.o === 'hold') ctlHold(e, e.u, e.v); }
+    if (side.direct) { if (e.po && e.po.o === 'hold') { if (e.po.g) ctlStay(g, e, e.u, e.v); else ctlHold(e, e.u, e.v); } }
     else if (e.holdU !== undefined) { e.holdU = e.u; e.holdV = e.v; }
   }
   A.tgt = 0; u.swCd = g.t + SWAP.cd;

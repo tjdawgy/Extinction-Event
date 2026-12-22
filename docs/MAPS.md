@@ -462,7 +462,7 @@ and Dust Basin is not listed (newGame refuses it). FP_V314: every switch on, the
 - A budget: at most 12 new searches a tick (`B7F.budget`); past it the unit keeps its old path (or slides straight) and asks
   again next tick. A unit's path is refreshed every 4 s (`B7F.age`). Counters in `NAV.st7` (searches, shared, deferred, ms).
 - Groups keep 6h's bodies and 6k's settling (no stacking); chokes and the crater openings are wide enough for every body.
-- Standing rules kept: a direct move order is never overridden; units stop to fight unless retreating; nothing dodges.
+- Standing rules kept: a direct move order is never overridden; units stop to fight unless retreating (until v3.19: "8a"); nothing dodges.
 
 ### Camera, minimap, Home (src/ui/open-7f.js)
 - Two fingers pan (`P7F`): a second finger ends the first one's gesture (no tap, no box) and both move the camera. One finger
@@ -751,6 +751,44 @@ v1, no Ferals, the old path and spacing searches. Every switch on: FP_V318. Shar
 ### Self-play (docs/BALANCE_AUDIT.md section 28)
 - 108 Frontier + 54 Dust Basin, report only. Frontier: Last Fist 36%, Bloomhost 24%, Axiarchs 58%, 23 draws, median 20:16, every
   pack cleared in 106-108 matches, the back ramp used in every match. Dust Basin: 69 / 31 / 47%, the crater pack cleared in 50 of 54.
+
+## 8a: the switches made permanent, StarCraft-style controls, better fog, open-map AI fixes (v3.19)
+
+Part A made the switches 7b2, 7c, 7d, 7e, 7f, 7f2, 7g and 7h permanent (their "Off = ..." lines above are history; retired tests:
+audit/logs-p1/b8a/retired-tests.md). Part B sits behind one switch `REWORK.b8a` (src/sim/rework-8a.js, numbers in `B8A`), per game in
+`g.rw`, on by default, Test Range switch "Batch 8a controls". Off = v3.18 exactly (FP_V318). Every switch on: FP_V319. A match saved
+in v3.18 resumes with it off.
+
+### Controls (every map; docs/CONTROLS.md)
+- **Move** (a tap): straight there, no stopping, no chasing. **Attack, then a spot**: an attack-move; there they guard the spot on a
+  leash of about 150 (`B8A.leash`). **Hold**: never moves, never pushed. **Retreat** and a tapped enemy: straight there.
+- The lane picker is gone. An order into a lane an event has closed, or is about to close, says so (`laneNote7b`).
+- Attack, then a tap on either minimap: an attack-move there (open maps).
+- Press and hold a unit: its whole type, the whole map.
+- The AI's own orders already stop to fight what they meet (an attack-move in all but name), so they are unchanged.
+
+### Fog of war
+- Fog is on in every match on every map, for the player and the AI alike, and in self-play. The Test Range, the Stress test and
+  watching an AI match show everything (in the last two, each AI still plays in its own fog).
+- Every unit sees 1.5 × as far (`sight8a`: a Marine 170 → 255). Buildings see as before. A held Watchtower node sees 640 (was 350)
+  and the lane maps' watchtowers 750, well above any fighting unit (`tower8a`). Heavy fog still cuts sight to 0.6 ×.
+- Never seen: black. Seen before: grey, with the terrain and enemy buildings as last seen, no units. In view: clear. Cells ease
+  over 0.25 s. One small image, a pixel a cell, stretched over the ground and both minimaps (`fog8`, `drawFog8`).
+- The AI reads the same vision (`updateVision`), now for Feral packs and the guns on guarded nodes too.
+
+### The open-map AI
+- **Sieges** (`lead8a`): facing a known gun, units that outrange it stand just inside their own reach of it and out of its; the rest
+  screens them just outside. After 45 s on one gun, or with no long guns, everyone goes in. The siege isn't given up while the long
+  guns outrange the known guns and the army is still 1.3 × what it knows of the defence (`stay8a`).
+- **The Turtle** (`turtle8a`): if it hasn't attacked by 19:30 it sends its whole army at the enemy HQ, once, for up to 4 minutes or
+  until 35% of it is left. It clears its own half's Feral packs from 8:00 (the middle's from 12:00).
+- **Ferals** (`ferSee8a`, `ferEst8a`, `mix8a`): the AI knows a pack's health only from what it has seen; unseen for 20 s, it is taken
+  to have healed. A group goes only with at least two sturdy units (220 health or more) making up 30% of its value; the sturdy ones
+  go in first, the small ones follow.
+- **The stuck spot**: the two-cell tip of the cliff by each far mesa's ramp is open ground (`nav8a`), on both sides alike.
+
+### Self-play (docs/BALANCE_AUDIT.md section 29)
+SELFPLAY8A
 
 ## Later
 

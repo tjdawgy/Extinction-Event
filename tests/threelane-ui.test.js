@@ -41,7 +41,7 @@ for (const dev of [PHONE, NARROW]) test(`Three-Lane at ${dev.width}×${dev.heigh
   await page.click('#lanes [data-k="1"]');
   assert.deepStrictEqual(await page.evaluate(() => selLive().map(e => e.lane)), [1, 1, 1], 'tap Centre: its units');
   await page.click('#cmdbar [data-c="hold"]');
-  await page.click('#lanes [data-k="2"]'); await page.click('#cmdbar [data-c="attack"]'); await page.click('#lpick button[data-k="2"]'); // v2.77: the lane picker
+  await page.click('#lanes [data-k="2"]'); await page.click('#cmdbar [data-c="attack"]'); await page.evaluate(() => { cam.x = 900; cam.y = 380 * DY - (Y_TOP + Y_BOT) / 2; clampCam(); drawNow(); }); { const [x, y] = await page.evaluate(() => (() => { const r = cv.getBoundingClientRect(), w = P(960, 400); return [r.left + (w.x - cam.x) * V.S + V.cw / 2, r.top + (w.y - YB()) * V.S + V.A]; })()); await page.mouse.click(x, y); } // v3.19: Attack, then a spot
   assert.deepStrictEqual(await page.evaluate(() => [0, 1, 2].map(k => myUnits().filter(e => e.lane === k).map(e => e.po.o).join())), ['hold,hold,hold', 'hold,hold,hold', 'attack,attack,attack'], 'each lane its own order');
   await shot(page, 'lanes', dev);
   // a fight at the north crossing: blue comes through the gap from the centre lane into red in the north lane

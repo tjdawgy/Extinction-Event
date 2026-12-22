@@ -1,5 +1,5 @@
 // v3.08 (batch 7b) in a real browser at 667×375: each map's extinction event at the Warning and Stages 1-3 (the banner, the
-// hazards on the field and the minimap, the countdown), a dormant node, the Attack lane picker with a consumed and a closed lane,
+// hazards on the field and the minimap, the countdown), a dormant node, an order into a consumed and a closed lane,
 // the 30:00 Draw on every map from both sides, and the Test Range's event preview.
 // Screenshots: tests/screenshots/map7b-*.png (docs/screenshots with EE_DOC_SHOTS=1).
 const test = require('node:test');
@@ -79,29 +79,16 @@ test('a dormant node: greyed under deep water, no income; it comes back when the
   await page.close();
 });
 
-test('the Attack lane picker: the lava lane warned at the Warning, greyed out and closed once covered; the dry lane open', { skip }, async () => {
+test('v3.19: no lane picker: an order into the lava lane says the lava is coming, then that it is closed; the dry lane says nothing', { skip }, async () => {
   const { page, errors } = await match('lastfist', 'bloomhost', 'twolane');
   await page.evaluate(`(${ARMY})()`);
-  const pick = async () => {
-    await page.evaluate(() => { paused = false; game.speed = 0; }); await page.click('#lanes [data-k="all"]'); await page.click('#cmdbar [data-c="attack"]');
-    return page.evaluate(() => [...document.querySelectorAll('#lpick button')].map(b => ({ k: +b.dataset.k, cls: b.className, dis: b.disabled, txt: b.textContent })));
-  };
+  const go = async (u, v) => { await page.evaluate(([a, b]) => { paused = false; game.speed = 0; $('toasts').innerHTML = ''; selAll(); issueAtk(a, b); }, [u, v]); return page.evaluate(() => $('toasts').textContent); };
   await page.evaluate(([STEP]) => { game.t = EV7B.T.twolane.warn + 1; eval(STEP)(0.2); }, [STEP]);
-  const lane = await page.evaluate(() => game.x7b.lane);
-  let bs = await pick();
-  assert.ok(/warn7/.test(bs[lane].cls) && !bs[lane].dis && /lava coming/.test(bs[lane].txt), JSON.stringify(bs));
-  assert.ok(!/warn7|shut7/.test(bs[1 - lane].cls) && !bs[1 - lane].dis);
-  await page.evaluate(() => closePick());
+  const lane = await page.evaluate(() => game.x7b.lane), at = k => [1000, k ? 220 : -220];
+  assert.match(await go(...at(lane)), /lava is coming/); assert.doesNotMatch(await go(...at(1 - lane)), /lava/);
   await page.evaluate(([STEP]) => { game.t = EV7B.T.twolane.s3 + 30; eval(STEP)(0.3); }, [STEP]);
-  await page.evaluate(() => { $('toasts').innerHTML = ''; });
-  bs = await pick(); await page.evaluate(() => refreshUI(true));
-  assert.ok(/shut7/.test(bs[lane].cls) && bs[lane].dis && /closed/.test(bs[lane].txt), JSON.stringify(bs));
-  assert.ok(!bs[1 - lane].dis);
-  await snap(page, 'lanepick-closed');
-  await page.click(`#lpick button[data-k="${lane}"]`, { force: true });
-  assert.ok(await page.isVisible('#lpick'), 'a tap on the closed lane does nothing');
-  await page.click(`#lpick button[data-k="${1 - lane}"]`);
-  assert.ok(await page.isHidden('#lpick'));
+  assert.match(await go(...at(lane)), /closed: lava/); assert.doesNotMatch(await go(...at(1 - lane)), /lava/);
+  assert.ok(await page.evaluate(() => !document.getElementById('lpick')));
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

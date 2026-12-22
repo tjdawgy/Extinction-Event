@@ -14,7 +14,6 @@ const F = ['lastfist', 'bloomhost', 'axiarchs'], P = ['boomer', 'economist', 'tu
 const MAPS = arg('maps', 'classic,twolane,threelane').split(','), ALLMAPS = ['classic', 'twolane', 'threelane', 'riftcanyon', 'isles', 'citadel', 'dustbasin', 'frontier']; /* v3.17: Frontier (--maps frontier) */ // v3.10: Rift Canyon (--maps riftcanyon); v3.11: Shattered Isles (--maps isles); v3.13: The Citadel (--maps citadel); v3.16: Dust Basin (--maps dustbasin)
 const only = arg('only', '') ? new Set(arg('only').split(',')) : null; // v2.94 (batch 6d): --only boomer:turtle,turtle:boomer keeps those personality pairs (p0:p1)
 const out = arg('out', path.join(__dirname, '..', 'logs-p1', 'selfplay6c-a1')), maxT = arg('maxT', '1810'), J = +arg('jobs', '4'), rw = arg('rw', '');
-fs.mkdirSync(out, { recursive: true });
 const jobs = [];
 for (const map of MAPS) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== b) for (let pa = 0; pa < 3; pa++) for (let pb = 0; pb < 3; pb++) {
   // the seed belongs to the unordered pairing, the map and each faction's personality, so a match and its mirror share it
@@ -25,6 +24,8 @@ for (const map of MAPS) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) 
   const ff = arg('fac', ''); if (ff && F[a] !== ff && F[b] !== ff) continue; // v3.07 (batch 7a): --fac bloomhost keeps that faction's matches
   if (!only || only.has(P[pa] + ':' + P[pb])) jobs.push({ map, f0: F[a], f1: F[b], p0: P[pa], p1: P[pb], seed });
 }
+if (process.argv.includes('--list')) { process.stdout.write(JSON.stringify(jobs.map(j => ({ map: j.map, a: j.f0, b: j.f1, pa: j.p0, pb: j.p1, seed: j.seed })))); process.exit(0); } // v3.19 (batch 8a): --list prints the matches and plays none (each faction pairing from both seats equally: tests/rework-8a.test.js)
+fs.mkdirSync(out, { recursive: true });
 const key = j => [j.map, j.f0, j.f1, j.seed, j.p0, j.p1].join();
 const file = path.join(out, 'matches.jsonl'), done = new Set();
 if (fs.existsSync(file)) for (const l of fs.readFileSync(file, 'utf8').split('\n').filter(Boolean)) { const m = JSON.parse(l); done.add([m.map, m.f[0], m.f[1], m.seed, m.sides[0].persona, m.sides[1].persona].join()); }

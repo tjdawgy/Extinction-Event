@@ -218,7 +218,7 @@ function aiNode6g(g, s, D, mine, theirs, threat, myV) {
   if (side.capN) { // the assault under way
     const T = side.capN, n = g.nodes[T.node], live = mine.filter(u => T.ids.includes(u.id));
     const hp = live.reduce((a, u) => a + u.hp, 0), max = live.reduce((a, u) => a + u.maxHp, 0);
-    const guns = g.ents.filter(b => b.side === 1 - s && gunOf6g(b) && b.type !== 'hq' && Math.hypot(b.u - n.u, b.v - n.v) <= B6G4.gunR);
+    const guns = g.ents.filter(b => b.side === 1 - s && gunOf6g(b) && b.type !== 'hq' && Math.hypot(b.u - n.u, b.v - n.v) <= B6G4.gunR && (!rwB8a(g) || visibleTo(g, s, b) || g.fog[s].ghosts[b.id]));
     const why6 = T.h6 ? capN6hEnd(g, s, T, live, guns, theirs) : null; // v2.98 (b6hnode): batch 6h's assault ends by its own rules (src/sim/rework-6h.js)
     if (T.h6 ? why6 : (!live.length || hp < max * B6G4.minHp || g.t > T.end || threat || (side.stance === 'attack' && side.pushMode === 'all') || (n.owner === s && !guns.length))) {
       if (NODE6H.log) NODE6H.log(g, { k: 'end', s, node: T.node, won: n.owner === s && !guns.length, left: live.length, hp: Math.round(hp), max: Math.round(max), why: why6 || (!live.length ? 'dead' : hp < max * B6G4.minHp ? 'hurt' : g.t > T.end ? 'time' : threat ? 'threat' : n.owner === s ? 'won' : 'allin'), ph: T.ph, guns: guns.length });

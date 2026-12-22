@@ -137,7 +137,7 @@ function update6i(g, dt) {
 // Its part of a tick: true when handled. A target in reach: it flies onto it (the aura does the eating; it never fires). An AI's
 // cloud picks the thickest clump of enemies it can see within its chase (aircraft count double) every 0.5 s.
 function gnat6i(g, u, d, best, A, side, st, cs, dt, sp) {
-  if (st === 'retreat' || st === 'move' || (cs && (cs.run || (cs.go && !cs.want)))) return false;
+  if (st === 'retreat' || st === 'move' || (cs && (cs.run || (cs.go && !cs.want && !cs.atk)))) return false;
   if (best) { u.moving = false; u.tgt = best.id; const dd = Math.hypot(best.u - u.u, best.v - u.v) - (best.kind === 'b' ? best.half * 0.5 : 0); if (dd > 4) moveToward(u, d, best.u, best.v, dt, sp); if (Math.abs(best.u - u.u) > 1) u.face = best.u >= u.u ? 1 : -1; return true; }
   if (side.direct || side.hush) return false;
   if (!(u.gnP6 > g.t)) {
@@ -189,7 +189,7 @@ const snatchOk6i = (g, e) => smallG6i(e) && e.side !== NEUTRAL && e.hp > 0 && !e
 // Its part of a tick, before the usual attack: true when handled (a Snatch or a Rend this tick, or an AI's Talonmaw hunting)
 function talon6i(g, u, d, best, A, side, st, cs, dt, sp) {
   const K = B6I.talon, sRdy = !u.snV6 && g.t >= (u.snCd6 || 0), rRdy = g.t >= (u.rnCd6 || 0);
-  if (st === 'retreat' || st === 'move' || (cs && (cs.run || (cs.go && !cs.want)))) return false;
+  if (st === 'retreat' || st === 'move' || (cs && (cs.run || (cs.go && !cs.want && !cs.atk)))) return false;
   if (best && best.kind === 'u' && u.cd <= 0 && !(u.phT > g.t)) {
     if (sRdy && snatchOk6i(g, best)) { snatch6i(g, u, best); u.cd = d.cd; return true; }
     if (rRdy && rendOk6i(best) && !best.gone) { rend6i(g, u, best); u.cd = d.cd; return true; }
@@ -384,19 +384,19 @@ function fire6i(g, u, d, side, st, cs, po, best, home, dt, sp) {
   const R = u.r6, K = B6I.resp;
   if (R) {
     const T = ctlEnt(g, R.id), end = () => { u.r6 = undefined; return false; };
-    if (R.m !== 'c' || !T || T.hp <= 0 || T.gone || T.phT > g.t || (po ? po.o !== R.o || (cs && (cs.go || cs.run)) : side.stance !== R.o)) return end();
+    if (R.m !== 'c' || !T || T.hp <= 0 || T.gone || T.phT > g.t || (po ? po.o !== R.o || (cs && ((cs.go && !cs.atk) || cs.run)) : side.stance !== R.o)) return end();
     if (g.t - R.t0 > K.charge || Math.hypot(u.u - R.au, u.v - R.av) > R.lsh || !visibleTo(g, u.side, T)) return end();
     if (best) return false;
     if (Math.hypot(T.u - R.au, T.v - R.av) > R.lsh + d.range) return end(); // it would have to leave its leash to reach it
     go6g(u, d, T.u, T.v, dt, sp); return true;
   }
   if (best || !u.hb6 || g.t - u.hbT > B6G3.recent || side.hush || u.siege || u.dep || u.bur || u.leaping || u.lt || u.tn || d.support || !d.weapon) return false;
-  if (po) { if (!(po.o === 'hold' || (po.o === 'attack' && !cs))) return false; }
+  if (po) { if (!(po.o === 'hold' || (po.o === 'attack' && (!cs || cs.atk)))) return false; }
   else if (!(st === 'attack' || st === 'hold' || (st === 'retreat' && Math.abs(home - u.u) <= B6G3.home)) || u.aiBack > g.t) return false;
   const T = ctlEnt(g, u.hb6);
   if (!T || T.kind !== 'u' || T.hp <= 0 || T.gone || T.side === u.side || T.shielded || T.phT > g.t || T.wwT > g.t || !hits6g(g, d, T) || !visibleTo(g, u.side, T)) return false;
   if (effDist(u, T) > (d.melee ? K.melee : (d.range || 0) + K.near)) return false; // too far: no response (long guns)
-  const o = po ? po.o : side.stance, hold = o !== 'attack', au = hold && u.holdU !== undefined ? u.holdU : u.u, av = hold && u.holdU !== undefined ? u.holdV : u.v, lsh = hold ? K.hold : K.attack;
+  const o = po ? po.o : side.stance, hold = o !== 'attack', au = hold && u.holdU !== undefined ? u.holdU : u.u, av = hold && u.holdU !== undefined ? u.holdV : u.v, lsh = hold ? (po && po.g ? B8A.leash : K.hold) : K.attack;
   if (Math.hypot(T.u - au, T.v - av) > lsh + d.range) return false;
   u.r6 = { m: 'c', id: T.id, t0: g.t, au, av, o, lsh }; sw6iR(g, u.side).charge++;
   go6g(u, d, T.u, T.v, dt, sp); return true;

@@ -2,7 +2,7 @@
    A mode of one side (side.direct), switched on by directControl: the game's UI does it for the player; the AI's sides and
    the audit bots never have it, so they keep their stance, group, type and lane orders and play exactly as before.
    On a direct side every unit has its own order (u.po), given by command(): 'go' (walk to a spot, stopping to fight what
-   it meets, then hold there), 'target' (go and attack one enemy, fighting what it meets; hold where it is once the target
+   it meets, then hold there), 'target' (go and attack one enemy, fighting what it meets (v3.19, b8a: straight to it); hold where it is once the target
    is dead), 'attack' (down a lane to the enemy base: the lane the player picked, else the one it is in), 'hold' (stop and
    fight what is in reach; the spot is holdU/holdV) or 'retreat' (back to the base rally point holding fire and ignoring
    enemies, then hold there). Nothing else moves a unit: new units gather at the base rally point (the map's rally point,
@@ -24,7 +24,7 @@ const ctlHold = (e, u, v) => { e.po = { o: 'hold' }; e.holdU = u; e.holdV = v; }
 // Spacing (v2.76). A unit's footprint (its body's half width, from its type's height) and the spots a side's units hold or
 // are heading for, in cells of the screen's metric (x = u, y = v * DY), aircraft and ground apart.
 const ctlFoot = (t, g) => g ? Math.max(clamp(UDEF[t].h * CTRL.foot, CTRL.footMin, CTRL.footMax), body6hR(t)) : clamp(UDEF[t].h * CTRL.foot, CTRL.footMin, CTRL.footMax); // v2.98 (b6hbody): at least its body
-const ctlSpot = e => !e.po ? null : e.po.o === 'hold' ? (e.holdU !== undefined ? [e.holdU, e.holdV] : null) : (e.po.o === 'go' || e.po.o === 'retreat') && e.po.u != null ? [e.po.u, e.po.v] : null;
+const ctlSpot = e => !e.po ? null : e.po.o === 'hold' ? (e.holdU !== undefined ? [e.holdU, e.holdV] : null) : (e.po.o === 'go' || e.po.o === 'retreat') && e.po.u != null ? [e.po.u, e.po.v] : amove8a(e.po) ? [e.po.au, e.po.av] : null; // v3.19 (b8a): and an attack-move's
 function ctlTaken(g, s, skip) {
   const C = 48, M = [new Map(), new Map()], key = (x, y) => Math.floor(x / C) * 100003 + Math.floor(y / C);
   const add = (u, v, air, r) => { const m = M[air ? 1 : 0], k = key(u, v * DY); let a = m.get(k); if (!a) m.set(k, a = []); a.push(u, v * DY, r); };
@@ -66,8 +66,8 @@ function ctlPack(g, s, us, cu, cv, own, airC) { // airC (v3.11, b7d): where airc
 // One unit to a free spot near (u, v): there already, it holds; else it walks there (fighting what it meets) and holds
 function ctlSettle(g, e, u, v) {
   const p = ctlPack(g, e.side, [e], u, v, false).get(e.id);
-  if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlHold(e, p[0], p[1]);
-  else { e.po = { o: 'go', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; }
+  if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlStay(g, e, p[0], p[1]);
+  else { e.po = rwB8a(g) ? { o: 'attack', au: p[0], av: p[1], b8: 1 } : { o: 'go', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; } // v3.19 (b8a): Move never stops to fight, so a unit gathering on its own attack-moves
 }
 const ctlHere = (g, e) => ctlSettle(g, e, e.u, e.v); // hold where it is, stepping apart from units already there
 // Static defences (v2.80): side s's finished buildings with a gun (the HQ's gun, Turrets, bunkers and each faction's
@@ -104,7 +104,7 @@ function ctlFollow(g, s, id) {
     if (!p0) p0 = [B.u, B.v];
     const p = ctlFree(T, air, r, p0[0], p0[1], ok, dirOf(s));
     T.add(p[0], p[1], air, r);
-    if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlHold(e, p[0], p[1]);
+    if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlStay(g, e, p[0], p[1]);
     else { e.po = { o: 'go', u: p[0], v: p[1], back: 1 }; e.holdU = undefined; e.holdV = undefined; } // back: holding fire on the way, like Retreat
   }
 }
@@ -121,8 +121,8 @@ function directControl(g, s) {
     const ord = unitOrder(side, e.type, e.lane), st = e.medHome ? 'retreat' : ord ? ord.o : side.stance;
     if (st === 'attack') { e.po = { o: st }; e.holdU = undefined; e.holdV = undefined; }
     else if (st === 'retreat') back.push(e);
-    else if (st === 'move') { const [su, sv] = slotOf(e, ord); if (ord.done) ctlHold(e, su, sv); else { e.po = { o: 'go', u: su, v: sv }; e.holdU = undefined; e.holdV = undefined; } }
-    else ctlHold(e, e.holdU !== undefined ? e.holdU : e.u, e.holdV !== undefined ? e.holdV : e.v);
+    else if (st === 'move') { const [su, sv] = slotOf(e, ord); if (ord.done) ctlStay(g, e, su, sv); else { e.po = { o: 'go', u: su, v: sv }; e.holdU = undefined; e.holdV = undefined; } }
+    else ctlStay(g, e, e.holdU !== undefined ? e.holdU : e.u, e.holdV !== undefined ? e.holdV : e.v);
     e.medHome = 0; e.fwdHome = undefined; e.rwT = 0; e.rwGo = 0;
   }
   side.orders = newOrders(); side.stance = 'hold'; side.sel = null;
@@ -147,7 +147,7 @@ function ctlRetreat(g, s, us) { // back to the base rally point, each to its own
   for (const e of us) { const p = P_.get(e.id); e.po = { o: 'retreat', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; }
 }
 // A new unit on a direct side (spawnUnit): it holds where it appears until something else says otherwise
-function ctlSpawn(g, e) { ctlHold(e, e.u, e.v); if (MAP_LANED) e.lane = laneAt(e.u, e.v); } // v2.76: in the lane where it stands
+function ctlSpawn(g, e) { ctlStay(g, e, e.u, e.v); if (MAP_LANED) e.lane = laneAt(e.u, e.v); } // v2.76: in the lane where it stands
 // A unit that appears elsewhere (arriveOrders: a warp-in, Brood, Mites, offspring): it holds where it appeared, stepping
 // apart from units already there
 function ctlArrive(g, e) { ctlHere(g, e); }
@@ -157,7 +157,7 @@ function ctlTrained(g, e, fr) {
   e.fwdHome = undefined;
   const at = fr || ctlBase(e.side);
   ctlSettle(g, e, at.u, at.v);
-  if (MAP_LANED) e.lane = fr ? fr.lane : laneAt(e.po.o === 'go' ? e.po.u : e.holdU, e.po.o === 'go' ? e.po.v : e.holdV);
+  if (MAP_LANED) { const p = ctlSpot(e); e.lane = fr ? fr.lane : laneAt(p[0], p[1]); }
 }
 // Where a forward Barracks' units appear on a direct side: beside the building, toward the enemy
 const ctlFwdSpot = (g, s, b, lane, n) => ({ u: clamp(b.u + dirOf(s) * (b.half + 26), 0, L), v: b.v, lane, n });
@@ -188,6 +188,7 @@ function command(g, s, ids, o, a, b) {
   if (!us.length) return { ok: false, msg: 'No units selected' };
   if (o === 'tunnel') return ctlTunnel(g, s, us);
   if (o === 'clear') { const r = clear7c(g, s, us, a); if (r.ok) { for (const e of us) e.tn = undefined; lg(g, s, 'O', 'sel', us.length, 'clear'); } return r; } // v3.10 (b7c): a tap on rubble (src/sim/rework-7c.js)
+  const b8 = rwB8a(g); if (b8) for (const e of us) stop8a(e); // v3.19 (b8a): nothing a unit was doing on its own outlives a new order
   for (const e of us) e.tn = undefined; // v2.83: any other order calls a unit on its way to a tunnel back
   let T = null;
   if (o === 'go') {
@@ -201,13 +202,13 @@ function command(g, s, ids, o, a, b) {
     T = ctlEnt(g, a);
     if (!T || T.hp <= 0 || T.side === s || T.gone || !ctlSees(g, s, T)) return { ok: false, msg: 'Pick an enemy you can see' };
     const lane = laneAt(T.u, T.v);
-    for (const e of us) { e.po = { o: 'target', id: T.id, u: T.u, v: T.v }; e.holdU = undefined; e.holdV = undefined; if (lane != null && !UDEF[e.type].air) e.lane = lane; }
-  } else if (o === 'attack' && MAP.open && a != null && b != null) { // v3.14 (b7f): an open map's Attack takes a spot: an attack-move there, then Hold
+    for (const e of us) { e.po = { o: 'target', id: T.id, u: T.u, v: T.v }; if (b8) e.po.b8 = 1; e.holdU = undefined; e.holdV = undefined; if (lane != null && !UDEF[e.type].air) e.lane = lane; }
+  } else if (o === 'attack' && (MAP.open || b8) && a != null && b != null) { // v3.14 (b7f): Attack takes a spot (v3.19, b8a: on every map): an attack-move there, then it stays at that spot
     let u = a, v = b;
-    if (!(u >= 0 && u <= L && Math.abs(v) <= MAP.size.h / 2)) return { ok: false, msg: 'Target the battlefield' };
+    if (!(u >= 0 && u <= L && Math.abs(v) <= (MAP_2D ? MAP.size.h / 2 : 220))) return { ok: false, msg: 'Target the battlefield' };
     const air0 = [u, v]; if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
-    const P_ = ctlPack(g, s, us, u, v, false, air0);
-    for (const e of us) { const p = P_.get(e.id); e.po = { o: 'attack', au: p[0], av: p[1] }; e.holdU = undefined; e.holdV = undefined; }
+    const P_ = ctlPack(g, s, us, u, v, false, air0), lane = b8 ? laneAt(u, v) : null;
+    for (const e of us) { const p = P_.get(e.id); e.po = { o: 'attack', au: p[0], av: p[1] }; if (b8) e.po.b8 = 1; e.holdU = undefined; e.holdV = undefined; if (lane != null) e.lane = lane; }
   } else if (o === 'attack') {
     const k = MAP_LANED && a != null ? a : null;
     if (MAP_LANED && a != null && !(a >= 0 && a < MAP.lanes.length)) return { ok: false, msg: 'Unknown lane' };
@@ -218,7 +219,8 @@ function command(g, s, ids, o, a, b) {
       let ju = e.u, jv = laneY(ln, e.u); if (NAV.on && navShut(ju, jv)) [ju, jv] = navOpen(ju, jv); // v2.76: off that lane: first over to it
       e.po.ju = ju; e.po.jv = jv;
     }
-  } else if (o === 'hold') { const P_ = ctlPack(g, s, us, 0, 0, true); for (const e of us) { const p = P_.get(e.id); if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlHold(e, p[0], p[1]); else { e.po = { o: 'go', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; } } }
+  } else if (o === 'hold' && b8) { for (const e of us) ctlHold(e, e.u, e.v); } // v3.19 (b8a): exactly where they stand
+  else if (o === 'hold') { const P_ = ctlPack(g, s, us, 0, 0, true); for (const e of us) { const p = P_.get(e.id); if (Math.hypot(p[0] - e.u, p[1] - e.v) <= CTRL.arrive) ctlHold(e, p[0], p[1]); else { e.po = { o: 'go', u: p[0], v: p[1] }; e.holdU = undefined; e.holdV = undefined; } } }
   else { if (MAP_LANED) for (const e of us) e.lane = laneAt(e.u, e.v); ctlRetreat(g, s, us); } // back along the lane it is in
   lg(g, s, 'O', 'sel', us.length, o === 'go' ? 'move' : o);
   const n = us.length, who = `${n} unit${n === 1 ? '' : 's'}`;
@@ -262,17 +264,17 @@ function updateBaseHeal(g, dt) {
 // attack), or { go: [u, v] } (heading there, fighting what it meets), or { run: [u, v] } (retreating: holding fire), with
 // want: a target in reach to fire at first.
 function ctlStep(g, u, d) {
-  const po = u.po, settle = () => { ctlHere(g, u); return u.po.o === 'go' ? { go: [u.po.u, u.po.v] } : null; };
+  const po = u.po, settle = () => { ctlHere(g, u); return u.po.o === 'go' ? { go: [u.po.u, u.po.v] } : amove8a(u.po) ? { go: [u.po.au, u.po.av], atk: 1 } : null; };
   if (po.o === 'retreat') {
     if (po.u == null) { const B = ctlBase(u.side); po.u = B.u; po.v = B.v; }
     if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive && !(bodyNear6h(g, u, po))) return { run: [po.u, po.v] };
-    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
-    ctlHold(u, po.u, po.v); return null;
+    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlStay(g, u, u.u, u.v); return null; }
+    ctlStay(g, u, po.u, po.v); return null;
   }
   if (po.o === 'attack' && po.au != null) { // v3.14 (b7f): an attack-move to a spot (an open map): on its way, fighting what it meets; there, it holds
-    if (Math.hypot(po.au - u.u, po.av - u.v) > CTRL.arrive && !(bodyNear6h(g, u, { u: po.au, v: po.av }))) return { go: [po.au, po.av] };
-    if (Math.hypot(po.au - u.u, po.av - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
-    ctlHold(u, po.au, po.av); return null;
+    if (Math.hypot(po.au - u.u, po.av - u.v) > CTRL.arrive && !(bodyNear6h(g, u, { u: po.au, v: po.av }))) return po.b8 ? { go: [po.au, po.av], atk: 1 } : { go: [po.au, po.av] };
+    if (Math.hypot(po.au - u.u, po.av - u.v) > CTRL.arrive) { ctlStay(g, u, u.u, u.v); return null; }
+    ctlStay(g, u, po.au, po.av); return null;
   }
   if (po.o === 'attack') { // v2.76: crossing over to the lane picked, fighting what it meets; then down it
     if (Math.hypot(po.ju - u.u, po.jv - u.v) > CTRL.arrive * 3) return { go: [po.ju, po.jv] };
@@ -280,15 +282,15 @@ function ctlStep(g, u, d) {
   }
   if (po.o === 'tunnel') { if (!u.tn) ctlHere(g, u); return null; } // v2.83: tunnelStep moves it; without a tunnel left, it holds
   if (po.o === 'go') {
-    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive && !(bodyNear6h(g, u, po))) return po.back ? { run: [po.u, po.v] } : { go: [po.u, po.v] }; // v2.98 (b6hbody): or close and blocked by bodies
-    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlHold(u, u.u, u.v); return null; }
-    ctlHold(u, po.u, po.v); return null;
+    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive && !(bodyNear6h(g, u, po))) return po.back || rwB8a(g) ? { run: [po.u, po.v] } : { go: [po.u, po.v] }; /* v3.19 (b8a): Move never stops for enemies */ // v2.98 (b6hbody): or close and blocked by bodies
+    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive) { ctlStay(g, u, u.u, u.v); return null; }
+    ctlStay(g, u, po.u, po.v); return null;
   }
   if (po.o === 'target') {
-    const T = ctlEnt(g, po.id);
-    if (!T || T.hp <= 0) { ctlFollow(g, u.side, po.id); return u.po.o === 'go' ? (u.po.back ? { run: [u.po.u, u.po.v] } : { go: [u.po.u, u.po.v] }) : null; } // dead: hold where it is, or just outside the enemy defences' reach (v2.80)
-    if (ctlSees(g, u.side, T)) { po.u = T.u; po.v = T.v; return { go: [T.u, T.v], want: ctlCanHit(g, u, d, T) ? T : null, chase: T }; }
-    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive + (d.range || 0) * 0.5) return { go: [po.u, po.v] }; // out of sight: where it was last seen
+    const T = ctlEnt(g, po.id), only = !!po.b8 && !!T && !T.shielded && !T.gone && rangeHurts(d, T); // v3.19 (b8a): the player's target: straight to it, past everything else (a unit that can't hurt it still fights what it meets)
+    if (!T || T.hp <= 0) { ctlFollow(g, u.side, po.id); return u.po.o === 'go' ? (u.po.back ? { run: [u.po.u, u.po.v] } : { go: [u.po.u, u.po.v] }) : amove8a(u.po) ? { go: [u.po.au, u.po.av], atk: 1 } : null; } // dead: hold where it is, or just outside the enemy defences' reach (v2.80)
+    if (ctlSees(g, u.side, T)) { po.u = T.u; po.v = T.v; return { go: [T.u, T.v], want: ctlCanHit(g, u, d, T) ? T : null, chase: T, only }; }
+    if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive + (d.range || 0) * 0.5) return { go: [po.u, po.v], only }; // out of sight: where it was last seen
     return settle(); // gone from there
   }
   return null;

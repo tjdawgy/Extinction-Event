@@ -167,7 +167,7 @@ function pusBurst(g, b) { // the building fell with pustules on it: each bursts 
 
 /* ---- Worldrender: landing ---- */
 function lnStep(g, u, d, s, st, cs, best, dt, sp) {
-  const away = st === 'retreat' || !!(cs && (cs.run || (cs.go && !(cs.chase && cs.chase.kind === 'b' && (!u.lnd || cs.chase.id === u.lnB))))); // retreating, or ordered somewhere else (a move, another target)
+  const away = st === 'retreat' || !!(cs && (cs.run || (cs.go && !cs.atk && !(cs.chase && cs.chase.kind === 'b' && (!u.lnd || cs.chase.id === u.lnB))))); // retreating, or ordered somewhere else (a move, another target)
   if (u.lnd) {
     const B = b4Alive(g, u.lnB);
     u.moving = false; u.tgt = B ? B.id : 0;
