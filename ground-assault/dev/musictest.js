@@ -17,7 +17,7 @@ const isB=f=>/^battle/.test(f||'');
   const L=await p.evaluate(()=>GA.MUS.played.filter(f=>f!=='title-theme.mp3'));ok('9 songs one after another, never the same twice running',L.length>=9&&same===0&&L.every((f,i)=>!i||f!==L[i-1]),L.map(f=>f.slice(12,-4)));
   ok('every song seen',new Set(L).size===4,new Set(L).size);ok('crossfades: a second in, both songs are half way',both>=7,{both,mid});
   await p.evaluate(()=>{document.getElementById('pbtn').click()});await wait(300);const a=await st(p);ok('the pause screen keeps the battle song',isB(a.cur),a.cur);
-  await p.tap('#quit');await wait(400);await p.evaluate(()=>{const b=document.getElementById('smM');if(b&&b.offsetParent)b.click()});s=await till(p,s=>/title/.test(s.cur)&&s.t>.3&&s.live.length===1&&s.snd);ok('back on the menu: the title theme',/title/.test(s.cur)&&s.snd,s.lv);
+  await p.tap('#quit');await wait(400);await p.evaluate(()=>{const b=document.getElementById('smC');if(b&&b.offsetParent)b.click()});s=await till(p,s=>/title/.test(s.cur)&&s.t>.3&&s.live.length===1&&s.snd);ok('back on the menu: the title theme',/title/.test(s.cur)&&s.snd,s.lv);
   ok('no console errors',!errs.length,errs);await ctx.close()},
  async settings(){const {page:p,errs,ctx}=await K.open(br,{w:667,h:375});await p.tap('#setO');await till(p,s=>s.t>.3);
   const set=(id,v)=>p.evaluate(([id,v])=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('input'));e.dispatchEvent(new Event('change'))},[id,v]),g=()=>p.evaluate(()=>[GA.MUSB.gain.value,GA.SFXB.gain.value].map(v=>+v.toFixed(2)));
@@ -34,7 +34,7 @@ const isB=f=>/^battle/.test(f||'');
   await p.route('**/host.html',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0"><script>window.msgs=[];addEventListener("message",e=>msgs.push(e.data.ga))</script><iframe allow="fullscreen; autoplay" style="border:0;width:667px;height:375px" src="/index.html?test"></iframe>'}));
   await p.goto(`http://localhost:${K.port()}/host.html`);await wait(500);const f=p.frames()[1];await f.waitForFunction(()=>window.GA&&GA.READY,null,{timeout:60000});await f.tap('#desc');await wait(1500);
   let s=await st(f);ok('embedded menu: nothing plays, no song loaded',!s.cur&&s.n===0,s);await f.tap('#go');s=await till(f,s=>isB(s.cur)&&s.t>.3&&s.snd);ok('embedded match: battle music',isB(s.cur)&&s.snd,s.lv);
-  await f.evaluate(()=>document.getElementById('pbtn').click());await f.tap('#quit');await wait(400);await f.evaluate(()=>{const b=document.getElementById('smM');if(b&&b.offsetParent)b.click()});await wait(1500);s=await st(f);ok('embedded, after the match: silent again',!s.cur&&!s.live.length,s);
+  await f.evaluate(()=>document.getElementById('pbtn').click());await f.tap('#quit');await wait(400);await f.evaluate(()=>{const b=document.getElementById('smC');if(b&&b.offsetParent)b.click()});await wait(1500);s=await st(f);ok('embedded, after the match: silent again',!s.cur&&!s.live.length,s);
   ok('messages to the page around it',JSON.stringify(await p.evaluate(()=>msgs)).includes('"match-start","match-end"'),await p.evaluate(()=>msgs));ok('no console errors',!errs.length,errs);await ctx.close()},
  async broken(){const net=e=>!/Failed to load resource/.test(e);
   K.kit.audio=n=>n==='battle-song-1.mp3'||n==='battle-song-metal.mp3'?404:n==='battle-song-viking.mp3'?'hang':0;let {page:p,errs,ctx}=await K.open(br);await p.evaluate(()=>{GA.MUS.stuck=1.2;GA.SET.map='rift'});await go(p);

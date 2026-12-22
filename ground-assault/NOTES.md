@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.11.1**
+Version: **GA v0.11.2**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -714,6 +714,19 @@ from `src/ui/sound.js`, change `MUS.list` / `MUS.title` here too.
 - Effects go through `SFXB`: never connect a sound to `AC.destination`. Settings (in `ga-settings`): `music` on/off, `mus` 0.5, `sfx` 1.
 - Test: `node dev/musictest.js [direct|settings|embedded|broken]` (real taps; `dev/kit.js` serves the songs, and `K.kit.audio` can break them).
 
+## End-of-run summary (GA v0.11.2)
+`#sum`, after a death and after Quit (`endRun` → `runData` → `showSum`); it replaced the start screen's "Redeploy". Quit saves the best wave now.
+- Counted during the run in `RUN` (cleared by `reset`): seconds played (pauses and upgrade picks don't count), kills by type (every kill, as the HUD's
+  counter: a hazard's too), shots and hits, damage by gun.
+- Accuracy: a shot is one pull of the trigger (a Scattergun blast is one; a Flamer or Cryo tick is one) and it hits when it hurts anyone. `SHOT` is the
+  shot being worked out; grenades, rockets and discs carry theirs (`sh`). Burning never counts. A new gun must call `newShot()` when it uses ammo.
+- Damage is what was really taken off shields and health (nothing past a kill). Chain Reaction counts in the total but is not a gun.
+- "Wave N" is the wave reached (as bests are); "waves survived" are the ones cleared. New best! when it beats the saved best (`BEST`); a first run
+  on a pairing gets it from wave 2.
+- Retry (same map and faction), Change map (the start screen), Main menu (the game's main menu: the same as Back to Extinction Event). Taps in the
+  first half second do nothing, so a thumb that was firing can't press one.
+- Test: `node dev/sumtest.js [guns|run|buttons|fit]`.
+
 ## Combat feel (GA v0.10.2)
 Block "combat feel" in index.html. All flat with hard edges.
 - Hit direction: `hurtPlayer(d,src)`; every source passes itself ({x,z}: the attacker, the thrower, the meteor, the pod), except
@@ -737,8 +750,8 @@ Only when the page runs in a same-origin frame (`window.parent !== window` and t
 parent's origin is ours, `EMB`); opened directly, nothing changes. Messages go to the
 parent with `postMessage(msg, location.origin)`:
 - `{ga:'ready'}` once the menu has faded in (the fade's transitionend, or 1.5 s).
-- `{ga:'match-start'}` when Deploy or Redeploy starts a match.
-- `{ga:'match-end'}` when you are back on the start menu after a match (death) or Quit.
+- `{ga:'match-start'}` when Deploy or the summary's Retry starts a match.
+- `{ga:'match-end'}` when a match is over (a death, or Quit) and its summary shows.
 - `{ga:'exit'}` when "Back to Extinction Event" is tapped; the link is not followed.
 From the parent, `{ga:'insets', t, r, b, l}` (pixels) sets the safe-area padding
 (`--sa-t`, `--sa-r`, `--sa-b`, `--sa-l`, clamped to 0-200), because a frame on iPhone
@@ -930,6 +943,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.11.2 — the end-of-run summary after a death or Quit; Quit saves the best wave too; `dev/sumtest.js`.
 - GA v0.11.1 — battle music in matches and the title theme on the menus (the RTS's own files), Settings: Music, Music volume, Sound Effects
   volume; `dev/musictest.js`.
 - GA v0.11 — no spot out of every enemy's reach, the 15 s rule (no wave stalls), better leaps and routes to a player off the routes, full Breacher
