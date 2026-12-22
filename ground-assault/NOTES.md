@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.11.4**
+Version: **GA v0.12**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -750,6 +750,19 @@ Shredder; 10: the light gun from all of them; 15: any standard gun.
   summary lists the run's new unlocks (`unl`) in gold.
 - Test: `node dev/unlocktest.js [waves|picker|saves]`.
 
+## Equipment (GA v0.12)
+One slot beside the two guns, with charges (`EQ`: name, charges `n`, refill seconds `cd`, icon). `Q`: what you carry (`id`), charges left (`ch`), refill
+progress (`t`), the button held (`dn`, `hold`). Charges come back one at a time, also between waves. The icon and the count sit left of the gun names; the
+button shows them too, with a flat fill rising with the refill, and the seconds to the next charge when empty. It works while moving, sprinting, shooting,
+reloading and swapping; a throw ends the Longshot's zoom. A pause, a menu or the end of the run drops a held button without using anything.
+- Frag Grenade (2 charges, 30 s each; everyone starts with it; `FRAG`, `FR`): a press under 0.2 s (`EQH`) throws straight ahead (16 m/s plus 4 up, about
+  20 m on the flat with its bounces); held longer it shows the arc (flat strips) and a ring as wide as the blast where it goes off; letting go throws.
+  It bounces off floors, walls and ceilings (0.45 of its speed back), goes up low steps and slopes, passes through enemies, and goes off 2 s after the
+  throw: 110 damage in the middle, half at the edge, 4.5 m, 30% of it to you (Blast Shield halves that, as for the launcher). It flies in fixed steps
+  of 1/90 s, the same ones the arc is drawn with, so it goes off exactly on the marker.
+- Damage counts as yours (numbers, markers, the summary's damage) but never as a gun shot (accuracy) or a top gun; kills are in `RUN.eqK`, uses in `RUN.eqU`.
+- Test: `node dev/equiptest.js [parts]` (`SHOTS=dir` for the pictures).
+
 ## Combat feel (GA v0.10.2)
 Block "combat feel" in index.html. All flat with hard edges.
 - Hit direction: `hurtPlayer(d,src)`; every source passes itself ({x,z}: the attacker, the thrower, the meteor, the pod), except
@@ -785,7 +798,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
 - `three.min.js` — three.js r128, bundled locally.
 - `screenshots/` — headless-browser screenshots.
-- `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js` (each has its section above).
+- `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js`, `equiptest.js` (v0.12) (each has its section above).
 - `dev/` (GA v0.7) — the headless test bot, not part of the game: `kit.js` (serves this folder,
   opens a page at 844x390 with touch, deploys, drives the game fast through `GA.step`, a
   god-mode bot that shoots what it sees), `stuck.js` (10 waves per map and faction, stall
@@ -932,7 +945,8 @@ the Bloomhost.
 
 ## Controls
 - Touch: left thumb moves (a joystick where it lands), drag on the right to aim, hold Fire
-  (and drag it) to shoot, Jump (tap twice for a double jump), Reload, Swap, Crouch, Pause.
+  (and drag it) to shoot, Jump (tap twice for a double jump), Reload, Swap, Crouch, Pause. The left thumb's own button is Equipment (GA v0.12, 64 px, above where
+  the stick usually lands, its middle about 105 px from the stick's): tap to use it, or hold to aim a grenade and let go to throw.
 - Buttons (right side; nothing overlaps at 667 x 375 or 844 x 390): Fire in the corner, Jump above it, Crouch (GA v0.9.2,
   52 px) left of Fire under Reload, Reload and Swap in a row above, Zoom (the Longshot) above Reload, Take above Swap. The
   ammo count and gun names sit left of Crouch (moved 58 px left in GA v0.9.2).
@@ -952,7 +966,7 @@ the Bloomhost.
 - No jumping while shooting (GA v0.7): while Fire is held, Jump does nothing. Slide-to-jump
   from the Fire button (GA v0.2) is gone. Let go of Fire to jump.
 - Desktop: WASD, mouse to aim, click to shoot, Space to jump (nothing while the mouse button
-  is held; crouched: stands you up), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause. GA v0.9.2: hold Shift while
+  is held; crouched: stands you up), R reload, Q / 1 / 2 / wheel swap, E take a crate, G equipment (hold to aim a grenade), P pause. GA v0.9.2: hold Shift while
   moving forward to sprint (at once, no 0.15 s wait; letting Shift go ends it; after Fire or Zoom ends it, let Shift go first);
   C or Ctrl toggles crouch.
 - Measured (GA v0.9.2, headless 844 x 390 with touch, `dev/movetest.js`, `dev/movewaves.js`): sprint 11.0 m/s against 6.9
@@ -967,6 +981,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.12 — equipment: one slot beside the two guns, with the Frag Grenade; the Equipment button (G on desktop); `dev/equiptest.js`.
 - GA v0.11.4 — unlocks: starting guns to choose from waves 5, 10 and 15; `dev/unlocktest.js`.
 - GA v0.11.3 — the Practice range: targets, dummies of every enemy, any gun in any slot, shields on/off, a damage-a-second readout;
   `dev/practest.js`.
