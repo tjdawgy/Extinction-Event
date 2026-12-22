@@ -69,7 +69,7 @@ body.desk #ammo{right:max(16px,var(--sa-r))}
 #mkx,#mkh{position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;display:none;color:#ff3b30}#mkx.hs,#mkh{color:#ffd24a}
 .dnum{position:fixed;left:0;top:0;pointer-events:none;display:none;font-size:14px;font-weight:800;line-height:1;color:#fff;text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000;white-space:nowrap}.dnum.s{color:#7cc8ff}.dnum.h{color:#ffd24a;font-size:21px;font-weight:900}
 .tog{min-width:64px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--muted);font:inherit;font-weight:800}.tog.on{background:var(--blue);border-color:var(--blue);color:#fff}
-#set .srow{margin-top:0;padding:7px 0;border-top:0}#set h1{margin-bottom:4px}
+#set .srow{margin-top:0;padding:6px 0;border-top:0;min-height:58px}#set .box{width:min(720px,100%)}.set2{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}#set input[type=range]{width:120px}#set h1{margin-bottom:4px}
 #hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,20,50,.75));opacity:0}
 </style>
 <div id="game"></div>
@@ -158,8 +158,8 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 .tag{margin:10px 0 0;font-size:11.5px;line-height:1.35;color:var(--muted)}
 .srow{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .srow label{flex:1;font-weight:700}.srow small{display:block;color:var(--muted);font-weight:400;font-size:12px}
-#aim{flex:1;max-width:170px;height:32px;accent-color:var(--rb)}
-#aimv{width:44px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+#aim,#sMus,#sSfx{flex:1;max-width:170px;height:40px;accent-color:var(--rb)}
+#aimv,#sMusv,#sSfxv{width:46px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
 @media (max-height:440px){.box{padding:12px 16px}.box h1{font-size:23px}.setup{margin-top:8px;gap:5px 10px}.seg button{height:30px}.box .row{margin-top:10px}.mbig,.ghost{height:42px}.tag{margin-top:8px}}
 @media (max-width:720px){.box .row{gap:6px}.mbig{padding:0 18px}.ghost{padding:0 10px;font-size:13px}.seg button{padding:0 7px;font-size:12.5px}}
 #rot{position:fixed;inset:0;z-index:9;display:none;place-items:center;text-align:center;padding:30px;background:#120a16;font-size:20px;font-weight:700}
@@ -198,9 +198,14 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 </div></div>
 <div id="set"><div class="box sm">
   <p class="kicker">Ground Assault</p><h1>Settings</h1>
-  <div class="srow"><label for="aim">Aim speed<small>How fast dragging turns your view</small></label><input type="range" id="aim" min="0.5" max="2" step="0.1" value="1"><span id="aimv">1.0×</span></div>
+  <div class="set2">
+  <div class="srow"><label for="aim">Aim speed</label><input type="range" id="aim" min="0.5" max="2" step="0.1" value="1"><span id="aimv">1.0×</span></div>
+  <div class="srow"><label id="lmus">Music</label><button class="tog" id="tMus" aria-labelledby="lmus">On</button></div>
   <div class="srow"><label id="lnum">Damage numbers<small>What each of your hits takes off</small></label><button class="tog" id="tNum" aria-labelledby="lnum">On</button></div>
+  <div class="srow"><label for="sMus">Music volume</label><input type="range" id="sMus" min="0" max="100" step="5" value="50"><span id="sMusv">50%</span></div>
   <div class="srow"><label id="lshk">Screen shake<small>Nearby explosions and boss attacks</small></label><button class="tog" id="tShk" aria-labelledby="lshk">On</button></div>
+  <div class="srow"><label for="sSfx">Sound Effects volume</label><input type="range" id="sSfx" min="0" max="100" step="5" value="100"><span id="sSfxv">100%</span></div>
+  </div>
   <div class="row"><button class="mbig" id="setX">Done</button></div>
 </div></div>
 <button id="pbtn" aria-label="Pause"><b></b></button>
@@ -215,7 +220,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.11';
+const GA_VERSION='GA v0.11.1';
 const $=id=>document.getElementById(id);
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -234,17 +239,20 @@ $('ctrl').textContent=touch?'Left thumb moves. Drag on the right to aim. Hold Fi
 const MAPS={outpost:{name:'Scorched Outpost',on:1},rift:{name:'Lava Rift',on:1},ruins:{name:'Flooded Ruins',on:1},isle:{name:'Plateau Isle',on:1},cliff:{name:'Cliff Station',on:1},spire:{name:'The Spire',on:1},arcology:{name:'Arcology',on:1}};
 const FOES={bloomhost:{name:'Bloomhost',on:1},axiarchs:{name:'Axiarchs',on:1},lastfist:{name:'Last Fist',on:1}};
 // settings, saved in localStorage 'ga-settings': aim, map, foe (an old 'auto' value from GA v0.2 is ignored and dropped on the next save)
-const SET={aim:1,map:'outpost',foe:'bloomhost',num:true,shake:true}; // (GA v0.10.2) num: damage numbers, shake: screen shake
-try{const o=JSON.parse(localStorage.getItem('ga-settings')||'null');if(o&&typeof o==='object'){if(+o.aim>=.5&&+o.aim<=2)SET.aim=+o.aim;if(MAPS[o.map]&&MAPS[o.map].on)SET.map=o.map;if(FOES[o.foe]&&FOES[o.foe].on)SET.foe=o.foe;for(const k of ['num','shake'])if(typeof o[k]==='boolean')SET[k]=o[k]}}catch(e){}
+const SET={aim:1,map:'outpost',foe:'bloomhost',num:true,shake:true,music:true,mus:.5,sfx:1}; // (GA v0.10.2) num: damage numbers, shake: screen shake
+try{const o=JSON.parse(localStorage.getItem('ga-settings')||'null');if(o&&typeof o==='object'){if(+o.aim>=.5&&+o.aim<=2)SET.aim=+o.aim;if(MAPS[o.map]&&MAPS[o.map].on)SET.map=o.map;if(FOES[o.foe]&&FOES[o.foe].on)SET.foe=o.foe;for(const k of ['num','shake','music'])if(typeof o[k]==='boolean')SET[k]=o[k];for(const k of ['mus','sfx'])if(typeof o[k]==='number'&&o[k]>=0&&o[k]<=1)SET[k]=o[k]}}catch(e){}
 function saveSet(){try{localStorage.setItem('ga-settings',JSON.stringify(SET))}catch(e){}}
-function showSet(){$('aim').value=SET.aim;$('aimv').textContent=SET.aim.toFixed(1)+'×';for(const [id,k] of [['tNum','num'],['tShk','shake']]){$(id).textContent=SET[k]?'On':'Off';$(id).classList.toggle('on',SET[k]);$(id).setAttribute('aria-pressed',SET[k])}}
+function showSet(){$('aim').value=SET.aim;$('aimv').textContent=SET.aim.toFixed(1)+'×';for(const [id,k] of [['sMus','mus'],['sSfx','sfx']]){$(id).value=Math.round(SET[k]*100);$(id+'v').textContent=Math.round(SET[k]*100)+'%'}
+ for(const [id,k] of [['tNum','num'],['tShk','shake'],['tMus','music']]){$(id).textContent=SET[k]?'On':'Off';$(id).classList.toggle('on',SET[k]);$(id).setAttribute('aria-pressed',SET[k])}}
 let setBack=null;
 {const PRESS='button,a.ghost';let held=null;const up=()=>{if(held){held.classList.remove('pd');held=null}};
  addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.target.closest(PRESS);if(b&&!b.disabled&&b.closest('#ov,#set,#pz,#upg')){up();held=b;b.classList.add('pd')}},true);
  addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
  addEventListener('pointermove',ev=>{if(held&&!held.contains(document.elementFromPoint(ev.clientX,ev.clientY)))up()},true)}
 function openSet(back){setBack=back;showSet();$('set').style.display='grid'}
-for(const [id,k] of [['tNum','num'],['tShk','shake']])$(id).addEventListener('click',()=>{SET[k]=!SET[k];showSet();saveSet()});
+for(const [id,k] of [['tNum','num'],['tShk','shake'],['tMus','music']])$(id).addEventListener('click',()=>{SET[k]=!SET[k];showSet();saveSet()});
+for(const [id,k] of [['sMus','mus'],['sSfx','sfx']]){$(id).addEventListener('input',()=>{SET[k]=Math.round(+$(id).value)/100;showSet();saveSet();audVol()});
+ if(k==='sfx')$(id).addEventListener('change',()=>{initAudio();snd('pistol')})} // letting go of Sound Effects plays a shot at the new volume
 $('aim').addEventListener('input',()=>{SET.aim=Math.round(+$('aim').value*10)/10;showSet();saveSet()});
 $('setX').addEventListener('click',()=>{$('set').style.display='none';if(setBack)setBack()});
 $('setO').addEventListener('click',()=>openSet(null));
@@ -1938,18 +1946,77 @@ function warpSpot(){if(MAP.lvl)return spotL(1);const deep=MAP.haz==='water'&&H.w
  let best=null,bd=0;for(const [hx,hz] of HIVES){const x=hx*.8,z=hz*.8,d=Math.hypot(x-P.x,z-P.z);if(d>bd){bd=d;best=[x,z,topAt(x,z)]}}return best}
 function startWarp(type,at,br){const [x,z,y]=at||warpSpot(),big=TYPES[type].boss,wt=big?BSS.warpT:WARP_T,g=new THREE.Group(),o=new THREE.Mesh(ringG,ringM),i=new THREE.Mesh(ringIG,ringM);g.add(o,i);g.rotation.x=-Math.PI/2;g.position.set(x,y+.04,z);if(big)g.scale.setScalar(1.7);scene.add(g);WP.push({x,z,y,type,t:wt,T:wt,g,i,br})}
 // audio
-let AC,NB;
-function initAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}}catch(e){}}
+let AC,NB,SFXB,MUSB; // every effect goes through SFXB, every song through MUSB (Settings' two volumes)
+function initAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ if(!SFXB){SFXB=AC.createGain();SFXB.connect(AC.destination);MUSB=AC.createGain();MUSB.connect(AC.destination);audVol()}}catch(e){}}
+function audVol(){try{if(SFXB){SFXB.gain.value=SET.sfx;MUSB.gain.value=SET.mus}}catch(e){}for(const d of MUS.d)mVol(d)}
 // gun and effect sounds: [lowpass Hz, seconds, volume, low thump Hz]
 const SNZ={pistol:[2800,.07,.26],mpistol:[2100,.045,.16],hcannon:[750,.3,.42,90],scatter:[1050,.24,.42,70],launch:[420,.12,.3,140],boom:[320,.6,.5,55],flame:[900,.12,.05],swap:[3200,.04,.08],reload:[2600,.05,.07],longshot:[1250,.42,.46,95],shred:[2500,.035,.11],breach:[360,.3,.36,80],flare:[1600,.16,.22],disc:[3000,.09,.16],cryo:[4200,.1,.045],cpistol:[3000,.06,.2],lfr:[2300,.06,.13],lfmg:[1700,.05,.11],lfsn:[1100,.4,.32,100]};
-function snd(k,vm){if(!AC)return;vm=vm||1;try{const t=AC.currentTime,g=AC.createGain();g.connect(AC.destination);
+function snd(k,vm){if(!AC)return;vm=vm||1;try{const t=AC.currentTime,g=AC.createGain();g.connect(SFXB);
  if(k==='shot'){const s=AC.createBufferSource(),f=AC.createBiquadFilter();s.buffer=NB;f.type='lowpass';f.frequency.value=1700;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);s.connect(f);f.connect(g);s.start(t);s.stop(t+.13)}
  else if(SNZ[k]){const [f,d,v,th]=SNZ[k],s=AC.createBufferSource(),fl=AC.createBiquadFilter();s.buffer=NB;s.loop=d>.2;fl.type='lowpass';fl.frequency.value=f;g.gain.setValueAtTime(v*vm,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);s.start(t);s.stop(t+d+.02);
-  if(th){const o=AC.createOscillator(),g2=AC.createGain();g2.connect(AC.destination);o.type='sine';o.frequency.setValueAtTime(th,t);o.frequency.exponentialRampToValueAtTime(th*.35,t+d);g2.gain.setValueAtTime(v*.8,t);g2.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g2);o.start(t);o.stop(t+d+.02)}}
- else if(k==='kmark'){for(const [f,d] of [[620,0],[1240,.055]]){const o=AC.createOscillator(),q=AC.createGain();q.connect(AC.destination);o.type='triangle';o.frequency.value=f;q.gain.setValueAtTime(.0001,t+d);q.gain.linearRampToValueAtTime(.2,t+d+.004);q.gain.exponentialRampToValueAtTime(.001,t+d+.11);o.connect(q);o.start(t+d);o.stop(t+d+.12)}}
+  if(th){const o=AC.createOscillator(),g2=AC.createGain();g2.connect(SFXB);o.type='sine';o.frequency.setValueAtTime(th,t);o.frequency.exponentialRampToValueAtTime(th*.35,t+d);g2.gain.setValueAtTime(v*.8,t);g2.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g2);o.start(t);o.stop(t+d+.02)}}
+ else if(k==='kmark'){for(const [f,d] of [[620,0],[1240,.055]]){const o=AC.createOscillator(),q=AC.createGain();q.connect(SFXB);o.type='triangle';o.frequency.value=f;q.gain.setValueAtTime(.0001,t+d);q.gain.linearRampToValueAtTime(.2,t+d+.004);q.gain.exponentialRampToValueAtTime(.001,t+d+.11);o.connect(q);o.start(t+d);o.stop(t+d+.12)}}
  else if(k==='gauss'){const o=AC.createOscillator();o.type='square';o.frequency.setValueAtTime(2400,t);o.frequency.exponentialRampToValueAtTime(180,t+.26);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.connect(g);o.start(t);o.stop(t+.3)}
  else if(k==='aim'||k==='beam'||k==='warp'||k==='ping'||k==='arc'||k==='bolt'||k==='horn'||k==='charge'||k==='head'){const o=AC.createOscillator();o.type=k==='beam'||k==='arc'||k==='horn'?'sawtooth':k==='bolt'?'square':'sine';const f0={aim:900,beam:1400,warp:260,ping:2200,arc:2600,bolt:520,horn:98,charge:180,head:1900}[k],f1={aim:1200,beam:120,warp:620,ping:1600,arc:420,bolt:260,horn:73,charge:940,head:2100}[k],v={aim:.05,beam:.14,warp:.06,ping:.05,arc:.09,bolt:.04,horn:.16,charge:.06,head:.05}[k],L={aim:.5,beam:.3,warp:.5,ping:.08,arc:.14,bolt:.07,horn:1.1,charge:2.4,head:.05}[k];o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+L);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+L);o.connect(g);o.start(t);o.stop(t+L+.02)}
  else{const o=AC.createOscillator();o.type=k==='hurt'?'square':'sawtooth';o.frequency.setValueAtTime(k==='kill'?240:k==='hurt'?140:520,t);o.frequency.exponentialRampToValueAtTime(k==='spit'?300:50,t+.22);g.gain.setValueAtTime(k==='spit'?.05:.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(g);o.start(t);o.stop(t+.25)}}catch(e){}}
+// ---- music (GA v0.11.1) ----
+// The Extinction Event songs, played from ../assets/audio (nothing is copied or changed; the list follows src/ui/sound.js).
+// Matches: the battle songs as a shuffled playlist, never the same one twice in a row, each fading into the next over MUS.xf s.
+// The menus: the title theme, only when this page was opened directly (embedded, the parent page plays its own).
+// iPhone lessons taken from sound.js: a fresh audio element for every song (a reused one can play silently after its src
+// changes); each song goes through a gain in the page's AudioContext (iOS ignores an element's own volume); nothing starts
+// before the first tap, and a tap also unlocks the song waiting its turn so a timer may start it; a refused start is tried
+// again on the next tap; a paused or stuck song gets one more play(), then is skipped; an errored one is skipped; one that
+// puts out only zeros gets a fresh element at the same spot. With every song failing (offline), it waits MUS.wait s.
+const MUS={dir:'../assets/audio/',title:'title-theme.mp3',list:['battle-song-1.mp3','battle-song-2.mp3','battle-song-viking.mp3','battle-song-metal.mp3'],
+ xf:2,fade:1,stuck:4,wait:30,rate:1,d:[],cur:null,next:null,last:null,armed:false,at:0,no:{},played:[],fix:{retry:0,skip:0,error:0,blocked:0,silent:0}};
+const mNow=()=>performance.now()/1000,mIn=()=>state==='play'||state==='paused'||state==='pick';
+function mVol(d){if(d.el&&!d.gain)try{d.el.volume=Math.max(0,Math.min(1,d.lv*SET.mus))}catch(e){}} // no Web Audio: the element's own volume
+function mNew(f,loop){const d={f,el:null,gain:null,node:null,an:null,lv:0,tw:0,live:false,bless:false,loop,bad:false,ct:-1,ctA:mNow(),again:false,blk:0,zA:0};mEl(d);MUS.d.push(d);return d}
+function mEl(d){const a=new Audio();a.loop=d.loop;a.preload='auto';d.el=a;if(!d.gain)a.volume=0;
+ a.addEventListener('error',()=>{if(a===d.el&&!d.bad){d.bad=true;MUS.fix.error++}});a.addEventListener('ended',()=>{if(a===d.el&&d===MUS.cur)mNext(.3)});
+ a.src=MUS.dir+d.f;a.load();mRoute(d)}
+function mRoute(d){if(!AC||!MUSB||!AC.createMediaElementSource||d.node&&d.node.mediaElement===d.el)return;
+ try{if(!d.gain){d.gain=AC.createGain();d.gain.gain.value=d.lv;d.gain.connect(MUSB);d.an=AC.createAnalyser();d.an.fftSize=256;d.an.connect(d.gain)}
+  if(d.node)d.node.disconnect();d.node=AC.createMediaElementSource(d.el);d.node.connect(d.an);d.el.volume=1}catch(e){d.node=null}}
+function mFade(d,to,s,from){clearInterval(d.tw);if(from!=null)d.lv=from;
+ if(d.gain)try{const p=d.gain.gain,t=AC.currentTime,v=from!=null?from:p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t);p.linearRampToValueAtTime(to,t+Math.max(.01,s));d.lv=to;return}catch(e){}
+ const a=d.lv,t0=mNow();d.tw=setInterval(()=>{const k=Math.min(1,(mNow()-t0)/Math.max(.01,s));d.lv=a+(to-a)*k;mVol(d);if(k>=1)clearInterval(d.tw)},40)}
+function mTry(d,bad){let p;try{p=d.el.play()}catch(e){}const a=d.el;if(p&&p.catch)p.catch(()=>{if(a===d.el&&d.live&&a.paused&&!d.bad)bad()})}
+function mPlay(d,fade){mRoute(d);try{d.el.defaultPlaybackRate=d.el.playbackRate=MUS.rate}catch(e){}
+ d.live=true;d.el.muted=false;d.ct=-1;d.ctA=mNow();d.again=false;d.blk=d.zA=0;mFade(d,1,fade,0);mTry(d,()=>{d.blk=mNow();MUS.fix.blocked++})}
+function mDrop(d,s){if(!d||d.gone)return;d.gone=true;d.live=false;mFade(d,0,s);if(MUS.cur===d)MUS.cur=null;if(MUS.next===d)MUS.next=null;
+ setTimeout(()=>{clearInterval(d.tw);const a=d.el;d.el=null;try{a.pause();a.removeAttribute('src');a.load()}catch(e){}try{if(d.node)d.node.disconnect();if(d.gain)d.gain.disconnect()}catch(e){}
+  const i=MUS.d.indexOf(d);if(i>=0)MUS.d.splice(i,1)},s*1000+60)}
+function mPick(no){const G=MUS.list.filter(f=>!MUS.no[f]),L=G.filter(f=>f!==no),Q=L.length?L:G.length?G:MUS.list;return Q[Math.floor(Math.random()*Q.length)]} // MUS.no: songs that failed are left out until the next match
+function mStart(f,fade,d){if(!d&&navigator.onLine===false){MUS.at=mNow()+5;return} // offline: silent, without even asking for the file
+ MUS.cur=d||mNew(f,f===MUS.title);MUS.next=null;if(f!==MUS.title)MUS.last=f;MUS.played.push(f);mPlay(MUS.cur,fade)}
+function mNext(s){const o=MUS.cur,n=MUS.next&&!MUS.next.bad?MUS.next:null;if(MUS.next&&!n){MUS.no[MUS.next.f]=1;mDrop(MUS.next,0)}mDrop(o,s);
+ if(MUS.list.every(f=>MUS.no[f])){if(n)mDrop(n,0);MUS.no={};MUS.at=mNow()+MUS.wait;return}mStart(n?n.f:mPick(MUS.last),s,n)}
+function mWatch(ev){const d=MUS.cur,a=d.el,now=mNow(),title=d.f===MUS.title;
+ if(d.bad||a.error){MUS.fix.skip++;MUS.no[d.f]=1;if(title){mDrop(d,0);MUS.at=now+MUS.wait}else mNext(.3);return}
+ const t=a.currentTime;if(t!==d.ct){d.ct=t;d.ctA=now;if(!a.paused&&t>.5){d.again=false;d.blk=0}}
+ const stuck=now-d.ctA>=MUS.stuck,re=()=>{d.again=true;d.ctA=now;d.blk=0;MUS.fix.retry++;mTry(d,()=>{d.blk=mNow()})};
+ if(a.paused||stuck){if(d.blk){if(ev||now-d.blk>=MUS.stuck)re()}else if(!d.again)re();else if(stuck){MUS.fix.skip++;MUS.no[d.f]=1;if(title){mDrop(d,0);MUS.at=now+MUS.wait}else mNext(1)}return}
+ if(d.an&&AC.state==='running'&&d.lv>.5&&t>1){const b=d.zb||(d.zb=new Float32Array(256));d.an.getFloatTimeDomainData(b);if(b.every(v=>v===0)){if(!d.zA)d.zA=now;else if(now-d.zA>=MUS.stuck){MUS.fix.silent++;try{a.pause()}catch(e){}mEl(d);try{d.el.currentTime=t}catch(e){}mPlay(d,.3)}}else d.zA=0}}
+function mBless(){for(const d of MUS.d)if(!d.live&&!d.bless&&!d.gone&&d.el&&!d.bad){d.bless=true;const a=d.el;a.muted=true;const end=()=>{if(!d.live){try{a.pause();a.currentTime=0}catch(e){}}a.muted=false};
+ let p;try{p=a.play()}catch(e){}if(p&&p.then)p.then(end,()=>{d.bless=false;a.muted=false});else end()}}
+function musicTick(ev){try{
+ if(ev&&ev.type!=='visibilitychange'){MUS.armed=true;initAudio();mBless()}
+ if(document.hidden){for(const d of MUS.d)if(d.live&&d.el&&!d.el.paused)d.el.pause();return}
+ const want=!SET.music||!MUS.armed?'':mIn()?'b':EMB?'':'t',c=MUS.cur,is=c?c.f===MUS.title?'t':'b':'';
+ if(c&&is!==want){if(MUS.next)mDrop(MUS.next,0);mDrop(c,SET.music?MUS.fade:.05);MUS.at=0;MUS.no={}}
+ if(want!==MUS.want){MUS.want=want;MUS.at=0} // a wait after a failed title theme never holds up the battle songs
+ if(!want)return;
+ if(AC&&AC.state!=='running'&&AC.state!=='closed'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}
+ if(!MUS.cur){if(mNow()>=MUS.at)mStart(want==='t'?MUS.title:mPick(MUS.last),MUS.fade);return}
+ const d=MUS.cur,a=d.el;mRoute(d);
+ if(want==='b'){if(!MUS.next&&a.currentTime>1&&!MUS.d.some(q=>q.gone))MUS.next=mNew(mPick(d.f),false); // the next song loads once this one plays and the last one is gone
+  const left=a.duration-a.currentTime;if(isFinite(left)&&a.duration>MUS.xf*2&&left<=MUS.xf*(a.playbackRate||1)&&!a.paused){mNext(MUS.xf);return}}
+ mWatch(ev)}catch(e){}}
+for(const t of ['pointerup','touchend','click','keydown']){document.addEventListener(t,musicTick,{capture:true,passive:true});if(t==='click'||t==='keydown')document.addEventListener(t,musicTick,{passive:true})} // twice for a click: again once the button has acted
+document.addEventListener('visibilitychange',musicTick);setInterval(musicTick,200);
 // state
 const P={y:0,vy:0,jumps:0,ground:true,x:0,z:0,yaw:0,pitch:0,hp:100,rel:0,lastHurt:9,fcd:0,kills:0,walk:0,kick:0,eh:1.6,cr:0};
 // (GA v0.9.2) crouch: the eye drops from 1.6 to 1.0 m (over about 0.1 s) and every point an enemy aims or looks at drops with it
@@ -2408,7 +2475,7 @@ frame();
 // shown once, when it is ready: the first frame is drawn, then the menu and the arena fade in together
 requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('ready');
  const done=()=>{if(READY)return;READY=true;onReady()};$('ov').addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')done()},{once:true});setTimeout(done,1500)}));
-if(/[?&]test\b/.test(location.search))window.GA={HD,dirTo,MK,DN,DB,SPL,BOD,SHK,shake,hitDir,showSet,saveSet,get hitT(){return hitT},GL,BSS,BST,POOL,bossNow,bossMove,bossBan,sacHit,sacAt,podSpot,podSiege,UPS,UPN,U,UP_IDS,upCards,openUp,pickUp,takeUp,upReset,upOk,maxHp,relT,magOf,swT,recM,gunMul,jump2V,spdM,waveCrates,HPK,CQ,blast,hurtPlayer,set DSRC(v){DSRC=v},get DSRC(){return DSRC},reload,shootBullets,CRO,setCrouch,toggleCrouch,canStand,sprTick,get jr(){return jr},set jr(v){jr=v},set joyId(v){joyId=v},get pyH(){return pyH},step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,freeAt,leapOk,CB,HOLD,meleeSpot,shotSpot,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
+if(/[?&]test\b/.test(location.search))window.GA={MUS,musicTick,get MUSB(){return MUSB},get SFXB(){return SFXB},HD,dirTo,MK,DN,DB,SPL,BOD,SHK,shake,hitDir,showSet,saveSet,get hitT(){return hitT},GL,BSS,BST,POOL,bossNow,bossMove,bossBan,sacHit,sacAt,podSpot,podSiege,UPS,UPN,U,UP_IDS,upCards,openUp,pickUp,takeUp,upReset,upOk,maxHp,relT,magOf,swT,recM,gunMul,jump2V,spdM,waveCrates,HPK,CQ,blast,hurtPlayer,set DSRC(v){DSRC=v},get DSRC(){return DSRC},reload,shootBullets,CRO,setCrouch,toggleCrouch,canStand,sprTick,get jr(){return jr},set jr(v){jr=v},set joyId(v){joyId=v},get pyH(){return pyH},step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,freeAt,leapOk,CB,HOLD,meleeSpot,shotSpot,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
 })();
 </script>
 </body>

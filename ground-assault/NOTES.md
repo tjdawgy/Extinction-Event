@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.11**
+Version: **GA v0.11.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -700,6 +700,20 @@ What it found in v0.10.2 and the fix:
 - Tests: `node dev/stalltest.js [maps] [foes] [waves]` (the player held on each map's highest standable spot and on the old bad ones, shooting only
   what is in view; every wave must end), `node dev/fix11test.js` (the sac, the Arc Caster on the Sovereign).
 
+## Music (GA v0.11.1)
+Ground Assault plays the RTS's songs from `../assets/audio/` (`MUS`); it never adds or changes a music file. When a song is added to or removed
+from `src/ui/sound.js`, change `MUS.list` / `MUS.title` here too.
+- In a match (paused and the upgrade pick too): the four battle songs shuffled, never the same twice in a row, a 2 s crossfade. On the menus: the
+  title theme on a loop, only when the page was opened directly. Embedded (`EMB`), the menus are silent here and the parent page plays its own.
+- `musicTick` runs every 0.2 s and on every tap, and decides what should play (`want`: 't' title, 'b' battle, '' nothing) and does it.
+- iPhone lessons from sound.js, all kept: a fresh `Audio` element per song; each goes through its own gain into `MUSB` in the page's
+  AudioContext (iOS ignores an element's volume); nothing before the first tap; a tap unlocks the preloaded next song; a refused start waits for
+  the next tap; a paused or stuck song (4 s) gets one more play(), then is skipped; a song putting out only zeros gets a fresh element.
+- A song that fails is left out until the next match (`MUS.no`); when all have failed it waits 30 s. Offline (`navigator.onLine`) it stays silent
+  and asks for nothing, and starts by itself once online. Only the song playing and the next one load (about 5 MB each).
+- Effects go through `SFXB`: never connect a sound to `AC.destination`. Settings (in `ga-settings`): `music` on/off, `mus` 0.5, `sfx` 1.
+- Test: `node dev/musictest.js [direct|settings|embedded|broken]` (real taps; `dev/kit.js` serves the songs, and `K.kit.audio` can break them).
+
 ## Combat feel (GA v0.10.2)
 Block "combat feel" in index.html. All flat with hard edges.
 - Hit direction: `hurtPlayer(d,src)`; every source passes itself ({x,z}: the attacker, the thrower, the meteor, the pod), except
@@ -916,6 +930,8 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.11.1 — battle music in matches and the title theme on the menus (the RTS's own files), Settings: Music, Music volume, Sound Effects
+  volume; `dev/musictest.js`.
 - GA v0.11 — no spot out of every enemy's reach, the 15 s rule (no wave stalls), better leaps and routes to a player off the routes, full Breacher
   damage on the egg sac; `dev/reachtest.js`, `dev/stalltest.js`, `dev/fix11test.js`.
 - GA v0.10.2 — combat feel: hit-direction arcs, head and kill markers, damage numbers, deaths by faction, screen shake, two Settings
