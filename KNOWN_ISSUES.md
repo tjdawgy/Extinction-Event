@@ -2,6 +2,19 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## AI dials, the pilot strategy search, Dust Basin's corners, the last left/right leans (v3.20, batch 9a): docs/AI_SEARCH.md, docs/MAPS.md "9a", docs/BALANCE_AUDIT.md section 30
+- **Switch:** `REWORK.b9a` (on by default; Test Range "Batch 9a corners"); off = v3.19 exactly (FP_V319). The dials and the fast matches change nothing in play.
+- **Open (missed):**
+  - Dust Basin stuck units: 5 units in 5 of 54 matches, 10-23 s each (bar 2; with the fix off 17 units in 11). Three of the five stand near the crater's openings.
+  - The search found nothing better than today's Hard for Last Fist or the Axiarchs, and its settings draw more on Frontier (30% against 17%).
+  - Bloomhost still doesn't siege with the Ruinmaw.
+- **Flags:**
+  - The Axiarchs win 60% on Frontier (72 matches, seats swapped) and 68% on Dust Basin (54), Bloomhost 35-36%.
+  - The Axiarchs' east seat on Frontier is still 11 points ahead of the west one (65 against 54%), within chance.
+  - The search picks luck from 4 to 20 matches a setting: trust only validation figures.
+  - The dials have none for repairs, for healing at home or for where to scout.
+- **Not verified on a real iPhone:** nothing new to look at; the corners are a walking change only.
+
 ## StarCraft-style controls, better fog, open-map AI fixes (v3.19, batch 8a): docs/MAPS.md "8a", docs/BALANCE_AUDIT.md section 29
 - **Switch:** `REWORK.b8a` (on by default; Test Range "Batch 8a controls"); off = v3.18 exactly (FP_V318). The switches 7b2 to 7h are permanent. A match saved in v3.18 resumes with the old rules.
 - **Self-play (108 Frontier + 54 Dust Basin, report only):** Frontier 38 / 24 / 47%, 30 draws, median 21:45, sides 44 / 56%. Dust Basin 58 / 36 / 50%, 2 draws.

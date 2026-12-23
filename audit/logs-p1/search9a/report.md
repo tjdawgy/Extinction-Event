@@ -1,6 +1,6 @@
 # The pilot search
 
-1425 matches (1268 searching, 157 validating), 234 settings, 3.7 hours searching.
+1892 matches (1268 searching, 624 validating), 234 settings, 3.7 hours searching.
 
 
 ## Validation against today's Hard (fresh seeds)
@@ -8,18 +8,34 @@
 | setting | W-L-D | won, all matches (95%) | Frontier | Classic | mean min |
 |---|---|---|---|---|---|
 | **lastfist: today's Hard** | 23-22-7 | 44% (32-58); of decided 51% | 7-12-7 | 16-10-0 | 18.4 |
-| lastfist #76 (Siege Master) early/many/air | 1-0-0 | 100% (21-100); of decided 100% | 1-0-0 | 0-0-0 | 14.8 |
+| lastfist #76 (Siege Master) early/many/air | 24-17-11 | 46% (33-59); of decided 59% | 10-5-11 | 14-12-0 | 18.0 |
+| lastfist #79 (Siege Master) early/many/line | 22-23-7 | 42% (30-56); of decided 49% | 10-10-6 | 12-13-1 | 16.6 |
+| lastfist #10 (Siege Master) mid/many/line | 23-24-5 | 44% (32-58); of decided 49% | 10-11-5 | 13-13-0 | 15.6 |
 | **bloomhost: today's Hard** | 24-25-3 | 46% (33-59); of decided 49% | 9-14-3 | 15-11-0 | 15.2 |
+| bloomhost #139 (random) early/many/line | 31-13-8 | 60% (46-72); of decided 70% | 8-10-8 | 23-3-0 | 16.0 |
+| bloomhost #82 (random) mid/many/siege | 25-19-8 | 48% (35-61); of decided 57% | 4-14-8 | 21-5-0 | 16.4 |
+| bloomhost #57 (random) early/many/siege | 35-10-7 | 67% (54-78); of decided 78% | 11-8-7 | 24-2-0 | 16.3 |
 | **axiarchs: today's Hard** | 33-16-3 | 63% (50-75); of decided 67% | 12-11-3 | 21-5-0 | 14.5 |
+| axiarchs #121 (random) mid/few/line | 23-23-6 | 44% (32-58); of decided 50% | 3-17-6 | 20-6-0 | 15.5 |
+| axiarchs #178 (Economist) mid/many/line | 21-22-9 | 40% (28-54); of decided 49% | 7-10-9 | 14-12-0 | 17.5 |
+| axiarchs #174 (random) mid/few/air | 27-15-10 | 52% (39-65); of decided 64% | 6-10-10 | 21-5-0 | 19.0 |
 
 How they play (validation): first attack, expansions on Frontier, sieges begun and given up a match (Frontier), army money by kind, Ruinmaws a match
 
 | setting | first attack s | expansions | sieges / given up | cheap | siege | air | Ruinmaws |
 |---|---|---|---|---|---|---|---|
 | **lastfist: today's Hard** | 191 | 3.3 | 2.3 / 1.8 | 22% | 9% | 15% | 0.0 |
-| lastfist #76 | 240 | 4.0 | 0.0 / 0.0 | 31% | 0% | 16% | 0.0 |
+| lastfist #76 | 192 | 5.7 | 1.6 / 0.9 | 20% | 16% | 18% | 0.0 |
+| lastfist #79 | 187 | 4.6 | 1.7 / 1.2 | 22% | 8% | 12% | 0.0 |
+| lastfist #10 | 185 | 4.2 | 1.2 / 0.7 | 24% | 12% | 13% | 0.0 |
 | **bloomhost: today's Hard** | 192 | 3.0 | 2.8 / 2.3 | 41% | 9% | 13% | 1.2 |
+| bloomhost #139 | 127 | 3.9 | 3.0 / 2.6 | 45% | 5% | 0% | 0.5 |
+| bloomhost #82 | 196 | 2.8 | 0.2 / 0.2 | 49% | 13% | 1% | 1.2 |
+| bloomhost #57 | 127 | 4.2 | 3.1 / 2.5 | 37% | 26% | 0% | 1.3 |
 | **axiarchs: today's Hard** | 175 | 3.1 | 2.2 / 1.8 | 30% | 6% | 9% | 0.0 |
+| axiarchs #121 | 169 | 2.1 | 2.7 / 2.3 | 29% | 1% | 8% | 0.0 |
+| axiarchs #178 | 167 | 2.8 | 1.8 / 1.5 | 28% | 0% | 11% | 0.0 |
+| axiarchs #174 | 177 | 2.6 | 3.1 / 2.7 | 23% | 0% | 16% | 0.0 |
 
 ## The best of each style (search matches; score = win 1, draw 0.3, pulled toward 0.4)
 

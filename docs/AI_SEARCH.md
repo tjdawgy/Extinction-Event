@@ -237,3 +237,80 @@ node audit/sim/search9a.js --out audit/logs-p1/search9a --report
 ```
 
 A new `--out` folder starts a new search. Every match is in `matches.jsonl`, every setting in `cands.jsonl`, the plan of each round in `rounds.jsonl`.
+
+## 7. The pilot's results (v3.20)
+
+1,268 search matches (3.7 hours, 207 settings tried) and 624 validation matches (about 2 hours) on Frontier and Classic. Everything, with every finalist's dials: `audit/logs-p1/search9a/report.md`. Nothing from it ships in v3.20.
+
+**Validation: the same 52 new matches for every row, against today's Hard.** A draw counts as not won.
+
+| faction | setting | won-lost-drawn | won (95%) | Frontier | Classic | same match better / worse than today's Hard |
+|---|---|---|---|---|---|---|
+| Last Fist | today's Hard | 23-22-7 | 44% (32-58) | 7-12-7 | 16-10-0 | |
+| | #76 siege into heavy and air, many expansions | 24-17-11 | 46% (33-59) | 10-5-11 | 14-12-0 | 16 / 13 |
+| | #10 Siege Master as written by hand | 23-24-5 | 44% (32-58) | 10-11-5 | 13-13-0 | 12 / 15 |
+| | #79 the same, greedier upgrades | 22-23-7 | 42% (30-56) | 10-10-6 | 12-13-1 | 13 / 14 |
+| Bloomhost | today's Hard | 24-25-3 | 46% (33-59) | 9-14-3 | 15-11-0 | |
+| | **#57 heavy and siege** | **35-10-7** | **67% (54-78)** | 11-8-7 | 24-2-0 | **20 / 4** |
+| | #139 heavy ground army | 31-13-8 | 60% (46-72) | 8-10-8 | 23-3-0 | 17 / 8 |
+| | #82 patient, one big attack | 25-19-8 | 48% (35-61) | 4-14-8 | 21-5-0 | 16 / 11 |
+| Axiarchs | today's Hard | 33-16-3 | 63% (50-75) | 12-11-3 | 21-5-0 | |
+| | #174 long range and air, safe expansions | 27-15-10 | 52% (39-65) | 6-10-10 | 21-5-0 | 13 / 14 |
+| | #121 few expansions | 23-23-6 | 44% (32-58) | 3-17-6 | 20-6-0 | 4 / 15 |
+| | #178 fast economy, fortified expansions | 21-22-9 | 40% (28-54) | 7-10-9 | 14-12-0 | 9 / 19 |
+
+- **Bloomhost #57 is the one real find.** 20 matches better and 4 worse would be a chance result about once in 600; even allowing for nine finalists it stands. Most of the gain is on Classic. #139 is probably better too, but not proved.
+- **Last Fist and the Axiarchs: nothing better than today's Hard.** #121 is probably worse, #178 perhaps. The search liked them after 12 to 20 matches, which is too few: it picked luck.
+- **Draws on Frontier went up, not down:** the nine finalists drew 70 of 234 (30%, 24-36), today's Hard 13 of 78 (17%, 10-26). Hoping the search would trade draws for wins failed even with a draw worth only 0.3.
+- **Bloomhost did not learn to siege with the Ruinmaw.** #57 builds 1.3 a match (today 1.2) and gives up 2.5 of 3.1 sieges. Its siege money goes into Bilecasters: 20 a match instead of 3.5.
+- **How Bloomhost #57 plays:** a small early army and more buildings, no home Turrets, no aircraft; first attack at about 2:10; then Skitterlings and Spitters with many Bilecasters, Broodbacks, Queens and Ravagers.
+
+**Which dials mattered.** Judged on the 54 settings drawn at random, which are independent of each other. With 75 dials a few look this strong by luck, so these are hints:
+
+- a small early army is better than a big one, and a greedy opening (three Refineries first) better than the others;
+- one or two Refineries more than today;
+- attack only with a clear lead (a higher `massEdge`);
+- the first infantry path (A) better than the second;
+- weights toward heavy units helped a little; toward support and aircraft hurt a little.
+
+**What the pilot taught about searching:** 4 matches a setting is too few to choose by, and 12 still picks luck. The full search should test fewer settings longer, compare each one with today's Hard on the same seeds, and score a Frontier draw lower.
+
+## 8. Proposal: the personality roster (for the owner to approve before 9b)
+
+The owner's twelve were each written as dials and played as they are, usually only 4 matches a faction. A bad score there means "this first draft is weak", not "this style can't work". The search only ever improved a few of them, so most of this table is judgement, with the pilot's evidence where there is some.
+
+**Merges proposed: twelve become nine.**
+
+| keep | takes in | why |
+|---|---|---|
+| Aggressor | | early pressure; weak in every draft (won 0 of 12 across the factions), so it needs its own search |
+| Turtle | Fortress Engineer | both sit behind Turrets and expand late; the pilot's drafts played alike, and the AI has no repair dial to tell them apart |
+| Economist | | |
+| Trickster | Opportunist | both live on raids, weak spots and good moments |
+| Armored Fist | | |
+| Swarm | | |
+| Siege Master | | |
+| Air Superiority Commander | | |
+| Combined Arms Commander | Scoutmaster, today's Boomer | today's Boomer already is a balanced army with a good economy; counter-picking from scouting is what makes it "combined arms". More frequent scouting didn't help in the pilot |
+
+**The Boomer:** stays in the game until its successor beats it. Five of the nine finalists use it as their base. The Combined Arms Commander would start as the Boomer's exact dials.
+
+**Per faction: fits (yes / maybe / no) and how it would play in dial terms**
+
+| personality | Last Fist | Bloomhost | Axiarchs |
+|---|---|---|---|
+| Aggressor | **yes**: the Marine rush: rush opening, full early army, attacks from 4:00 | **maybe**: better folded into Swarm | **maybe**: Riftstalker pressure and raids |
+| Turtle | **yes**: Turrets, node bunkers, Artillery, holds the ramp, one attack at 15:00 with siege units (drafts 1-6-1: weak) | **no**: its strength is a moving army; both drafts lost every match | **yes**: Bastions, Power Anchors, safe expansions (drafts 0-5-3: weak) |
+| Economist | **yes**: four expansions, extra Refineries, big late army | **yes**: the draft went 13-10-5 | **yes**: the draft went 7-8-5; safe expansions first |
+| Trickster | **maybe**: Gunship and Leviathan raids | **yes**: burrowing Gorebores, tunnels, Leapers | **yes**: Wraithwing raids, warp-ins; the Opportunist draft went 14-7-7, the Trickster's 8-8-4 |
+| Armored Fist | **yes**: Tanks and Titans, armor upgrades; the draft went 1-1-2, too few to judge | **yes**: #139 is this style: Broodbacks, Queens, Ravagers, Wardens (60% in validation) | **maybe**: Gravemantles and Bastions; draft 0-3-1 |
+| Swarm | **no**: that is the Aggressor's Marine rush | **yes**: its natural style, but the draft lost every match; needs the search | **no**: draft lost every match |
+| Siege Master | **yes**: Artillery and Titans behind the army (as good as today's Hard) | **yes**: #57, the strongest setting found (67%) | **no**: no siege army worth the name in any setting |
+| Air Superiority | **maybe**: #76 is a third of the way there | **no**: every strong setting built almost no aircraft | **yes**: #174 leans this way (52%) |
+| Combined Arms | **yes**: the draft went 5-4-3 | **yes** | **yes**: today's Boomer is this; the hand-made draft of it went 0-3-1 |
+
+Counting yes and maybe: Last Fist 8, Bloomhost 7, Axiarchs 7.
+
+**Strong styles the pilot actually found:** Bloomhost Siege Master (proved), Bloomhost Armored Fist (likely). As good as today's Hard, not better: Last Fist Siege Master, Axiarch long range with air. Everything else is still open.
+
+**Needs new rules, not just dials (9b or later):** an Aggressor or Swarm that changes plan when its attack fails (only the Aggressor's leftover habit does so today), a Fortress Engineer that repairs, a Scoutmaster that chooses where to scout.
