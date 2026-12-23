@@ -163,7 +163,7 @@ test('a column through Dust Basin\'s ramp; the open-map AI\'s flank; The Citadel
     const e = 1 - myS(), S = game.sides[e], g0 = pos7f2(e, 'gate'), mine = [];
     for (let i = 0; i < 14; i++) mine.push(spawnUnit(game, e, i % 2 ? 'skitterling' : 'spitter', g0[0] + (i % 5) * 18 - 36, g0[1] + Math.floor(i / 5) * 18));
     S.stance = 'attack'; S.pushMode = 'all'; S.stanceAt = game.t; S.p7 = null; S.t7 = 0;
-    const D = Object.assign({}, aiDiff(game, e), { label: 'Hard' });
+    const D = Object.assign({}, aiDiff(game, e), { label: 'Hard' }); S.dials = dialsOf('economist', 'Hard'); // v3.20: the rules read the side's own settings, not the arguments
     ai7f2(game, e, D, { kind: 'economist' }, mine, [], armyValue(mine), 2000); const r0 = S.p7.a.fl ? (S.p7.a.r === 'n' ? 's' : 'n') : S.p7.a.r; S.p7 = null; S.t7 = 0; // v3.18: the AI's own direct route (n and s are within about 1% from the gate: a sort by length from the gate alone flipped with b7h's mirrored paths)
     const at = pos7f2(myS(), POS7F2.dustbasin.entry[r0]);
     const T = []; for (let i = 0; i < 10; i++) { const u = spawnUnit(game, myS(), 'heavy', at[0] + (i % 4) * 18, at[1] + Math.floor(i / 4) * 18); ctlHold(u, u.u, u.v); T.push({ type: 'heavy', u: u.u, v: u.v, w: 1, fresh: true }); }
