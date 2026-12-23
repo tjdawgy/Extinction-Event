@@ -1,0 +1,10 @@
+20 crossings each (seeds 0-19), 60 Marines past the crater: dN = lost to the Ferals, w/e = from, then seconds
+off / on with all nine cells (first version):
+off d4w59 d2e50 d3w53 d1e51 d3w49 d2e57 d3w50 d2e49 d4w58 d1e55
+off d4w56 d1e50 d2w52 d1e51 d2w49 d2e52 d2w50 d1e56 d2w51 d1e56
+on  d4w51 d4e50 d6w47 d3e50 d5w50 d5e52 d5w49 d4e57 d6w51 d4e50
+on  d6w55 d4e47 d4w47 d5e55 d7w53 d5e48 d6w50 d6e49 d5w48 d5e48
+seeds 0-9: only the inner five; only the outer four; the inner seven (kept):
+on  d1w49 d2e48 d4w57 d2e52 d2w51 d2e59 d4w59 d2e52 d2w50 d2e50
+on  d8w51 d6e51 d5w48 d5e53 d9w49 d5e55 d7w48 d6e52 d6w49 d4e52
+on  d3w51 d2e52 d3w49 d1e56 d4w56 d2e52 d2w49 d2e51 d2w49 d1e53

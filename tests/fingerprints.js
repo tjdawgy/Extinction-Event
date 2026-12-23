@@ -7,8 +7,8 @@ const { loadSim } = require('./load-sim');
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const MATCHES2 = [['classic', ['lastfist', 'bloomhost']], ['twolane', ['axiarchs', 'lastfist']]], RIFT = ['riftcanyon', ['bloomhost', 'axiarchs']], ISLES = ['isles', ['lastfist', 'axiarchs']], CIT = ['citadel', ['axiarchs', 'bloomhost']]; // v3.10: Rift Canyon in FP_V310; v3.11: Shattered Isles in FP_V311
 const SHORT = 150, digest = (sim, g, rwLabel) => { const o = JSON.parse(sim.serialize(g, {})); delete o.log; delete o.stats; delete o.v; delete o.tc; if (rwLabel) o.rw = rwLabel; return crypto.createHash('sha256').update(JSON.stringify(o) + JSON.stringify({ over: g.over, winner: g.winner })).digest('hex'); };
-function short(rw, rwLabel, matches = ALL7) { // the first SHORT s of each, the plain loader
-  const sim = loadSim({ random: mulberry(2024) }), out = []; Object.assign(sim.REWORK, rw);
+function short(rw, rwLabel, matches = ALL7, sim = loadSim({ random: mulberry(2024) })) { // the first SHORT s of each, the plain loader (or another)
+  const out = []; Object.assign(sim.REWORK, rw);
   for (const [map, fac] of matches) { const g = sim.newGame('hard', { seed: 7, map, autoPlayer: true, autoDiff: 'hard', factions: fac }); g.countdown = 0; for (let i = 0; i < 60 * SHORT && !g.over; i++) { sim.update(g, sim.TICK); g.events.length = 0; } out.push(digest(sim, g, rwLabel).slice(0, 24)); }
   return out;
 }

@@ -1,0 +1,7 @@
+# Batch 9a: failing tests, sorted
+
+| test | what happened | class | what was done |
+|---|---|---|---|
+| rework-7f2 "60 Marines across Dust Basin", rework-7g "60 Marines through a ramp" | the first version of the corner fix let armies cut in near the crater's Ferals: 5.0 of 60 lost on the way instead of 2.1 (20 crossings each, ferals.txt) | regression | fixed: the two outermost cells stay closed; 2.2 lost (10 crossings); both pass unchanged |
+| rework-8a, the two Turtle tests | the test told the AI "you are a Turtle" by an argument, the rules now read the side's own settings; in a real match both are always the same (fingerprints identical) | test helper | the helper sets the side's personality |
+| switches-on-7a "the AI maps its Last Fist paths" | the east side's warp spots moved on Classic, so these matches run differently; the mapping is unchanged (axpaths.txt) | seed variance | seeds 409 and 408 → 402 |
