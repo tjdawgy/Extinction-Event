@@ -35,6 +35,6 @@ test('v2.50: the same seed plays the same match (state hash every 100 ticks), ev
 
 // v3.20 (batch 9a): the first 150 s of the seven fingerprint matches (one per map family), so npm test catches an accidental change in a
 // minute; the whole matches are in tests/slow/determinism-v318, -v319 and -v320.test.js (npm run test:slow).
-const FPS_V319 = ["55a0a27e4c9044cbc10e32a1","f9820b8c28001faaa1d09d77","73cefed037ebdc7721849db8","9f6d65d0ef8854214412dd06","d6b9589ce15af5ec942c1ff5","446b69847bf6635afbbb2d25","e1770ad21f523c3ebceb8a2a"], FPS_V320 = ["6526652821ef2ece29c523f5","7eaa0c32401ee7fc12fa172c","e046d6678048b7035a2f8be3","d2d9cb13d48624a103bc5b6f","7bf10bb2cf30b33f2f0cc4c8","f2165bd226694d1f6218ab11","c0a1923551dc29e2e1b22302"];
+const FPS_V319 = ["55a0a27e4c9044cbc10e32a1","f9820b8c28001faaa1d09d77","73cefed037ebdc7721849db8","9f6d65d0ef8854214412dd06","d6b9589ce15af5ec942c1ff5","446b69847bf6635afbbb2d25","e1770ad21f523c3ebceb8a2a"], FPS_V320 = ["6526652821ef2ece29c523f5","7eaa0c32401ee7fc12fa172c","e046d6678048b7035a2f8be3","d2d9cb13d48624a103bc5b6f","7bf10bb2cf30b33f2f0cc4c8","53386f320f61fd550ae17574","c0a1923551dc29e2e1b22302"];
 test('batch 9a off: the first 150 s of the seven matches are v3.19\'s exactly', () => { assert.deepStrictEqual(short(...SETS.v319), FPS_V319); });
 test('every switch on: the first 150 s of the seven matches are as recorded', () => { assert.deepStrictEqual(short(...SETS.v320), FPS_V320); });

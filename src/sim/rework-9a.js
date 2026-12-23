@@ -16,7 +16,7 @@
       - a new unit's place across an open map's army was rolled the same way up for both (game.js: fair, turned so that a swap is an image). */
 REWORK.b9a = true; RW_KEYS.push('b9a');
 const rwB9a = g => !!(g && g.rw && g.rw.b9a);
-const NAV9 = { dustbasin: [[1090, -200], [1110, -180], [1130, -160], [1150, -140], [1170, -120], [1170, -100], [1170, -80]] }; // cell centres, the east rim's north corner; the west rim's south corner is its image
+const NAV9 = { dustbasin: [[1090, -200], [1110, -180], [1130, -160], [1150, -140], [1170, -120], [1170, -100], [1170, -80], [1230, -120], [1230, -100]] }; // cell centres, the east rim's north corner and (the last two) the tip of the ridge across from it; the west rim's south corner is its image
 // The east side's search patterns turned to the west's image: [along the map, across it] (a mirrored map keeps top and bottom)
 const TURN0 = [1, 1], TURN1 = [-1, -1], TURN2 = [-1, 1];
 const turn9a = (g, s) => s === 1 && rwB9a(g) ? MAP.symmetry === 'rot180' ? TURN1 : TURN2 : TURN0;

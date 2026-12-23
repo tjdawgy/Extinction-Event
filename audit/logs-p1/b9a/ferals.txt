@@ -8,3 +8,6 @@ seeds 0-9: only the inner five; only the outer four; the inner seven (kept):
 on  d1w49 d2e48 d4w57 d2e52 d2w51 d2e59 d4w59 d2e52 d2w50 d2e50
 on  d8w51 d6e51 d5w48 d5e53 d9w49 d5e55 d7w48 d6e52 d6w49 d4e52
 on  d3w51 d2e52 d3w49 d1e56 d4w56 d2e52 d2w49 d2e51 d2w49 d1e53
+the final version (the inner seven and the ridge's tip), seeds 0-19:
+on  d3w50 d2e55 d3w53 d2e53 d3w51 d2e53 d4w56 d2e52 d1w48 d2e48
+on  d2w51 d2e49 d3w56 d2e54 d2w50 d2e55 d2w50 d2e50 d2w48 d2e53
