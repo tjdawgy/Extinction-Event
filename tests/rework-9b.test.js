@@ -21,6 +21,15 @@ test('a normal match picks from the faction\'s roster; a side named by the old w
     const old = S.newGame('hard', { seed: 1, map: 'classic', factions: ['lastfist', f], persona: 'turtle' }); assert.ok(!old.sides[1].dials && old.sides[1].persona.kind === 'turtle');
   }
 });
+test('Normal and Easy play the same plans with that difficulty\'s reactions, and nothing is given to them or to Hard', () => {
+  for (const [f, k] of ALL) {
+    const G = ['easy', 'normal', 'hard'].map(d => make(f, k, { diff: d })), Z = G.map(g => S.dial9(g, 0)), T = ['Easy', 'Normal', 'Hard'].map(l => S.dialsOf('boomer', l));
+    for (const [i, g] of G.entries()) { assert.strictEqual(g.sides[0].persona.who9, k); for (const q of ['think', 'mistakes', 'gather']) assert.strictEqual(Z[i][q], T[i][q], `${k} ${q}`); assert.deepStrictEqual(JSON.stringify(g.sides[0].res), JSON.stringify(g.sides[1].res)); }
+    for (const q of ['mix', 'units', 'nodes', 'exFrom', 'exMax', 'sgMin', 'pathBarracks', 'pathFactory', 'pathAir', 'closeAt']) for (const i of [0, 1]) assert.deepStrictEqual(JSON.stringify(Z[i][q]), JSON.stringify(Z[2][q]), `${f} ${k} ${q}`);
+    assert.ok(Z[0].think > Z[1].think && Z[1].think > Z[2].think && Z[0].mistakes > Z[1].mistakes && Z[1].mistakes > Z[2].mistakes);
+    run(G[0], 60); run(G[1], 60);
+  }
+});
 test('no hidden information: what a personality decides doesn\'t change when everything it can\'t see does', () => {
   for (const [i, [f, k]] of ALL.entries()) for (const map of [['classic', 'dustbasin', 'twolane'][i % 3]]) {
     let hidden = 0;

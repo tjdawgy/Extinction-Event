@@ -15,11 +15,23 @@ const ROSTER9 = {
   },
 };
 const personaName = P => P ? (P.who9 && WHO9[P.who9]) || PERSONA_NAME[P.kind] : undefined;
+/* The dials of roster entry X at a difficulty. Hard: its own settings. Normal and Easy: the same plans, with that difficulty's reactions
+   (OWN9: how often it decides, what it overlooks, how it gathers, the skill group) and its worse judgement of when to fight (engage and
+   pullBack move by as much as today's do). Nothing else differs: no income, price, stat or sight changes. */
+const OWN9 = ['think', 'mistakes', 'gather', 'raidEvery', 'strikeEvery', 'skill'];
+function set9b(X, label) {
+  if (label === 'Hard') return Object.assign({ style: X.base }, X.set);
+  const H = dialsOf(X.base, 'Hard'), L = dialsOf(X.base, label), D = Object.assign({}, H, X.set, { style: X.base });
+  for (const k of ['mix', 'nodes', 'sig']) D[k] = Object.assign({}, H[k], X.set[k]);
+  for (const k of OWN9) D[k] = L[k];
+  for (const k of ['engage', 'pullBack']) D[k] += L[k] - H[k];
+  return D;
+}
 // Side s's personality for this match (newGame, after today's roll). named: a personality, preset or dial set was asked for by name
 function pick9b(g, s, named, who) {
   if (!rwB9b(g) || !g.sides[s].persona) return;
-  const fac = facOf(g.sides[s].faction), R = ROSTER9[fac], label = aiDiff(g, s).label; if (!R || (named && !who) || label !== 'Hard') return;
+  const fac = facOf(g.sides[s].faction), R = ROSTER9[fac], label = aiDiff(g, s).label; if (!R || (named && !who)) return;
   const k = who || side6Persona(g, s, () => pickOne(Object.keys(R))), X = R[k]; if (!X) throw new Error(`no ${fac} personality ${k}`);
-  useDials9(g, s, Object.assign({ style: X.base }, X.set));
+  useDials9(g, s, set9b(X, label));
   g.sides[s].persona.who9 = k;
 }
