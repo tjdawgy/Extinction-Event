@@ -1989,3 +1989,40 @@ drawing the fog itself 0.10 ms (v3.18: 0.05).
 - **Axiarchs by side on Frontier:** east 22-10-4, west 12-12-12 (7h: 28-5 and 14-10, draws aside). The bar for sides is met, but the
   lean is in the same seat twice; unproved whether chance.
 - **Turtles without an attack on record:** three sides (above). The rule needs an army to send; most likely they had none left. Not checked.
+
+## 30. After batch 9a (v3.20): Dust Basin's corners, the last left/right leans, the pilot search
+
+One switch, `REWORK.b9a`, on by default; off = v3.19 exactly (FP_V319), every switch on = FP_V320. No unit, building or price changed.
+Report only: nothing was tuned on these results. The pilot search's own results are in docs/AI_SEARCH.md section 7.
+
+### 30.1 Dust Basin, 54 matches (Hard vs Hard, seeds 740-766, each played with the seats swapped too)
+
+| | b9a on | b9a off (v3.19) |
+|---|---|---|
+| units stuck over 10 s | **5 in 5 matches** (bar 2: missed) | 17 in 11 matches |
+| longest | 23 s | 32 s |
+| west / east wins, draws | 30 / 22, 2 | 31 / 22, 1 |
+| Last Fist / Bloomhost / Axiarchs | 47 / 36 / 68% | 51 / 36 / 63% |
+
+West 58% of decided (44-70). Axiarchs from the west 72%, from the east 63%.
+
+### 30.2 The Axiarchs' start side on Frontier (72 matches: seeds 700-735, each played with the seats swapped)
+
+| Axiarchs, 36 matches a seat | west (won-lost-drawn) | east | won, of all matches | of decided matches |
+|---|---|---|---|---|
+| 8a (v3.19, different matches a seat) | 12-12-12 | 22-10-4 | 33 / 61%, gap 28 | 50 / 69%, gap 19 |
+| each match also with seats swapped, b9a off | 16-9-11 | 19-7-10 | 44 / 53%, gap 9 | 64 / 73%, gap 9 |
+| the same, b9a on | 13-11-12 | 17-9-10 | 36 / 47%, gap 11 | 54 / 65%, gap 11 |
+
+- Once each match is also played with the seats swapped, most of the gap is gone even with the fix off: most of 8a's 61 / 33% was the
+  luck of which matches fell on which seat. With 36 matches a seat, a gap of 11 points is well inside chance.
+- Seven real leans were found and fixed (docs/MAPS.md "9a"). The fix did not measurably narrow the gap: what is left is inside chance.
+- On: Last Fist 44%, Bloomhost 35%, Axiarchs 60%, 22 draws; off: 32 / 30 / 69%, 21 draws. Stuck: 8 units in 6 matches on, 4 in 4 off.
+
+### 30.3 Flags
+- The Axiarchs lead on both open maps (60% and 68%), Bloomhost trails (35 and 36%). The pilot's Bloomhost setting #57 is the first
+  thing measured that closes that gap (docs/AI_SEARCH.md).
+- Three of Dust Basin's five stuck units still stand by the crater's openings. Opening the last two steps would fix that place but costs
+  armies on the way 3 of 60 Marines to the Ferals (audit/logs-p1/b9a/ferals.txt).
+
+Logs: audit/logs-p1/b9a/ (seats-frontier-on, -off, dust-on, -off), audit/sim/seats9a.js, mirror9a.js.

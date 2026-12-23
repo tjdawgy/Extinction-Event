@@ -9,8 +9,8 @@ Issues found during testing that are deliberately deferred. Each lists the step 
   - The search found nothing better than today's Hard for Last Fist or the Axiarchs, and its settings draw more on Frontier (30% against 17%).
   - Bloomhost still doesn't siege with the Ruinmaw.
 - **Flags:**
-  - The Axiarchs win 60% on Frontier (72 matches, seats swapped) and 68% on Dust Basin (54), Bloomhost 35-36%.
-  - The Axiarchs' east seat on Frontier is still 11 points ahead of the west one (65 against 54%), within chance.
+  - Of decided matches the Axiarchs win 60% on Frontier (72 matches, seats swapped) and 68% on Dust Basin (54), Bloomhost 35-36%.
+  - The Axiarchs' east seat on Frontier is still 11 points ahead of the west one (47 against 36% of all matches), within chance.
   - The search picks luck from 4 to 20 matches a setting: trust only validation figures.
   - The dials have none for repairs, for healing at home or for where to scout.
 - **Not verified on a real iPhone:** nothing new to look at; the corners are a walking change only.
