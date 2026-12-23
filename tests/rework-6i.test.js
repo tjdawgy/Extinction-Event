@@ -102,10 +102,11 @@ test('the Skywyrm: its spew does 2.5× to buildings; a tendril drags an aircraft
   assert.ok(dragged >= 60, 'dragged about 1.5 s'); assert.ok(ah - a.hp >= I.wyrm.bite * sim.DMG.tendril6.air - 1e-6, 'bitten');
 });
 
+// v3.21: b9b held off (intended: the new Siege Master builds no air army; its counterpart is in rework-9b.test.js)
 test('the Bloomhost air AI trains the new units and never the cut ones', () => {
   const tr = {};
   for (const seed of [24, 28]) { // two matches whose Bloomhost side builds a Bloomspire (v3.07: seeds 22 and 23 moved, seed variance with batch 7a: 9 of 12 such matches pass on, 7 of 11 off; audit/logs-p1/b7a/classify/6i.log)
-    const g = sim.newGame('hard', { seed, factions: ['bloomhost', 'lastfist'], autoPlayer: true, autoDiff: 'hard', map: 'classic' }); g.countdown = 0;
+    const g = sim.newGame('hard', { seed, factions: ['bloomhost', 'lastfist'], autoPlayer: true, autoDiff: 'hard', map: 'classic', rework: { b9b: false } }); g.countdown = 0;
     for (let i = 0; i < 60 * 900 && !g.over; i++) { sim.update(g, sim.TICK); g.events.length = 0; }
     for (const [t, n] of Object.entries(g.log.tot[0].trained)) tr[t] = (tr[t] || 0) + n;
   }

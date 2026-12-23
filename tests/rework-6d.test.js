@@ -8,16 +8,17 @@ const J = x => x === undefined ? x : JSON.parse(JSON.stringify(x)); // values fr
 const same = (a, b, m) => assert.deepStrictEqual(J(a), J(b), m);
 const game = (rework, o = {}) => sim.newGame(o.diff || 'hard', Object.assign({ seed: 5, factions: ['lastfist', 'axiarchs'], rework }, o));
 
+// v3.21: b9b held off (intended: the new rosters replace this pool; their counterpart is in rework-9b.test.js)
 test('b6ai: Hard rolls Boomer, Economist and Turtle in equal thirds for every faction; Easy and Normal take no batch 6d plan', () => {
   same(sim.B6AI.pool, ['boomer', 'economist', 'turtle']);
   for (const fac of ['lastfist', 'bloomhost', 'axiarchs']) {
     const n = { boomer: 0, economist: 0, turtle: 0 };
-    for (let seed = 1; seed <= 300; seed++) n[game(undefined, { seed, factions: [fac, fac] }).sides[1].persona.kind]++;
+    for (let seed = 1; seed <= 300; seed++) n[game({ b9b: false }, { seed, factions: [fac, fac] }).sides[1].persona.kind]++;
     for (const k in n) assert.ok(n[k] > 70 && n[k] < 130, `${fac} ${k}: ${n[k]} of 300 with b6ai on`);
   }
   same(sim.AI_PRESETS.hard.byFac.axiarchs.kinds, ['boomer', 'boomer', 'turtle'], 'v2.93\'s Axiarch pool (2/3 Boomer) is untouched');
   for (const diff of ['easy', 'normal']) for (let seed = 1; seed <= 20; seed++) {
-    const a = game(undefined, { seed, diff }).sides[1].persona;
+    const a = game({ b9b: false }, { seed, diff }).sides[1].persona;
     assert.ok(!a.b6, `${diff}: no batch 6d plan`);
   }
 });

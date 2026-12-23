@@ -335,3 +335,21 @@ At these speeds one match on each of the eight maps from both sides (16 matches)
 | Smallest | only the pairs with evidence so far (8 of them), as in the suggested option | about 2,900 | about 9 hours |
 
 Two changes to the method come first, whichever is chosen: compare each setting with today's Hard on the same seeds, and count a draw lower than 0.3. 96 matches give a win rate to about 10 points either way, 160 to about 8.
+
+## 9b, step 1: Bloomhost's #57 on every map (v3.21)
+
+192 Hard vs Hard matches against v3.20's Hard, 24 a map, both start sides (audit/sim/step1-9b.js, audit/logs-p1/b9b/step1.jsonl). A draw counts as not won. The bar: 55% overall and no map under 40%. Met, so it ships behind `REWORK.b9b` as Bloomhost's Hard, "The Siege Master".
+
+| Map | Won-lost-drawn | Won (95%) |
+|---|---|---|
+| Classic | 23-1-0 | 96% (80-99) |
+| Two-Lane | 20-4-0 | 83% (64-93) |
+| Three-Lane | 17-5-2 | 71% (51-85) |
+| The Citadel | 16-7-1 | 67% (47-82) |
+| Shattered Isles | 16-8-0 | 67% (47-82) |
+| Dust Basin | 16-7-1 | 67% (47-82) |
+| Rift Canyon | 15-9-0 | 63% (43-79) |
+| Frontier | 13-6-5 | 54% (35-72) |
+| All | 136-47-9 | 71% (64-77) |
+
+Against Last Fist 72%, Bloomhost 84%, the Axiarchs 56%; from the west 74%, from the east 68%.
