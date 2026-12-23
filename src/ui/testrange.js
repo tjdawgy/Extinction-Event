@@ -37,7 +37,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
+const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners'], ['b9b', 'Batch 9b AI']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The

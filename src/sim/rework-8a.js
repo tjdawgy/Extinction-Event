@@ -73,7 +73,7 @@ function stay8a(g, s, K, army, myPow, fresh, c0) {
   if (K.force) return armyValue(army) >= K.v0 * B8A.turtle.keep;
   const G = guns8a(g, s, c0, B8A.sg.gun); if (!G.length) return false;
   const R = Math.max(...G.map(x => x.R)), ehq = [hqU(1 - s), MAP.bases[1 - s].hq[1] || 0];
-  return armyValue(long8a(g, army, R)) >= dial9(g, s).sgGuns && myPow >= aiPower(fresh, guns7f2(g, s, ehq, 500)) * dial9(g, s).sgClear; // v3.20: dials (from B8A.sg)
+  return armyValue(long8a(g, army, R)) >= dial9(g, s).sgGuns && myPow >= aiPower(fresh, guns7f2(g, s, ehq, 500)) * close9(g, dial9(g, s)).sgClear; // v3.20: dials (from B8A.sg)
 }
 // Each unit's own spot (u.p7) for the gun it is taking. True: it set them
 function lead8a(g, s, K, army, c0) {

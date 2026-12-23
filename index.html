@@ -1130,7 +1130,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.20'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.21'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -2222,6 +2222,7 @@ function newGame(diffKey, opts = {}) {
     g.sides[foe].persona = side6Persona(g, foe, () => rollPersona(opts.persona, presetFor(opts.ai, g.diffKey), g.sides[foe].faction, g.diffKey, g));
     if (g.auto) g.sides[me].persona = side6Persona(g, me, () => rollPersona(opts.autoPersona, presetFor(opts.autoAi, g.autoDiff), g.sides[me].faction, g.autoDiff, g));
   if (opts.dials) for (let s = 0; s < 2; s++) if (opts.dials[s] && g.sides[s].persona) useDials9(g, s, opts.dials[s]); // v3.20 (batch 9a): a side's own AI settings (the strategy search; src/sim/ai-dials.js)
+  for (const s of [foe, me]) { const own = s === foe ? [opts.persona, opts.ai, g.diffKey] : [opts.autoPersona, opts.autoAi, g.autoDiff]; pick9b(g, s, !!(own[0] || (own[1] && own[1] !== own[2]) || (opts.dials && opts.dials[s])), opts.who9 && opts.who9[s]); } // v3.21 (b9b): a personality from the faction's roster (src/sim/ai-roster.js)
   g.log = newLog(0); // the match log (never read by the SIM)
   g.stats = newStats(0); // v2.51: the stats tracker (never read by the SIM)
   setupConds(g, opts.cond); // v2.72: battlefield conditions (none unless asked for)
@@ -10439,7 +10440,7 @@ function guns7f2(g, s, p, r) {
 // Per-side telemetry (the self-play report): flanks, raids, pull-backs, attacks, decisions by mode
 const x7f2 = side => side.f7 || (side.f7 = { fl: 0, rd: 0, bk: 0, at: 0, df: 0, en: 0, ct: 0 });
 function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
-  const side = g.sides[s], A = B7F2.ai, Z = dial9(g, s), X = x7f2(side); // v3.20: Z, the side's dials (src/sim/ai-dials.js)
+  const side = g.sides[s], A = B7F2.ai, Z = close9(g, dial9(g, s)), X = x7f2(side); // v3.20: Z, the side's dials (src/sim/ai-dials.js)
   if (g.t < (side.t7 || 0)) return;
   side.t7 = g.t + Z.think;
   const err = Z.mistakes > 0 && simRnd() < Z.mistakes;
@@ -11388,7 +11389,7 @@ function stay8a(g, s, K, army, myPow, fresh, c0) {
   if (K.force) return armyValue(army) >= K.v0 * B8A.turtle.keep;
   const G = guns8a(g, s, c0, B8A.sg.gun); if (!G.length) return false;
   const R = Math.max(...G.map(x => x.R)), ehq = [hqU(1 - s), MAP.bases[1 - s].hq[1] || 0];
-  return armyValue(long8a(g, army, R)) >= dial9(g, s).sgGuns && myPow >= aiPower(fresh, guns7f2(g, s, ehq, 500)) * dial9(g, s).sgClear; // v3.20: dials (from B8A.sg)
+  return armyValue(long8a(g, army, R)) >= dial9(g, s).sgGuns && myPow >= aiPower(fresh, guns7f2(g, s, ehq, 500)) * close9(g, dial9(g, s)).sgClear; // v3.20: dials (from B8A.sg)
 }
 // Each unit's own spot (u.p7) for the gun it is taking. True: it set them
 function lead8a(g, s, K, army, c0) {
@@ -11551,7 +11552,7 @@ function dialsOf(kind, label = 'Hard', b6on = label === 'Hard') { // b6on: the b
     flush: b6 && eco ? eco.cap : 900, bank: DL.bank, turrets: DL.turrets,
     sig: Object.fromEntries(Object.keys(SIG7).map(f => [f, SIG7[f][kind] ?? SIG7[f].base])),
     // the army
-    mix: Object.assign({}, MIX9), counter: 1,
+    mix: Object.assign({}, MIX9), units: {}, counter: 1, // units (v3.21): a weight on single unit types
     // attacks (every map)
     waveSize: is('boomer') ? 1.1 : is('economist') ? [1.0, 1.2] : is('turtle') ? [1.1, 1.3] : is('aggressor') ? [0.85, 1.0] : [0.8, 1.3],
     fieldEdge: is('boomer', 'economist') ? 0.75 : is('turtle') ? [1.3, 1.6] : is('aggressor') ? [0.6, 0.75] : 1,
@@ -11567,7 +11568,7 @@ function dialsOf(kind, label = 'Hard', b6on = label === 'Hard') { // b6on: the b
     // open maps: where the army stands and when it fights
     contest: { economist: 1.0, aggressor: 1.0, boomer: 1.3, trickster: 1.2, turtle: 2.0 }[k] || 1.2, contestAt: is('turtle') ? 540 : 150, hold: is('turtle') ? 'ramp' : is('boomer') ? 'south' : 'gate',
     engage: A.engage[L0], pullBack: A.back[L0], flank: is('trickster', 'boomer') ? 0.2 : 0, raid: is('turtle') ? 0 : is('economist') ? 1.5 : 1, openAt: is('turtle') ? 540 : 0,
-    sgFrom: S.from, sgMin: S.min, sgAhead: S.ahead, sgNeed: 0, sgTurn: S.turn, sgKeep: S.keep, sgAgain: S.again, sgClear: B8A.sg.clear, sgGuns: B8A.sg.minV, lastCall: is('turtle') ? B8A.turtle.by : NEVER9,
+    sgFrom: S.from, sgMin: S.min, sgAhead: S.ahead, sgNeed: 0, sgTurn: S.turn, sgKeep: S.keep, sgAgain: S.again, sgClear: B8A.sg.clear, sgGuns: B8A.sg.minV, lastCall: is('turtle') ? B8A.turtle.by : NEVER9, closeAt: NEVER9, // closeAt (v3.21): from when it goes for the kill (close9)
     // the difficulty
     think: A.think[L0], mistakes: A.err[L0], gather: A.gather[L0], raidEvery: A.raid.every[L0], strikeEvery: B7G.ai.strike.every[L0],
     skill: Object.fromEntries(SKILL9.map(f => [f, LADDER_D[label.toLowerCase()][f]])),
@@ -11591,6 +11592,8 @@ function useDials9(g, s, set) {
   P.paths = { barracks: D.pathBarracks, factory: D.pathFactory, techlab: D.pathAir };
   if (D.taste !== P.kind) P.bias = rollPersona0Bias(D.taste);
   for (const k of ['bank', 'turrets', 'minArmy', 'attackAt', 'retreat', 'scout']) P.dial[k] = D[k];
+  if (set.units) P.dial.comp = Object.assign({}, P.dial.comp, set.units);
+  if (D.closeAt < P.dial.late) P.dial.late = D.closeAt; // every map: from then on it stops waiting for a clear edge
   RNG.ai = -1;
 }
 // The unit tastes a personality rolls with (constants of rollPersona0; drawn on a stream of its own so no match dice move)
@@ -11599,6 +11602,40 @@ function rollPersona0Bias(kind) { const g = RNG.g; RNG.g = null; try { return ro
 function guns9(g, s, army, ehq, need) {
   const G = guns8a(g, s, ehq, 700), R = G.length ? Math.max(...G.map(x => x.R)) : BD(facOf(g.sides[1 - s].faction), 'turret').gun[1].range;
   return armyValue(long8a(g, army, R)) >= need;
+}
+// v3.21 (batch 9b): closeAt, the finish: from that time a side goes for the kill on an open map: the big siege needs no more than an even
+// fight, is not called off early, and starts again soon after a failed one (CLOSE9); on every map it stops waiting for a clear edge (the
+// late dial). Off (NEVER9) for today's personalities: the dials come back as they are.
+const CLOSE9 = { ahead: 1.05, min: 1200, turn: 2.2, keep: 0.2, again: 30, clear: 0.9, back: 2 }, close9M = new WeakMap();
+function close9(g, Z) {
+  if (!(g.t >= Z.closeAt)) return Z;
+  let C = close9M.get(Z); if (!C) close9M.set(Z, C = Object.assign({}, Z, { sgFrom: 0, sgAhead: Math.min(Z.sgAhead, CLOSE9.ahead), sgMin: Math.min(Z.sgMin, CLOSE9.min), sgNeed: 0, sgTurn: Math.max(Z.sgTurn, CLOSE9.turn), sgKeep: Math.min(Z.sgKeep, CLOSE9.keep), sgAgain: Math.min(Z.sgAgain, CLOSE9.again), sgClear: Math.min(Z.sgClear, CLOSE9.clear), pullBack: Math.max(Z.pullBack, CLOSE9.back), openAt: 0 }));
+  return C;
+}
+/* ---------- Batch 9b (v3.21): the new AI personalities (docs/AI_SEARCH.md, "9b") ----------
+   One switch, REWORK.b9b (rwB9b), stored per game in g.rw, on by default, with a Test Range switch ("Batch 9b AI"). Off: v3.20's AI exactly.
+   On: an AI side that wasn't given a personality by name (the harness, the tests) picks one from its faction's roster, ROSTER9, on its own
+   seeded stream, and plays by that personality's dials (useDials9, src/sim/ai-dials.js). A personality is a set of decisions: no unit,
+   price, income or sight changes at any difficulty, and the AI still knows only what its own units have seen.
+   ROSTER9[faction][key] = { base: today's personality whose habits fill the gaps, set: its dials }. persona.who9 is the key: what the end
+   screen names (personaName); nothing shows it during a match. newGame(…, { who9: [west, east] }) names one (the harness). */
+REWORK.b9b = true; RW_KEYS.push('b9b');
+const rwB9b = g => !!(g && g.rw && g.rw.b9b);
+const WHO9 = { aggressor: 'The Aggressor', turtle: 'The Turtle', economist: 'The Economist', trickster: 'The Trickster', armor: 'The Armored Fist', swarm: 'The Swarm', siege: 'The Siege Master', air: 'The Air Superiority Commander', combined: 'The Combined Arms Commander' };
+const ROSTER9 = {
+  bloomhost: {
+    // the pilot search's #57: heavy ground army with many Bilecasters, no aircraft, no home Turrets
+    siege: { base: 'boomer', set: { earlyArmy: 0.35, pathBarracks: 'A', pathAir: 'A', turrets: 0, mix: { heavy: 2, siege: 2.4, antiair: 0.5 }, fieldEdge: 1.15, minArmy: 1400, leadAt: 99999, leadArmy: 1100, massEdge: 1.3, massByEdge: 0.8, opportunist: false, armyFirst: true, nodes: { tower: 1.6, gun: 1.1, cache: 1 }, exFrom: 180, exMax: 3, ferNeed: 1.2, ferHome: 180, ferJoin: true, raid: 0.5, sgMin: 1600, sgAhead: 1.7, sgTurn: 1.8 } },
+  },
+};
+const personaName = P => P ? (P.who9 && WHO9[P.who9]) || PERSONA_NAME[P.kind] : undefined;
+// Side s's personality for this match (newGame, after today's roll). named: a personality, preset or dial set was asked for by name
+function pick9b(g, s, named, who) {
+  if (!rwB9b(g) || !g.sides[s].persona) return;
+  const fac = facOf(g.sides[s].faction), R = ROSTER9[fac], label = aiDiff(g, s).label; if (!R || (named && !who) || label !== 'Hard') return;
+  const k = who || side6Persona(g, s, () => pickOne(Object.keys(R))), X = R[k]; if (!X) throw new Error(`no ${fac} personality ${k}`);
+  useDials9(g, s, Object.assign({ style: X.base }, X.set));
+  g.sides[s].persona.who9 = k;
 }
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
@@ -23213,7 +23250,7 @@ function showEnd() {
     : win ? (R.how === 'storm' ? 'You won. Outlasted the extinction.' : R.how === 'score' ? 'You won. Barely. Live to die another day.' : 'You won. Live to die another day.')
     : R.how === 'storm' ? 'You lost. The extinction came for you first.' : 'You lost. Your colony went extinct.';
   const line = `${how} <span class="flav">${flavor}</span>`;
-  const persona = PERSONA_NAME[(g.sides[foeS()].persona || {}).kind] || 'an unknown commander';
+  const persona = personaName(g.sides[foeS()].persona) || 'an unknown commander';
   closePanel(); repTab = 'Overview';
   overlay(`<div class="top"><h1 class="${R.how === 'draw' ? 'draw' : win ? 'win' : 'lose'}">${title}</h1><div class="seg rtabs" id="repTabs">${REP_TABS.map(t => `<button data-t="${t}">${t}</button>`).join('')}</div></div>
     <p class="sub">${line} <b>${fmtTime(g.t)}</b> · ${(DIFF[g.diffKey] || DIFF.normal).label} · You faced <b>${persona}</b> · ${factionName(g.sides[myS()].faction)} vs ${factionName(g.sides[foeS()].faction)}</p>
@@ -23345,7 +23382,7 @@ const REP_STRAT = { raid: 'Sent a raid at a field node', turtle: 'Saw your Turre
 const UNIT_ROLE = t => { const d = UDEF[t]; return d.air ? 'aircraft' : d.range >= 300 ? 'long-range units' : (d.cost.c + d.cost.e) >= 250 ? 'heavy units' : d.melee ? 'melee units' : 'light infantry'; };
 function repEnemyEvents(g) {
   const L = g.log, S = g.stats, s = foeS(), /* v2.93: the opponent */ out = [], P = g.sides[s].persona || {}, fac = g.sides[s].faction;
-  if (P.kind) out.push({ t: 0, tag: 'Strategy', txt: `Opened as ${PERSONA_NAME[P.kind] || P.kind}` });
+  if (P.kind) out.push({ t: 0, tag: 'Strategy', txt: `Played as ${personaName(P) || P.kind}` });
   const seenUnit = {};
   for (const e of L ? L.ev : []) {
     if (e[1] !== s) continue;
@@ -23380,13 +23417,13 @@ function repEnemyEvents(g) {
 }
 function repEnemy(g) {
   const E = repEnemyEvents(g), P = g.sides[foeS()].persona || {};
-  return `<p class="note" style="margin-top:0">${factionName(g.sides[foeS()].faction)}, played by ${PERSONA_NAME[P.kind] || 'the AI'}. Revealed after the match: during play you saw only what your units could see.</p>
+  return `<p class="note" style="margin-top:0">${factionName(g.sides[foeS()].faction)}, played by ${personaName(P) || 'the AI'}. Revealed after the match: during play you saw only what your units could see.</p>
     <ul class="tl ren">${E.map(m => `<li><b>${mmss(m.t)}</b><span class="tag t${m.tag}">${m.tag}</span><span>${m.txt}</span></li>`).join('') || '<li>Nothing was recorded.</li>'}</ul>${repFrom(g.log)}`;
 }
 function repText(g) {
   const R = g.result || {}, win = g.winner === myS();
   const res = R.how === 'draw' ? `Draw (${R.by === 'extinction' ? 'the 30:00 limit' : R.by === 'storm' || R.reason === 'storm' ? 'the Extinction Event' : 'mutual extinction'})` : `${win ? 'Victory' : 'Defeat'}, ${R.how === 'score' ? `decided by ${R.by || 'score'} (${R.reason === 'limit' ? 'storm peak' : 'both HQs fell'})` : R.how === 'storm' ? `${win ? 'enemy' : 'your'} HQ fell to the Extinction Event` : `${win ? 'enemy' : 'your'} HQ destroyed`}`;
-  return logText(g, { version: VERSION, diff: (DIFF[g.diffKey] || DIFF.normal).label, persona: PERSONA_NAME[(g.sides[foeS()].persona || {}).kind] || 'unknown', result: res });
+  return logText(g, { version: VERSION, diff: (DIFF[g.diffKey] || DIFF.normal).label, persona: personaName(g.sides[foeS()].persona) || 'unknown', result: res });
 }
 function repCopy() {
   const text = repText(game), done = () => { const m = $('copyMsg'); if (m) { m.textContent = 'Copied'; m.className = 'ok'; } };
@@ -24135,7 +24172,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
+const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners'], ['b9b', 'Batch 9b AI']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The

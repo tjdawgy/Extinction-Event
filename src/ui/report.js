@@ -73,7 +73,7 @@ const REP_STRAT = { raid: 'Sent a raid at a field node', turtle: 'Saw your Turre
 const UNIT_ROLE = t => { const d = UDEF[t]; return d.air ? 'aircraft' : d.range >= 300 ? 'long-range units' : (d.cost.c + d.cost.e) >= 250 ? 'heavy units' : d.melee ? 'melee units' : 'light infantry'; };
 function repEnemyEvents(g) {
   const L = g.log, S = g.stats, s = foeS(), /* v2.93: the opponent */ out = [], P = g.sides[s].persona || {}, fac = g.sides[s].faction;
-  if (P.kind) out.push({ t: 0, tag: 'Strategy', txt: `Opened as ${PERSONA_NAME[P.kind] || P.kind}` });
+  if (P.kind) out.push({ t: 0, tag: 'Strategy', txt: `Played as ${personaName(P) || P.kind}` });
   const seenUnit = {};
   for (const e of L ? L.ev : []) {
     if (e[1] !== s) continue;
@@ -108,13 +108,13 @@ function repEnemyEvents(g) {
 }
 function repEnemy(g) {
   const E = repEnemyEvents(g), P = g.sides[foeS()].persona || {};
-  return `<p class="note" style="margin-top:0">${factionName(g.sides[foeS()].faction)}, played by ${PERSONA_NAME[P.kind] || 'the AI'}. Revealed after the match: during play you saw only what your units could see.</p>
+  return `<p class="note" style="margin-top:0">${factionName(g.sides[foeS()].faction)}, played by ${personaName(P) || 'the AI'}. Revealed after the match: during play you saw only what your units could see.</p>
     <ul class="tl ren">${E.map(m => `<li><b>${mmss(m.t)}</b><span class="tag t${m.tag}">${m.tag}</span><span>${m.txt}</span></li>`).join('') || '<li>Nothing was recorded.</li>'}</ul>${repFrom(g.log)}`;
 }
 function repText(g) {
   const R = g.result || {}, win = g.winner === myS();
   const res = R.how === 'draw' ? `Draw (${R.by === 'extinction' ? 'the 30:00 limit' : R.by === 'storm' || R.reason === 'storm' ? 'the Extinction Event' : 'mutual extinction'})` : `${win ? 'Victory' : 'Defeat'}, ${R.how === 'score' ? `decided by ${R.by || 'score'} (${R.reason === 'limit' ? 'storm peak' : 'both HQs fell'})` : R.how === 'storm' ? `${win ? 'enemy' : 'your'} HQ fell to the Extinction Event` : `${win ? 'enemy' : 'your'} HQ destroyed`}`;
-  return logText(g, { version: VERSION, diff: (DIFF[g.diffKey] || DIFF.normal).label, persona: PERSONA_NAME[(g.sides[foeS()].persona || {}).kind] || 'unknown', result: res });
+  return logText(g, { version: VERSION, diff: (DIFF[g.diffKey] || DIFF.normal).label, persona: personaName(g.sides[foeS()].persona) || 'unknown', result: res });
 }
 function repCopy() {
   const text = repText(game), done = () => { const m = $('copyMsg'); if (m) { m.textContent = 'Copied'; m.className = 'ok'; } };

@@ -1,6 +1,7 @@
 // Batch 9a, step 3 (v3.20): the match farm: plays AI-vs-AI matches as fast as this machine can (audit/sim/fast.js), one long-lived
 // process per core, no drawing, no sound. Used by the AI search (audit/sim/search9a.js) and the seat checks.
 //   const { runJobs } = require('./farm');  await runJobs(jobs, { workers, onResult, until })
+// v3.21 (batch 9b): d: [west, east] difficulties (hard when absent); who: [west, east] personalities of the new roster (ROSTER9), or null.
 // A job: { map, f: [west, east], p: [persona, persona], seed, rw?, dials?: [d, d] (src/sim/ai-dials.js), maxT?, tag? }; the same job always gives
 // the same result, whichever process plays it and whatever it played before (tests/fast-9a.test.js). A result: see summary.
 //   node audit/sim/farm.js --bench frontier,classic [--n 8] [--old]     matches an hour on this machine (--old: audit/sim/load.js, one process per match)
@@ -11,7 +12,7 @@ const HARD = ['boomer', 'economist', 'turtle'];
 function playJob(S, j) {
   S.reseed(j.seed); const RW0 = Object.assign({}, S.REWORK); Object.assign(S.REWORK, j.rw || {});
   try {
-    const g = S.newGame('hard', { seed: j.seed, map: j.map, autoPlayer: true, autoDiff: 'hard', factions: j.f, autoPersona: j.p[0], persona: j.p[1], ...(j.dials ? { dials: j.dials } : {}) }); g.countdown = 0;
+    const d = j.d || ['hard', 'hard'], g = S.newGame(d[1], { seed: j.seed, map: j.map, autoPlayer: true, autoDiff: d[0], factions: j.f, autoPersona: j.p[0], persona: j.p[1], ...(j.dials ? { dials: j.dials } : {}), ...(j.who ? { who9: j.who } : {}) }); g.countdown = 0;
     const maxT = j.maxT || 1810, watch = j.stuck ? stuckWatch() : null;
     while (!g.over && g.t < maxT) { S.update(g, S.TICK); g.events.length = 0; if (watch) watch.tick(S, g); }
     return { ...summary(S, g), ...(watch ? { stuck: watch.list } : {}) };

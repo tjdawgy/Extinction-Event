@@ -167,7 +167,7 @@ function guns7f2(g, s, p, r) {
 // Per-side telemetry (the self-play report): flanks, raids, pull-backs, attacks, decisions by mode
 const x7f2 = side => side.f7 || (side.f7 = { fl: 0, rd: 0, bk: 0, at: 0, df: 0, en: 0, ct: 0 });
 function ai7f2(g, s, D, P, mine, theirs, myV, thV) {
-  const side = g.sides[s], A = B7F2.ai, Z = dial9(g, s), X = x7f2(side); // v3.20: Z, the side's dials (src/sim/ai-dials.js)
+  const side = g.sides[s], A = B7F2.ai, Z = close9(g, dial9(g, s)), X = x7f2(side); // v3.20: Z, the side's dials (src/sim/ai-dials.js)
   if (g.t < (side.t7 || 0)) return;
   side.t7 = g.t + Z.think;
   const err = Z.mistakes > 0 && simRnd() < Z.mistakes;

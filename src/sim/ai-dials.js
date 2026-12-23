@@ -50,7 +50,7 @@ function dialsOf(kind, label = 'Hard', b6on = label === 'Hard') { // b6on: the b
     flush: b6 && eco ? eco.cap : 900, bank: DL.bank, turrets: DL.turrets,
     sig: Object.fromEntries(Object.keys(SIG7).map(f => [f, SIG7[f][kind] ?? SIG7[f].base])),
     // the army
-    mix: Object.assign({}, MIX9), counter: 1,
+    mix: Object.assign({}, MIX9), units: {}, counter: 1, // units (v3.21): a weight on single unit types
     // attacks (every map)
     waveSize: is('boomer') ? 1.1 : is('economist') ? [1.0, 1.2] : is('turtle') ? [1.1, 1.3] : is('aggressor') ? [0.85, 1.0] : [0.8, 1.3],
     fieldEdge: is('boomer', 'economist') ? 0.75 : is('turtle') ? [1.3, 1.6] : is('aggressor') ? [0.6, 0.75] : 1,
@@ -66,7 +66,7 @@ function dialsOf(kind, label = 'Hard', b6on = label === 'Hard') { // b6on: the b
     // open maps: where the army stands and when it fights
     contest: { economist: 1.0, aggressor: 1.0, boomer: 1.3, trickster: 1.2, turtle: 2.0 }[k] || 1.2, contestAt: is('turtle') ? 540 : 150, hold: is('turtle') ? 'ramp' : is('boomer') ? 'south' : 'gate',
     engage: A.engage[L0], pullBack: A.back[L0], flank: is('trickster', 'boomer') ? 0.2 : 0, raid: is('turtle') ? 0 : is('economist') ? 1.5 : 1, openAt: is('turtle') ? 540 : 0,
-    sgFrom: S.from, sgMin: S.min, sgAhead: S.ahead, sgNeed: 0, sgTurn: S.turn, sgKeep: S.keep, sgAgain: S.again, sgClear: B8A.sg.clear, sgGuns: B8A.sg.minV, lastCall: is('turtle') ? B8A.turtle.by : NEVER9,
+    sgFrom: S.from, sgMin: S.min, sgAhead: S.ahead, sgNeed: 0, sgTurn: S.turn, sgKeep: S.keep, sgAgain: S.again, sgClear: B8A.sg.clear, sgGuns: B8A.sg.minV, lastCall: is('turtle') ? B8A.turtle.by : NEVER9, closeAt: NEVER9, // closeAt (v3.21): from when it goes for the kill (close9)
     // the difficulty
     think: A.think[L0], mistakes: A.err[L0], gather: A.gather[L0], raidEvery: A.raid.every[L0], strikeEvery: B7G.ai.strike.every[L0],
     skill: Object.fromEntries(SKILL9.map(f => [f, LADDER_D[label.toLowerCase()][f]])),
@@ -90,6 +90,8 @@ function useDials9(g, s, set) {
   P.paths = { barracks: D.pathBarracks, factory: D.pathFactory, techlab: D.pathAir };
   if (D.taste !== P.kind) P.bias = rollPersona0Bias(D.taste);
   for (const k of ['bank', 'turrets', 'minArmy', 'attackAt', 'retreat', 'scout']) P.dial[k] = D[k];
+  if (set.units) P.dial.comp = Object.assign({}, P.dial.comp, set.units);
+  if (D.closeAt < P.dial.late) P.dial.late = D.closeAt; // every map: from then on it stops waiting for a clear edge
   RNG.ai = -1;
 }
 // The unit tastes a personality rolls with (constants of rollPersona0; drawn on a stream of its own so no match dice move)
@@ -98,4 +100,13 @@ function rollPersona0Bias(kind) { const g = RNG.g; RNG.g = null; try { return ro
 function guns9(g, s, army, ehq, need) {
   const G = guns8a(g, s, ehq, 700), R = G.length ? Math.max(...G.map(x => x.R)) : BD(facOf(g.sides[1 - s].faction), 'turret').gun[1].range;
   return armyValue(long8a(g, army, R)) >= need;
+}
+// v3.21 (batch 9b): closeAt, the finish: from that time a side goes for the kill on an open map: the big siege needs no more than an even
+// fight, is not called off early, and starts again soon after a failed one (CLOSE9); on every map it stops waiting for a clear edge (the
+// late dial). Off (NEVER9) for today's personalities: the dials come back as they are.
+const CLOSE9 = { ahead: 1.05, min: 1200, turn: 2.2, keep: 0.2, again: 30, clear: 0.9, back: 2 }, close9M = new WeakMap();
+function close9(g, Z) {
+  if (!(g.t >= Z.closeAt)) return Z;
+  let C = close9M.get(Z); if (!C) close9M.set(Z, C = Object.assign({}, Z, { sgFrom: 0, sgAhead: Math.min(Z.sgAhead, CLOSE9.ahead), sgMin: Math.min(Z.sgMin, CLOSE9.min), sgNeed: 0, sgTurn: Math.max(Z.sgTurn, CLOSE9.turn), sgKeep: Math.min(Z.sgKeep, CLOSE9.keep), sgAgain: Math.min(Z.sgAgain, CLOSE9.again), sgClear: Math.min(Z.sgClear, CLOSE9.clear), pullBack: Math.max(Z.pullBack, CLOSE9.back), openAt: 0 }));
+  return C;
 }

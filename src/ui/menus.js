@@ -398,7 +398,7 @@ function showEnd() {
     : win ? (R.how === 'storm' ? 'You won. Outlasted the extinction.' : R.how === 'score' ? 'You won. Barely. Live to die another day.' : 'You won. Live to die another day.')
     : R.how === 'storm' ? 'You lost. The extinction came for you first.' : 'You lost. Your colony went extinct.';
   const line = `${how} <span class="flav">${flavor}</span>`;
-  const persona = PERSONA_NAME[(g.sides[foeS()].persona || {}).kind] || 'an unknown commander';
+  const persona = personaName(g.sides[foeS()].persona) || 'an unknown commander';
   closePanel(); repTab = 'Overview';
   overlay(`<div class="top"><h1 class="${R.how === 'draw' ? 'draw' : win ? 'win' : 'lose'}">${title}</h1><div class="seg rtabs" id="repTabs">${REP_TABS.map(t => `<button data-t="${t}">${t}</button>`).join('')}</div></div>
     <p class="sub">${line} <b>${fmtTime(g.t)}</b> · ${(DIFF[g.diffKey] || DIFF.normal).label} · You faced <b>${persona}</b> · ${factionName(g.sides[myS()].faction)} vs ${factionName(g.sides[foeS()].faction)}</p>

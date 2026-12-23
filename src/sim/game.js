@@ -158,6 +158,7 @@ function newGame(diffKey, opts = {}) {
     g.sides[foe].persona = side6Persona(g, foe, () => rollPersona(opts.persona, presetFor(opts.ai, g.diffKey), g.sides[foe].faction, g.diffKey, g));
     if (g.auto) g.sides[me].persona = side6Persona(g, me, () => rollPersona(opts.autoPersona, presetFor(opts.autoAi, g.autoDiff), g.sides[me].faction, g.autoDiff, g));
   if (opts.dials) for (let s = 0; s < 2; s++) if (opts.dials[s] && g.sides[s].persona) useDials9(g, s, opts.dials[s]); // v3.20 (batch 9a): a side's own AI settings (the strategy search; src/sim/ai-dials.js)
+  for (const s of [foe, me]) { const own = s === foe ? [opts.persona, opts.ai, g.diffKey] : [opts.autoPersona, opts.autoAi, g.autoDiff]; pick9b(g, s, !!(own[0] || (own[1] && own[1] !== own[2]) || (opts.dials && opts.dials[s])), opts.who9 && opts.who9[s]); } // v3.21 (b9b): a personality from the faction's roster (src/sim/ai-roster.js)
   g.log = newLog(0); // the match log (never read by the SIM)
   g.stats = newStats(0); // v2.51: the stats tracker (never read by the SIM)
   setupConds(g, opts.cond); // v2.72: battlefield conditions (none unless asked for)

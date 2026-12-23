@@ -18,6 +18,7 @@ const snap = async (page, name) => { fs.mkdirSync(OUT, { recursive: true }); awa
 async function match(page, map) {
   await page.click('#bPlay'); await page.click(`.mapc[data-m="${map}"]`); await page.waitForTimeout(120); await page.evaluate(() => { startPick = 'left'; }); await page.click('#bMapGo'); await page.waitForTimeout(250);
   await page.evaluate(() => {
+    seedGame(game, 9102); side6Init(game); // v3.21: fixed dice (the menu's match has a new seed each time: 2 of 20 runs of the Dust Basin attack-move ended 1 px or one straggler off)
     game.countdown = 0; hideCountdown(); updateIntro(); for (const s of game.sides) s.aiT = 1e9; const t = document.getElementById('tipLanes'); if (t) t.remove(); document.getElementById('toasts').innerHTML = '';
     game.speed = 0; paused = false; // the test runs the ticks
     window.__run = s => { for (let i = 0; i < Math.round(s * 60); i++) { for (const sd of game.sides) sd.aiT = 1e9; update(game, TICK); } refreshUI(true); };
