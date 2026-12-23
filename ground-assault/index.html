@@ -280,8 +280,8 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.12.1';
-const $=id=>document.getElementById(id);
+const GA_VERSION='GA v0.13';
+const $c={},$=id=>{const e=$c[id];return e&&e.isConnected?e:$c[id]=document.getElementById(id)}; // (GA v0.13) looked up once, not every frame
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
 const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
@@ -352,9 +352,12 @@ if(!window.THREE){$('desc').textContent='The 3D engine could not load. Reload th
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:!touch,powerPreference:'high-performance'})}catch(e){$('desc').textContent='3D graphics are not available on this device.';$('go').style.display='none';return}
 renderer.setPixelRatio(Math.min(devicePixelRatio,touch?1.5:2));
-renderer.setSize(innerWidth,innerHeight);
+renderer.setSize(innerWidth,innerHeight);let VW=innerWidth,VH=innerHeight; // (GA v0.13) the page's size, read on resize only (reading it makes the browser lay the page out again)
 $('game').appendChild(renderer.domElement);
-const scene=new THREE.Scene();
+const scene=new THREE.Scene();scene.matrixAutoUpdate=false;
+// (GA v0.13) hidden groups (the maps not being played, the guns not in hand) are left out of the per-frame transform pass; still ones keep theirs
+const O3U=THREE.Object3D.prototype.updateMatrixWorld,lazyG=g=>{g.updateMatrixWorld=function(f){if(this.visible)O3U.call(this,f)};return g},still=o=>{o.updateMatrix();o.matrixAutoUpdate=false;return o},
+ lazyC=g=>{g.updateMatrixWorld=function(f){if(!this.visible)return;const c=this.children;for(let i=0;i<c.length;i++)if(c[i].visible)c[i].updateMatrixWorld(f)}};lazyC(scene); // lazyC: a group that never moves (the scene, a map): its hidden children skipped too
 const SKY=0x2a1224;scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,18,75);
 const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.08,220);cam.rotation.order='YXZ';scene.add(cam);
 const hemi=new THREE.HemisphereLight(0xffb08a,0x2a1030,0.95);scene.add(hemi);
@@ -581,9 +584,9 @@ function mergeMeshes(G,list,ck,vc){const by=new Map(); // (GA v0.7.2) ck: a chun
  for(const {mat,k:ckey,gs,cs} of by.values()){const n=gs.reduce((a,g)=>a+g.attributes.position.count,0),pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),col=mat.vertexColors?new Float32Array(n*3):null;let o=0;
   gs.forEach((g,gi)=>{const c=g.attributes.position.count;pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);if(g.attributes.uv)uv.set(g.attributes.uv.array,o*2);if(col){const C=cs[gi];for(let i=o;i<o+c;i++){col[i*3]=C.r;col[i*3+1]=C.g;col[i*3+2]=C.b}}o+=c;g.dispose()});
   const w=mat.userData&&mat.userData.wuv;if(w)for(let i=0;i<n;i++){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],ny=Math.abs(nor[i*3+1]),nx=Math.abs(nor[i*3]);uv[i*2]=(ny>.7?x:nx>.7?z:x)/w;uv[i*2+1]=(ny>.7?z:y)/w} // (GA v0.7) texture by world position, so a big box isn't stretched
-  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col)bg.setAttribute('color',new THREE.BufferAttribute(col,3));const mm=new THREE.Mesh(bg,mat);if(ck)mm.userData.ck=ckey;G.add(mm)}}
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col)bg.setAttribute('color',new THREE.BufferAttribute(col,3));const mm=new THREE.Mesh(bg,mat);if(ck)mm.userData.ck=ckey;G.add(still(mm))}}
 function LV(D,G){D.SL=[];D.lvl=1;const V=[];
- const hid=(s,m)=>{D.SL.push(s);if(!s.nr){const c=new THREE.Mesh(m.geometry,m.material);c.position.copy(m.position);c.scale.copy(m.scale);c.visible=false;G.add(c);D.ob.push(c)}return s};
+ const hid=(s,m)=>{D.SL.push(s);if(!s.nr){const c=new THREE.Mesh(m.geometry,m.material);c.position.copy(m.position);c.scale.copy(m.scale);c.updateMatrixWorld();D.ob.push(c)}return s}; // (GA v0.13) never in the scene: only shots and sight lines use it
  const B={
   box(x0,x1,z0,z1,b,h,mat,o){const s=Object.assign({k:'b',x0,x1,z0,z1,b,h},o),m=new THREE.Mesh(boxG,mat);m.scale.set(x1-x0,h-b,z1-z0);m.position.set((x0+x1)/2,(b+h)/2,(z0+z1)/2);V.push(m);return hid(s,m)},
   ramp(x0,x1,z0,z1,b,h0,h1,ax,up,mat,o){const s=Object.assign({k:'r',x0,x1,z0,z1,b,h0,h1,ax,up},o),m=new THREE.Mesh(wedgeGeo(s,(x,z,t)=>t?sTop(s,x,z):s.b),mat);V.push(m);
@@ -1062,7 +1065,7 @@ const MAPDEF={
   D.cull=()=>{const Lp=Math.max(0,Math.min(2,Math.floor((cam.position.y-.6)/5)));if(Lp===D.cLp)return;D.cLp=Lp;
    for(const m of G.children){const k=m.userData.ck;if(k==null||k>=98)continue;m.visible=Math.abs((k>>2)-Lp)<=1}}}};
 const MAPC={};let MAP=null,OB=[],obMeshes=[],HIVES=[];
-function useMap(id){if(!MAPC[id]){const G=new THREE.Group(),D={id,OB:[],ob:[],G};MAPDEF[id](G,D);scene.add(G);MAPC[id]=D}
+function useMap(id){if(!MAPC[id]){const G=still(new THREE.Group()),D={id,OB:[],ob:[],G};MAPDEF[id](G,D);scene.add(G);lazyG(D.hiveGrp);lazyG(D.obeGrp);O3U.call(G,true);lazyC(G);MAPC[id]=D}
  for(const k in MAPC)MAPC[k].G.visible=k===id;MAP=MAPC[id];OB=MAP.OB;obMeshes=MAP.ob;HIVES=MAP.hives;
  scene.background.setHex(MAP.sky);scene.fog.color.setHex(MAP.sky);[scene.fog.near,scene.fog.far]=MAP.fog||[18,75];hemi.color.setHex(MAP.hemi[0]);hemi.groundColor.setHex(MAP.hemi[1]);sun.color.setHex(MAP.sunC);showSpawners(SET.foe)}
 function showSpawners(foe){if(!MAP)return;MAP.hiveGrp.visible=foe==='bloomhost';MAP.obeGrp.visible=foe==='axiarchs'}
@@ -1071,7 +1074,7 @@ useMap('practice');useMap(SET.map);onPick=()=>{if(state!=='play'&&state!=='pause
 // first-person guns: flat, crisp shapes with the Last Fist blue stripe; one model per gun, only the active one shown
 const gun=new THREE.Group(),GM={};
 const gm=M(0x2b3138),gd=M(0x15181c),gl=M(0x4a525c),pilotM=new THREE.MeshBasicMaterial({color:0xff9a3d});
-function model(id,muz,build){const g=new THREE.Group(),part=(m,sx,sy,sz,x,y,z,geo)=>{const o=new THREE.Mesh(geo||boxG,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);g.add(o);return o};build(part);g.visible=false;g.userData.muz=muz;gun.add(g);GM[id]=g}
+function model(id,muz,build){const g=lazyG(new THREE.Group()),part=(m,sx,sy,sz,x,y,z,geo)=>{const o=new THREE.Mesh(geo||boxG,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);g.add(o);return o};build(part);g.visible=false;g.userData.muz=muz;gun.add(g);GM[id]=g}
 model('rifle',-.76,part=>{part(gm,.14,.16,.62,0,0,0);part(gd,.06,.05,.42,0,.1,-.04);part(gd,.05,.05,.42,0,.01,-.5);part(stripe,.145,.045,.3,0,-.02,-.06);part(gd,.08,.22,.1,0,-.17,.04).rotation.x=.2});
 model('pistol',-.36,part=>{part(gm,.09,.11,.3,0,0,-.08);part(stripe,.095,.03,.16,0,.035,-.1);part(gd,.07,.17,.08,0,-.12,.03).rotation.x=.25;part(gd,.035,.035,.08,0,0,-.26)});
 model('mpistol',-.42,part=>{part(gm,.1,.12,.34,0,0,-.08);part(stripe,.105,.035,.2,0,.035,-.1);part(gd,.06,.27,.07,0,-.18,-.03);part(gd,.05,.1,.06,0,-.09,-.22);part(gd,.03,.03,.12,0,0,-.3);part(gl,.04,.03,.12,0,.08,.04)});
@@ -1131,6 +1134,25 @@ const barG=new THREE.PlaneGeometry(1,1);barG.translate(.5,0,0);
 const barBgM=new THREE.MeshBasicMaterial({color:0x0a0c14,transparent:true,opacity:.6,depthWrite:false}),barM=new THREE.MeshBasicMaterial({color:0x5ab4ff});
 const barrierM=new THREE.MeshBasicMaterial({color:0x9ccaff,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
 const lensM=new THREE.MeshBasicMaterial({color:0xff4a4a});
+// ---------- enemy skins (GA v0.13): every still part of an enemy merged into one mesh per moving group, its geometry built once per type and
+// shared by all of them. One shared material: colours are in the vertices, `un` 1 marks a part that takes no light (visors, gold strips); the hit
+// flash, the chill and the freeze swap the whole skin's material for the same one with another emissive colour (`em`), so nothing is made per enemy.
+// The hit parts stay as they were, hidden: shots, head zones and outlines use them.
+const EMS={};function emNew(h){const m=new THREE.MeshLambertMaterial({vertexColors:true,emissive:h||0});m.userData.em=1;m.onBeforeCompile=emSh;return m}
+function emSh(s){s.vertexShader='attribute float un;varying float vUn;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvUn=un;');
+ s.fragmentShader='varying float vUn;\n'+s.fragmentShader.replace('#include <envmap_fragment>','outgoingLight=mix(outgoingLight,vColor,vUn);')}
+const em=h=>EMS[h]||(EMS[h]=emNew(h)),SKG=new Map();
+function skinGeo(key,list){let G=SKG.get(key);if(G)return G;const gs=list().map(([g,m,mat])=>{g=g.index?g.toNonIndexed():g.clone();if(mat)g.applyMatrix4(mat);return [g,m]}),n=gs.reduce((a,[g])=>a+g.attributes.position.count,0),
+  pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3),un=new Float32Array(n);let o=0;
+ for(const [g,m] of gs){const c=g.attributes.position.count,C=m.color,u=m.isMeshBasicMaterial?1:m.emissive&&m.emissive.getHex()?.4:0;pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);for(let i=o;i<o+c;i++){col[i*3]=C.r;col[i*3+1]=C.g;col[i*3+2]=C.b;un[i]=u}o+=c;g.dispose()}
+ G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('normal',new THREE.BufferAttribute(nor,3));G.setAttribute('color',new THREE.BufferAttribute(col,3));G.setAttribute('un',new THREE.BufferAttribute(un,1));G.computeBoundingSphere();SKG.set(key,G);return G}
+// a hidden hit part is placed only when something asks (`hitsNow`), from where its group was last drawn
+const noUp=()=>{},hitsNow=e=>{for(const h of e.hits)h.matrixWorld.multiplyMatrices(h.parent.matrixWorld,h.matrix)};
+function skin(e,groups,keep,own){const sk=[],K=new Set(keep),H=new Set(e.hits);
+ groups.forEach((par,i)=>{const kids=par.children.filter(o=>o.isMesh&&!K.has(o));if(!kids.length)return;const o=new THREE.Mesh(skinGeo(e.type+'/'+i,()=>kids.map(k=>{k.updateMatrix();return [k.geometry,k.material,k.matrix]})),em(0));
+  for(const k of kids)if(H.has(k)){still(k).visible=false;k.updateMatrixWorld=noUp}else par.remove(k);par.add(still(o));sk.push(o)});
+ (own||[]).forEach((o,i)=>{o.geometry=skinGeo(e.type+'/own'+i,()=>[[o.geometry,o.material]]);o.material=em(0);sk.push(o)});
+ let cur=0;e.mat={emissive:{setHex(h){if(h===cur)return;cur=h;const m=em(h);for(const o of sk)o.material=m}}};return e}
 function makeAx(type,x,z,y){
  const T=TYPES[type],s=T.size,g=new THREE.Group(),mat=new THREE.MeshLambertMaterial({color:0x2a2533,flatShading:true});
  const add=(geom,m,sx,sy,sz,px,py,pz,hit)=>{const o=new THREE.Mesh(geom,m);o.scale.set(sx,sy,sz);o.position.set(px,py,pz);g.add(o);if(hit)hits.push(o);return o};
@@ -1164,7 +1186,7 @@ function makeAx(type,x,z,y){
  const sb=new THREE.Group(),bg=new THREE.Mesh(barG,barBgM),fill=new THREE.Mesh(barG,barM),bw=.9+s*.7;
  bg.scale.set(bw+.06,.13,1);bg.position.set(-bw/2-.03,0,-.001);fill.scale.set(bw,.07,1);fill.position.x=-bw/2;sb.add(bg,fill);scene.add(sb);sb.visible=!T.boss; // (a boss's shield is on its bar at the top)
  const e={ax:1,y,born:simT,vy:0,leap:0,type,T,g,mat,hits,legs:[],flt,hp:T.hp,sh:T.sh,shMax:T.sh,shT:9,sb,fill,bw,hh,bar,x,z,cd:T.lancer?1.6:0,flash:0,t:Math.random()*6,rise:0,side:Math.random()<.5?-1:1,face:Math.atan2(P.x-x,P.z-z),aim:0};
- hits.forEach(h=>h.userData.e=e);if(bar)bar.userData.bar=e;E.push(e);return e}
+ hits.forEach(h=>h.userData.e=e);if(bar)bar.userData.bar=e;skin(e,[g],bar?[bar,...flt]:flt,flt);E.push(e);return e}
 // the backstop's respawn: a Bloomhost enemy rises again at the hive nearest the player; an Axiarch warps in again
 // (a 1.5 s ring at least 15 m from the player); health and shields are kept
 // GA v0.7: an enemy that has got no closer along its route for 10 s respawns when you can't see it (off screen or behind
@@ -1291,12 +1313,19 @@ function makeEnemy(type,x,z,y){
  const legs=[];[[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([a,b])=>{const l=new THREE.Mesh(geo.leg,spM);l.scale.set(s*1.4,s*1.1,s*1.4);l.position.set(a*s*.75,s*.45,b*s*.55);l.rotation.z=a*.5;g.add(l);legs.push(l)});
  g.position.set(x,(y||0)-2*s,z);scene.add(g);
  const e={y:y||0,born:simT,vy:0,leap:0,type,T,g,mat,hits,legs,hp:T.hp,x,z,cd:T.ranged?1.5:0,flash:0,t:Math.random()*6,rise:0,side:Math.random()<.5?-1:1};
- hits.forEach(h=>h.userData.e=e);E.push(e);return e
+ hits.forEach(h=>h.userData.e=e);skin(e,[g],legs,legs);E.push(e);return e
 }
 // particles
-const ptG=new THREE.BoxGeometry(.16,.16,.16),ptM={};
-function burst(x,y,z,col,n,sp){const m=ptM[col]||(ptM[col]=new THREE.MeshBasicMaterial({color:col}));
- for(let i=0;i<n;i++){const p=new THREE.Mesh(ptG,m);p.position.set(x,y,z);scene.add(p);PT.push({m:p,vx:(Math.random()-.5)*sp,vy:Math.random()*sp,vz:(Math.random()-.5)*sp,life:.7})}}
+// (GA v0.13) one instanced mesh for all of them (one draw call); past PTN the oldest goes
+const PTN=600,ptC={},ptI=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.16,.16),new THREE.MeshBasicMaterial({color:0xffffff}),PTN);
+ptI.frustumCulled=false;ptI.count=0;ptI.visible=false;ptI.setColorAt(0,new THREE.Color(1,1,1));for(let i=0;i<PTN;i++)ptI.instanceMatrix.array[i*16+15]=1;scene.add(still(ptI));
+const ptCol=c=>ptC[c]||(ptC[c]=new THREE.Color(c).toArray());
+function updatePT(dt){const n0=PT.length;if(!n0){if(ptI.visible){ptI.visible=false;ptI.count=0}return}
+ const A=ptI.instanceMatrix.array,C=ptI.instanceColor.array;let n=0;
+ for(let i=0;i<n0;i++){const p=PT[i];p.vy-=(p.ng?0:15)*dt;p.x+=p.vx*dt;p.y=Math.max(.08,p.y+p.vy*dt);p.z+=p.vz*dt;p.life-=dt;if(p.life<=0)continue;PT[n]=p;if(n<PTN){const k=n*16,s=Math.max(.01,p.life/(p.l0||.7))*(p.sc||1);A[k]=A[k+5]=A[k+10]=s;A[k+12]=p.x;A[k+13]=p.y;A[k+14]=p.z;C[n*3]=p.c[0];C[n*3+1]=p.c[1];C[n*3+2]=p.c[2]}n++}
+ if(n>PTN)PT.splice(0,n-PTN);PT.length=n=Math.min(n,PTN);ptI.count=n;ptI.visible=n>0;ptI.instanceMatrix.updateRange.count=n*16;ptI.instanceColor.updateRange.count=n*3;ptI.instanceMatrix.needsUpdate=ptI.instanceColor.needsUpdate=true}
+function burst(x,y,z,col,n,sp){const c=ptCol(col);
+ for(let i=0;i<n;i++){PT.push({x,y,z,c,vx:(Math.random()-.5)*sp,vy:Math.random()*sp,vz:(Math.random()-.5)*sp,life:.7})}}
 function spark(pt){burst(pt.x,pt.y,pt.z,0x7cc8ff,5,5)} // a bullet on a shield or barrier: crisp blue chips
 // Axiarch warp-in: a flat, crisp ring on the ground for 1.5 s, then the warrior arrives (at least 15 m from the player)
 const ringG=new THREE.RingGeometry(1.45,1.8,40),ringIG=new THREE.RingGeometry(1.1,1.25,40),ringM=new THREE.MeshBasicMaterial({color:0xe8d596,side:THREE.DoubleSide});
@@ -1345,7 +1374,7 @@ function makeLF(type,x,z,y){const T=TYPES[type],g=new THREE.Group(),up=new THREE
  const mf=box(up,lfFl,type==='titan'?.35:.12,type==='titan'?.35:.12,type==='titan'?.35:.12,mzp[0],mzp[1],mzp[2]);mf.visible=false;
  y=y||0;g.position.set(x,y,z);scene.add(g);
  const e={lf:1,y,born:simT,vy:0,leap:0,type,T,g,up,mat,hits,legs:[],lg,mfm:mf,mf:0,hp:T.hp,x,z,cd:1,flash:0,t:Math.random()*6,rise:1,side:Math.random()<.5?-1:1,face:Math.atan2(P.x-x,P.z-z),aim:0,cr:0,crT:0,st:'out',stT:.7,mzp,hh,k,see:false,seen:-99};
- hits.forEach(h=>h.userData.e=e);E.push(e);return e}
+ hits.forEach(h=>h.userData.e=e);skin(e,[up,...lg],[mf]);E.push(e);return e}
 // the height of its gun above its feet (lower while crouched)
 const lfMy=e=>e.y+e.mzp[1]-(e.T.boss?0:.62*e.cr*e.k);
 function lfMuz(e,out){const [a,,c]=e.mzp,s=Math.sin(e.face),co=Math.cos(e.face);return out.set(e.x+co*a+s*c,lfMy(e),e.z-s*a+co*c)}
@@ -1677,7 +1706,7 @@ function makeQueen(x,z,y){const T=TYPES.queen,g=new THREE.Group(),mat=M(T.col),h
  [[-1,1],[1,1],[-1,0],[1,0],[-1,-1],[1,-1]].forEach(([a,b])=>{const l=new THREE.Group();l.position.set(a*.85,1.5,b*.85);g.add(l);const t=new THREE.Mesh(geo.leg,qDk);t.scale.set(2.4,1.3,2.4);t.position.set(a*.45,.25,0);t.rotation.z=-a*1.15;const s=new THREE.Mesh(geo.leg,qDk);s.scale.set(2,1.85,2);s.position.set(a*1.05,-.65,0);s.rotation.z=a*.12;l.add(t,s);legs.push(l)});
  g.position.set(x,y-6,z);scene.add(g);
  const e={y,born:simT,vy:0,leap:0,type:'queen',T,g,mat,hits,legs:[],lg:legs,sac,eg,hdM:hd,mzp:[0,2.1,2.5],hh:4.1,hp:T.hp,x,z,cd:1.5,flash:0,t:Math.random()*6,rise:0,side:1,face:Math.atan2(P.x-x,P.z-z),st:'adv',ph:0};
- hits.forEach(h=>h.userData.e=e);E.push(e);return e}
+ hits.forEach(h=>h.userData.e=e);skin(e,[g,...legs],[sac],[sac]);E.push(e);return e}
 function sacAt(e,out){e.g.updateMatrixWorld();return e.sac.getWorldPosition(out)}
 const sacV=new THREE.Vector3(),SACB=.9; // (GA v0.11) SACB: how far from the sac's surface a blast still counts as on it
 const sacHit=(e,pt,more)=>e.rise>=1&&sacAt(e,sacV).distanceTo(pt)<BSS.queen.sacR+(more||0);
@@ -1761,17 +1790,17 @@ function deathFx(e){const T=e.T,x=e.x,z=e.z,y=e.y,fl=floorL(x,z,y+.2),big=T.boss
 function updateFeel(dt){for(const k in DB){const B=DB[k],m=B.m;if(!B.a.length){if(m.visible){m.visible=false;m.count=0}continue}
   B.a=B.a.filter(p=>(p.t-=dt)>0);let i=0;for(const p of B.a){p.vy-=20*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const r=Math.min(p.sx,p.sz)*.6;if(p.y<p.fl+r&&p.vy<0){p.y=p.fl+r;p.vy*=-.3;p.vx*=.55;p.vz*=.55;p.w*=.4;if(Math.abs(p.vy)<1)p.vy=0}p.rx+=p.w*dt;p.ry+=p.w*.7*dt;
    const s=Math.min(1,p.t/.3);dbM.compose(dbP.set(p.x,p.y,p.z),dbQ.setFromEuler(dbE.set(p.rx,p.ry,0)),dbS.set(p.sx*s,p.sy*s,p.sz*s));m.setMatrixAt(i,dbM);m.setColorAt(i,dbC.setHex(p.c));i++}
-  m.count=i;m.visible=i>0;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
+  m.count=i;m.visible=i>0;m.instanceMatrix.updateRange.count=i*16;m.instanceColor.updateRange.count=i*3;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
  for(const s of SPL)if(s.t>0){s.t-=dt;if(s.t<2)s.o.material.opacity=Math.max(0,s.t/2);if(s.t<=0)s.o.visible=false}
  for(const b of BOD.slice()){b.t+=dt;const C=BODT,k=Math.min(1,b.t/(C.fall*(b.big?2:1))),q=k*k;b.g.rotation.x=-q*Math.PI/2;b.g.rotation.z=b.d*q*.12;if(b.y>b.fl){b.vy-=22*dt;b.y=Math.max(b.fl,b.y+b.vy*dt)}b.g.position.y=b.y+(b.big?.9:.18)*q;
-  const f=b.t-C.fall-C.lie*(b.big?2:1);if(f>0){if(!b.fd){b.fd=1;const M=BODM[b.sl];b.g.traverse(o=>{if(!o.isMesh)return;let m=M.get(o.material.type+o.material.color.getHex());if(!m){m=o.material.clone();m.transparent=true;M.set(o.material.type+o.material.color.getHex(),m)}o.material=m})}
+  const f=b.t-C.fall-C.lie*(b.big?2:1);if(f>0){if(!b.fd){b.fd=1;const M=BODM[b.sl];b.g.traverse(o=>{if(!o.isMesh)return;let m=M.get(o.material.type+o.material.color.getHex());if(!m){m=o.material.userData.em?emNew(0):o.material.clone();m.transparent=true;M.set(o.material.type+o.material.color.getHex(),m)}o.material=m})}
    BODM[b.sl].forEach(m=>m.opacity=Math.max(0,1-f/C.fade));if(f>=C.fade){scene.remove(b.g);BOD.splice(BOD.indexOf(b),1)}}}}
 // screen shake: the picture only (never the aim): a few centimetres and under a degree, gone in about a third of a second
 const SHK={k:0,t:0};
 function shake(a,x,y,z,r){if(!SET.shake)return;const d=x==null?0:Math.hypot(P.x-x,P.y-y,P.z-z),k=a*(1-d/(r||20));if(k>SHK.k)SHK.k=Math.min(1,k)}
 function feelReset(){for(const h of HD)h.t=0;for(const o of DN){o.t=0;o.e=null}for(const k in DB)DB[k].a=[];for(const s of SPL){s.t=0;s.o.visible=false}BOD.splice(0).forEach(b=>scene.remove(b.g));SHK.k=0;MK.kill=MK.head=0}
 // drawn once a frame: arcs, markers, numbers (frozen while paused)
-function feelHud(dt){const on=state==='play',W2=innerWidth/2,H2=innerHeight/2;if(FREEZE)dt=0;
+function feelHud(dt){const on=state==='play',W2=VW/2,H2=VH/2;if(FREEZE)dt=0;
  for(const h of HD){if(on&&h.t>0)h.t-=dt;const v=on&&h.t>0;put(h.el,'display',v?'block':'none');if(!v)continue;const a=dirTo(h.s),x=Math.sin(a)*(W2-34),y=-Math.cos(a)*(H2-34);put(h.el,'opacity',h.t<.25?String(Math.ceil(h.t*16)/4):'1');put(h.el,'transform',`translate(${Math.round(W2+x)}px,${Math.round(H2+y)}px) rotate(${Math.round(Math.atan2(x,-y)*180/Math.PI)}deg)`)}
  MK.kill-=dt;MK.head-=dt;put($('mkx'),'display',on&&MK.kill>0?'block':'none');put($('mkx'),'.hs',MK.hs);put($('mkh'),'display',on&&MK.head>0&&MK.kill<=0?'block':'none');
  for(const o of DN){if(on&&o.t>0)o.t-=dt;let v=on&&o.t>0&&SET.num&&o.v>=.5;if(v){DNP.set(o.x,o.y,o.z).project(cam);v=DNP.z<1&&Math.abs(DNP.x)<1.05&&Math.abs(DNP.y)<1.05}put(o.el,'display',v?'block':'none');if(!v){if(!(o.t>0))o.e=null;continue}
@@ -1924,10 +1953,10 @@ function shootBullets(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);const
  const spread=(G.sniper?(ZM.on?0:G.hip):G.spreadUp?G.spread+Math.min(G.spreadMax,SP.hold*G.spreadUp):G.spread)*rcM();
  if(G.assist&&touch&&!ZM.on){const a=aimTarget(true);if(a.assisted)base.copy(a.pt).sub(cam.position).normalize()}
  sr.set(1,0,0).applyQuaternion(cam.quaternion);su.set(0,1,0).applyQuaternion(cam.quaternion);
- const objs=E.flatMap(e=>barOn(e)?e.hits.concat(e.bar):e.hits).concat(obMeshes);let pinged=0,end=null;
+ let pinged=0,end=null;
  for(let n=0;n<(G.pellets||1);n++){const d=base.clone();if(spread){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*spread;d.addScaledVector(sr,Math.cos(a)*r).addScaledVector(su,Math.sin(a)*r).normalize()}
   ray.set(cam.position,d);ray.far=G.range||80;const seen=new Set();let left=G.pierce||0;end=null;
-  for(const h of ray.intersectObjects(objs,false)){const u=h.object.userData;
+  for(const h of castE(ray)){const u=h.object.userData;
    if(u.e){const e=u.e;if(seen.has(e)||e.hp<=0)continue;seen.add(e);const k=G.near?Math.max(0,Math.min(1,(G.range-h.distance)/(G.range-G.near))):1;if(k<=0)continue;
     if(G.knock&&(e.type==='swarmer'||e.type==='shardling')){e.x+=d.x*G.knock;e.z+=d.z*G.knock}
     hurtEnemy(e,G.dmg*k*headM(e,h.point,G),h.point,G.shMul);if(left--<=0){end=h.point;break}}
@@ -1939,7 +1968,7 @@ function shootBullets(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);const
 const barOn=e=>!!e.bar&&!(e.barT>0);
 // the Longshot's head zone, on every enemy: the top 30% of its body (its hit parts' height, measured where it stands now)
 const hbB=new THREE.Box3(),hbC=new THREE.Box3();
-function isHead(e,pt){if(e.hdM){hbB.makeEmpty();for(const h of e.hdM){if(!h.geometry.boundingBox)h.geometry.computeBoundingBox();hbB.union(hbC.copy(h.geometry.boundingBox).applyMatrix4(h.matrixWorld))}return hbB.expandByScalar(.1).containsPoint(pt)}
+function isHead(e,pt){hitsNow(e);if(e.hdM){hbB.makeEmpty();for(const h of e.hdM){if(!h.geometry.boundingBox)h.geometry.computeBoundingBox();hbB.union(hbC.copy(h.geometry.boundingBox).applyMatrix4(h.matrixWorld))}return hbB.expandByScalar(.1).containsPoint(pt)}
  hbB.makeEmpty();for(const h of e.hits){if(!h.geometry.boundingBox)h.geometry.computeBoundingBox();hbC.copy(h.geometry.boundingBox).applyMatrix4(h.matrixWorld);hbB.union(hbC)}
  return pt.y>=hbB.max.y-(hbB.max.y-hbB.min.y)*.3}
 // zoom (the Longshot): ~3.5x, a flat scope; zoomed you can't move, the left thumb fine-aims at 0.4x, the right side aims scaled to the zoom
@@ -1954,7 +1983,7 @@ const RK=[],rkG=new THREE.CylinderGeometry(.07,.07,.5,6),rkM=M(0x3a414a),rkF=new
 function fireRocket(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);flash.getWorldPosition(mz);const g=new THREE.Group(),b=new THREE.Mesh(rkG,rkM),f=new THREE.Mesh(boxG,rkF);b.rotation.x=Math.PI/2;f.scale.set(.1,.1,.12);f.position.z=.3;g.add(b,f);
  g.position.copy(mz);g.lookAt(mz.x+sv.x,mz.y+sv.y,mz.z+sv.z);g.rotateY(Math.PI);scene.add(g);RK.push({m:g,v:sv.clone().multiplyScalar(G.speed),life:3,tr:0,sh:SHOT})}
 function updateRockets(dt){for(const r of RK.slice()){const p=r.m.position,L=r.v.length()*dt;rd.copy(r.v).normalize();ray.set(p,rd);ray.far=L+.2;
-  const h=ray.intersectObjects(E.flatMap(e=>barOn(e)?e.hits.concat(e.bar):e.hits).concat(obMeshes),false)[0];r.life-=dt;
+  const h=castE(ray)[0];r.life-=dt;
   let at=null;if(h){at=h.point;const u=h.object.userData;if(u.bar&&u.bar.bar){u.bar.barT=GUNS.breacher.barDrop;u.bar.bar.visible=false;spark(at)}}
   else{p.addScaledVector(r.v,dt);if(r.life<=0||solidAt(p.x,p.y,p.z)||p.y<=floorL(p.x,p.z,p.y+.3)||!MAP.inArena(p.x,p.z,-1))at=p.clone()}
   if((r.tr-=dt)<=0&&!at){r.tr=.03;burst(p.x,p.y,p.z,0x8a8f96,1,1)}
@@ -1981,7 +2010,7 @@ const mkS=new THREE.MeshBasicMaterial({colorWrite:false,depthTest:false,depthWri
 function markEnemy(e,t){e.mkT=t;if(e.mk)return;e.mk=[];for(const h of e.hits)for(const [m,k,r] of [[mkS,1,8],[mkM,1.14,9]]){const o=new THREE.Mesh(h.geometry,m);o.position.copy(h.position);o.quaternion.copy(h.quaternion);o.scale.copy(h.scale).multiplyScalar(k);o.renderOrder=r;o.frustumCulled=false;h.parent.add(o);e.mk.push(o)}}
 function unmark(e){if(!e.mk)return;for(const o of e.mk)o.parent&&o.parent.remove(o);e.mk=null;e.mkT=0}
 function flareShot(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);const base=sv.clone();if(touch){const a=aimTarget(true);if(a.assisted)base.copy(a.pt).sub(cam.position).normalize()}
- ray.set(cam.position,base);ray.far=60;const h=ray.intersectObjects(E.flatMap(e=>barOn(e)?e.hits.concat(e.bar):e.hits).concat(obMeshes),false)[0];flash.getWorldPosition(mz);
+ ray.set(cam.position,base);ray.far=60;const h=castE(ray)[0];flash.getWorldPosition(mz);
  const end=h?h.point:cam.position.clone().addScaledVector(base,60),d=end.clone().sub(mz),len=d.length();d.normalize();FX.push({m:strip(flM,mz,d,len,.05),life:.1});if(!h)return;
  burst(end.x,end.y,end.z,0xff9a3d,6,4);const u=h.object.userData;if(u.bar){spark(end);return}
  if(u.e){u.e.fbT=G.fburnT;hurtEnemy(u.e,G.dmg*headM(u.e,end,G),end,G.shMul)}
@@ -1994,7 +2023,7 @@ function throwDisc(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);const ba
  DK.push({m:g,v:base.multiplyScalar(G.speed),life:3.5,b:0,hit:new Set(),sh:SHOT})}
 const dkN=new THREE.Vector3(),dkP=new THREE.Vector3();
 function updateDiscs(dt){const G=GUNS.disc;DSRC='disc';for(const k of DK.slice()){SHOT=k.sh;const p=k.m.position;k.m.rotation.y+=dt*30;k.life-=dt;let step=k.v.length()*dt,gone=k.life<=0;
-  for(let it=0;it<3&&step>1e-4&&!gone;it++){rd.copy(k.v).normalize();ray.set(p,rd);ray.far=step+.15;const h=ray.intersectObjects(obMeshes.concat(E.filter(barOn).map(e=>e.bar)),false)[0];
+  for(let it=0;it<3&&step>1e-4&&!gone;it++){rd.copy(k.v).normalize();ray.set(p,rd);ray.far=step+.15;const h=castB(ray)[0];
    const go=h?Math.max(0,h.distance-.15):step;dkP.copy(p);p.addScaledVector(rd,go);step-=go;
    for(const e of E){if(k.hit.has(e)||e.rise<1||e.hp<=0)continue;for(const t of [0,.5,1]){const x=dkP.x+(p.x-dkP.x)*t,y=dkP.y+(p.y-dkP.y)*t,z=dkP.z+(p.z-dkP.z)*t;
      if(Math.hypot(x-e.x,z-e.z)<e.T.r+.3&&y>e.y-.2&&y<e.y+e.T.size*2+.3){k.hit.add(e);tmp.set(x,y,z);hurtEnemy(e,G.dmg*headM(e,tmp,G),tmp);break}}}
@@ -2005,11 +2034,11 @@ function updateDiscs(dt){const G=GUNS.disc;DSRC='disc';for(const k of DK.slice()
 // enemy takes double damage from the next hit by any gun; Brutes and Bastions only slow (60% at most); Axiarch shields halve the
 // chill until they break; chill fades 0.25 s after the spray leaves
 function cryoTick(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);flash.getWorldPosition(mz);
- for(let i=0;i<2;i++){const c=[0xcfefff,0x9fd8ff][i],m=ptM[c]||(ptM[c]=new THREE.MeshBasicMaterial({color:c})),p=new THREE.Mesh(ptG,m);p.position.copy(mz);scene.add(p);
-  const v=sv.clone().multiplyScalar(11+Math.random()*3);v.x+=(Math.random()-.5)*3;v.y+=(Math.random()-.5)*2.4;v.z+=(Math.random()-.5)*3;PT.push({m:p,vx:v.x,vy:v.y,vz:v.z,life:.4,l0:.4,ng:1,sc:1.3})}
- const objs=obMeshes.concat(E.filter(barOn).map(e=>e.bar));
+ for(let i=0;i<2;i++){const c=ptCol([0xcfefff,0x9fd8ff][i]);
+  const v=sv.clone().multiplyScalar(11+Math.random()*3);v.x+=(Math.random()-.5)*3;v.y+=(Math.random()-.5)*2.4;v.z+=(Math.random()-.5)*3;PT.push({x:mz.x,y:mz.y,z:mz.z,c,vx:v.x,vy:v.y,vz:v.z,life:.4,l0:.4,ng:1,sc:1.3})}
+ const bars=E.filter(barOn).map(e=>e.bar);
  for(const e of E.slice()){if(e.rise<1||e.hp<=0)continue;tmp.set(e.x,e.y+e.T.size,e.z).sub(cam.position);const Ld=tmp.length();if(Ld>G.range+e.T.r||sv.angleTo(tmp)>G.cone)continue;
-  ray.set(cam.position,tmp.clone().normalize());ray.far=Ld;const h=ray.intersectObjects(objs,false)[0];if(h&&h.distance<Ld-e.T.r*.8)continue;
+  ray.set(cam.position,tmp.clone().normalize());ray.far=Ld;const h=castB(ray,bars)[0];if(h&&h.distance<Ld-e.T.r*.8)continue;
   const big=e.type==='brute'||e.type==='bastion'||e.T.boss;e.chS=simT;if(!(e.frz>0)){e.chl=(e.chl||0)+(1/G.rof)*(e.sh>0?.5:1);if(big)e.chl=Math.min(e.chl,G.frz*.999);else if(e.chl>=G.frz){e.frz=G.frzT;e.chl=0;LS.frz=(LS.frz||0)+1;if(e.line){scene.remove(e.line);e.line=null;e.aim=0}}}
   hurtEnemy(e,G.dmg,tmp.set(e.x,e.y+e.T.size,e.z),G.shMul,1)}}
 const chillMul=e=>e.frz>0?0:e.chl>0?1-GUNS.cryo.slow*Math.min(1,e.chl/GUNS.cryo.frz):1;
@@ -2025,10 +2054,10 @@ const scV=new THREE.Vector3(),scW=new THREE.Vector3();
 function scatterShot(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);const base=sv.clone(),o=cam.position;
  if(touch){const a=aimTarget(true);if(a.assisted)base.copy(a.pt).sub(o).normalize()}
  sr.set(1,0,0).applyQuaternion(cam.quaternion);su.set(0,1,0).applyQuaternion(cam.quaternion);
- const cov=obMeshes.concat(E.filter(barOn).map(e=>e.bar)),near=E.filter(e=>e.rise>=1&&e.hp>0&&Math.hypot(e.x-o.x,e.z-o.z)<G.range+2);let pinged=0;
+ const bars=E.filter(barOn).map(e=>e.bar),near=E.filter(e=>e.rise>=1&&e.hp>0&&Math.hypot(e.x-o.x,e.z-o.z)<G.range+2);let pinged=0;
  for(let n=0;n<G.pellets;n++){const d=base.clone(),a=(n+Math.random())/G.pellets*Math.PI*2,r=(.35+.65*Math.sqrt(Math.random()))*G.spread*rcM()*(n?1:0);
   d.addScaledVector(sr,Math.cos(a)*r).addScaledVector(su,Math.sin(a)*r).normalize();
-  ray.set(o,d);ray.far=G.range;const c=ray.intersectObjects(cov,false)[0],stop=c?c.distance:G.range;let best=null,bt=stop;
+  ray.set(o,d);ray.far=G.range;const c=castB(ray,bars)[0],stop=c?c.distance:G.range;let best=null,bt=stop;
   for(const e of near){if(e.hp<=0)continue;const R=e.T.r*.75+G.pr,y0=e.y+.1,y1=e.y+e.T.size*2; // the closest the pellet's line comes to the body's axis
    scV.set(e.x-o.x,0,e.z-o.z);const hz=Math.hypot(d.x,d.z)||1e-6,t=(scV.x*d.x+scV.z*d.z)/(hz*hz);if(t<=0||t>bt)continue;const y=o.y+d.y*t,px=o.x+d.x*t-e.x,pz=o.z+d.z*t-e.z;
    if(Math.hypot(px,pz)>R||y<y0-G.pr||y>y1+G.pr)continue;bt=t;best=e}
@@ -2037,11 +2066,11 @@ function scatterShot(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);const 
    if(k>.001)hurtEnemy(e,G.dmg*k*headM(e,scW,G),scW,G.shMul)}
   else if(c){if(c.object.userData.bar){spark(c.point);hitT=.06;if(!pinged++)snd('ping')}else burst(c.point.x,c.point.y,c.point.z,0xbbb3aa,2,3)}}}
 function flameTick(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);flash.getWorldPosition(mz);
- for(let i=0;i<3;i++){const c=[0xff9a3d,0xffd36b,0xe8461a][i],m=ptM[c]||(ptM[c]=new THREE.MeshBasicMaterial({color:c})),p=new THREE.Mesh(ptG,m);p.position.copy(mz);scene.add(p);
-  const v=sv.clone().multiplyScalar(13+Math.random()*4);v.x+=(Math.random()-.5)*3.5;v.y+=(Math.random()-.5)*3+.6;v.z+=(Math.random()-.5)*3.5;PT.push({m:p,vx:v.x,vy:v.y,vz:v.z,life:.42,l0:.42,ng:1,sc:1.6})}
- const objs=obMeshes.concat(E.filter(barOn).map(e=>e.bar));
+ for(let i=0;i<3;i++){const c=ptCol([0xff9a3d,0xffd36b,0xe8461a][i]);
+  const v=sv.clone().multiplyScalar(13+Math.random()*4);v.x+=(Math.random()-.5)*3.5;v.y+=(Math.random()-.5)*3+.6;v.z+=(Math.random()-.5)*3.5;PT.push({x:mz.x,y:mz.y,z:mz.z,c,vx:v.x,vy:v.y,vz:v.z,life:.42,l0:.42,ng:1,sc:1.6})}
+ const bars=E.filter(barOn).map(e=>e.bar);
  for(const e of E.slice()){if(e.rise<1||e.hp<=0)continue;tmp.set(e.x,e.y+e.T.size,e.z).sub(cam.position);const Ld=tmp.length();if(Ld>G.range+e.T.r||sv.angleTo(tmp)>G.cone)continue;
-  ray.set(cam.position,tmp.clone().normalize());ray.far=Ld;const h=ray.intersectObjects(objs,false)[0];if(h&&h.distance<Ld-e.T.r*.8)continue; // cover or a barrier in front shields it
+  ray.set(cam.position,tmp.clone().normalize());ray.far=Ld;const h=castB(ray,bars)[0];if(h&&h.distance<Ld-e.T.r*.8)continue; // cover or a barrier in front shields it
   e.burnT=G.burnT;hurtEnemy(e,G.dmg,tmp.set(e.x,e.y+e.T.size,e.z),G.shMul)}}
 function throwGrenade(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);flash.getWorldPosition(mz);const m=new THREE.Mesh(grG,grM);m.position.copy(mz);scene.add(m);
  const v=sv.clone().multiplyScalar(G.speed);v.y+=3.5;GR.push({m,v,life:4,sh:SHOT})}
@@ -2296,7 +2325,7 @@ function startWave(){W.n++;reachWave(W.n);const n=W.n,q=[],bs=n%BSS.every===0; /
  if(bs&&foe!=='lastfist')q.splice(Math.floor(q.length*.6),0,foe==='axiarchs'?'sovereign':'queen');
  W.q=q;W.spawnT=.5;banner('Wave '+n)}
 function reset(){E.slice().forEach(dropEnemy);FX.splice(0).forEach(f=>scene.remove(f.m));WP.splice(0).forEach(w=>{scene.remove(w.g);if(w.keep)scene.remove(w.keep.sb);if(w.pm)scene.remove(w.pm)});
- LG.splice(0).forEach(g=>{scene.remove(g.m);scene.remove(g.mk.g)});PODS.splice(0).forEach(p=>scene.remove(p.g));POOL.splice(0).forEach(p=>scene.remove(p.g));BAN.t=0;feelReset();Object.assign(CAMP,{x:0,z:0,t:0});LFG.t=0;SUPA=0;GFC.clear();respawns=0;GL.splice(0).forEach(g=>scene.remove(g.m));PT.splice(0).forEach(p=>scene.remove(p.m));
+ LG.splice(0).forEach(g=>{scene.remove(g.m);scene.remove(g.mk.g)});PODS.splice(0).forEach(p=>scene.remove(p.g));POOL.splice(0).forEach(p=>scene.remove(p.g));BAN.t=0;feelReset();Object.assign(CAMP,{x:0,z:0,t:0});LFG.t=0;SUPA=0;GFC.clear();respawns=0;GL.splice(0).forEach(g=>scene.remove(g.m));PT.length=0;
  Object.assign(P,{y:0,vy:0,jumps:0,ground:true,x:0,z:0,yaw:0,pitch:0,hp:100,rel:0,lastHurt:9,fcd:0,kills:0,hzT:0,eh:1.6,cr:0});$('crouch').classList.remove('on');sprEnd();Object.assign(SPR,{k:0,raise:0,q:0,lock:0});if(MAP.start)[P.x,P.z,P.y,P.yaw]=MAP.start;CT.length=0;RLOG.length=0;Object.assign(CB,{at:-9,hit:-99,walk:0,shot:0,mel:0,none:0});for(const k in RAMP)delete RAMP[k];resetHaz();U.t={};runReset();resetGuns();eqReset();clearCrate();GR.splice(0).forEach(g=>scene.remove(g.m));RK.splice(0).forEach(r=>scene.remove(r.m));DK.splice(0).forEach(k=>scene.remove(k.m));CH.on=0;CH.t=0;zoomSet(0);SP.spin=SP.hold=0;Object.assign(W,{n:0,q:[],spawnT:0,brk:2,clr:0,upT:0});upReset()}
 function hurtPlayer(d,src){if(state!=='play'||P.inv>0||PR.on)return;if(src)hitDir(src); // (GA v0.10.2) src: who or what did it ({x,z}); lava and deep water have none
  if(U.n('guard')&&d>=UPN.guardMin&&!(P.grd>0)){P.grd=UPN.guard;snd('ping');banner('Guard Plate blocked a hit',1);return}
@@ -2347,7 +2376,7 @@ function hurtEnemy(e,d,pt,shMul,soft){if(e.hp<=0){HEADQ=false;return}e.flash=.08
 // what the crosshair is on: the first enemy or cover along the centre ray, and on touch
 // the aim assist (an enemy within a small angle, nearer than any cover in the way)
 function aimTarget(assist){cam.updateMatrixWorld();ray.setFromCamera({x:0,y:0},cam);ray.far=80;
- const hits=ray.intersectObjects(E.flatMap(e=>barOn(e)?e.hits.concat(e.bar):e.hits).concat(obMeshes),false);
+ const hits=castE(ray);
  let h=hits[0],target=h&&h.object.userData.e,pt=h?h.point:null;
  if(h&&h.object.userData.bar)return {target:null,pt,bar:true}; // a Bastion's barrier stops the shot, and the aim assist never reaches past it
  if(!target&&touch){cam.getWorldDirection(fwd);let bestA=.075;
@@ -2358,14 +2387,30 @@ function fire(){if(L.swapT>0||P.rel>0||P.fcd>0)return;const id=curId(),G=GUNS[id
  L.ammo[id]--;newShot();P.fcd+=1/G.rof;if(P.fcd<0)P.fcd=1/G.rof;const rc=rcM();P.kick=G.kick*rc;P.pitch+=G.pk*rc*(.8+Math.random()*.4);if(G.jit)P.yaw+=(Math.random()-.5)*G.jit*rc;
  if(G.flame||G.cryo){if(G.cryo){cryoTick(G);if((L.ammo[id]%4)===0)snd('cryo')}else{flameTick(G);if((L.ammo[id]%3)===0)snd('flame')}}else{flashT=.05;if(!G.spin||L.ammo[id]%2===0)snd(G.snd);if(G.lob)throwGrenade(G);else if(G.rocket)fireRocket(G);else if(G.arc)arcShot(G);else if(G.flare)flareShot(G);else if(G.disc)throwDisc(G);else if(G.scat)scatterShot(G);else shootBullets(G);if(G.sniper&&L.ammo[id]>0)setTimeout(()=>snd('bolt'),450)}
  SHOT=null;if(L.ammo[id]===0)reload()}
-function spit(e,S){const s=e.T.size,m=new THREE.Mesh(geo.eye,poolM.clone());m.material.color.setHex(0x9dff4a);m.scale.setScalar(1.8);m.position.set(e.x,e.y+s*1.5,e.z);scene.add(m);
+function spit(e,S){const s=e.T.size,m=new THREE.Mesh(geo.eye,acidM);m.scale.setScalar(1.8);m.position.set(e.x,e.y+s*1.5,e.z);scene.add(m);
  if(S)tmp.set(S.x-e.x,S.y+.75-(e.y+s*1.5),S.z-e.z);else tmp.set(P.x-e.x,pyH(1.35)-(e.y+s*1.5),P.z-e.z);tmp.normalize().multiplyScalar(13);GL.push({m,v:tmp.clone(),life:3,by:e});snd('spit')}
 // Lancer: stops, shows a thin crisp red aim line at the player for 1 s, then fires a beam along that line.
 // The beam hits only if the player is still on the line and no cover is in the way.
 const LANCE={aim:1,range:45,width:.75,cd:3.4};
 const lineM=new THREE.MeshBasicMaterial({color:0xff2a2a}),beamM=new THREE.MeshBasicMaterial({color:0xffd0c8});
 const ro=new THREE.Vector3(),rd=new THREE.Vector3(),ray2=new THREE.Raycaster();
-function coverDist(from,dir,far){ray2.set(from,dir);ray2.far=far;const h=ray2.intersectObjects(obMeshes,false)[0];return h?h.distance:far}
+// (GA v0.13) the map's solids along a ray: a quick box test on each (world bounds kept on the mesh, `bb`) before three.js's exact one; the same hits
+// as intersectObjects in the same order. castE: your shots, enemies (and barriers up) near the line, then the map. castB: the map, then barriers.
+const cbB=new THREE.Box3(),cSort=(a,b)=>a.distance-b.distance;
+function obB(m){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();cbB.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);const a=cbB.min,b=cbB.max,p=.002;return m.bb=new Float64Array([a.x-p,b.x+p,a.y-p,b.y+p,a.z-p,b.z+p])}
+function castOb(r,out,near){const o=r.ray.origin,d=r.ray.direction,ox=o.x,oy=o.y,oz=o.z,ix=1/d.x,iy=1/d.y,iz=1/d.z;let best=r.far;
+ for(let i=0,L=obMeshes.length;i<L;i++){const m=obMeshes[i],b=m.bb||obB(m);let t0=0,t1=best+.01,a,c;
+  if(d.x){a=(b[0]-ox)*ix;c=(b[1]-ox)*ix;if(a>c){const q=a;a=c;c=q}if(a>t0)t0=a;if(c<t1)t1=c;if(t0>t1)continue}else if(ox<b[0]||ox>b[1])continue;
+  if(d.z){a=(b[4]-oz)*iz;c=(b[5]-oz)*iz;if(a>c){const q=a;a=c;c=q}if(a>t0)t0=a;if(c<t1)t1=c;if(t0>t1)continue}else if(oz<b[4]||oz>b[5])continue;
+  if(d.y){a=(b[2]-oy)*iy;c=(b[3]-oy)*iy;if(a>c){const q=a;a=c;c=q}if(a>t0)t0=a;if(c<t1)t1=c;if(t0>t1)continue}else if(oy<b[2]||oy>b[3])continue;
+  const n=out.length;m.raycast(r,out);if(near)for(let k=n;k<out.length;k++)if(out[k].distance<best)best=out[k].distance}
+ return best}
+const HITR=5; // nothing of an enemy is further than this from where it stands
+function castE(r){const out=[],o=r.ray.origin,d=r.ray.direction;for(const e of E){const m=e.g.matrixWorld.elements,x=m[12]-o.x,y=m[13]-o.y,z=m[14]-o.z,t=Math.max(0,x*d.x+y*d.y+z*d.z),a=x-d.x*t,b=y-d.y*t,c=z-d.z*t;if(a*a+b*b+c*c>HITR*HITR)continue;
+  hitsNow(e);for(const h of e.hits)h.raycast(r,out);if(barOn(e))e.bar.raycast(r,out)}
+ castOb(r,out);return out.sort(cSort)}
+function castB(r,bars){const out=[];castOb(r,out);for(const b of bars||E.filter(barOn).map(e=>e.bar))b.raycast(r,out);return out.sort(cSort)}
+const cdA=[];function coverDist(from,dir,far){ray2.set(from,dir);ray2.far=far;cdA.length=0;return castOb(ray2,cdA,1)}
 function strip(m,from,dir,len,w){const o=new THREE.Mesh(boxG,m);o.scale.set(w,w,len);o.position.copy(from).addScaledVector(dir,len/2);tmp.copy(from).addScaledVector(dir,len);o.lookAt(tmp);scene.add(o);return o}
 function lancerSees(e){ro.set(e.x,e.y+e.T.size*2.6,e.z);rd.set(P.x,pyH(1.35),P.z).sub(ro);const L=rd.length();rd.normalize();return coverDist(ro,rd,L)>=L-.4}
 function lancerAim(e){ro.set(e.x,e.y+e.T.size*1.9,e.z);rd.set(P.x,pyH(1.35),P.z).sub(ro).normalize();
@@ -2624,7 +2669,7 @@ $('go').addEventListener('click',startMatch);
 $('smR').addEventListener('click',sumTap(()=>{SET.map=SUM.d.map;SET.foe=SUM.d.foe;startMatch()}));
 $('smC').addEventListener('click',sumTap(toMenu));
 $('smM').addEventListener('click',sumTap(()=>$('back').click())); // the game's main menu, as Back to Extinction Event does
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+addEventListener('resize',()=>{VW=innerWidth;VH=innerHeight;renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 // loop
 const clock=new THREE.Clock();
 let simT=0;
@@ -2747,7 +2792,7 @@ cam.rotation.set(P.pitch,P.yaw,0);
 const EARW=[...document.querySelectorAll('.earw')],apos=new THREE.Vector3();
 function lastArrows(){const show=state==='play'&&W.n>0&&!W.q.length&&!WP.length&&E.length>0&&E.length<=3;
  EARW.forEach((el,i)=>{const e=show&&E[i];if(!e){put(el,'display','none');return}
-  apos.set(e.x,e.y+(e.hh||e.T.size*2.2)+.5,e.z).project(cam);const W2=innerWidth/2,H2=innerHeight/2,behind=apos.z>1;let x=apos.x,y=apos.y;if(behind){x=-x;y=-y}
+  apos.set(e.x,e.y+(e.hh||e.T.size*2.2)+.5,e.z).project(cam);const W2=VW/2,H2=VH/2,behind=apos.z>1;let x=apos.x,y=apos.y;if(behind){x=-x;y=-y}
   const on=!behind&&Math.abs(x)<.92&&Math.abs(y)<.85;let px,py,ang;
   if(on){px=W2+x*W2;py=H2-y*H2;ang=90}else{const k=1/Math.max(Math.abs(x)/.9,Math.abs(y)/.72,1e-6);px=W2+x*k*W2;py=H2-y*k*H2;ang=Math.atan2(-y,x)*180/Math.PI}
   put(el,'display','block');put(el,'transform',`translate(${Math.round(px)}px,${Math.round(py)}px) rotate(${Math.round(ang)}deg)`)})}
@@ -2766,7 +2811,7 @@ function frame(){requestAnimationFrame(frame);const f0=performance.now();
  put($('pause'),'display',paused?'block':'none');
  put($('pbtn'),'display',state==='play'||state==='paused'?'grid':'none');put(document.body,'.inplay',state==='play'||state==='paused'||state==='pick');
  if(state==='play'&&!paused&&!FREEZE)update(dt);else if(state!=='play'&&state!=='paused'&&state!=='pick'){P.yaw+=dt*.08;if(MAP.cam0)cam.position.set(...MAP.cam0);else cam.position.set(0,1.6,0);cam.rotation.set(.05,P.yaw,0)}
- for(const p of PT.slice()){p.vy-=(p.ng?0:15)*dt;p.m.position.x+=p.vx*dt;p.m.position.y=Math.max(.08,p.m.position.y+p.vy*dt);p.m.position.z+=p.vz*dt;p.life-=dt;p.m.scale.setScalar(Math.max(.01,p.life/(p.l0||.7))*(p.sc||1));if(p.life<=0){scene.remove(p.m);PT.splice(PT.indexOf(p),1)}}
+ updatePT(dt);
  halo.scale.setScalar(1+Math.sin(performance.now()/600)*.05);
  if(MAP.obeGrp.visible)MAP.obeFloat.forEach((f,i)=>{f.position.y=(f.userData.y0??9.2)+Math.sin(performance.now()/700+i)*.25;f.rotation.y+=dt*.6});
  lastArrows();
@@ -2786,6 +2831,7 @@ function frame(){requestAnimationFrame(frame);const f0=performance.now();
  feelHud(dt);if(MAP.cull)MAP.cull();shakeOn(dt);renderer.render(scene,cam);shakeOff();RC++;
  if(state==='play'){const w=performance.now()-f0;PERF.n++;PERF.ms+=w;PERF.max=Math.max(PERF.max,w)}}
 // every material compiled now (all maps, both factions' spawners, guns, crate) so nothing stalls when a map is picked or a match starts
+for(const id in MAPC)MAPC[id].ob.forEach(obB);
 {const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});renderer.compile(scene,cam);hid.forEach(o=>o.visible=false);
  for(const id in MAPC){useMap(id);renderer.render(scene,cam)}useMap(SET.map)} // and each map drawn once while hidden, so its first showing has nothing left to upload
 showLoad();frame();

@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.12.1**
+Version: **GA v0.13**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -806,6 +806,31 @@ Block "combat feel" in index.html. All flat with hard edges.
 - Checked by `node dev/feeltest.js [arc,mark,num,death,shake,shots,perf]`. Script time a frame in Arcology with a boss and 14 or more
   others, headless: Queen 3.2 ms (v0.10.1: 4.0), Sovereign 2.9 (2.9), Titan 3.8 (4.4); not measured on an iPhone.
 
+## Performance (GA v0.13)
+No gameplay change: the same seeded late wave gives the same state on v0.12.1 and v0.13 for every faction on both maps (`SAME=1 node dev/lateperf.js`).
+- Scene (`scene.matrixAutoUpdate` false, `still(o)`, `lazyG`, `lazyC`): three.js worked out about 3,000 positions a frame, most of them for hidden maps, hidden
+  collision parts and guns not in hand. Now a hidden group is skipped and a part that never moves is placed once.
+- Enemies (`em(hex)`, `emNew`, `EMS`): every enemy shares one material; colours are in the vertices, `un` marks unlit parts; the hit flash, chill and freeze swap
+  the material. Hit parts are hidden and placed only when a shot or a head check asks (`hitsNow`): anything new that reads `e.hits` must call it first.
+- Shots and sight lines (`castE`, `castB`, `coverDist`, `castOb`): a quick box test on every solid (`m.bb`) before the exact one, no lists built per call.
+- Particles: one instanced mesh (`ptI`, 600 at most). HUD: elements and the page size are kept (`$`, `VW`, `VH`), not asked for every frame.
+- `node dev/lateperf.js [maps] [foes] [frames] [folder] [prof]`: wave 15 with its boss, seeded; ms a frame, draw calls; `prof` lists the costliest functions.
+  Average of two 500-frame runs of each build taken in turn, headless (script time, not an iPhone's; busier machines read higher for both):
+
+| Late wave with boss | v0.12.1 ms | v0.13 ms | draw calls |
+|---|---|---|---|
+| Arcology, Bloomhost | 2.76 | 1.53 | 199 → 130 |
+| Arcology, Axiarchs | 1.90 | 1.30 | 181 → 125 |
+| Arcology, Last Fist | 2.26 | 1.42 | 218 → 95 |
+| Spire, Bloomhost | 1.81 | 1.14 | 138 → 91 |
+| Spire, Axiarchs | 1.47 | 1.01 | 102 → 84 |
+| Spire, Last Fist | 1.48 | 1.04 | 136 → 34 |
+
+- The combat-feel test's failures were all the test's: it timed effects by the wall clock while the game counts at most 50 ms a frame (on a busy machine they ran
+  long), and its Brute walked into a trench before the head shot. It now waits in game time (`gt`) and uses a fresh Brute.
+- Stall check on all 7 maps against all 3 factions, the player on the highest spot, waves 1, 4, 5 and 8 (the two maps v0.12 left out weren't written down):
+  every wave ended; the longest took 121 s, the longest time with nothing to shoot was 30 s.
+
 ## Embedding (GA v0.5)
 Only when the page runs in a same-origin frame (`window.parent !== window` and the
 parent's origin is ours, `EMB`); opened directly, nothing changes. Messages go to the
@@ -823,7 +848,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
 - `three.min.js` — three.js r128, bundled locally.
 - `screenshots/` — headless-browser screenshots.
-- `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js`, `equiptest.js` (v0.12) (each has its section above).
+- `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js`, `equiptest.js` (v0.12), `lateperf.js` (v0.13) (each has its section above).
 - `dev/` (GA v0.7) — the headless test bot, not part of the game: `kit.js` (serves this folder,
   opens a page at 844x390 with touch, deploys, drives the game fast through `GA.step`, a
   god-mode bot that shoots what it sees), `stuck.js` (10 waves per map and faction, stall
@@ -1006,6 +1031,8 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.13 — cleanup and performance: late waves take 30-45% less script time a frame, 18-75% fewer draw calls; the combat-feel test
+  fixed; stall check on every map; `dev/lateperf.js`.
 - GA v0.12.1 — three more items: Sentry Turret, Shield Wall, Stim; equipment crates; Extra Charge, Fast Refill, Big Bang; equipment in Practice and
   on the summary; wave 20 unlocks the starting equipment.
 - GA v0.12 — equipment: one slot beside the two guns, with the Frag Grenade; the Equipment button (G on desktop); `dev/equiptest.js`.
