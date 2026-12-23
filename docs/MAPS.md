@@ -792,6 +792,33 @@ in v3.18 resumes with it off.
   44 / 56%; Turtle 28%, Economist 33%; 470 of 578 sieges given up (as in 7h); stuck units in 6 matches. Dust Basin: 58 / 36 / 50%,
   2 draws, stuck units in 13 of 54, nearly all on the crater's rim by its openings.
 
+## 9a: Dust Basin's crater corners, the last left/right leans (v3.20)
+
+One switch, `REWORK.b9a` (src/sim/rework-9a.js), on by default, Test Range switch "Batch 9a corners". Off = v3.19 exactly (FP_V319);
+every switch on = FP_V320. The same batch turned the AI's decisions into dials and added the strategy search; neither changes play
+(docs/AI_SEARCH.md).
+
+**Dust Basin's corners.** 20 of 8a's 22 stuck units stood on the crater's rim by its two openings, where the cliff's edge made a
+staircase of square steps. The steps are now filled in for walking (`NAV9.dustbasin`, nine cells, and the same nine turned 180°), and
+the tip of the ridge across from it is blunted. Only the walking grid changes, by at most a cell or two (20 each); the picture is the same. The two outermost
+steps (x 1050 and 1070) stay as they were: opening them let armies cut in close to the crater's Ferals and lose 5 of 60 Marines on
+the way instead of 2.
+
+**Left/right leans** (`turn9a`, `east9a`; found by playing a match and its seat-swapped twin side by side, audit/sim/mirror9a.js). Seven places still favoured a compass direction instead of "forward" or "back". Each now turns with the side:
+
+| what | the lean |
+|---|---|
+| Axiarch warp-in | the search for a free spot began due east for both sides: forward for the west, backward for the east |
+| Axiarch Relay warp-in | the same |
+| the safe warp spot | a tie between two spots went to the same compass side |
+| the Beam, AI | equal sweeps always went to the one pointing due east |
+| expansion buildings | new units came out on the same compass side |
+| expansion pads | pads were filled in the same order, not the mirrored one; the claiming unit was picked the same way |
+| a new unit's place in the line | its sideways offset wasn't mirrored |
+
+They act on every map for the AI and the player alike, and none favours a faction by design; the first four are Axiarch code.
+Results: docs/BALANCE_AUDIT.md section 30.
+
 ## Later
 
 - An AI strategy search across the maps, then a re-balance.

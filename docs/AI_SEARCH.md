@@ -205,3 +205,35 @@ Known limits: scouting has one dial (how often); healing at home and repairs hav
 | skill.press | edge 1.6, edgeLate 0.8, late0 780, field 1.3, from 360, power true | edge 1.2, edgeLate 0.55, late0 720, field 0.9, from 270 | standard |
 | skill.raid | no | every 110, n 3 | yes |
 
+## 5. Fast matches
+
+`audit/sim/fast.js` loads the game's own rules for matches without drawing or sound; `audit/sim/farm.js` plays a list of matches with one process per core. A match comes out identical to the ordinary loader's (`tests/fast-9a.test.js`; all seven whole v3.19 fingerprints: `node audit/sim/fast-proof.js`). What was slow:
+
+- the ordinary test loader runs the game inside a sandbox where every lookup is slow;
+- units had different lists of fields, so the engine kept giving up its compiled code;
+- each unit's definition was worked out again on every use, and a side's whole view was redrawn even where nothing moved (both now kept while they stay true, `FAST`, in the game too);
+- each match started a new process and compiled the game again (5-8 s).
+
+Measure this machine: `node audit/sim/farm.js --bench frontier,classic --n 12`; the old way on an older build: add `--old` and `EE_HTML=old.html`.
+
+## 6. How the search works
+
+1. **Start (round 0).** For each faction: today's three Hard personalities, and the owner's twelve written as hand-made dial settings (`ROSTER` in `audit/sim/dial-space.js`).
+2. **Each round** makes nine new settings a faction: three at random (each dial has a 35% chance of being set), six by changing 3 to 8 dials of a good one, sometimes crossed with a second good one.
+3. **Every new setting plays 4 matches:** Frontier and Classic, both start sides. All new settings of a faction meet the same opponents on the same seeds. The three best with room for doubt play 8 more, up to 28.
+4. **Opponents:** today's Hard (each faction and personality in turn); from round 2 a third are the best settings found so far.
+5. **Score:** a win 1, a draw 0.3, a loss 0, plus four imaginary average matches so one lucky start can't top the list.
+6. **The best of each style is kept,** so one strong style can't push out the rest. Style is what a setting did, not what its dials say: first attack early (before 3:35), middle or late (after 4:30); few or many expansions (fewer than 3, or more); army money mostly air (25%+), siege (20%+), cheap units (45%+) or a normal line. The limits were set from the first 180 matches, before anything was searched.
+7. **Validation:** the three best settings of each faction (different styles first, at least 12 matches each) and today's Hard play the same 52 new matches: half Frontier, half Classic, both sides, all nine kinds of Hard opponent.
+
+A setting's search score is too kind to it (it was picked because it did well). Only the validation figures count.
+
+Rerun (stop it whenever you like; the same command goes on where it stopped):
+
+```
+node audit/sim/search9a.js --out audit/logs-p1/search9a --hours 3.7
+node audit/sim/search9a.js --out audit/logs-p1/search9a --validate 52
+node audit/sim/search9a.js --out audit/logs-p1/search9a --report
+```
+
+A new `--out` folder starts a new search. Every match is in `matches.jsonl`, every setting in `cands.jsonl`, the plan of each round in `rounds.jsonl`.
