@@ -22,12 +22,13 @@ function book(cands, ms) {
   return B;
 }
 const med = a => { a = a.filter(x => x !== null && x !== undefined).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : null; };
-// The style, from what it did (not from its dials): when it first attacked, how much it expanded, what it spent its army money on
+// The style, from what it did (not from its dials): when it first attacked, how much it expanded, what it spent its army money on.
+// The limits sit where the first 180 matches spread (about the lower quarter, the upper third)
 function styleOf(b) {
   const s = b.ms.map(r => r.sides[r.me]); if (!s.length) return null;
   const fa = med(s.map(x => x.first)), fr = b.ms.filter(r => r.sides[r.me].ex).map(r => r.sides[r.me].ex[0]), ex = fr.length ? fr.reduce((a, x) => a + x, 0) / fr.length : 0;
   const w = k => s.reduce((a, x) => a + x[k] * x.unitV, 0) / Math.max(1, s.reduce((a, x) => a + x.unitV, 0)), air = w('air'), siege = w('siege'), cheap = w('cheap');
-  return { at: fa === null ? 'never' : fa < 210 ? 'early' : fa < 420 ? 'mid' : 'late', ex: ex < 1.5 ? 'few' : 'many', army: air >= 0.3 ? 'air' : siege >= 0.3 ? 'siege' : cheap >= 0.45 ? 'swarm' : 'line', fa, exN: +ex.toFixed(1), air: +air.toFixed(2), siege: +siege.toFixed(2), cheap: +cheap.toFixed(2) };
+  return { at: fa === null ? 'never' : fa < 215 ? 'early' : fa < 270 ? 'mid' : 'late', ex: ex < 3 ? 'few' : 'many', army: air >= 0.25 ? 'air' : siege >= 0.2 ? 'siege' : cheap >= 0.45 ? 'swarm' : 'line', fa, exN: +ex.toFixed(1), air: +air.toFixed(2), siege: +siege.toFixed(2), cheap: +cheap.toFixed(2) };
 }
 const cell = b => `${b.style.at}/${b.style.ex}/${b.style.army}`;
 function elites(B, fac) { const E = {}; for (const b of B.values()) { if (b.c.fac !== fac || !b.n || b.c.today) continue; const k = cell(b); if (!E[k] || b.score > E[k].score) E[k] = b; } return Object.values(E).sort((a, b) => b.score - a.score || a.c.id - b.c.id); }
@@ -39,7 +40,7 @@ function plan(n, cands, B) {
     if (n === 0) { for (const k of HARD) mine.push({ today: k, base: k, set: {} }); for (const [name, c] of Object.entries(D.ROSTER)) mine.push({ ...c, root: name }); }
     else for (let i = 0; i < PER; i++) {
       if (i < Math.round(PER * 0.3) || !E.length) mine.push({ ...D.sample(R), root: 'random' });
-      else { const pick = () => E[Math.min(E.length - 1, Math.floor(R() * R() * Math.min(E.length, 8)))], p = pick(), m = pick(); mine.push({ ...D.mutate(R, p.c, m === p ? null : m), root: p.c.root, from: p.c.id }); }
+      else { const pick = () => E[Math.min(E.length - 1, Math.floor(R() * R() * Math.min(E.length, 8)))], p = pick(), m = pick(); mine.push({ ...D.mutate(R, p.c, m === p ? null : m.c), root: p.c.root, from: p.c.id }); }
     }
     for (const c of mine) { c.id = ++id; c.fac = fac; c.round = n; fresh.push(c); }
     // opponents of this round: one a map; after the first two rounds every third is the best found so far of another faction (or this one)
@@ -80,7 +81,8 @@ async function search(hours) {
 function top(B, fac, n) { const E = [...B.values()].filter(b => b.c.fac === fac && !b.c.today && b.n >= 12).sort((a, b) => b.score - a.score), out = [], used = new Set(); for (const b of E) { if (out.length < n && !used.has(cell(b))) { out.push(b); used.add(cell(b)); } } for (const b of E) if (out.length < n && !out.includes(b)) out.push(b); return out; }
 async function validate(n, k) { // each on n fresh matches: half a map, both seats, today's Hard: every faction and personality in turn; today's Hard itself on the same ones
   const cands = read('cands.jsonl'), B = book(cands, read('matches.jsonl')); let pick = read('finalists.json')[0];
-  if (!pick) { pick = Object.fromEntries(FA.map(fc => [fc, top(B, fc, k).map(b => b.c.id)])); fs.writeFileSync(f('finalists.json'), JSON.stringify(pick) + '\n'); }
+  if (pick && !FA.every(fc => pick[fc].length)) pick = null; // written before there was anything to pick
+  if (!pick) { pick = Object.fromEntries(FA.map(fc => [fc, top(B, fc, k).map(b => b.c.id)])); if (!FA.every(fc => pick[fc].length)) throw new Error('no setting has 12 matches yet: search first'); fs.writeFileSync(f('finalists.json'), JSON.stringify(pick) + '\n'); }
   const jobs = [];
   for (let i = 0; i < Math.ceil(n / 4); i++) for (const [mi, map] of MAPS.entries()) for (const me of [0, 1]) for (const fac of FA) {
     const of = FA[i % 3], o = { of, p: HARD[(i / 3 | 0) % 3] }, seed = 500000 + i * 10 + mi, why = 'validate';
