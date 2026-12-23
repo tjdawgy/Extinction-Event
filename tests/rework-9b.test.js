@@ -1,0 +1,47 @@
+// v3.21 (batch 9b): the new AI personalities (src/sim/ai-roster.js, docs/AI_SEARCH.md "9b"). Off = v3.20's AI: tests/determinism.test.js and
+// tests/slow/determinism-v320.test.js.
+const test = require('node:test'), assert = require('node:assert');
+const { loadFast } = require('../audit/sim/fast');
+const S = loadFast(1, { keys: false, exports: ['aiUpdate', 'visibleTo', 'side6Ai1', 'close9', 'aiDiff', 'WHO9', 'rwInit'] });
+const FAC = Object.keys(S.ROSTER9), ALL = FAC.flatMap(f => Object.keys(S.ROSTER9[f]).map(k => [f, k]));
+const make = (f, who, o = {}) => { S.reseed(1); const g = S.newGame(o.diff || 'hard', { seed: o.seed || 11, map: o.map || 'classic', autoPlayer: true, autoDiff: o.diff || 'hard', factions: [f, o.foe || 'lastfist'], who9: [who, null], persona: 'boomer', ...(o.rw ? { rework: o.rw } : {}) }); g.countdown = 0; return g; };
+const run = (g, T) => { while (!g.over && g.t < T) { S.update(g, S.TICK); g.events.length = 0; } return g; };
+test('every personality: its settings load, its name is known, and it plays', () => {
+  for (const [f, k] of ALL) {
+    const X = S.ROSTER9[f][k], g = make(f, k), Z = S.dial9(g, 0); assert.strictEqual(g.sides[0].persona.who9, k); assert.strictEqual(S.personaName(g.sides[0].persona), S.WHO9[k]);
+    for (const [d, v] of Object.entries(X.set)) { if (typeof v === 'object' && !Array.isArray(v)) for (const q in v) assert.strictEqual(Z[d][q], v[q], `${f} ${k} ${d}.${q}`); else assert.deepStrictEqual(JSON.parse(JSON.stringify(Z[d])), v, `${f} ${k} ${d}`); }
+    run(g, 90); assert.ok(Object.keys(g.stats.sides[0].bBuilt).length > 0, `${f} ${k} builds`);
+  }
+});
+test('a normal match picks from the faction\'s roster; a side named by the old way, or with the switch off, plays v3.20\'s AI', () => {
+  for (const f of FAC) {
+    const seen = new Set(); for (let i = 0; i < 60; i++) { const g = S.newGame('hard', { seed: 500 + i, map: 'classic', factions: ['lastfist', f] }); seen.add(g.sides[1].persona.who9); assert.strictEqual(g.sides[0].persona, undefined); }
+    assert.deepStrictEqual([...seen].sort(), Object.keys(S.ROSTER9[f]).sort(), f);
+    const off = S.newGame('hard', { seed: 1, map: 'classic', factions: ['lastfist', f], rework: { b9b: false } }); assert.ok(!off.sides[1].dials && !off.sides[1].persona.who9);
+    const old = S.newGame('hard', { seed: 1, map: 'classic', factions: ['lastfist', f], persona: 'turtle' }); assert.ok(!old.sides[1].dials && old.sides[1].persona.kind === 'turtle');
+  }
+});
+test('no hidden information: what a personality decides doesn\'t change when everything it can\'t see does', () => {
+  for (const [i, [f, k]] of ALL.entries()) for (const map of [['classic', 'dustbasin', 'twolane'][i % 3]]) {
+    let hidden = 0;
+    for (const at of [100, 180, 260]) {
+    const play = lie => {
+      const g = run(make(f, k, { map, foe: FAC[i % 3] }), at + i);
+      if (lie) { // the enemy's money, its unseen army gone, its unseen buildings changed
+        const hid = e => e.side === 1 && !S.visibleTo(g, 0, e); g.sides[1].res.c = 99999; g.sides[1].res.e = 9999; g.sides[1].stance = 'attack'; g.sides[1].persona.kind = 'turtle';
+        const n = g.ents.length; g.ents = g.ents.filter(e => !(e.kind === 'u' && hid(e))); lie.n += n - g.ents.length; for (const e of g.ents) if (e.kind === 'b' && hid(e)) { e.hp *= 0.5; e.upgrading = true; }
+      }
+      for (let q = 0; q < 3; q++) { g.sides[0].aiT = 0; g.sides[0].t7 = 0; S.side6Ai1(g, 0, S.TICK); }
+      const side = Object.assign({}, g.sides[0]); delete side.hq; delete side.slots;
+      return JSON.stringify([side, g.ents.filter(e => e.side === 0).map(e => [e.id, e.type, e.kind === 'b' ? [e.queue, e.upgrading, e.path] : [e.p7, e.po, e.holdU, e.tgt]])]);
+    };
+    const lie = { n: 0 }, a = play(null), b = play(lie); hidden += lie.n; assert.strictEqual(b, a, `${f} ${k} on ${map} at ${at}`);
+    }
+    assert.ok(hidden > 0, 'something was hidden');
+  }
+});
+test('closeAt: before its time the dials are as they are, after it the big siege needs only an even fight', () => {
+  const g = make('lastfist', null), Z = Object.assign({}, S.dial9(g, 0), { closeAt: 600, sgAhead: 2 });
+  g.t = 599; assert.strictEqual(S.close9(g, Z), Z); g.t = 600; const C = S.close9(g, Z); assert.ok(C.sgAhead < 1.2 && C.sgAgain <= 30 && Z.sgAhead === 2);
+  g.t = 1700; const T = S.dialsOf('boomer', 'Hard'); assert.strictEqual(S.close9(g, T), T, 'today\'s personalities never use it');
+});
