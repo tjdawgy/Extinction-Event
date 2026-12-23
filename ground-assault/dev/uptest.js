@@ -81,7 +81,7 @@ const K=require('./kit');const OUT=require('path').join(__dirname,'..','screensh
   GA.upReset();let rr=0,cards=0,dup=0;for(let i=0;i<6000;i++){const c=GA.upCards(false);cards+=c.length;if(new Set(c).size!==3)dup++;rr+=c.filter(x=>GA.UPS[x].rare).length}ck('rares appear less often (share of cards)',rr/cards>.1&&rr/cards<.14&&!dup,+(rr/cards).toFixed(3));
   let ok=1;for(let i=0;i<500;i++)if(!GA.upCards(true).every(x=>GA.UPS[x].rare))ok=0;ck('boss pick is rare-only',ok);
   // nothing left you can't take; everything taken -> no cards
-  {let bad=0;for(let r=0;r<200;r++){GA.upReset();for(let i=0;i<60;i++){const c=GA.upCards(i%5===4);if(!c.length)break;if(c.some(x=>!GA.upOk(x)))bad++;if(!GA.takeUp(c[Math.random()*c.length|0]))bad++}}ck('200 random runs to an empty pool: never a card you can\'t take',!bad&&GA.upCards(false).length===0)}
+  {let bad=0;for(let r=0;r<200;r++){GA.upReset();for(let i=0;i<90;i++){const c=GA.upCards(i%5===4);if(!c.length)break;if(c.some(x=>!GA.upOk(x)))bad++;if(!GA.takeUp(c[Math.random()*c.length|0]))bad++}}ck('200 random runs to an empty pool: never a card you can\'t take',!bad&&GA.upCards(false).length===0)}
   GA.upReset();return out});
  for(const [n,ok,x] of R)ck(n,ok,x);
  // Axiarch shields and Titan armour

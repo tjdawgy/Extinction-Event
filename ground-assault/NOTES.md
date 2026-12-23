@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.11.4**
+Version: **GA v0.13.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -746,9 +746,47 @@ Shredder; 10: the light gun from all of them; 15: any standard gun.
 - Saved as the wave starts, in localStorage `ga-unlocks` (`{"wave":12}`, the highest wave ever reached; try/catch, a broken save reads as none).
   A saved best counts too, so waves reached before v0.11.4 aren't lost. Practice unlocks nothing.
 - The choice is `g0` / `g1` in `ga-settings`; `loadout()` gives the Pistol or the Assault Rifle where the choice isn't unlocked.
-- The start screen has "Start with" and a button per slot that can be chosen (the picker `#ldp`), and "Next unlock: reach wave X" until wave 15. The
+- The start screen has "Start with" and a button per slot that can be chosen (the picker `#ldp`), and "Next unlock: reach wave X" until wave 20.
+  (GA v0.12.1) Wave 20: the starting equipment (`SET.eq`, `startEq()`, `#ld2`; the Frag Grenade until then). The
   summary lists the run's new unlocks (`unl`) in gold.
 - Test: `node dev/unlocktest.js [waves|picker|saves]`.
+
+## Equipment (GA v0.12)
+One slot beside the two guns, with charges (`EQ`: name, charges `n`, refill seconds `cd`, icon). `Q`: what you carry (`id`), charges left (`ch`), refill
+progress (`t`), the button held (`dn`, `hold`). Charges come back one at a time, also between waves. The icon and the count sit left of the gun names; the
+button shows them too, with a flat fill rising with the refill, and the seconds to the next charge when empty. It works while moving, sprinting, shooting,
+reloading and swapping; a throw ends the Longshot's zoom. A pause, a menu or the end of the run drops a held button without using anything.
+- Frag Grenade (2 charges, 30 s each; everyone starts with it; `FRAG`, `FR`): a press under 0.2 s (`EQH`) throws straight ahead (16 m/s plus 4 up, about
+  20 m on the flat with its bounces); held longer it shows the arc (flat strips) and a ring as wide as the blast where it goes off; letting go throws.
+  It bounces off floors, walls and ceilings (0.45 of its speed back), goes up low steps and slopes, passes through enemies, and goes off 2 s after the
+  throw: 110 damage in the middle, half at the edge, 4.5 m, 30% of it to you (Blast Shield halves that, as for the launcher). It flies in fixed steps
+  of 1/90 s, the same ones the arc is drawn with, so it goes off exactly on the marker.
+- (GA v0.12.1) Only the grenade is aimed; the other three work the moment the button is pressed. If there is no room (`placeSentry`, `placeWall`) a line
+  says so and no charge is used.
+- Sentry Turret (1 charge, 60 s; `SEN`, `SN`): put down 1.2 m ahead (nearer, or at your feet, where that spot isn't flat, open or dry). 300 health, 30 s, one
+  at a time. It turns to the nearest enemy it can see within 25 m, 5 rounds a second of 9 damage (a Bastion's barrier stops them). Swarmers and Brutes within
+  9 m and Spitters within 16 m go for it when it is nearer than you and in plain reach (`snDecoy`); Marines, Heavies and Snipers within 26 m shoot it when it
+  is clearly nearer than you or the only one they see (`snLF`); blasts, acid, stomps, stray globs and hazards hurt it. Axiarchs and bosses don't aim at it.
+- Shield Wall (1 charge, 50 s; `SWL`, `WL`): 4 x 2 m, 1.8 m ahead, across your view; 400 health, 20 s; the bar along its top is its health; a small flat
+  diamond marks a hit (the panel itself never flashes: you look through it). As many can stand as you have charges at most.
+  - Every enemy attack asks `wallSeg` / `wallRay` before it reaches you: rounds, the Sniper's laser line and shot, globs, the Lancer's beam (double damage to
+    it), grenades, shells and acid (`updateLG`; they go off on it, and are caught up to 1.8 m over its top on the way down), blasts beyond it, the Sovereign's
+    beam (260 a second or a shot). A new enemy attack must do the same. Your shots, grenades and turret ignore it, and you walk through it.
+  - Enemy sight ignores it, so soldiers go on shooting at it rather than waiting.
+  - Bodies can't pass (`wallPush`); a boss walks through and crushes it. The routes go round (`wallNodes`; `navFieldL` works them out with and without the
+    walls). Where that would cut ground off or be over 30 m longer (`F.wo`: a doorway, ramp or bridge), the routes stay as they were and whoever is held up
+    breaks it down (after 0.5 s; elsewhere after 2 s pressed on it). An enemy held up by a wall doesn't count as stuck (`wallHold`; one only queued near it for 20 s at most, one with
+    no route never: an exemption for those once stalled a wave). `WK` changes with every wall.
+- Stim (2 charges, 45 s; `STIM`): 30 health at once, 25% faster for 5 s; flat green bars at the screen's edges (`#stm`), 8 px for a moment, then 4.
+- Equipment crates: in one set in three (`EQODDS`), from wave 2, the last crate of a set of two or more holds equipment you don't carry; never the boss's reward,
+  and never a set's only crate. Its label is green. Taking it: full charges (`eqTake`); a turret or wall that stands stays.
+- Upgrades (common, up to 3 each): Extra Charge (+1, and one at once), Fast Refill (each x0.7 the time), Big Bang (+25% radius and damage each, for the Frag
+  Grenade and the Grenade Launcher, `bigG`; your own share stays the same; offered only while you carry one of them).
+- Practice: the item is picked in the panel and refills at once. The summary lists each item's uses, and kills for the grenade and the turret; a summary too long
+  for the screen draws in a little (`.dense`).
+- Damage counts as yours (numbers, markers, the summary's damage) but never as a gun shot (accuracy) or a top gun; kills are in `RUN.eqK`, uses in `RUN.eqU`.
+- Test: `node dev/equiptest.js [parts]` (`SHOTS=dir` for the pictures): layout, input, frag, fuzz, sentry, wall, stim, get (crates, upgrades, summary, unlock,
+  Practice), route (walls held in chokepoints; `MAPS`, `FOE`, `SPOT`), waves (3 waves on 3 maps a faction with every item), perf (Arcology).
 
 ## Combat feel (GA v0.10.2)
 Block "combat feel" in index.html. All flat with hard edges.
@@ -768,6 +806,60 @@ Block "combat feel" in index.html. All flat with hard edges.
 - Checked by `node dev/feeltest.js [arc,mark,num,death,shake,shots,perf]`. Script time a frame in Arcology with a boss and 14 or more
   others, headless: Queen 3.2 ms (v0.10.1: 4.0), Sovereign 2.9 (2.9), Titan 3.8 (4.4); not measured on an iPhone.
 
+## Performance (GA v0.13)
+No gameplay change: the same seeded late wave gives the same state on v0.12.1 and v0.13 for every faction on both maps (`SAME=1 node dev/lateperf.js`).
+- Scene (`scene.matrixAutoUpdate` false, `still(o)`, `lazyG`, `lazyC`): three.js worked out about 3,000 positions a frame, most of them for hidden maps, hidden
+  collision parts and guns not in hand. Now a hidden group is skipped and a part that never moves is placed once.
+- Enemies (`em(hex)`, `emNew`, `EMS`): every enemy shares one material; colours are in the vertices, `un` marks unlit parts; the hit flash, chill and freeze swap
+  the material. Hit parts are hidden and placed only when a shot or a head check asks (`hitsNow`): anything new that reads `e.hits` must call it first.
+- Shots and sight lines (`castE`, `castB`, `coverDist`, `castOb`): a quick box test on every solid (`m.bb`) before the exact one, no lists built per call.
+- Particles: one instanced mesh (`ptI`, 600 at most). HUD: elements and the page size are kept (`$`, `VW`, `VH`), not asked for every frame.
+- `node dev/lateperf.js [maps] [foes] [frames] [folder] [prof]`: wave 15 with its boss, seeded; ms a frame, draw calls; `prof` lists the costliest functions.
+  Average of two 500-frame runs of each build taken in turn, headless (script time, not an iPhone's; busier machines read higher for both):
+
+| Late wave with boss | v0.12.1 ms | v0.13 ms | draw calls |
+|---|---|---|---|
+| Arcology, Bloomhost | 2.76 | 1.53 | 199 → 130 |
+| Arcology, Axiarchs | 1.90 | 1.30 | 181 → 125 |
+| Arcology, Last Fist | 2.26 | 1.42 | 218 → 95 |
+| Spire, Bloomhost | 1.81 | 1.14 | 138 → 91 |
+| Spire, Axiarchs | 1.47 | 1.01 | 102 → 84 |
+| Spire, Last Fist | 1.48 | 1.04 | 136 → 34 |
+
+- The combat-feel test's failures were all the test's: it timed effects by the wall clock while the game counts at most 50 ms a frame (on a busy machine they ran
+  long), and its Brute walked into a trench before the head shot. It now waits in game time (`gt`) and uses a fresh Brute.
+- Stall check on all 7 maps against all 3 factions, the player on the highest spot, waves 1, 4, 5 and 8 (the two maps v0.12 left out weren't written down):
+  every wave ended; the longest took 121 s, the longest time with nothing to shoot was 30 s.
+
+## Enemy art (GA v0.13.1)
+Picture only: the same seeded late wave gives the same state on v0.13 and v0.13.1 (`dev/lateperf.js`, `hash`), and every hit part has the same shape, size and place.
+- `ART[type]`: a few merged meshes per type, one per moving part (body, head, arms, two sets of legs, sac, floating slabs, gun), written with the small builder
+  `artB` (`el` ellipsoid, `bx` box, `oc` octahedron, `co` limb or spike, `pr` bevelled slab), built once (`artOf`, warmed by `artWarm` when a wave starts) and shared by
+  every enemy of the type. Colours are in the vertices, about 60% unlit with each facet's shade baked in, so a team colour reads the same on every map; a crisp dark
+  outline is a slightly bigger inside-out shell in the same mesh. No glow, blur, halo or soft edge.
+- The old parts are gone except the hit parts, which stay hidden (`artOn`). **The art never moves a hit part**: `artPose` only moves its own meshes. New art should cover
+  the hit zones: heads in the top 30% (`isHead`), the Queen's sac at (0, 3, -1.15), radii 1.3 × 1.2 × 1.45.
+- Bloomhost: magenta chitin (`BH`) over dark flesh, bone spines and mandibles, yellow eyes; the Spitter's green sac; the Queen's pale orange sac with cream eggs.
+  Axiarchs: obsidian and pale gold slabs (`AX`), flat light lines ('S'): blue while the shield is up, dark once it is broken; the Bastion's barrier in a gold frame with
+  a crest. Last Fist: gunmetal powered armour under red plates (`LFC`), visor slits, pauldrons, power packs; the Medic white with green crosses (chest, pack, mast); the
+  Sniper's hood, cape and long rifle; the Heavy's rotary gun; the Titan's scowling visor and clawed feet.
+- Motion (`artPose`, from the enemy's own timers): walk or scuttle, idle sway, wind-up (`artWind`, 0 to 1; `AWU`: 0.42 s before a melee hit, 0.5 s before a shot, 0.4 s
+  before a burst; a Marine's throwing arm 0.35 s before a grenade, `artGren`), a lunge or recoil (`a.lu`), a flinch when hit (`a.fl`). It reads game state and never writes it,
+  and draws nothing from `Math.random` (that would change the fight).
+- Distance and view (`artSee`): past `ARL.far` 18 m (bosses 1.7×, farther through a scope) one simple mesh (a soldier three) without outlines, dark colours a step lighter
+  (`FARC`); wholly out of view nothing is drawn. Shield bars are two draws for all of them (`drawBars`). The Flare Pistol's outline follows the art (`artMark`).
+- Tests: `node dev/arttest.js [hits,wind,weak,waves] [folder of an older build]`; pictures: `node dev/artshots.js out [close,far,wind,wave] [foes]` (`screenshots/v0131-*`).
+- Late waves with a boss (`dev/lateperf.js`, the same fights on each build, 5 or 6 runs of 400 frames, the builds taken in turn, headless; not an iPhone's):
+
+  | Scene | v0.13 ms | v0.13.1 ms | Change | Draw calls (average) | Draw calls (most) |
+  |---|---|---|---|---|---|
+  | Arcology, Bloomhost | 1.68 | 1.64 | -3% | 173 → 122 | 189 → 139 |
+  | Arcology, Axiarchs | 1.37 | 1.38 | +1% | 120 → 96 | 136 → 111 |
+  | Arcology, Last Fist | 1.51 | 1.61 | +6% | 101 → 103 | 112 → 114 |
+  | The Spire, Bloomhost | 1.19 | 1.16 | -3% | 66 → 45 | 146 → 66 |
+  | The Spire, Axiarchs | 1.21 | 1.20 | -1% | 79 → 43 | 105 → 51 |
+  | The Spire, Last Fist | 1.03 | 1.04 | +2% | 27 → 27 | 61 → 61 |
+
 ## Embedding (GA v0.5)
 Only when the page runs in a same-origin frame (`window.parent !== window` and the
 parent's origin is ours, `EMB`); opened directly, nothing changes. Messages go to the
@@ -785,7 +877,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
 - `three.min.js` — three.js r128, bundled locally.
 - `screenshots/` — headless-browser screenshots.
-- `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js` (each has its section above).
+- `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js`, `equiptest.js` (v0.12), `lateperf.js` (v0.13), `arttest.js`, `artshots.js` (v0.13.1) (each has its section above).
 - `dev/` (GA v0.7) — the headless test bot, not part of the game: `kit.js` (serves this folder,
   opens a page at 844x390 with touch, deploys, drives the game fast through `GA.step`, a
   god-mode bot that shoots what it sees), `stuck.js` (10 waves per map and faction, stall
@@ -932,7 +1024,8 @@ the Bloomhost.
 
 ## Controls
 - Touch: left thumb moves (a joystick where it lands), drag on the right to aim, hold Fire
-  (and drag it) to shoot, Jump (tap twice for a double jump), Reload, Swap, Crouch, Pause.
+  (and drag it) to shoot, Jump (tap twice for a double jump), Reload, Swap, Crouch, Pause. The left thumb's own button is Equipment (GA v0.12, 64 px, above where
+  the stick usually lands, its middle about 105 px from the stick's): tap to use it, or hold to aim a grenade and let go to throw.
 - Buttons (right side; nothing overlaps at 667 x 375 or 844 x 390): Fire in the corner, Jump above it, Crouch (GA v0.9.2,
   52 px) left of Fire under Reload, Reload and Swap in a row above, Zoom (the Longshot) above Reload, Take above Swap. The
   ammo count and gun names sit left of Crouch (moved 58 px left in GA v0.9.2).
@@ -952,7 +1045,7 @@ the Bloomhost.
 - No jumping while shooting (GA v0.7): while Fire is held, Jump does nothing. Slide-to-jump
   from the Fire button (GA v0.2) is gone. Let go of Fire to jump.
 - Desktop: WASD, mouse to aim, click to shoot, Space to jump (nothing while the mouse button
-  is held; crouched: stands you up), R reload, Q / 1 / 2 / wheel swap, E take a crate, P pause. GA v0.9.2: hold Shift while
+  is held; crouched: stands you up), R reload, Q / 1 / 2 / wheel swap, E take a crate, G equipment (hold to aim a grenade), P pause. GA v0.9.2: hold Shift while
   moving forward to sprint (at once, no 0.15 s wait; letting Shift go ends it; after Fire or Zoom ends it, let Shift go first);
   C or Ctrl toggles crouch.
 - Measured (GA v0.9.2, headless 844 x 390 with touch, `dev/movetest.js`, `dev/movewaves.js`): sprint 11.0 m/s against 6.9
@@ -967,6 +1060,12 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.13.1 — new art and motion for every enemy and boss, wind-ups before every attack; `dev/arttest.js`, `dev/artshots.js`.
+- GA v0.13 — cleanup and performance: late waves take 30-45% less script time a frame, 18-75% fewer draw calls; the combat-feel test
+  fixed; stall check on every map; `dev/lateperf.js`.
+- GA v0.12.1 — three more items: Sentry Turret, Shield Wall, Stim; equipment crates; Extra Charge, Fast Refill, Big Bang; equipment in Practice and
+  on the summary; wave 20 unlocks the starting equipment.
+- GA v0.12 — equipment: one slot beside the two guns, with the Frag Grenade; the Equipment button (G on desktop); `dev/equiptest.js`.
 - GA v0.11.4 — unlocks: starting guns to choose from waves 5, 10 and 15; `dev/unlocktest.js`.
 - GA v0.11.3 — the Practice range: targets, dummies of every enemy, any gun in any slot, shields on/off, a damage-a-second readout;
   `dev/practest.js`.
