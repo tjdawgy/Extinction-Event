@@ -214,6 +214,15 @@ Known limits: scouting has one dial (how often); healing at home and repairs hav
 - each unit's definition was worked out again on every use, and a side's whole view was redrawn even where nothing moved (both now kept while they stay true, `FAST`, in the game too);
 - each match started a new process and compiled the game again (5-8 s).
 
+Matches an hour on this 4-core machine, the same 12 match-ups a map, nothing else running (audit/logs-p1/b9a/bench-*.txt; each average match length differs a little between the two builds):
+
+| map | v3.19, old way | v3.20 | |
+|---|---|---|---|
+| Frontier | 35 | 157 | 4.5× |
+| Classic | 275 | 804 | 2.9× |
+| Dust Basin | | 304 | |
+| Two-Lane, Three-Lane, Rift Canyon, Shattered Isles, The Citadel | | 347 to 455 | |
+
 Measure this machine: `node audit/sim/farm.js --bench frontier,classic --n 12`; the old way on an older build: add `--old` and `EE_HTML=old.html`.
 
 ## 6. How the search works
@@ -314,3 +323,15 @@ Counting yes and maybe: Last Fist 8, Bloomhost 7, Axiarchs 7.
 **Strong styles the pilot actually found:** Bloomhost Siege Master (proved), Bloomhost Armored Fist (likely). As good as today's Hard, not better: Last Fist Siege Master, Axiarch long range with air. Everything else is still open.
 
 **Needs new rules, not just dials (9b or later):** an Aggressor or Swarm that changes plan when its attack fails (only the Aggressor's leftover habit does so today), a Fortress Engineer that repairs, a Scoutmaster that chooses where to scout.
+
+## 9. What the full search (9b) would cost
+
+At these speeds one match on each of the eight maps from both sides (16 matches) takes about 3 minutes of this machine. The roster above has 22 faction and personality pairs.
+
+| option | what | matches | time |
+|---|---|---|---|
+| **Suggested** | search on four maps (Frontier, Dust Basin, Three-Lane, Classic): 8 settings a pair for 16 matches, the best 3 for 32 more; then validate each winner and today's Hard on all eight maps, 96 matches each | about 7,300 | about 24 hours |
+| Everything | search on all eight maps: 12 settings a pair for 16 matches, the best 4 for 48 more; validate 160 matches each | about 12,500 | about 37 hours |
+| Smallest | only the pairs with evidence so far (8 of them), as in the suggested option | about 2,900 | about 9 hours |
+
+Two changes to the method come first, whichever is chosen: compare each setting with today's Hard on the same seeds, and count a draw lower than 0.3. 96 matches give a win rate to about 10 points either way, 160 to about 8.
