@@ -3,12 +3,13 @@
 // same fight: `hash` is the state at the end (positions, health, shots), the same number = the same fight. ms: script time per frame (update + drawing).
 const K0=process.argv[5];if(K0)process.env.GA_ROOT=require('path').resolve(K0);const K=require('./kit');
 const [mp,fo,fr]=process.argv.slice(2);const MAPS=(mp||'arcology,spire').split(','),FOES=(fo||'bloomhost,axiarchs,lastfist').split(','),N=+fr||720,PROF=process.argv[6]==='prof';
-const INIT=ID=>{let s=1234567,s3=1;window.SEED=v=>{s=v};Math.random=()=>{if(ID&&(!window.INP||/three\.min/.test(new Error().stack.split('\n')[2])))return(s3=(s3*16807)%2147483647)/2147483647;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const INIT=()=>{let s=1234567,s3=1;window.SEED=v=>{s=v};window.RND3=()=>(s3=(s3*16807)%2147483647)/2147483647;Math.random=()=>{if(!window.INP)return RND3();s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  const now=performance.now.bind(performance),raf=window.requestAnimationFrame.bind(window);window.NOW=now;window.VT={on:0,t:0,cb:null};performance.now=()=>VT.on?VT.t:now();
  window.requestAnimationFrame=f=>{if(VT.on&&f.name==='frame'){VT.cb=f;return 1}return raf(f)};window.RAF=raf};
-// SAME=1: what three.js (ids) and the music draw from Math.random is kept out of the game's stream (slower, no use for timing): then an equal hash across versions means equal rules
+// What three.js (ids) and the music draw from Math.random is kept out of the game's stream, so an equal hash across versions means equal rules. SAME=1 also
+// prints a trace of the state every 40 frames, to find where two versions part.
 (async()=>{const br=await K.chromium.launch();const rows=[];
- for(const m of MAPS)for(const f of FOES){const ctx0=br.newContext.bind(br);br.newContext=async o=>{const c=await ctx0(o);await c.addInitScript(INIT,process.env.SAME?1:0);return c};const {page,ctx,errs}=await K.open(br);br.newContext=ctx0;await page.evaluate(async()=>{VT.t=1e6;VT.on=1;for(let i=0;i<8;i++)await new Promise(r=>RAF(r));SEED(99)});await K.deploy(page,m,f,2); // the game's loop waits for the pump from here on
+ for(const m of MAPS)for(const f of FOES){const ctx0=br.newContext.bind(br);br.newContext=async o=>{const c=await ctx0(o);await c.addInitScript(INIT);await c.route('**/three.min.js',async q=>{const a=await q.fetch();q.fulfill({response:a,body:(await a.text()).split('Math.random').join('RND3')})});return c};const {page,ctx,errs}=await K.open(br);br.newContext=ctx0;await page.evaluate(async()=>{VT.t=1e6;VT.on=1;for(let i=0;i<8;i++)await new Promise(r=>RAF(r));SEED(99)});await K.deploy(page,m,f,2); // the game's loop waits for the pump from here on
   const cdp=PROF?await ctx.newCDPSession(page):null;
   await page.evaluate(async([m,f])=>{const wait=()=>new Promise(r=>RAF(r));   SEED(99);GA.E.slice().forEach(GA.drop);GA.WP.splice(0).forEach(w=>GA.scene.remove(w.g));GA.W.q.length=0;GA.W.n=14;GA.startWave();GA.hold(0);
    const CAP=f==='bloomhost'?24:f==='axiarchs'?14:14,POOL={bloomhost:['swarmer','swarmer','swarmer','spitter','brute'],axiarchs:['shardling','shardling','lancer','bastion'],lastfist:['marine','marine','heavy','sniper','medic']}[f],BO={bloomhost:'queen',axiarchs:'sovereign',lastfist:'titan'}[f];

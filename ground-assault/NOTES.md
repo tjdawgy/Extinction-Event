@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.13**
+Version: **GA v0.13.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -831,6 +831,35 @@ No gameplay change: the same seeded late wave gives the same state on v0.12.1 an
 - Stall check on all 7 maps against all 3 factions, the player on the highest spot, waves 1, 4, 5 and 8 (the two maps v0.12 left out weren't written down):
   every wave ended; the longest took 121 s, the longest time with nothing to shoot was 30 s.
 
+## Enemy art (GA v0.13.1)
+Picture only: the same seeded late wave gives the same state on v0.13 and v0.13.1 (`dev/lateperf.js`, `hash`), and every hit part has the same shape, size and place.
+- `ART[type]`: a few merged meshes per type, one per moving part (body, head, arms, two sets of legs, sac, floating slabs, gun), written with the small builder
+  `artB` (`el` ellipsoid, `bx` box, `oc` octahedron, `co` limb or spike, `pr` bevelled slab), built once (`artOf`, warmed by `artWarm` when a wave starts) and shared by
+  every enemy of the type. Colours are in the vertices, about 60% unlit with each facet's shade baked in, so a team colour reads the same on every map; a crisp dark
+  outline is a slightly bigger inside-out shell in the same mesh. No glow, blur, halo or soft edge.
+- The old parts are gone except the hit parts, which stay hidden (`artOn`). **The art never moves a hit part**: `artPose` only moves its own meshes. New art should cover
+  the hit zones: heads in the top 30% (`isHead`), the Queen's sac at (0, 3, -1.15), radii 1.3 × 1.2 × 1.45.
+- Bloomhost: magenta chitin (`BH`) over dark flesh, bone spines and mandibles, yellow eyes; the Spitter's green sac; the Queen's pale orange sac with cream eggs.
+  Axiarchs: obsidian and pale gold slabs (`AX`), flat light lines ('S'): blue while the shield is up, dark once it is broken; the Bastion's barrier in a gold frame with
+  a crest. Last Fist: gunmetal powered armour under red plates (`LFC`), visor slits, pauldrons, power packs; the Medic white with green crosses (chest, pack, mast); the
+  Sniper's hood, cape and long rifle; the Heavy's rotary gun; the Titan's scowling visor and clawed feet.
+- Motion (`artPose`, from the enemy's own timers): walk or scuttle, idle sway, wind-up (`artWind`, 0 to 1; `AWU`: 0.42 s before a melee hit, 0.5 s before a shot, 0.4 s
+  before a burst; a Marine's throwing arm 0.35 s before a grenade, `artGren`), a lunge or recoil (`a.lu`), a flinch when hit (`a.fl`). It reads game state and never writes it,
+  and draws nothing from `Math.random` (that would change the fight).
+- Distance and view (`artSee`): past `ARL.far` 18 m (bosses 1.7×, farther through a scope) one simple mesh (a soldier three) without outlines, dark colours a step lighter
+  (`FARC`); wholly out of view nothing is drawn. Shield bars are two draws for all of them (`drawBars`). The Flare Pistol's outline follows the art (`artMark`).
+- Tests: `node dev/arttest.js [hits,wind,weak,waves] [folder of an older build]`; pictures: `node dev/artshots.js out [close,far,wind,wave] [foes]` (`screenshots/v0131-*`).
+- Late waves with a boss (`dev/lateperf.js`, the same fights on each build, 5 or 6 runs of 400 frames, the builds taken in turn, headless; not an iPhone's):
+
+  | Scene | v0.13 ms | v0.13.1 ms | Change | Draw calls (average) | Draw calls (most) |
+  |---|---|---|---|---|---|
+  | Arcology, Bloomhost | 1.68 | 1.64 | -3% | 173 → 122 | 189 → 139 |
+  | Arcology, Axiarchs | 1.37 | 1.38 | +1% | 120 → 96 | 136 → 111 |
+  | Arcology, Last Fist | 1.51 | 1.61 | +6% | 101 → 103 | 112 → 114 |
+  | The Spire, Bloomhost | 1.19 | 1.16 | -3% | 66 → 45 | 146 → 66 |
+  | The Spire, Axiarchs | 1.21 | 1.20 | -1% | 79 → 43 | 105 → 51 |
+  | The Spire, Last Fist | 1.03 | 1.04 | +2% | 27 → 27 | 61 → 61 |
+
 ## Embedding (GA v0.5)
 Only when the page runs in a same-origin frame (`window.parent !== window` and the
 parent's origin is ours, `EMB`); opened directly, nothing changes. Messages go to the
@@ -848,7 +877,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
 - `three.min.js` — three.js r128, bundled locally.
 - `screenshots/` — headless-browser screenshots.
-- `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js`, `equiptest.js` (v0.12), `lateperf.js` (v0.13) (each has its section above).
+- `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js`, `equiptest.js` (v0.12), `lateperf.js` (v0.13), `arttest.js`, `artshots.js` (v0.13.1) (each has its section above).
 - `dev/` (GA v0.7) — the headless test bot, not part of the game: `kit.js` (serves this folder,
   opens a page at 844x390 with touch, deploys, drives the game fast through `GA.step`, a
   god-mode bot that shoots what it sees), `stuck.js` (10 waves per map and faction, stall
@@ -1031,6 +1060,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.13.1 — new art and motion for every enemy and boss, wind-ups before every attack; `dev/arttest.js`, `dev/artshots.js`.
 - GA v0.13 — cleanup and performance: late waves take 30-45% less script time a frame, 18-75% fewer draw calls; the combat-feel test
   fixed; stall check on every map; `dev/lateperf.js`.
 - GA v0.12.1 — three more items: Sentry Turret, Shield Wall, Stim; equipment crates; Extra Charge, Fast Refill, Big Bang; equipment in Practice and
