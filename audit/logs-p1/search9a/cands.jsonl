@@ -1,0 +1,45 @@
+{"today":"boomer","base":"boomer","set":{},"id":1,"fac":"lastfist","round":0}
+{"today":"economist","base":"economist","set":{},"id":2,"fac":"lastfist","round":0}
+{"today":"turtle","base":"turtle","set":{},"id":3,"fac":"lastfist","round":0}
+{"base":"aggressor","set":{"opening":"pressure","upgrades":"army","earlyArmy":1,"waveSize":0.7,"attackEdge":0.8,"leadAt":240,"leadArmy":600,"leadEdge":1.1,"minArmy":300,"sgFrom":240,"sgMin":1000,"sgAhead":1.3,"contestAt":90,"contest":0.9,"exFrom":240,"exMax":2,"raid":1},"root":"Aggressor","id":4,"fac":"lastfist","round":0}
+{"base":"turtle","set":{"turrets":2,"exFrom":360,"exMax":2,"sgAhead":1.8,"lastCall":1020,"nodes.gun":1.7,"nodes.spring":1.6},"root":"Turtle","id":5,"fac":"lastfist","round":0}
+{"base":"economist","set":{"exFrom":120,"exMax":4,"exGap":75,"exPads":"eco","refineries":2,"massArmy":3500,"sgMin":2400,"nodes.ref":1.8},"root":"Economist","id":6,"fac":"lastfist","round":0}
+{"base":"trickster","set":{"opening":"greedy","upgrades":"greedy","raid":0.5,"flank":0.6,"feint":0.3,"exStrike":true,"exFrom":120,"exMax":3,"nodes.tower":1.5,"opportunist":true},"root":"Trickster","id":7,"fac":"lastfist","round":0}
+{"base":"boomer","set":{"opening":"armor","upgrades":"armor","mix.heavy":1.8,"mix.cheap":0.5,"mix.siege":1.3,"massArmy":3500,"sgMin":2600,"waveSize":1.3,"exFrom":180,"exMax":3},"root":"Armored Fist","id":8,"fac":"lastfist","round":0}
+{"base":"boomer","set":{"opening":"rush","upgrades":"infantry","mix.cheap":2.3,"mix.heavy":0.7,"mix.siege":0.5,"mix.air":0.4,"earlyArmy":1,"flush":400,"leadAt":240,"leadArmy":800,"sgFrom":300,"sgMin":1200,"exMax":3,"exFrom":180},"root":"Swarm","id":9,"fac":"lastfist","round":0}
+{"base":"boomer","set":{"mix.siege":2.3,"mix.cheap":1,"upgrades":"armor","sgNeed":800,"sgClear":1,"sgMin":2000,"sgTurn":2,"exFrom":180,"exMax":3,"nodes.gun":1.5,"nodes.tower":1.4},"root":"Siege Master","id":10,"fac":"lastfist","round":0}
+{"base":"boomer","set":{"scout":30,"counter":1.7,"nodes.tower":2,"raid":1,"exFrom":180,"exMax":3},"root":"Scoutmaster","id":11,"fac":"lastfist","round":0}
+{"base":"boomer","set":{"opportunist":true,"raid":0.5,"counterAttack":true,"leadAt":240,"leadArmy":700,"leadEdge":1.3,"engage":1.15,"pullBack":1.2,"sgAhead":1.8,"sgFrom":300,"sgMin":1200,"ferJoin":true},"root":"Opportunist","id":12,"fac":"lastfist","round":0}
+{"base":"economist","set":{"opening":"tech","upgrades":"air","mix.air":2.3,"mix.antiair":1.5,"mix.heavy":0.7,"massArmy":2500,"exFrom":180,"exMax":3},"root":"Air Superiority","id":13,"fac":"lastfist","round":0}
+{"base":"turtle","set":{"turrets":3,"exPads":"fort","exFrom":240,"exMax":3,"hold":"ramp","mix.siege":1.6,"sgAhead":2,"nodes.gun":2,"lastCall":1020,"massArmy":3500,"massBy":900},"root":"Fortress Engineer","id":14,"fac":"lastfist","round":0}
+{"base":"boomer","set":{"counter":1.3,"mix.siege":1.3,"mix.support":1.4,"mix.air":1.2,"sgNeed":400,"massArmy":3500,"exFrom":180,"exMax":3},"root":"Combined Arms","id":15,"fac":"lastfist","round":0}
+{"today":"boomer","base":"boomer","set":{},"id":16,"fac":"bloomhost","round":0}
+{"today":"economist","base":"economist","set":{},"id":17,"fac":"bloomhost","round":0}
+{"today":"turtle","base":"turtle","set":{},"id":18,"fac":"bloomhost","round":0}
+{"base":"aggressor","set":{"opening":"pressure","upgrades":"army","earlyArmy":1,"waveSize":0.7,"attackEdge":0.8,"leadAt":240,"leadArmy":600,"leadEdge":1.1,"minArmy":300,"sgFrom":240,"sgMin":1000,"sgAhead":1.3,"contestAt":90,"contest":0.9,"exFrom":240,"exMax":2,"raid":1},"root":"Aggressor","id":19,"fac":"bloomhost","round":0}
+{"base":"turtle","set":{"turrets":2,"exFrom":360,"exMax":2,"sgAhead":1.8,"lastCall":1020,"nodes.gun":1.7,"nodes.spring":1.6},"root":"Turtle","id":20,"fac":"bloomhost","round":0}
+{"base":"economist","set":{"exFrom":120,"exMax":4,"exGap":75,"exPads":"eco","refineries":2,"massArmy":3500,"sgMin":2400,"nodes.ref":1.8},"root":"Economist","id":21,"fac":"bloomhost","round":0}
+{"base":"trickster","set":{"opening":"greedy","upgrades":"greedy","raid":0.5,"flank":0.6,"feint":0.3,"exStrike":true,"exFrom":120,"exMax":3,"nodes.tower":1.5,"opportunist":true},"root":"Trickster","id":22,"fac":"bloomhost","round":0}
+{"base":"boomer","set":{"opening":"armor","upgrades":"armor","mix.heavy":1.8,"mix.cheap":0.5,"mix.siege":1.3,"massArmy":3500,"sgMin":2600,"waveSize":1.3,"exFrom":180,"exMax":3},"root":"Armored Fist","id":23,"fac":"bloomhost","round":0}
+{"base":"boomer","set":{"opening":"rush","upgrades":"infantry","mix.cheap":2.3,"mix.heavy":0.7,"mix.siege":0.5,"mix.air":0.4,"earlyArmy":1,"flush":400,"leadAt":240,"leadArmy":800,"sgFrom":300,"sgMin":1200,"exMax":3,"exFrom":180},"root":"Swarm","id":24,"fac":"bloomhost","round":0}
+{"base":"boomer","set":{"mix.siege":2.3,"mix.cheap":1,"upgrades":"armor","sgNeed":800,"sgClear":1,"sgMin":2000,"sgTurn":2,"exFrom":180,"exMax":3,"nodes.gun":1.5,"nodes.tower":1.4},"root":"Siege Master","id":25,"fac":"bloomhost","round":0}
+{"base":"boomer","set":{"scout":30,"counter":1.7,"nodes.tower":2,"raid":1,"exFrom":180,"exMax":3},"root":"Scoutmaster","id":26,"fac":"bloomhost","round":0}
+{"base":"boomer","set":{"opportunist":true,"raid":0.5,"counterAttack":true,"leadAt":240,"leadArmy":700,"leadEdge":1.3,"engage":1.15,"pullBack":1.2,"sgAhead":1.8,"sgFrom":300,"sgMin":1200,"ferJoin":true},"root":"Opportunist","id":27,"fac":"bloomhost","round":0}
+{"base":"economist","set":{"opening":"tech","upgrades":"air","mix.air":2.3,"mix.antiair":1.5,"mix.heavy":0.7,"massArmy":2500,"exFrom":180,"exMax":3},"root":"Air Superiority","id":28,"fac":"bloomhost","round":0}
+{"base":"turtle","set":{"turrets":3,"exPads":"fort","exFrom":240,"exMax":3,"hold":"ramp","mix.siege":1.6,"sgAhead":2,"nodes.gun":2,"lastCall":1020,"massArmy":3500,"massBy":900},"root":"Fortress Engineer","id":29,"fac":"bloomhost","round":0}
+{"base":"boomer","set":{"counter":1.3,"mix.siege":1.3,"mix.support":1.4,"mix.air":1.2,"sgNeed":400,"massArmy":3500,"exFrom":180,"exMax":3},"root":"Combined Arms","id":30,"fac":"bloomhost","round":0}
+{"today":"boomer","base":"boomer","set":{},"id":31,"fac":"axiarchs","round":0}
+{"today":"economist","base":"economist","set":{},"id":32,"fac":"axiarchs","round":0}
+{"today":"turtle","base":"turtle","set":{},"id":33,"fac":"axiarchs","round":0}
+{"base":"aggressor","set":{"opening":"pressure","upgrades":"army","earlyArmy":1,"waveSize":0.7,"attackEdge":0.8,"leadAt":240,"leadArmy":600,"leadEdge":1.1,"minArmy":300,"sgFrom":240,"sgMin":1000,"sgAhead":1.3,"contestAt":90,"contest":0.9,"exFrom":240,"exMax":2,"raid":1},"root":"Aggressor","id":34,"fac":"axiarchs","round":0}
+{"base":"turtle","set":{"turrets":2,"exFrom":360,"exMax":2,"sgAhead":1.8,"lastCall":1020,"nodes.gun":1.7,"nodes.spring":1.6},"root":"Turtle","id":35,"fac":"axiarchs","round":0}
+{"base":"economist","set":{"exFrom":120,"exMax":4,"exGap":75,"exPads":"eco","refineries":2,"massArmy":3500,"sgMin":2400,"nodes.ref":1.8},"root":"Economist","id":36,"fac":"axiarchs","round":0}
+{"base":"trickster","set":{"opening":"greedy","upgrades":"greedy","raid":0.5,"flank":0.6,"feint":0.3,"exStrike":true,"exFrom":120,"exMax":3,"nodes.tower":1.5,"opportunist":true},"root":"Trickster","id":37,"fac":"axiarchs","round":0}
+{"base":"boomer","set":{"opening":"armor","upgrades":"armor","mix.heavy":1.8,"mix.cheap":0.5,"mix.siege":1.3,"massArmy":3500,"sgMin":2600,"waveSize":1.3,"exFrom":180,"exMax":3},"root":"Armored Fist","id":38,"fac":"axiarchs","round":0}
+{"base":"boomer","set":{"opening":"rush","upgrades":"infantry","mix.cheap":2.3,"mix.heavy":0.7,"mix.siege":0.5,"mix.air":0.4,"earlyArmy":1,"flush":400,"leadAt":240,"leadArmy":800,"sgFrom":300,"sgMin":1200,"exMax":3,"exFrom":180},"root":"Swarm","id":39,"fac":"axiarchs","round":0}
+{"base":"boomer","set":{"mix.siege":2.3,"mix.cheap":1,"upgrades":"armor","sgNeed":800,"sgClear":1,"sgMin":2000,"sgTurn":2,"exFrom":180,"exMax":3,"nodes.gun":1.5,"nodes.tower":1.4},"root":"Siege Master","id":40,"fac":"axiarchs","round":0}
+{"base":"boomer","set":{"scout":30,"counter":1.7,"nodes.tower":2,"raid":1,"exFrom":180,"exMax":3},"root":"Scoutmaster","id":41,"fac":"axiarchs","round":0}
+{"base":"boomer","set":{"opportunist":true,"raid":0.5,"counterAttack":true,"leadAt":240,"leadArmy":700,"leadEdge":1.3,"engage":1.15,"pullBack":1.2,"sgAhead":1.8,"sgFrom":300,"sgMin":1200,"ferJoin":true},"root":"Opportunist","id":42,"fac":"axiarchs","round":0}
+{"base":"economist","set":{"opening":"tech","upgrades":"air","mix.air":2.3,"mix.antiair":1.5,"mix.heavy":0.7,"massArmy":2500,"exFrom":180,"exMax":3},"root":"Air Superiority","id":43,"fac":"axiarchs","round":0}
+{"base":"turtle","set":{"turrets":3,"exPads":"fort","exFrom":240,"exMax":3,"hold":"ramp","mix.siege":1.6,"sgAhead":2,"nodes.gun":2,"lastCall":1020,"massArmy":3500,"massBy":900},"root":"Fortress Engineer","id":44,"fac":"axiarchs","round":0}
+{"base":"boomer","set":{"counter":1.3,"mix.siege":1.3,"mix.support":1.4,"mix.air":1.2,"sgNeed":400,"massArmy":3500,"exFrom":180,"exMax":3},"root":"Combined Arms","id":45,"fac":"axiarchs","round":0}
