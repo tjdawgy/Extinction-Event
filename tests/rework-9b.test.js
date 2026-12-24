@@ -55,9 +55,9 @@ test('closeAt: before its time the dials are as they are, after it the big siege
   g.t = 599; assert.strictEqual(S.close9(g, Z), Z); g.t = 600; const C = S.close9(g, Z); assert.ok(C.sgAhead < 1.2 && C.sgAgain <= 30 && Z.sgAhead === 2);
   g.t = 1700; const T = S.dialsOf('boomer', 'Hard'); assert.strictEqual(S.close9(g, T), T, 'today\'s personalities never use it');
 });
-// Counterpart of rework-6i's air test (held off with b9b there): Bloomhost's Siege Master is a ground army built round the Bilecaster
-test('Bloomhost\'s Siege Master masses Bilecasters behind its ground army and builds next to no aircraft', () => {
+// Counterpart of rework-6i's air test (held off with b9b there): Bloomhost's Armored Fist is a ground army with Bilecasters behind it
+test('Bloomhost\'s Armored Fist masses Bilecasters behind its ground army and builds next to no aircraft', () => {
   const n = { siege: 0, air: 0, all: 0 };
-  for (const seed of [24, 28]) { const T = run(make('bloomhost', 'siege', { seed }), 900).stats.sides[0].built; for (const t in T) { const d = S.UDEF[t], v = d.cost ? T[t] * (d.cost.c + d.cost.e) : 0; n.all += v; if (d.air) n.air += v; if (S.mixOf9(t) === 'siege') n.siege += v; } }
+  for (const seed of [24, 28]) { const T = run(make('bloomhost', 'armor', { seed }), 900).stats.sides[0].built; for (const t in T) { const d = S.UDEF[t], v = d.cost ? T[t] * (d.cost.c + d.cost.e) : 0; n.all += v; if (d.air) n.air += v; if (S.mixOf9(t) === 'siege') n.siege += v; } }
   assert.ok(n.air < n.all * 0.1 && n.siege > n.all * 0.1, JSON.stringify(n));
 });
