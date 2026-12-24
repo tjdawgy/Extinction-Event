@@ -11623,7 +11623,7 @@ function close9(g, Z) {
    screen names (personaName); nothing shows it during a match. newGame(…, { who9: [west, east] }) names one (the harness). */
 REWORK.b9b = true; RW_KEYS.push('b9b');
 const rwB9b = g => !!(g && g.rw && g.rw.b9b);
-const WHO9 = { aggressor: 'The Aggressor', turtle: 'The Turtle', economist: 'The Economist', trickster: 'The Trickster', armor: 'The Armored Fist', swarm: 'The Swarm', siege: 'The Siege Master', air: 'The Air Superiority Commander', combined: 'The Combined Arms Commander' };
+const WHO9 = { aggressor: 'The Aggressor', turtle: 'The Turtle', economist: 'The Economist', trickster: 'The Trickster', armor: 'The Armored Fist', swarm: 'The Swarm', siege: 'The Siege Master', air: 'The Air Superiority Commander', combined: 'The Combined Arms Commander', boomer: 'The Boomer' };
 const ROSTER9 = {
   lastfist: {
     aggressor: { base: 'aggressor', set: { opening: 'rush', upgrades: 'infantry', earlyArmy: 1, waveSize: 0.7, attackEdge: 0.8, leadAt: 240, leadArmy: 600, leadEdge: 1.1, minArmy: 300, sgFrom: 240, sgMin: 1000, sgAhead: 1.3, contestAt: 90, contest: 0.9, exFrom: 240, exMax: 2, raid: 1, deadline: 420, turrets: 0, mix: { cheap: 1.9, air: 1.7 }, units: { rifle: 1, artillery: 3 }, engage: 1.15, nodes: { gun: 0.7 }, upgradeAt: -75, pathAir: 'B', feint: 0, fieldEdge: 0.85, counterAttack: false, attackAt: 0, openAt: 0 } }, // #180
@@ -11634,6 +11634,7 @@ const ROSTER9 = {
     air: { base: 'boomer', set: { opening: 'greedy', upgrades: 'air', refineries: 1, earlyArmy: 0.35, upgradeAt: -75, units: { leviathan: 2, aircraft: 1, interceptor: 2.4, titan: 2.8 }, mix: { air: 2, antiair: 1.4, siege: 0.9, heavy: 1 }, retreat: 0.8, sgMin: 3800, closeAt: 1080, nodes: { relay: 2, cache: 1.2 }, opportunist: true, hold: 'gate', flank: 0.4, fieldEdge: 1.3, abilities: 'trickster', pathAir: 'A', pathKeep: 1 } }, // #203
     combined: { base: 'boomer', set: { upgrades: 'greedy', flank: 0.4, units: { aircraft: 2.2 }, exFrom: 120, counter: 1.8, mix: { antiair: 0.8, cheap: 1, heavy: 1, siege: 1, air: 1, support: 1 }, scout: 50, opening: 'greedy' } }, // #210
     trickster: { base: 'boomer', set: { opening: 'greedy', upgrades: 'greedy', refineries: 1, earlyArmy: 0.35, upgradeAt: -75, raid: 0.5, flank: 0.6, feint: 0, hold: 'gate', mix: { air: 1.6 }, units: { aircraft: 2.8 }, armyFirst: false, abilities: 'economist', nodes: { spring: 1 }, retreat: 0.5, opportunist: true, exStrike: true, pathAir: 'A' } }, // #216
+    boomer: { base: 'boomer', set: {} }, // today's Boomer, unchanged: Last Fist's Combined Arms didn't beat it (23-40-1), so it stays
   },
   bloomhost: {
     economist: { base: 'boomer', set: { opening: 'greedy', upgrades: 'greedy', refineries: 1, earlyArmy: 0.4, upgradeAt: -75, exFrom: 90, exMax: 3, exPads: ['refinery', 'refinery', 'reactor', 'refinery'], nodes: { ref: 1.6 }, leadAt: 99999, leadArmy: 1900, sgMin: 3200, sgAgain: 90, closeAt: 960 } }, // #69
