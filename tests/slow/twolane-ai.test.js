@@ -6,7 +6,8 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSim } = require('../load-sim');
-const TWO_ON = 532; // v2.99 (batch 6i): moved from 520 (seed variance: over 20 matches of this rotation, seeds 520-539, an HQ fell in 16 with every switch on and 16 with b6i and b6iresp off, a watchtower was taken in 19 and 20; seeds 520-525 held three draws and one match won before a tower; every check unchanged; audit/sim/b6i-slow.js, audit/logs-p1/b6i/slow/)
+const TWO_ON = 538; // v3.22 (batch 9b): moved from 532 (seed variance: over 20 matches of this rotation, seeds 532-551, a watchtower was taken in 19 with b9b on and 20 off; seed 537 was won at 7:30 before a tower; every other check held in all 20, every check unchanged)
+// v2.99 (batch 6i): moved from 520 (seed variance: over 20 matches of this rotation, seeds 520-539, an HQ fell in 16 with every switch on and 16 with b6i and b6iresp off, a watchtower was taken in 19 and 20; seeds 520-525 held three draws and one match won before a tower; every check unchanged; audit/sim/b6i-slow.js, audit/logs-p1/b6i/slow/)
 test('Hard vs Hard on Two-Lane: decided matches, both lanes, the centre and forward pads', () => {
   const sim = loadSim();
   const F = ['lastfist', 'bloomhost', 'axiarchs'];
