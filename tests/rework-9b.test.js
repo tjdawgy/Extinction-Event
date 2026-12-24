@@ -31,23 +31,24 @@ test('Normal and Easy play the same plans with that difficulty\'s reactions, and
   }
 });
 test('no hidden information: what a personality decides doesn\'t change when everything it can\'t see does', () => {
-  for (const [i, [f, k]] of ALL.entries()) for (const map of [['classic', 'dustbasin', 'twolane'][i % 3]]) {
-    let hidden = 0;
+  let noUnits = 0; for (const [i, [f, k]] of ALL.entries()) for (const map of [['classic', 'dustbasin', 'twolane'][i % 3]]) {
+    let hidden = 0, bld = 0;
     for (const at of [100, 180, 260]) {
     const play = lie => {
       const g = run(make(f, k, { map, foe: FAC[i % 3] }), at + i);
       if (lie) { // the enemy's money, its unseen army gone, its unseen buildings changed
         const hid = e => e.side === 1 && !S.visibleTo(g, 0, e); g.sides[1].res.c = 99999; g.sides[1].res.e = 9999; g.sides[1].stance = 'attack'; g.sides[1].persona.kind = 'turtle';
-        const n = g.ents.length; g.ents = g.ents.filter(e => !(e.kind === 'u' && hid(e))); lie.n += n - g.ents.length; for (const e of g.ents) if (e.kind === 'b' && hid(e)) { e.hp *= 0.5; e.upgrading = true; }
+        const n = g.ents.length; g.ents = g.ents.filter(e => !(e.kind === 'u' && hid(e))); lie.n += n - g.ents.length; for (const e of g.ents) if (e.kind === 'b' && hid(e)) { e.hp *= 0.5; e.upgrading = true; lie.b++; }
       }
       for (let q = 0; q < 3; q++) { g.sides[0].aiT = 0; g.sides[0].t7 = 0; S.side6Ai1(g, 0, S.TICK); }
       const side = Object.assign({}, g.sides[0]); delete side.hq; delete side.slots;
       return JSON.stringify([side, g.ents.filter(e => e.side === 0).map(e => [e.id, e.type, e.kind === 'b' ? [e.queue, e.upgrading, e.path] : [e.p7, e.po, e.holdU, e.tgt]])]);
     };
-    const lie = { n: 0 }, a = play(null), b = play(lie); hidden += lie.n; assert.strictEqual(b, a, `${f} ${k} on ${map} at ${at}`);
+    const lie = { n: 0, b: 0 }, a = play(null), b = play(lie); hidden += lie.n; bld += lie.b; assert.strictEqual(b, a, `${f} ${k} on ${map} at ${at}`);
     }
-    assert.ok(hidden > 0, 'something was hidden');
+    assert.ok(bld > 0, 'enemy buildings were hidden'); if (!hidden) noUnits++;
   }
+  assert.ok(noUnits <= 1, 'enemy units were hidden from all but one at most (an early rush can see everything)');
 });
 test('closeAt: before its time the dials are as they are, after it the big siege needs only an even fight', () => {
   const g = make('lastfist', null), Z = Object.assign({}, S.dial9(g, 0), { closeAt: 600, sgAhead: 2 });
