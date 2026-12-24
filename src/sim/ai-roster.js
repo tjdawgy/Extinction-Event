@@ -1,4 +1,4 @@
-/* ---------- Batch 9b (v3.21): the new AI personalities (docs/AI_SEARCH.md, "9b") ----------
+/* ---------- Batch 9b (v3.21, v3.22): the new AI personalities (docs/AI_SEARCH.md, "9b") ----------
    One switch, REWORK.b9b (rwB9b), stored per game in g.rw, on by default, with a Test Range switch ("Batch 9b AI"). Off: v3.20's AI exactly.
    On: an AI side that wasn't given a personality by name (the harness, the tests) picks one from its faction's roster, ROSTER9, on its own
    seeded stream, and plays by that personality's dials (useDials9, src/sim/ai-dials.js). A personality is a set of decisions: no unit,
