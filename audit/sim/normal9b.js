@@ -1,0 +1,6 @@
+// Batch 9b: how far Hard is ahead of Normal, each personality against itself (Hard v Normal), 8 matches (four maps, both seats). Run from a build:
+//   node <build>/audit/sim/normal9b.js <out.jsonl>. Used once, to choose EXEC9 (src/sim/ai-roster.js): the lightest level at which Hard wins 65%.
+const fs = require('fs'), { runJobs } = require('./farm'), ROS = require('./fast').loadFast(1).ROSTER9, out = process.argv[2], J = [];
+const done = new Set(fs.existsSync(out) ? fs.readFileSync(out, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l).tag) : []);
+['classic', 'threelane', 'citadel', 'dustbasin'].forEach((map, mi) => { for (const f in ROS) for (const w of Object.keys(ROS[f])) for (const me of [0, 1]) { const tag = `${f}:${w}:${map}:${me}`, d = ['normal', 'normal']; d[me] = 'hard'; if (!done.has(tag)) J.push({ map, f: [f, f], p: [null, null], who: [w, w], d, me, seed: 1700000 + mi * 10, tag }); } });
+runJobs(J, { onResult: (r, j) => fs.appendFileSync(out, JSON.stringify({ tag: j.tag, me: j.me, map: j.map, w: r.w, t: r.t }) + '\n') }).then(() => { const R = fs.readFileSync(out, 'utf8').trim().split('\n').map(l => JSON.parse(l)), n = q => R.filter(q).length; console.log(out, 'Hard won', n(r => r.w === r.me), 'Normal won', n(r => r.w === 1 - r.me), 'draws', n(r => r.w !== 0 && r.w !== 1), 'of', R.length); });
