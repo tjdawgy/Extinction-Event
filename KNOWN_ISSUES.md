@@ -2,6 +2,16 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## The new AI personalities (v3.22, batch 9b): docs/AI_SEARCH.md "9b"
+- **Switch:** `REWORK.b9b` (on by default; Test Range "Batch 9b AI"); off = v3.20 exactly (FP_V320), except the crash fix below.
+- **Open (missed):**
+  - Last Fist's new Hard averages 37.5% against v3.20's Hard (bar 60%); its Aggressor (7%) and Turtle (17%) and the Axiarchs' Turtle (40%) are under the 45% bar. Without the Aggressor and Turtle Last Fist would average about 50%.
+  - Normal is about as strong as Hard (82% and 84% against v3.20's Normal); Easy < Normal < Hard holds for 8 of 15 personalities. Slowing Normal's decisions made it stronger.
+  - Frontier draws 16% in the final round-robin (bar 10%).
+- **For 9c:** between the new Hards Last Fist wins 25%, Bloomhost 63%, the Axiarchs 61%.
+- **Fixed, no switch:** a crash when a Bile Bloom killed a Ruinmaw with a swallowed unit inside (`update6h`).
+- **Not verified on a real iPhone:** how the personalities feel to play against; the "You faced" line.
+
 ## AI dials, the pilot strategy search, Dust Basin's corners, the last left/right leans (v3.20, batch 9a): docs/AI_SEARCH.md, docs/MAPS.md "9a", docs/BALANCE_AUDIT.md section 30
 - **Switch:** `REWORK.b9a` (on by default; Test Range "Batch 9a corners"); off = v3.19 exactly (FP_V319). The dials and the fast matches change nothing in play.
 - **Open (missed):**

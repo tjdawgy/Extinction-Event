@@ -1,6 +1,6 @@
 # Batch 9b: the search and the checks
 
-The search: 4896 matches, 276 settings, 13.5 hours. The checks: 1728 against today's Hard, 192 against today's Boomer, 0 for the difficulties, 0 in the round-robin. A draw counts as not won.
+The search: 4896 matches, 276 settings, 13.5 hours. The checks: 1728 against today's Hard, 192 against today's Boomer, 1080 for the difficulties, 1184 in the round-robin. A draw counts as not won.
 
 ## Against today's Hard, all eight maps
 
@@ -130,6 +130,65 @@ The search: 4896 matches, 276 settings, 13.5 hours. The checks: 1728 against tod
 - lastfist: 23-40-1, won 36% (25-48)
 - bloomhost: 56-6-2, won 88% (77-94)
 - axiarchs: 45-16-3, won 70% (58-80)
+
+## The difficulties, each against today's Normal (24 matches)
+
+|  | Easy | Normal | Hard | in order |
+| --- | --- | --- | --- | --- |
+| lastfist: Aggressor | 13% (4-31) | 46% (28-65) | 50% (31-69) | yes |
+| lastfist: Turtle | 13% (4-31) | 42% (24-61) | 58% (39-76) | yes |
+| lastfist: Armored Fist | 13% (4-31) | 92% (74-98) | 92% (74-98) | **no** |
+| lastfist: Siege Master | 13% (4-31) | 75% (55-88) | 79% (60-91) | yes |
+| lastfist: Combined Arms | 4% (1-20) | 79% (60-91) | 79% (60-91) | **no** |
+| lastfist: Boomer | 21% (9-40) | 88% (69-96) | 83% (64-93) | **no** |
+| bloomhost: Trickster | 21% (9-40) | 88% (69-96) | 96% (80-99) | yes |
+| bloomhost: Armored Fist | 17% (7-36) | 88% (69-96) | 92% (74-98) | yes |
+| bloomhost: Swarm | 8% (2-26) | 88% (69-96) | 96% (80-99) | yes |
+| bloomhost: Combined Arms | 38% (21-57) | 96% (80-99) | 92% (74-98) | **no** |
+| axiarchs: Turtle | 63% (43-79) | 88% (69-96) | 88% (69-96) | **no** |
+| axiarchs: Economist | 33% (18-53) | 96% (80-99) | 100% (86-100) | yes |
+| axiarchs: Trickster | 54% (35-72) | 96% (80-99) | 92% (74-98) | **no** |
+| axiarchs: Air Superiority | 17% (7-36) | 92% (74-98) | 67% (47-82) | **no** |
+| axiarchs: Combined Arms | 25% (12-45) | 79% (60-91) | 92% (74-98) | yes |
+| all | 23% (19-28) | 82% (78-86) | 84% (79-87) |  |
+
+## The round-robin among the new Hard personalities
+
+|  | all | classic | twolane | threelane | riftcanyon | isles | citadel | dustbasin | frontier |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| lastfist | 25% (22-28) | 10% | 11% | 32% | 35% | 26% | 24% | 26% | 31% |
+| bloomhost | 63% (59-66) | 76% | 68% | 69% | 64% | 53% | 69% | 59% | 42% |
+| axiarchs | 61% (57-64) | 70% | 74% | 47% | 53% | 68% | 60% | 60% | 54% |
+| draws | 4% | 0% | 1% | 3% | 1% | 3% | 1% | 5% | 16% |
+| matches | 1184 | 148 | 148 | 148 | 148 | 148 | 148 | 148 | 148 |
+
+Matchups (the first one's wins)
+
+|  | all | classic | twolane | threelane | riftcanyon | isles | citadel | dustbasin | frontier |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| lastfist v bloomhost | 25% (21-30) | 0-48-0 | 4-44-0 | 11-36-1 | 15-33-0 | 16-30-2 | 12-36-0 | 16-28-4 | 22-21-5 |
+| lastfist v axiarchs | 24% (21-28) | 11-49-0 | 8-50-2 | 24-35-1 | 23-36-1 | 12-45-3 | 14-45-1 | 12-46-2 | 12-40-8 |
+| bloomhost v axiarchs | 52% (46-57) | 19-21-0 | 16-24-0 | 25-12-3 | 23-17-0 | 17-23-0 | 25-15-0 | 24-14-2 | 16-14-10 |
+
+West won 49% (46-52), east 47% (44-50).
+
+Personalities (rough: few matches against each other one)
+
+- axiarchs: Economist 126-27-7, 79% (72-84)
+- axiarchs: Trickster 109-43-8, 68% (61-75)
+- bloomhost: Swarm 117-55-4, 66% (59-73)
+- bloomhost: Trickster 115-51-10, 65% (58-72)
+- bloomhost: Combined Arms 110-60-6, 63% (55-69)
+- bloomhost: Armored Fist 99-70-7, 56% (49-63)
+- axiarchs: Turtle 87-68-5, 54% (47-62)
+- axiarchs: Combined Arms 85-69-6, 53% (45-61)
+- axiarchs: Air Superiority 79-74-7, 49% (42-57)
+- lastfist: Armored Fist 52-89-3, 36% (29-44)
+- lastfist: Siege Master 44-90-10, 31% (24-39)
+- lastfist: Boomer 44-98-2, 31% (24-39)
+- lastfist: Combined Arms 38-98-8, 26% (20-34)
+- lastfist: Turtle 24-114-6, 17% (11-24)
+- lastfist: Aggressor 10-133-1, 7% (4-12)
 
 ## Dials that went with winning: all (276 settings; strength 3+ is likely real)
 

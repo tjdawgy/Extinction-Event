@@ -57,6 +57,8 @@ Times are in seconds, army values in credits and energy. "Never" is a time or si
 | `feint` | share of attacks that are feints | 0, 0.15, 0.3 |
 | `opportunist` | strikes weak spots it sees | yes, no |
 | `armyFirst` | never holds money back for buildings after its first four | yes, no |
+| `units` (v3.21) | a weight on single unit types, on top of `mix` | unit: weight |
+| `closeAt` (v3.21) | from this time it goes for the kill on an open map: the big siege needs no more than an even army | seconds, or never |
 | `scout` | seconds between scouting runs | 30 to 120 |
 | `nodes.ref` | worth of a Refinery node | 0.5 to 2 |
 | `nodes.tower` | worth of a Watchtower | 0.4 to 2 |
@@ -353,3 +355,50 @@ Two changes to the method come first, whichever is chosen: compare each setting 
 | All | 136-47-9 | 71% (64-77) |
 
 Against Last Fist 72%, Bloomhost 84%, the Axiarchs 56%; from the west 74%, from the east 68%.
+
+## 9b: the full search and the shipped roster (v3.22)
+
+Every table, per map and per personality, is in audit/logs-p1/search9b/report.md (`node audit/sim/report9b.js`). A draw counts as not won everywhere.
+
+**Size.** Search: 4,896 matches, 276 settings, six rounds, 13.5 hours (audit/sim/search9b.js). Checks (audit/sim/final9b.js): 1,728 against v3.20's Hard, 192 against today's Boomer, 1,080 for the difficulties, 360 on a slower Normal (audit/sim/normal9b.js), 1,184 in the round-robin.
+
+**The roster** (`ROSTER9`, src/sim/ai-roster.js), won against v3.20's Hard, 72 matches each on all eight maps:
+
+| faction | personality | setting | won (95%) |
+|---|---|---|---|
+| Last Fist | Aggressor | #180 | 7% (3-15) |
+| | Turtle | #183 | 17% (10-27) |
+| | Armored Fist | #193 | 58% (47-69) |
+| | Siege Master | #38 | 51% (40-63) |
+| | Combined Arms | #210 | 46% (35-57) |
+| | Boomer | unchanged | 46% (35-57) |
+| Bloomhost | Trickster | #223 | 71% (59-80) |
+| | Armored Fist | #230 | 78% (67-86) |
+| | Swarm | #232 | 61% (50-72) |
+| | Combined Arms | #242 | 68% (57-78) |
+| Axiarchs | Turtle | #127 | 40% (30-52) |
+| | Economist | #255 | 71% (59-80) |
+| | Trickster | #258 | 81% (70-88) |
+| | Air Superiority | #266 | 58% (47-69) |
+| | Combined Arms | #271 | 54% (43-65) |
+
+Faction averages: Last Fist 37.5% (33-42; v3.20's Hard on the same matches 35%), Bloomhost 69% (64-75; 31%), the Axiarchs 61% (56-66; 56%).
+
+**Left out.** Early in the search: the Bloomhost and Axiarch Aggressors (1-24-1 each). More than 10 points behind the faction's best: Last Fist's Trickster (32%), the Axiarchs' Armored Fist (60%). Too alike (armies overlap 80% or more by money, first attacks within 45 s, expansions within 0.7): Last Fist's Economist and Air Superiority (into the Boomer), Bloomhost's Economist (into Combined Arms) and Siege Master, #57's successor (into the Trickster).
+
+**The Boomer** left Bloomhost (Combined Arms beat it 56-6-2) and the Axiarchs (45-16-3), and stays in Last Fist (Combined Arms lost 23-40-1).
+
+**Difficulties.** Hard is the settings above; Normal and Easy (`set9b`) keep the plans and take that difficulty's reactions, mistakes, gathering and judgement of a fight. Against v3.20's Normal, all 15 together: Easy 23% (19-28), Normal 82% (78-86), Hard 84% (79-87); 24 matches each. Easy is the weakest for every personality; Hard scored above Normal for only 8 of 15. A Normal that decides every 2 s was tried and came out stronger (Hard against its own Normal 55-58-7 as built, 42-70-8 and 44-67-9 slower), so it was removed. What sets Easy apart, and could set Normal apart: army cap, units per order, highest tier, wave size, economy, upgrade start.
+
+**Round-robin** of the new Hard personalities, 2 matches a pairing and map (faction figures count; single personalities are rough):
+
+| | all | Classic | Two-Lane | Three-Lane | Rift | Isles | Citadel | Dust | Frontier |
+|---|---|---|---|---|---|---|---|---|---|
+| Last Fist | 25% (22-28) | 10 | 11 | 32 | 35 | 26 | 24 | 26 | 31 |
+| Bloomhost | 63% (59-66) | 76 | 68 | 69 | 64 | 53 | 69 | 59 | 42 |
+| Axiarchs | 61% (57-64) | 70 | 74 | 47 | 53 | 68 | 60 | 60 | 54 |
+| draws | 4% | 0 | 1 | 3 | 1 | 3 | 1 | 5 | 16 |
+
+Last Fist beat Bloomhost in 25% and the Axiarchs in 24%; Bloomhost beat the Axiarchs in 52%. West 49%, east 47%.
+
+**Dials that went with winning** (all factions; association, not proof): the greedy opening (+10 points; the two-vehicle-building one -27), `armyFirst` (+11 against +3), a few raids rather than many (`raid` 0.5), no signature building (`sig` 0), a larger lead before massing (`massEdge`).
