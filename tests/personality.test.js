@@ -14,7 +14,7 @@ test('every personality exists at every difficulty; each match rolls one; it can
     assert.strictEqual(g.sides[1].persona.kind, p);
     run(g, 20); // plays without errors
   }
-  const seen = new Set(); for (let i = 0; i < 60; i++) seen.add(sim.newGame('normal').sides[1].persona.kind);
+  const seen = new Set(); for (let i = 0; i < 60; i++) seen.add(sim.newGame('normal', { rework: { b9b: false } }).sides[1].persona.kind); // v3.22: b9b held off (intended: the new personalities bring their own dials; counterpart in rework-9b.test.js)
   assert.strictEqual(seen.size, 4, 'random rolls cover all four');
 });
 

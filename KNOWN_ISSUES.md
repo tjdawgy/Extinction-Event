@@ -9,6 +9,7 @@ Issues found during testing that are deliberately deferred. Each lists the step 
   - Normal is about as strong as Hard (82% and 84% against v3.20's Normal); Easy < Normal < Hard holds for 8 of 15 personalities. Slowing Normal's decisions made it stronger.
   - Frontier draws 16% in the final round-robin (bar 10%).
 - **For 9c:** between the new Hards Last Fist wins 25%, Bloomhost 63%, the Axiarchs 61%.
+- **Flags:** on Shattered Isles the new personalities take a cliff island by air in 9 of 20 test matches (v3.20's AI 14), as fewer of them build aircraft; a failed Aggressor rush can cost Last Fist its base before 7:00 (2 of 20 on Dust Basin, Normal).
 - **Fixed, no switch:** a crash when a Bile Bloom killed a Ruinmaw with a swallowed unit inside (`update6h`).
 - **Not verified on a real iPhone:** how the personalities feel to play against; the "You faced" line.
 

@@ -25,13 +25,13 @@ test('Part 0: a Normal or Hard AI rolls each building\'s T2 path once per match 
   assert.strictEqual(s.PATHROLL.keep, 0.6);
   let keep = 0, n = 0;
   for (let seed = 1; seed <= 200; seed++) {
-    const g = s.newGame('hard', { seed, factions: ['lastfist', 'lastfist'] });
+    const g = s.newGame('hard', { seed, factions: ['lastfist', 'lastfist'], rework: { b9b: false } }); // v3.22: b9b held off (intended: the new personalities bring their own dials; counterpart in rework-9b.test.js)
     const p = s.aiPathRoll(g, 1, 'barracks', 'A'); n++; if (p === 'A') keep++;
     assert.strictEqual(s.aiPathRoll(g, 1, 'barracks', 'A'), p, 'rolled once per match');
   }
   assert.ok(keep / n > 0.5 && keep / n < 0.7, `the persona's path ${keep} of ${n}`);
   // through aiPickPath: Easy follows the persona; Hard rolls (seed 3 here rolls the other path for the factory)
-  const pick = (diff, seed) => { const g = s.newGame(diff, { seed, factions: ['lastfist', 'lastfist'] }); const b = g.ents.find(e => e.side === 1 && e.type === 'hq'); const fake = { type: 'factory', side: 1 }; return [g, s.aiPickPath(g, 1, fake, { paths: { factory: 'A' } }, [])]; };
+  const pick = (diff, seed) => { const g = s.newGame(diff, { seed, factions: ['lastfist', 'lastfist'], rework: { b9b: false } }); const b = g.ents.find(e => e.side === 1 && e.type === 'hq'); const fake = { type: 'factory', side: 1 }; return [g, s.aiPickPath(g, 1, fake, { paths: { factory: 'A' } }, [])]; };
   let other = 0; for (let seed = 1; seed <= 40; seed++) { const [, p] = pick('hard', seed); if (p === 'B') other++; }
   assert.ok(other > 5 && other < 30, `Hard took the other path ${other} of 40`);
   for (let seed = 1; seed <= 20; seed++) assert.strictEqual(pick('easy', seed)[1], 'A', 'Easy: the persona\'s path');

@@ -89,7 +89,7 @@ test('on (rework-6g): Bloomhost melee on Hold under fire from Marines close by (
 function rolls(s, foe, persona, n, theirs = []) {
   let swarm = 0;
   for (let i = 0; i < n; i++) {
-    const g = s.newGame('hard', { seed: 100 + i, factions: [foe, 'bloomhost'], countdown: 0 });
+    const g = s.newGame('hard', { seed: 100 + i, factions: [foe, 'bloomhost'], countdown: 0, rework: { b9b: false } }); // v3.22: b9b held off (intended: the new personalities bring their own dials; counterpart in rework-9b.test.js)
     const spire = s.rangeBuilding(g, 1, 'bloomhost', 'techlab', 1500, 60);
     if (s.aiPickPath(g, 1, spire, { paths: { techlab: persona } }, theirs) === 'A') swarm++;
   }

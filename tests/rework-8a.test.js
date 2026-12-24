@@ -162,16 +162,18 @@ test('8a: a siege isn\'t given up while its long guns outrange the known guns an
   };
   assert.ok(run(14), 'still clearly stronger: it stays'); assert.ok(!run(1), 'no longer: it goes home');
 });
-test('8a: a Turtle that hasn\'t attacked commits its whole army at 19:30, once, even when it doesn\'t think it is ahead', () => {
+// v3.22: b9b held off (intended: the new personalities bring their own dials; counterpart in rework-9b.test.js)
+test('8a: a Turtle that hasn\'t attacked commits its whole army at 19:30, once, even when it doesn\'t think it is ahead', pin(['b9b'], () => {
   const g = ai('frontier', ['lastfist', 'bloomhost']), side = g.sides[0], B = sim.ctlBase(0); put(g, 0, 'tank', B.u, B.v, 8); g.t = 1100; think(g, 0, 'turtle', 99999); assert.ok(!side.p7.k7, 'not before');
   g.t = B8A.turtle.by + 1; think(g, 0, 'turtle', 99999); assert.ok(side.p7.k7 && side.p7.k7.force); assert.strictEqual(side.stance, 'attack'); assert.ok(side.k7s.t8 <= 1200 && side.k7s.t8f === 1);
   g.t += B8A.turtle.dur + 5; think(g, 0, 'turtle', 99999); assert.ok(!side.p7.k7, 'over'); g.t += 200; think(g, 0, 'turtle', 99999); assert.ok(!side.p7.k7, 'once a match');
   const h = ai('frontier', ['lastfist', 'bloomhost']); put(h, 0, 'tank', B.u, B.v, 8); h.t = B8A.turtle.by + 1; think(h, 0, 'economist', 99999); assert.ok(!h.sides[0].p7.k7, 'only the Turtle');
-});
-test('8a: a Turtle clears its own half\'s pack from 8:00 (the middle\'s from 12:00)', () => {
+}));
+// v3.22: b9b held off (intended: the new personalities bring their own dials; counterpart in rework-9b.test.js)
+test('8a: a Turtle clears its own half\'s pack from 8:00 (the middle\'s from 12:00)', pin(['b9b'], () => {
   const run = t => { const g = ai('frontier', ['lastfist', 'bloomhost']), B = sim.ctlBase(0), side = g.sides[0]; put(g, 0, 'tank', B.u, B.v, 14); g.t = t; think(g, 0, 'turtle', 99999); return side.p7.f7 && side.p7.f7.i; };
   assert.ok(run(470) == null); const i = run(485), g = ai('frontier', ['lastfist', 'bloomhost']); assert.ok(i != null && sim.own8a(0, g.x7h.pk[i]), `its own half's pack (${i})`); assert.ok(!sim.own8a(0, g.x7h.pk[2]) && !sim.own8a(1, g.x7h.pk[2]), 'the basin is nobody\'s');
-});
+}));
 test('8a: a swarm alone is never sent at a pack; with sturdy units along it is, and those go in first', () => {
   const go = list => { const g = ai('frontier', ['bloomhost', 'lastfist']), B = sim.ctlBase(0); for (const [t, n] of list) put(g, 0, t, B.u, B.v, n); g.t = 600; think(g, 0, 'boomer', 99999); return g; };
   assert.ok(!go([['skitterling', 60]]).sides[0].p7.f7, '60 Skitterlings alone: no'); assert.ok(!go([['spitter', 30]]).sides[0].p7.f7, 'nor 30 Spitters');

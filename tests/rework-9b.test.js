@@ -2,7 +2,7 @@
 // tests/slow/determinism-v320.test.js.
 const test = require('node:test'), assert = require('node:assert');
 const { loadFast } = require('../audit/sim/fast');
-const S = loadFast(1, { keys: false, exports: ['aiUpdate', 'visibleTo', 'side6Ai1', 'close9', 'aiDiff', 'WHO9', 'rwInit'] });
+const S = loadFast(1, { keys: false, exports: ['aiUpdate', 'visibleTo', 'side6Ai1', 'close9', 'aiDiff', 'WHO9', 'rwInit', 'aiPathRoll', 'ai7f2', 'B8A', 'rangeUnits', 'ctlBase', 'armyValue'] });
 const FAC = Object.keys(S.ROSTER9), ALL = FAC.flatMap(f => Object.keys(S.ROSTER9[f]).map(k => [f, k]));
 const make = (f, who, o = {}) => { S.reseed(1); const g = S.newGame(o.diff || 'hard', { seed: o.seed || 11, map: o.map || 'classic', autoPlayer: true, autoDiff: o.diff || 'hard', factions: [f, o.foe || 'lastfist'], who9: [who, null], persona: 'boomer', ...(o.rw ? { rework: o.rw } : {}) }); g.countdown = 0; return g; };
 const run = (g, T) => { while (!g.over && g.t < T) { S.update(g, S.TICK); g.events.length = 0; } return g; };
@@ -60,4 +60,20 @@ test('Bloomhost\'s Armored Fist masses Bilecasters behind its ground army and bu
   const n = { siege: 0, air: 0, all: 0 };
   for (const seed of [24, 28]) { const T = run(make('bloomhost', 'armor', { seed }), 900).stats.sides[0].built; for (const t in T) { const d = S.UDEF[t], v = d.cost ? T[t] * (d.cost.c + d.cost.e) : 0; n.all += v; if (d.air) n.air += v; if (S.mixOf9(t) === 'siege') n.siege += v; } }
   assert.ok(n.air < n.all * 0.1 && n.siege > n.all * 0.1, JSON.stringify(n));
+});
+// Counterparts of the tests that hold b9b off because a personality's own dials now decide (rework-4a, switches-on-6i: the upgrade path;
+// rework-8a: the Turtle's committed attack and its half's Feral pack)
+test('the upgrade path follows the personality\'s own pathKeep, once a match', () => {
+  for (const [f, k, lo, hi] of [['lastfist', 'armor', 1, 1], ['bloomhost', 'trickster', 1, 1], ['lastfist', 'boomer', 0.5, 0.7]]) {
+    let keep = 0; for (let seed = 1; seed <= 200; seed++) { const g = make(f, k, { seed }), p = S.aiPathRoll(g, 0, 'factory', 'A'); if (p === 'A') keep++; assert.strictEqual(S.aiPathRoll(g, 0, 'factory', 'A'), p); }
+    assert.ok(keep / 200 >= lo && keep / 200 <= hi, `${f} ${k}: ${keep} of 200`);
+  }
+});
+test('Last Fist\'s new Turtle commits its whole army from its own 17:00, not before, and once; it clears its half\'s pack from 8:00', () => {
+  const field = () => { const g = make('lastfist', 'turtle', { map: 'frontier', foe: 'bloomhost', seed: 9 }); for (const s of g.sides) { s.aiT = 1e9; s.stance = 'hold'; } g.ents = g.ents.filter(e => e.type === 'hq'); return g; };
+  const army = (g, n) => { const B = S.ctlBase(0); for (let i = 0; i < n; i++) S.spawnUnit(g, 0, 'tank', B.u + (i % 4) * 20, B.v + Math.floor(i / 4) * 20); };
+  const think = (g, t) => { g.t = t; const m = g.ents.filter(e => e.kind === 'u' && e.side === 0 && e.hp > 0); g.sides[0].t7 = 0; S.ai7f2(g, 0, { label: 'Hard' }, { kind: 'turtle' }, m, [], S.armyValue(m), 99999); return g.sides[0].p7; };
+  const g = field(); army(g, 8); const by = S.dial9(g, 0).lastCall; assert.strictEqual(by, 1020);
+  assert.ok(!think(g, 1000).k7, 'not before'); const p = think(g, by + 1); assert.ok(p.k7 && p.k7.force, 'its attack'); assert.ok(!think(g, by + 1 + S.B8A.turtle.dur + 5).k7, 'over'); assert.ok(!think(g, by + 500).k7, 'once');
+  const pack = t => { const h = field(); army(h, 14); return think(h, t).f7; }; assert.ok(!pack(470)); assert.ok(pack(485));
 });
