@@ -11655,15 +11655,11 @@ const personaName = P => P ? (P.who9 && WHO9[P.who9]) || PERSONA_NAME[P.kind] : 
    (OWN9: how often it decides, what it overlooks, how it gathers, the skill group) and its worse judgement of when to fight (engage and
    pullBack move by as much as today's do). Nothing else differs: no income, price, stat or sight changes. */
 const OWN9 = ['think', 'mistakes', 'gather', 'raidEvery', 'strikeEvery', 'skill'];
-// Today's Normal decides as fast as Hard on the lane maps (its difference was a plainer plan), so the roster's Normal gets its own
-// execution: EXEC9 over its skill group, never quicker or better than Easy's. delay: seconds between decisions; smart: how often it picks the best unit.
-const EXEC9 = { Normal: { delay: 2, smart: 0.5 } };
 function set9b(X, label) {
   if (label === 'Hard') return Object.assign({ style: X.base }, X.set);
   const H = dialsOf(X.base, 'Hard'), L = dialsOf(X.base, label), D = Object.assign({}, H, X.set, { style: X.base });
   for (const k of ['mix', 'nodes', 'sig']) D[k] = Object.assign({}, H[k], X.set[k]);
   for (const k of OWN9) D[k] = L[k];
-  D.skill = Object.assign({}, L.skill, EXEC9[label]);
   for (const k of ['engage', 'pullBack']) D[k] += L[k] - H[k];
   return D;
 }
