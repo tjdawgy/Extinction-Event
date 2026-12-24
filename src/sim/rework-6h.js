@@ -133,6 +133,7 @@ function update6h(g, dt) {
   }
   // Swallowed units: digested inside a surfaced Ruinmaw, spat out at the end
   for (const e of SW) {
+    if (!e.sw6) continue; // v3.22: already out: the Bile Bloom above killed its Ruinmaw this same tick (this line crashed before)
     const R = ctlEnt(g, e.sw6.r);
     if (!R || R.hp <= 0 || R.dead || R.bur || g.t >= e.sw6.end) { spit6h(g, e, R); continue; }
     damage1(g, e, B6H.ruin.swDps * dt, 'swallow6', R.side, null);

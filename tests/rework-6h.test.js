@@ -114,3 +114,13 @@ test('b6hnode: the Bloomhost AI assaults a guarded node only with the power to w
   const big = setup(30); assert.ok(big.side.capN && big.side.capN.h6 && big.side.capN.node === 1, 'a strong army goes'); assert.ok(big.side.capN.ids.length >= 20, 'with its army');
   const small = setup(5); assert.ok(!small.side.capN, 'too weak: it waits');
 });
+
+test('v3.22: a Bile Bloom that kills a Ruinmaw frees what it had swallowed, with no crash that tick', () => {
+  const g = range(ON, ['bloomhost', 'bloomhost']); const [R] = sim.rangeUnits(g, 0, 'ruinmaw', 700, 0, 1), [T] = sim.rangeUnits(g, 1, 'bulwark', 712, 0, 1);
+  g.sides[0].mode = 'attack'; g.sides[1].hush = true;
+  for (let i = 0; i < 1200 && !T.sw6; i++) { R.hp = R.maxHp; T.hp = T.maxHp; sim.rangeStep(g); }
+  assert.ok(T.sw6, 'swallowed');
+  R.hp = 0.0001; g.bp6 = [{ side: 1, u: R.u, v: R.v, end: g.t + 5, t0: g.t }];
+  sim.rangeStep(g);
+  assert.ok(R.hp <= 0, 'the Ruinmaw is dead'); assert.ok(T.hp > 0 && !T.sw6 && !T.gone, 'out and alive');
+});
