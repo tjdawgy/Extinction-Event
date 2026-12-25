@@ -1,21 +1,22 @@
 // (GA v0.10) the upgrades, headless 844x390 with touch: node dev/uptest.js [cards,nums,fuzz,shots] (default all; parts can run side by side)   prints PASS/FAIL per check
-// cards after every cleared wave (tapped for real), every upgrade's number measured through the game's own functions, the caps, how often
+// cards after every 3rd wave and boss wave (tapped for real), every upgrade's number measured through the game's own functions, the caps, how often
 // rares appear, a boss wave's rare-only pick, a jump fuzz with Spring Legs at 3. shots writes the card and pause screenshots
 const K=require('./kit');const OUT=require('path').join(__dirname,'..','screenshots');
 (async()=>{const br=await K.chromium.launch();const PART=(process.argv[2]||'cards,nums,fuzz,shots').split(','),on=k=>PART.includes(k);let bad=0;const ck=(n,ok,x)=>{if(!ok)bad++;console.log((ok?'PASS ':'FAIL ')+n+(x!==undefined?'  '+JSON.stringify(x):''))};
  const errs=[];
- // 1. cards after each cleared wave, by touch, at both sizes; the match goes on after the pick
- if(on('cards'))for(const [w,h,map,foe] of [[844,390,'outpost','bloomhost'],[667,375,'spire','axiarchs'],[844,390,'isle','lastfist']]){const o=await K.open(br,{w,h,dsf:2});errs.push(o.errs);const {page}=o;await K.deploy(page,map,foe,0);
-  const kill=()=>page.evaluate(()=>{const V=new GA.THREE.Vector3();for(let i=0;i<30*240&&GA.state==='play';i++){GA.P.hp=Math.max(GA.P.hp,60);GA.P.inv=1;for(const e of GA.E.slice())if(e.rise>=1)GA.hurtEnemy(e,1e5,V.set(e.x,e.y+1,e.z));GA.step(1);}return {s:GA.state,n:GA.W.n,cards:GA.U.cards.slice(),shown:getComputedStyle(document.getElementById('upg')).display}});
-  const seen=[];for(let n=1;n<=6;n++){const r=await kill();const box=await page.evaluate(()=>{const q=[...document.querySelectorAll('.uc')].map(b=>{const r=b.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round).concat(b.scrollHeight<=b.clientHeight+1&&b.scrollWidth<=b.clientWidth+1?1:0)});return q});
-   const fit=box.every(b=>b[0]>=0&&b[1]>=20&&b[2]<=w&&b[3]<=h&&b[4]);
-   if(on('shots')&&n===2){await page.screenshot({path:`${OUT}/upgrade-cards-${w}x${h}-${foe}.png`})}
-   const i=n%3,b=box[i]||box[0],early=await page.evaluate(()=>{const b=GA.U.cards[0];GA.U.at=performance.now();GA.pickUp(b);return GA.state});
-   await page.waitForTimeout(560);await page.touchscreen.tap((b[0]+b[2])/2,(b[1]+b[3])/2);await page.waitForTimeout(60);
+ // 1. (GA v0.16) cards after waves 3, 6, 9 and every boss wave (rares only: 5, 10, 15), and after no other; tapped by touch, at three sizes; the match goes on after the pick
+ if(on('cards'))await Promise.all([[844,390,'outpost','bloomhost'],[667,375,'spire','axiarchs'],[844,390,'isle','lastfist']].map(async([w,h,map,foe])=>{const o=await K.open(br,{w,h,dsf:2});errs.push(o.errs);const {page}=o;await K.deploy(page,map,foe,0);
+  // clears wave n: stops at the cards, or when the next wave has begun without any
+  const clear=n=>page.evaluate(n=>{const V=new GA.THREE.Vector3();for(let i=0;i<30*400&&GA.state==='play'&&GA.W.n<=n;i++){GA.P.hp=Math.max(GA.P.hp,60);GA.P.inv=1;for(const e of GA.E.slice())if(e.rise>=1&&!e.bur)GA.hurtEnemy(e,1e5,V.set(e.x,e.y+1,e.z));GA.step(1);}return {s:GA.state,n:GA.W.n,cards:GA.U.cards.slice(),rare:GA.U.cards.map(c=>!!GA.UPS[c].rare)}},n);
+  let took=0,ok=true;const seen=[];for(let n=1;n<=15;n++){const r=await clear(n),due=n%3===0||n%5===0;seen.push(n+(r.s==='pick'?r.rare.every(Boolean)?':rare':':cards':''));
+   if((r.s==='pick')!==due||r.n!==(due?n:n+1)){ok=false;ck(`wave ${n} ${map}`,false,r);if(r.s!=='pick')continue}if(!due)continue;
+   const box=await page.evaluate(()=>[...document.querySelectorAll('.uc')].map(b=>{const r=b.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round).concat(b.scrollHeight<=b.clientHeight+1&&b.scrollWidth<=b.clientWidth+1?1:0)}));
+   const fit=box.every(b=>b[0]>=0&&b[1]>=20&&b[2]<=w&&b[3]<=h&&b[4]);if(on('shots')&&n===3)await page.screenshot({path:`${OUT}/upgrade-cards-${w}x${h}-${foe}.png`});
+   const b=box[took%box.length],early=await page.evaluate(()=>{GA.U.at=performance.now();GA.pickUp(GA.U.cards[0]);return GA.state});
+   await page.waitForTimeout(560);await page.touchscreen.tap((b[0]+b[2])/2,(b[1]+b[3])/2);await page.waitForTimeout(60);took++;
    const a=await page.evaluate(()=>({s:GA.state,t:Object.values(GA.U.t).reduce((x,y)=>x+y,0)}));
-   seen.push([r.n,r.s,r.cards.length,fit,early,a.s,a.t]);
-   if(!(r.s==='pick'&&r.n===n&&new Set(r.cards).size===3&&fit&&early==='pick'&&a.s==='play'&&a.t===n))ck(`cards wave ${n} ${map}`,false,{r,box,a,early})}
-  ck(`cards after waves 1-6, tapped, ${w}x${h} ${map}/${foe}`,seen.length===6,seen.map(s=>s.join('/')));await o.ctx.close()}
+   if(!(new Set(r.cards).size===r.cards.length&&r.cards.length&&fit&&early==='pick'&&a.s==='play'&&a.t===took&&(n%5||r.rare.every(Boolean)))){ok=false;ck(`cards wave ${n} ${map}`,false,{r,box,a,early,took})}}
+  ck(`cards only after waves 3 6 9 12 and boss waves (rares), tapped, ${w}x${h} ${map}/${foe}`,ok&&took===7,seen.join(' '));await o.ctx.close()}));
  // 2. numbers
  if(on('nums')){const o=await K.open(br,{dsf:2});errs.push(o.errs);const {page}=o;await K.deploy(page,'outpost','bloomhost');
  const R=await page.evaluate(()=>{const out=[],V=new GA.THREE.Vector3(),{P,U,L,GUNS}=GA,near=(a,b,t)=>Math.abs(a-b)<=(t||.02)*Math.max(1,Math.abs(b)),ck=(n,ok,x)=>out.push([n,!!ok,x]);

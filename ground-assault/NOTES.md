@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.15.3**
+Version: **GA v0.16**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -697,6 +697,9 @@ Replaces the falling crates of GA v0.8.2 (all of that code is gone).
   walk to and back from (`walkTo`). Kept until taken or the next boss's drop.
 - 8 s between waves (`BRK`, was 4), so there is time to shop.
 - Creep keeps 2.6 m off every rack; each rack is reachable in every hazard state and in all allowed Arcology lockdowns.
+- GA v0.16: `node dev/stationtest.js`: at every stage of every map's hazard all four ammo stations are dry, and one can be walked to from all dry
+  ground (except rubble and car tops, and a patch of The Spire's bottom floor during its second lava stage). On Flooded Ruins the second floor of the
+  north and south buildings had a west side cut off from the roofs once the street was deep: a plank now crosses the stairwell.
 
 `node dev/shoptest.js [parts]` checks all of it; `node dev/shopshots.js` takes the pictures (`screenshots/shop-*.png`).
 `node dev/econtest.js [foes] [maps] [waves]` plays runs with a walking, aiming, shopping bot whose health is topped up: it measures the
@@ -710,8 +713,9 @@ economy, not survival. Scrap a wave, one run on each of Outpost, Ruins and Arcol
 
 First standard gun: wave 4 in eight of the nine, wave 3 in one. The bot can't jump: it is moved out of deep water or a corner it is stuck in.
 
-## Upgrades between waves (GA v0.10)
-When a wave is cleared the game pauses (`state==='pick'`) and three upgrade cards come up (`openUp`, `#upg`); the
+## Upgrades between waves (GA v0.10, timing GA v0.16)
+After every 3rd cleared wave (3, 6, 9 …) and after every boss wave (5, 10, 15 …, rares only; `upDue`, `UPE`) you pick an upgrade. Wave 15 is both: one
+rare pick. Other cleared waves go straight to the 8 s shopping break. When it is due the game pauses (`state==='pick'`) and three upgrade cards come up (`openUp`, `#upg`); the
 pick (`pickUp`, `takeUp`) happens before the break to shop starts. Taps in the first half second are ignored
 (a thumb may still be on Fire). Keys 1-3 pick on desktop. Upgrades last for the run (`U.t`, cleared by `upReset`).
 Numbers are in `UPN`, the cards in `UPS`: name, icon, card line, pause-screen line, and `ok` (a card that can't help is never
@@ -729,8 +733,8 @@ offered: Shield Breaker is off against the Bloomhost). Each of the three cards i
 - Quick Hands, Steady Aim, Swap Master, Blast Shield multiply level on level; the damage ones add within one upgrade, and
   different upgrades multiply.
 - Shown as small icons under the health bar (`#urow`) and with their effects on the pause screen (`#pzU`, scrolls).
-- Tests: `node dev/uptest.js [cards,nums,fuzz,shots]` (parts run side by side): cards by real taps on three maps, every
-  number measured, caps, rare share (11.8%), 200 runs to an empty pool, high jumps on every map. `dev/kit.js`'s
+- Tests: `node dev/uptest.js [cards,nums,fuzz,shots]` (parts run side by side): cards by real taps on three maps (only after
+  waves 3, 6, 9, 12 and the boss waves, through wave 15), every number measured, caps, rare share (11.8%), 200 runs to an empty pool, high jumps on every map. `dev/kit.js`'s
   `deploy(page,map,foe,up)` skips the cards by default (1), shows them (0) or picks at random (2).
   Screenshots: `screenshots/upgrade-*.png`.
 
@@ -1176,6 +1180,8 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.16 — upgrade cards after every 3rd wave and every boss wave, not every wave; Flooded Ruins' plank; the Ravager feeding check fixed (a test
+  mistake: a healthy Ravager within 4 m of you fights instead of feeding, and The Spire's short way let it reach the player); `dev/stationtest.js`.
 - GA v0.15.3 — limited reserve ammo, scrap, weapon and equipment lockers, ammo stations, boss gun drops; falling crates removed; Salvager
   replaces Bounty, Bandolier added; `dev/shoptest.js`, `econtest.js`, `sites.js`, `shopshots.js`.
 - GA v0.15.2 — every effect rebuilt without instancing or a stencil buffer, the Flamer first; the Effects test in Practice; no more falls through floors or slams through
