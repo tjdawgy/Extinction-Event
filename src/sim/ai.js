@@ -197,7 +197,7 @@ function aiUpdate(g, s, dt) {
     const energyShort = (side.res.e < 120 && side.res.c > 800) || starved; // v2.41 (power): starved, the Reactor upgrade first
     for (const [type, tier] of [...(energyShort ? [['reactor', 2], ['reactor', 3]] : []), ...(rich2 ? [['habitat', 2], ['habitat', 3], ['reactor', 2], ['reactor', 3]] : []), ...air6j(g, s), ...P.upgFirst, ...techFocus, ...AI_UPG]) { // v3.00 (b6j): tier-3 air first when it can (air6j)
       if (rich2 && upgrading && alive(g, s, type).some(x => x.upgrading)) continue;
-      if (tier > D.maxTier) continue;
+      if (tier > D.maxTier || (tier > 2 && g.t < D.t3At)) continue; // t3At (v3.23, batch 9b's Normal): tier 3 only from then; none: any time
       if (type === 'reactor' && side.res.e > ENERGY_PLENTY) continue;
       if (prodLocked(side.faction, type)) continue; // no paths yet (Axiarch production, v2.25)
       const b = alive(g, s, type).find(x => x.built && x.tier < tier);

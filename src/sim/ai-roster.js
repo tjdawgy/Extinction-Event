@@ -39,6 +39,13 @@ const personaName = P => P ? (P.who9 && WHO9[P.who9]) || PERSONA_NAME[P.kind] : 
 /* The dials of roster entry X at a difficulty. Hard: its own settings. Normal and Easy: the same plans, with that difficulty's reactions
    (OWN9: how often it decides, what it overlooks, how it gathers, the skill group) and its worse judgement of when to fight (engage and
    pullBack move by as much as today's do). Nothing else differs: no income, price, stat or sight changes. */
+/* v3.23: Normal, about halfway between Easy and Hard (the owner's one approved attempt; before it Normal was as strong as Hard). Decisions
+   only: how much of its army limit it fills (all of it again from 12 to 20 minutes, as Easy), how big a wave and how sure a fight it wants,
+   no trading of spare energy for credits and no saving for counters (eco, calmSave: Easy's), tier 3 only from t3At s (Easy never), an
+   infantry rush recognised half the time; and sloppier in the field: think, mistakes, gather, raids, and it pulls out of a losing fight later
+   (retreat is a factor, pullBack an addition). How fast it buys and how well it picks units stay Hard's: slower was no weaker (normal9b.js). */
+const NORM9 = { think: 3.5, mistakes: 0.25, gather: 0.35, raidEvery: 120, strikeEvery: 105, retreat: 0.85, pullBack: 0.2,
+  skill: { armyCap: 0.85, wave: 0.9, eco: false, calmSave: false, t3At: 720, upStart: 65, turret: 0.5, fieldEdge: 1.2, fieldMin: 450, press: { edge: 1.4, edgeLate: 0.7, late0: 750, field: 1.1, from: 315, power: true }, raid: { every: 150, n: 3 } } };
 const OWN9 = ['think', 'mistakes', 'gather', 'raidEvery', 'strikeEvery', 'skill'];
 function set9b(X, label) {
   if (label === 'Hard') return Object.assign({ style: X.base }, X.set);
@@ -46,6 +53,7 @@ function set9b(X, label) {
   for (const k of ['mix', 'nodes', 'sig']) D[k] = Object.assign({}, H[k], X.set[k]);
   for (const k of OWN9) D[k] = L[k];
   for (const k of ['engage', 'pullBack']) D[k] += L[k] - H[k];
+  if (label === 'Normal') { const { skill, retreat, pullBack, ...own } = NORM9; Object.assign(D, own); D.skill = Object.assign({}, D.skill, skill); D.retreat *= retreat; D.pullBack += pullBack; }
   return D;
 }
 // Side s's personality for this match (newGame, after today's roll). named: a personality, preset or dial set was asked for by name

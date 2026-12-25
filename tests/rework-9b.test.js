@@ -24,9 +24,12 @@ test('a normal match picks from the faction\'s roster; a side named by the old w
 test('Normal and Easy play the same plans with that difficulty\'s reactions, and nothing is given to them or to Hard', () => {
   for (const [f, k] of ALL) {
     const G = ['easy', 'normal', 'hard'].map(d => make(f, k, { diff: d })), Z = G.map(g => S.dial9(g, 0)), T = ['Easy', 'Normal', 'Hard'].map(l => S.dialsOf(S.ROSTER9[f][k].base, l));
-    for (const [i, g] of G.entries()) { assert.strictEqual(g.sides[0].persona.who9, k); for (const q of ['think', 'mistakes', 'gather']) assert.strictEqual(Z[i][q], T[i][q], `${k} ${q}`); assert.deepStrictEqual(JSON.stringify(g.sides[0].res), JSON.stringify(g.sides[1].res)); }
+    for (const [i, g] of G.entries()) { assert.strictEqual(g.sides[0].persona.who9, k); if (i !== 1) for (const q of ['think', 'mistakes', 'gather']) assert.strictEqual(Z[i][q], T[i][q], `${k} ${q}`); assert.deepStrictEqual(JSON.stringify(g.sides[0].res), JSON.stringify(g.sides[1].res)); }
     for (const q of ['mix', 'units', 'nodes', 'exFrom', 'exMax', 'sgMin', 'pathBarracks', 'pathFactory', 'pathAir', 'closeAt']) for (const i of [0, 1]) assert.deepStrictEqual(JSON.stringify(Z[i][q]), JSON.stringify(Z[2][q]), `${f} ${k} ${q}`);
     assert.ok(Z[0].think > Z[1].think && Z[1].think > Z[2].think && Z[0].mistakes > Z[1].mistakes && Z[1].mistakes > Z[2].mistakes);
+    // v3.23: Normal stands between the two on army size, waves, caution, economy and tech, by decisions alone
+    const D = G.map(g => S.aiDiff(g, 0)); for (const q of ['armyCap', 'wave']) assert.ok(D[0][q] < D[1][q] && D[1][q] < D[2][q], q); assert.ok(D[0].fieldEdge > D[1].fieldEdge && D[1].fieldEdge > D[2].fieldEdge);
+    assert.deepStrictEqual([D[0].maxTier, D[1].maxTier, D[1].t3At, D[2].maxTier, D[2].t3At, D[1].eco, D[1].nodes], [2, 3, 720, 3, undefined, false, true]);
     run(G[0], 60); run(G[1], 60);
   }
 });
@@ -76,4 +79,8 @@ test('Last Fist\'s new Turtle commits its whole army from its own 17:00, not bef
   const g = field(); army(g, 8); const by = S.dial9(g, 0).lastCall; assert.strictEqual(by, 1020);
   assert.ok(!think(g, 1000).k7, 'not before'); const p = think(g, by + 1); assert.ok(p.k7 && p.k7.force, 'its attack'); assert.ok(!think(g, by + 1 + S.B8A.turtle.dur + 5).k7, 'over'); assert.ok(!think(g, by + 500).k7, 'once');
   const pack = t => { const h = field(); army(h, 14); return think(h, t).f7; }; assert.ok(!pack(470)); assert.ok(pack(485));
+});
+test('Normal takes no tier 3 before 12:00, Hard does', () => {
+  const t3 = d => { let n = 0; for (const [f, k] of [['lastfist', 'boomer'], ['bloomhost', 'combined'], ['axiarchs', 'economist']]) { const g = make(f, k, { diff: d, map: 'threelane', foe: f }); while (!g.over && g.t < 715) { S.update(g, S.TICK); g.events.length = 0; } n += g.ents.filter(e => e.side === 0 && e.kind === 'b' && (e.tier > 2 || (e.upgrading && e.tier === 2))).length; } return n; };
+  assert.strictEqual(t3('normal'), 0); assert.ok(t3('hard') > 0);
 });
