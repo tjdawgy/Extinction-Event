@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.15**
+Version: **GA v0.15.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -706,7 +706,7 @@ Numbers are in `UPN`, the cards in `UPS`: name, icon, card line, pause-screen li
 offered: Shield Breaker is off against the Bloomhost). Each of the three cards is rare 12% of the time (`UPN.rare`).
 - Common (up to 3 levels each): Tough (+20 max health, and heals 20), Quick Hands (reload 20% shorter), Spring Legs (the whole
   double jump 25% higher), Shield Breaker (+30% to Axiarch shields or Titan armour), Vampire Rounds (a kill heals 5), Fleet Foot
-  (walk and sprint +10%), Steady Aim (20% less spread and recoil), Deep Mags (+30%, at least one round), Second Wind (healing
+  (walk and sprint +10%), Marathon (GA v0.15.1: +50% sprint stamina), Steady Aim (20% less spread and recoil), Deep Mags (+30%, at least one round), Second Wind (healing
   starts after 4 → 2 → 1 → 0.5 s, 50% faster a level), Swap Master (twice as fast), Blast Shield (own blasts half, hazards −25%),
   Bounty (+1 crate a wave), Light Specialist (+25%), Heavy Specialist (standard guns +15%), Overkill (every gun +15%),
   Scavenger (20% of kills drop a health pack, +15), Crouch Runner (one level: full speed crouched).
@@ -1113,6 +1113,11 @@ the Bloomhost.
   Zoom or Crouch has ended a sprint, the stick must ease back in before a new one starts (holding the edge while shooting in
   bursts doesn't keep lowering the gun). Reload and Swap work during a sprint. A jump keeps it (the speed carries through the
   air); a sprint starts only on the ground. Sprinting while crouched stands you up first (not under a low ceiling).
+  **Stamina** (GA v0.15.1, `SPR.st` 0-1, `stamTick`, `stamHud`): 6 s of sprint from full (Marathon: 9, 12, 15 s), then,
+  1 s after the last sprint, back over 4 s (the same 4 s with Marathon). Run dry, no sprint until 25%; a stick still held at its edge
+  (or Shift still held) then sprints again by itself. Fleet Foot changes the speed, not the time. The bar: slim, upright,
+  right of the stick's ring (where the ring last was; bottom left on desktop), hidden when full, red with a mark at 25%
+  while run dry. `dev/stamtest.js`.
 - Crouch (GA v0.9.2, a toggle; `CRO`, `setCrouch`, `toggleCrouch`, `canStand`): the eye drops from 1.6 to 1.0 m (over 0.1 s),
   half speed, spread and recoil x0.7 (bullet spread, the Scattergun's cone, kick and climb); the button is lit while crouched.
   Your hit box drops with it: every point an enemy aims or looks at on you is scaled to the eye height (`pyH`): the Last Fist's
@@ -1137,6 +1142,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.15.1 — sprint stamina (6 s, 1 s pause, 4 s refill, the 25% rule), its bar, the Marathon upgrade; `dev/stamtest.js`.
 - GA v0.15 — fewer meteors and rockfalls: at most 1 in 4 aimed near you, those at least 10 s apart; `dev/haztest.js`.
 - GA v0.14.3 — Bloomhost bosses: Ruinmaw and Skywyrm join the Brood Queen.
 - GA v0.14.2 — Bloomhost fighters: Razorwing flocks, Leaper, Gorebore, Broodback, Ravager, Dreadthorn.
