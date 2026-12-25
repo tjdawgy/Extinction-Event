@@ -1,0 +1,48 @@
+
+lastfist: mean margin v bloomhost / axiarchs (its fights with units it can fight; +1 wins untouched)
+Marine           T1   -0.44  -0.04   best sovereign, marksman, wraithwing   worst ravager, bilecaster, bastion
+Tank             T1   -0.30  -0.30   best gnatcloud, severance, marksman   worst razor6, talonmaw, skywyrm
+Gunship          T1    0.39   0.61   best skitterling, bulwark, leaper   worst lancer, razor6, queen
+Heavy            T2   -0.50  -0.11   best blightwing, severance, wraithwing   worst bilecaster, queen, bastion
+Artillery        T2   -0.67  -0.60   best marksman, bilecaster, lancer   worst razor6, talonmaw, skywyrm
+Interceptor      T2    0.22   0.55   best prismwing, sovereign, blightwing   worst spitter, lancer, queen
+Flame Tank       T2    0.25  -0.09   best skitterling, gnatcloud, shardling   worst razor6, talonmaw, skywyrm
+Sniper           T3   -0.28  -0.18   best bilecaster, lancer, blightwing   worst talonmaw, ruinmaw, bastion
+Titan            T3    0.02  -0.10   best gnatcloud, severance, marksman   worst sovereign, razor6, talonmaw
+Leviathan        T3    0.34   0.39   best skitterling, ravager, bilecaster   worst shardstorm, razor6, talonmaw
+Hydra            T3    0.65   0.68   best blightwing, gnatcloud, voidcarrier   worst leaper, bulwark, bastion
+
+bloomhost: mean margin v lastfist / axiarchs (its fights with units it can fight; +1 wins untouched)
+Skitterling      T1   -0.55  -0.35   best marksman, heavy, eventide   worst prismwing, shardstorm, voidcarrier
+Chitin Warden    T1    0.46   0.21   best artillery, marksman, sniper   worst aircraft, prismwing, shardstorm
+Razorwing        T1    0.58   0.87   best shardling, bastion, riftstalker   worst shardstorm, interceptor, hydra
+Leaper           T2    0.06   0.01   best marksman, artillery, severance   worst shardstorm, voidcarrier, sovereign
+Spitter          T2    0.03   0.15   best interceptor, leviathan, sovereign   worst flame, hydra, bastion
+Gorebore         T2    0.08   0.07   best artillery, severance, marksman   worst sovereign, aircraft, leviathan
+Queen            T2    0.28   0.32   best gravemantle, interceptor, heavy   worst riftstalker, hydra, flame
+Broodback        T2   -0.06   0.04   best severance, marksman, artillery   worst prismwing, shardstorm, aircraft
+Gnatcloud        T2   -0.34   0.49   best shardling, riftstalker, parallax   worst hydra, titan, flame
+Talonmaw         T2    0.53   0.83   best shardling, bastion, riftstalker   worst shardstorm, interceptor, hydra
+Ravager          T3   -0.19  -0.26   best rifle, severance, artillery   worst shardstorm, voidcarrier, sovereign
+Bilecaster       T3   -0.26  -0.06   best rifle, heavy, severance   worst shardstorm, voidcarrier, sovereign
+Ruinmaw          T3   -0.00  -0.08   best sniper, artillery, riftstalker   worst prismwing, shardstorm, sovereign
+Dreadthorn       T3   -0.19  -0.47   best artillery, severance, rifle   worst prismwing, shardstorm, sovereign
+Blightwing       T3   -0.18   0.09   best shardling, artillery, marksman   worst shardstorm, lancer, hydra
+Skywyrm          T3    0.39   0.68   best shardling, bastion, riftstalker   worst shardstorm, interceptor, hydra
+
+axiarchs: mean margin v lastfist / bloomhost (its fights with units it can fight; +1 wins untouched)
+Shardling        T1   -0.13  -0.32   best heavy, skitterling, queen   worst blightwing, talonmaw, skywyrm
+Bastion          T1    0.50  -0.18   best heavy, sniper, rifle   worst razor6, talonmaw, skywyrm
+Wraithwing       T1    0.27   0.50   best tank, artillery, titan   worst spitter, interceptor, hydra
+Riftstalker      T2   -0.09  -0.25   best artillery, heavy, queen   worst gnatcloud, talonmaw, skywyrm
+Lancer           T2    0.03  -0.28   best interceptor, blightwing, heavy   worst gorebore, sniper, queen
+Gravemantle      T2   -0.56  -0.69   best artillery, ruinmaw, blightwing   worst razor6, talonmaw, skywyrm
+Prismwing        T2    0.24   0.38   best tank, artillery, titan   worst razor6, gnatcloud, talonmaw
+Voidcarrier      T2    0.11   0.37   best tank, artillery, flame   worst queen, hydra, interceptor
+Severance        T2   -0.54  -0.75   best sniper, blightwing, artillery   worst leviathan, talonmaw, razor6
+Parallax         T3   -0.39  -0.46   best artillery, dreadthorn, skitterling   worst gnatcloud, talonmaw, skywyrm
+Astral Marksman  T3   -0.67  -0.82   best heavy, dreadthorn, bilecaster   worst gnatcloud, talonmaw, skywyrm
+Worldbreaker     T3   -0.01  -0.12   best rifle, skitterling, leaper   worst razor6, talonmaw, skywyrm
+Eventide         T3   -0.13  -0.64   best sniper, artillery, rifle   worst aircraft, razor6, talonmaw
+Shardstorm       T3    0.58   0.77   best tank, artillery, titan   worst razor6, interceptor, hydra
+Astral Sovereign T3    0.06   0.24   best tank, artillery, titan   worst interceptor, razor6, talonmaw
