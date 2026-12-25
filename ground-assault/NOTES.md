@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.17**
+Version: **GA v0.17.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -137,9 +137,9 @@ automatically.
   open ground and the mid ring (stacked floors). Each perch has a ledge (3 m) below its
   north end as a double-jump route up, and you can drop down from it. On the ground: two
   mirrored shallow pools (0.3 deep, slow you), crates and low walls. Hazard from wave 6:
-  lava spreads from the pools in stages (wave 6 to 14 m round each pool, wave 8 to 30 m,
-  wave 10 the whole ground floor), each with a banner and flashing yellow stripes over the
-  ground it will reach for 4 s, then 5 s of spreading; flat discs with a hard edge. Lava
+  lava spreads from the pools in stages (wave 6 to 14 m round each pool, wave 8 the south half,
+  wave 10 the whole ground floor; GA v0.17, see its own section), each with a banner and flashing yellow stripes over the
+  ground it will reach first; flat, with a hard edge. Lava
   hurts on the ground floor only (12 to the player, 15 to enemies, every second); the mid
   ring, top, bridges, perches and ledges stay dry, and enemies spawn on them once the
   ground spawn spots are under lava.
@@ -513,6 +513,24 @@ Until v0.16.3 the second stage was a 30 m disc round each pool, which left dry p
   spots in the south: always out without damage. `dev/stationtest.js` has no exception for The Spire any more.
 - Stall checks v0.16 had skipped (`node dev/stalltest.js isle,cliff bloomhost,lastfist 4,5,6,7,8`, you on the highest spot): all waves end, longest 65 s; The Spire
   waves 6, 8, 10 against all three factions: all end.
+
+## Combined arms: spotting and artillery (GA v0.17.1)
+The numbers are in `ARM`; the test counters in `ARS`; pictures `screenshots/v017-*.png`.
+- **Machines** (`T.mach`): their own bodies (`makeMach`: hit boxes from `HZL`, the art from `ART`), a pose each (`reconPose`, `artilPose`), a wreck of armour plates (`wreck`).
+  `T.hv` = heavy: the wide routes only, drops in alone with the big pod marker, 1.9 m of room for its spots.
+- **Recon Drone** (tier 1, 24 health, 10 scrap; one from wave 2, one more every 5 waves, at most 3): circles you 11 m away and about 4 m up (`airOrb`), and flies straight
+  for you once it has lost you for 1.5 s. When it can see your head it stops in the air and locks on for 2 s: two flat red lines (one on you, one sweeping), the
+  SPOTTED sign (`#axsp`), a red arrow at the screen's edge if it is behind you. Any damage, or 0.35 s out of its sight, breaks the lock (4.5 s and 8 s before it tries again). Its eye is its head zone.
+- **Artillery** (tier 2, 130 health, 32 scrap; one from wave 4, a second from wave 10): lands 40-60 m away out of your sight where the map has such a spot (`artSpot`; Plateau Isle
+  and The Spire: from 25 and 33 m), digs in for 2 s and stays. It never fires by itself, nor at a mark within 18 m. With nobody left alive or coming who could spot, it packs up and drives into your sight,
+  unarmed, so a wave always ends.
+- **Barrage** (`barrage`, `armTick`): 6 shells, one on the mark and five 3.6-6.4 m round it, every marker shown at least 2.5 s ahead, the shells 0.17 s apart, each a falling shell with a flat streak.
+  30 damage at the middle of a shell, at most 45 for a whole barrage; cover works. One lock and one barrage at a time in the whole wave, 7 s from a mark to the next lock.
+  Kill the Artillery and its markers and shells vanish.
+- **Marines call in too**: after 3.5 s of seeing you, with an Artillery ready, a Marine stands still and locks on the same way (state 'call'); the same rules break it.
+- **No Artillery ready**: a drone's mark tells the squad where you are, and the nearest Marine in range throws a grenade.
+- The Spire while the lava rises: the lava's shape is redrawn in steps of 0.2 m, and routes to a chosen spot are at most 0.35 s old.
+- Tests: `dev/lfxtest.js [parts] [maps]`; pictures: `dev/lfxshots.js`.
 
 ## The Worldbreaker (GA v0.16.3)
 
@@ -1254,6 +1272,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.17.1 — Last Fist combined arms: Recon Drones that spot you, Artillery that shells the mark, Marines that call it in, the SPOTTED sign
 - GA v0.17 — The Spire's lava runs over the ground floor from the south, the ground furthest from the north ramp first, so no dry spot is ever cut off; the skipped stall checks rerun
 - GA v0.16.3 — the Worldbreaker, the Axiarchs' second boss: a crack along the ground, stone ridges that reshape the arena; distant pylons cost fewer draw calls
 - GA v0.16.2 — six new Axiarchs: Wraithwing, Riftstalker, Gravemantle, Voidcarrier, Parallax, Astral Marksman; MARKED and SLOWED on the HUD; edge arrows for off-screen arrivals and lasers
