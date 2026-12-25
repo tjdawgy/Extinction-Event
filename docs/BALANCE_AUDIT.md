@@ -2186,7 +2186,7 @@ Both sit behind REWORK.b9c (`AI9C` in src/sim/ai-roster.js).
 | Marine, Skitterling, Shardling v buildings | 0.45, 0.5, 0.6 | 0.7, 0.7, 0.8 | 0.9 each | rushes |
 | HQ gun, tier 1 | 16 | 10 | 7 | rushes |
 | Turret build time | 9 s | 14 s | 24 s | has to be planned, not an answer |
-| Refinery health | 420 | 420 | 315 | a first wave could not bring one down (Axiarch 336 + 126 shields: 252 + 95 (94.5 rounded)) |
-| Last Fist Turret damage by tier | 12 / 17 / 22 | same | 17 / 22 / 26 | half an Axis Lance's; its Turtle holds rushes 75%, the Axiarchs' 50% |
+| Refinery health | 420 | 420 | 315 | a first wave could not bring one down (Axiarch 336 + 126 shields, now 252 + 95) |
+| Last Fist Turret damage by tier | 12 / 17 / 22 | same | 17 / 22 / 26 | 27 damage a second at tier 1 against the others' 37 and 55; early defence on the short maps |
 
 Also: Drilled Marines still grew from the Marine's old 70 health in round 1; now from its new one.
