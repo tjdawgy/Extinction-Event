@@ -6,20 +6,27 @@
    - hqGun: the HQ's gun damage by tier; turretGun: a faction's Turret damage by tier; bTime: build times; bHp: health factors;
    - sig: the signature buildings' numbers (YARD, BUNKER, MOUND, ROOT, BEACON, ECHO). */
 const B9C = {
-  unit: {
+  unit: {                               // round 1 unless marked 2
     rifle: { hp: 80 },                  // 70
     heavy: { hp: 300, dmg: 30 },        // 240, 19
     tank: { hp: 640 },                  // 560
-    bulwark: { hp: 700 },               // 840, the Chitin Warden
+    sniper: { dmg: 54 },                // 2: 60
+    skitterling: { hp: 56 },            // 2: 50
+    bulwark: { hp: 760 },               // 840, round 1 700; the Chitin Warden
+    broodback: { dmg: 32 },             // 2: 24
+    bilecaster: { dmg: 27 },            // 2: 20
+    dreadthorn: { dmg: 44 },            // 2: 34
+    shardling: { shp: 64 },             // 2: 75
     bastion: { shp: 340 },              // 420
-    lancer: { dmg: 11 },                // 12
+    lancer: { dmg: 10 },                // 12, round 1 11
+    marksman: { dmg: 74 },              // 2: 85
     wraithwing: { hp: 190, dmg: 24 },   // 160, 20
   },
-  vsB: { rifle: 0.7, claw: 0.7, blade: 0.8 }, // 0.45, 0.5, 0.6: the basic units against buildings
-  hqGun: [0, 10, 48, 54],               // 16, 48, 54
-  bTime: { turret: 14 },                // build times: 9
-  bHp: {},                              // round 2: a building's health and shields, times this
-  turretGun: {},                        // round 2: a faction's Turret damage by tier
+  vsB: { rifle: 0.9, claw: 0.9, blade: 0.9 }, // 0.45, 0.5, 0.6 (round 1 0.7, 0.7, 0.8): the basic units against buildings
+  hqGun: [0, 7, 48, 54],                // 16 (round 1 10), 48, 54
+  bTime: { turret: 24 },                // build times: 9 (round 1 14)
+  turretGun: { lastfist: [0, 17, 22, 26] }, // 2: a faction's Turret damage by tier: 12, 17, 22 (the others' do 1.4 to 2 times as much)
+  bHp: { refinery: 0.75 },              // 2: a building's health and shields, times this
   sig: {
     yard: { pct: 0.14 },                // 0.07, no more than Last Fist gets without a Yard
     bunker: {},

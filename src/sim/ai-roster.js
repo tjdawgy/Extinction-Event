@@ -60,7 +60,18 @@ function set9b(X, label) {
 function pick9b(g, s, named, who) {
   if (!rwB9b(g) || !g.sides[s].persona) return;
   const fac = facOf(g.sides[s].faction), R = ROSTER9[fac], label = aiDiff(g, s).label; if (!R || (named && !who)) return;
-  const k = who || side6Persona(g, s, () => pickOne(Object.keys(R))), X = R[k]; if (!X) throw new Error(`no ${fac} personality ${k}`);
+  const k = who || side6Persona(g, s, () => pickOne(Object.keys(R))), X = roster9c(g, fac, k); if (!X) throw new Error(`no ${fac} personality ${k}`);
   useDials9(g, s, set9b(X, label));
   g.sides[s].persona.who9 = k;
 }
+
+/* v3.25 (batch 9c, REWORK.b9c): the AI's settings for the new numbers (step 5; docs/AI_SEARCH.md "9c"): a personality here plays these dials instead of ROSTER9's, every
+   difficulty through set9b as before. "Army first" (never holds money back for a building once its first four stand) was on for every
+   Bloomhost personality and the Axiarchs' two best only; without it Last Fist had a sixth of its enemies' army at 2:00. */
+const armyFirst9c = (fac, who) => ({ ...ROSTER9[fac][who].set, armyFirst: true });
+const AI9C = {
+  lastfist: { armor: armyFirst9c('lastfist', 'armor'), siege: armyFirst9c('lastfist', 'siege'), combined: armyFirst9c('lastfist', 'combined'), boomer: armyFirst9c('lastfist', 'boomer') },
+  bloomhost: {},
+  axiarchs: { turtle: armyFirst9c('axiarchs', 'turtle'), air: armyFirst9c('axiarchs', 'air'), combined: armyFirst9c('axiarchs', 'combined') },
+};
+const roster9c = (g, fac, who) => { const X = ROSTER9[fac][who], set = X && rwB9c(g) && AI9C[fac][who]; return set ? { base: X.base, set } : X; };

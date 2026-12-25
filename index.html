@@ -11540,20 +11540,27 @@ function rsStay(u) { u.rsH = 0; u.fadeArm = 0; u.rsIdle = 0; u.rsC = 0; }
    - hqGun: the HQ's gun damage by tier; turretGun: a faction's Turret damage by tier; bTime: build times; bHp: health factors;
    - sig: the signature buildings' numbers (YARD, BUNKER, MOUND, ROOT, BEACON, ECHO). */
 const B9C = {
-  unit: {
+  unit: {                               // round 1 unless marked 2
     rifle: { hp: 80 },                  // 70
     heavy: { hp: 300, dmg: 30 },        // 240, 19
     tank: { hp: 640 },                  // 560
-    bulwark: { hp: 700 },               // 840, the Chitin Warden
+    sniper: { dmg: 54 },                // 2: 60
+    skitterling: { hp: 56 },            // 2: 50
+    bulwark: { hp: 760 },               // 840, round 1 700; the Chitin Warden
+    broodback: { dmg: 32 },             // 2: 24
+    bilecaster: { dmg: 27 },            // 2: 20
+    dreadthorn: { dmg: 44 },            // 2: 34
+    shardling: { shp: 64 },             // 2: 75
     bastion: { shp: 340 },              // 420
-    lancer: { dmg: 11 },                // 12
+    lancer: { dmg: 10 },                // 12, round 1 11
+    marksman: { dmg: 74 },              // 2: 85
     wraithwing: { hp: 190, dmg: 24 },   // 160, 20
   },
-  vsB: { rifle: 0.7, claw: 0.7, blade: 0.8 }, // 0.45, 0.5, 0.6: the basic units against buildings
-  hqGun: [0, 10, 48, 54],               // 16, 48, 54
-  bTime: { turret: 14 },                // build times: 9
-  bHp: {},                              // round 2: a building's health and shields, times this
-  turretGun: {},                        // round 2: a faction's Turret damage by tier
+  vsB: { rifle: 0.9, claw: 0.9, blade: 0.9 }, // 0.45, 0.5, 0.6 (round 1 0.7, 0.7, 0.8): the basic units against buildings
+  hqGun: [0, 7, 48, 54],                // 16 (round 1 10), 48, 54
+  bTime: { turret: 24 },                // build times: 9 (round 1 14)
+  turretGun: { lastfist: [0, 17, 22, 26] }, // 2: a faction's Turret damage by tier: 12, 17, 22 (the others' do 1.4 to 2 times as much)
+  bHp: { refinery: 0.75 },              // 2: a building's health and shields, times this
   sig: {
     yard: { pct: 0.14 },                // 0.07, no more than Last Fist gets without a Yard
     bunker: {},
@@ -11591,8 +11598,7 @@ function bunkerAt9c(b, s, n) {
   const p = at.find(q => Math.abs(q[1]) <= H && !(NAV.on && navShut(q[0], q[1]))) || [n.u - back, n.v];
   b.u = p[0]; b.v = p[1];
 }
-const beaconV9c = (g, v) => rwB9c(g) && MAP_2D ? v : clamp(v, -LANE_V, LANE_V);
-/* ---------- Batch 9a (v3.20), step 2: the AI's dials (docs/AI_SEARCH.md) ----------
+const beaconV9c = (g, v) => rwB9c(g) && MAP_2D ? v : clamp(v, -LANE_V, LANE_V);/* ---------- Batch 9a (v3.20), step 2: the AI's dials (docs/AI_SEARCH.md) ----------
    Everything that makes one AI player play unlike another, as one flat set of named settings: dialsOf(kind, difficulty) is today's AI
    (its personality and difficulty as dial settings, read from the constants each rule has always used), dial9(g, s) is what side s
    plays by. The rules read dial9; with today's settings they decide exactly what they decided before (tests/ai-dials.test.js, and every
@@ -11766,10 +11772,21 @@ function set9b(X, label) {
 function pick9b(g, s, named, who) {
   if (!rwB9b(g) || !g.sides[s].persona) return;
   const fac = facOf(g.sides[s].faction), R = ROSTER9[fac], label = aiDiff(g, s).label; if (!R || (named && !who)) return;
-  const k = who || side6Persona(g, s, () => pickOne(Object.keys(R))), X = R[k]; if (!X) throw new Error(`no ${fac} personality ${k}`);
+  const k = who || side6Persona(g, s, () => pickOne(Object.keys(R))), X = roster9c(g, fac, k); if (!X) throw new Error(`no ${fac} personality ${k}`);
   useDials9(g, s, set9b(X, label));
   g.sides[s].persona.who9 = k;
 }
+
+/* v3.25 (batch 9c, REWORK.b9c): the AI's settings for the new numbers (step 5; docs/AI_SEARCH.md "9c"): a personality here plays these dials instead of ROSTER9's, every
+   difficulty through set9b as before. "Army first" (never holds money back for a building once its first four stand) was on for every
+   Bloomhost personality and the Axiarchs' two best only; without it Last Fist had a sixth of its enemies' army at 2:00. */
+const armyFirst9c = (fac, who) => ({ ...ROSTER9[fac][who].set, armyFirst: true });
+const AI9C = {
+  lastfist: { armor: armyFirst9c('lastfist', 'armor'), siege: armyFirst9c('lastfist', 'siege'), combined: armyFirst9c('lastfist', 'combined'), boomer: armyFirst9c('lastfist', 'boomer') },
+  bloomhost: {},
+  axiarchs: { turtle: armyFirst9c('axiarchs', 'turtle'), air: armyFirst9c('axiarchs', 'air'), combined: armyFirst9c('axiarchs', 'combined') },
+};
+const roster9c = (g, fac, who) => { const X = ROSTER9[fac][who], set = X && rwB9c(g) && AI9C[fac][who]; return set ? { base: X.base, set } : X; };
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
 const HQ_VAL = 400, TURRET_VAL = 300;
