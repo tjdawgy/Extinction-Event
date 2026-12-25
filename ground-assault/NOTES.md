@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.17.2**
+Version: **GA v0.17.3**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -545,6 +545,21 @@ Numbers in `MCH` and `TYPES`; test counters in `MCS`. The infantry Medic is gone
 - Vehicles use the big bodies' routes (`goalField` big, `siegeWalk`) and never leap; out of your sight for 20 s they come back by pod where they can see you, like the Titan. A destroyed vehicle always drops an ammo pack.
 - **Waves** (`lfWave`, `LFW`): Marines make room for the machines (at least 4 from wave 4), one Heavy fewer from wave 5; machines come alone, the drones first, the Tank about half way.
 
+## The Leviathan (GA v0.17.3)
+Last Fist's second boss, a bomber about 9 m long; every 5th wave brings the Titan or the Leviathan (`BPOOL`, `nextBoss`: never the same one twice before both have come). Numbers in `LEV`, code from `levIn`
+to `levPose`, test counters in `LVS`. 1100 health, x0.75 damage (Gauss Rifle and Breacher x1.2), 300 scrap, a free rare gun on the nearest walkable floor.
+- **Where it flies**: `lvAlt` is the lowest height, at least 7 m over the highest floor, with nothing in the way anywhere on the map (13 to 19 m). Everything goes along set paths at that height (an ellipse 8 m inside
+  the map's edge, straight lines), so it has no obstacles to get stuck on and can't leave the map. It doesn't use the flyers' grid or their lost rule.
+- **A run**: it turns its nose to you for 0.9 s, flies in until it is about 53 m away (63 in phase 2) if it was farther, then one flat mesh of rings (`lvLine`, 2.3 m rings every 2.7 m, up to 27 m either side of you) lies on the floor you stand on, or the one just below. The first bomb lands 1.55 s
+  later (`LEV.lead`), the rest follow at its flying speed (17 m/s, 23 in phase 2). 26 a bomb, at most 45 a run. Bombs reach every level and go through roofs (they appear under the ceiling).
+  Before it commits, `lvEsc` checks there is a way off the rings within 5.2 m along the routes; if not (a narrow walkway) it comes round from another side, and after three
+  tries it drops only two rings. Standing still costs 26; walking off sideways (at most 4.5 m) half a second after the line shows costs nothing.
+- **The bay** opens for the whole run (`e.bo`, `e.wkO`, `weakHit`): double damage, no armour. No head zone.
+- **Between runs** (7 s, 5 in phase 2) it goes round the edge at 9 m/s and can be shot.
+- **If it can't be seen from where you stand for 8 s** (a roof): `lvDip` looks for a spot 10 to 27 m away in clear view with room for its whole body (220 tries a step, spread over steps), and it comes down there behind smoke, hangs for
+  6.5 s with the bay open, bombs a line through you (same warning) and goes back up behind smoke.
+- **Phase 2 at 50%**: two Gunships come out, runs in pairs, the second from another side about 2 s later (the lines cross at 35 to 90 degrees), faster runs and shorter breaks.
+
 ## The Worldbreaker (GA v0.16.3)
 
 The Axiarchs' second boss (`BPOOL.axiarchs`; the two take turns). 1,150 health, 550 shield, 300 scrap, the usual boss bar, banner and
@@ -844,7 +859,7 @@ offered: Shield Breaker is off against the Bloomhost). Each of the three cards i
   Screenshots: `screenshots/upgrade-*.png`.
 
 ## Bosses (GA v0.10.1)
-Every 5th wave (`BSS.every`), every faction: the Last Fist's Titan (see "Enemy factions", unchanged), the Bloomhost's Brood Queen,
+Every 5th wave (`BSS.every`), every faction: the Last Fist's Titan (see "Enemy factions", unchanged) or Leviathan (GA v0.17.3), the Bloomhost's Brood Queen,
 the Axiarchs' Sovereign. About 40% of the way into the wave, with fewer others (30% fewer Skitterlings, 3 fewer Shardlings). A flat red
 bar announces each boss with its name and a hint (`bossBan`, `#bban`, 3.2 s); the health bar (`#boss`) has the boss's name, a tick at
 half and, for the Sovereign, a blue shield bar. The Queen's and the Sovereign's second phase starts at 50% health, once (`e.ph`).
@@ -1285,6 +1300,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.17.3 — the Leviathan, Last Fist's second boss (bombing runs, open bay, phase 2 with two Gunships); boss rotation Titan / Leviathan.
 - GA v0.17.2 — Last Fist machines: Gunship, Medevac (replaces the Medic), Flame Tank and Tank, weak engines at the back
 - GA v0.17.1 — Last Fist combined arms: Recon Drones that spot you, Artillery that shells the mark, Marines that call it in, the SPOTTED sign
 - GA v0.17 — The Spire's lava runs over the ground floor from the south, the ground furthest from the north ramp first, so no dry spot is ever cut off; the skipped stall checks rerun
