@@ -77,7 +77,7 @@ test('Hard holds upgrades while threatened; Easy keeps spending on them', () => 
 });
 
 test('an AI with no Habitat and no free pad sells a spare building to rebuild one', () => {
-  const g = sim.newGame('normal'); g.sides[0].aiT = 1e9;
+  const g = sim.newGame('normal', { rework: { b9b: false } }); // v3.23: b9b held off (intended: the new Normal, like Easy, has skill.eco off, which holds this rule; counterpart in rework-9b.test.js) g.sides[0].aiT = 1e9;
   base(g, 1, ['barracks', 'refinery', 'refinery', 'refinery', 'reactor', 'reactor', 'factory', 'turret']);
   const side = g.sides[1]; side.res.e = 1000; side.res.c = 500;
   assert.ok(side.slots.every(Boolean) && !g.ents.some(e => e.side === 1 && e.type === 'habitat'), 'all pads full, no Habitat');

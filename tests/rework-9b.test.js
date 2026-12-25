@@ -84,3 +84,11 @@ test('Normal takes no tier 3 before 12:00, Hard does', () => {
   const t3 = d => { let n = 0; for (const [f, k] of [['lastfist', 'boomer'], ['bloomhost', 'combined'], ['axiarchs', 'economist']]) { const g = make(f, k, { diff: d, map: 'threelane', foe: f }); while (!g.over && g.t < 715) { S.update(g, S.TICK); g.events.length = 0; } n += g.ents.filter(e => e.side === 0 && e.kind === 'b' && (e.tier > 2 || (e.upgrading && e.tier === 2))).length; } return n; };
   assert.strictEqual(t3('normal'), 0); assert.ok(t3('hard') > 0);
 });
+test('every pad full and no Habitat: Hard sells a spare building to rebuild one; Normal, like Easy, does not (skill.eco)', () => {
+  for (const f of FAC) for (const [d, want] of [['hard', true], ['normal', false], ['easy', false]]) {
+    const g = S.newGame(d, { seed: 5, map: 'classic', factions: ['lastfist', f] }), side = g.sides[1], keep = side.aiT; g.sides[0].aiT = 1e9; side.aiT = 1e9;
+    for (const t of ['barracks', 'refinery', 'refinery', 'refinery', 'reactor', 'reactor', 'factory', 'turret']) { side.res.c += 1000; side.res.e += 500; assert.ok(S.tryBuild(g, 1, t).ok, t); run(g, g.t + S.BDEF[t].time * 1.5 + 1); }
+    side.res.e = 1000; side.res.c = 500; side.aiT = 0; run(g, g.t + 8);
+    assert.strictEqual(g.ents.some(e => e.side === 1 && e.type === 'habitat'), want, `${f} ${d}`);
+  }
+});
