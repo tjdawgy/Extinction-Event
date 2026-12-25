@@ -280,7 +280,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.14.3';
+const GA_VERSION='GA v0.15';
 const $c={},$=id=>{const e=$c[id];return e&&e.isConnected?e:$c[id]=document.getElementById(id)}; // (GA v0.13) looked up once, not every frame
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -3114,12 +3114,13 @@ const HZ={from:6,
  wat:{base:.35,deep:1,tick:1,dmgP:7,dmgE:5,warn:5,rise:6,stages:[[6,.95],[8,1.6],[10,2.2]]}, // Flooded Ruins: rising water
  rock:{r:3.2,warn:2.5,fall:.45,dmgP:30,dmgE:60},
  lrise:{warn:4,grow:5,stages:[[6,14],[8,30],[10,130]]},                // The Spire: lava spreads from the pools (radius per stage)                    // Cliff Station: rockfalls on the upper deck (a red circle for 2.5 s)
- slow:.6};
-const H={eKill:0,eDmg:0,pDmg:0,mt:3,mets:[],lr:0,lr1:0,ls:0,lst:'idle',lv:{st:'idle',t:6,ch:0},wl:.35,ws:0,wst:'idle',wt:0,w0:.35,w1:.35,told:0};
+ slow:.6,
+ near:{p:.25,gap:10,r:6,far:24}}; // (GA v0.15) meteors and rockfalls: at most 1 in 4 is aimed near you (within r), those at least `gap` seconds apart; every other one lands `far` or more from you
+const H={nearT:-99,eKill:0,eDmg:0,pDmg:0,mt:3,mets:[],lr:0,lr1:0,ls:0,lst:'idle',lv:{st:'idle',t:6,ch:0},wl:.35,ws:0,wst:'idle',wt:0,w0:.35,w1:.35,told:0};
 const metRingG=new THREE.RingGeometry(HZ.met.r-.3,HZ.met.r,40),metRingM=new THREE.MeshBasicMaterial({color:0xff2a2a,side:THREE.DoubleSide}),
  metDiscG=new THREE.CircleGeometry(HZ.met.r,40),metDiscM=new THREE.MeshBasicMaterial({color:0xff2a2a,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide}),
  metInG=new THREE.RingGeometry(.82,1,40),metRockM=new THREE.MeshBasicMaterial({color:0xff8a3d});
-function resetHaz(){lockReset();H.mets.splice(0).forEach(m=>scene.remove(m.g,m.rock));Object.assign(H,{mt:3,told:0,ws:0,wst:'idle',wt:0});Object.assign(H.lv,{st:'idle',t:6,ch:0});
+function resetHaz(){lockReset();H.mets.splice(0).forEach(m=>scene.remove(m.g,m.rock));Object.assign(H,{mt:3,told:0,nearT:-99,ws:0,wst:'idle',wt:0});Object.assign(H.lv,{st:'idle',t:6,ch:0});
  H.wl=H.w0=H.w1=MAP.watBase??HZ.wat.base;H.lr=H.lr1=0;H.ls=0;H.lst='idle';if(MAP.lavaD){MAP.lavaD.forEach(l=>l.visible=false);MAP.lwarn.forEach(k=>k.visible=false);MAP.poolW.forEach(w=>w.visible=true)}if(MAP.wideM){MAP.wideM.forEach(m=>m.visible=false);MAP.markM.forEach(m=>m.visible=false)}if(MAP.water){MAP.water.position.y=H.wl;MAP.wmark.visible=false}}
 function lavaAt(x,z,pending){if(MAP.haz!=='lava')return false;for(const [x0,x1,z0,z1] of MAP.lava)if(x>x0&&x<x1&&z>z0&&z<z1)return true;
  if(H.lv.st==='on'||(pending&&H.lv.st==='warn')){const [x0,x1,z0,z1]=MAP.wide[H.lv.ch];if(x>x0&&x<x1&&z>z0&&z<z1)return true}return false}
@@ -3129,12 +3130,18 @@ function hazTick(o,dt,dmg,hurt){ // lava and deep water hurt once on entry, then
  if(MAP.lvl){const lv=lavaHL(o.x,o.z,o.y||0),bad=lv||deepAt(o);if(!bad){o.hzT=0;return}o.hzT=(o.hzT||0)-dt;if(o.hzT<=0){o.hzT=HZ.lava.tick;hurt(lv?dmg[0]:dmg[1])}return}
  const bad=(MAP.haz==='lava'&&(o.y||0)<.15&&lavaAt(o.x,o.z))||deepAt(o);
  if(!bad){o.hzT=0;return}o.hzT=(o.hzT||0)-dt;if(o.hzT<=0){o.hzT=HZ.lava.tick;hurt(MAP.haz==='lava'?dmg[0]:dmg[1])}}
+// where the next strike goes: near you, or far from you. try1: a random spot of the map ([x,z] or null); ok: may one land here. here: you're somewhere they fall
+function strikeSpot(try1,ok,here=true){const C=HZ.near;
+ if(here&&simT-H.nearT>=C.gap&&Math.random()<C.p)for(let k=0;k<12;k++){const a=Math.random()*Math.PI*2,d=Math.random()*C.r,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d;if(ok(x,z)){H.nearT=simT;return [x,z]}}
+ for(let k=0;k<60;k++){const s=try1();if(ok(s[0],s[1])&&(!here||Math.hypot(s[0]-P.x,s[1]-P.z)>=C.far))return s}return null}
+function metSpot(){const N=MAP.NV,X=MAP.ext||(MAP.ext=N?[N.x0,N.x0+N.nx,N.z0,N.z0+N.nz]:[-40,40,-40,40]);
+ return strikeSpot(()=>[X[0]+Math.random()*(X[1]-X[0]),X[2]+Math.random()*(X[3]-X[2])],(x,z)=>MAP.inArena(x,z,2))}
 function updateHaz(dt){
  if(MAP.haz==='meteor'){
   if(waveOn()){if(!H.told){H.told=1;banner('Meteor strikes! Watch for red rings',3)}H.mt-=dt;
-   if(H.mt<=0){H.mt=Math.max(2.8,7-(W.n-HZ.from)*.5);const a=Math.random()*Math.PI*2,d=Math.random()<.4?0:Math.random()*6,x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d,y=topAt(x,z)+.05;
+   if(H.mt<=0){H.mt=Math.max(6.5,12-(W.n-HZ.from)*.7);const s=metSpot();if(s){const [x,z]=s,y=topAt(x,z)+.05;
     const g=new THREE.Group(),ring=new THREE.Mesh(metRingG,metRingM),disc=new THREE.Mesh(metDiscG,metDiscM),inn=new THREE.Mesh(metInG,metRingM);g.add(ring,disc,inn);g.rotation.x=-Math.PI/2;g.position.set(x,y,z);scene.add(g);
-    const rock=new THREE.Mesh(rockG,metRockM);rock.scale.setScalar(1.1);rock.visible=false;scene.add(rock);H.mets.push({x,z,y,t:HZ.met.warn,g,inn,rock});snd('aim')}}
+    const rock=new THREE.Mesh(rockG,metRockM);rock.scale.setScalar(1.1);rock.visible=false;scene.add(rock);H.mets.push({x,z,y,t:HZ.met.warn,g,inn,rock});if(Math.hypot(x-P.x,z-P.z)<30)snd('aim')}}}
   for(const m of H.mets.slice()){m.t-=dt;const k=Math.max(0,m.t/HZ.met.warn);m.inn.scale.setScalar(HZ.met.r*k);
    if(m.t<HZ.met.fall){m.rock.visible=true;m.rock.position.set(m.x,m.y+28*(m.t/HZ.met.fall),m.z);m.rock.rotation.x+=dt*6}
    if(m.t<=0){scene.remove(m.g,m.rock);H.mets.splice(H.mets.indexOf(m),1);shake(.8,m.x,m.y,m.z,22);burst(m.x,m.y+.5,m.z,0xff7a2d,14,9);burst(m.x,m.y+.3,m.z,0x2a1a14,8,6);snd('kill');
@@ -3212,16 +3219,14 @@ function lockTick(dt){if(!MAP.doors)return;const C=LOCK,n=lkSize();
  else if(LK.st==='hold'){LK.t-=dt;if(LK.t<=0&&ready){LK.st='warn';LK.t=C.warn;snd('aim');banner('Blast doors moving: watch the flashing stripes',2)}}
  for(const d of MAP.doors){const a0=d.a||0,a=Math.max(0,Math.min(1,a0+(d.cl?1:-1)*dt/C.anim));if(a===a0)continue;d.a=a;const hh=d.t-d.b;d.p.visible=a>.01;d.p.scale.y=Math.max(.01,hh*a);d.p.position.y=d.t-hh*a/2}}
 // Cliff Station's rockfalls (from wave 6): a flat red circle on the upper deck for 2.5 s, then a rock falls from the cliff and
-// hurts anything inside (the control room's roof keeps the inside safe); more often each wave; nothing dodges them
+// hurts anything inside (the control room's roof keeps the inside safe); more often each wave (GA v0.15: by strikeSpot's rule); nothing dodges them
 const rockFallM=new THREE.MeshLambertMaterial({color:0x6a5648,flatShading:true});
-function rockSpot(){const onDeck=P.y>5&&P.z<-26;
- for(let k=0;k<20;k++){let x,z;if(onDeck&&Math.random()<.6){const a=Math.random()*Math.PI*2,r=Math.random()*6;x=P.x+Math.cos(a)*r;z=P.z+Math.sin(a)*r}else{x=-56+Math.random()*112;z=-43+Math.random()*16}
-  if(z<-43||z>-27||Math.abs(x)>57||(Math.abs(x)<10.5&&z>-41.5&&z<-28.5))continue;return [x,z]}return null}
+function rockSpot(){return strikeSpot(()=>[-56+Math.random()*112,-43+Math.random()*16],(x,z)=>!(z<-43||z>-27||Math.abs(x)>57||(Math.abs(x)<10.5&&z>-41.5&&z<-28.5)),P.y>5&&P.z<-20)}
 function rockTick(dt){const C=HZ.rock;
  if(waveOn()){if(!H.told){H.told=1;banner('Rockfalls on the upper deck! Watch for red circles',3)}H.mt-=dt;
-  if(H.mt<=0){H.mt=Math.max(1.6,3.6-(W.n-HZ.from)*.3);const s=rockSpot();
+  if(H.mt<=0){H.mt=Math.max(3.5,7-(W.n-HZ.from)*.5);const s=rockSpot();
    if(s){const [x,z]=s,y=6.05,g=new THREE.Group(),ring=new THREE.Mesh(metRingG,metRingM),disc=new THREE.Mesh(metDiscG,metDiscM),inn=new THREE.Mesh(metInG,metRingM);g.add(ring,disc,inn);g.rotation.x=-Math.PI/2;g.position.set(x,y,z);scene.add(g);
-    const rock=new THREE.Mesh(rockG,rockFallM);rock.scale.setScalar(1.3);rock.visible=false;scene.add(rock);H.mets.push({x,z,y,t:C.warn,g,inn,rock});snd('aim')}}}
+    const rock=new THREE.Mesh(rockG,rockFallM);rock.scale.setScalar(1.3);rock.visible=false;scene.add(rock);H.mets.push({x,z,y,t:C.warn,g,inn,rock});if(Math.hypot(x-P.x,z-P.z)<30)snd('aim')}}}
  const open=(x,z,y)=>ceilL(x,z,y)>=1e9;
  for(const m of H.mets.slice()){m.t-=dt;m.inn.scale.setScalar(HZ.met.r*Math.max(0,m.t/C.warn));
   if(m.t<C.fall){const f=Math.max(0,m.t/C.fall);m.rock.visible=true;m.rock.position.set(m.x,m.y+26*f,m.z-9*f);m.rock.rotation.x+=dt*6}

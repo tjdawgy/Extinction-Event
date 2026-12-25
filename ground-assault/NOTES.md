@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.14.3**
+Version: **GA v0.15**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -61,8 +61,9 @@ automatically.
   ends) with sandbags on their lips, sandbag rings, crates, a wrecked tank and fuel drums
   inside; rocks and slabs outside. 8 spawn spots outside the walls, 35-55 m out. Hazard
   from wave 6: meteors, as before (a red ring of 3.2 m with a shrinking inner ring for 2 s,
-  then an impact: 30 to the player, 60 to enemies, one every 7 s at wave 6 down to one
-  every 2.8 s, aimed near the player; `HZ.met`). The ring lies on the highest surface at its spot
+  then an impact: 30 to the player, 60 to enemies; `HZ.met`). Since GA v0.15 one falls
+  every 12 s at wave 6, down to one every 6.5 s from wave 14, and at most 1 in 4 is aimed near you (see "Strikes near
+  you" under Cliff Station). The ring lies on the highest surface at its spot
   (ground, walkway, tower or bunker roof), and the impact hits only what is under open sky
   from 1.5 m below the ring to 4 m above it: inside the bunker you are safe.
 - **Lava Rift** (`rift`, rebuilt in GA v0.7.1, 120 × 120, turned 180° for two teams, west and
@@ -118,8 +119,11 @@ automatically.
   of the sea onto the dock (6 spots) and out of the two tunnels (2 spots). Hazard from wave
   6: rockfalls on the upper deck. A flat red circle (radius 3.2, a shrinking inner ring as
   the countdown) for 2.5 s, then a rock falls from the cliff and hits anything inside: 30
-  to the player, 60 to enemies. One every 3.6 s at wave 6, down to one every 1.6 s; 60% of
-  them within 6 m of you when you're on the deck. The control room's roof keeps the inside
+  to the player, 60 to enemies. Since GA v0.15 one every 7 s at wave 6, down to one every
+  3.5 s from wave 13. **Strikes near you** (`strikeSpot`, `HZ.near`, meteors and rockfalls): a strike has a 1 in 4
+  chance to be aimed within 6 m of you, never less than 10 s after the last one that was; every other lands 24 m or
+  more from where you stand when its circle appears. Its warning sound plays only within 30 m. Before and after:
+  `dev/haztest.js`. The control room's roof keeps the inside
   safe, and no circle is put inside it.
   Measured (GA v0.6.1, the same bot on the upper deck): waves 1-3 and 6-8 against both
   factions, no errors; backstop respawns 0-2 per run; spawn-to-contact 5-8 s on average.
@@ -1133,6 +1137,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.15 — fewer meteors and rockfalls: at most 1 in 4 aimed near you, those at least 10 s apart; `dev/haztest.js`.
 - GA v0.14.3 — Bloomhost bosses: Ruinmaw and Skywyrm join the Brood Queen.
 - GA v0.14.2 — Bloomhost fighters: Razorwing flocks, Leaper, Gorebore, Broodback, Ravager, Dreadthorn.
 - GA v0.14.1 — Bloomhost rules: creep, swarm surge, kill frenzy.
