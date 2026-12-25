@@ -1,6 +1,6 @@
 // (GA v0.9.1) the guns against Last Fist soldiers, headless 844x390 touch: node dev/lfguns.js
 // Titan armour (damage a shot from the Assault Rifle, Gauss Rifle and Breacher), the Arc Caster through a tight group of six Marines
-// (against six Swarmers), the Flare Pistol's mark, the Cryo Projector on the Titan (slows, never freezes), Longshot head and body hits (zoomed: no spread)
+// (against six Skitterlings), the Flare Pistol's mark, the Cryo Projector on the Titan (slows, never freezes), Longshot head and body hits (zoomed: no spread)
 const K=require('./kit');
 (async()=>{const br=await K.chromium.launch();const {page,errs}=await K.open(br);await K.deploy(page,'outpost','lastfist');
  await page.evaluate(()=>{GA.hold(1);GA.E.slice().forEach(GA.drop);GA.WP.length=0;
@@ -12,8 +12,8 @@ const K=require('./kit');
  const R=await page.evaluate(()=>{const o={};
   // the Titan's armour, one shot each at 10 m
   for(const g of ['rifle','gauss','breacher']){setGun(g);const t=put('titan',-32,8);pin([t]);GA.step(2);aim(2.4,10);o['titan_'+g]={base:GA.GUNS[g].dmg,hit:shot([t])[0]};GA.drop(t)}
-  // the Arc Caster: six Marines 1.6 m apart, then six Swarmers the same
-  setGun('arc');for(const t of ['marine','swarmer']){const es=[0,1,2,3,4,5].map(i=>put(t,-32+(i%3-1)*1.6,8-Math.floor(i/3)*1.6));pin(es);GA.step(2);aim(t==='marine'?1.1:.6,10);const d=shot(es);o['arc_'+t]=d.filter(v=>v>0).length+' of 6 hit';es.forEach(GA.drop)}
+  // the Arc Caster: six Marines 1.6 m apart, then six Skitterlings the same
+  setGun('arc');for(const t of ['marine','skitterling']){const es=[0,1,2,3,4,5].map(i=>put(t,-32+(i%3-1)*1.6,8-Math.floor(i/3)*1.6));pin(es);GA.step(2);aim(t==='marine'?1.1:.6,10);const d=shot(es);o['arc_'+t]=d.filter(v=>v>0).length+' of 6 hit';es.forEach(GA.drop)}
   // the Flare Pistol: a Marine hit and one 2 m away get the outline
   setGun('flare');{const a=put('marine',-32,8),b=put('marine',-30,8);pin([a,b]);GA.step(2);aim(1.1,10);shot([a,b],20);o.flare={hit:!!a.mk,near:!!b.mk};GA.drop(a);GA.drop(b)}
   // the Cryo Projector on a Titan at 4 m for 3 s: slowed, never frozen
