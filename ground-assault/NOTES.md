@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.14.1**
+Version: **GA v0.14.2**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -493,6 +493,27 @@ Shared by every faction; the Axiarch and Last Fist expansions build on them.
 - **Kill frenzy** (`FRENZY`, `bhDeath`): when one dies, the others within 10 m strike 30% faster for 3 s (their attack clock runs faster; the
   special attacks' warnings are never shortened); two quick orange blinks show it. Bosses don't go into a frenzy.
 - `node dev/bloomtest.js creep,burn,rules`; `lateperf.js` runs Bloomhost with the creep full grown.
+
+## Bloomhost fighters (GA v0.14.2)
+Each has its own turn `T.act(e,dt)` before `enemyL` (`bhTurn`): undefined = walk on as usual (so the stuck backstop, the hazards and the rule for spots no
+route reaches all apply), else its movement this step. `T.own`: `ownPose` turns, sinks and scales the body, `beastPose` moves the parts. `T.wu`: seconds of
+wind-up in reach before a bite counts (`e.wuT`). `NBC` holds the numbers, `NBS` the counters the tests read. `lvlFree`, `gStep`, `lineFree` are the shared
+ground checks; always ask `floorL(x,z,y,.3)` with the .3, a grid node may stand on the very edge of a deck.
+
+| Enemy | Tier, from wave | Health | Speed | What it does |
+|---|---|---|---|---|
+| Razorwing flock (3-5) | 1, wave 2 | 18 | 11 | circles, climbs 0.75 s with a screech, dives at where you were: 7 |
+| Leaper | 2, wave 4 | 75 | 4.6 | crouches 0.6 s, pounces up to 12 m at where you stood 0.2 s before it jumped: 12 and you are pinned 0.5 s (`stunP`; then immune 2.5 s) |
+| Gorebore | 2, wave 5 | 150 | 2.6 (5.4 below) | digs in 0.6 s, follows the routes underground (a dirt trail; can't be hit), ring for 1 s, erupts: 20; above ground at least 4 s |
+| Broodback | 2, wave 6 | 340 | 2.1 | bites 20; dying: 3 Skitterlings and an acid pool (2.2 m, 4.5 s, first bite after 0.6 s) |
+| Ravager | 3, wave 8 | 260 | 4.1 | devours a corpse within 8 m for 1.5 s (any hit stops it): +30% health, 20% more health and damage, bigger; 3 meals |
+| Dreadthorn | 3, wave 8, one a wave | 650 | 2.6 (17 charging) | a line for 1 s, then runs it: 34; dazed 2 s with its back open (double damage) |
+
+- The Gorebore moves node to node on the routing grid, so it can't leave a floor except by a ramp; it comes up at `goreSpot` (your own floor, room for its
+  body, a clear line to you) or, when there is none for 3 s, where it is. With you where no route goes it stays above ground.
+- Corpses (`CORP`, 12 s, 16 at most) and the burrowers' dirt (`DRT`) are one instanced mesh each.
+- Waves: fewer Skitterlings, Spitters and Wardens from wave 4 to make room.
+- `node dev/bloomtest.js leap,gore,brood,rav,dread`; pictures `node dev/artshots.js out close,wind,far bloomhost razorwing,leaper,...`.
 
 ## Weapons (GA v0.4)
 Two slots: a light gun and a standard gun (`GUNS`, `L`). You start with the Pistol and the
@@ -1095,6 +1116,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.14.2 — Bloomhost fighters: Razorwing flocks, Leaper, Gorebore, Broodback, Ravager, Dreadthorn.
 - GA v0.14.1 — Bloomhost rules: creep, swarm surge, kill frenzy.
 - GA v0.14 — shared systems: waves by tier, flyers, boss rotation; Swarmer is now Skitterling, Brute is now Chitin Warden; `dev/bloomtest.js`.
 - GA v0.13.1 — new art and motion for every enemy and boss, wind-ups before every attack; `dev/arttest.js`, `dev/artshots.js`.
