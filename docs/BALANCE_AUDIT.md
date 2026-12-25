@@ -2071,8 +2071,9 @@ Severance, Gravemantle, Bilecaster, Broodback, Dreadthorn, Queen, Leviathan (aga
 **Greedy openings carry no risk.** A rush played through the player's own controls (one Barracks, two Refineries behind it, eight Marines
 or their equal out at about 1:25, more behind; the faction's Combined Arms AI takes over at 5:30, as a player would settle into a normal
 game) against each greedy personality on each map: 336 matches. Won against greedy openers 10% (7-14), against the two that open with
-Turrets 23% (13-37). Why: the HQ's own gun kills a third of the first wave, the AI has a Turret up 9 s after it sees one coming, and
-basic units take most of a minute to bring down a Refinery. (The Bloomhost rush was only Skitterlings; Spitters mixed in play better and
+Turrets 23% (13-37). In the matches traced step by step, the first wave met the HQ's own gun and a Turret, which takes 9 s to build and
+which the greedy AI starts once it sees the rush. At 5:30 the average rusher had about half the greedy side's army value for Last Fist
+(862 v 1,623), a third for Bloomhost (647 v 1,838), two thirds for the Axiarchs (1,071 v 1,587). (The Bloomhost rush was only Skitterlings; Spitters mixed in play better and
 are used from here on.)
 
 **Signature buildings** are already built (Last Fist 78% of matches, Bloomhost 95%, Axiarchs 86%), but are they worth it? The same matches
@@ -2112,7 +2113,7 @@ Sized with equal-price fights and the rushes' first 5:30 only, never with whole 
 | 7 | Marine v buildings | 0.45 | 0.7 | greedy openings must fear a rush; Last Fist's base damage is the lowest |
 | 8 | Skitterling v buildings | 0.5 | 0.7 | the same for Bloomhost's rush |
 | 9 | Shardling v buildings | 0.6 | 0.8 | the same for the Axiarchs' |
-| 10 | HQ gun, tier 1, damage | 16 | 10 | it alone beat the first wave; tiers 2 and 3 unchanged |
+| 10 | HQ gun, tier 1, damage | 16 | 10 | the first wave dies under it; tiers 2 and 3 unchanged |
 | 11 | Turret build time | 9 s | 14 s | a greedy base could wait until it saw the rush |
 | 12 | Salvage Yard | 7% | 14% | its first tier gave nothing |
 | 13 | Brood Mound | 2/3/3 Mites every 20 s, 10 s life, 10 at most | 4/5/5 every 15 s, 30 s, 20 | worse than an empty pad |
