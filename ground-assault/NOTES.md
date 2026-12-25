@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.14.2**
+Version: **GA v0.14.3**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -514,6 +514,23 @@ ground checks; always ask `floorL(x,z,y,.3)` with the .3, a grid node may stand 
 - Corpses (`CORP`, 12 s, 16 at most) and the burrowers' dirt (`DRT`) are one instanced mesh each.
 - Waves: fewer Skitterlings, Spitters and Wardens from wave 4 to make room.
 - `node dev/bloomtest.js leap,gore,brood,rav,dread`; pictures `node dev/artshots.js out close,wind,far bloomhost razorwing,leaper,...`.
+
+## Bloomhost bosses (GA v0.14.3)
+`BPOOL.bloomhost` = Brood Queen, Ruinmaw, Skywyrm; numbers in `NBB`, counters in `NBT`; the bar, banner, half-health banner and rewards are the usual boss ones.
+- **Ruinmaw** (2,000): never walks. Underground it follows the routes (6.5 m/s, 8.5 in phase 2) with a big dirt trail and can't be hit; a 3.3 m ring for 1.5 s
+  (1.15 s), then it erupts there: 32 at the middle. Up for 8.5 s (6 s): 2 (3) Skitterlings out of its mouth every 4.5 s (3 s), at most 8 (10) alive and 32 in all;
+  acid when you are over 5 m away or on another level; a slam round its foot (a ring for 0.7 s). Can't see you for 2.5 s: down again. Where it comes up
+  (`ruinSpot`): under you, near you, else a spot that can see you (`podSiege`), so it reaches spots no route goes to.
+- **Skywyrm** (1,700): `fly:2` on the wide flying grid. Circles 13 m out; 3 (4) acid lobs with rings 1.5 s ahead; every third (second) attack a dive: a line and
+  a ring for 1.1 s, fixed for the last 0.4 s, then 18 m/s along it: 30. Phase 2: a tendril, 4-12.5 m, a thin line for 0.9 s, then a pull of 3 m/s for up to
+  3 s (you walk faster than that). It ends when you are 16 m away, something is between you, or 40 damage hit the tendril (`tenHurt`: a hit on the line, not
+  on the body). The pull never takes you over a ledge or into a hazard (`pullP`).
+- A long body: `T.long` = how far any of it is from its head (`castE`, `artSee`); `wyBody` lays 9 pieces and their hit parts along the way the head went;
+  `longD` is a blast's distance to the nearest piece. Always the near drawing (no far version of a body that bends).
+- Speed: `eNew` makes every enemy with every field any of them uses (add new `e.something` fields there); one enemy's step is `enemyStep`, apart from
+  `update`; the air field is closed on every side (no edge checks), at most every 1.4 s and not again while you stay within 1.5 m (6 s at most).
+  `NEW=1 BOSS=skywyrm node dev/lateperf.js arcology,spire bloomhost` measures it with every new fighter.
+- `node dev/bloomtest.js ruin,wyrm,pull`; `BOSS=skywyrm node dev/stalltest.js ...`; pictures `node dev/bloomshots.js`.
 
 ## Weapons (GA v0.4)
 Two slots: a light gun and a standard gun (`GUNS`, `L`). You start with the Pistol and the
@@ -1116,6 +1133,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.14.3 — Bloomhost bosses: Ruinmaw and Skywyrm join the Brood Queen.
 - GA v0.14.2 — Bloomhost fighters: Razorwing flocks, Leaper, Gorebore, Broodback, Ravager, Dreadthorn.
 - GA v0.14.1 — Bloomhost rules: creep, swarm surge, kill frenzy.
 - GA v0.14 — shared systems: waves by tier, flyers, boss rotation; Swarmer is now Skitterling, Brute is now Chitin Warden; `dev/bloomtest.js`.

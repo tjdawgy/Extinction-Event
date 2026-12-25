@@ -280,7 +280,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.14.2';
+const GA_VERSION='GA v0.14.3';
 const $c={},$=id=>{const e=$c[id];return e&&e.isConnected?e:$c[id]=document.getElementById(id)}; // (GA v0.13) looked up once, not every frame
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -405,6 +405,10 @@ const circleArena=R=>({ext:[-R,R,-R,R],clamp:o=>{const d=Math.hypot(o.x,o.z);if(
 // along x or z: from h0 to h1 toward +ax when up>0, toward -ax when up<0) or a disc {k:'c',cx,cz,r,b,h}. `nw`: nobody stands on it
 // (walls, roofs, the cliff). A solid with a bottom above the ground (a bridge) leaves room to walk under it. The first three maps
 // don't use any of this (MAP.lvl unset) and play exactly as before.
+const U0=undefined;
+// (GA v0.14.3) every enemy is made with every field any of them ever uses, in one order (undefined until set, as before): with each kind growing its own fields the
+// browser kept throwing away the code it had tuned. A new `e.something` belongs in this list too
+const eNew=o=>Object.assign({x:.5,y:.5,z:.5,t:.5,hp:.5,cd:.5,vy:.5,leap:.5,flash:.5,rise:.5,side:.5,born:.5,J:U0,R:U0,a:U0,a0:U0,aD:U0,aF:U0,aim:U0,al:U0,arcT:U0,atP:U0,bAcc:U0,barT:U0,bcd:U0,bd:U0,beam:U0,bhT:U0,bk:U0,blind:U0,bm:U0,bml:U0,bn:U0,bok:U0,brd:U0,bsp:U0,buC:U0,bump:U0,bur:U0,burnT:U0,chS:U0,chase:U0,chl:U0,ck:U0,cpx:U0,cpy:U0,cpz:U0,cr:U0,crC:U0,crK:U0,crT:U0,crp:U0,crw:U0,ct:U0,cv:U0,cvT:U0,cx:U0,cz:U0,dL:U0,dcK:U0,dcT:U0,dec:U0,dirT:U0,dmK:U0,dr:U0,dv:U0,dvT:U0,ehp:U0,esc:U0,escT:U0,ex:U0,eyS:U0,eyT:U0,fT:U0,face:U0,fbA:U0,fbB:U0,fbT:U0,fd:U0,fd0:U0,fdT:U0,fell:U0,fk:U0,flt:U0,frz:U0,fsT:U0,fst:U0,fw:U0,gT:U0,gapT:U0,gdrop:U0,gn:U0,go:U0,gr:U0,gs:U0,gx:U0,gy:U0,gz:U0,healing:U0,hgT:U0,hitd:U0,hold:U0,hpM:U0,hzT:U0,lb:U0,lc:U0,legs:U0,lg:U0,lgT:U0,line:U0,lk:U0,lostT:U0,lp:U0,lpC:U0,lt:U0,lw:U0,lwT:U0,mT:U0,made:U0,mat:U0,meal:U0,mf:U0,mk:U0,mkT:U0,mvN:U0,nA:U0,np:U0,onC:U0,onR:U0,ot:U0,otT:U0,pfT:U0,ph:U0,pk:U0,pkN:U0,pkU:U0,pkx:U0,pkz:U0,plT:U0,pm:U0,pop:U0,popT:U0,pr:U0,pt:U0,pt0:U0,puT:U0,reN:U0,ret:U0,run:U0,sB:U0,sG:U0,sc:U0,see:U0,seeP:U0,seen:U0,sg:U0,sgN:U0,sh:U0,shT:U0,shots:U0,sk:U0,smT:U0,smk:U0,spT:U0,spdM:U0,spt:U0,st:U0,stT:U0,stk:U0,stmCd:U0,tC:U0,tH:U0,tS:U0,tn:U0,to:U0,tr:U0,tr0:U0,uns:U0,upT:U0,vck:U0,vx:U0,vyf:U0,vz:U0,wT:U0,walked:U0,way:U0,wbC:U0,wbN:U0,wbT:U0,wd:U0,whT:U0,wkO:U0,wl:U0,wlT:U0,wpAt:U0,wpT:U0,wps:U0,wt:U0,wtA:U0,wuS:U0,wuT:U0,type:U0,T:U0,g:U0,hits:U0,hdM:U0,hh:U0,mzp:U0,sb:U0,fill:U0,bw:U0,bar:U0,shMax:U0,ax:U0,lf:U0,up:U0,mfm:U0,k:U0,sac:U0,eg:U0,fzT:U0,cp:U0,dum:U0},o);
 const STEP=.6,HEAD=1.75,LVB=4,NOPATH=32767;
 const sTop=(s,x,z)=>{if(s.k!=='r')return s.h;let t=s.ax==='z'?(z-s.z0)/(s.z1-s.z0):(x-s.x0)/(s.x1-s.x0);t=Math.max(0,Math.min(1,s.up>0?t:1-t));return s.h0+(s.h1-s.h0)*t};
 const sIn=(s,x,z,p)=>s.k==='c'?Math.hypot(x-s.cx,z-s.cz)<s.r+p:x>s.x0-p&&x<s.x1+p&&z>s.z0-p&&z<s.z1+p;
@@ -1121,6 +1125,8 @@ const TYPES={
  broodback:{tier:2,own:1,bulk:1,wu:.6,hp:340,spd:2.1,r:1.35,dmg:20,col:0x8a2a58,size:1.1,cd:1.8,trn:3,bob:5},
  ravager:{tier:3,own:1,act:ravAct,wu:.4,hp:260,spd:4.1,r:1.05,dmg:16,col:0x7a2350,size:1.15,cd:1.1,bob:10},
  dreadthorn:{tier:3,own:1,bulk:1,act:dreadAct,wu:.6,hp:650,spd:2.6,r:1.5,dmg:26,col:0x6a1f48,size:1.5,cd:1.8,trn:2.6,bob:6},
+ ruinmaw:{hp:2000,spd:0,r:1.6,dmg:0,col:0x7a2350,size:1.5,own:1,act:ruinAct,sink:5,trn:2.4,bob:0,boss:1,eye:3,bname:'Ruinmaw',tip:'Watch the trail and the ring: shoot it while it is above the ground'},
+ skywyrm:{hp:1700,spd:8.5,r:1,dmg:0,col:0xb02a6c,size:1,fly:2,fr:.75,long:11,boss:1,eye:1,bname:'Skywyrm',tip:'Step off the line before it dives. Shoot or outrun its tendril'},
  // Axiarchs: fewer, tougher; every one has a shield (sh) that soaks damage first and recharges 3 s after the last hit
  shardling:{tier:1,sm:1,leap:1,ax:1,hp:30,sh:22,spd:6.9,r:.6,dmg:9,col:0x3a3346,size:.55,cd:.8},
  lancer:{tier:1,ax:1,hp:50,sh:45,spd:3.4,r:.75,dmg:24,col:0x3a3346,size:.7,lancer:1},
@@ -1189,6 +1195,10 @@ function artGeo(sets,line,ow,far,down){const P=[],N=[],C=[],U=[],col=new THREE.C
 // ---- Bloomhost: magenta chitin over dark flesh, bone spines and mandibles, acid sacs
 const BH={F:0x6a2750,D:0x3a142e,P:0xe0308f,L:0xff7cc4,B:0xefe2c6,A:0x9dff4a,Y:0xffe14d,line:0x1a0612};
 // a Razorwing's wing: three bone fingers with a flat magenta web between them
+// the Skywyrm's pieces, drawn round their own middle, ahead is +z: a body segment (smaller toward the tail; the last two are the tail's barb), a wing
+function wySeg(b,i){const c=BH,k=[.62,.72,.7,.64,.57,.49,.41,.32,.24][i];b.el(0xa8326c,0,0,0,k*.92,k*.8,.66,{u:.45});b.el(c.P,0,k*.3,-.04,k,k*.66,.62,{u:.2});if(i<8){b.el(c.L,0,k*.86,0,k*.42,k*.18,.36,{f:0});b.co(c.B,[0,k*.8,-.05],[0,k*1.7,-.6],.1*k/.6,0,{n:4})}
+ if(i%2&&i<8)for(const s of [-1,1])b.co(c.D,[s*k*.5,-k*.5,0],[s*k*.75,-k*.5-.75,-.35],.075,.02,{n:4});if(i===8){b.co(c.B,[0,0,-.3],[0,.1,-1.5],.2,0,{n:4});for(const s of [-1,1])b.co(c.B,[s*.1,0,-.3],[s*.75,.05,-1.0],.12,0,{n:4})}}
+function wyWing(b,s){const c=BH,w=(p,q,t)=>b.pr(c.P,s>0?[p,q,t]:[p,t,q].map(v=>[-v[0],v[1]]),-.03,.03,{b:.02,o:.5,r:[Math.PI/2,0,0],at:[0,.1,0],u:.45});w([.4,.35],[2.6,.55],[1.5,-.75]);w([.4,.3],[1.5,-.75],[.45,-.75]);w([2.55,.55],[3.7,-.35],[1.5,-.75]);b.co(c.B,[s*.4,.12,.35],[s*2.6,.16,.58],.1,.07);b.co(c.B,[s*2.58,.16,.58],[s*3.75,.12,-.4],.07,0);b.co(c.B,[s*2.6,.15,.55],[s*2.75,.2,1.0],.07,0,{n:4})}
 const razorWing=(b,s)=>{const c=BH,w=(p,q,t,o)=>b.pr(c.P,s>0?[p,q,t]:[p,t,q].map(v=>[-v[0],v[1]]),-.014,.014,Object.assign({b:.02,r:[Math.PI/2,0,0],at:[0,.47,0]},o)); // (drawn flat: x out, y ahead)
  w([.1,.22],[.12,-.3],[1.02,.12]);w([.14,-.26],[.78,-.42],[1.0,.1]);w([.98,.14],[.8,-.4],[1.62,-.42]);b.co(c.F,[s*.1,.48,.16],[s*1.02,.5,.18],.055,.04);b.co(c.B,[s*1.0,.5,.18],[s*1.72,.48,-.44],.045,0);b.co(c.B,[s*1.0,.5,.16],[s*.8,.48,-.46],.03,0,{f:0});b.co(c.B,[s*1.02,.5,.16],[s*1.16,.52,.42],.045,0,{f:0})};
 const bLeg=(b,sd,h,k,f,r,kn)=>{b.co(BH.F,[sd*h[0],h[1],h[2]],[sd*k[0],k[1],k[2]],r,r*.8);b.co(BH.D,[sd*k[0],k[1]+r*.3,k[2]],[sd*f[0],f[1],f[2]],r*.95,r*.25);if(kn)b.el(BH.P,sd*k[0],k[1],k[2],r*1.35,r*1.3,r*1.35,{f:0})};
@@ -1208,6 +1218,19 @@ function lfTorso(b,k,acc,ty){const c=LFC,v=(...a)=>a.map(q=>q*k),B=(m,x,y,z,sx,s
 function lfArms(b,k,a,g){const c=LFC,v=q=>q.map(w=>w*k),main=g==='medic'?c.W:c.A,r=(g==='heavy'?.105:.082)*k;for(const [s,e,h] of a){b.co(c.D,v(s),v(e),r,r*.9,{n:6});b.co(main,v(e),v(h),r*1.15,r*.85,{n:6});b.bx(c.D,...v(h),.11*k,.11*k,.12*k,{f:0})}}
 function lfLeg(b,k,acc,main){const c=LFC;b.co(c.D,[0,-.02*k,0],[0,-.42*k,.03*k],.1*k,.085*k,{n:6});b.bx(main,.0,-.22*k,.05*k,.19*k,.3*k,.16*k,{t:[1.1,1]});b.bx(acc,0,-.44*k,.1*k,.17*k,.13*k,.1*k);b.co(main,[0,-.44*k,.02*k],[0,-.8*k,0],.085*k,.11*k,{n:6});b.bx(c.D,0,-.86*k,.04*k,.21*k,.13*k,.32*k,{t:[.9,.8]});}
 const ART={
+ ruinmaw:{ow:.055,line:BH.line,pose:ruinPose,parts:[
+  ['s1','g',[0,.5,-1],b=>{const c=BH;b.el(c.F,0,.45,-1.0,1.35,1.0,1.35);b.el(c.P,0,.75,-1.45,1.3,.75,1.0,{r:[-.5,0,0]});b.co(c.B,[.95,.9,-1.1],[1.7,1.6,-1.5],.2,0,{m:1});b.co(c.B,[0,1.1,-2.0],[0,1.9,-2.75],.22,0);b.el(c.D,0,.4,-.2,1.0,.7,.7)}],
+  ['s2','g',[0,1.5,-1.2],b=>{const c=BH;b.el(c.F,0,1.5,-1.15,1.2,.85,1.15);b.el(c.P,0,1.75,-1.5,1.2,.7,.95,{r:[-.35,0,0]});b.el(c.L,0,2.05,-1.95,.5,.25,.4,{r:[-.7,0,0],f:0});b.el(c.D,0,1.45,-.45,.85,.6,.6);b.co(c.B,[.9,1.9,-1.3],[1.6,2.55,-1.65],.18,0,{m:1});b.co(c.B,[0,2.0,-2.05],[0,2.7,-2.75],.2,0)}],
+  ['s3','g',[0,2.4,-.75],b=>{const c=BH;b.el(c.F,0,2.35,-.8,1.05,.8,1.05);b.el(c.P,0,2.65,-1.05,1.1,.62,.85,{r:[-.05,0,0]});b.el(c.L,0,3.05,-1.35,.45,.2,.4,{r:[-.4,0,0],f:0});b.el(c.D,0,2.2,-.1,.75,.55,.55);b.co(c.B,[.8,2.8,-.95],[1.4,3.4,-1.3],.16,0,{m:1});b.co(c.B,[0,2.95,-1.55],[0,3.65,-2.1],.18,0)}],
+  ['s4','g',[0,2.95,.15],b=>{const c=BH;b.el(c.F,0,2.85,.1,.98,.78,.95);b.el(c.P,0,3.2,.0,1.0,.52,.8,{r:[.15,0,0]});b.el(c.L,0,3.55,-.1,.42,.15,.4,{f:0});b.co(c.B,[.75,3.3,-.1],[1.25,3.9,-.5],.15,0,{m:1})}],
+  ['head','g',[0,2.9,.9],b=>{const c=BH;b.co(c.F,[0,2.88,.7],[0,2.8,1.7],.92,1.08,{n:8});b.el(c.P,0,3.4,1.2,.95,.42,.72,{r:[.12,0,0]});b.el(c.D,0,2.78,1.72,.92,.92,.18);b.el(c.A,0,2.77,1.86,.52,.52,.12,{u:1,o:0});for(let i=0;i<8;i++){const a=i*.785+.39,x=Math.cos(a),y=Math.sin(a);b.co(c.B,[x*.82,2.78+y*.82,1.72],[x*.4,2.78+y*.4,2.2],.13,0,{n:4,f:i%2})}for(const [x,y] of [[.62,3.45],[.88,3.2],[.4,3.62]])b.el(c.Y,x,y,1.62,.11,.09,.1,{m:1,u:1,o:.6});b.co(c.B,[.5,3.7,.9],[.95,4.3,.4],.16,0,{m:1})}],
+  ['ju','g',[0,2.9,.9],b=>{const c=BH;for(const s of [-1,1]){b.co(c.P,[s*.62,3.35,1.5],[s*.95,3.55,2.3],.3,.2,{n:5});b.co(c.B,[s*.95,3.55,2.25],[s*.35,3.0,3.05],.2,0,{n:4})}b.co(c.P,[0,3.65,1.5],[0,3.85,2.3],.28,.18,{n:5});b.co(c.B,[0,3.85,2.25],[0,3.1,3.1],.19,0,{n:4})}],
+  ['jl','g',[0,2.9,.9],b=>{const c=BH;for(const s of [-1,1]){b.co(c.P,[s*.6,2.25,1.5],[s*.9,2.0,2.25],.3,.2,{n:5});b.co(c.B,[s*.9,2.0,2.2],[s*.3,2.45,3.05],.2,0,{n:4})}}]]},
+ skywyrm:{ow:.045,line:BH.line,pose:wyrmPose,parts:[
+  ['head','g',[0,1,0],b=>{const c=BH;b.el(0xa8326c,0,1.0,.05,.5,.42,.75,{u:.45});b.el(c.P,0,1.22,.1,.56,.34,.8,{r:[.08,0,0]});b.el(c.P,0,1.1,.85,.32,.22,.5,{r:[.12,0,0]});b.el(c.Y,.36,1.24,.62,.11,.09,.16,{m:1,u:1,o:.6});b.el(c.Y,.46,1.18,.3,.07,.06,.1,{m:1,u:1,o:.6,f:0});b.co(c.B,[.3,1.4,-.1],[.62,1.95,-.9],.14,0,{m:1});b.co(c.B,[.45,1.15,-.2],[1.05,1.45,-.85],.12,0,{m:1});b.co(c.B,[0,1.35,.5],[0,1.7,.1],.1,0,{n:4});for(const z of [.75,1.0,1.22])b.co(c.B,[.2,1.0,z],[.17,.72,z+.06],.05,0,{m:1,n:4,f:0})}],
+  ['jaw','g',[0,.88,.2],b=>{const c=BH;b.el(0xa8326c,0,.76,.6,.3,.14,.62,{r:[.05,0,0],u:.45});b.el(c.A,0,.87,.6,.2,.05,.45,{u:1,o:0});b.co(c.B,[.22,.8,1.0],[.2,1.08,1.1],.05,0,{m:1,n:4});b.co(c.B,[.24,.78,.2],[.5,.55,-.25],.08,0,{m:1,f:0})}],
+  ['wl','g',[0,0,0],b=>wyWing(b,1)],['wr','g',[0,0,0],b=>wyWing(b,-1)],
+  ...[0,1,2,3,4,5,6,7,8].map(i=>['b'+i,'g',[0,0,0],b=>wySeg(b,i)])]},
  leaper:{ow:.024,line:BH.line,pose:beastPose,parts:[
   ['body','g',[0,.62,0],b=>{const c=BH;b.el(c.F,0,.6,.02,.25,.24,.46);b.el(c.D,0,.46,.06,.17,.14,.34);b.el(c.P,0,.77,.08,.27,.15,.34,{r:[.12,0,0]});b.el(c.P,0,.66,-.5,.21,.19,.36,{r:[-.3,0,0]});b.el(c.L,0,.89,.1,.12,.06,.18,{f:0});b.co(c.B,[0,.84,-.06],[0,1.12,-.3],.055,0);b.co(c.B,[0,.8,-.42],[0,1.08,-.72],.055,0);b.co(c.B,[0,.62,-.78],[0,.8,-1.14],.06,0)}],
   ['head','g',[0,.7,.36],b=>{const c=BH;b.co(c.F,[0,.66,.32],[0,.72,.62],.16,.13);b.el(c.P,0,.84,.6,.2,.13,.27,{r:[.1,0,0]});b.el(c.D,0,.66,.76,.11,.08,.13);b.el(c.Y,.13,.82,.76,.055,.045,.07,{m:1,u:1,o:.6});b.co(c.B,[.14,.7,.72],[.34,.56,1.02],.06,.05,{m:1,n:4});b.co(c.B,[.34,.57,1.0],[.06,.42,1.3],.06,0,{m:1,n:4});b.co(c.B,[.1,.94,.5],[.2,1.18,.2],.045,0,{m:1,f:0})}],
@@ -1346,7 +1369,7 @@ const artWarm=()=>{for(const k in ART)if((TYPES[k].ax?'axiarchs':TYPES[k].lf?'la
 const AWU={mel:.42,shot:.5,burst:.4};
 function artWind(e,a,dt){const T=e.T,S=e.dec||P,d=Math.hypot(S.x-e.x,S.z-e.z),cl=dt>0?Math.max(T.spd,Math.min(14,(a.pd-d)/dt)):T.spd;a.pd=d;const up=(t,w)=>Math.max(0,Math.min(1,1-t/w));
  if(e.dum)return 0;
- if(T.wu)return simT-(e.wuS??-9)<.1&&e.wuT>0?Math.min(1,1.3*(1-e.wuT/T.wu)):0;
+ if(T.own&&T.boss||T.fly>1)return e.wd||0;if(T.wu)return simT-(e.wuS??-9)<.1&&e.wuT>0?Math.min(1,1.3*(1-e.wuT/T.wu)):0;
  if(T.boss){if(e.smT>0)return 0;if(e.type==='titan')return e.fT>0?1-e.fT/LF.titan.brace:0;if(e.type==='sovereign')return e.bm?1:0;return d<BSS.queen.range?up(e.cd,AWU.shot):0}
  if(T.lancer)return e.aim>0?Math.min(1,(LANCE.aim-e.aim)/.3):0;
  if(T.ranged)return d<27?up(e.cd,AWU.shot):0;
@@ -1360,8 +1383,8 @@ function artShow(a,v){if(v===a.lod)return;a.lod=v;for(const o of a.near)o.visibl
 // (worked out once a frame: the way you look, how wide the view is)
 const AV={rc:-1,sy:0,cy:1,sp:0,cp:1,th:1,m:1,l:0};
 function artSee(e){const a=e.a;if(!a)return 0;if(AV.rc!==RC||AV.y!==P.yaw||AV.p!==P.pitch){AV.rc=RC;AV.y=P.yaw;AV.p=P.pitch;AV.sy=Math.sin(P.yaw);AV.cy=Math.cos(P.yaw);AV.sp=Math.sin(P.pitch);AV.cp=Math.cos(P.pitch);AV.th=Math.tan(cam.fov*Math.PI/360)*cam.aspect;AV.m=Math.hypot(1,AV.th);AV.l=ARL.far*75/cam.fov}
- const s=e.T.size,x=e.x-cam.position.x,y=e.y+s-cam.position.y,z=e.z-cam.position.z,r=2*s+1.5,h=-x*AV.sy-z*AV.cy,f=h*AV.cp+y*AV.sp;let v=0;
- if(f<-r||Math.abs(x*AV.cy-z*AV.sy)>AV.th*f+r*AV.m)v=2;else if(!e.mk){const l=AV.l*(e.T.boss?1.7:1)-(a.lod===1?1.5:0);if(x*x+y*y+z*z>l*l)v=1}
+ const s=e.T.size,x=e.x-cam.position.x,y=e.y+s-cam.position.y,z=e.z-cam.position.z,r=e.T.long||2*s+1.5,h=-x*AV.sy-z*AV.cy,f=h*AV.cp+y*AV.sp;let v=0;
+ if(f<-r||Math.abs(x*AV.cy-z*AV.sy)>AV.th*f+r*AV.m)v=2;else if(!e.mk&&!e.T.long){const l=AV.l*(e.T.boss?1.7:1)-(a.lod===1?1.5:0);if(x*x+y*y+z*z>l*l)v=1}
  artShow(a,v);return v}
 // how the five special fighters move. Each part rests at its pivot (`pv`): dy and dz shift it from there
 const mvp=(a,n,dy,dz)=>{const D=a.G.D.find(d=>d.n===n);a.m[n].position.set(D.pv[0],D.pv[1]+dy,D.pv[2]+dz)};
@@ -1455,7 +1478,7 @@ function makeAx(type,x,z,y){
   add(boxG,goldM,2.66,.08,.1,0,2.12,1.35);add(boxG,goldM,.08,2.0,.1,-1.32,1.1,1.35);add(boxG,goldM,.08,2.0,.1,1.32,1.1,1.35);hh=3.2}
  y=y||0;g.position.set(x,y,z);g.scale.setScalar(.01);scene.add(g);
  const bw=.9+s*.7,sb={visible:!T.boss,position:new THREE.Vector3(x,y,z),quaternion:new THREE.Quaternion()},fill={scale:{x:.001}}; // (GA v0.13.1) the shield's bar: numbers here, drawn with all the others (`drawBars`); a boss's is at the top of the screen
- const e={ax:1,y,born:simT,vy:0,leap:0,type,T,g,mat,hits,legs:[],flt,hp:T.hp,sh:T.sh,shMax:T.sh,shT:9,sb,fill,bw,hh,bar,x,z,cd:T.lancer?1.6:0,flash:0,t:Math.random()*6,rise:0,side:Math.random()<.5?-1:1,face:Math.atan2(P.x-x,P.z-z),aim:0};
+ const e=eNew({ax:1,y,born:simT,vy:0,leap:0,type,T,g,mat,hits,legs:[],flt,hp:T.hp,sh:T.sh,shMax:T.sh,shT:9,sb,fill,bw,hh,bar,x,z,cd:T.lancer?1.6:0,flash:0,t:Math.random()*6,rise:0,side:Math.random()<.5?-1:1,face:Math.atan2(P.x-x,P.z-z),aim:0});
  hits.forEach(h=>h.userData.e=e);if(bar)bar.userData.bar=e;artOn(e,[g],bar?[bar,...flt]:[]);if(bar)flt.forEach(f=>f.visible=false);else e.flt=[];E.push(e);return e}
 // the backstop's respawn: a Bloomhost enemy rises again at the hive nearest the player; an Axiarch warps in again
 // (a 1.5 s ring at least 15 m from the player); health and shields are kept
@@ -1583,7 +1606,7 @@ function makeEnemy(type,x,z,y){
  if(T.ranged){const sac=new THREE.Mesh(geo.body,M(0x9dff4a,0x2f6a10));sac.scale.setScalar(s*.55);sac.position.set(0,s*1.55,-s*.7);g.add(sac);hits.push(sac)}
  const legs=[];[[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([a,b])=>{const l=new THREE.Mesh(geo.leg,spM);l.scale.set(s*1.4,s*1.1,s*1.4);l.position.set(a*s*.75,s*.45,b*s*.55);l.rotation.z=a*.5;g.add(l);legs.push(l)});
  g.position.set(x,(y||0)-2*s,z);scene.add(g);
- const e={y:y||0,born:simT,vy:0,leap:0,type,T,g,mat,hits,legs,hp:T.hp,x,z,cd:T.ranged?1.5:0,flash:0,t:Math.random()*6,rise:0,side:Math.random()<.5?-1:1};
+ const e=eNew({y:y||0,born:simT,vy:0,leap:0,type,T,g,mat,hits,legs,hp:T.hp,x,z,cd:T.ranged?1.5:0,flash:0,t:Math.random()*6,rise:0,side:Math.random()<.5?-1:1});
  hits.forEach(h=>h.userData.e=e);artOn(e,[g]);e.legs=[];E.push(e);return e
 }
 // particles
@@ -1644,7 +1667,7 @@ function makeLF(type,x,z,y){const T=TYPES[type],g=new THREE.Group(),up=new THREE
   hh=2.15*s}
  const mf=box(up,lfFl,type==='titan'?.35:.12,type==='titan'?.35:.12,type==='titan'?.35:.12,mzp[0],mzp[1],mzp[2]);mf.visible=false;
  y=y||0;g.position.set(x,y,z);scene.add(g);
- const e={lf:1,y,born:simT,vy:0,leap:0,type,T,g,up,mat,hits,legs:[],lg,mfm:mf,mf:0,hp:T.hp,x,z,cd:1,flash:0,t:Math.random()*6,rise:1,side:Math.random()<.5?-1:1,face:Math.atan2(P.x-x,P.z-z),aim:0,cr:0,crT:0,st:'out',stT:.7,mzp,hh,k,see:false,seen:-99};
+ const e=eNew({lf:1,y,born:simT,vy:0,leap:0,type,T,g,up,mat,hits,legs:[],lg,mfm:mf,mf:0,hp:T.hp,x,z,cd:1,flash:0,t:Math.random()*6,rise:1,side:Math.random()<.5?-1:1,face:Math.atan2(P.x-x,P.z-z),aim:0,cr:0,crT:0,st:'out',stT:.7,mzp,hh,k,see:false,seen:-99});
  hits.forEach(h=>h.userData.e=e);artOn(e,[up,...lg],[mf]);E.push(e);return e}
 // the height of its gun above its feet (lower while crouched)
 const lfMy=e=>e.y+e.mzp[1]-(e.T.boss?0:.62*e.cr*e.k);
@@ -1936,9 +1959,9 @@ const BSS={every:5,lost:12,sac:2,warpT:2.5,ban:3.2,
 const BST={glob:0,birth:0,slam:0,erupt:0,beam:0,sweep:0,warp:0,move:0,sac:0,ph:[],hit:{glob:0,pool:0,slam:0,erupt:0,beam:0,sweep:0}},BAN={t:0},POOL=[];
 const bossNow=()=>{for(const e of E)if(e.T.boss)return e;for(const w of WP)if(w.keep&&w.keep.T.boss)return w.keep;return null};
 function bossBan(type){const T=TYPES[type],b=$('bban');b.firstChild.textContent=T.bname;b.lastChild.textContent=T.tip;BAN.t=simT+BSS.ban;$('banner').classList.remove('show');banT=0;snd('horn')}
-function bossClean(e){if(e.smk){scene.remove(e.smk.g);e.smk=null}e.smT=0;if(e.bml)e.bml.forEach(o=>scene.remove(o));e.bml=null;e.bm=null}
+function bossClean(e){if(e.T.fly)wyOff(e);if(e.smk){scene.remove(e.smk.g);e.smk=null}e.smT=0;if(e.bml)e.bml.forEach(o=>scene.remove(o));e.bml=null;e.bm=null}
 // where it can fire at you from: a lost boss, or one the backstop moves, goes there (the Queen burrows, the Sovereign warps)
-function bossMove(e){BST.move++;bossClean(e);const s=podSiege(e.T.eye)||podSpot(true);e.seen=simT;e.st='adv';e.gn=null;
+function bossMove(e){if(e.type==='skywyrm'){flyLost(e,'boss');return}if(e.type==='ruinmaw'){e.rise=1;ruinDive(e);return}BST.move++;bossClean(e);const s=podSiege(e.T.eye)||podSpot(true);e.seen=simT;e.st='adv';e.gn=null;
  if(e.type==='queen'){burrow(e,s);return}
  const i=E.indexOf(e);if(i>=0)E.splice(i,1);scene.remove(e.g);startWarp('sovereign',s);Object.assign(WP[WP.length-1],{keep:e,sg:1});snd('warp')}
 // its turn: its eyes (as the Titan's: you could see it too), its second phase, its attacks, its walk
@@ -1976,7 +1999,7 @@ function makeQueen(x,z,y){const T=TYPES.queen,g=new THREE.Group(),mat=M(T.col),h
  const sac=add(geo.body,sacM,1.3,1.2,1.45,0,3,-1.15,1),eg=[];[[0,.98,.2],[.62,.72,.35],[-.62,.72,.35],[.5,.8,-.45],[-.5,.8,-.45],[0,.45,.92],[.9,.2,-.1],[-.9,.2,-.1]].forEach(([a,b,c])=>eg.push(add(geo.body,eggM,.27,.27,.27,a*1.22,3+b*1.13,-1.15+c*1.35)));
  [[-1,1],[1,1],[-1,0],[1,0],[-1,-1],[1,-1]].forEach(([a,b])=>{const l=new THREE.Group();l.position.set(a*.85,1.5,b*.85);g.add(l);const t=new THREE.Mesh(geo.leg,qDk);t.scale.set(2.4,1.3,2.4);t.position.set(a*.45,.25,0);t.rotation.z=-a*1.15;const s=new THREE.Mesh(geo.leg,qDk);s.scale.set(2,1.85,2);s.position.set(a*1.05,-.65,0);s.rotation.z=a*.12;l.add(t,s);legs.push(l)});
  g.position.set(x,y-6,z);scene.add(g);
- const e={y,born:simT,vy:0,leap:0,type:'queen',T,g,mat,hits,legs:[],lg:legs,sac,eg,hdM:hd,mzp:[0,2.1,2.5],hh:4.1,hp:T.hp,x,z,cd:1.5,flash:0,t:Math.random()*6,rise:0,side:1,face:Math.atan2(P.x-x,P.z-z),st:'adv',ph:0};
+ const e=eNew({y,born:simT,vy:0,leap:0,type:'queen',T,g,mat,hits,legs:[],lg:legs,sac,eg,hdM:hd,mzp:[0,2.1,2.5],hh:4.1,hp:T.hp,x,z,cd:1.5,flash:0,t:Math.random()*6,rise:0,side:1,face:Math.atan2(P.x-x,P.z-z),st:'adv',ph:0});
  hits.forEach(h=>h.userData.e=e);artOn(e,[g,...legs],[sac]);for(const l of legs)g.remove(l);e.lg=[];sac.visible=false;E.push(e);return e}
 function sacAt(e,out){e.g.updateMatrixWorld();return e.sac.getWorldPosition(out)}
 const sacV=new THREE.Vector3(),SACB=.9; // (GA v0.11) SACB: how far from the sac's surface a blast still counts as on it
@@ -1990,8 +2013,8 @@ function eruptSpot(){return nearSpot(P.x,P.z,P.y,1.5,4,1.5)||nearSpot(P.x,P.z,fl
 function burrow(e,to,near){bossClean(e);e.bur={t:0,to,y0:e.y,near};e.hold=1;e.buC=BSS.queen.bur.cd;burst(e.x,e.y+.3,e.z,0x5a3a28,14,7);snd('boom',.5)}
 function queenIn(e,x,z,y){burrow(e,[x,z,y]);e.bur.t=BSS.queen.bur.down;e.buC=0}
 // a Bloomhost boss comes in
-function bossIn(type){const [x,z,y]=podSpot(true);queenIn(makeEnemy(type,x,z,y),x,z,y)}
-function burTick(e,dt){if(e.type==='gorebore'){goreUnder(e,dt);return}const B=e.bur,C=BSS.queen.bur;B.t+=dt;e.np=0;
+function bossIn(type){if(type==='skywyrm')return wyrmIn();const [x,z,y]=podSpot(true);const e=makeEnemy(type,x,z,y);if(type==='ruinmaw'){e.rise=0;e.bur={ph:'go',t:0,lost:0,tr:0,nd:null};e.g.position.y=-90;return e}queenIn(e,x,z,y);return e}
+function burTick(e,dt){if(e.type==='gorebore'){goreUnder(e,dt);return}if(e.type==='ruinmaw'){ruinUnder(e,dt);return}const B=e.bur,C=BSS.queen.bur;B.t+=dt;e.np=0;
  if(B.t<C.down){e.rise=0;e.g.position.y=B.y0-4.6*(B.t/C.down);return}
  if(!B.mk){[e.x,e.z,e.y]=B.to;e.vy=0;e.rise=0;e.g.position.set(e.x,e.y-60,e.z);e.smk=B.mk=lfMk(e.x,e.y,e.z,C.r);snd('aim');B.t=C.down}
  const k=B.t-C.down;B.mk.i.scale.setScalar(Math.max(.05,1-k/C.warn)*C.r*.9);if(k<C.warn){if(Math.random()<dt*12){const a=Math.random()*6.3,r=Math.random()*C.r*.8;burst(e.x+Math.cos(a)*r,e.y+.1,e.z+Math.sin(a)*r,0x5a3a28,1,4)}return}
@@ -2035,11 +2058,11 @@ function beamTick(e,dt,C){const B=e.bm;B.t-=dt;
 // flyers), blocked where the body wouldn't fit; the distance to you through the free ones is worked out a slice a frame (`flyField`), and only while some
 // flyer has no straight way. Movement itself (`flyMove`) tests the solids exactly, so nobody ever enters a wall, a floor or a shut blast door.
 // Never stuck, never hidden: a flyer that hasn't seen you for FLY.lost s, or can't get on for FLY.stuck s, comes back at a free spot 8 to 22 m from you by air.
-const FLY={top:9,r:[.42,.9],step:9000,every:.6,lost:12,stuck:3,max:26},FLYS={moved:0,why:{},dives:0,hits:0,climb:9,fields:0};
+const FLY={top:9,r:[.42,.9],step:6000,every:1.4,lost:12,stuck:3,max:26},FLYS={moved:0,why:{},dives:0,hits:0,climb:9,fields:0};
 function flyGrid(big){const M=MAP,k=big?1:0,A=M.FV||(M.FV=[]);let G=A[k];
  if(!G){const [x0,x1,z0,z1]=M.ext,p=FLY.r[k]+.06,nx=Math.round(x1-x0)+1,nz=Math.round(z1-z0)+1;let top=0;for(const s of M.SL)if(s.b<1e9)top=Math.max(top,s.k==='r'?Math.max(s.h0,s.h1):s.h);
   const y0=M.g0+.5,ny=Math.ceil(Math.min(top,16)+FLY.top-y0),bl=new Uint8Array(nx*ny*nz),dr=[];G={x0,y0,z0,nx,ny,nz,bl,dist:new Int16Array(nx*ny*nz).fill(NOPATH),d2:new Int16Array(nx*ny*nz),q:new Int32Array(nx*ny*nz),t:-9,job:null,dr,dk:'',M};
-  for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){const o=(k*nx+i)*ny;if(!M.inArena(x0+i,z0+k,p))bl.fill(1,o,o+ny);else for(let j=0;j<ny&&y0+j<M.g0+p;j++)bl[o+j]=1}
+  for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){const o=(k*nx+i)*ny;if(!M.inArena(x0+i,z0+k,p))bl.fill(1,o,o+ny);else{for(let j=0;j<ny&&y0+j<M.g0+p;j++)bl[o+j]=1;bl[o+ny-1]=1}if(!i||!k||i===nx-1||k===nz-1)bl.fill(1,o,o+ny)} // (GA v0.14.3) closed on every side: the search needs no edge checks
   const put=(s,b,f)=>{const [a0,a1,c0,c1]=s.k==='c'?[s.cx-s.r,s.cx+s.r,s.cz-s.r,s.cz+s.r]:[s.x0,s.x1,s.z0,s.z1];
    for(let k=Math.max(0,Math.ceil(c0-p-z0));k<=Math.min(nz-1,Math.floor(c1+p-z0));k++)for(let i=Math.max(0,Math.ceil(a0-p-x0));i<=Math.min(nx-1,Math.floor(a1+p-x0));i++){const x=x0+i,z=z0+k;if(!sIn(s,x,z,p))continue;
     const t=s.k==='r'?Math.max(sTop(s,x,z),sTop(s,x-p,z),sTop(s,x+p,z),sTop(s,x,z-p),sTop(s,x,z+p)):s.h;for(let j=Math.max(0,Math.ceil(b-p-y0));j<=Math.min(ny-1,Math.floor(t+p-y0));j++)f((k*nx+i)*ny+j)}};
@@ -2055,12 +2078,12 @@ function fvLine(G,x,y,z,a,b,c){const n=Math.ceil(Math.hypot(a-x,b-y,c-z)/.5);for
 const airLine=(x,y,z,a,b,c)=>{const n=Math.ceil(Math.hypot(a-x,b-y,c-z)/.3);for(let k=1;k<n;k++){const t=k/n;if(solidAt(x+(a-x)*t,y+(b-y)*t,z+(c-z)*t))return false}return true};
 // the distance to you by air, at most FLY.step cubes a call; the last whole answer serves meanwhile
 function flyField(big){const G=flyGrid(big),{nx,ny,nz,bl,q}=G;if(G.ft===simT)return G;G.ft=simT;if(simT<G.t)G.t=-9;
- if(!G.job){if(simT-G.t<FLY.every)return G;const D=G.d2;D.fill(NOPATH);let tl=0;const hy=pyH(1.2),S=[];
+ if(!G.job){if(simT-G.t<FLY.every||simT-G.t<6&&G.px!=null&&Math.hypot(P.x-G.px,P.y-G.py,P.z-G.pz)<1.5)return G;G.px=P.x;G.py=P.y;G.pz=P.z;const D=G.d2;D.fill(NOPATH);let tl=0;const hy=pyH(1.2),S=[];
   for(let dk=-3;dk<=3;dk++)for(let di=-3;di<=3;di++)for(let dj=-3;dj<=4;dj++){const x=Math.round(P.x-G.x0)+di+G.x0,z=Math.round(P.z-G.z0)+dk+G.z0,y=Math.round(hy-G.y0)+dj+G.y0,n=fvAt(G,x,y,z);if(n<0||bl[n]||!airLine(P.x,hy,P.z,x,y,z))continue;S.push([Math.hypot(x-P.x,y-hy,z-P.z),n])}
   S.sort((a,b)=>a[0]-b[0]);for(const [d,n] of S)if(d<=S[0][0]+1){D[n]=0;q[tl++]=n}G.job={h:0,tl};G.t=simT;FLYS.fields++}
  const J=G.job,D=G.d2,sx=ny,sz=ny*nx;let h=J.h,tl=J.tl,c=FLY.step;
- const go=(n,d)=>{if(!bl[n]&&D[n]>d){D[n]=d;q[tl++]=n}};
- while(h<tl&&c-->0){const n=q[h++],d=D[n]+1,j=n%ny,w=(n-j)/ny,i=w%nx,k=(w-i)/nx;if(j>0)go(n-1,d);if(j<ny-1)go(n+1,d);if(i>0)go(n-sx,d);if(i<nx-1)go(n+sx,d);if(k>0)go(n-sz,d);if(k<nz-1)go(n+sz,d)}
+  while(h<tl&&c-->0){const n=q[h++],d=D[n]+1;let m=n-1;if(D[m]>d&&!bl[m]){D[m]=d;q[tl++]=m}m=n+1;if(D[m]>d&&!bl[m]){D[m]=d;q[tl++]=m}m=n-sx;if(D[m]>d&&!bl[m]){D[m]=d;q[tl++]=m}m=n+sx;if(D[m]>d&&!bl[m]){D[m]=d;q[tl++]=m}
+  m=n-sz;if(D[m]>d&&!bl[m]){D[m]=d;q[tl++]=m}m=n+sz;if(D[m]>d&&!bl[m]){D[m]=d;q[tl++]=m}}
  J.h=h;J.tl=tl;if(h>=tl){G.job=null;G.d2=G.dist;G.dist=D;G.n=tl}return G}
 // is there room for a flyer's middle at a point (exact, against the solids)?
 function flyFree(x,y,z,r){return MAP.inArena(x,z,r)&&!solidAt(x,y,z)&&!solidAt(x,y-r,z)&&!solidAt(x,y+r,z)&&!solidAt(x-r,y,z)&&!solidAt(x+r,y,z)&&!solidAt(x,y,z-r)&&!solidAt(x,y,z+r)}
@@ -2091,19 +2114,19 @@ function flySpot(big){const G=flyGrid(big);G.t=-9;for(let k=0;k<80&&(k<1||G.job)
   ro.copy(cam.position);rd.set(q[0],q[1],q[2]).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)<L-.5||rd.dot(cam.getWorldDirection(fr))<.3)return q;alt=alt||q}
  return alt}
 function flyLost(e,why){const q=flySpot(e.T.fly>1);if(!q){const s=spotL();return flyPut(e,[s[0],s[2]+1.5,s[1]],why)}flyPut(e,q,why)}
-function flyPut(e,q,why){FLYS.moved++;FLYS.why[why]=(FLYS.why[why]||0)+1;e.x=q[0];e.y=q[1]-e.T.size;e.z=q[2];e.vx=e.vyf=e.vz=0;e.rise=0;e.fst=0;e.uns=0;e.way=null;e.st='orb';e.wT=0;e.see=0;e.seeP=0}
+function flyPut(e,q,why){if(e.T.fly>1){wyOff(e);e.tr0=null;e.ot=null;e.a0=Math.atan2(q[2]-P.z,q[0]-P.x)}FLYS.moved++;FLYS.why[why]=(FLYS.why[why]||0)+1;e.x=q[0];e.y=q[1]-e.T.size;e.z=q[2];e.vx=e.vyf=e.vz=0;e.rise=0;e.fst=0;e.uns=0;e.way=null;e.st='orb';e.wT=0;e.see=0;e.seeP=0}
 // what every flyer does each step: does it see you, is it lost?
 function flyEyes(e,dt){if((e.lk=(e.lk||Math.random()*.3)-dt)<=0){e.lk=.3;e.see=e.seeP=losE(e)}if(e.see)e.uns=0;else e.uns=(e.uns||0)+dt;
  if((e.fst||0)>FLY.stuck){flyLost(e,'stuck');return false}
  if(e.uns>FLY.lost&&(e.uns>FLY.max||!(e.fd<(e.fd0??1e9)-2))){flyLost(e,'lost');return false}if(simT-(e.fdT||0)>4){e.fdT=simT;e.fd0=e.fd}return true}
-function flyL(e,dt){if(!flyEyes(e,dt))return null;e.cd-=dt;razorL(e,dt);return {dx:P.x-e.x,dz:P.z-e.z,mx:0,mz:0}}
+function flyL(e,dt){if(!flyEyes(e,dt)){if(e.T.fly>1)NBT.move++;return null}e.cd-=dt;if(e.T.fly>1)wyrmL(e,dt);else razorL(e,dt);return {dx:P.x-e.x,dz:P.z-e.z,mx:0,mz:0}}
 function flyPose(e,dt){const v=Math.hypot(e.vx||0,e.vz||0),q=e.dum||e.st==='climb'||v<1.5,w=q?Math.atan2(P.x-e.x,P.z-e.z):Math.atan2(e.vx,e.vz);if(e.face==null)e.face=w;let df=Math.atan2(Math.sin(w-e.face),Math.cos(w-e.face));e.face+=df*Math.min(1,dt*9);
  const pt=e.st==='climb'?-.7:e.dum?0:Math.max(-.9,Math.min(1.1,-Math.atan2(e.vyf||0,Math.max(v,2))));e.pt=(e.pt||0)+(pt-(e.pt||0))*Math.min(1,dt*10);e.bk=(e.bk||0)+(Math.max(-.7,Math.min(.7,-df*1.6))-(e.bk||0))*Math.min(1,dt*6);
- e.g.position.set(e.x,e.y,e.z);e.g.rotation.order='YXZ';e.g.rotation.set(e.pt,e.face,e.bk)}
+ e.g.position.set(e.x,e.y,e.z);e.g.rotation.order='YXZ';e.g.rotation.set(e.pt,e.face,e.bk);if(e.T.long){wyW.set(0,e.T.size,0).applyQuaternion(e.g.quaternion);e.g.position.set(e.x-wyW.x,e.y+e.T.size-wyW.y,e.z-wyW.z);wyBody(e)}}
 // ---- Razorwings (flocks of 3 to 5): they circle over you, then dive one after another. Before a dive the bird climbs for RZ.climb s and screeches; then it goes
 // straight for where you were at that moment, so a step aside is enough. It prefers to dive from where you are looking, and only when nothing is between you.
 const RZ={R:8.5,H:5.6,w:1.15,climb:.75,dive:17,gap:.75,rest:4.5,first:2.5,hit:.8,sp:11},RZG={t:0};
-function flockIn(q){const [x,z,y]=spotL(),fk={m:[],a:Math.random()*6.283,d:Math.random()<.5?-1:1,nx:simT+RZ.first,k:0};q.forEach((ty,i)=>{let sx=x,sz=z;const s=nearSpot(x,z,y,.8,3);if(s)[sx,sz]=s;const e=makeEnemy(ty,sx,sz,y+.6);e.fk=fk;fk.m.push(e)});return fk}
+function flockIn(q){const [x,z,y]=spotL(),fk={m:[],a:Math.random()*6.283,d:Math.random()<.5?-1:1,nx:simT+RZ.first,k:0};q.forEach((ty,i)=>{let sx=x,sz=z,sy=y;const s=nearSpot(x,z,y,.8,3);if(s)[sx,sz,sy]=s;const e=makeEnemy(ty,sx,sz,sy+.6);e.fk=fk;fk.m.push(e)});return fk}
 function razorL(e,dt){if(!e.fk)e.fk={m:[e],a:Math.random()*6.283,d:1,nx:simT+RZ.first,k:0};const F=e.fk,s=e.T.size;
  if(F.m[0]===e||F.m[0].hp<=0||!E.includes(F.m[0])){F.m=F.m.filter(o=>o.hp>0&&E.includes(o));if(F.ut!==simT){F.ut=simT;F.a+=F.d*RZ.w*dt;
   // the next to dive: one that sees you, from in front if it can (waits up to 2.5 s for that)
@@ -2122,6 +2145,8 @@ function razorPose(e,a,dt,far,W,L,F,V){const m=a.m,dv=e.st==='dive',f=dv?0:e.st=
  m.wl.rotation.set(0,dv?-.75:0,w);m.wr.rotation.set(0,dv?.75:0,-w);m.body.rotation.x=-F*.25;m.body.position.y=.42-(dv?0:Math.sin(a.ph)*.05)}
 // ---- new Bloomhost bodies: HZN[type]: the hit parts [x,y,z, radii x,y,z] under the art, the last one the head (the Longshot's head zone)
 const HZN={
+ ruinmaw:[[0,.55,-1.1,1.35,1.0,1.4],[0,1.55,-1.25,1.2,.85,1.2],[0,2.45,-.9,1.08,.8,1.05],[0,2.95,.05,1.0,.75,.95],[0,2.9,1.45,1.05,1.0,1.0]],
+ skywyrm:[...[.62,.72,.7,.64,.57,.49,.41,.32,.24].map((k,i)=>[0,1,-.9-i*.95,k*1.08,k,.68]),[0,1,0,.05,.05,.05],[0,1.05,.35,.55,.5,1.0]],
  leaper:[[0,.6,-.1,.27,.26,.62],[.45,.8,-.45,.14,.5,.2],[-.45,.8,-.45,.14,.5,.2],[0,.76,.68,.22,.2,.34]],
  gorebore:[[0,.8,.05,.55,.5,.62],[0,.65,-.75,.42,.42,.6],[.9,.6,.75,.2,.3,.4],[-.9,.6,.75,.2,.3,.4],[0,.8,1.05,.42,.42,.5]],
  broodback:[[0,1.0,-.1,1.05,.68,1.25],[0,1.65,-.45,.95,.6,.9],[0,.98,1.35,.44,.38,.5]],
@@ -2129,7 +2154,7 @@ const HZN={
  dreadthorn:[[0,1.45,-.1,1.15,.9,1.5],[0,2.05,-.75,.75,.45,.75],[0,.5,.8,1.35,.5,.35],[0,.5,-1.0,1.35,.5,.35],[0,1.5,1.7,.66,.6,.8]],
  razorwing:[[0,.45,-.15,.3,.24,.62],[.6,.47,-.05,.5,.09,.36],[-.6,.47,-.05,.5,.09,.36],[0,.46,.5,.2,.18,.36]]};
 function makeBh(type,x,z,y){const T=TYPES[type],s=T.size,g=new THREE.Group(),mat=M(T.col),hits=HZN[type].map(h=>{const o=new THREE.Mesh(geo.body,mat);o.position.set(h[0],h[1],h[2]);o.scale.set(h[3],h[4],h[5]);g.add(o);return o});y=y||0;g.position.set(x,y-2*s,z);scene.add(g);
- const e={y,born:simT,vy:0,leap:0,type,T,g,mat,hits,hdM:[hits[hits.length-1]],legs:[],hp:T.hp,x,z,cd:T.ranged?1.5:0,flash:0,t:Math.random()*6,rise:0,side:Math.random()<.5?-1:1,st:T.fly?'orb':''};hits.forEach(h=>h.userData.e=e);artOn(e,[g]);E.push(e);return e}
+ const e=eNew({y,born:simT,vy:0,leap:0,type,T,g,mat,hits,hdM:[hits[hits.length-1]],legs:[],hp:T.hp,x,z,cd:T.ranged?1.5:0,flash:0,t:Math.random()*6,rise:0,side:Math.random()<.5?-1:1,st:T.fly?'orb':''});hits.forEach(h=>h.userData.e=e);artOn(e,[g]);if(type==='ruinmaw')Object.assign(e,{mzp:[0,2.9,2.2],hh:4.2,face:Math.atan2(P.x-x,P.z-z),ph:0});if(T.long)Object.assign(e,{mzp:[0,1,1],hh:2.4,face:Math.atan2(P.x-x,P.z-z),ph:0});E.push(e);return e}
 // ---------- Bloomhost rules (GA v0.14.1): creep, the swarm surge, the kill frenzy ----------
 // Creep grows on the routing grid's nodes (so it follows floors, decks and ramps on any level), a patch from each spawn spot the swarm has used this match.
 // It is one flat merged mesh with crisp edges and a dark rim: one draw call, rebuilt only when it changes. Never on a ramp-side drop, in deep water or lava,
@@ -2204,8 +2229,10 @@ function stunP(t,imm){if(simT<(P.stI||0)||P.inv>0||PR.on||state!=='play')return 
 const CORP=[],DRT=[],DRN=110,drG=new THREE.ConeGeometry(.5,.5,6,1),coG=new THREE.IcosahedronGeometry(.42,0),drI=new THREE.InstancedMesh(drG,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),DRN),coI=new THREE.InstancedMesh(coG,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),64);
 for(const [o,n] of [[drI,DRN],[coI,64]]){for(let i=0;i<n;i++)o.setColorAt(i,new THREE.Color(o===drI?(i%3?0x6b4a33:0x3d291c):[0x6a2750,0x3a142e,0xefe2c6,0xe0308f][i%4]));o.frustumCulled=false;o.count=0;o.visible=false;scene.add(still(o))}
 function dirt(x,y,z,s,t){if(DRT.length>=DRN)DRT.shift();const n=DRT.dn=(DRT.dn||0)+1;DRT.push({x,y,z,s,t,T:t,a:n*2.4})}
-function dirtDraw(){let n=0;for(const d of DRT){const k=Math.min(1,(d.T-d.t)/.12+.35,d.t/.5);dbM.compose(dbP.set(d.x,d.y+.2*d.s*k,d.z),dbQ.setFromEuler(dbE.set(Math.sin(d.a)*.25,d.a,Math.cos(d.a)*.25)),dbS.set(d.s*1.5,d.s*k,d.s*1.5));drI.setMatrixAt(n++,dbM)}drI.count=n;drI.visible=n>0;drI.instanceMatrix.needsUpdate=true;
- n=0;for(const c of CORP)for(let i=0;i<4&&n<64;i++){const a=c.a+i*1.7,r=i?.42*c.s:0,q=Math.min(1,c.t/.6)*c.s*[1,.75,.5,.6][i];dbM.compose(dbP.set(c.x+Math.cos(a)*r,c.y+.12*q,c.z+Math.sin(a)*r),dbQ.setFromEuler(dbE.set(a,a*2,0)),dbS.set(q*(i===2?.4:1),q*.5,q*(i===2?1.7:1)));coI.setMatrixAt(n++,dbM)}coI.count=n;coI.visible=n>0;coI.instanceMatrix.needsUpdate=true}
+let coK=-1;
+function dirtDraw(){let n=0;for(const d of DRT){const k=Math.min(1,(d.T-d.t)/.12+.35,d.t/.5);dbM.compose(dbP.set(d.x,d.y+.2*d.s*k,d.z),dbQ.setFromEuler(dbE.set(Math.sin(d.a)*.25,d.a,Math.cos(d.a)*.25)),dbS.set(d.s*1.5,d.s*k,d.s*1.5));drI.setMatrixAt(n++,dbM)}drI.count=n;drI.visible=n>0;if(n){drI.instanceMatrix.updateRange.count=n*16;drI.instanceMatrix.needsUpdate=true}
+ // (corpses lie still: only when one comes, goes or shrinks)
+ let k0=CORP.length;for(const c of CORP)k0+=c.x*7+c.z*13+(c.t<.7?c.t*99:0);if(k0===coK)return;coK=k0;n=0;for(const c of CORP)for(let i=0;i<4&&n<64;i++){const a=c.a+i*1.7,r=i?.42*c.s:0,q=Math.min(1,c.t/.6)*c.s*[1,.75,.5,.6][i];dbM.compose(dbP.set(c.x+Math.cos(a)*r,c.y+.12*q,c.z+Math.sin(a)*r),dbQ.setFromEuler(dbE.set(a,a*2,0)),dbS.set(q*(i===2?.4:1),q*.5,q*(i===2?1.7:1)));coI.setMatrixAt(n++,dbM)}coI.count=n;coI.visible=n>0;if(n){coI.instanceMatrix.updateRange.count=n*16;coI.instanceMatrix.needsUpdate=true}}
 function dirtTick(dt){if(!DRT.length&&!CORP.length){if(drI.visible||coI.visible)dirtDraw();return}for(let i=DRT.length-1;i>=0;i--)if((DRT[i].t-=dt)<=0)DRT.splice(i,1);for(let i=CORP.length-1;i>=0;i--)if((CORP[i].t-=dt)<=0)CORP.splice(i,1);dirtDraw()}
 // one of them died: a corpse where it fell; a Broodback bursts
 function bhFall(e){if(e.T.boss)return;const f=floorL(e.x,e.z,e.y+.3,.3),fly=e.T.fly;if(!fly&&!hzAtL(e.x,e.z,f)&&e.y-f<1&&!e.dum){if(CORP.length>=16)CORP.shift();CORP.push({x:e.x,y:f,z:e.z,t:12,s:Math.max(.6,Math.min(1.5,e.T.size*1.1)),a:e.t})}
@@ -2282,9 +2309,101 @@ function dreadAct(e,dt){const C=NBC.dread;e.crC=(e.crC??1.5)-dt;const S=eyes(e,d
 const weakHit=(e,pt,more)=>{const s=Math.sin(e.face),c=Math.cos(e.face);sacV.set(e.x-s*.75,e.y+2.1,e.z-c*.75);return sacV.distanceTo(pt)<NBC.dread.weakR+(more||0)};
 // how their bodies stand: turned toward you or along what they are doing, sunk while digging, bigger with every meal
 const bhTurn=(e,dt)=>{if(e.T.act){const q=e.T.act(e,dt);if(q!==undefined)return q}return enemyL(e,dt)};
-function ownPose(e,dt,mx,mz){const T=e.T,w=e.fw!=null?e.fw:e.dum||Math.hypot(P.x-e.x,P.z-e.z)>.3?Math.atan2(P.x-e.x,P.z-e.z):e.face||0;if(e.face==null)e.face=w;const df=Math.atan2(Math.sin(w-e.face),Math.cos(w-e.face)),r=(T.trn||9)*dt;e.face+=Math.max(-r,Math.min(r,df));
+function ownPose(e,dt,mx,mz){if(e.bur){e.g.position.y=-90;e.g.updateMatrixWorld();return}const T=e.T,w=e.fw!=null?e.fw:e.dum||Math.hypot(P.x-e.x,P.z-e.z)>.3?Math.atan2(P.x-e.x,P.z-e.z):e.face||0;if(e.face==null)e.face=w;const df=Math.atan2(Math.sin(w-e.face),Math.cos(w-e.face)),r=(T.trn||9)*dt;e.face+=Math.max(-r,Math.min(r,df));
  if(e.pop>0)e.pop=Math.max(0,e.pop-dt*3);const k=1+.14*(e.meal||0);e.gs=(e.gs||1)+(k-(e.gs||1))*Math.min(1,dt*5);const mv=Math.min(1,Math.hypot(mx,mz));
- e.g.rotation.order='YXZ';e.g.rotation.set((e.sk||0)*.9-(e.pop||0)*.7,e.face,e.st==='dz'?Math.sin(e.t*7)*.05:0);e.g.scale.setScalar(e.gs);e.g.position.set(e.x,e.y-(e.sk||0)*2+Math.sin((e.pop||0)*Math.PI)*.9+Math.abs(Math.sin(e.t*(T.bob||8)))*.05*T.size*mv,e.z)}
+ e.g.rotation.order='YXZ';e.g.rotation.set((e.sk||0)*(T.sink?.25:.9)-(e.pop||0)*(T.sink?.35:.7),e.face,e.st==='dz'?Math.sin(e.t*7)*.05:0);e.g.scale.setScalar(e.gs);e.g.position.set(e.x,e.y-(e.sk||0)*(T.sink||2)+Math.sin((e.pop||0)*Math.PI)*.9+Math.abs(Math.sin(e.t*(T.bob||8)))*.05*T.size*mv,e.z)}
+// ---------- the Bloomhost's other bosses (GA v0.14.3): the Ruinmaw and the Skywyrm ----------
+const NBB={
+ ruin:{down:.8,up:.4,warn:[1.5,1.15],r:3.3,dmg:32,spd:[6.5,8.5],stay:[8.5,6],under:9,blind:2.5,
+  slam:{r:4.6,wind:.7,dmg:26,cd:3.2,reach:4.2,knock:3},glob:{cd:[3.4,2.8],fly:1.4,r:2.8,dmg:20,far:5},birth:{first:1.2,cd:[4.5,3],n:[2,3],cap:[8,10],max:32}},
+ wyrm:{R:13,H:8,w:.5,sp:8.5,glob:{fly:1.5,r:2.3,dmg:18,n:[3,4]},cd:[4,3],every:[3,2],line:1.1,lock:.4,dive:18,past:7,hit:1.45,dmg:30,
+  ten:{warn:.9,lo:4,hi:12.5,brk:16,hp:40,t:3,pull:3,cd:9,r:.32},seg:.95,n:9}};
+const NBT={erupt:0,eruptHit:0,birth:0,dives:0,diveHit:0,globs:0,tenW:0,tenOn:0,tenCut:0,tenOut:0,tenEnd:0,move:0};
+function enrage(e,txt){if(e.ph||e.hp>e.T.hp*.5)return false;e.ph=1;BST.ph.push(+(e.hp/e.T.hp).toFixed(3));banner(txt,2.4);snd('horn');return true}
+// ---- Ruinmaw: it never walks. Under the ground it comes along the routes with a big dirt trail (it can't be hit there), a ring shows where it will come up, and it
+// stands there for a while: Skitterlings out of its mouth, acid at range, a slam round its foot. Then down again. In its second phase all of that is faster.
+function ruinDive(e){if(e.smk)bossClean(e);e.st='dig';e.stT=NBB.ruin.down;e.smT=0;snd('boom',.6);burst(e.x,e.y+.3,e.z,0x5a3a28,14,7);return still0(e)}
+function ruinAct(e,dt){const C=NBB.ruin,dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz),dy=P.y-e.y,p=e.ph?1:0;e.cd-=dt;e.np=0;e.puT=Math.max(0,(e.puT||0)-dt);
+ if(e.st==='dig'){e.stT-=dt;e.sk=1-Math.max(0,e.stT/C.down);if((e.pfT=(e.pfT||0)-dt)<=0){e.pfT=.07;const a=e.t*37;dirt(e.x+Math.cos(a)*1.9,e.y,e.z+Math.sin(a)*1.9,1.5,1.6)}
+  if(e.stT<=0){e.st='';e.sk=0;e.rise=0;e.bur={ph:'go',t:0,lost:0,tr:0,nd:null};e.g.position.y=-90;e.g.updateMatrixWorld()}return still0(e)}
+ if((e.lk=(e.lk||0)-dt)<=0){e.lk=.3;e.see=lfSees(e.x,e.y+e.T.eye,e.z,1);if(e.see)e.seen=simT}
+ if(enrage(e,'The Ruinmaw is enraged!')){e.bcd=Math.min(e.bcd||0,.8);e.upT=Math.min(e.upT??9,2.5)}
+ if(e.upT==null)e.upT=C.stay[p];e.upT-=dt;
+ if(bossSlam(e,dt,C.slam,d,dy)){e.wd=e.smT>0?1-e.smT/C.slam.wind:0;return still0(e)}e.wd=e.cd<.5&&e.see?1-Math.max(0,e.cd)/.5:e.puT;
+ if(e.upT<=0||simT-Math.max(e.seen??-99,e.popT||e.born)>C.blind)return ruinDive(e);
+ // the pack out of its mouth: they drop in front of it
+ {const B=C.birth;if(e.bcd==null)e.bcd=B.first;if((e.bcd-=dt)<=0){let n0=0;for(const o of E)if(o.brd)n0++;const n=Math.min(B.n[p],B.cap[p]-n0,B.max-(e.made||0),26-E.length);if(n<=0)e.bcd=1.2;else{e.bcd=B.cd[p];const s=Math.sin(e.face),c=Math.cos(e.face);let k=0;
+  for(let i=0;i<n;i++){const o=nearSpot(e.x+s*2.6,e.z+c*2.6,e.y,.2,1.8)||nearSpot(e.x,e.z,e.y,2.2,4);if(!o)continue;const q=makeEnemy('skitterling',o[0],o[1],o[2]);q.brd=1;q.rise=1;q.cd=1;q.y=o[2]+(ceilL(o[0],o[1],o[2]+.2)>o[2]+3.4?2:.4);q.vy=1.5;q.gr=0;k++}
+  e.made=(e.made||0)+k;NBT.birth+=k;if(k){e.puT=.6;snd('spit');lfMuz(e,tmp);burst(tmp.x,tmp.y,tmp.z,0x9dff4a,7,5)}}}}
+ if(e.see&&e.cd<=0&&(d>C.glob.far||Math.abs(dy)>2)&&P.hp>0){const G=C.glob;e.cd=G.cd[p];BST.glob++;lfLob(e,'a',P.x,P.z,G.fly,0,G.r,G.dmg);if(p){const a=Math.random()*6.283;lfLob(e,'a',P.x+Math.cos(a)*4.2,P.z+Math.sin(a)*4.2,G.fly+.25,0,G.r,G.dmg)}snd('spit')}
+ return still0(e)}
+function ruinSpot(){const s=nearSpot(P.x,P.z,P.y,0,1.2,1.4);if(s)return s;return eruptSpot()||podSiege(3)||podSpot(true)}
+function ruinUnder(e,dt){const C=NBB.ruin,B=e.bur,NV=MAP.NV,p=e.ph?1:0;e.np=0;e.rise=0;B.t+=dt;
+ if(B.ph==='go'){const F=navFieldL(.6),u=nodeOf(e.x,e.z,e.y),off=u<0||F.fb||F.bl[u]||F.dist[u]>=NOPATH;B.lost=off?B.lost+dt:0;
+  if(B.t>.9&&(!off&&F.dist[u]<=4||B.lost>1||B.t>C.under)){const s=ruinSpot();B.ph='mk';B.t=0;[e.x,e.z,e.y]=s;e.smk=B.mk=lfMk(e.x,e.y,e.z,C.r);snd('aim');return}
+  let v=B.nd;if(v==null||F.dist[v]>=F.dist[u]||Math.hypot(ncx(v)-e.x,ncz(v)-e.z)<.15){v=off?-1:downL(F.dist,u);B.nd=v>=0?v:null}
+  if(v>=0&&v!=null){const dx=ncx(v)-e.x,dz=ncz(v)-e.z,L=Math.hypot(dx,dz)||1,s=Math.min(L,C.spd[p]*dt);e.x+=dx/L*s;e.z+=dz/L*s;if(L-s<.6||Math.abs(NV.H[v]-e.y)<STEP)e.y=NV.H[v];B.tr+=s}else B.tr+=dt;
+  if(B.tr>.6){B.tr=0;const q=.35*Math.sin(e.t*13);dirt(e.x+q,e.y,e.z-q,1.75+.3*Math.sin(e.t*9),3.2);shake(.12,e.x,e.y,e.z,16)}return}
+ const w=C.warn[p];B.mk.i.scale.setScalar(Math.max(.05,1-B.t/w)*C.r*.9);if((B.pf=(B.pf||0)-dt)<=0){B.pf=.06;const a=e.t*41%6.283,r=C.r*.8*((e.t*7.3)%1);dirt(e.x+Math.cos(a)*r,e.y,e.z+Math.sin(a)*r,1,1)}
+ if(B.t<w)return;bossClean(e);e.bur=null;e.rise=1;e.st='';e.sk=0;e.pop=1;e.popT=simT;e.seen=simT;e.lk=0;e.upT=C.stay[p];e.vy=0;e.gr=1;e.cd=1.2;e.stmCd=1.4;e.bcd=Math.min(e.bcd??C.birth.first,C.birth.first);e.face=Math.atan2(P.x-e.x,P.z-e.z);e.g.position.set(e.x,e.y,e.z);
+ NBT.erupt++;BST.erupt++;shake(1,e.x,e.y,e.z,24);burst(e.x,e.y+.4,e.z,0x5a3a28,18,10);burst(e.x,e.y+.4,e.z,0x9dff4a,8,8);snd('boom');snd('screech');for(let i=0;i<12;i++)dirt(e.x+Math.cos(i*.52)*2.1,e.y,e.z+Math.sin(i*.52)*2.1,1.5,C.stay[p]);snBlast(e.x,e.y,e.z,C.r,C.dmg*2);
+ const pd=Math.hypot(P.x-e.x,P.z-e.z);if(pd<C.r&&Math.abs(P.y-e.y)<2.2){NBT.eruptHit++;BST.hit.erupt++;hurtPlayer(C.dmg*(1-.4*pd/C.r),e);if(state!=='play')return;const a=pd>.05?Math.atan2(P.z-e.z,P.x-e.x):P.yaw;P.x=e.x+Math.cos(a)*Math.max(pd,2.7);P.z=e.z+Math.sin(a)*Math.max(pd,2.7);pushOut(P,.5);P.vy=Math.max(P.vy,5);P.ground=false}}
+function ruinPose(e,a,dt,far,W,L,F,V){const m=a.m,t=e.t,b=e.puT>0?Math.sin(Math.min(1,e.puT/.6)*Math.PI):0,sl=e.smT>0?W:0,op=Math.max(W,b,.12+.08*Math.sin(t*2));if(far){a.far[0].rotation.set(-.12*W+.2*L,0,Math.sin(t*1.3)*.03);return}
+ for(let i=1;i<=4;i++){const n='s'+i,k=i/4;mvp(a,n,Math.sin(t*2-i*.7)*.03*i-.05*F*k,-.3*W*k*k+.55*L*k*k+Math.cos(t*1.7-i)*.02*i);m[n].position.x+=Math.sin(t*1.5-i*.7)*.045*i;const p=1+.05*Math.max(0,Math.sin(t*3-i*1.4));m[n].scale.set(p,1,p)}
+ mvp(a,'head',.25*W-.5*L,-.45*W+.8*L);m.head.position.x+=Math.sin(t*1.5-3.4)*.2;m.head.rotation.set(-.5*W+.55*L-.15*F+.3*b,Math.sin(t*1.1)*.08,Math.sin(t*1.5)*.05);for(const [n,sy] of [['ju',1],['jl',-1]]){m[n].position.copy(m.head.position);m[n].rotation.set(m.head.rotation.x-sy*(.12+.55*op),m.head.rotation.y,m.head.rotation.z)}}
+// ---- Skywyrm: it circles you high up and lobs acid (rings show where), and every third time (every second in the second phase) it hangs still, a line and a ring show
+// its way for 1.1 s, and it dives along it. In the second phase it also reaches for you with a tendril: a thin line for 0.9 s, then it pulls you in until you are
+// 16 m away, something is between you, or 40 damage hit the tendril.
+const wyMk=new THREE.MeshBasicMaterial({color:0xff2a2a}),wyA=new THREE.Vector3(),wyB=new THREE.Vector3(),wyU=new THREE.Vector3(0,1,0),wyF=new THREE.Vector3(0,0,1),wyQ=new THREE.Quaternion(),wyD=new THREE.Vector3(),wyW=new THREE.Vector3(),tenM=M(0xe0308f,0x5a0f38),tenDk=new THREE.MeshBasicMaterial({color:0x2a0f22,side:THREE.BackSide}),tenG=new THREE.CylinderGeometry(.45,1,1,6,1,true);
+// (its end stops 0.9 m short of you, so it never fills the view)
+function wyLine(m,a,b,w){wyD.copy(b).sub(a);const L0=wyD.length()||1,L=Math.max(.5,L0-.9);wyD.multiplyScalar(L/L0);m.position.copy(a).addScaledVector(wyD,.5);m.quaternion.setFromUnitVectors(wyU,wyD.divideScalar(L));m.scale.set(w,L,w)}
+const wyChest=o=>o.set(P.x,P.y+P.eh*.45,P.z),wyHead=(e,o)=>o.set(e.x,e.y+e.T.size,e.z);
+function wyOff(e){if(e.wl){scene.remove(e.wl);e.wl=null}if(e.smk){scene.remove(e.smk.g);e.smk=null}if(e.tn){e.tn.forEach(o=>scene.remove(o));e.tn=null}if(P.pull===e)P.pull=null;e.wd=0}
+const wyrmIn=()=>{const e=makeEnemy('skywyrm',P.x,P.z,P.y+6),q=flySpot(true);if(q){e.x=q[0];e.y=q[1]-e.T.size;e.z=q[2]}else{const s=podSpot(true);e.x=s[0];e.z=s[1];e.y=s[2]+1.6}e.tr0=null;return e};
+function wyrmL(e,dt){const C=NBB.wyrm,s=e.T.size,p=e.ph?1:0,T=C.ten;if(e.a0==null){e.a0=Math.atan2(e.z-P.z,e.x-P.x);e.dr=Math.random()<.5?-1:1;e.cd=2.5;e.nA=0;e.tC=3}
+ if(enrage(e,'The Skywyrm is enraged!')){e.cd=Math.min(e.cd,1);e.tC=1}
+ e.tC-=dt;const d=Math.hypot(e.x-P.x,e.z-P.z,e.y+s-pyH(1.05)),hov=()=>{e.vx=(e.vx||0)*.9;e.vz=(e.vz||0)*.9;e.vyf=(e.vyf||0)*.9;flyMove(e,e.vx,e.vyf+Math.sin(e.t*2)*.2,e.vz,dt)};
+ if(e.st==='line'){e.stT-=dt;hov();e.wd=1-e.stT/C.line;
+  if(e.stT>C.lock){e.to=[P.x,Math.max(pyH(1.15),P.y+FLY.r[1]+.25),P.z];const f=floorL(P.x,P.z,P.y+.2,.3);if(!e.smk)e.smk=lfMk(P.x,f,P.z,C.hit+.35);e.smk.g.position.set(P.x,f+.05,P.z)}
+  wyLine(e.wl,wyHead(e,wyA),wyB.fromArray(e.to),.045);
+  if(e.stT<=0){wyOff(e);const tx=e.to[0]-e.x,ty=e.to[1]-e.y-s,tz=e.to[2]-e.z,L=Math.hypot(tx,ty,tz)||1;e.st='dive';e.dv=[tx/L,ty/L,tz/L];e.dL=L;e.go=0;e.stT=(L+C.past)/C.dive+.4;e.hitd=0;NBT.dives++;snd('screech')}return}
+ if(e.st==='dive'){e.stT-=dt;let [a,b,c]=e.dv;const v=C.dive*Math.max(.4,chillMul(e));if(e.go>e.dL-1){b=Math.min(.75,b+(e.go-e.dL+1)*.28);const h=Math.hypot(a,c)||1,k=Math.sqrt(Math.max(0,1-b*b))/h;a*=k;c*=k}
+  const x0=e.x,y0=e.y+s,z0=e.z,mv=flyMove(e,e.vx=a*v,e.vyf=b*v,e.vz=c*v,dt);e.go+=mv;let end=e.stT<=0||e.go>e.dL+C.past||mv<v*dt*.3;
+  if(WL.length){const w=wallSeg(lfO.set(x0,y0,z0),lfE.set(e.x,e.y+s,e.z));if(w)wallHurt(w.w,300,w.p)}
+  if(SN&&Math.hypot(SN.x-e.x,SN.y+.7-e.y-s,SN.z-e.z)<1.7)snHurt(200);
+  if(!e.hitd)for(let k=0;k<=3;k++){const x=x0+(e.x-x0)*k/3,y=y0+(e.y+s-y0)*k/3,z=z0+(e.z-z0)*k/3;if(Math.hypot(x-P.x,z-P.z)<C.hit&&y>P.y-.7&&y<P.y+P.eh+.9){e.hitd=1;NBT.diveHit++;CB.hit=simT;hurtPlayer(C.dmg,e);if(state!=='play')return;shake(.9);const q=(P.x-x)*c-(P.z-z)*a>=0?1:-1,h=Math.hypot(a,c)||1;P.x+=c/h*q*1.8;P.z-=a/h*q*1.8;pushOut(P,.5);P.vy=Math.max(P.vy,4);P.ground=false;break}}
+  if(end){e.st='orb';e.vyf=4;e.wT=0;e.ot=null;e.a0=Math.atan2(e.z-P.z,e.x-P.x);e.a&&(e.a.lu=1);e.cd=C.cd[p]}return}
+ if(e.st==='tl'){e.stT-=dt;hov();e.wd=.6;wyLine(e.wl,wyHead(e,wyA),wyChest(wyB),.035);
+  if(e.stT<=0){wyOff(e);if(e.see&&d<T.brk-1&&P.hp>0&&airLine(e.x,e.y+s,e.z,P.x,pyH(1),P.z)){e.st='pull';e.stT=T.t;e.tH=T.hp;P.pull=e;NBT.tenOn++;snd('screech',.7);const o=new THREE.Mesh(tenG,tenM),k=new THREE.Mesh(tenG,tenDk);scene.add(o,k);e.tn=[o,k]}else{e.st='orb';NBT.tenOut++}e.cd=Math.max(e.cd,1)}return}
+ if(e.st==='pull'){e.stT-=dt;hov();e.wd=.8;wyHead(e,wyA);wyChest(wyB);wyLine(e.tn[0],wyA,wyB,.09);wyLine(e.tn[1],wyA,wyB,.13);
+  let why='';if(e.tH<=0){why='tenCut';burst(P.x,P.y+1.2,P.z,0xe0308f,10,6)}else if(d>T.brk||!airLine(e.x,e.y+s,e.z,P.x,pyH(1),P.z))why='tenOut';else if(e.stT<=0||P.hp<=0||d<2.6)why='tenEnd';
+  if(why){NBT[why]++;wyOff(e);e.st='orb';e.tC=T.cd;e.cd=Math.max(e.cd,1.2)}return}
+ // circling
+ e.st='orb';e.wd=0;e.a0+=e.dr*C.w*(p?1.25:1)*dt;if((e.otT=(e.otT||0)-dt)<=0||!e.ot){e.otT=.15;const x=P.x+Math.cos(e.a0)*C.R,z=P.z+Math.sin(e.a0)*C.R,A=flyClip(x,P.y+C.H+Math.sin(simT*.8),z,1.6),B=A[3]<11?flyClip(x,P.y+3,z,1.6):A;e.ot=Math.hypot(B[0]-P.x,B[2]-P.z)>Math.hypot(A[0]-P.x,A[2]-P.z)+1?B:A;
+  // a wall close beside you there: it turns back, or goes on to the next open side
+  if(e.ot[3]<7){let b=null;for(let k=1;k<=12;k++){const q=e.a0+(k%2?-1:1)*e.dr*Math.ceil(k/2)*.5,D=flyClip(P.x+Math.cos(q)*C.R,P.y+C.H*.75,P.z+Math.sin(q)*C.R,1.6);if(!b||D[3]>b[0][3]+.5)b=[D,q,k%2];if(D[3]>=9)break}if(b[0][3]>e.ot[3]+1){e.ot=b[0];e.a0=b[1];if(b[2])e.dr=-e.dr}}}
+ flySeek(e,e.ot[0],e.ot[1],e.ot[2],C.sp*(p?1.2:1),dt,2.6);
+ if(d<5){const h=Math.hypot(e.x-P.x,e.z-P.z)||.1,v=6*(1-d/5)+2;flyMove(e,(e.x-P.x)/h*v,v*.6,(e.z-P.z)/h*v,dt)} // never right on top of you
+ if(!e.see||P.hp<=0){e.cd=Math.max(e.cd,.6);return}
+ if(p&&e.tC<=0&&d>T.lo&&d<T.hi&&Math.abs(dirTo(e))<1.6){e.st='tl';e.stT=T.warn;e.tC=T.cd;NBT.tenW++;e.wl=new THREE.Mesh(tenG,wyMk);scene.add(e.wl);wyLine(e.wl,wyHead(e,wyA),wyChest(wyB),.035);snd('aim');return}
+ if(e.cd<=.5)e.wd=1-Math.max(0,e.cd)*2;if(e.cd>0)return;
+ if(++e.nA%C.every[p]===0&&d>5&&airLine(e.x,e.y+s,e.z,P.x,pyH(1.15),P.z)){e.st='line';e.stT=C.line;e.to=[P.x,pyH(1.15),P.z];e.wl=new THREE.Mesh(tenG,wyMk);scene.add(e.wl);wyLine(e.wl,wyHead(e,wyA),wyB.fromArray(e.to),.045);snd('horn',.6);return}
+ const G=C.glob;e.cd=C.cd[p];NBT.globs++;BST.glob++;e.a&&(e.a.lu=1);snd('spit');for(let i=0;i<G.n[p];i++){const a=Math.random()*6.283,r=i?3.2+Math.random()*1.6:0,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;if(!i||MAP.inArena(x,z,1))lfLob(e,'a',x,z,G.fly+i*.12,0,G.r,G.dmg)}}
+// the pull: called with your own movement, 3 m a second toward it; never over a ledge or into a hazard
+function pullP(dt){const e=P.pull;if(!e)return;if(e.hp<=0||!E.includes(e)||e.st!=='pull'){P.pull=null;return}const dx=e.x-P.x,dz=e.z-P.z,L=Math.hypot(dx,dz);if(L<1.2)return;const s=NBB.wyrm.ten.pull*dt,x=P.x+dx/L*s,z=P.z+dz/L*s,a=P.x+dx/L*.7,b=P.z+dz/L*.7,f=floorL(a,b,P.y+.2,.2);if(P.ground&&(f<P.y-1||hzAtL(a,b,f)))return;P.x=x;P.z=z;pushOut(P,.5)}
+// a hit on the tendril (away from the head) is damage to it as well
+function tenHurt(e,d,pt){wyHead(e,wyA);wyChest(wyB);wyD.copy(wyB).sub(wyA);const L=wyD.length(),k=wyW.copy(pt).sub(wyA).dot(wyD.divideScalar(L));if(k<1.3||k>L)return;if(wyW.addScaledVector(wyD,-k).length()<.8)e.tH-=d}
+// its body follows the way its head went (e.tr: the last points, .25 m apart); hit parts and drawn parts are put along it
+function wyBody(e){const C=NBB.wyrm,n=C.n,need=Math.ceil(n*C.seg/.25)+3,g=e.g,hy=e.y+e.T.size;if(!e.tr||!e.tr0||Math.hypot(e.x-e.tr[0][0],hy-e.tr[0][1],e.z-e.tr[0][2])>3){e.tr0=1;e.tr=[];const f=e.face||0;let L=0;for(let i=0;i<need;i++){const l=i*.25,x=e.x-Math.sin(f)*l,z=e.z-Math.cos(f)*l;if(!solidAt(x,hy,z)&&MAP.inArena(x,z,.4)&&L===(i?(i-1)*.25:0))L=l;e.tr.push([e.x-Math.sin(f)*L,hy+(l-L)*.02,e.z-Math.cos(f)*L])}}
+ const h=e.tr[0],dd=Math.hypot(e.x-h[0],hy-h[1],e.z-h[2]);if(dd>.25){const k=Math.floor(dd/.25);for(let i=1;i<=k;i++){const q=i*.25/dd;e.tr.unshift([h[0]+(e.x-h[0])*q,h[1]+(hy-h[1])*q,h[2]+(e.z-h[2])*q])}e.tr.length=need}
+ e.sg=e.sg||[];wyQ.copy(g.quaternion).conjugate();const off=Math.hypot(e.x-e.tr[0][0],hy-e.tr[0][1],e.z-e.tr[0][2]);let px=0,py=e.T.size,pz=0;
+ for(let i=0;i<n;i++){const l=Math.max(0,(i+.9)*C.seg-off)/.25,j=Math.min(need-2,Math.floor(l)),f=l-j,A=e.tr[j],B=e.tr[j+1],w=Math.sin(e.t*3.4-i*.75)*.13*Math.min(1,i/3),q=e.sg[i]||(e.sg[i]=[0,0,0]);q[0]=A[0]+(B[0]-A[0])*f;q[1]=A[1]+(B[1]-A[1])*f+w;q[2]=A[2]+(B[2]-A[2])*f;
+  wyW.set(q[0],q[1],q[2]).sub(g.position).applyQuaternion(wyQ);const H=e.hits[i];H.position.copy(wyW);H.updateMatrix();const o=e.a&&e.a.m['b'+i];if(o){o.position.copy(wyW);wyD.set(px-wyW.x,py-wyW.y,pz-wyW.z);if(wyD.lengthSq()>.01)o.quaternion.setFromUnitVectors(wyF,wyD.normalize())}px=wyW.x;py=wyW.y;pz=wyW.z}
+ const T=e.hits[n];if(e.st==='pull'&&e.tn){T.position.copy(wyHead(e,wyA)).add(wyChest(wyB)).multiplyScalar(.5);wyD.copy(wyB).sub(wyA);const L=wyD.length();T.quaternion.setFromUnitVectors(wyU,wyD.divideScalar(L));T.position.sub(g.position).applyQuaternion(wyQ);T.quaternion.premultiply(wyQ);T.scale.set(NBB.wyrm.ten.r,Math.max(.1,L/2-1),NBB.wyrm.ten.r)}else{T.position.set(0,e.T.size,0);T.scale.setScalar(.05)}T.updateMatrix()}
+function wyrmPose(e,a,dt,far,W,L,F,V){const m=a.m,t=e.t,dv=e.st==='dive',w=dv?-.5:Math.sin(t*(e.st==='orb'?4.2:7))*.5+.1;m.wl.rotation.set(0,dv?-.7:0,w);m.wr.rotation.set(0,dv?.7:0,-w);for(const n of ['wl','wr']){const b=m.b1;m[n].position.copy(b.position)}
+ m.jaw.rotation.x=.12+.65*W+.3*L+.05*Math.sin(t*2);m.head.rotation.x=-.25*W-F*.12;m.jaw.rotation.x+=m.head.rotation.x}
+// how far (x,y,z) is from the nearest part of a long body
+function longD(e,x,y,z){let d=Math.hypot(e.x-x,e.y+e.T.size-y,e.z-z);if(e.sg)for(const q of e.sg)d=Math.min(d,Math.hypot(q[0]-x,q[1]-y,q[2]-z));return d}
 // ---------- combat feel (GA v0.10.2): where a hit came from, hit and kill markers, damage numbers, deaths, screen shake ----------
 // a red arc at the screen's edge points to whoever hurt you, for a second; it turns as you turn (a source already shown is renewed)
 const HD=[...document.querySelectorAll('.hdir')].map(el=>({el,s:null,t:0})),HDT=1;
@@ -2607,7 +2726,7 @@ function throwGrenade(G){cam.updateMatrixWorld();cam.getWorldDirection(sv);flash
  const v=sv.clone().multiplyScalar(G.speed);v.y+=3.5;GR.push({m,v,life:4,sh:SHOT})}
 function blast(x,y,z,G){shake(.55,x,y,z,16);burst(x,y+.3,z,0xff9a3d,16,10);burst(x,y+.3,z,0x2a1a14,8,7);snd('boom');if(CBURN[DSRC])creepBurn(x,y,z,G.radius*.85);
  const r=new THREE.Mesh(ringFX,blastM.clone());r.rotation.x=-Math.PI/2;r.position.set(x,(MAP.lvl?floorL(x,z,y+.3):Math.max(y,topAt(x,z)))+.06,z);scene.add(r);FX.push({m:r,life:.3,fade:.3,grow:G.radius});
- for(const e of E.slice()){const onS=e.sac?sacHit(e,scV.set(x,y,z),SACB):e.wkO&&weakHit(e,scV.set(x,y,z),SACB),dd=onS?0:Math.hypot(e.x-x,e.z-z,(e.y+e.T.size)-y)-e.T.r*.5;if(dd<G.radius&&e.rise>=1){if(G.knockR&&e.T.sm){const kx=e.x-x,kz=e.z-z,kl=Math.hypot(kx,kz)||1,f=G.knockR*(1-Math.max(0,dd)/G.radius);e.x+=kx/kl*f;e.z+=kz/kl*f;if(MAP.lvl&&!e.T.fly)pushOutL(e,e.T.r)}
+ for(const e of E.slice()){const onS=e.sac?sacHit(e,scV.set(x,y,z),SACB):e.wkO&&weakHit(e,scV.set(x,y,z),SACB),dd=onS?0:(e.T.long?longD(e,x,y,z):Math.hypot(e.x-x,e.z-z,(e.y+e.T.size)-y))-e.T.r*.5;if(dd<G.radius&&e.rise>=1){if(G.knockR&&e.T.sm){const kx=e.x-x,kz=e.z-z,kl=Math.hypot(kx,kz)||1,f=G.knockR*(1-Math.max(0,dd)/G.radius);e.x+=kx/kl*f;e.z+=kz/kl*f;if(MAP.lvl&&!e.T.fly)pushOutL(e,e.T.r)}
   {tmp.set(e.x,e.y+e.T.size,e.z);if(onS)tmp.copy(sacV);hurtEnemy(e,G.dmg*(1-.5*Math.max(0,dd)/G.radius),tmp)}}}
  const pd=Math.hypot(P.x-x,P.z-z,pyH(.9)-y);if(G.self&&pd<G.radius)hurtPlayer(G.dmg*G.self*(1-.5*pd/G.radius)*UPN.blastS**U.n('blast'))} // a grenade near you does reduced damage to you
 function updateGrenades(dt){for(const g of GR.slice()){g.v.y-=16*dt;g.m.position.addScaledVector(g.v,dt);g.m.rotation.x+=dt*9;g.life-=dt;const p=g.m.position;
@@ -2849,7 +2968,7 @@ const TIER=[0,1,4,8],WAVES={
  bloomhost:[['skitterling',1,(n,bs)=>Math.round((n<4?5+3*n:8+2*n)*(bs?.7:1))],['razorwing',2,(n,bs)=>n<6||bs?1:n<11?2:3,n=>3+Math.floor(Math.random()*Math.min(3,1+n/3))],['spitter',2,n=>1+Math.floor((n-1)*.75)],
   ['warden',4,n=>1+Math.floor((n-4)/4)],['leaper',4,n=>1+Math.floor((n-3)/2)],['gorebore',5,n=>1+Math.floor((n-5)/3)],['broodback',6,n=>1+Math.floor((n-6)/3)],['ravager',8,n=>1+Math.floor((n-8)/3)],['dreadthorn',8,()=>1]],
  axiarchs:[['shardling',1,(n,bs)=>5+Math.floor(1.6*n)-(bs?3:0)],['lancer',2,n=>1+Math.floor((n-2)*.5)],['bastion',4,n=>1+Math.floor((n-4)/3)]]}; // fewer, tougher: sized so a wave takes about as long as the Bloomhost wave of the same number
-const BPOOL={bloomhost:['queen'],axiarchs:['sovereign'],lastfist:['titan']},BMET=[];
+const BPOOL={bloomhost:['queen','ruinmaw','skywyrm'],axiarchs:['sovereign'],lastfist:['titan']},BMET=[];
 function nextBoss(){const B=BPOOL[foe];if(B.length<2)return B[0];let C=B.filter(b=>!BMET.includes(b));if(!C.length){const l=BMET[BMET.length-1];BMET.length=0;C=B.filter(b=>b!==l)}const b=C[Math.random()*C.length|0];BMET.push(b);return b}
 function startWave(){artWarm();W.n++;reachWave(W.n);const n=W.n,q=[],bs=n%BSS.every===0; // (GA v0.10.1) a boss wave: fewer others, the boss about 40% of the way in
  if(foe==='lastfist'){q.push(...lfWave(n));W.lfN=q.reduce((a,sq)=>a+sq.length,0)} // (GA v0.9) squads, one drop pod each
@@ -2903,6 +3022,7 @@ function hurtEnemy(e,d,pt,shMul,soft){if(e.hp<=0){HEADQ=false;return}e.flash=.08
  const brk=1+UPN.breaker*U.n('breaker');
  if(e.frz>0&&!soft){d*=2;e.frz=0;e.chl=0;LS.shat=(LS.shat||0)+1;burst(e.x,e.y+e.T.size,e.z,0xcfefff,10,6)} // (GA v0.8.5) a frozen enemy shatters: double damage from the next hit
  if(e.shMax){e.shT=0;if(e.sh>0){const m=(shMul||1)*brk,a=Math.min(e.sh,d*m);e.sh-=a;d-=a/m;shD=a;runDmg(a);spark(pt);if(d<=1e-4){if(DSRC)hitFx(e,pt,shD,0,false,soft);HEADQ=false;return}}}
+ if(e.st==='pull'&&e.T.long&&pt)tenHurt(e,d,pt);
  {const sc=e.sac?sacHit(e,pt):e.wkO&&weakHit(e,pt);if(sc)d*=BSS.sac,e.sac?BST.sac++:NBS.weak++,weak=true;else if(e.T.arm)d*=(DSRC==='gauss'||DSRC==='breacher'?e.T.ap:e.T.arm)*(e.lf?brk:1)} // (GA v0.9) the Titan's armour: the Gauss Rifle and the Breacher go through it
  if(DSRC)hitFx(e,pt,shD,Math.min(d,e.hp),weak,soft);runDmg(Math.min(d,e.hp));e.hp-=d;if(e.T.tgt)e.hp=e.T.hp;burst(pt.x,pt.y,pt.z,e.T.col,3,4);if(e.ax)burst(pt.x,pt.y,pt.z,0xd9c27a,1,4);
  if(e.hp<=0){dropEnemy(e);deathFx(e);if(isBh(e)){if(e.T.act)bhClean(e);bhDeath(e);bhFall(e)}P.kills++;RUN.kills[e.type]=(RUN.kills[e.type]||0)+1;if(EQ[DSRC])RUN.eqK[DSRC]=(RUN.eqK[DSRC]||0)+1;if(DSRC)killFx(e);else snd('kill');upKill(e)}HEADQ=false}
@@ -2939,7 +3059,7 @@ function castOb(r,out,near){const o=r.ray.origin,d=r.ray.direction,ox=o.x,oy=o.y
   const n=out.length;m.raycast(r,out);if(near)for(let k=n;k<out.length;k++)if(out[k].distance<best)best=out[k].distance}
  return best}
 const HITR=5; // nothing of an enemy is further than this from where it stands
-function castE(r){const out=[],o=r.ray.origin,d=r.ray.direction;for(const e of E){const m=e.g.matrixWorld.elements,x=m[12]-o.x,y=m[13]-o.y,z=m[14]-o.z,t=Math.max(0,x*d.x+y*d.y+z*d.z),a=x-d.x*t,b=y-d.y*t,c=z-d.z*t;if(a*a+b*b+c*c>HITR*HITR)continue;
+function castE(r){const out=[],o=r.ray.origin,d=r.ray.direction;for(const e of E){const m=e.g.matrixWorld.elements,x=m[12]-o.x,y=m[13]-o.y,z=m[14]-o.z,t=Math.max(0,x*d.x+y*d.y+z*d.z),a=x-d.x*t,b=y-d.y*t,c=z-d.z*t;const R=e.T.long?e.st==='pull'?18:e.T.long:HITR;if(a*a+b*b+c*c>R*R)continue;
   hitsNow(e);for(const h of e.hits)h.raycast(r,out);if(barOn(e))e.bar.raycast(r,out)}
  castOb(r,out);return out.sort(cSort)}
 function castB(r,bars){const out=[];castOb(r,out);for(const b of bars||E.filter(barOn).map(e=>e.bar))b.raycast(r,out);return out.sort(cSort)}
@@ -3156,7 +3276,7 @@ function resumeGame(){if(state!=='paused')return;$('pz').style.display=$('prp').
 // The range (MAPDEF.practice): no waves, hazards, upgrades, crates or damage to you, and nothing in it is saved. Its targets and dummies are
 // enemies in E, so every gun works on them as in a match; `dum` ones run dumTick instead of the enemy AI and never attack. PR.D: the dummies
 // asked for ({type,walk,x,z,e,t}); one that dies comes back after 1.5 s. T.tgt targets never lose health; their bullseye counts as a head.
-const PR={on:false,sh:true,walk:0,slot:1,f:'bloomhost',D:[],log:[],t0:-9,tl:-9,sum:0,best:0},PRF={bloomhost:['skitterling','spitter','warden','razorwing','leaper','gorebore','broodback','ravager','dreadthorn','queen'],axiarchs:['shardling','lancer','bastion','sovereign'],lastfist:['marine','heavy','sniper','medic','titan']},PRN={razorwing:'Razorwing',leaper:'Leaper',gorebore:'Gorebore',broodback:'Broodback',ravager:'Ravager',dreadthorn:'Dreadthorn',skitterling:'Skitterling',spitter:'Spitter',warden:'Chitin Warden',shardling:'Shardling',lancer:'Lancer',bastion:'Bastion',marine:'Marine',heavy:'Heavy',sniper:'Sniper',medic:'Medic'};
+const PR={on:false,sh:true,walk:0,slot:1,f:'bloomhost',D:[],log:[],t0:-9,tl:-9,sum:0,best:0},PRF={bloomhost:['skitterling','spitter','warden','razorwing','leaper','gorebore','broodback','ravager','dreadthorn','queen','ruinmaw','skywyrm'],axiarchs:['shardling','lancer','bastion','sovereign'],lastfist:['marine','heavy','sniper','medic','titan']},PRN={razorwing:'Razorwing',leaper:'Leaper',gorebore:'Gorebore',broodback:'Broodback',ravager:'Ravager',dreadthorn:'Dreadthorn',skitterling:'Skitterling',spitter:'Spitter',warden:'Chitin Warden',shardling:'Shardling',lancer:'Lancer',bastion:'Bastion',marine:'Marine',heavy:'Heavy',sniper:'Sniper',medic:'Medic'};
 const PRS=[[0,10],[4,14],[-2,17],[2.5,21],[-1,25],[4.5,28],[0,33],[4.5,38],[8,16],[-7,20],[8.5,23],[-6.5,29]]; // where dummies stand: x, metres down the lane
 const tgR=new THREE.CylinderGeometry(1,1,1,32),tgS={};tgR.rotateX(Math.PI/2);
 function sign(txt){if(tgS[txt])return tgS[txt];const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');x.fillStyle='#101a30';x.fillRect(0,0,256,96);x.fillStyle='#eef3ff';x.font='900 72px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,128,52);
@@ -3206,11 +3326,76 @@ addEventListener('resize',()=>{VW=innerWidth;VH=innerHeight;renderer.setSize(inn
 // loop
 const clock=new THREE.Clock();
 let simT=0;
+// (GA v0.14.3) one enemy's step, apart from update(): as one function the browser kept recompiling it
+function enemyStep(e,dt){const T=e.T,s=T.size;e.t+=dt;
+  if(e.bur){burTick(e,dt);artSee(e);if(state!=='play')return;return} // (GA v0.10.1) the Queen under the ground
+  if(e.barT>0){e.barT-=dt;if(e.barT<=0)e.bar.visible=!PR.on||PR.sh}
+  if(e.mkT>0){e.mkT-=dt;if(e.mkT<=0)unmark(e)}
+  if(e.fbT>0){e.fbT-=dt;e.fbA=(e.fbA||0)+GUNS.flare.fburn*dt;if(e.fbA>=2){const h=hitT;DSRC='flare';hurtEnemy(e,e.fbA,tmp.set(e.x,e.y+e.T.size,e.z),1,1);DSRC='';hitT=h;e.fbA=0;if(e.hp<=0)return}}
+  if(e.arcT>0){e.arcT-=dt;e.shT=0} // the Arc Caster: no shield recharge
+  if(e.chl>0&&simT-(e.chS||0)>.25)e.chl=Math.max(0,e.chl-dt*.8); // the Cryo's chill fades
+  if(e.frz>0){e.frz-=dt;artSee(e);e.mat.emissive.setHex(0x6fb4dc);if(e.beam)e.beam.visible=false;if(e.shMax){e.sb.position.set(e.x,e.y+e.hh,e.z);e.sb.quaternion.copy(cam.quaternion)}return} // frozen: no moving, no attacks
+  if(e.shMax){e.shT+=dt;if(e.shT>=SH_WAIT&&e.sh<e.shMax&&(PR.sh||!PR.on))e.sh=Math.min(e.shMax,e.sh+e.shMax*(T.shR||SH_RATE)*dt);
+   e.sb.position.set(e.x,e.y+e.hh*Math.max(.01,e.rise),e.z);e.sb.quaternion.copy(cam.quaternion);e.fill.scale.x=Math.max(.001,e.bw*e.sh/e.shMax)}
+  if(e.burnT>0){e.burnT-=dt;e.bAcc=(e.bAcc||0)+GUNS.flamer.burn*dt;if(e.bAcc>=3){const h=hitT;tmp.set(e.x,e.y+e.T.size,e.z);DSRC='flamer';hurtEnemy(e,e.bAcc,tmp,GUNS.flamer.shMul,1);DSRC='';hitT=h;e.bAcc=0;burst(e.x,e.y+e.T.size*1.3,e.z,0xff9a3d,2,3);if(e.hp<=0)return}} // the Flamer's burn: 6 a second for 1.5 s after the last lick
+  if(e.rise<1){artSee(e);e.np=0;e.bd=1e9;if(e.ax){e.rise=Math.min(1,e.rise+dt*3);e.g.scale.setScalar(Math.max(.01,e.rise));e.g.position.set(e.x,e.y,e.z);e.g.rotation.y=e.face}else{e.rise=Math.min(1,e.rise+dt*1.4);e.g.position.set(e.x,e.y+(e.rise-1)*2*s,e.z)}return}
+  if(!T.ax&&!e.lf&&!T.tgt)bhTick(e,dt);
+  let dx,dz,d,nx,nz,mx=0,mz=0;if(MAP.lvl){const r=e.dum?dumTick(e,dt):T.fly?flyL(e,dt):bhTurn(e,dt);if(!r)return;({dx,dz,mx,mz}=r)}else{
+  dx=P.x-e.x;dz=P.z-e.z;d=Math.hypot(dx,dz)||1;nx=dx/d;nz=dz/d;e.cd-=dt;
+  // stuck backstop: no closer for 20 s (not while fighting at melee range, or a Lancer or Spitter holding its range) -> back to a spawn point
+  // ...nor while it chases you in sight: every second, moved at least 40% of its speed and sees you within 14 m
+  if((e.ck=(e.ck||0)+dt)>=1){e.ck=0;e.chase=Math.hypot(e.x-(e.cx??e.x),e.z-(e.cz??e.z))>T.spd*.4&&d<14&&losE(e);e.cx=e.x;e.cz=e.z}
+  if(e.cpx==null){e.cpx=e.x;e.cpz=e.z}
+  if(e.chase||d<Math.hypot(P.x-e.cpx,P.z-e.cpz)-.5||d<T.r+1.6||(T.lancer&&d<24)||(T.ranged&&d<19)){e.cpx=e.x;e.cpz=e.z;e.np=0;e.sc=null}
+  else if(stuckTick(e,dt)){respawn(e);return}
+  if(T.lancer){if(e.aim>0){e.aim-=dt;if(e.aim<=0)lancerFire(e)}
+   else{e.lt=(e.lt||0)-dt;if(e.lt<=0){e.lt=.5;e.see=lancerSees(e)}e.blind=e.see?0:(e.blind||0)+dt; // out of sight for 2 s: walk in until it can see you
+    if(d>22||e.blind>2){mx=nx;mz=nz}else if(d<13){mx=-nx;mz=-nz}else{mx=-nz*e.side*.5;mz=nx*e.side*.5}if(e.cd<=0&&d<32&&e.see)lancerAim(e)}}
+  else if(T.ranged){if(d>17){mx=nx;mz=nz}else if(d<10){mx=-nx;mz=-nz}else{mx=-nz*e.side;mz=nx*e.side}if(d<26&&e.cd<=0){e.cd=2.2+Math.random();spit(e)}}
+  else if(d>T.r+.7){mx=nx;mz=nz;if(e.type==='skitterling'&&d>5){const w=Math.sin(e.t*4)*.45;mx+=-nz*w;mz+=nx*w}}
+  else if(e.cd<=0&&Math.abs(P.y-e.y)<1.3){hurtPlayer(T.dmg,e);e.cd=T.cd}
+  // lava and deep water: walk out if caught in it; about to step into it, take the distance map round it (stand still if there is no way round)
+  let hzA=false;if(MAP.haz!=='meteor'){e.escT=(e.escT||0)-dt;
+   if(hzOn(e)){const f=escapeDir(e);if(f){mx=f[0];mz=f[1];e.wps=null;e.pm=0}}
+   else{e.esc=null;const L=Math.hypot(mx,mz);if(L>.01&&hzCell(e.x+mx/L*(T.r+.8),e.z+mz/L*(T.r+.8))){hzA=true;e.pm=Math.max(e.pm||0,1.5)}}}
+  if(e.pm>0&&!(e.esc&&hzOn(e))){e.pm-=dt;const f=flowDir(e);if(f){mx=f[0];mz=f[1]}else if(hzA){mx=0;mz=0}}
+  else if(e.wps&&e.wps.length){e.wpT-=dt;const [wx,wz]=e.wps[0],wdx=wx-e.x,wdz=wz-e.z,wd=Math.hypot(wdx,wdz);if(wd<.5||e.wpT<=0){e.wps.shift();if(e.wpT<=0)e.wps.length=0}else{mx=wdx/wd;mz=wdz/wd}}
+  else if(e.stk>0){e.stk-=dt;mx+=-nz*e.side*1.2;mz+=nx*e.side*1.2} // slide round round cover it walked into
+  const hzW=MAP.haz!=='meteor'&&(hzOn(e)||hzCell(e.x,e.z)); // already in it (it widened or rose under it): free to walk out
+  const sp=T.spd*(inWater(e)?HZ.slow:1)*chillMul(e),ox=e.x,oz=e.z,want=Math.hypot(mx,mz)*sp*dt;e.x+=mx*sp*dt;e.z+=mz*sp*dt;
+  for(const o of E)if(o!==e&&o.rise>=1){const ox=e.x-o.x,oz=e.z-o.z,od=Math.hypot(ox,oz),mm=T.r+o.T.r;if(od<mm&&od>0){const p=(mm-od)/2;e.x+=ox/od*p;e.z+=oz/od*p}}
+  pushOut(e,T.r);let rev=0;
+  if(MAP.haz!=='meteor'&&!hzW&&hzCell(e.x,e.z)){e.x=ox;e.z=oz;rev=1} // never steps (or is pushed) into lava or deep water on its own
+  {const mv=Math.hypot(e.x-ox,e.z-oz);e.crw=want>1e-4&&crowd>want*.5&&mv<want*.3}
+ if(e.np>0){const mv=Math.hypot(e.x-ox,e.z-oz);stuckNote(e,want<1e-4?(hzA?'hazard':'idle'):rev&&mv<want*.3?'hazard':e.hitB&&mv<want*.3?'wall':mv<want*.3?'blocked':'osc')}
+  const toward=mx*nx+mz*nz>0;
+  if(want>.002&&Math.hypot(e.x-ox,e.z-oz)<want*.3&&!(e.stk>0)&&(toward||(e.wps&&e.wps.length))&&(e.pm>0||(e.wps&&e.wps.length)||simT-(e.wpAt||-99)<8)){e.wps=null;e.pm=6} // stuck again: follow the distance map
+  else if(want>.002&&Math.hypot(e.x-ox,e.z-oz)<want*.3&&!(e.stk>0)&&!(e.pm>0)&&!(e.wps&&e.wps.length)){const b=e.hitB;
+   if(b&&toward){e.wpAt=simT; // pressed against a wall: go round its nearer corner (the one closer to the player), then along its side
+    const m=T.r+.5,ok=(x,z)=>MAP.inArena(x,z,T.r*.5); // a corner past the arena's edge can't be reached: take the other one, or the distance map
+    if(e.hitAx==='z'){let cs=[b.x-b.hw-m,b.x+b.hw+m].filter(c=>ok(c,e.z));if(cs.length){const c=cs.length<2||Math.abs(cs[0]-e.x)+Math.abs(cs[0]-P.x)<Math.abs(cs[1]-e.x)+Math.abs(cs[1]-P.x)?cs[0]:cs[1];e.wps=[[c,e.z],[c,b.z+Math.sign(P.z-b.z||1)*(b.hd+m)]]}else e.pm=6}
+    else{let cs=[b.z-b.hd-m,b.z+b.hd+m].filter(c=>ok(e.x,c));if(cs.length){const c=cs.length<2||Math.abs(cs[0]-e.z)+Math.abs(cs[0]-P.z)<Math.abs(cs[1]-e.z)+Math.abs(cs[1]-P.z)?cs[0]:cs[1];e.wps=[[e.x,c],[b.x+Math.sign(P.x-b.x||1)*(b.hw+m),c]]}else e.pm=6}e.wpT=8}
+   else{e.stk=.7;if(Math.random()<.3)e.side=-e.side}}
+  hazTick(e,dt,[HZ.lava.dmgE,HZ.wat.dmgE],d=>{H.eDmg+=d;hurtEnemy(e,d,tmp.set(e.x,e.y+e.T.size,e.z));if(e.hp<=0)H.eKill++});if(e.hp<=0)return;
+  {const fl=floorAt(e);e.leap-=dt;if(T.leap&&e.y<=fl+.01&&P.y-e.y>.8&&d<5.5&&e.leap<=0){e.vy=12;e.leap=1.2}
+   e.vy-=22*dt;e.y+=e.vy*dt;const f2=floorAt(e);if(e.vy<=0&&e.y<=f2){e.y=f2;e.vy=0}}}
+  if(T.tgt)e.g.position.set(e.x,e.y,e.z);
+  else if(T.fly)flyPose(e,dt);
+  else if(T.own)ownPose(e,dt,mx,mz);
+  else if(e.lf)lfPose(e,dt,mx,mz);
+  else if(e.ax){ // Axiarchs hover; a Bastion turns slowly (0.8 rad/s), so you can get round its barrier
+   const want=Math.atan2(dx,dz);let df=want-e.face;df=Math.atan2(Math.sin(df),Math.cos(df));
+   if(T.boss){if(!e.bm)e.face+=Math.max(-1.8*dt,Math.min(1.8*dt,df))}else if(T.bastion)e.face+=Math.max(-.8*dt,Math.min(.8*dt,df));else if(!(e.aim>0))e.face=want;
+   e.g.position.set(e.x,e.y+.1+Math.sin(e.t*2.2)*.06,e.z);e.g.rotation.y=e.face;e.flt.forEach((f,i)=>{f.position.y+=Math.sin(e.t*2.6+i*2)*.004})}
+  else if(T.boss)queenPose(e,dt,mx,mz);
+  else{const q=e.dec||P;e.g.position.set(e.x,e.y+Math.abs(Math.sin(e.t*(T.ranged?5:11)))*.12*s,e.z);e.g.lookAt(q.x,e.g.position.y,q.z)}
+  e.legs.forEach((l,i)=>l.rotation.x=Math.sin(e.t*14+i*1.6)*.5*Math.min(1,Math.hypot(mx,mz)));
+  artPose(e,dt,mx,mz);e.flash-=dt;e.mat.emissive.setHex(e.flash>0?(e.ax?0x554466:0x884455):e.chl>0?0x1c3a4c:plOn(e)?0xc04a10:0)}
 function update(dt){simT+=dt;RUN.t+=dt;
  // movement
  let sx=mvx,sz=mvz;if(keys.KeyW||keys.ArrowUp)sz-=1;if(keys.KeyS||keys.ArrowDown)sz+=1;if(keys.KeyA||keys.ArrowLeft)sx-=1;if(keys.KeyD||keys.ArrowRight)sx+=1;
  if(ZM.on)sx=sz=0; // zoomed: no moving
- if(P.stT>0){P.stT-=dt;sx=sz=0} // (GA v0.14.2) pinned by a Leaper
+ if(P.pull)pullP(dt);if(P.stT>0){P.stT-=dt;sx=sz=0} // (GA v0.14.2) pinned by a Leaper
  const m=Math.hypot(sx,sz);if(m>1){sx/=m;sz/=m}
  sprTick(dt,sx,sz,m); // (GA v0.9.2) sprint and crouch
  if(P.cr&&SPR.on)sprEnd();{const t=P.cr?CRO.eye:CRO.stand;P.eh+=Math.max(-CRO.v*dt,Math.min(CRO.v*dt,t-P.eh))}SPR.k=SPR.on?Math.min(1,SPR.k+dt/SPR.hold):Math.max(0,SPR.k-dt/SPR.rt);
@@ -3253,70 +3438,7 @@ cam.rotation.set(P.pitch,P.yaw,0);if(P.stT>0&&SET.shake){const k=P.stT*2;cam.rot
   else{W.brk-=dt;if(W.brk<=0){startWave();W.brk=4;W.clr=0}}}}
  creepTick(dt);dirtTick(dt);
  // enemies
- for(const e of E.slice()){const T=e.T,s=T.size;e.t+=dt;
-  if(e.bur){burTick(e,dt);artSee(e);if(state!=='play')return;continue} // (GA v0.10.1) the Queen under the ground
-  if(e.barT>0){e.barT-=dt;if(e.barT<=0)e.bar.visible=!PR.on||PR.sh}
-  if(e.mkT>0){e.mkT-=dt;if(e.mkT<=0)unmark(e)}
-  if(e.fbT>0){e.fbT-=dt;e.fbA=(e.fbA||0)+GUNS.flare.fburn*dt;if(e.fbA>=2){const h=hitT;DSRC='flare';hurtEnemy(e,e.fbA,tmp.set(e.x,e.y+e.T.size,e.z),1,1);DSRC='';hitT=h;e.fbA=0;if(e.hp<=0)continue}}
-  if(e.arcT>0){e.arcT-=dt;e.shT=0} // the Arc Caster: no shield recharge
-  if(e.chl>0&&simT-(e.chS||0)>.25)e.chl=Math.max(0,e.chl-dt*.8); // the Cryo's chill fades
-  if(e.frz>0){e.frz-=dt;artSee(e);e.mat.emissive.setHex(0x6fb4dc);if(e.beam)e.beam.visible=false;if(e.shMax){e.sb.position.set(e.x,e.y+e.hh,e.z);e.sb.quaternion.copy(cam.quaternion)}continue} // frozen: no moving, no attacks
-  if(e.shMax){e.shT+=dt;if(e.shT>=SH_WAIT&&e.sh<e.shMax&&(PR.sh||!PR.on))e.sh=Math.min(e.shMax,e.sh+e.shMax*(T.shR||SH_RATE)*dt);
-   e.sb.position.set(e.x,e.y+e.hh*Math.max(.01,e.rise),e.z);e.sb.quaternion.copy(cam.quaternion);e.fill.scale.x=Math.max(.001,e.bw*e.sh/e.shMax)}
-  if(e.burnT>0){e.burnT-=dt;e.bAcc=(e.bAcc||0)+GUNS.flamer.burn*dt;if(e.bAcc>=3){const h=hitT;tmp.set(e.x,e.y+e.T.size,e.z);DSRC='flamer';hurtEnemy(e,e.bAcc,tmp,GUNS.flamer.shMul,1);DSRC='';hitT=h;e.bAcc=0;burst(e.x,e.y+e.T.size*1.3,e.z,0xff9a3d,2,3);if(e.hp<=0)continue}} // the Flamer's burn: 6 a second for 1.5 s after the last lick
-  if(e.rise<1){artSee(e);e.np=0;e.bd=1e9;if(e.ax){e.rise=Math.min(1,e.rise+dt*3);e.g.scale.setScalar(Math.max(.01,e.rise));e.g.position.set(e.x,e.y,e.z);e.g.rotation.y=e.face}else{e.rise=Math.min(1,e.rise+dt*1.4);e.g.position.set(e.x,e.y+(e.rise-1)*2*s,e.z)}continue}
-  if(!T.ax&&!e.lf&&!T.tgt)bhTick(e,dt);
-  let dx,dz,d,nx,nz,mx=0,mz=0;if(MAP.lvl){const r=e.dum?dumTick(e,dt):T.fly?flyL(e,dt):bhTurn(e,dt);if(!r)continue;({dx,dz,mx,mz}=r)}else{
-  dx=P.x-e.x;dz=P.z-e.z;d=Math.hypot(dx,dz)||1;nx=dx/d;nz=dz/d;e.cd-=dt;
-  // stuck backstop: no closer for 20 s (not while fighting at melee range, or a Lancer or Spitter holding its range) -> back to a spawn point
-  // ...nor while it chases you in sight: every second, moved at least 40% of its speed and sees you within 14 m
-  if((e.ck=(e.ck||0)+dt)>=1){e.ck=0;e.chase=Math.hypot(e.x-(e.cx??e.x),e.z-(e.cz??e.z))>T.spd*.4&&d<14&&losE(e);e.cx=e.x;e.cz=e.z}
-  if(e.cpx==null){e.cpx=e.x;e.cpz=e.z}
-  if(e.chase||d<Math.hypot(P.x-e.cpx,P.z-e.cpz)-.5||d<T.r+1.6||(T.lancer&&d<24)||(T.ranged&&d<19)){e.cpx=e.x;e.cpz=e.z;e.np=0;e.sc=null}
-  else if(stuckTick(e,dt)){respawn(e);continue}
-  if(T.lancer){if(e.aim>0){e.aim-=dt;if(e.aim<=0)lancerFire(e)}
-   else{e.lt=(e.lt||0)-dt;if(e.lt<=0){e.lt=.5;e.see=lancerSees(e)}e.blind=e.see?0:(e.blind||0)+dt; // out of sight for 2 s: walk in until it can see you
-    if(d>22||e.blind>2){mx=nx;mz=nz}else if(d<13){mx=-nx;mz=-nz}else{mx=-nz*e.side*.5;mz=nx*e.side*.5}if(e.cd<=0&&d<32&&e.see)lancerAim(e)}}
-  else if(T.ranged){if(d>17){mx=nx;mz=nz}else if(d<10){mx=-nx;mz=-nz}else{mx=-nz*e.side;mz=nx*e.side}if(d<26&&e.cd<=0){e.cd=2.2+Math.random();spit(e)}}
-  else if(d>T.r+.7){mx=nx;mz=nz;if(e.type==='skitterling'&&d>5){const w=Math.sin(e.t*4)*.45;mx+=-nz*w;mz+=nx*w}}
-  else if(e.cd<=0&&Math.abs(P.y-e.y)<1.3){hurtPlayer(T.dmg,e);e.cd=T.cd}
-  // lava and deep water: walk out if caught in it; about to step into it, take the distance map round it (stand still if there is no way round)
-  let hzA=false;if(MAP.haz!=='meteor'){e.escT=(e.escT||0)-dt;
-   if(hzOn(e)){const f=escapeDir(e);if(f){mx=f[0];mz=f[1];e.wps=null;e.pm=0}}
-   else{e.esc=null;const L=Math.hypot(mx,mz);if(L>.01&&hzCell(e.x+mx/L*(T.r+.8),e.z+mz/L*(T.r+.8))){hzA=true;e.pm=Math.max(e.pm||0,1.5)}}}
-  if(e.pm>0&&!(e.esc&&hzOn(e))){e.pm-=dt;const f=flowDir(e);if(f){mx=f[0];mz=f[1]}else if(hzA){mx=0;mz=0}}
-  else if(e.wps&&e.wps.length){e.wpT-=dt;const [wx,wz]=e.wps[0],wdx=wx-e.x,wdz=wz-e.z,wd=Math.hypot(wdx,wdz);if(wd<.5||e.wpT<=0){e.wps.shift();if(e.wpT<=0)e.wps.length=0}else{mx=wdx/wd;mz=wdz/wd}}
-  else if(e.stk>0){e.stk-=dt;mx+=-nz*e.side*1.2;mz+=nx*e.side*1.2} // slide round round cover it walked into
-  const hzW=MAP.haz!=='meteor'&&(hzOn(e)||hzCell(e.x,e.z)); // already in it (it widened or rose under it): free to walk out
-  const sp=T.spd*(inWater(e)?HZ.slow:1)*chillMul(e),ox=e.x,oz=e.z,want=Math.hypot(mx,mz)*sp*dt;e.x+=mx*sp*dt;e.z+=mz*sp*dt;
-  for(const o of E)if(o!==e&&o.rise>=1){const ox=e.x-o.x,oz=e.z-o.z,od=Math.hypot(ox,oz),mm=T.r+o.T.r;if(od<mm&&od>0){const p=(mm-od)/2;e.x+=ox/od*p;e.z+=oz/od*p}}
-  pushOut(e,T.r);let rev=0;
-  if(MAP.haz!=='meteor'&&!hzW&&hzCell(e.x,e.z)){e.x=ox;e.z=oz;rev=1} // never steps (or is pushed) into lava or deep water on its own
-  {const mv=Math.hypot(e.x-ox,e.z-oz);e.crw=want>1e-4&&crowd>want*.5&&mv<want*.3}
- if(e.np>0){const mv=Math.hypot(e.x-ox,e.z-oz);stuckNote(e,want<1e-4?(hzA?'hazard':'idle'):rev&&mv<want*.3?'hazard':e.hitB&&mv<want*.3?'wall':mv<want*.3?'blocked':'osc')}
-  const toward=mx*nx+mz*nz>0;
-  if(want>.002&&Math.hypot(e.x-ox,e.z-oz)<want*.3&&!(e.stk>0)&&(toward||(e.wps&&e.wps.length))&&(e.pm>0||(e.wps&&e.wps.length)||simT-(e.wpAt||-99)<8)){e.wps=null;e.pm=6} // stuck again: follow the distance map
-  else if(want>.002&&Math.hypot(e.x-ox,e.z-oz)<want*.3&&!(e.stk>0)&&!(e.pm>0)&&!(e.wps&&e.wps.length)){const b=e.hitB;
-   if(b&&toward){e.wpAt=simT; // pressed against a wall: go round its nearer corner (the one closer to the player), then along its side
-    const m=T.r+.5,ok=(x,z)=>MAP.inArena(x,z,T.r*.5); // a corner past the arena's edge can't be reached: take the other one, or the distance map
-    if(e.hitAx==='z'){let cs=[b.x-b.hw-m,b.x+b.hw+m].filter(c=>ok(c,e.z));if(cs.length){const c=cs.length<2||Math.abs(cs[0]-e.x)+Math.abs(cs[0]-P.x)<Math.abs(cs[1]-e.x)+Math.abs(cs[1]-P.x)?cs[0]:cs[1];e.wps=[[c,e.z],[c,b.z+Math.sign(P.z-b.z||1)*(b.hd+m)]]}else e.pm=6}
-    else{let cs=[b.z-b.hd-m,b.z+b.hd+m].filter(c=>ok(e.x,c));if(cs.length){const c=cs.length<2||Math.abs(cs[0]-e.z)+Math.abs(cs[0]-P.z)<Math.abs(cs[1]-e.z)+Math.abs(cs[1]-P.z)?cs[0]:cs[1];e.wps=[[e.x,c],[b.x+Math.sign(P.x-b.x||1)*(b.hw+m),c]]}else e.pm=6}e.wpT=8}
-   else{e.stk=.7;if(Math.random()<.3)e.side=-e.side}}
-  hazTick(e,dt,[HZ.lava.dmgE,HZ.wat.dmgE],d=>{H.eDmg+=d;hurtEnemy(e,d,tmp.set(e.x,e.y+e.T.size,e.z));if(e.hp<=0)H.eKill++});if(e.hp<=0)continue;
-  {const fl=floorAt(e);e.leap-=dt;if(T.leap&&e.y<=fl+.01&&P.y-e.y>.8&&d<5.5&&e.leap<=0){e.vy=12;e.leap=1.2}
-   e.vy-=22*dt;e.y+=e.vy*dt;const f2=floorAt(e);if(e.vy<=0&&e.y<=f2){e.y=f2;e.vy=0}}}
-  if(T.tgt)e.g.position.set(e.x,e.y,e.z);
-  else if(T.fly)flyPose(e,dt);
-  else if(T.own)ownPose(e,dt,mx,mz);
-  else if(e.lf)lfPose(e,dt,mx,mz);
-  else if(e.ax){ // Axiarchs hover; a Bastion turns slowly (0.8 rad/s), so you can get round its barrier
-   const want=Math.atan2(dx,dz);let df=want-e.face;df=Math.atan2(Math.sin(df),Math.cos(df));
-   if(T.boss){if(!e.bm)e.face+=Math.max(-1.8*dt,Math.min(1.8*dt,df))}else if(T.bastion)e.face+=Math.max(-.8*dt,Math.min(.8*dt,df));else if(!(e.aim>0))e.face=want;
-   e.g.position.set(e.x,e.y+.1+Math.sin(e.t*2.2)*.06,e.z);e.g.rotation.y=e.face;e.flt.forEach((f,i)=>{f.position.y+=Math.sin(e.t*2.6+i*2)*.004})}
-  else if(T.boss)queenPose(e,dt,mx,mz);
-  else{const q=e.dec||P;e.g.position.set(e.x,e.y+Math.abs(Math.sin(e.t*(T.ranged?5:11)))*.12*s,e.z);e.g.lookAt(q.x,e.g.position.y,q.z)}
-  e.legs.forEach((l,i)=>l.rotation.x=Math.sin(e.t*14+i*1.6)*.5*Math.min(1,Math.hypot(mx,mz)));
-  artPose(e,dt,mx,mz);e.flash-=dt;e.mat.emissive.setHex(e.flash>0?(e.ax?0x554466:0x884455):e.chl>0?0x1c3a4c:plOn(e)?0xc04a10:0)}
+ for(const e of E.slice()){enemyStep(e,dt);if(state!=='play')return}
  for(const f of FX.slice()){f.life-=dt;if(f.fade)f.m.material.opacity=Math.max(0,f.life/f.fade);if(f.grow)f.m.scale.setScalar(.3+f.grow*(1-f.life/f.fade));if(f.life<=0){scene.remove(f.m);FX.splice(FX.indexOf(f),1)}}
  // spit globs
  for(const g of GL.slice()){if(WL.length||SN)lfO.copy(g.m.position);g.m.position.addScaledVector(g.v,dt);g.life-=dt;const p=g.m.position;let dead=g.life<=0||p.y<(MAP.lvl?MAP.g0:0);
@@ -3376,7 +3498,7 @@ showLoad();frame();
 // shown once, when it is ready: the first frame is drawn, then the menu and the arena fade in together
 requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('ready');
  const done=()=>{if(READY)return;READY=true;onReady()};$('ov').addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')done()},{once:true});setTimeout(done,1500)}));
-if(/[?&]test\b/.test(location.search))window.GA={joy:(x,y)=>{jx=x;jy=y;joyId=x||y?9:null},nearSpot,NBS,NBC,CORP,DRT,goreSpot,goreAct,ownPose,stunP,addPool,weakHit,dreadRun,bhFall,CREEP,CR,SURGE,FRENZY,BHSP,creepReset,creepSeed,creepAt,creepClear,creepBurn,creepMesh,creepTick,bhTick,eqUse:()=>eqUse(),setFoe:f=>{foe=f},navF:navFieldL,flyClip,airLine,RZ,FLY,FLYS,flyGrid,flyField,flockIn,flyFree,flySpot,WAVES,TIER,BPOOL,BMET,nextBoss,bossIn,HZN,coverDist,castE,drawBars,artPose,artOf,artGren,ART,WL,SWL,SEN,STIM,EQODDS,get SN(){return SN},get WK(){return WK},wallSeg,wallCut,wallHurt,snHurt,placeWall,placeSentry,eqTake,startEq,bigG,fragG,GFC,beamAim,lfLob,BST2:BST,EQ,Q,FRAG,FR,ARC,eqPress,eqRelease,eqUse,eqMax,eqCd,UNW,UNL,loadout,startGuns,showLoad,PR,PRF,PRS,startPractice,leavePractice,spawnDummy,setShields,clearRange,prGun,prDps,MUS,RUN,SUM,runData,startMatch,musicTick,get MUSB(){return MUSB},get SFXB(){return SFXB},HD,dirTo,MK,DN,DB,SPL,BOD,SHK,shake,hitDir,showSet,saveSet,get hitT(){return hitT},GL,BSS,BST,POOL,bossNow,bossMove,bossBan,sacHit,sacAt,podSpot,podSiege,UPS,UPN,U,UP_IDS,upCards,openUp,pickUp,takeUp,upReset,upOk,maxHp,relT,magOf,swT,recM,gunMul,jump2V,spdM,waveCrates,HPK,CQ,blast,hurtPlayer,set DSRC(v){DSRC=v},get DSRC(){return DSRC},reload,shootBullets,CRO,setCrouch,toggleCrouch,canStand,sprTick,get jr(){return jr},set jr(v){jr=v},set joyId(v){joyId=v},get pyH(){return pyH},step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,freeAt,leapOk,CB,HOLD,meleeSpot,shotSpot,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
+if(/[?&]test\b/.test(location.search))window.GA={NBB,NBT,wyrmL,ruinAct,ruinSpot,longD,nearSpot,NBS,NBC,CORP,DRT,goreSpot,goreAct,ownPose,stunP,addPool,weakHit,dreadRun,bhFall,CREEP,CR,SURGE,FRENZY,BHSP,creepReset,creepSeed,creepAt,creepClear,creepBurn,creepMesh,creepTick,bhTick,eqUse:()=>eqUse(),setFoe:f=>{foe=f},navF:navFieldL,flyClip,airLine,RZ,FLY,FLYS,flyGrid,flyField,flockIn,flyFree,flySpot,WAVES,TIER,BPOOL,BMET,nextBoss,bossIn,HZN,coverDist,castE,drawBars,artPose,artOf,artGren,ART,WL,SWL,SEN,STIM,EQODDS,get SN(){return SN},get WK(){return WK},wallSeg,wallCut,wallHurt,snHurt,placeWall,placeSentry,eqTake,startEq,bigG,fragG,GFC,beamAim,lfLob,BST2:BST,EQ,Q,FRAG,FR,ARC,eqPress,eqRelease,eqUse,eqMax,eqCd,UNW,UNL,loadout,startGuns,showLoad,PR,PRF,PRS,startPractice,leavePractice,spawnDummy,setShields,clearRange,prGun,prDps,MUS,RUN,SUM,runData,startMatch,musicTick,get MUSB(){return MUSB},get SFXB(){return SFXB},HD,dirTo,MK,DN,DB,SPL,BOD,SHK,shake,hitDir,showSet,saveSet,get hitT(){return hitT},GL,BSS,BST,POOL,bossNow,bossMove,bossBan,sacHit,sacAt,podSpot,podSiege,UPS,UPN,U,UP_IDS,upCards,openUp,pickUp,takeUp,upReset,upOk,maxHp,relT,magOf,swT,recM,gunMul,jump2V,spdM,waveCrates,HPK,CQ,blast,hurtPlayer,set DSRC(v){DSRC=v},get DSRC(){return DSRC},reload,shootBullets,CRO,setCrouch,toggleCrouch,canStand,sprTick,get jr(){return jr},set jr(v){jr=v},set joyId(v){joyId=v},get pyH(){return pyH},step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,CRS,CRATE,spawnCrates,crateSpotsL,GR,showModel,selectSlot,swapGun,takeCrate,spawnCrate,onCrate,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,freeAt,leapOk,CB,HOLD,meleeSpot,shotSpot,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
 })();
 </script>
 </body>
