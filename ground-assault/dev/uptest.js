@@ -4,24 +4,24 @@
 const K=require('./kit');const OUT=require('path').join(__dirname,'..','screenshots');
 (async()=>{const br=await K.chromium.launch();const PART=(process.argv[2]||'cards,nums,fuzz,shots').split(','),on=k=>PART.includes(k);let bad=0;const ck=(n,ok,x)=>{if(!ok)bad++;console.log((ok?'PASS ':'FAIL ')+n+(x!==undefined?'  '+JSON.stringify(x):''))};
  const errs=[];
- // 1. cards after each cleared wave, by touch, at both sizes; crates only after the pick
+ // 1. cards after each cleared wave, by touch, at both sizes; the match goes on after the pick
  if(on('cards'))for(const [w,h,map,foe] of [[844,390,'outpost','bloomhost'],[667,375,'spire','axiarchs'],[844,390,'isle','lastfist']]){const o=await K.open(br,{w,h,dsf:2});errs.push(o.errs);const {page}=o;await K.deploy(page,map,foe,0);
-  const kill=()=>page.evaluate(()=>{const V=new GA.THREE.Vector3();for(let i=0;i<30*240&&GA.state==='play';i++){GA.P.hp=Math.max(GA.P.hp,60);GA.P.inv=1;for(const e of GA.E.slice())if(e.rise>=1)GA.hurtEnemy(e,1e5,V.set(e.x,e.y+1,e.z));GA.step(1);}return {s:GA.state,n:GA.W.n,cards:GA.U.cards.slice(),cr:GA.CRS.filter(c=>c.st!=='none').length,shown:getComputedStyle(document.getElementById('upg')).display}});
+  const kill=()=>page.evaluate(()=>{const V=new GA.THREE.Vector3();for(let i=0;i<30*240&&GA.state==='play';i++){GA.P.hp=Math.max(GA.P.hp,60);GA.P.inv=1;for(const e of GA.E.slice())if(e.rise>=1)GA.hurtEnemy(e,1e5,V.set(e.x,e.y+1,e.z));GA.step(1);}return {s:GA.state,n:GA.W.n,cards:GA.U.cards.slice(),shown:getComputedStyle(document.getElementById('upg')).display}});
   const seen=[];for(let n=1;n<=6;n++){const r=await kill();const box=await page.evaluate(()=>{const q=[...document.querySelectorAll('.uc')].map(b=>{const r=b.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round).concat(b.scrollHeight<=b.clientHeight+1&&b.scrollWidth<=b.clientWidth+1?1:0)});return q});
    const fit=box.every(b=>b[0]>=0&&b[1]>=20&&b[2]<=w&&b[3]<=h&&b[4]);
    if(on('shots')&&n===2){await page.screenshot({path:`${OUT}/upgrade-cards-${w}x${h}-${foe}.png`})}
    const i=n%3,b=box[i]||box[0],early=await page.evaluate(()=>{const b=GA.U.cards[0];GA.U.at=performance.now();GA.pickUp(b);return GA.state});
    await page.waitForTimeout(560);await page.touchscreen.tap((b[0]+b[2])/2,(b[1]+b[3])/2);await page.waitForTimeout(60);
-   const a=await page.evaluate(()=>({s:GA.state,t:Object.values(GA.U.t).reduce((x,y)=>x+y,0),cr:GA.CRS.filter(c=>c.st!=='none').length,bn:GA.U.n('bounty')}));
-   seen.push([r.n,r.s,r.cards.length,fit,early,a.s,a.t,a.cr]);
-   if(!(r.s==='pick'&&r.n===n&&new Set(r.cards).size===3&&fit&&early==='pick'&&a.s==='play'&&a.t===n&&a.cr===(n>=6?3:n>=2?2:0)+a.bn))ck(`cards wave ${n} ${map}`,false,{r,box,a,early})}
+   const a=await page.evaluate(()=>({s:GA.state,t:Object.values(GA.U.t).reduce((x,y)=>x+y,0)}));
+   seen.push([r.n,r.s,r.cards.length,fit,early,a.s,a.t]);
+   if(!(r.s==='pick'&&r.n===n&&new Set(r.cards).size===3&&fit&&early==='pick'&&a.s==='play'&&a.t===n))ck(`cards wave ${n} ${map}`,false,{r,box,a,early})}
   ck(`cards after waves 1-6, tapped, ${w}x${h} ${map}/${foe}`,seen.length===6,seen.map(s=>s.join('/')));await o.ctx.close()}
  // 2. numbers
  if(on('nums')){const o=await K.open(br,{dsf:2});errs.push(o.errs);const {page}=o;await K.deploy(page,'outpost','bloomhost');
  const R=await page.evaluate(()=>{const out=[],V=new GA.THREE.Vector3(),{P,U,L,GUNS}=GA,near=(a,b,t)=>Math.abs(a-b)<=(t||.02)*Math.max(1,Math.abs(b)),ck=(n,ok,x)=>out.push([n,!!ok,x]);
   GA.hold(1);GA.E.slice().forEach(GA.drop);const M=GA.map.start,home=()=>Object.assign(P,{x:30,z:0,y:0,vy:0,hp:100,yaw:0,pitch:0,ground:true,jumps:0,lastHurt:9,inv:0,adr:0,grd:0,rel:0,cr:0});
   const S=(id,n)=>{GA.upReset();home();for(let i=0;i<n;i++)GA.takeUp(id)};
-  const gun=(id)=>{const G=GUNS[id];L.slots[G.slot]=id;L.cur=G.slot;L.swapT=0;L.ammo[id]=GA.magOf(id);GA.showModel()};
+  const gun=(id)=>{const G=GUNS[id];L.slots[G.slot]=id;L.cur=G.slot;L.swapT=0;GA.fillAll(id);GA.showModel()};
   // caps
   for(const id of GA.UP_IDS){GA.upReset();const T=GA.UPS[id];if(T.ok&&!T.ok()){ck('not offered here: '+id,!GA.takeUp(id));continue}let k=0;while(GA.takeUp(id))k++;ck('cap '+id,k===T.max&&!GA.upOk(id)&&k===(T.rare||id==='crouch'?1:3),k)}
   // tough
@@ -75,8 +75,8 @@ const K=require('./kit');const OUT=require('path').join(__dirname,'..','screensh
    S('head',0);const a=[hs('rifle'),hs('longshot')];S('head',1);const b=[hs('rifle'),hs('longshot')];ck('headhunter rifle/longshot',near(a[0],14)&&near(a[1],300)&&near(b[0],17.5)&&near(b[1],375),[a,b])}
   // chain reaction
   {S('chain',1);let n0=GA.U.booms||0,k=600;for(let i=0;i<k;i++){hit('rifle',9999);if(i%20===0)GA.step(6)}GA.step(10);const r=(GA.U.booms-n0)/k;P.hp=100;const e=GA.makeEnemy('warden',30,-10,0);e.rise=1;const h=e.hp;P.x=30;P.z=-8;e.cd=9;GA.CQ.push([31,1,-10,.01]);GA.step(1);ck('chain reaction 25%, hurts others, not you',r>.2&&r<.3&&h-e.hp>25&&P.hp===100,[r,h-e.hp,P.hp]);GA.drop(e)}
-  // bounty
-  S('bounty',3);GA.W.n=6;GA.waveCrates();ck('bounty x3 at wave 6: 6 crates',GA.CRS.filter(c=>c.st!=='none').length===6);GA.W.n=1;GA.waveCrates();ck('bounty x3 after wave 1: 3',GA.CRS.filter(c=>c.st!=='none').length===3);
+  // Salvager (Bandolier: shoptest.js)
+S('salv',3);{const a=P.scr;hit('rifle',9999);const v=P.scr-a;S('salv',0);const b=P.scr;hit('rifle',9999);ck('salvager x3: +75% scrap',near(v,(P.scr-b)*1.75),[v,P.scr-b])}
   // rares
   GA.upReset();let rr=0,cards=0,dup=0;for(let i=0;i<6000;i++){const c=GA.upCards(false);cards+=c.length;if(new Set(c).size!==3)dup++;rr+=c.filter(x=>GA.UPS[x].rare).length}ck('rares appear less often (share of cards)',rr/cards>.1&&rr/cards<.14&&!dup,+(rr/cards).toFixed(3));
   let ok=1;for(let i=0;i<500;i++)if(!GA.upCards(true).every(x=>GA.UPS[x].rare))ok=0;ck('boss pick is rare-only',ok);

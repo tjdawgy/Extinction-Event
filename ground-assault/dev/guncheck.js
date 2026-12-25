@@ -1,7 +1,7 @@
 // (GA v0.8.4) the new guns' behaviour, headless 844x390 touch: node dev/guncheck.js
 // Longshot zoom (button, fov, scope, movement lock, fine aim, aim scaled to zoom, leaving zoom, head doubling), Shredder spin-up and
 // half walk speed, Breacher dropping a Bastion barrier and knocking Skitterlings back, Arc Caster chains and the shield stop, Flare Pistol
-// marks, no jumping while Fire is held for every gun, taking a crate of each new gun
+// marks, no jumping while Fire is held for every gun, taking each new gun from a locker
 const K=require('./kit');
 (async()=>{const br=await K.chromium.launch();const R={};
  const {page,errs}=await K.open(br);await K.deploy(page,'outpost','axiarchs');const cdp=await page.context().newCDPSession(page);
@@ -56,6 +56,6 @@ const K=require('./kit');
   GA.cam.position.set(-32,1.6,18);GA.cam.rotation.set(Math.atan2(.55-1.6,10),0,0);GA.cam.updateMatrixWorld();GA.fire();o.marked=es.map(e=>!!e.mk);o.dmg=+(1e5-es[0].hp).toFixed(0);GA.step(90);o.burn3s=+(1e5-es[0].hp).toFixed(1);GA.step(180);o.after9s=es.map(e=>!!e.mk);es.forEach(GA.drop);return o});
  // no jumping while Fire is held, every gun
  R.jump=await page.evaluate(()=>{const o={state:GA.state};GA.P.hp=1e6;for(const g of Object.keys(GA.GUNS)){const G=GA.GUNS[g];GA.L.slots[G.slot]=g;GA.L.cur=G.slot;GA.L.ammo[g]=G.mag;GA.showModel();Object.assign(GA.P,{y:0,vy:0,ground:true,jumps:0});GA.firing=true;GA.step(2);o[g]=GA.jump()?'JUMPED':'no jump';GA.firing=false;GA.step(10)}return o});
- // crates of the new guns
- R.crates=await page.evaluate(()=>{const o={state:GA.state};GA.P.hp=1e6;GA.E.slice().forEach(GA.drop);for(const g of ['longshot','shredder','breacher','arc','flare']){GA.L.slots=['pistol','rifle'];GA.spawnCrates(2);GA.step(90);const c=GA.CRS.find(c=>c.st==='ground');if(!c){o[g]='no crate, state '+GA.state+' '+GA.CRS.map(c=>c.st);continue}c.id=g;Object.assign(GA.P,{x:c.x,z:c.z,y:c.y});GA.step(1);GA.takeCrate();GA.step(20);o[g]=GA.L.slots.join('+')}return o});
+ // the new guns from a locker
+ R.crates=await page.evaluate(()=>{const o={state:GA.state};GA.P.hp=1e6;GA.E.slice().forEach(GA.drop);for(const g of ['longshot','shredder','breacher','arc','flare']){GA.L.slots=['pistol','rifle'];const c=GA.SITE[0];c.id=g;Object.assign(GA.P,{x:c.sx,z:c.sz,y:c.y,scr:1e4});GA.step(1);GA.buySite();GA.step(20);o[g]=GA.L.slots.join('+')}return o});
  console.log(JSON.stringify(R,null,1),errs);await br.close();K.close()})();

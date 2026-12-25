@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.15.2**
+Version: **GA v0.15.3**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -411,9 +411,7 @@ The new maps (`lvl: 1`) are built from solids instead of the old round and box o
   and a backstop respawn) picks one out of your line of sight and 35 to 50 m away when it
   can, otherwise the nearest to 42 m preferring unseen ones; spots under deep water or
   lava are skipped (the map's dry spots stand in when all are).
-- Crates (`crateSpotsL`): only on open sky, dry, reachable from you, flat (not a ramp) and
-  not where a hazard is pending, on any level.
-
+- Lockers and stations (`SITES`): fixed spots per map, found by `dev/sites.js` (see "Scrap, lockers and ammo").
 - Measured (GA v0.6, headless bot held on the plateau centre, god mode): Plateau Isle waves
   1-3 and 6-8 against both factions, no errors; backstop respawns 0 (waves 1-3) and 1-2
   (waves 6-8, enemies caught by the surge on the walkway); spawn-to-contact (first in your
@@ -487,7 +485,7 @@ Shared by every faction; the Axiarch and Last Fist expansions build on them.
 ## Bloomhost rules (GA v0.14.1)
 - **Creep** (`CREEP`, `CR`, `creepSeed`, `creepTick`, `creepMesh`): a patch starts at each spawn spot the swarm has used this match and grows
   while a wave is on: at most 3 cells (1 m squares of the routing grid) a second a patch, 9 a second in all, up to 8.5 m round the spot
-  and 700 cells on the map. It lies on real floor on any level, never within 9 m of where you start, 2.6 m of a crate, or in deep water
+  and 700 cells on the map. It lies on real floor on any level, never within 9 m of where you start, 2.6 m of a locker or station (`CREEP.site`), or in deep water
   or lava. One flat mesh for all of it (one draw call, about 11,000 vertices at the cap), rebuilt at most every 0.7 s while it grows
   (0.4-0.6 ms); a crisp cut edge with a dark rim.
 - On creep a Bloomhost on the ground moves 25% faster and heals 3% of its health a second (a boss 0.5%: 3% of 2,000 would be 60 a second).
@@ -680,27 +678,41 @@ Damage per blast against one enemy straight ahead (`dev/guntest.js scatter`, 20 
 Three Skitterlings abreast 1.1 m apart at 4 m: every blast hits the middle one (40-60) and usually one or both others (10-20
 each); knockback 0.05-0.3 m a blast.
 
-## Weapon crates (GA v0.8.2)
-After every cleared wave from wave 2 a set of crates lands, 2 of them, 3 from wave 6 (`CRATE.n0`, `n1`, `from`): each a
-flat blue square marker first, then the crate drops (`CRS`, `spawnCrates`, `crateSpotsL`; the markers 0.35 s apart). Each
-holds a different gun you don't carry (light or standard). Spots: reachable on foot from you, dry (no lava, deep water,
-pending hazard), flat (not a ramp), open sky outdoors or 2.5 m headroom indoors; every crate at least 20 m (`CRATE.gap`) from
-you and from the others, measured across the ground; when the map has levels at least one lands on another level from yours
-(2 m or more up or down, `CRATE.lv`); the rest are spread out (each the farthest of a dozen tries from you and the crates
-already placed, with a bonus for a level not yet used). If a map can't fit them, the spacing drops 4 m at a time. Each crate
-shows its gun's name and distance on screen within 70 m (`CRATE.lbl`; through walls, so you know where it went; the label
-takes no taps). Standing on one shows "Take [gun]" above SWAP (E on desktop); taking it puts the gun in its slot (light or
-standard), replacing the one there, and switches to it; the other crates stay. The next set replaces the whole old set. A
-later lava widening or water rise can cover a crate; it can still be taken.
-Checked (GA v0.8.2, 60 sets from random reachable spots on each map, half of 2, half of 3): Arcology, Plateau Isle,
-Scorched Outpost, The Spire: always the full set, never two of one gun, nearest crate to you 20.5-22.8 m, nearest two
-crates 34.7-43.9 m apart; another level from yours in 60/60 sets (Outpost 59/60: no dry spot on another level far enough
-that once). Waves 1-7 played with the bot on each: 2 crates after waves 2-5, 3 after 6; taking one swapped the right slot
-and left the other crates in place; no errors.
+## Scrap, lockers and ammo (GA v0.15.3)
+Replaces the falling crates of GA v0.8.2 (all of that code is gone).
+- **Reserve ammo** (`GUNS.res`, magazines): rifle 6, scatter 6, disc 6, gauss 5, grenade 5, longshot 5, breacher 5, arc 5, flamer 4,
+  shredder 4, cryo 4. `L.res` holds rounds; `resMax`, `ammoLeft` (0-1), `fillAll`, `endless` (light guns, always). Reloads, Self Loader and
+  the wave-clear top-up draw from it. Empty standard gun: `dry()` swaps to the light gun and says so. HUD "24 / 180", "12 / ∞", orange when low.
+- **Ammo packs** (`ammoPack`, `AMK`): 12% of kills, 24% while your standard gun is under 25%; walk over one within 25 s for 25% of the reserve.
+- **Scrap** (`SCRAP`, `earn`): per enemy type, 4 (Razorwing) to 50 (Dreadthorn), bosses 300; head-shot kill +25% (at least 1). `P.scr`.
+- **Racks** (`SITES`, `siteBuild`, `siteOut`): 8 weapon lockers, 4 stations, 4 equipment lockers a map (Spire 6 + 4 + 4, Practice 6 + 2 + 4), in
+  mirrored pairs. A pair always sells the same class (2 light, 4 standard, 2 strongest; Spire 2 / 2 / 2), never the same gun; which gun is
+  shuffled each run. White light, blue standard, gold strongest, orange ammo, green equipment. Solid for you, not for enemies.
+- **Prices** (`PRICE`): pistol 60, mpistol 80, charge 100, hcannon 120, flare 120, rifle 200, scatter 220, disc 240, cryo 240, flamer 260,
+  arc 280, grenade 300, longshot 500, shredder 550, gauss 600, breacher 650; frag 120, stim 140, wall 150, sentry 200. Refills (`SHOP`): the
+  share missing × 20% of the gun's price at its own locker, 30% at a station (which fills both guns), at least 10; an equipment charge 40.
+- **Buying** (`offer`, `buySite`): the `#take` button, or E. Grey with "Need N more scrap" when short. `shopHud` labels racks in plain view
+  within 18 m; through walls only the boss's gun, the nearest station when low, and between waves the 3 nearest guns you can afford (70 m).
+- **Boss drop** (`dropRare`, `PICK`): one of gauss, breacher, longshot, shredder you don't carry, free, on the nearest safe flat spot you can
+  walk to and back from (`walkTo`). Kept until taken or the next boss's drop.
+- 8 s between waves (`BRK`, was 4), so there is time to shop.
+- Creep keeps 2.6 m off every rack; each rack is reachable in every hazard state and in all allowed Arcology lockdowns.
+
+`node dev/shoptest.js [parts]` checks all of it; `node dev/shopshots.js` takes the pictures (`screenshots/shop-*.png`).
+`node dev/econtest.js [foes] [maps] [waves]` plays runs with a walking, aiming, shopping bot whose health is topped up: it measures the
+economy, not survival. Scrap a wave, one run on each of Outpost, Ruins and Arcology (mean):
+
+| Wave | 1 | 2 | 3 | 4 | 5 (boss) | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Bloomhost | 50 | 101 | 126 | 188 | 627 | 321 | 351 | 540 | 626 |
+| Axiarchs | 54 | 87 | 96 | 159 | 689 | 218 | 270 | 297 | 316 |
+| Last Fist | 36 | 80 | 115 | 180 | 461 | 261 | 283 | 326 | 356 |
+
+First standard gun: wave 4 in eight of the nine, wave 3 in one. The bot can't jump: it is moved out of deep water or a corner it is stuck in.
 
 ## Upgrades between waves (GA v0.10)
 When a wave is cleared the game pauses (`state==='pick'`) and three upgrade cards come up (`openUp`, `#upg`); the
-pick (`pickUp`, `takeUp`) happens before that wave's crates land (`waveCrates`). Taps in the first half second are ignored
+pick (`pickUp`, `takeUp`) happens before the break to shop starts. Taps in the first half second are ignored
 (a thumb may still be on Fire). Keys 1-3 pick on desktop. Upgrades last for the run (`U.t`, cleared by `upReset`).
 Numbers are in `UPN`, the cards in `UPS`: name, icon, card line, pause-screen line, and `ok` (a card that can't help is never
 offered: Shield Breaker is off against the Bloomhost). Each of the three cards is rare 12% of the time (`UPN.rare`).
@@ -708,7 +720,7 @@ offered: Shield Breaker is off against the Bloomhost). Each of the three cards i
   double jump 25% higher), Shield Breaker (+30% to Axiarch shields or Titan armour), Vampire Rounds (a kill heals 5), Fleet Foot
   (walk and sprint +10%), Marathon (GA v0.15.1: +50% sprint stamina), Steady Aim (20% less spread and recoil), Deep Mags (+30%, at least one round), Second Wind (healing
   starts after 4 → 2 → 1 → 0.5 s, 50% faster a level), Swap Master (twice as fast), Blast Shield (own blasts half, hazards −25%),
-  Bounty (+1 crate a wave), Light Specialist (+25%), Heavy Specialist (standard guns +15%), Overkill (every gun +15%),
+  Salvager (+25% scrap), Bandolier (+50% reserve ammo), Light Specialist (+25%), Heavy Specialist (standard guns +15%), Overkill (every gun +15%),
   Scavenger (20% of kills drop a health pack, +15), Crouch Runner (one level: full speed crouched).
 - Rare (once each): Last Stand (once a run a killing blow leaves 1 health and 3 s unhurtable), Headhunter (head hits 1.25×,
   Longshot 2.5×), Chain Reaction (1 kill in 4 explodes: 50 damage within 3.5 m, never you), Air Jump (a third jump), Self
@@ -741,7 +753,7 @@ Bosses never get pushed by others, can't be frozen, only slowed; their health do
   the judgement beam locks a red line for 2.5 s, then 45 damage if you are still within 0.9 m of it with no cover between; 2 Shardlings
   every 9 s. Second phase: six red lines over 60 degrees for 2.5 s (the thick one is where it starts), then the beam crosses them in
   3 s (28 damage, at most once every 1.1 s; run ahead, jump it or take cover); 3 Shardlings every 6 s; 1.35x as fast.
-- Reward: after a boss wave the upgrade cards are rares only, and one crate holds a Gauss Rifle or a Breacher if you carry neither.
+- Reward: after a boss wave the upgrade cards are rares only, and the boss drops one of the four strongest guns, free, plus 300 scrap (GA v0.15.3).
 - Measured (`node dev/bosstest.js [high,siege,ttk,tele,dodge,reward,shots] [maps] [foes]`, headless 844 x 390 with touch):
   waves 5 and 10, seven maps, both factions, the player held on the highest spot: the boss attacked that spot in all 28 runs, second
   phase at 49.8-50.0%, never stuck for good (one or two moves a run; a 6 s stall in The Spire's far corner, which the 12 s rule ends).
@@ -819,7 +831,7 @@ from `src/ui/sound.js`, change `MUS.list` / `MUS.title` here too.
 - Dummies are the real enemies in `E` with `dum`: `dumTick` instead of their AI, so they never attack. At most 8 (the ninth replaces the oldest); one that
   dies is back after 1.5 s, so a gun can be timed again and again.
 - The readout (`prDps`): damage of the last 3 s, a second; best and total of this burst (a new one after 3 s without a hit).
-- Nothing hurts you (`hurtPlayer` returns), no waves, hazards, crates or upgrades, no summary, and nothing is saved (no bests, no unlocks).
+- Nothing hurts you (`hurtPlayer` returns), no waves, hazards or upgrades; its lockers are free and Unlimited ammo is on by default (`PR.ua`), no summary, and nothing is saved (no bests, no unlocks).
 - Embedded it counts as a match for the messages and the music.
 - Test: `node dev/practest.js [guns|dummies|dps|rules]`. A new gun or enemy type belongs in the panel: guns come from `GUN_IDS`, enemies from `PRF`.
 
@@ -861,14 +873,13 @@ reloading and swapping; a throw ends the Longshot's zoom. A pause, a menu or the
     breaks it down (after 0.5 s; elsewhere after 2 s pressed on it). An enemy held up by a wall doesn't count as stuck (`wallHold`; one only queued near it for 20 s at most, one with
     no route never: an exemption for those once stalled a wave). `WK` changes with every wall.
 - Stim (2 charges, 45 s; `STIM`): 30 health at once, 25% faster for 5 s; flat green bars at the screen's edges (`#stm`), 8 px for a moment, then 4.
-- Equipment crates: in one set in three (`EQODDS`), from wave 2, the last crate of a set of two or more holds equipment you don't carry; never the boss's reward,
-  and never a set's only crate. Its label is green. Taking it: full charges (`eqTake`); a turret or wall that stands stays.
+- Equipment lockers sell it (GA v0.15.3): an item you don't carry comes with full charges (`eqTake`); at the one you carry, missing charges cost 40 each; a turret or wall that stands stays.
 - Upgrades (common, up to 3 each): Extra Charge (+1, and one at once), Fast Refill (each x0.7 the time), Big Bang (+25% radius and damage each, for the Frag
   Grenade and the Grenade Launcher, `bigG`; your own share stays the same; offered only while you carry one of them).
 - Practice: the item is picked in the panel and refills at once. The summary lists each item's uses, and kills for the grenade and the turret; a summary too long
   for the screen draws in a little (`.dense`).
 - Damage counts as yours (numbers, markers, the summary's damage) but never as a gun shot (accuracy) or a top gun; kills are in `RUN.eqK`, uses in `RUN.eqU`.
-- Test: `node dev/equiptest.js [parts]` (`SHOTS=dir` for the pictures): layout, input, frag, fuzz, sentry, wall, stim, get (crates, upgrades, summary, unlock,
+- Test: `node dev/equiptest.js [parts]` (`SHOTS=dir` for the pictures): layout, input, frag, fuzz, sentry, wall, stim, get (lockers, upgrades, summary, unlock,
   Practice), route (walls held in chokepoints; `MAPS`, `FOE`, `SPOT`), waves (3 waves on 3 maps a faction with every item), perf (Arcology).
 
 ## Combat feel (GA v0.10.2)
@@ -1150,7 +1161,7 @@ the Bloomhost.
 - No jumping while shooting (GA v0.7): while Fire is held, Jump does nothing. Slide-to-jump
   from the Fire button (GA v0.2) is gone. Let go of Fire to jump.
 - Desktop: WASD, mouse to aim, click to shoot, Space to jump (nothing while the mouse button
-  is held; crouched: stands you up), R reload, Q / 1 / 2 / wheel swap, E take a crate, G equipment (hold to aim a grenade), P pause. GA v0.9.2: hold Shift while
+  is held; crouched: stands you up), R reload, Q / 1 / 2 / wheel swap, E buy, refill or take, G equipment (hold to aim a grenade), P pause. GA v0.9.2: hold Shift while
   moving forward to sprint (at once, no 0.15 s wait; letting Shift go ends it; after Fire or Zoom ends it, let Shift go first);
   C or Ctrl toggles crouch.
 - Measured (GA v0.9.2, headless 844 x 390 with touch, `dev/movetest.js`, `dev/movewaves.js`): sprint 11.0 m/s against 6.9
@@ -1165,6 +1176,8 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.15.3 — limited reserve ammo, scrap, weapon and equipment lockers, ammo stations, boss gun drops; falling crates removed; Salvager
+  replaces Bounty, Bandolier added; `dev/shoptest.js`, `econtest.js`, `sites.js`, `shopshots.js`.
 - GA v0.15.2 — every effect rebuilt without instancing or a stencil buffer, the Flamer first; the Effects test in Practice; no more falls through floors or slams through
   outer walls; `dev/fxtest.js`, `dev/falltest.js`, the iPhone-limits modes.
 - GA v0.15.1 — sprint stamina (6 s, 1 s pause, 4 s refill, the 25% rule), its bar, the Marathon upgrade; `dev/stamtest.js`.
