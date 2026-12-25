@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.14**
+Version: **GA v0.14.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -479,6 +479,20 @@ Shared by every faction; the Axiarch and Last Fist expansions build on them.
 - `node dev/bloomtest.js [parts] [maps]`: `rot` (rotation, tiers), `fly` (a flock on 26 to 40 spots of each map, the highest included:
   never inside a solid, always seen and killable, every dive after its full climb).
 - The same fights as before: `lateperf.js`'s seeded matches end in the same state (hash) on v0.13.1 and v0.14 for all three factions.
+
+## Bloomhost rules (GA v0.14.1)
+- **Creep** (`CREEP`, `CR`, `creepSeed`, `creepTick`, `creepMesh`): a patch starts at each spawn spot the swarm has used this match and grows
+  while a wave is on: at most 3 cells (1 m squares of the routing grid) a second a patch, 9 a second in all, up to 8.5 m round the spot
+  and 700 cells on the map. It lies on real floor on any level, never within 9 m of where you start, 2.6 m of a crate, or in deep water
+  or lava. One flat mesh for all of it (one draw call, about 11,000 vertices at the cap), rebuilt at most every 0.7 s while it grows
+  (0.4-0.6 ms); a crisp cut edge with a dark rim.
+- On creep a Bloomhost on the ground moves 25% faster and heals 3% of its health a second (a boss 0.5%: 3% of 2,000 would be 60 a second).
+- The Flamer, Breacher, Grenade Launcher and Frag Grenade burn it away where they hit (`creepBurn`, `creepFlame`); nothing grows back there for 12 s.
+- **Swarm surge** (`SURGE`): 5% faster for each other Bloomhost within 8 m, up to 30%. Creep and surge together stop at 40% (`BHSP`): a Skitterling at
+  +62% would outrun a sprint.
+- **Kill frenzy** (`FRENZY`, `bhDeath`): when one dies, the others within 10 m strike 30% faster for 3 s (their attack clock runs faster; the
+  special attacks' warnings are never shortened); two quick orange blinks show it. Bosses don't go into a frenzy.
+- `node dev/bloomtest.js creep,burn,rules`; `lateperf.js` runs Bloomhost with the creep full grown.
 
 ## Weapons (GA v0.4)
 Two slots: a light gun and a standard gun (`GUNS`, `L`). You start with the Pistol and the
@@ -1081,6 +1095,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.14.1 — Bloomhost rules: creep, swarm surge, kill frenzy.
 - GA v0.14 — shared systems: waves by tier, flyers, boss rotation; Swarmer is now Skitterling, Brute is now Chitin Warden; `dev/bloomtest.js`.
 - GA v0.13.1 — new art and motion for every enemy and boss, wind-ups before every attack; `dev/arttest.js`, `dev/artshots.js`.
 - GA v0.13 — cleanup and performance: late waves take 30-45% less script time a frame, 18-75% fewer draw calls; the combat-feel test
