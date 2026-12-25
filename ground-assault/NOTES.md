@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.20.1**
+Version: **GA v0.20.2**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -976,12 +976,18 @@ Shredder; 10: the light gun from all of them; 15: any standard gun.
 
 ## Customization: the Barracks (GA v0.18)
 Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in the same state with any loadout (`dev/lateperf.js` hash).
-- **The loadout** (`LOOK`) is one small object of whole numbers, saved in localStorage `ga-look` (try/catch) the moment anything is tapped:
+- **The loadout** (`LOOK`) is one small object of whole numbers, saved in localStorage `ga-look` (try/catch) when the player taps Save (GA v0.20.2; before, at every tap):
   `{"v":1,"a":[helmet,chest,shoulders,arms,legs,back],"c":[primary,secondary,trim,visor],"w":camo,"e":emblem}`.
   Each number is a place in a list: `a` in `CUS` (armour sets: 0 Line Marine, 1 Salvager, 2 Breacher, 3 Pathfinder, then the v0.20 and v0.20.1 sets in the table's order below), `c` in `CUC` (24 colours; 16 before v0.20), `w` in `CUW`
   (camos), `e` in `CUE` (emblems). **Only ever add to the end of a list**, so old saves and other players' loadouts keep their meaning.
   `cuClean(anything)` turns any value into a sound loadout (a bad number becomes the starter's): run it on whatever another player sends in co-op or PvP.
   `cuDress(cuMan(), loadout)` then gives a complete Marine to draw.
+- **Preview and Save** (GA v0.20.2): everything tapped in the Barracks and on the Records page (sets, parts, colours, schemes, Random, camos, emblems, a try-on) goes through `cuPut` and changes only
+  the preview, `CU.v` (the turning Marine, the hands, the guns' trim and camo while the Barracks is up). Only `cuSave` writes `LOOK`. **Everything outside the Barracks reads `LOOK`, never `CU.v`.**
+  Choices add up in the preview across tabs and Records; `cuRevert` puts it back to `LOOK`. `cuBar` draws the note ("Unsaved changes" while `cuDirty()`, "Saved" for 1.8 s), Save, Revert and the
+  locked note. Locked items stay in the preview until replaced or reverted; while there is one (`cuLocks`) Save is off, and the note names it and its goal (up to three, then a count).
+  Leaving goes through `leaveBk(go)`: Back, Escape, or a match or Practice starting while the Barracks is up. With unsaved changes it asks (`#bkQ`): Save (off while something is locked),
+  Discard, Keep editing; `go` is what follows. Closing the page asks nothing: unsaved changes are gone. A new way out of the Barracks must use `leaveBk`, not `closeBk`.
 - **Shapes**: drawn in code with `cuB()` (the enemies' `artB` plus turned shapes, slabs, bones, rivets, bolts, hoses, vents, welds, pouches, stencil letters).
   A part names its colours by letter: P, Q, T, V are the four colour slots (`-` a panel line, `+` a bare edge), X and Z a marking that reads on P and on Q, the
   rest are fixed (`CUN`). `cuGeo` merges a part into one mesh with a crisp dark outline shell; `cuPaint` writes the colours, so a new colour never rebuilds a shape.
@@ -1051,11 +1057,11 @@ Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in t
 - **Pictures and shapes on demand** (GA v0.20): `cuPic` gives a card its canvas at once and queues the drawing; `cuPump` works the queue about 6 ms a frame while the Barracks or the summary
   is up, never during play. The last 70 pictures (`CUTH`) and 54 parts (`CUP`) are kept; a part being worn is never thrown away. A part's picture is framed from its own shape (`cuFit`).
 - **Records** (GA v0.20): `#rec`, from the Barracks. Every item that has to be earned, open or not, in four groups (`REC`: Career, Trophy, Map mastery, Prestige) with its goal, bar and count, and
-  the group's lifetime counts on top. A tap tries the item on. A new item with a `q` must be put in a group there (`barracktest.js records` checks).
+  the group's lifetime counts on top. A tap tries the item on (the preview only, open items too since v0.20.2). A new item with a `q` must be put in a group there (`barracktest.js records` checks).
 - **The Unlocked banner** (GA v0.20): `#smX` on the summary (`sumUnl`): what the run opened, with pictures up to four items, names alone beyond.
-- Tapping a locked item tries it on (`cuTry`): the Marine shows it, nothing is saved, and the next tap on something unlocked, another tab or Done takes it off. The player's own loadout never
+- Tapping a locked item tries it on like any other (see Preview and Save). The player's own loadout never
   holds a locked item (`cuOwn`; a look saved in v0.18 with Breacher or Pathfinder goes back to Line Marine there until unlocked). `cuClean` doesn't check locks: another player may own them.
-- Test: `node dev/barracktest.js [fit,look,arms,colours,camos,unlocks,records,mix]` (colours takes minutes on 22 sets: `SETS=0-6`, `SETS=7-14`, `SETS=15-21` side by side); pictures: `node dev/barrackshots.js [folder] [names]`.
+- Test: `node dev/barracktest.js [fit,look,arms,colours,camos,unlocks,records,mix,save]` (colours takes minutes on 22 sets: `SETS=0-6`, `SETS=7-14`, `SETS=15-21` side by side); pictures: `node dev/barrackshots.js [folder] [names]`.
 
 ## Equipment (GA v0.12)
 One slot beside the two guns, with charges (`EQ`: name, charges `n`, refill seconds `cd`, icon). `Q`: what you carry (`id`), charges left (`ch`), refill
@@ -1417,6 +1423,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.20.2 — the Barracks only previews; the player's Marine changes on Save alone, with Revert, an "Unsaved changes" note and a question on leaving (see Customization)
 - GA v0.20.1 — the last nine armour sets: one for wave 15 on each map, Oathguard for wave 25, Gilded for owning every other set (see Customization)
 - GA v0.20 — nine new armour sets to earn, the Records page, the Unlocked banner on the summary, new lifetime counts, eight more colours, whole sets as cards in the Barracks (see Customization)
 - GA v0.19.1 — a much faster start: only the picked map before the menu, the rest behind it in small slices, the "Preparing map" note, routing kept between launches, `?preload` and `{ga:'show'}` (see Starting up, Embedding)
