@@ -8,6 +8,5 @@ const K=require('./kit');(async()=>{const br=await K.chromium.launch();let bad=0
    for(let i=0;i<q.length;i++)for(let k=NV.rs[q[i]];k<NV.rs[q[i]+1];k++){const u=NV.rd[k];if(!D[u]&&!hz[u]){D[u]=1;q.push(u)}}
    const seen=new Uint8Array(NV.n);let cut=0,dry=0;for(let n=0;n<NV.n;n++){if(hz[n])continue;dry++;if(D[n]||seen[n])continue;const c=[n];seen[n]=1;for(let i=0;i<c.length;i++)for(const [A,B] of [[NV.es,NV.ed],[NV.rs,NV.rd]])for(let k=A[c[i]];k<A[c[i]+1];k++){const u=B[k];if(!seen[u]&&!hz[u]&&!D[u]){seen[u]=1;c.push(u)}}if(c.length>30)cut+=c.length}
    out.push({stage:v,stations:S.length,wet,dryGround:dry,cutOff:cut})}return out});
- // (The Spire's second lava stage leaves a patch of the bottom floor between the pools; the third covers it. Known, not counted)
- const ok=R.every(r=>!r.wet&&(!r.cutOff||m==='spire'&&r.stage===30&&r.cutOff<500))&&!errs.length;if(!ok)bad++;console.log((ok?'PASS ':'FAIL ')+m+' '+R.map(r=>`${r.stage}: ${r.stations-r.wet}/${r.stations} dry, ${r.cutOff} of ${r.dryGround} cut off`).join(' | '))}));
+ const ok=R.every(r=>!r.wet&&!r.cutOff)&&!errs.length;if(!ok)bad++;console.log((ok?'PASS ':'FAIL ')+m+' '+R.map(r=>`${r.stage}: ${r.stations-r.wet}/${r.stations} dry, ${r.cutOff} of ${r.dryGround} cut off`).join(' | '))}));
  console.log(bad?bad+' FAILED':'ALL PASSED');await br.close();K.close()})();

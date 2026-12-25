@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.16.2**
+Version: **GA v0.17.3**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -137,9 +137,9 @@ automatically.
   open ground and the mid ring (stacked floors). Each perch has a ledge (3 m) below its
   north end as a double-jump route up, and you can drop down from it. On the ground: two
   mirrored shallow pools (0.3 deep, slow you), crates and low walls. Hazard from wave 6:
-  lava spreads from the pools in stages (wave 6 to 14 m round each pool, wave 8 to 30 m,
-  wave 10 the whole ground floor), each with a banner and flashing yellow stripes over the
-  ground it will reach for 4 s, then 5 s of spreading; flat discs with a hard edge. Lava
+  lava spreads from the pools in stages (wave 6 to 14 m round each pool, wave 8 the south half,
+  wave 10 the whole ground floor; GA v0.17, see its own section), each with a banner and flashing yellow stripes over the
+  ground it will reach first; flat, with a hard edge. Lava
   hurts on the ground floor only (12 to the player, 15 to enemies, every second); the mid
   ring, top, bridges, perches and ledges stay dry, and enemies spawn on them once the
   ground spawn spots are under lava.
@@ -500,6 +500,87 @@ fighters"; `axTick` runs their fields, bolts and edge arrows each frame, `axClea
 - Tests: `node dev/axtest.js wing,bolt,rift,grav,carr,para,mark [maps]`; pictures `dev/axshots.js`, and
   `PRE=v016 node dev/artshots.js <out> close,far axiarchs <types>`.
 
+
+## The Spire's lava (GA v0.17)
+Until v0.16.3 the second stage was a 30 m disc round each pool, which left dry patches between the pools and in the south corners with no way out. Now:
+- `lavaMap` works out, once, how far every spot of the ground floor is to walk from the north ramp's foot (over ground big bodies fit first, then the rest).
+  Past the first stage (discs of 14 m, as before) the lava takes the longest walk first (`lavaL`, `lavaD`, level `H.lr` 14-30-130). Every step of the way from a dry spot to the
+  ramp is nearer to it, so that way is dry too: nothing can be cut off, at any moment of the growth, for you or for big enemies.
+- Stage 2 (wave 8): from the channels beside the south ramp over the south and up both sides to 58 m from the north ramp, 6 s warning, 15 s to run (about 6 m a second).
+  Stage 3 (wave 10): the rest, ending at the ramp's foot, 6 s warning, 11 s. The stripes flash first, then stay ahead of the lava while it runs.
+- Drawn as one flat sheet cut along the same edge the rules use (`lavaSheet`), and one for the stripes.
+- `node dev/lavatest.js [shots]`: 389 levels from 0 to 130, small and big bodies: 0 dry spots cut off. Walking 5 m/s from the moment stage 2 is announced, from six
+  spots in the south: always out without damage. `dev/stationtest.js` has no exception for The Spire any more.
+- Stall checks v0.16 had skipped (`node dev/stalltest.js isle,cliff bloomhost,lastfist 4,5,6,7,8`, you on the highest spot): all waves end, longest 65 s; The Spire
+  waves 6, 8, 10 against all three factions: all end.
+
+## Combined arms: spotting and artillery (GA v0.17.1)
+The numbers are in `ARM`; the test counters in `ARS`; pictures `screenshots/v017-*.png`.
+- **Machines** (`T.mach`): their own bodies (`makeMach`: hit boxes from `HZL`, the art from `ART`), a pose each (`reconPose`, `artilPose`), a wreck of armour plates (`wreck`).
+  `T.hv` = heavy: the wide routes only, drops in alone with the big pod marker, 1.9 m of room for its spots.
+- **Recon Drone** (tier 1, 24 health, 10 scrap; one from wave 2, one more every 5 waves, at most 3): circles you 11 m away and about 4 m up (`airOrb`), and flies straight
+  for you once it has lost you for 1.5 s. When it can see your head it stops in the air and locks on for 2 s: two flat red lines (one on you, one sweeping), the
+  SPOTTED sign (`#axsp`), a red arrow at the screen's edge if it is behind you. Any damage, or 0.35 s out of its sight, breaks the lock (4.5 s and 8 s before it tries again). Its eye is its head zone.
+- **Artillery** (tier 2, 130 health, 32 scrap; one from wave 4, a second from wave 10): lands 40-60 m away out of your sight where the map has such a spot (`artSpot`; Plateau Isle
+  and The Spire: from 25 and 33 m), digs in for 2 s and stays. It never fires by itself, nor at a mark within 18 m. With nobody left alive or coming who could spot, it packs up and drives into your sight,
+  unarmed, so a wave always ends.
+- **Barrage** (`barrage`, `armTick`): 6 shells, one on the mark and five 3.6-6.4 m round it, every marker shown at least 2.5 s ahead, the shells 0.17 s apart, each a falling shell with a flat streak.
+  30 damage at the middle of a shell, at most 45 for a whole barrage; cover works. One lock and one barrage at a time in the whole wave, 7 s from a mark to the next lock.
+  Kill the Artillery and its markers and shells vanish.
+- **Marines call in too**: after 3.5 s of seeing you, with an Artillery ready, a Marine stands still and locks on the same way (state 'call'); the same rules break it.
+- **No Artillery ready**: a drone's mark tells the squad where you are, and the nearest Marine in range throws a grenade.
+- The Spire while the lava rises: the lava's shape is redrawn in steps of 0.2 m, and routes to a chosen spot are at most 0.35 s old.
+- Tests: `dev/lfxtest.js [parts] [maps]`; pictures: `dev/lfxshots.js`.
+
+## Last Fist's machines (GA v0.17.2)
+Numbers in `MCH` and `TYPES`; test counters in `MCS`. The infantry Medic is gone: the Medevac took its place (`byKill` counts old Medic kills as Medevacs).
+- **Gunship** (tier 1, from wave 3, a second from wave 8; 95 health, 24 scrap): circles 15 m out, 5 m up. It stops, its pods flash yellow for 0.8 s, then four rockets (19 m/s, red with a flat streak)
+  fly straight at where you were as each one left. 10 damage each, blast 1.7 m, stopped by cover and the Shield Wall (`gRocket`, `rktTick`). The cockpit is its head zone.
+- **Medevac** (tier 2, from wave 4, a second from wave 9; 45 health, 20 scrap, unarmed): hovers beside the most hurt soldier and heals 20 a second through a flat green beam within 9 m, soldiers only. With nobody to
+  heal, or hidden from you for 5 s, it circles you in the open. The green emitter underneath is its head zone.
+- **Flame Tank** (tier 2, from wave 5, a second from wave 10; 210 health, 45 scrap; x0.65 damage, Gauss Rifle and Breacher x1.2): drives up to you, a flat cone (8 m, 24 degrees each side) for 0.6 s, then 1.5 s of
+  fire inside it (4.5 four times a second, 27 at most), turning slowly. Where it can't get to you it stays below and lobs a fire bomb (marker 1.3 s, 18 damage, every 6 s).
+- **Tank** (tier 3, from wave 8, a second from wave 14; 340 health, 65 scrap; x0.5, Gauss Rifle and Breacher x1.25): the turret follows you, the hull turns slowly; a shell every 3.4 s, its marker 1.05 s ahead, 2.8 m, 32 damage.
+- **The back**: both show an orange engine grille there; hits on it do double damage through the armour (`T.wk`, `weakHit`, `e.wkO`).
+- Vehicles use the big bodies' routes (`goalField` big, `siegeWalk`) and never leap; out of your sight for 20 s they come back by pod where they can see you, like the Titan. A destroyed vehicle always drops an ammo pack.
+- **Waves** (`lfWave`, `LFW`): Marines make room for the machines (at least 4 from wave 4), one Heavy fewer from wave 5; machines come alone, the drones first, the Tank about half way.
+
+## The Leviathan (GA v0.17.3)
+Last Fist's second boss, a bomber about 9 m long; every 5th wave brings the Titan or the Leviathan (`BPOOL`, `nextBoss`: never the same one twice before both have come). Numbers in `LEV`, code from `levIn`
+to `levPose`, test counters in `LVS`. 1100 health, x0.75 damage (Gauss Rifle and Breacher x1.2), 300 scrap, a free rare gun on the nearest walkable floor.
+- **Where it flies**: `lvAlt` is the lowest height, at least 7 m over the highest floor, with nothing in the way anywhere on the map (13 to 19 m). Everything goes along set paths at that height (an ellipse 8 m inside
+  the map's edge, straight lines), so it has no obstacles to get stuck on and can't leave the map. It doesn't use the flyers' grid or their lost rule.
+- **A run**: it turns its nose to you for 0.9 s, flies in until it is about 53 m away (63 in phase 2) if it was farther, then one flat mesh of rings (`lvLine`, 2.3 m rings every 2.7 m, up to 27 m either side of you) lies on the floor you stand on, or the one just below. The first bomb lands 1.55 s
+  later (`LEV.lead`), the rest follow at its flying speed (17 m/s, 23 in phase 2). 26 a bomb, at most 45 a run. Bombs reach every level and go through roofs (they appear under the ceiling).
+  Before it commits, `lvEsc` checks there is a way off the rings within 5.2 m along the routes; if not (a narrow walkway) it comes round from another side, and after three
+  tries it drops only two rings. Standing still costs 26; walking off sideways (at most 4.5 m) half a second after the line shows costs nothing.
+- **The bay** opens for the whole run (`e.bo`, `e.wkO`, `weakHit`): double damage, no armour. No head zone.
+- **Between runs** (7 s, 5 in phase 2) it goes round the edge at 9 m/s and can be shot.
+- **If it can't be seen from where you stand for 8 s** (a roof): `lvDip` looks for a spot 10 to 27 m away in clear view with room for its whole body (220 tries a step, spread over steps), and it comes down there behind smoke, hangs for
+  6.5 s with the bay open, bombs a line through you (same warning) and goes back up behind smoke.
+- **Phase 2 at 50%**: two Gunships come out, runs in pairs, the second from another side about 2 s later (the lines cross at 35 to 90 degrees), faster runs and shorter breaks.
+
+## The Worldbreaker (GA v0.16.3)
+
+The Axiarchs' second boss (`BPOOL.axiarchs`; the two take turns). 1,150 health, 550 shield, 300 scrap, the usual boss bar, banner and
+free rare gun. Its turn is `wbB`, its numbers `WBK`, the ridges' `RDC`.
+
+- **Crack** (`wbRun`, `wbErupt`): it rears up, a flat red line shows 1 s ahead (0.8 s in the second phase), then stone erupts along all of
+  it: 38 damage within 1.15 m of the middle. It follows the highest floor under its line of sight, so it runs up onto decks too, and 6 m past
+  you. A Shield Wall stops it (and takes four times the damage). Stomp as the Sovereign's when you stand next to it.
+- **Ridges** (`RDG`, `rdSpot`, `rdOk`, `rdUp`, `rdDrop`): one every 15 s, two at once in the second phase, four standing at most. A pale
+  outline for 1.4 s, then five rocks in a row (5 m, 2.7 m high) for 20 s. They do no damage; they stop bodies, flyers, shots and sight, both ways.
+- Where one may stand: flat dry ground, 3.4 m or more from you, 3.5 m from lockers, stations and pylons, 4 m from blast doors, and only if the
+  ground next to it stays joined up close by for small and big bodies (`rdOk`), so it can never close a way. Checked again when water, lava or a
+  door changes the routes: a ridge that would now shut a way crumbles. Someone standing on the outline holds it up; after 1 s it gives up.
+- They are in the solids' buckets only while up (`solPut`), in `MAP.ob` as one box, in the routes through `hzRefreshL`, in the flyers' grid through
+  `RDK`. All gone when the boss dies, at a new run and in `clearRange`.
+- Pylons far away are now one mesh instead of two (and no ring beyond 65 m).
+- Late wave (wave 15's mix, boss at 45% health, same locker stock), v0.15.3 → v0.16.3, script time per frame on the test machine (mean of two runs) and
+  draw calls: Arcology 1.32 → 1.46 ms, 114 → 123; The Spire 0.94 → 1.05 ms, 61 → 58 (`NEW=1 BOSS=worldbreaker node dev/lateperf.js arcology,spire axiarchs`).
+- Tests: `node dev/axtest.js world,ridges,boss [maps]`, `BOSS=worldbreaker node dev/bosstest.js high,siege,ttk <maps> axiarchs`,
+  `BOSS=worldbreaker node dev/stalltest.js <maps> axiarchs 5,10`.
+
 ## Tiers, flyers, boss rotation (GA v0.14)
 Shared by every faction; the Axiarch and Last Fist expansions build on them.
 - **Tiers** (`T.tier`, `TIER`, `WAVES`): tier 1 from wave 1, tier 2 from about wave 4, tier 3 from about wave 8. `WAVES[faction]` lists
@@ -509,7 +590,7 @@ Shared by every faction; the Axiarch and Last Fist expansions build on them.
 - Behaviour goes by flags on the type, not by its name: `sm` (small: knocked about by shots and blasts), `leap` (leaps up ledges), `bulk`
   (the Cryo Projector only slows it), `fly` (1 small, 2 big).
 - **Boss rotation** (`BPOOL`, `nextBoss`, `BMET`): each 5th wave brings a boss of the faction you haven't met this run; once all have
-  come they start over, never the same one twice running when there is another. Axiarchs and Last Fist have one each for now.
+  come they start over, never the same one twice running when there is another. The Axiarchs have two (since v0.16.3), the Last Fist one for now.
 - **Flyers** (`T.fly`, `flyL`): `e.y` is the bottom of the body like everyone's, so guns, the aim assist, the Arc Caster's chains and the
   Flare's marks work unchanged. `flyMove` tests the solids exactly, so nobody enters a wall, floor, ceiling or shut blast door.
   `flySeek` goes straight when the way is free, else along `flyField`, the distance to you through a grid of 1 m cubes
@@ -737,7 +818,7 @@ Replaces the falling crates of GA v0.8.2 (all of that code is gone).
 - 8 s between waves (`BRK`, was 4), so there is time to shop.
 - Creep keeps 2.6 m off every rack; each rack is reachable in every hazard state and in all allowed Arcology lockdowns.
 - GA v0.16: `node dev/stationtest.js`: at every stage of every map's hazard all four ammo stations are dry, and one can be walked to from all dry
-  ground (except rubble and car tops, and a patch of The Spire's bottom floor during its second lava stage). On Flooded Ruins the second floor of the
+  ground (except rubble and car tops). On Flooded Ruins the second floor of the
   north and south buildings had a west side cut off from the roofs once the street was deep: a plank now crosses the stairwell.
 
 `node dev/shoptest.js [parts]` checks all of it; `node dev/shopshots.js` takes the pictures (`screenshots/shop-*.png`).
@@ -778,7 +859,7 @@ offered: Shield Breaker is off against the Bloomhost). Each of the three cards i
   Screenshots: `screenshots/upgrade-*.png`.
 
 ## Bosses (GA v0.10.1)
-Every 5th wave (`BSS.every`), every faction: the Last Fist's Titan (see "Enemy factions", unchanged), the Bloomhost's Brood Queen,
+Every 5th wave (`BSS.every`), every faction: the Last Fist's Titan (see "Enemy factions", unchanged) or Leviathan (GA v0.17.3), the Bloomhost's Brood Queen,
 the Axiarchs' Sovereign. About 40% of the way into the wave, with fewer others (30% fewer Skitterlings, 3 fewer Shardlings). A flat red
 bar announces each boss with its name and a hint (`bossBan`, `#bban`, 3.2 s); the health bar (`#boss`) has the boss's name, a tick at
 half and, for the Sovereign, a blue shield bar. The Queen's and the Sovereign's second phase starts at 50% health, once (`e.ph`).
@@ -1114,7 +1195,7 @@ is ignored and dropped on the next save.
     (`sniperSpot`); a thin red laser locks on for 1.5 s, the 42-damage shot hits only if you
     are still in its line of sight when it fires; 2.4 s between shots; moves after two. GA v0.9.2: the lock breaks (the
     laser goes; 0.8 s before it can lock again) once it has lost sight of you for 0.2 s, e.g. when you crouch behind cover.
-  - Medic (wave 4+; 50 health, no weapon): keeps 3.5 m behind the most hurt soldier within 30 m
+  - Medic (until GA v0.17.2, now the Medevac; wave 4+; 50 health, no weapon): keeps 3.5 m behind the most hurt soldier within 30 m
     and heals it 20 a second with a flat green beam (within 8 m, line of sight).
   - Titan walker (mini-boss, waves 5, 10, 15 ...; 1000 health, about 4 m tall): armour x0.5
     against every gun but the Gauss Rifle and the Breacher (x1.25); a cannon shell 45 at the centre to
@@ -1219,6 +1300,11 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.17.3 — the Leviathan, Last Fist's second boss (bombing runs, open bay, phase 2 with two Gunships); boss rotation Titan / Leviathan.
+- GA v0.17.2 — Last Fist machines: Gunship, Medevac (replaces the Medic), Flame Tank and Tank, weak engines at the back
+- GA v0.17.1 — Last Fist combined arms: Recon Drones that spot you, Artillery that shells the mark, Marines that call it in, the SPOTTED sign
+- GA v0.17 — The Spire's lava runs over the ground floor from the south, the ground furthest from the north ramp first, so no dry spot is ever cut off; the skipped stall checks rerun
+- GA v0.16.3 — the Worldbreaker, the Axiarchs' second boss: a crack along the ground, stone ridges that reshape the arena; distant pylons cost fewer draw calls
 - GA v0.16.2 — six new Axiarchs: Wraithwing, Riftstalker, Gravemantle, Voidcarrier, Parallax, Astral Marksman; MARKED and SLOWED on the HUD; edge arrows for off-screen arrivals and lasers
 - GA v0.16.1 — the Axiarchs' power field: four pylons a map (shields recharge 3x near them, most warp-ins come near them, breakable until the next wave)
   instead of the obelisks; `dev/pylons.js`, `dev/axtest.js`, `dev/axshots.js`.
