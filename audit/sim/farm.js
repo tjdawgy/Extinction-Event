@@ -12,10 +12,11 @@ const HARD = ['boomer', 'economist', 'turtle'];
 function playJob(S, j) {
   S.reseed(j.seed); const RW0 = Object.assign({}, S.REWORK); Object.assign(S.REWORK, j.rw || {});
   try {
-    const d = j.d || ['hard', 'hard'], g = S.newGame(d[1], { seed: j.seed, map: j.map, autoPlayer: true, autoDiff: d[0], factions: j.f, autoPersona: j.p[0], persona: j.p[1], ...(j.dials ? { dials: j.dials } : {}), ...(j.who ? { who9: j.who } : {}) }); g.countdown = 0;
+    const d = j.d || ['hard', 'hard'], g = S.newGame(d[1], { seed: j.seed, map: j.map, autoPlayer: true, autoDiff: d[0], factions: j.f, autoPersona: j.p[0], persona: j.p[1], ...(j.dials ? { dials: j.dials } : {}), ...(j.who ? { who9: j.who } : {}) }); g.countdown = 0; if (globalThis.A9) globalThis.A9.reset(); if (j.sig) j.sig.forEach((k, i) => { if (k) g.sides[i].sig7 = k; }); // v3.24 (batch 9c): the diagnosis' counters; a signature building set from outside ('none': never one)
+    const bot = j.bot ? require('./rush9c').bot(S, g, j.bot) : null; // a scripted side (audit/sim/rush9c.js)
     const maxT = j.maxT || 1810, watch = j.stuck ? stuckWatch() : null;
-    while (!g.over && g.t < maxT) { S.update(g, S.TICK); g.events.length = 0; if (watch) watch.tick(S, g); }
-    return { ...summary(S, g), ...(watch ? { stuck: watch.list } : {}) };
+    while (!g.over && g.t < maxT) { S.update(g, S.TICK); g.events.length = 0; if (bot) bot(); if (watch) watch.tick(S, g); }
+    return { ...summary(S, g), ...(bot && bot.info ? { bot: bot.info } : {}), ...(globalThis.A9 ? { a9: globalThis.A9.take(g) } : {}), ...(watch ? { stuck: watch.list } : {}) };
   } finally { Object.assign(S.REWORK, RW0); }
 }
 // A unit is stuck when it wants to walk and hasn't got 8 away from one spot for over 10 s (audit6a.js's rule, stk7)
@@ -58,7 +59,7 @@ function runJobs(jobs, o = {}) { // o.until: ms clock time to stop handing out j
 module.exports = { runJobs, playJob, summary, HARD };
 if (require.main === module) {
   if (process.argv.includes('--worker')) {
-    const S = F.loadFast(1, process.env.EE_CODE ? { instrument: process.env.EE_CODE } : {}); process.send({ ready: 1 });
+    const S = F.loadFast(1, { instrument: (process.env.EE_CODE || '') + (process.env.EE_DIAG ? require('./diag9c-inst') : ''), exports: ['bdOf', 'ctlEnt', 'laneAt', 'visibleTo', 'command', 'directControl', 'ctlReach', 'canMake', 'canTrain', 'padsOpen', 'padOpen', 'bdS', 'BD', 'laneY', 'effDist', 'rwD', 'trainCost', 'nodeInc', 'ctlBase', 'ctlGuns', 'treeOf', 'tryUpgrade', 'useAbility', 'abilityCheck', 'navShut', 'navPath'] }); process.send({ ready: 1 });
     process.on('message', m => { if (m.bye) process.exit(0); let r; try { r = { r: playJob(S, m.j) }; } catch (e) { r = { err: String(e && e.stack || e) }; } process.send(r); });
   } else if (process.argv.includes('--old')) {
     const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; }, one = arg('one', null);
