@@ -68,10 +68,12 @@ function pick9b(g, s, named, who) {
 /* v3.25 (batch 9c, REWORK.b9c): the AI's settings for the new numbers (step 5; docs/AI_SEARCH.md "9c"): a personality here plays these dials instead of ROSTER9's, every
    difficulty through set9b as before. "Army first" (never holds money back for a building once its first four stand) was on for every
    Bloomhost personality and the Axiarchs' two best only; without it Last Fist had a sixth of its enemies' army at 2:00. */
-const armyFirst9c = (fac, who) => ({ ...ROSTER9[fac][who].set, armyFirst: true });
+const armyFirst9c = (fac, who) => ({ base: ROSTER9[fac][who].base, set: { ...ROSTER9[fac][who].set, armyFirst: true } });
 const AI9C = {
-  lastfist: { armor: armyFirst9c('lastfist', 'armor'), siege: armyFirst9c('lastfist', 'siege'), combined: armyFirst9c('lastfist', 'combined'), boomer: armyFirst9c('lastfist', 'boomer') },
+  lastfist: { // the Aggressor: two Barracks before any economy lost 97% (1-31); now the greedy economy, and out early, often and on a thinner edge (18.5 of 32, audit/logs-p1/b9c/aggressor2)
+    aggressor: { base: 'boomer', set: { opening: 'greedy', upgrades: 'greedy', refineries: 1, upgradeAt: -75, armyFirst: true, earlyArmy: 0.35, waveSize: 0.85, attackEdge: 0.9, counterAttack: true, engage: 1.2 } },
+    armor: armyFirst9c('lastfist', 'armor'), siege: armyFirst9c('lastfist', 'siege'), combined: armyFirst9c('lastfist', 'combined'), boomer: armyFirst9c('lastfist', 'boomer') },
   bloomhost: {},
   axiarchs: { turtle: armyFirst9c('axiarchs', 'turtle'), air: armyFirst9c('axiarchs', 'air'), combined: armyFirst9c('axiarchs', 'combined') },
 };
-const roster9c = (g, fac, who) => { const X = ROSTER9[fac][who], set = X && rwB9c(g) && AI9C[fac][who]; return set ? { base: X.base, set } : X; };
+const roster9c = (g, fac, who) => ROSTER9[fac][who] && rwB9c(g) && AI9C[fac][who] || ROSTER9[fac][who]; // who's settings in this match

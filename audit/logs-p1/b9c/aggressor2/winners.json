@@ -1,0 +1,16 @@
+{
+ "lastfist": {
+  "aggressor": {
+   "upgrades": "greedy",
+   "refineries": 1,
+   "upgradeAt": -75,
+   "armyFirst": true,
+   "opening": "greedy",
+   "earlyArmy": 0.35,
+   "waveSize": 0.85,
+   "attackEdge": 0.9,
+   "counterAttack": true,
+   "engage": 1.2
+  }
+ }
+}

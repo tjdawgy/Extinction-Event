@@ -2141,3 +2141,52 @@ Two things hold Last Fist down now, and neither is a number:
 - **On the short maps it has no army early.** With the same three Refineries, at 2:00 it has 70 to 90 worth of units against 350 to 550
   (audit/sim/early9c.js, Classic and Two-Lane). Every Bloomhost personality and the Axiarchs' two best have the `armyFirst` setting on; no
   Last Fist one but the Aggressor does. With it on, Last Fist has 210 to 240 at 2:00 and is level by 5:00. That is for the AI refresh.
+
+Rushes, 336 matches against the same openers as before:
+
+| | v3.24 | round 1 | target |
+|---|---|---|---|
+| won against greedy openers | 10% | **23%** (67 of 288) | 40% or more |
+| ... Last Fist / Bloomhost / Axiarchs | 9 / 1 / 21 | 27 / 11 / 31 | |
+| won against the two that open with Turrets | 23% | **38%** (18 of 48) | 30% or less |
+
+By map (greedy): Classic 53, Rift Canyon 50, Two-Lane 25, Citadel 22, Three-Lane 19, Isles 11, Dust Basin 6, Frontier 0. Traced minute by
+minute, the greedy side's three Refineries stood untouched until 4:30: it starts a Turret when the wave leaves (about 1:55), and the
+Turret is up when the wave arrives (2:20 to 2:30). A Turret only helps against the wave if it can't be built in answer to it.
+
+(v3.24's Bloomhost rush was Skitterlings only; Spitters are mixed in from round 1 on, so part of its gain is the better script.)
+
+### 31.4 Before round 2: two AI faults, fixed first
+
+The owner's order was numbers first, then the AI refresh. Two of the refresh's findings were pulled forward, because numbers set for an
+AI that is about to change would be wrong the day they ship:
+
+- **"Army first" for seven personalities** (Last Fist's Armored Fist, Siege Master, Combined Arms and Boomer; the Axiarchs' Turtle, Air
+  and Combined Arms): with it, on round 1's numbers (592 matches, audit/logs-p1/b9c/pilot-armyfirst), Last Fist 46%, Bloomhost 38%,
+  Axiarchs 65%. Not for Last Fist's Turtle (21%, against 39% without; it was on in that run and stays off).
+- **Last Fist's Aggressor**: 12 changes to its settings all stayed at 0 to 2 wins in 8. Its two Barracks before any economy lose to
+  everyone. Nine rebuilt ones were tried; the best (the greedy economy, then out early, often and on a thinner edge) won 18.5 of 32
+  matches it was not chosen on, the old one 1 of 32.
+
+Both sit behind REWORK.b9c (`AI9C` in src/sim/ai-roster.js).
+
+### 31.5 Round 2: the changes
+
+| change | v3.24 | round 1 | round 2 | why |
+|---|---|---|---|---|
+| Lancer damage | 12 | 11 | 10 | 18% of Axiarch spending, 250 dealt and 87 destroyed per 100 |
+| Astral Marksman damage | 85 | 85 | 74 | 15%, 258 and 98 |
+| Shardling shields | 75 | 75 | 64 | 24%, absorbs 252 per 100 (Marine 171, Skitterling 177) |
+| Sniper damage | 60 | 60 | 54 | the best of all, 377 and 166; Last Fist's long games are strong enough |
+| Chitin Warden health | 840 | 700 | 760 | round 1 took too much |
+| Skitterling health | 50 | 50 | 56 | 80 dealt per 100; the Bloomhost rush |
+| Broodback damage | 24 | 24 | 32 | 12% of Bloomhost's spending, 89 dealt |
+| Bilecaster damage | 20 | 20 | 27 | 11%, 70 dealt |
+| Dreadthorn damage | 34 | 34 | 44 | 77 dealt |
+| Marine, Skitterling, Shardling v buildings | 0.45, 0.5, 0.6 | 0.7, 0.7, 0.8 | 0.9 each | rushes |
+| HQ gun, tier 1 | 16 | 10 | 7 | rushes |
+| Turret build time | 9 s | 14 s | 24 s | has to be planned, not an answer |
+| Refinery health | 420 | 420 | 315 | a first wave could not bring one down (Axiarch 336 + 126 shields: 252 + 95 (94.5 rounded)) |
+| Last Fist Turret damage by tier | 12 / 17 / 22 | same | 17 / 22 / 26 | half an Axis Lance's; its Turtle holds rushes 75%, the Axiarchs' 50% |
+
+Also: Drilled Marines still grew from the Marine's old 70 health in round 1; now from its new one.

@@ -2,13 +2,13 @@
 // tests/slow/determinism-v320.test.js.
 const test = require('node:test'), assert = require('node:assert');
 const { loadFast } = require('../audit/sim/fast');
-const S = loadFast(1, { keys: false, exports: ['aiUpdate', 'visibleTo', 'side6Ai1', 'close9', 'aiDiff', 'WHO9', 'rwInit', 'aiPathRoll', 'ai7f2', 'B8A', 'rangeUnits', 'ctlBase', 'armyValue'] });
+const S = loadFast(1, { keys: false, exports: ['aiUpdate', 'visibleTo', 'side6Ai1', 'close9', 'aiDiff', 'WHO9', 'rwInit', 'aiPathRoll', 'ai7f2', 'B8A', 'rangeUnits', 'ctlBase', 'armyValue', 'roster9c'] });
 const FAC = Object.keys(S.ROSTER9), ALL = FAC.flatMap(f => Object.keys(S.ROSTER9[f]).map(k => [f, k]));
 const make = (f, who, o = {}) => { S.reseed(1); const g = S.newGame(o.diff || 'hard', { seed: o.seed || 11, map: o.map || 'classic', autoPlayer: true, autoDiff: o.diff || 'hard', factions: [f, o.foe || 'lastfist'], who9: [who, null], persona: 'boomer', ...(o.rw ? { rework: o.rw } : {}) }); g.countdown = 0; return g; };
 const run = (g, T) => { while (!g.over && g.t < T) { S.update(g, S.TICK); g.events.length = 0; } return g; };
 test('every personality: its settings load, its name is known, and it plays', () => {
   for (const [f, k] of ALL) {
-    const X = S.ROSTER9[f][k], g = make(f, k), Z = S.dial9(g, 0); assert.strictEqual(g.sides[0].persona.who9, k); assert.strictEqual(S.personaName(g.sides[0].persona), S.WHO9[k]);
+    const g = make(f, k), X = S.roster9c(g, f, k), Z = S.dial9(g, 0); assert.strictEqual(g.sides[0].persona.who9, k); assert.strictEqual(S.personaName(g.sides[0].persona), S.WHO9[k]);
     for (const [d, v] of Object.entries(X.set)) { if (typeof v === 'object' && !Array.isArray(v)) for (const q in v) assert.strictEqual(Z[d][q], v[q], `${f} ${k} ${d}.${q}`); else assert.deepStrictEqual(JSON.parse(JSON.stringify(Z[d])), v, `${f} ${k} ${d}`); }
     run(g, 90); assert.ok(Object.keys(g.stats.sides[0].bBuilt).length > 0, `${f} ${k} builds`);
   }

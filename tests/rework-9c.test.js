@@ -2,7 +2,7 @@
 // later change of a number needs no change here. Off = v3.24: tests/determinism.test.js and tests/slow/determinism-v324.test.js.
 const test = require('node:test'), assert = require('node:assert');
 const { loadFast } = require('../audit/sim/fast');
-const S = loadFast(1, { keys: false, exports: ['B9C', 'rwB9c', 'rwD0', 'rwShow', 'trainCost', 'unitCost6', 'damage', 'DMG', 'gun9c', 'bTime9c', 'mnd9c', 'MOUND', 'BEACON', 'SALVAGE', 'b6Yard', 'mkBunker', 'BUNKER', 'mkBuilding', 'updateBuilding', 'updateMounds', 'beaconAnchor', 'bdOf', 'BD', 'BDEF', 'navShut', 'hurt6g', 'LANE_V', 'spawnUnit', 'FAST'] });
+const S = loadFast(1, { keys: false, exports: ['B9C', 'rwB9c', 'rwD0', 'rwShow', 'trainCost', 'unitCost6', 'damage', 'DMG', 'gun9c', 'bTime9c', 'mnd9c', 'MOUND', 'BEACON', 'SALVAGE', 'b6Yard', 'mkBunker', 'BUNKER', 'mkBuilding', 'updateBuilding', 'updateMounds', 'beaconAnchor', 'bdOf', 'BD', 'BDEF', 'navShut', 'hurt6g', 'LANE_V', 'spawnUnit', 'FAST', 'BDEF_BH', 'BDEF_AX', 'hpMul', 'rifle9c', 'AI9C', 'roster9c'] });
 S.FAST.on = false; // both kinds of game side by side
 const game = (on, o = {}) => { S.reseed(1); const g = S.newGame('hard', { seed: 5, map: o.map || 'classic', autoPlayer: true, autoDiff: 'hard', factions: o.f || ['lastfist', 'axiarchs'], rework: { b9c: on } }); g.countdown = 0; return g; };
 const B = S.B9C;
@@ -27,7 +27,7 @@ test('against buildings: only the listed weapons, only buildings, only with the 
 });
 test('the HQ gun\'s damage by tier and the Turret\'s build time', () => {
   const on = game(true), off = game(false);
-  for (const t of [1, 2, 3]) { const gun = S.BDEF.hq.gun[t]; if (B.hqGun) assert.strictEqual(S.gun9c(on, { type: 'hq', tier: t }, gun).dmg, B.hqGun[t]); assert.strictEqual(S.gun9c(off, { type: 'hq', tier: t }, gun), gun); assert.strictEqual(S.gun9c(on, { type: 'turret', tier: t }, S.BDEF.turret.gun[t]), S.BDEF.turret.gun[t]); }
+  for (const t of [1, 2, 3]) { const gun = S.BDEF.hq.gun[t]; if (B.hqGun) assert.strictEqual(S.gun9c(on, { type: 'hq', tier: t }, gun).dmg, B.hqGun[t]); assert.strictEqual(S.gun9c(off, { type: 'hq', tier: t }, gun), gun); for (const [f, D] of [['lastfist', S.BDEF], ['bloomhost', S.BDEF_BH], ['axiarchs', S.BDEF_AX]]) { const G = D.turret.gun[t], n = B.turretGun[f]; assert.strictEqual(S.gun9c(on, { type: 'turret', tier: t }, G, f).dmg, n ? n[t] : G.dmg, f); assert.strictEqual(S.gun9c(off, { type: 'turret', tier: t }, G, f), G); } }
   for (const g of [on, off]) { const b = S.mkBuilding(g, 0, 'turret', 1); g.ents.push(b); let n = 0; while (!b.built && n < 6000) { S.updateBuilding(g, b, [], S.TICK); n++; } assert.ok(Math.abs(n * S.TICK - (g === on && B.bTime.turret || S.BDEF.turret.time)) < 0.05, `${n * S.TICK}`); }
 });
 test('the Salvage Yard: its first tier returns more than Last Fist gets without one', () => {
@@ -53,4 +53,16 @@ test('the texts quote the live numbers', () => {
   if (B.hqGun) assert.ok(t('lastfist', 'hq', 1).includes(`${B.hqGun[1]} damage`), t('lastfist', 'hq', 1));
   assert.ok(t('bloomhost', 'sigA', 1).includes(`Spawns ${S.mnd9c({ rw: S.REWORK }, 'n')[1]} Mites`)); assert.ok(t('lastfist', 'sigA', 1).startsWith('Salvage returns'));
   if (B.sig.beacon.down) assert.ok(t('axiarchs', 'sigA', 1).includes(`${B.sig.beacon.down} s`));
+});
+test('a building\'s health: the Refinery at every tier and faction, nothing else', () => {
+  for (const on of [true, false]) for (const f of ['lastfist', 'bloomhost', 'axiarchs']) for (const t of ['refinery', 'reactor', 'turret']) {
+    const g = S.newGame('hard', { seed: 1, map: 'classic', factions: [f, f], rework: { b9c: on } }), d = S.BD(f, t), k = on && B.bHp[t] || 1; g.countdown = 0;
+    const b = S.mkBuilding(g, 0, t, 1); assert.strictEqual(b.maxHp, Math.round(d.hp * k)); assert.strictEqual(b.maxShp, Math.round((d.shp || 0) * k));
+    b.built = true; b.hp = b.maxHp; b.upgrading = true; for (let n = 0; b.tier < 2 && n < 6000; n++) S.updateBuilding(g, b, [], S.TICK);
+    assert.ok(Math.abs(b.maxHp - Math.round(d.hp * k) * S.hpMul(d, 2)) < 0.01, `${f} ${t} ${on}`);
+  }
+});
+test('Drilled Marines grow from the Marine\'s health of this game', () => { for (const on of [true, false]) assert.strictEqual(S.rifle9c(game(on)), on && B.unit.rifle ? B.unit.rifle.hp : S.UDEF.rifle.hp); });
+test('the AI\'s settings for the new numbers come with the switch, for real personalities only', () => {
+  for (const f in S.AI9C) for (const k in S.AI9C[f]) { assert.ok(S.ROSTER9[f][k], `${f} ${k}`); assert.strictEqual(S.roster9c(game(true), f, k), S.AI9C[f][k]); assert.strictEqual(S.roster9c(game(false), f, k), S.ROSTER9[f][k]); }
 });
