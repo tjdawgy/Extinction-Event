@@ -23,6 +23,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120a16;color:var(--in
 #game canvas{display:block;width:100%;height:100%}
 #game,#ov{opacity:0;transition:opacity .3s ease-out}
 body.ready #game,body.ready #ov{opacity:1}
+body.now #game,body.now #ov{transition:none}
 body:not(.ready) #hud,body:not(.ready) #touch,body:not(.inplay) #hud,body:not(.inplay) #touch{visibility:hidden}
 </style>
 </head>
@@ -221,6 +222,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 #smV{position:absolute;right:16px;top:10px;width:120px;height:72px;background:#313d50;border:1px solid var(--line);border-radius:10px}
 @media (max-height:440px){.box{padding:12px 16px}.box h1{font-size:23px}.setup{margin-top:8px;gap:5px 10px}.seg button{height:30px}.box .row{margin-top:10px}.mbig,.ghost{height:42px}.tag{margin-top:8px}}
 @media (max-width:720px){.box .row{gap:6px}.mbig{padding:0 18px}.ghost{padding:0 10px;font-size:13px}.seg button{padding:0 7px;font-size:12.5px}}
+#prep{position:fixed;inset:0;z-index:8;display:none;place-content:center;justify-items:center;gap:6px;text-align:center;background:#120a16;font-family:var(--font)}#prep b{font-size:26px;font-weight:800;line-height:1.1}#prep span{color:var(--dim);font-size:16px}#prep i{width:180px;height:4px;margin-top:8px;background:#3d8bff}
 #rot{position:fixed;inset:0;z-index:9;display:none;place-items:center;text-align:center;padding:30px;background:#120a16;font-size:20px;font-weight:700}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:grid}}
 #pbtn{position:fixed;z-index:3;top:calc(max(12px,var(--sa-t)) + 58px);right:max(16px,var(--sa-r));width:52px;height:44px;display:none;place-items:center;gap:0;font:800 11px var(--font);color:var(--ink);background:rgba(0,0,0,.4);border:2px solid rgba(238,243,255,.55);cursor:pointer;padding:0}
@@ -255,6 +257,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
   <div class="row"><button class="mbig" id="go">Deploy</button><button class="ghost" id="prO">Practice</button><button class="ghost" id="setO">Settings</button><a class="ghost" id="back" href="../">Back to Extinction Event</a></div>
   <p class="tag" id="ctrl"></p>
 </div></div>
+<div id="prep" role="status"><b>Preparing map</b><span id="prepN"></span><i></i></div>
 <div id="bk" role="dialog" aria-label="Barracks"><div id="bkS"><div id="bkL"></div><button class="ghost" id="bkZ">Close-up</button></div><div class="box"><div class="bkh"><div class="seg" id="bkT" role="group" aria-label="Customize"></div><button class="mbig" id="bkX">Done</button></div><div id="bkP"></div></div></div>
 <div id="set"><div class="box sm">
   <p class="kicker">Solo Op</p><h1>Settings</h1>
@@ -306,18 +309,19 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.19';
+const GA_VERSION='GA v0.19.1';
 const $c={},$=id=>{const e=$c[id];return e&&e.isConnected?e:$c[id]=document.getElementById(id)}; // (GA v0.13) looked up once, not every frame
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
 const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 // ---------- embedding (GA v0.5): inside a same-origin frame (the RTS page), talk to the parent ----------
-// out: {ga:'ready'} once the menu has faded in, {ga:'match-start'}, {ga:'match-end'} (back on the start menu after a
+// out: {ga:'ready'} once the menu is drawn (it fades in from then), {ga:'match-start'}, {ga:'match-end'} (back on the start menu after a
 // match or Quit: the summary shows), {ga:'exit'} (Back to Extinction Event, instead of following the link).
-// in: {ga:'insets',t,r,b,l} pixel safe-area padding (a frame on iPhone reports zero safe areas). Opened directly, none of this runs.
+// in: {ga:'show'} (a page loaded with ?preload: show the menu now); {ga:'insets',t,r,b,l} pixel safe-area padding (a frame on iPhone reports zero safe areas). Opened directly, none of this runs.
 const EMB=(()=>{try{return window.parent!==window&&!!window.parent.document&&window.parent.location.origin===location.origin}catch(e){return false}})();
+const PRE=EMB&&/[?&]preload\b/.test(location.search);let ASLEEP=PRE; // (GA v0.19.1) loaded early in a hidden frame: nothing runs until the parent posts {ga:'show'} (`showPre`)
 function toParent(type){if(EMB)try{window.parent.postMessage({ga:type},location.origin)}catch(e){}}
-if(EMB)addEventListener('message',ev=>{if(ev.source!==window.parent||ev.origin!==location.origin)return;const d=ev.data;if(!d||d.ga!=='insets')return;
+if(EMB)addEventListener('message',ev=>{if(ev.source!==window.parent||ev.origin!==location.origin)return;const d=ev.data;if(d&&d.ga==='show')showPre();if(!d||d.ga!=='insets')return;
  const R=document.documentElement.style;for(const [k,v] of [['t',d.t],['r',d.r],['b',d.b],['l',d.l]]){const n=+v;if(isFinite(n))R.setProperty('--sa-'+k,Math.max(0,Math.min(200,n))+'px')}});
 if(!touch)document.body.classList.add('desk');
 $('ctrl').textContent=touch?'Left thumb moves. Drag on the right to aim. Hold Fire (and drag it) to shoot. Let go of Fire to jump. Tap Jump twice to double jump onto towers. The round button on the left throws a grenade: tap it, or hold it to aim.':'WASD to move, mouse to aim, click to shoot, Space to jump (twice for a double jump; not while the mouse button is held), R to reload, G to throw a grenade (hold it to aim).';
@@ -378,14 +382,14 @@ if(!window.THREE){$('desc').textContent='The 3D engine could not load. Reload th
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:!touch,powerPreference:'high-performance'})}catch(e){$('desc').textContent='3D graphics are not available on this device.';$('go').style.display='none';return}
 renderer.setPixelRatio(Math.min(devicePixelRatio,touch?1.5:2));
-renderer.setSize(innerWidth,innerHeight);let VW=innerWidth,VH=innerHeight; // (GA v0.13) the page's size, read on resize only (reading it makes the browser lay the page out again)
+let VW=innerWidth||844,VH=innerHeight||390;renderer.setSize(VW,VH); // (GA v0.13) the page's size, read on resize only (reading it makes the browser lay the page out again)
 $('game').appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.matrixAutoUpdate=false;
 // (GA v0.13) hidden groups (the maps not being played, the guns not in hand) are left out of the per-frame transform pass; still ones keep theirs
 const O3U=THREE.Object3D.prototype.updateMatrixWorld,lazyG=g=>{g.updateMatrixWorld=function(f){if(this.visible)O3U.call(this,f)};return g},still=o=>{o.updateMatrix();o.matrixAutoUpdate=false;return o},
  lazyC=g=>{g.updateMatrixWorld=function(f){if(!this.visible)return;const c=this.children;for(let i=0;i<c.length;i++)if(c[i].visible)c[i].updateMatrixWorld(f)}};lazyC(scene); // lazyC: a group that never moves (the scene, a map): its hidden children skipped too
 const SKY=0x2a1224;scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,18,75);
-const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.08,220);cam.rotation.order='YXZ';scene.add(cam);
+const cam=new THREE.PerspectiveCamera(75,VW/VH,0.08,220);cam.rotation.order='YXZ';scene.add(cam);
 const hemi=new THREE.HemisphereLight(0xffb08a,0x2a1030,0.95);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffc49a,0.75);sun.position.set(30,40,-20);scene.add(sun);
 const M=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e||0});
@@ -399,11 +403,13 @@ const hiveM=M(0x5a1838,0x2a0618),poolM=new THREE.MeshBasicMaterial({color:0xff3d
 // Axiarch look: dark obsidian stone with pale gold team panels, flat shading, no glow
 const stoneM=new THREE.MeshLambertMaterial({color:0x2a2533,flatShading:true}),goldM=new THREE.MeshBasicMaterial({color:0xcbb676}),goldB=new THREE.MeshBasicMaterial({color:0xeedc9e});
 const octG=new THREE.OctahedronGeometry(1,0);
+// (GA v0.19.1) a map's pictures draw from a stream of their own: maps are built whenever there is time, and must not take numbers from Math.random, which the fights use
+let vrS=20190;const vrnd=()=>{let t=vrS=vrS+0x6D2B79F5|0;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function groundTex(base,lite,dark,crack,rep,tiles){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
  x.fillStyle=base;x.fillRect(0,0,256,256);
  if(tiles){x.strokeStyle=tiles;x.lineWidth=2;for(let i=0;i<=256;i+=64){x.beginPath();x.moveTo(i,0);x.lineTo(i,256);x.moveTo(0,i);x.lineTo(256,i);x.stroke()}}
- for(let i=0;i<1400;i++){x.fillStyle=Math.random()<.5?lite:dark;const s=1+Math.random()*5;x.fillRect(Math.random()*256,Math.random()*256,s,s)}
- x.strokeStyle=crack;x.lineWidth=1.5;for(let i=0;i<7;i++){x.beginPath();let a=Math.random()*256,b=Math.random()*256;x.moveTo(a,b);for(let k=0;k<5;k++){a+=(Math.random()-.5)*60;b+=(Math.random()-.5)*60;x.lineTo(a,b)}x.stroke()}
+ for(let i=0;i<1400;i++){x.fillStyle=vrnd()<.5?lite:dark;const s=1+vrnd()*5;x.fillRect(vrnd()*256,vrnd()*256,s,s)}
+ x.strokeStyle=crack;x.lineWidth=1.5;for(let i=0;i<7;i++){x.beginPath();let a=vrnd()*256,b=vrnd()*256;x.moveTo(a,b);for(let k=0;k<5;k++){a+=(vrnd()-.5)*60;b+=(vrnd()-.5)*60;x.lineTo(a,b)}x.stroke()}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);return t}
 function flatTex(draw,n){const c=document.createElement('canvas');c.width=c.height=n||64;draw(c.getContext('2d'),c.width);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;return t}
 // hazard warning stripes: flat yellow diagonals, crisp, no glow
@@ -419,7 +425,7 @@ function addSpawners(D,G,hives){D.hives=hives;D.hiveGrp=new THREE.Group();G.add(
  hives.forEach(([x,z])=>{const h=new THREE.Mesh(new THREE.SphereGeometry(4,14,10),hiveM);h.scale.y=.5;h.position.set(x,0,z);D.hiveGrp.add(h);
   const p=new THREE.Mesh(new THREE.CircleGeometry(1.6,16),poolM);p.rotation.x=-Math.PI/2;p.position.set(x*.9,2.05,z*.9);D.hiveGrp.add(p);
   const c=new THREE.Mesh(new THREE.CircleGeometry(7,20),new THREE.MeshLambertMaterial({color:0x4a1530,transparent:true,opacity:.7}));c.rotation.x=-Math.PI/2;c.position.set(x,.02,z);D.hiveGrp.add(c);})}
-function rockRing(G,n,r0,r1,mat){for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=r0+Math.random()*(r1-r0),s=3+Math.random()*4;const m=new THREE.Mesh(rockG,mat);m.position.set(Math.cos(a)*r,s*.4,Math.sin(a)*r);m.scale.set(s,s*(1+Math.random()),s);m.rotation.set(Math.random(),Math.random()*6,0);G.add(m)}}
+function rockRing(G,n,r0,r1,mat){for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=r0+vrnd()*(r1-r0),s=3+vrnd()*4;const m=new THREE.Mesh(rockG,mat);m.position.set(Math.cos(a)*r,s*.4,Math.sin(a)*r);m.scale.set(s,s*(1+vrnd()),s);m.rotation.set(vrnd(),vrnd()*6,0);G.add(m)}}
 const circleArena=R=>({ext:[-R,R,-R,R],clamp:o=>{const d=Math.hypot(o.x,o.z);if(d>R){o.x*=R/d;o.z*=R/d}},inArena:(x,z,m)=>Math.hypot(x,z)<R-m});
 // ---------- levels (GA v0.6): the bigger maps are built from solids, with a floor-height grid for routing ----------
 // A solid fills from its bottom b up to its top: a box {k:'b',x0,x1,z0,z1,b,h}, a ramp {k:'r',...,h0,h1,ax,up} (its top rises
@@ -458,8 +464,11 @@ function pushOutL(o,r){const y=o.y||0;o.hitB=null;
 // From a node a body can move to the highest surface of a neighbouring cell that is no more than a step up (a drop of any
 // height is allowed); a diagonal needs both sides open. `wall`: a node beside a wall or edge it can't step onto (big bodies keep off).
 // (a cell centre on a solid's edge counts as inside it, so cells on a boundary join both sides)
-function buildNav(D){const [x0,x1,z0,z1]=D.ext,nx=Math.round(x1-x0)+1,nz=Math.round(z1-z0)+1,NC=nx*nz,cs=new Int32Array(NC+1),Hs=[],Rp=[];
- for(let c=0;c<NC;c++){cs[c]=Hs.length;const i=c%nx,j=(c-i)/nx,x=x0+i,z=z0+j;if(!D.inArena(x,z,.3))continue;
+// (GA v0.19.1) made in small steps (`yield`), so it can be built behind the menu; the pylons' places (`py`) play no part in it, whether they stand or not
+function*buildNav(D){const SB=D.sb,nbA=SB.B.map(b=>b.filter(s=>!s.py)),nbW=nbA.map(b=>b.filter(s=>s.nw)),bAt=(x,z)=>{const i=Math.floor((x-SB.x0)/LVB),j=Math.floor((z-SB.z0)/LVB);return i<0||j<0||i>=SB.nx||j>=SB.nz?-1:j*SB.nx+i},
+  solNear=(x,z)=>{const b=bAt(x,z);return b<0?NOSOL:nbA[b]},wallNear=(x,z)=>{const b=bAt(x,z);return b<0?NOSOL:nbW[b]};yield;
+ const [x0,x1,z0,z1]=D.ext,nx=Math.round(x1-x0)+1,nz=Math.round(z1-z0)+1,NC=nx*nz,cs=new Int32Array(NC+1),Hs=[],Rp=[];
+ for(let c=0;c<NC;c++){cs[c]=Hs.length;if(c%48===0)yield;const i=c%nx,j=(c-i)/nx,x=x0+i,z=z0+j;if(!D.inArena(x,z,.3))continue;
   const ss=solNear(x,z,D).filter(s=>sIn(s,x,z,.01)),cand=[[D.g0,0]];for(const s of ss)if(!s.nw)cand.push([sTop(s,x,z),s.k==='r'?1:0]);
   cand.sort((a,b)=>a[0]-b[0]);let last=-1e9;
   for(const [t,r] of cand){if(t-last<.05){if(r&&Rp.length&&Hs.length>cs[c])Rp[Rp.length-1]=1;continue}if(ss.some(s=>s.b<t+HEAD&&sTop(s,x,z)>t+.05))continue;Hs.push(t);Rp.push(r);last=t}}
@@ -470,7 +479,7 @@ function buildNav(D){const [x0,x1,z0,z1]=D.ext,nx=Math.round(x1-x0)+1,nz=Math.ro
  // (GA v0.7.1) a drop needs the column it falls down to be open: no parapet, roof or wall between the two heights
  const fall=(c0,c,lo,hi)=>{const xa=x0+c0%nx,za=z0+(c0-c0%nx)/nx,xb=x0+c%nx,zb=z0+(c-c%nx)/nx; // (GA v0.7.2: and a rail or parapet where it crosses between the cells, one between two cell centres)
   for(const s of solNear(xb,zb,D))if(sIn(s,xb,zb,.01)&&s.b<hi+HEAD&&sTop(s,xb,zb)>lo+.05)return false;
-  const xm=(xa+xb)/2,zm=(za+zb)/2;for(const s of solNear(xm,zm,D))if(s.nw&&sIn(s,xm,zm,.01)&&s.b<hi+HEAD&&sTop(s,xm,zm)>hi+.05)return false;return true};
+  const xm=(xa+xb)/2,zm=(za+zb)/2;for(const s of wallNear(xm,zm))if(sIn(s,xm,zm,.01)&&s.b<hi+HEAD&&sTop(s,xm,zm)>hi+.05)return false;return true};
  // (GA v0.8, maps with D.tw: Arcology) a neighbour whose column is filled from this floor to over head height (a wall standing on
  // this floor, with open floor under it a storey down), or holds a desk or crate too high to step onto, is a wall, not a drop: else every
  // node beside an upper-floor wall or desk was an edge node
@@ -478,16 +487,17 @@ function buildNav(D){const [x0,x1,z0,z1]=D.ext,nx=Math.round(x1-x0)+1,nz=Math.ro
  // (GA v0.8, D.tw) a step between two cells also checks the line between them for a rail or thin wall (a ramp's side rail sits
  // between two cell centres), with a quarter metre to spare (no cutting round a rail's end): else routes crossed the rail onto the
  // ramp and small bodies pressed against it
- const rail=(xa,za,xb,zb,t0)=>{for(let k=1;k<8;k++){const t=k/8,x=xa+(xb-xa)*t,z=za+(zb-za)*t;for(const s of solNear(x,z,D))if(s.nw&&sIn(s,x,z,.25)&&s.b<t0+HEAD&&sTop(s,x,z)>t0+.05)return true}return false};
- for(let u=0;u<n;u++){es[u]=ed.length;const c=cell[u],i=c%nx,j=(c-i)/nx,h=H[u];
+ const rail=(xa,za,xb,zb,t0)=>{for(let k=1;k<8;k++){const t=k/8,x=xa+(xb-xa)*t,z=za+(zb-za)*t;for(const s of wallNear(x,z))if(sIn(s,x,z,.25)&&s.b<t0+HEAD&&sTop(s,x,z)>t0+.05)return true}return false};
+ for(let u=0;u<n;u++){es[u]=ed.length;if(u%16===0)yield;const c=cell[u],i=c%nx,j=(c-i)/nx,h=H[u];
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const a=i+di,b=j+dj,v=a>=0&&b>=0&&a<nx&&b<nz?land(b*nx+a,h):-1;
    if(v<0){wall[u]=1;continue}if(H[v]<h-STEP){if(D.tw&&tall(b*nx+a,h)){wall[u]=1;continue}edge[u]=1;if(!fall(c,b*nx+a,H[v],h)){wall[u]=1;continue}}else if(D.tw&&rail(x0+i,z0+j,x0+a,z0+b,Math.max(h,H[v]))){wall[u]=1;continue}if(ramp[v]&&!ramp[u]&&H[v]>h+.3)continue; /* (GA v0.7) onto a ramp from its side only where it is nearly level */if(di&&dj&&!(lev(j*nx+a,h)&&lev(b*nx+i,h)))continue;ed.push(v);dg.push(di&&dj?1:0)}
   // a tall solid (a low wall, a pillar) anywhere in the cell's square makes it a wall node too (GA v0.7.1: not one wholly below the node, a wall under a roof): thinner than a cell, it can sit
   // between two cell centres, and big bodies don't fit past it
   if(!wall[u]){const x=x0+i,z=z0+j;for(const s of solNear(x,z,D)){if(!sIn(s,x,z,.55)||s.b>=h+HEAD)continue;const t=sTop(s,Math.max(s.x0??-1e9,Math.min(s.x1??1e9,x)),Math.max(s.z0??-1e9,Math.min(s.z1??1e9,z)));if(t>h+(s.nw?.05:STEP)){wall[u]=1;break}}}}
- es[n]=ed.length;const E2=Int32Array.from(ed),rs=new Int32Array(n+1);for(const v of E2)rs[v+1]++;for(let k=0;k<n;k++)rs[k+1]+=rs[k];
- const rd=new Int32Array(E2.length),fl=rs.slice(0,n);for(let u=0;u<n;u++)for(let k=es[u];k<es[u+1];k++)rd[fl[E2[k]]++]=u;
- return {x0,z0,nx,nz,n,cs,H,ramp,cell,es,ed:E2,dg:Uint8Array.from(dg),rs,rd,wall,edge,hz:new Uint8Array(n),esc:new Int16Array(n),q:new Int32Array(n),hk:null,F:{}}}
+ es[n]=ed.length;yield;const E2=new Int32Array(ed);yield;const rs=new Int32Array(n+1);for(const v of E2)rs[v+1]++;for(let k=0;k<n;k++)rs[k+1]+=rs[k];yield;
+ const rd=new Int32Array(E2.length),fl=rs.slice(0,n);for(let u=0;u<n;u++)for(let k=es[u];k<es[u+1];k++)rd[fl[E2[k]]++]=u;yield;
+ return navOf(D,{cs,H,ramp,cell,es,ed:E2,dg:new Uint8Array(dg),rs,rd,wall,edge})}
+function navOf(D,a){const [x0,x1,z0,z1]=D.ext,n=a.H.length;return {x0,z0,nx:Math.round(x1-x0)+1,nz:Math.round(z1-z0)+1,n,...a,hz:new Uint8Array(n),esc:new Int16Array(n),q:new Int32Array(n),hk:null,F:{}}}
 // the node an entity stands on: the highest surface of its cell no more than a step above its feet
 // (GA v0.7) a node at the body's own height comes first: in its cell, else in the nearest neighbouring cell (a body on a cliff's
 // rim whose cell centre is just past the edge, or one at a cliff's foot whose cell centre is inside the cliff, belongs to the surface
@@ -505,15 +515,15 @@ const LVR=14,lavaD=R=>{const G=MAP.lG,k=HZ.lrise.half;return R<=30?G.max+.1-(G.m
 function lavaG(G,x,z){const a=Math.max(0,Math.min(G.nx-1.001,x-G.x0)),b=Math.max(0,Math.min(G.nz-1.001,z-G.z0)),i=a|0,j=b|0,u=a-i,v=b-j,c=j*G.nx+i,g=G.g;return (g[c]*(1-u)+g[c+1]*u)*(1-v)+(g[c+G.nx]*(1-u)+g[c+G.nx+1]*u)*v}
 function lavaL(x,z,pending,m){if(MAP.haz!=='lavarise')return false;m=m||0;const R=pending?Math.max(H.lr,H.lr1):H.lr;return R>0&&(MAP.pools.some(p=>Math.hypot(x-p[0],z-p[1])<Math.min(R,LVR)+m)||(R>LVR&&lavaG(MAP.lG,x,z)>lavaD(R)-m))}
 // the walk in metres from the north ramp's foot to every spot of the ground floor, round the crates and the two discs: first over the ground big bodies fit, then the rest
-function lavaMap(D){const NV=D.NV,n=NV.n,C=new Float32Array(n).fill(1e9),par=new Int32Array(n).fill(-1),st=new Uint8Array(n),X=v=>NV.x0+NV.cell[v]%NV.nx,Z=v=>NV.z0+(NV.cell[v]-NV.cell[v]%NV.nx)/NV.nx;
- for(let v=0;v<n;v++)st[v]=NV.H[v]>.3||D.pools.some(p=>Math.hypot(X(v)-p[0],Z(v)-p[1])<LVR+.55)?3:NV.wall[v]?1:0; // 3: not part of it, 1: only small bodies
+function*lavaMap(D){const NV=D.NV,n=NV.n,C=new Float32Array(n).fill(1e9),par=new Int32Array(n).fill(-1),st=new Uint8Array(n),X=v=>NV.x0+NV.cell[v]%NV.nx,Z=v=>NV.z0+(NV.cell[v]-NV.cell[v]%NV.nx)/NV.nx;
+ yield;for(let v=0;v<n;v++)st[v]=NV.H[v]>.3||D.pools.some(p=>Math.hypot(X(v)-p[0],Z(v)-p[1])<LVR+.55)?3:NV.wall[v]?1:0; // 3: not part of it, 1: only small bodies
  const los=(a,b,w)=>{const xa=X(a),za=Z(a),dx=X(b)-xa,dz=Z(b)-za,k=Math.ceil(Math.hypot(dx,dz)*2);for(let i=1;i<k;i++){const c=Math.round(za+dz*i/k-NV.z0)*NV.nx+Math.round(xa+dx*i/k-NV.x0),v=NV.cs[c];if(v===NV.cs[c+1]||st[v]>w)return false}return true};
  const Q=[],up=(v,d)=>{let i=Q.length;Q.push(null);while(i){const p=(i-1)>>1;if(Q[p][0]<=d)break;Q[i]=Q[p];i=p}Q[i]=[d,v]},pop=()=>{const t=Q[0],l=Q.pop();if(Q.length){let i=0;for(;;){let c=2*i+1;if(c>=Q.length)break;if(c+1<Q.length&&Q[c+1][0]<Q[c][0])c++;if(Q[c][0]>=l[0])break;Q[i]=Q[c];i=c}Q[i]=l}return t};
  for(const w of [0,1]){const dn=new Uint8Array(n);if(!w)for(let v=0;v<n;v++){if(st[v]===0&&Math.abs(X(v))<2&&Math.abs(Z(v)-D.lRoot)<1.5){C[v]=0;par[v]=v;up(v,0)}}else for(let v=0;v<n;v++)if(C[v]<1e9)up(v,C[v]);
-  while(Q.length){const [d,v]=pop();if(dn[v]||d>C[v]+1e-4)continue;dn[v]=1;for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(st[u]>w||dn[u]||(w&&C[u]<1e9&&st[u]===0))continue;const p=los(par[v],u,w)?par[v]:v,q=Math.max(d+.01,C[p]+Math.hypot(X(p)-X(u),Z(p)-Z(u)));if(q<C[u]-1e-4){C[u]=q;par[u]=p;up(u,q)}}}}
+  for(let w9=0;Q.length;){if(++w9%24===0)yield;const [d,v]=pop();if(dn[v]||d>C[v]+1e-4)continue;dn[v]=1;for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(st[u]>w||dn[u]||(w&&C[u]<1e9&&st[u]===0))continue;const p=los(par[v],u,w)?par[v]:v,q=Math.max(d+.01,C[p]+Math.hypot(X(p)-X(u),Z(p)-Z(u)));if(q<C[u]-1e-4){C[u]=q;par[u]=p;up(u,q)}}}}
  // one value per cell; cells inside a crate or a disc take their neighbours' (the edge is drawn, and tested, between cells)
  const N=NV.nx*NV.nz;let g=new Float32Array(N).fill(-1),max=0;for(let v=0;v<n;v++)if(C[v]<1e9){g[NV.cell[v]]=C[v];max=Math.max(max,C[v])}
- for(let go=1,k=0;go&&k<200;k++){go=0;const h=g.slice();for(let c=0;c<N;c++)if(g[c]<0){const i=c%NV.nx,j=(c-i)/NV.nx;let s=0,m=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const x=i+a,z=j+b;if(x<0||z<0||x>=NV.nx||z>=NV.nz)continue;const o=g[z*NV.nx+x];if(o>=0){s+=o;m++}}if(m)h[c]=s/m;else go=1}g=h}
+ for(let go=1,k=0;go&&k<200;k++){go=0;yield;const h=g.slice();for(let c=0;c<N;c++)if(g[c]<0){const i=c%NV.nx,j=(c-i)/NV.nx;let s=0,m=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const x=i+a,z=j+b;if(x<0||z<0||x>=NV.nx||z>=NV.nz)continue;const o=g[z*NV.nx+x];if(o>=0){s+=o;m++}}if(m)h[c]=s/m;else go=1}g=h}
  D.lG={g,max,nx:NV.nx,nz:NV.nz,x0:NV.x0,z0:NV.z0}}
 // the ground whose walk is between lo and hi, as flat triangles into a mesh of its own (whole cells in a row are one rectangle)
 const LFN=7000;
@@ -612,12 +622,13 @@ function wedgeGeo(s,yf){const g=new THREE.BoxGeometry(1,1,1).toNonIndexed(),p=g.
 const VCM={l:new THREE.MeshLambertMaterial({vertexColors:true}),b:new THREE.MeshBasicMaterial({vertexColors:true})};
 const vcKind=m=>!m.map&&!m.transparent&&m.side===THREE.FrontSide&&!m.vertexColors?(m.type==='MeshLambertMaterial'&&!m.flatShading&&m.emissive.getHex()===0?'l':m.type==='MeshBasicMaterial'&&m.fog!==false?'b':null):null;
 $('ld2').addEventListener('click',()=>{showLoad();$('ldp').style.display='grid'});$('ldG2').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b&&!b.disabled){SET.eq=b.dataset.v;saveSet();showLoad()}});
-function mergeMeshes(G,list,ck,vc){const by=new Map(); // (GA v0.7.2) ck: a chunk key per mesh (Arcology: floor and tile), so the merged meshes can be culled
- for(const m of list){m.updateMatrix();const k=ck?ck(m):0,g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);const vk=vc&&vcKind(m.material),key=(vk?'vc'+vk:m.material.uuid)+'|'+k;if(!by.has(key))by.set(key,{mat:vk?VCM[vk]:m.material,k,gs:[],cs:[]});const e=by.get(key);e.gs.push(g);e.cs.push(m.material.color)}
+function mergeMeshes(...a){for(const _ of mergeG(...a));}
+function*mergeG(G,list,ck,vc){const by=new Map();let w8=0; // (GA v0.7.2) ck: a chunk key per mesh (Arcology: floor and tile), so the merged meshes can be culled
+ for(const m of list){m.updateMatrix();const k=ck?ck(m):0,g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);const vk=vc&&vcKind(m.material),key=(vk?'vc'+vk:m.material.uuid)+'|'+k;if(!by.has(key))by.set(key,{mat:vk?VCM[vk]:m.material,k,gs:[],cs:[]});const e=by.get(key);e.gs.push(g);e.cs.push(m.material.color);if(++w8%12===0)yield}
  for(const {mat,k:ckey,gs,cs} of by.values()){const n=gs.reduce((a,g)=>a+g.attributes.position.count,0),pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),col=mat.vertexColors?new Float32Array(n*3):null;let o=0;
   gs.forEach((g,gi)=>{const c=g.attributes.position.count;pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);if(g.attributes.uv)uv.set(g.attributes.uv.array,o*2);if(col){const C=cs[gi];for(let i=o;i<o+c;i++){col[i*3]=C.r;col[i*3+1]=C.g;col[i*3+2]=C.b}}o+=c;g.dispose()});
   const w=mat.userData&&mat.userData.wuv;if(w)for(let i=0;i<n;i++){const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2],ny=Math.abs(nor[i*3+1]),nx=Math.abs(nor[i*3]);uv[i*2]=(ny>.7?x:nx>.7?z:x)/w;uv[i*2+1]=(ny>.7?z:y)/w} // (GA v0.7) texture by world position, so a big box isn't stretched
-  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col)bg.setAttribute('color',new THREE.BufferAttribute(col,3));const mm=new THREE.Mesh(bg,mat);if(ck)mm.userData.ck=ckey;G.add(still(mm))}}
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col)bg.setAttribute('color',new THREE.BufferAttribute(col,3));const mm=new THREE.Mesh(bg,mat);if(ck)mm.userData.ck=ckey;G.add(still(mm));yield}}
 function LV(D,G){D.SL=[];D.lvl=1;const V=[];
  const hid=(s,m)=>{D.SL.push(s);if(!s.nr){const c=new THREE.Mesh(m.geometry,m.material);c.position.copy(m.position);c.scale.copy(m.scale);c.updateMatrixWorld();D.ob.push(c)}return s}; // (GA v0.13) never in the scene: only shots and sight lines use it
  const B={
@@ -643,7 +654,7 @@ function LV(D,G){D.SL=[];D.lvl=1;const V=[];
    const U=a=>[...new Set(a.map(v=>+v.toFixed(3)))].sort((p,q)=>p-q),X=U(xs),Z=U(zs);
    for(let j=0;j<Z.length-1;j++){let st=-1;for(let i=0;i<=X.length-1;i++){const cx=(X[i]+X[i+1])/2,cz=(Z[j]+Z[j+1])/2,open=i<X.length-1&&!hs.some(q=>cx>q[0]&&cx<q[1]&&cz>q[2]&&cz<q[3]);
     if(open&&st<0)st=i;if(!open&&st>=0){B.box(X[st],X[i],Z[j],Z[j+1],b,h,mat,o);st=-1}}}},
-  done(){D.pyS=(PYLS[D.id]||[]).map(([x,z,y])=>B.sol({k:'c',cx:x,cz:z,r:.85,b:1e10,b0:y,h:y+4.2,nw:1,py:1}));mergeMeshes(G,V,D.chunk,D.vc);solBuckets(D);D.NV=buildNav(D);D.hives=D.spawns.map(s=>[s[0],s[1]])}};
+  *done(){D.pyS=(PYLS[D.id]||[]).map(([x,z,y])=>B.sol({k:'c',cx:x,cz:z,r:.85,b:1e10,b0:y,h:y+4.2,nw:1,py:1}));yield*mergeG(G,V,D.chunk,D.vc);solBuckets(D);D.hives=D.spawns.map(s=>[s[0],s[1]])}};
  return B}
 // (GA v0.7) the same builder turned 180 degrees about the map's centre (s -1): the two teams' halves of a mirrored map
 function MR(B,s){if(s>0)return B;const R=(x0,x1,z0,z1)=>[-x1,-x0,-z1,-z0],F={n:'s',s:'n',w:'e',e:'w'};
@@ -667,7 +678,7 @@ const deckM=M(0x5c646e),deck2M=M(0x474e57),railM=M(0x9aa3ad),boxM=M(0x6a5c44),wa
 const MAPDEF={
  // Practice (GA v0.11.3; not in the map list, see PR): a closed lane 35 m wide and 78 m long. You start at the firing line (z 34) facing -z; blue
  // stripes on the ground at 5, 15, 30 and 60 m, a low wall (1.1 m) ahead to the right and a ledge (2.5 m, a ramp behind it) to the left
- practice(G,D){Object.assign(D,sqArena(17,-32,46),{lvl:1,g0:0,haz:'meteor',sky:0x1b2740,hemi:[0xc4d6f2,0x39404e],sunC:0xfff2dc,start:[0,34,0,0],cam0:[0,5,40],fog:[90,220]});
+ *practice(G,D){Object.assign(D,sqArena(17,-32,46),{lvl:1,g0:0,haz:'meteor',sky:0x1b2740,hemi:[0xc4d6f2,0x39404e],sunC:0xfff2dc,start:[0,34,0,0],cam0:[0,5,40],fog:[90,220]});
   const B=LV(D,G),fT=groundTex('#565d66','rgba(150,160,175,.14)','rgba(20,24,30,.2)','rgba(30,34,40,.35)',1,'rgba(28,32,38,.55)'),fM=new THREE.MeshLambertMaterial({map:fT}),wM=M(0x6b747f),lM=M(0x7a838e);fM.userData.wuv=8;
   B.box(-18,18,-33,47,-.5,0,fM);
   B.box(-18,-17,-33,47,0,4.5,wM,{nw:1});B.box(17,18,-33,47,0,4.5,wM,{nw:1});B.box(-17,17,-33,-32,0,6,wM,{nw:1});B.box(-17,17,46,47,0,4.5,wM,{nw:1});
@@ -675,16 +686,16 @@ const MAPDEF={
   for(const x of [-16.97,16.97])for(let z=-30;z<46;z+=8)B.part(deck2M,.06,4.5,.5,x,2.25,z);
   B.box(4,8.5,27.4,28,0,1.1,lM);
   B.box(-16,-9.5,27,34,0,2.5,lM);B.edge(-16,-9.5,27,34,2.5,'nes');B.ramp(-15,-11,34,40,0,2.5,0,'z',1,lM);
-  D.spawns=[];D.spawnDry=[];B.done();addSpawnersL(D,G)},
+  D.spawns=[];D.spawnDry=[];yield*B.done();addSpawnersL(D,G)},
  // Scorched Outpost (GA v0.7, rebuilt to the levelled standard: about 120 m square, turned 180 degrees for two teams): a fortified
  // Last Fist outpost under the burning meteor sky. A square perimeter wall (outer faces at ±40, 3 m high, its top a 3 m walkway with a
  // parapet) with a 10 m gate in each side, bridged at walkway height; ramps up to the walkway inside; two watchtowers (6 m) in opposite
  // corners, up a ramp on the walkway or by a step block; a command bunker in the centre you can walk into, with ramps to its roof (3 m);
  // trenches (1 m deep, ramps at their ends) and sandbags on the ground. Hazard from wave 6: meteors (a roof keeps you safe).
- outpost(G,D){Object.assign(D,sqArena(59.5),{lvl:1,g0:-1,haz:'meteor',sky:0x2a1224,hemi:[0xffb08a,0x2a1030],sunC:0xffc49a,start:[0,0,3,0],cam0:[0,10,22]});
+ *outpost(G,D){Object.assign(D,sqArena(59.5),{lvl:1,g0:-1,haz:'meteor',sky:0x2a1224,hemi:[0xffb08a,0x2a1030],sunC:0xffc49a,start:[0,0,3,0],cam0:[0,10,22]});
   const B=LV(D,G),gT=groundTex('#3a2a24','rgba(120,90,70,.25)','rgba(10,5,8,.3)','rgba(15,8,10,.55)',1),gM=new THREE.MeshLambertMaterial({map:gT});gM.userData.wuv=10;
-  const wallT=groundTex('#5c5650','rgba(140,130,120,.2)','rgba(20,16,14,.3)','rgba(30,24,20,.5)',1,'rgba(30,28,26,.6)'),wM=new THREE.MeshLambertMaterial({map:wallT});wM.userData.wuv=6;
-  const bagM=new THREE.MeshLambertMaterial({color:0x8a7a58,flatShading:true}),metM=M(0x4a5058),dirtM=M(0x2a1d18);
+  yield;const wallT=groundTex('#5c5650','rgba(140,130,120,.2)','rgba(20,16,14,.3)','rgba(30,24,20,.5)',1,'rgba(30,28,26,.6)'),wM=new THREE.MeshLambertMaterial({map:wallT});wM.userData.wuv=6;
+  yield;const bagM=new THREE.MeshLambertMaterial({color:0x8a7a58,flatShading:true}),metM=M(0x4a5058),dirtM=M(0x2a1d18);
   {const f=new THREE.Mesh(new THREE.PlaneGeometry(130,130),dirtM);f.rotation.x=-Math.PI/2;f.position.y=-1;G.add(f)} // the trench floors
   const TR=[[-26,-8,19,22],[8,26,19,22],[8,26,-22,-19],[-26,-8,-22,-19]];
   B.holes(-60,60,-60,60,-1,0,TR,gM);
@@ -694,7 +705,7 @@ const MAPDEF={
    B.box(-8.2,8.2,-6.2,6.2,2.6,3,metM);B.edge(-8.2,8.2,-6.2,6.2,3,'nswe');
    B.box(-6.5,-3.5,-4.8,-3.8,0,1.1,metM);B.box(3.5,6.5,3.8,4.8,0,1.1,metM);B.box(-1.5,1.5,-1,1,0,.9,boxM); // consoles and the map table
    B.part(new THREE.MeshBasicMaterial({color:0x7cc8ff}),2.4,.4,.05,-5,1.5,-4.85);B.part(new THREE.MeshBasicMaterial({color:0x7cc8ff}),2.4,.4,.05,5,1.5,4.85);B.part(new THREE.MeshBasicMaterial({color:0xfff2c8}),3,.05,.6,0,2.57,0)}
-  for(const s of [1,-1]){const Q=MR(B,s);
+  for(const s of [1,-1]){const Q=MR(B,s);yield;
    Q.ramp(9.7,17.5,-2,2,0,0,3,'x',-1,deck2M);Q.box(8.2,9.7,-2.2,2.2,2.6,3,metM); // a ramp up to the bunker's roof (east; west by the turn), onto a lip past the wall
    for(const [x0,x1] of [[2.5,6],[-6.8,-3]])Q.box(x0,x1,6.25,7.2,3,3.9,bagM); // sandbags on the roof's edge
    // the perimeter wall and its walkway; the gate in it, bridged at walkway height
@@ -707,7 +718,7 @@ const MAPDEF={
    Q.edge(24,27,30,36,3,'ne');Q.edge(-27,-24,30,36,3,'nw');Q.edge(30,36,22,25,3,'ws');
    // step blocks: against the inner faces (a single jump, then another), and outside (enemies use the gates)
    Q.box(-34,-31,34.5,36,0,1.5,boxM);Q.box(28,31,40,41.5,0,1.5,bagM);Q.box(40,41.5,14,17,0,1.5,bagM);Q.box(34.5,36,-14,-11,0,1.5,boxM);
-   // the watchtower (6 m) in the corner: up a ramp on the east walkway, or a step block (4.5) on the north walkway beside it
+   yield; // the watchtower (6 m) in the corner: up a ramp on the east walkway, or a step block (4.5) on the north walkway beside it
    Q.box(31,40,-40,-31,0,6,metM);Q.edge(31,40,-40,-31,6,'nswe');Q.ramp(36,40,-31,-19,3,3,6,'z',-1,deck2M);Q.box(27,30,-39.5,-36.5,3,4.5,boxM);
       Q.wall(31,40,-40,-39.5,6,7,[[34,37,6,7]],metM,{nw:1});Q.wall(39.5,40,-39.5,-31,6,7,[[-37,-34,6,7]],metM,{nw:1}); // its parapet
    for(const y of [1.5,4.5])Q.part(stripe,9.06,.18,9.06,35.5,y,-35.5);
@@ -725,17 +736,17 @@ const MAPDEF={
   // PvP-ready (unused for now): team A holds the north half and its tower, team B the south half and its tower
   D.pvp={a:[[15,28,0],[-15,28,0],[20,38,3],[-35.5,35.5,6]],b:[[-15,-28,0],[15,-28,0],[-20,-38,3],[35.5,-35.5,6]],
    ffa:[[0,0,3],[0,-12,0],[30,30,0],[-30,-30,0],[38,0,3],[-38,0,3],[0,50,0],[0,-50,0]]};
-  B.done();addSpawnersL(D,G)},
+  yield*B.done();addSpawnersL(D,G)},
  // Lava Rift (GA v0.7, rebuilt: about 120 m square, turned 180 degrees for two teams, west and east): a deep canyon with the lava river
  // down the middle (10 m wide, 1.2 m below the banks). On each side a bank (0), a mid shelf (3) and a high shelf (6) against the canyon
  // wall. Ramps bank to mid shelf, caves (covered ramps through the rock) mid to high, step blocks as double-jump routes; three rock
  // bridges: a high arch in the centre (6 m, high shelf to high shelf) and two low ones over the river. Hazard from wave 6: the river
  // widens over one bank's inner half for 14 s (flashing yellow stripes first), as before.
- rift(G,D){Object.assign(D,sqArena(59.5),{lvl:1,g0:-1.2,haz:'lava',sky:0x2e0f0e,hemi:[0xffa070,0x3a0c08],sunC:0xffb080,start:[0,0,6,Math.PI/2],cam0:[0,10,0]});
+ *rift(G,D){Object.assign(D,sqArena(59.5),{lvl:1,g0:-1.2,haz:'lava',sky:0x2e0f0e,hemi:[0xffa070,0x3a0c08],sunC:0xffb080,start:[0,0,6,Math.PI/2],cam0:[0,10,0]});
   const B=LV(D,G),bT=groundTex('#2c2321','rgba(110,80,64,.22)','rgba(8,4,4,.35)','rgba(10,4,4,.6)',1),bM=new THREE.MeshLambertMaterial({map:bT});bM.userData.wuv=10;
   const cliffM=new THREE.MeshLambertMaterial({color:0x3a2a26,flatShading:true}),basalt=M(0x4a3a34),rk=new THREE.MeshLambertMaterial({color:0x5a4238,flatShading:true});
   {const l=new THREE.Mesh(new THREE.PlaneGeometry(10,130),lavaM);l.rotation.x=-Math.PI/2;l.position.y=-1.15;G.add(l)} // the river
-  for(const s of [1,-1]){const Q=MR(B,s);
+  for(const s of [1,-1]){const Q=MR(B,s);yield;
    Q.box(5,22,-60,60,-1.2,0,bM);Q.box(22,36,-60,60,-1.2,3,bM);Q.box(36,54,-60,60,-1.2,6,bM);Q.box(54,62,-60,60,-1.2,16,cliffM,{nw:1}); // bank, mid, high, wall
    Q.edge(5,22,-60,60,0,'w');Q.edge(22,36,-60,60,3,'w');Q.edge(36,54,-60,60,6,'w');
    Q.ramp(13,22,-41,-35,0,0,3,'x',1,basalt);Q.ramp(13,22,35,41,0,0,3,'x',1,basalt); // bank to mid
@@ -757,18 +768,18 @@ const MAPDEF={
   D.spawns=[[15,-54,0],[-15,54,0],[15,54,0],[-15,-54,0],[46,-50,6],[-46,50,6],[46,50,6],[-46,-50,6]];D.spawnDry=D.spawns;
   // PvP-ready (unused for now): team A on the west high shelf, team B on the east one
   D.pvp={a:[[-45,-20,6],[-45,20,6],[-30,0,3],[-14,0,0]],b:[[45,20,6],[45,-20,6],[30,0,3],[14,0,0]],ffa:[[0,0,6],[0,30,0],[0,-30,0],[-30,-40,3],[30,40,3],[-46,0,6],[46,0,6],[-15,-20,0]]};
-  B.done();addSpawnersL(D,G)},
+  yield*B.done();addSpawnersL(D,G)},
  // Flooded Ruins (GA v0.7, rebuilt: about 120 m square, turned 180 degrees for two teams): a ruined city block in shallow water. Seven
  // broken two-storey buildings (a second floor at 3 m, a roof at 6 m), each with doors, windows, a stair inside up to the second floor
  // and another through a hole in the roof, and two rubble ramps outside up to breaches in its walls at the second floor. Skywalks
  // (6 m) join every roof into two rings through the centre building. Hazard from wave 6: the water rises in stages (0.95, 1.6, 2.2 m);
  // deep water hurts; enemies walk up the rubble ramps and stairs out of it, and spawn on the upper floors once the street is deep.
- ruins(G,D){Object.assign(D,sqArena(59.5),{lvl:1,g0:0,haz:'water',sky:0x1b2430,hemi:[0xc8d8ec,0x1a2430],sunC:0xdfe6f0,watAt:()=>H.wl,start:[0,0,6,0],cam0:[0,10,0]});
+ *ruins(G,D){Object.assign(D,sqArena(59.5),{lvl:1,g0:0,haz:'water',sky:0x1b2430,hemi:[0xc8d8ec,0x1a2430],sunC:0xdfe6f0,watAt:()=>H.wl,start:[0,0,6,0],cam0:[0,10,0]});
   const B=LV(D,G),gT=groundTex('#3a3c3e','rgba(140,140,135,.2)','rgba(10,12,14,.3)','rgba(12,14,16,.6)',1,'rgba(20,22,24,.5)');
   {const g=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshLambertMaterial({map:gT}));gT.repeat.set(13,13);g.rotation.x=-Math.PI/2;G.add(g)}
-  const cT=groundTex('#5f6164','rgba(150,150,150,.18)','rgba(20,22,26,.3)','rgba(24,26,30,.6)',1,'rgba(40,42,46,.5)'),c1=new THREE.MeshLambertMaterial({map:cT});c1.userData.wuv=5;
+  yield;const cT=groundTex('#5f6164','rgba(150,150,150,.18)','rgba(20,22,26,.3)','rgba(24,26,30,.6)',1,'rgba(40,42,46,.5)'),c1=new THREE.MeshLambertMaterial({map:cT});c1.userData.wuv=5;
   const c2=new THREE.MeshLambertMaterial({color:0xb8aea4});c2.userData.wuv=5;c2.map=cT;const rub=new THREE.MeshLambertMaterial({color:0x55575a,flatShading:true}),flr=M(0x4c4e52);
-  const BLD=[],SKY=[];
+  yield;const BLD=[],SKY=[];
   // a building: x0..x1 by z0..z1 (18 wide), walls 0.5 thick up to 5.6, the roof 5.6 to 6; gaps: roof-edge openings for skywalks {n:[[a,b]],...}
   function bld(Q,x0,x1,z0,z1,mat,gaps,op){op=op||{};const t=.5,zm=(z0+z1)/2,ux=op.up||[x1-13,x1-5],ud=op.ud||-1,pt=op.patch||[x1-5,x1-2,zm-4,zm-1],W={nw:1},gp=k=>(gaps[k]||[]).map(([a,b])=>[a,b,6,7]);
    Q.wall(x0,x1,z0,z0+t,0,5.6,[[x0+3,x0+5,1,2.2],[x0+8,x0+10,3.9,5],[x1-7,x1-2,3,5.2]],mat,W); // north: a window, the breach (2nd floor), a window
@@ -785,18 +796,18 @@ const MAPDEF={
    BLD.push([x0,x1,z0,z1])}
   const sky=(Q,x0,x1,z0,z1)=>{Q.box(x0,x1,z0,z1,5.6,6,metM2);Q.edge(x0,x1,z0,z1,6,x1-x0>z1-z0?'ns':'we');SKY.push(1)},metM2=M(0x4a5058);
   bld(B,-9,9,-7,7,c1,{n:[[-8.5,-3.5]],s:[[3.5,8.5]],w:[[1,6]],e:[[-6,-1]]},{up:[-5,3],patch:[-7,-4,-5,-2]}); // the centre building (its skywalks: E, E', W, W')
-  for(const s of [1,-1]){const Q=MR(B,s);
+  for(const s of [1,-1]){const Q=MR(B,s);yield;
    bld(Q,-47,-29,0,16,s>0?c2:c1,{e:[[1,6]],s:[[-34.4,-29.5]]},{up:[-43,-35],ud:1,patch:[-46,-43,3,6]});   // W
-   bld(Q,-35,-17,38,50,c1,{n:[[-34.4,-29.5]],e:[[38.6,43.5]]},{patch:[-22.5,-20.5,40,43]});Q.box(-31.2,-22.8,42.4,44,2.7,3,metM2);       // N (GA v0.16: a plank over the stairwell, so the second floor's west side still leads to the roofs when the street is deep) (GA v0.11: a narrower broken patch, so a 3 m way leads past it to the roof's corner)
-   bld(Q,3,21,17,44,s>0?c1:c2,{w:[[38.6,43.5]],n:[[3.5,8.5]]});       // E
+   yield;bld(Q,-35,-17,38,50,c1,{n:[[-34.4,-29.5]],e:[[38.6,43.5]]},{patch:[-22.5,-20.5,40,43]});Q.box(-31.2,-22.8,42.4,44,2.7,3,metM2);       // N (GA v0.16: a plank over the stairwell, so the second floor's west side still leads to the roofs when the street is deep) (GA v0.11: a narrower broken patch, so a 3 m way leads past it to the roof's corner)
+   yield;bld(Q,3,21,17,44,s>0?c1:c2,{w:[[38.6,43.5]],n:[[3.5,8.5]]});       // E
    sky(Q,-29,-9,1,6);sky(Q,-34.4,-29.5,16,38);sky(Q,-17,3,38.6,43.5);sky(Q,3.5,8.5,7,17);
-   // the street: rubble, broken walls, wrecked cars
+   yield; // the street: rubble, broken walls, wrecked cars
    for(const [x,z,w,d,h] of [[-52,-2,3,2,1.2],[-20,24,2,3,.8],[-40,32,4,2,1.4],[30,8,3,3,1],[-10,30,2,2,.7],[36,30,3,2,1.3],[48,20,2,4,1.1],[-24,-12,3,2,.9],[-54,52,4,3,1.2]])Q.box(x-w/2,x+w/2,z-d/2,z+d/2,0,h,rub);
    for(const [x,z,w,d,h] of [[-18,12,4,.5,1.6],[-38,-6,.5,4,1.7],[26,6,.5,5,1.5],[-6,24,5,.5,1.4],[44,46,.5,4,1.6]])Q.box(x-w/2,x+w/2,z-d/2,z+d/2,0,h,c2);
    for(const [x,z,r] of [[-14,-12,0],[28,56,1],[-50,28,1]]){const [w,d]=r?[4.2,2]:[2,4.2];Q.box(x-w/2,x+w/2,z-d/2,z+d/2,0,1.1,M(0x5a3c34));Q.box(x-w/3,x+w/3,z-d/3,z+d/3,0,1.6,M(0x5a3c34))}}
-  D.water=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshLambertMaterial({color:0x2f6f78,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide}));D.water.rotation.x=-Math.PI/2;D.water.position.y=.35;G.add(D.water);
+  yield;D.water=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshLambertMaterial({color:0x2f6f78,transparent:true,opacity:.62,depthWrite:false,side:THREE.DoubleSide}));D.water.rotation.x=-Math.PI/2;D.water.position.y=.35;G.add(D.water);
   // the rising-water warning: crisp yellow bands round every building at the level the water will reach
-  D.wmark=new THREE.Group();D.wmark.visible=false;G.add(D.wmark);{const wlM=new THREE.MeshBasicMaterial({color:0xffc23d}),L=[];
+  yield;D.wmark=new THREE.Group();D.wmark.visible=false;G.add(D.wmark);{const wlM=new THREE.MeshBasicMaterial({color:0xffc23d}),L=[];
    for(const [x0,x1,z0,z1] of BLD){for(const [a,b,c,d] of [[x0-.06,x1+.06,z0-.08,z0-.02],[x0-.06,x1+.06,z1+.02,z1+.08],[x0-.08,x0-.02,z0,z1],[x1+.02,x1+.08,z0,z1]]){const m=new THREE.Mesh(boxG,wlM);m.scale.set(b-a,.16,d-c);m.position.set((a+b)/2,0,(c+d)/2);L.push(m)}}
    mergeMeshes(D.wmark,L);D.wmark.children[0].userData.h=99}
   D.spawns=[[-52,40,0],[-14,56,0],[48,54,0],[54,10,0],[52,-40,0],[14,-56,0],[-48,-54,0],[-54,-10,0]];
@@ -804,12 +815,12 @@ const MAPDEF={
   D.spawnDry=[[-35,5,6],[-32,40.5,6],[12,24,6],[16,34,6],[35,-5,6],[32,-40.5,6],[-12,-24,6],[-16,-34,6]];
   // PvP-ready (unused for now): team A in the north-west buildings, team B the turn
   D.pvp={a:[[-35,5,6],[-22,42,3],[12,30,0],[30,52,0]],b:[[35,-5,6],[22,-42,3],[-12,-30,0],[-30,-52,0]],ffa:[[0,0,6],[0,0,0],[-52,40,0],[52,-40,0],[48,54,0],[-48,-54,0],[12,30,3],[-12,-30,3]]};
-  B.done();addSpawnersL(D,G)},
+  yield*B.done();addSpawnersL(D,G)},
  // Plateau Isle (GA v0.6, about 120 m square, the same from all four sides): a metal walkway ring round the map's edge at water
  // level, a larger platform in the middle of each side, a straight ramp from each platform up to a round grassy plateau (6 m),
  // and two jetties per side to rock ledges (3 m) against the plateau's cliff: a double jump, then another, as second ways up.
  // Deep sea between, shallow water on a shelf round the island. Hazard from wave 6: a storm surge floods the walkway.
- isle(G,D){Object.assign(D,sqArena(59.5),{lvl:1,g0:-1.4,haz:'water',sky:0x26313d,hemi:[0xc4d2e4,0x1a2832],sunC:0xe8eef6,
+ *isle(G,D){Object.assign(D,sqArena(59.5),{lvl:1,g0:-1.4,haz:'water',sky:0x26313d,hemi:[0xc4d2e4,0x1a2832],sunC:0xe8eef6,
   watBase:-.15,watStages:[[6,.45],[8,1.3],[10,2]],watAt:()=>H.wl,watTxt:'Storm surge: get up the ramps',start:[0,0,6.15,0],cam0:[0,9.5,0]});
   const B=LV(D,G),rot=(k,x,z)=>k===0?[x,z]:k===1?[-z,x]:k===2?[-x,-z]:[z,-x],
    rb=(k,x0,x1,z0,z1)=>{const a=rot(k,x0,z0),b=rot(k,x1,z1);return [Math.min(a[0],b[0]),Math.max(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[1],b[1])]};
@@ -817,7 +828,7 @@ const MAPDEF={
   B.disc(0,0,27.5,-1.4,6,rockM,grass);B.disc(0,0,37,-1.4,-.5,sandM,sandM);
   B.disc(0,0,5,6,6.15,deckM,deck2M);{const r=new THREE.Mesh(new THREE.CylinderGeometry(5.04,5.04,.08,48,1,true),stripe);r.position.set(0,6.1,0);G.add(r)} // the metal pad
   for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,x=Math.cos(a)*16,z=Math.sin(a)*16,w=i%2?1.3:2.6,d=i%2?2.6:1.3;B.box(x-w/2,x+w/2,z-d/2,z+d/2,6,9.4,standM)} // standing stones
-  for(let k=0;k<4;k++){
+  for(let k=0;k<4;k++){yield;
    const box=(x0,x1,z0,z1,b,h,m,o)=>B.box(...rb(k,x0,x1,z0,z1),b,h,m,o);
    box(-60,60,-60,-56,-1.4,0,deckM);box(-10,10,-56,-44,-1.4,0,deckM); // the walkway and the platform
    const [a0,a1,c0,c1]=rb(k,-3.5,3.5,-44,-28),dir=rot(k,0,1),ax=dir[0]?'x':'z',up=dir[0]||dir[1];B.ramp(a0,a1,c0,c1,-1.4,0,6,ax,up,deck2M);box(-3.5,3.5,-28,-26,-1.4,6,deck2M); // the ramp and its landing
@@ -829,9 +840,9 @@ const MAPDEF={
    {const r=rb(k,-60,60,-60,-59.8);B.part(railM,r[1]-r[0],.08,r[3]-r[2],(r[0]+r[1])/2,1.05,(r[2]+r[3])/2);for(let x=-57;x<=57;x+=6){const p=rot(k,x,-59.9);B.part(railM,.1,1.05,.1,p[0],.52,p[1])}}}
 
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(126,126),seaBedM);sea.rotation.x=-Math.PI/2;sea.position.y=-1.4;G.add(sea);
-  D.water=new THREE.Mesh(new THREE.PlaneGeometry(126,126),waterM);D.water.rotation.x=-Math.PI/2;D.water.position.y=-.15;G.add(D.water);
+  yield;D.water=new THREE.Mesh(new THREE.PlaneGeometry(126,126),waterM);D.water.rotation.x=-Math.PI/2;D.water.position.y=-.15;G.add(D.water);
   // the surge warning: crisp yellow lines along every walkway, platform and jetty edge at the level the water will reach
-  D.wmark=new THREE.Group();D.wmark.visible=false;G.add(D.wmark);{const L=[];const ln=(x0,x1,z0,z1)=>{const m=new THREE.Mesh(boxG,warnM);m.scale.set(Math.max(.14,x1-x0),.14,Math.max(.14,z1-z0));m.position.set((x0+x1)/2,0,(z0+z1)/2);L.push(m)};
+  yield;D.wmark=new THREE.Group();D.wmark.visible=false;G.add(D.wmark);{const L=[];const ln=(x0,x1,z0,z1)=>{const m=new THREE.Mesh(boxG,warnM);m.scale.set(Math.max(.14,x1-x0),.14,Math.max(.14,z1-z0));m.position.set((x0+x1)/2,0,(z0+z1)/2);L.push(m)};
    for(let k=0;k<4;k++){const l=(x0,x1,z0,z1)=>ln(...rb(k,x0,x1,z0,z1));l(-56,-10,-56.1,-55.9);l(10,56,-56.1,-55.9);l(-10.1,-9.9,-56,-44);l(9.9,10.1,-56,-44);l(-10,-3.5,-44.1,-43.9);l(3.5,10,-44.1,-43.9);
     for(const s of [-1,1]){l(s<0?-9.6:6.4,s<0?-9.4:6.6,-44,-30.5);l(s<0?-6.6:9.4,s<0?-6.4:9.6,-44,-30.5)}}
    mergeMeshes(D.wmark,L);D.wmark.children[0].userData.h=99}
@@ -841,13 +852,13 @@ const MAPDEF={
   // PvP-ready (unused for now): two teams of 4 on opposite platforms, 8 free-for-all spots
   D.pvp={a:[[-6,-50,0],[6,-50,0],[-3,-57.5,0],[3,-57.5,0]],b:[[6,50,0],[-6,50,0],[3,57.5,0],[-3,57.5,0]],
    ffa:[[0,-50,0],[50,0,0],[0,50,0],[-50,0,0],[57.5,57.5,0],[-57.5,57.5,0],[57.5,-57.5,0],[-57.5,-57.5,0]]};
-  B.done();addSpawnersL(D,G)},
+  yield*B.done();addSpawnersL(D,G)},
  // Cliff Station (GA v0.6, about 120 m wide, one-sided on purpose: an attack-and-defend map): a base built down a cliff in
  // terraces, north to south: the cliff wall, the upper deck (6 m) with a closed control room, the catwalk level (3 m) with
  // pillars and low walls, the dock (0) with crates, then the sea. Ramps: dock to catwalks at both ends and the middle, catwalks
  // to the upper deck at two points, plus step blocks against every terrace face. Enemies climb out of the sea onto the dock and
  // come out of cliff tunnels at both ends of the upper deck. Hazard from wave 6: rockfalls on the upper deck.
- cliff(G,D){Object.assign(D,sqArena(59.5,-43.5,17.5),{lvl:1,g0:-.55,haz:'rock',sky:0x2b2030,hemi:[0xffc2a4,0x2a1a2a],sunC:0xffd4b4,
+ *cliff(G,D){Object.assign(D,sqArena(59.5,-43.5,17.5),{lvl:1,g0:-.55,haz:'rock',sky:0x2b2030,hemi:[0xffc2a4,0x2a1a2a],sunC:0xffd4b4,
   watAt:(x,z)=>z>9.95?-.15:-1e9,start:[0,-27.5,6,Math.PI],cam0:[0,9.5,-25]});
   const B=LV(D,G),wallM=M(0x6d7580);
   B.box(-60,60,-44,-26,-.6,6,deckM);B.box(-60,60,-26,-12,-.6,3,deck2M);B.box(-60,60,-12,10,-.6,0,deckM); // upper deck, catwalks, dock
@@ -881,13 +892,13 @@ const MAPDEF={
   // PvP-ready (unused for now): the defenders (a) hold the control room, the attackers (b) come from the sea and the tunnels
   D.pvp={a:[[0,-35,6],[-5,-37,6],[5,-37,6],[0,-28,6]],b:[[-30,15,-.55],[30,15,-.55],[-54,-41,6],[54,-41,6]],
    ffa:[[-45,0,0],[45,0,0],[0,-20,3],[-35,-20,3],[35,-20,3],[-30,-36,6],[30,-36,6],[0,-35,6]]};
-  B.done();addSpawnersL(D,G)},
+  yield*B.done();addSpawnersL(D,G)},
  // The Spire (GA v0.6.1, about 120 m square, mirrored east-west): a tower in the centre, a mid ring (3 m, 40 × 46) round a high
  // top (6 m, 20 × 22) with the spire itself; ramps ground to mid on the north and south, mid to top on the west and east; from
  // the top two bridges (4 m wide, 6 m up, open ground and the mid ring underneath) run to two sniper perches (6 m, 14 × 26),
  // each with a ledge (3 m) below it as a second way up. Two shallow pools, crates and low walls on the ground floor.
  // Hazard from wave 6: lava rises from the pools and spreads across the ground floor in stages.
- spire(G,D){Object.assign(D,sqArena(59.5),{lvl:1,g0:0,haz:'lavarise',sky:0x2e1414,hemi:[0xffa878,0x3a100c],sunC:0xffb88a,pools:[[-30,34],[30,34]],lRoot:-37,
+ *spire(G,D){Object.assign(D,sqArena(59.5),{lvl:1,g0:0,haz:'lavarise',sky:0x2e1414,hemi:[0xffa878,0x3a100c],sunC:0xffb88a,pools:[[-30,34],[30,34]],lRoot:-37,
   watAt:(x,z)=>H.lr<7&&Math.hypot(Math.abs(x)-30,z-34)<7?.3:-1e9,start:[0,-8,6,Math.PI],cam0:[0,8.5,-8]});
   const B=LV(D,G),wallM=M(0x6d7580);
   {const g=new THREE.Mesh(new THREE.PlaneGeometry(130,130),new THREE.MeshLambertMaterial({map:groundTex('#3a2a26','rgba(120,90,70,.22)','rgba(10,5,6,.3)','rgba(15,8,8,.5)',22,'rgba(20,12,12,.35)')}));g.rotation.x=-Math.PI/2;G.add(g)}
@@ -895,7 +906,7 @@ const MAPDEF={
   B.box(-2.5,2.5,-3,3,6,16,wallM,{nw:1});for(const y of [9,12.5,15.9])B.part(stripe,5.1,.2,6.1,0,y,0); // the spire (nobody stands on it)
   for(const s of [-1,1]){B.box(s<0?-7:4,s<0?-4:7,-8,-7.4,6,7.1,wallM);B.box(s<0?-7:4,s<0?-4:7,7.4,8,6,7.1,wallM)} // low walls on the top
   B.ramp(-3,3,-37,-23,0,0,3,'z',1,deckM);B.ramp(-3,3,23,37,0,0,3,'z',-1,deckM); // ground to mid, north and south
-  for(const s of [-1,1]){
+  yield;for(const s of [-1,1]){yield;
    B.ramp(s<0?-15:10,s<0?-10:15,2,14,0,3,6,'z',-1,deckM); // mid to top, west and east
    const [b0,b1]=s<0?[-40,-10]:[10,40];B.box(b0,b1,-2,2,5.6,6,deckM);B.edge(b0,b1,-2,2,6,'ns'); // the bridge
    const [p0,p1]=s<0?[-54,-40]:[40,54];B.box(p0,p1,-13,13,0,6,rockM);B.part(deckM,14,.06,26,(p0+p1)/2,6.03,0);B.edge(p0,p1,-13,13,6,'nswe'); // the perch
@@ -905,19 +916,19 @@ const MAPDEF={
    for(const [x,z,w,d] of [[32,-24,5,.6],[52,-40,.6,5],[8,-50,6,.6],[52,40,.6,5],[36,22,.6,4],[12,48,5,.6]]){const X=s*x;B.box(X-w/2,X+w/2,z-d/2,z+d/2,0,1.2,wallM)}}
   // the pools (water 0.3 deep, visual rim), and the lava: one flat disc per pool that grows, and flashing stripes where it will reach
   D.poolW=[];D.lavaD=[];D.lwarn=[];
-  for(const [x,z] of D.pools){const w=new THREE.Mesh(new THREE.CircleGeometry(7,40),waterM);w.rotation.x=-Math.PI/2;w.position.set(x,.3,z);G.add(w);D.poolW.push(w);
+  for(const [x,z] of D.pools){yield;const w=new THREE.Mesh(new THREE.CircleGeometry(7,40),waterM);w.rotation.x=-Math.PI/2;w.position.set(x,.3,z);G.add(w);D.poolW.push(w);
    const r=new THREE.Mesh(new THREE.CylinderGeometry(7.15,7.15,.4,40,1,true),railM);r.position.set(x,.2,z);G.add(r);const b=new THREE.Mesh(new THREE.CircleGeometry(7,40),M(0x2a2624));b.rotation.x=-Math.PI/2;b.position.set(x,.02,z);G.add(b);
    const lt=lavaTex.clone();lt.needsUpdate=true;lt.wrapS=lt.wrapT=THREE.RepeatWrapping;const l=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({map:lt}));l.rotation.x=-Math.PI/2;l.position.set(x,.07+D.lavaD.length*.03,z);l.visible=false;G.add(l);D.lavaD.push(l);
    const t=stripeTex.clone();t.needsUpdate=true;const k=new THREE.Mesh(new THREE.RingGeometry(1,2,64,1),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide}));k.rotation.x=-Math.PI/2;k.position.set(x,.14+D.lwarn.length*.02,z);k.visible=false;G.add(k);D.lwarn.push(k)}
   // (GA v0.17) past the first stage: one sheet of lava and one of stripes, cut along the same edge the rules use
   const sheet=(tex,y,uv,o)=>{const t=tex.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;const g=new THREE.BufferGeometry();for(const [k,n] of [['position',3],['uv',2]]){const a=new THREE.BufferAttribute(new Float32Array(LFN*3*n),n);a.usage=THREE.DynamicDrawUsage;g.setAttribute(k,a)}g.setDrawRange(0,0);
    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial(Object.assign({map:t},o)));m.userData.uv=uv;m.frustumCulled=false;m.position.y=y;m.visible=false;G.add(m);return m};
-  D.lavF=sheet(lavaTex,.13,1/6);D.lwF=sheet(stripeTex,.03,.5,{transparent:true,depthWrite:false});
+  yield;D.lavF=sheet(lavaTex,.13,1/6);D.lwF=sheet(stripeTex,.03,.5,{transparent:true,depthWrite:false});
   D.spawns=[[-50,-50,0],[50,-50,0],[-50,50,0],[50,50,0],[-22,-54,0],[22,-54,0],[-22,54,0],[22,54,0]];
   D.spawnDry=[[-18,-20,3],[18,-20,3],[-18,20,3],[18,20,3],[-47,-6,6],[47,-6,6]];
   // PvP-ready (unused for now): a team on each side (west, east), 8 free-for-all spots
   D.pvp={a:[[-47,-6,6],[-46,-26,0],[-46,26,0],[-30,0,0]],b:[[47,-6,6],[46,-26,0],[46,26,0],[30,0,0]],ffa:D.spawns.map(s=>s.slice())};
-  B.done();lavaMap(D);addSpawnersL(D,G)},
+  D.after=()=>lavaMap(D);yield*B.done();addSpawnersL(D,G)},
  // Arcology (GA v0.8 rework; first built in GA v0.7.2): a Last Fist arcology block, about 100 m square, turned 180 degrees for two
  // teams. Two floors and the roof, each its own place: the ground floor (0 m, industrial, amber) with a vehicle bay and its ramp up,
  // loading docks on a raised platform, a sunken maintenance pit, a machine shop round a tool crib and a two-storey hangar; the upper
@@ -927,23 +938,23 @@ const MAPDEF={
  // ramp up each side, glass balconies with a bridge and two bays on the upper floor, the skylight's frame and curb on the roof.
  // Ways up: ground to upper by the atrium ramps and the vehicle ramps, upper to roof by the long hall's ramps and the server halls'
  // ramps (four of each, every one 6 m wide). Enemies arrive from vents, closets and corners, never in sight. Hazard: the lockdown.
- arcology(G,D){Object.assign(D,sqArena(49.5),{lvl:1,tw:1,vc:1,g0:-1.5,haz:'lockdown',hidden:1,indoor:1,spawnR:[28,46],sky:0x1a2230,hemi:[0xe4ecf8,0x3c434c],sunC:0xf0f4fa,start:[0,-6,5,0],cam0:[0,7.4,0],lkRoot:[0,-6,0]});
+ *arcology(G,D){Object.assign(D,sqArena(49.5),{lvl:1,tw:1,vc:1,g0:-1.5,haz:'lockdown',hidden:1,indoor:1,spawnR:[28,46],sky:0x1a2230,hemi:[0xe4ecf8,0x3c434c],sunC:0xf0f4fa,start:[0,-6,5,0],cam0:[0,7.4,0],lkRoot:[0,-6,0]});
   const B=LV(D,G),rt=(s,r)=>s>0?r:[-r[1],-r[0],-r[3],-r[2]],U=5,R=10,NW={nw:1},GL={nw:1,nr:1};
   const pan=(base,dk,lt)=>flatTex((x,n)=>{x.fillStyle=base;x.fillRect(0,0,n,n);x.fillStyle=dk;x.fillRect(0,0,n,5);x.fillRect(0,0,5,n);x.fillStyle=lt;x.fillRect(5,5,n-5,3);x.fillStyle=dk;for(const [a,b] of [[16,16],[n-12,16],[16,n-12],[n-12,n-12]])x.fillRect(a-2,b-2,4,4)},128);
   const tile=(base,dk,mark)=>flatTex((x,n)=>{x.fillStyle=base;x.fillRect(0,0,n,n);x.fillStyle=dk;x.fillRect(0,0,n,3);x.fillRect(0,0,3,n);if(mark){x.fillStyle=mark;x.fillRect(n/2-10,n/2-1,20,2)}},64);
-  const rT=flatTex((x,n)=>{x.fillStyle='#1c2129';x.fillRect(0,0,n,n);x.fillStyle='#2b313a';for(let y=0;y<n;y+=8)x.fillRect(0,y,n,2);for(let y=4;y<n;y+=8)for(let k=0;k<4;k++){x.fillStyle=['#45d17a','#3d8bff','#ffc23d','#45d17a'][(y+k*3)%4];x.fillRect(6+k*6,y,3,2)}},64);
+  yield;const rT=flatTex((x,n)=>{x.fillStyle='#1c2129';x.fillRect(0,0,n,n);x.fillStyle='#2b313a';for(let y=0;y<n;y+=8)x.fillRect(0,y,n,2);for(let y=4;y<n;y+=8)for(let k=0;k<4;k++){x.fillStyle=['#45d17a','#3d8bff','#ffc23d','#45d17a'][(y+k*3)%4];x.fillRect(6+k*6,y,3,2)}},64);
   const dT=flatTex((x,n)=>{x.fillStyle='#2e343c';x.fillRect(0,0,n,n);x.fillStyle='#3a414a';for(let y=0;y<n*.62;y+=12)x.fillRect(0,y,n,2);x.fillStyle='#ffc23d';x.fillRect(0,n*.66,n,n*.34);x.fillStyle='#14171b';for(let i=-n;i<n*2;i+=16){x.beginPath();x.moveTo(i,n*.66);x.lineTo(i+8,n*.66);x.lineTo(i+8-n*.34,n);x.lineTo(i-n*.34,n);x.closePath();x.fill()}},64);
   const hzT=flatTex((x,n)=>{x.fillStyle='#14171b';x.fillRect(0,0,n,n);x.fillStyle='#ffc23d';for(let i=-n;i<n*2;i+=16){x.beginPath();x.moveTo(i,0);x.lineTo(i+8,0);x.lineTo(i+8-n,n);x.lineTo(i-n,n);x.closePath();x.fill()}},64);
   const wuv=(m,w)=>{m.userData.wuv=w;return m},LM=(t,c)=>new THREE.MeshLambertMaterial({map:t,color:c||0xffffff});
-  // each level its own colours: warm grey walls, concrete and amber below; pale walls, white tiles and teal above; dark plate and red on the roof
+  yield; // each level its own colours: warm grey walls, concrete and amber below; pale walls, white tiles and teal above; dark plate and red on the roof
   const wG=wuv(LM(pan('#7d776c','#625d55','#8d877c')),4),fG=wuv(LM(tile('#5d5850','#4b4740','#6a655b')),3),amb=new THREE.MeshBasicMaterial({color:0xffa630});
-  const wU=wuv(LM(pan('#8e9aa3','#717c85','#a3aeb7')),4),fU=wuv(LM(tile('#78838b','#646e76')),3),teal=new THREE.MeshBasicMaterial({color:0x2fd6b0});
-  const wR=wuv(LM(pan('#5a5458','#454044','#686266')),4),fR=wuv(LM(tile('#3e4146','#33363a','#4a4d52')),4),red=new THREE.MeshBasicMaterial({color:0xe5484d}),
+  yield;const wU=wuv(LM(pan('#8e9aa3','#717c85','#a3aeb7')),4),fU=wuv(LM(tile('#78838b','#646e76')),3),teal=new THREE.MeshBasicMaterial({color:0x2fd6b0});
+  yield;const wR=wuv(LM(pan('#5a5458','#454044','#686266')),4),fR=wuv(LM(tile('#3e4146','#33363a','#4a4d52')),4),red=new THREE.MeshBasicMaterial({color:0xe5484d}),
    wrM=new THREE.MeshLambertMaterial({map:pan('#5a5458','#454044','#686266'),side:THREE.DoubleSide});
   const trM=M(0x2a3038),ltM=new THREE.MeshBasicMaterial({color:0xdde8f6}),glM=new THREE.MeshLambertMaterial({color:0x8fc4e6,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide}),
    rkM=new THREE.MeshLambertMaterial({map:rT}),dkM=M(0x8d96a2),bnM=M(0xcdd4dc),drM=M(0x3d6a8f),vhM=M(0x4a5a46),acM=M(0x7d8794),hzM=new THREE.MeshBasicMaterial({map:hzT}),doorM=new THREE.MeshLambertMaterial({map:dT}),
    shM=M(0x55606c),sh2M=M(0x4a535e),liqM=new THREE.MeshBasicMaterial({color:0x2f9e7a}),cnM=M(0x77736c);
-  // the blast doors (the lockdown): every room door and the corridor seals, registered here (in the half's own coordinates), built after the walls
+  yield; // the blast doors (the lockdown): every room door and the corridor seals, registered here (in the half's own coordinates), built after the walls
   const DR=[];const door=(s,r,b,t)=>DR.push({r:rt(s,r),b,t});
   // a wall along its longer side from h to under the slab above, with openings [a0,a1,kind]: 'd' a door (blast door, 2.8 m), 'D' a corridor
   // seal (blast door, 3.6 m), 'o' an open archway (3.4 m), 'w' a window; an accent stripe over each opening
@@ -960,75 +971,75 @@ const MAPDEF={
   const bx=(Q,x,z,w,d,b,h,m,o)=>Q.box(x-w/2,x+w/2,z-d/2,z+d/2,b,h,m,o);
   const tank=(Q,x,z,h)=>{Q.box(x-.7,x+.7,z-.7,z+.7,h,h+.3,trM,NW);Q.box(x-.6,x+.6,z-.6,z+.6,h+.3,h+2.3,glM,GL);Q.part(liqM,.9,1.3,.9,x,h+.95,z);Q.part(trM,1.3,.14,1.3,x,h+2.37,z)};
 
-  // ---- the slabs: the ground (over the pit's 1.5 m), the upper floor, the roof; holes for the atrium, the hangars, the lifts and the ramps
+  yield; // ---- the slabs: the ground (over the pit's 1.5 m), the upper floor, the roof; holes for the atrium, the hangars, the lifts and the ramps
   const H2=(r)=>[rt(1,r),rt(-1,r)];
   const pit=[24,40,4,12],hang=[[16.5,48.5,16.5,29],[16.5,42.5,35,48.5]],slot=[-48.5,-42.5,20,34],rA=[-44,-30,.5,6.5],rB=[-14,0,42.5,48.5];
   const atU=[[-10,-8,-10,-7],[-4,-2.5,-10,-7],[-10,-2.5,-7,10],[2.5,10,-10,7],[2.5,4,7,10],[8,10,7,10]]; // the atrium on the upper floor: the bridge and the two bays left in
   B.holes(-49.5,49.5,-49.5,49.5,-1.5,0,H2(pit),fG);
-  B.holes(-48.5,48.5,-48.5,48.5,U-.4,U,[...atU,...H2(hang[0]),...H2(hang[1]),...H2(slot)],fU);
-  B.holes(-48.5,48.5,-48.5,48.5,R-.4,R,[[-10,10,-10,10],...H2(rA),...H2(rB)],fR);
-  // the skylight (walkable glass), its frame and a curb round it
+  yield;B.holes(-48.5,48.5,-48.5,48.5,U-.4,U,[...atU,...H2(hang[0]),...H2(hang[1]),...H2(slot)],fU);
+  yield;B.holes(-48.5,48.5,-48.5,48.5,R-.4,R,[[-10,10,-10,10],...H2(rA),...H2(rB)],fR);
+  yield; // the skylight (walkable glass), its frame and a curb round it
   B.box(-10,10,-10,10,R-.2,R,glM,{nr:1});for(let k=-6;k<=6;k+=4){B.part(trM,20,.12,.16,0,R-.14,k);B.part(trM,.16,.12,20,k,R-.14,0)}
   for(const [x0,x1,z0,z1] of [[-10.6,10.6,-10.6,-10],[-10.6,10.6,10,10.6],[-10.6,-10,-10,10],[10,10.6,-10,10]]){B.box(x0,x1,z0,z1,R,R+.35,cnM);B.part(red,x1-x0+.02,.05,z1-z0+.02,(x0+x1)/2,R+.37,(z0+z1)/2)}
-  // the outer wall: blank industrial plate below (painted bay doors), windows above, a parapet with a red stripe on the roof
+  yield; // the outer wall: blank industrial plate below (painted bay doors), windows above, a parapet with a red stripe on the roof
   const win=h=>{const o=[];for(let a=-42;a<=38;a+=8)o.push([a,a+3.5,h+1.1,h+3.3]);return o};
   for(const [h,m,w] of [[0,wG,null],[U,wU,win(U)]])for(const r of [[-49.5,49.5,48.5,49.5],[-49.5,49.5,-49.5,-48.5],[48.5,49.5,-48.5,48.5],[-49.5,-48.5,-48.5,48.5]])B.wall(...r,h-(h?0:1.5),h+4.5,w,m,NW);
-  // (GA v0.11) the outer windows are shut: glass you can shoot through and not climb into (a sill over the hangars or a ramp was out of every enemy's reach)
+  yield; // (GA v0.11) the outer windows are shut: glass you can shoot through and not climb into (a sill over the hangars or a ramp was out of every enemy's reach)
   for(const [a,b] of win(U).map(o=>[o[0],o[1]]))for(const k of [-1,1])for(const x of [1,0]){const w0=k>0?48.5:-49.5,r=x?[a,b,w0,w0+1]:[w0,w0+1,a,b];B.sol({k:'b',x0:r[0],x1:r[1],z0:r[2],z1:r[3],b:U+1.1,h:U+3.3,nw:1})}
   for(const r of [[-49.5,49.5,48.5,49.5],[-49.5,49.5,-49.5,-48.5],[48.5,49.5,-48.5,48.5],[-49.5,-48.5,-48.5,48.5]])B.wall(...r,R-.4,R+1.1,null,wR,NW);
   B.part(red,97,.08,.3,0,R+1.14,48.7);B.part(red,97,.08,.3,0,R+1.14,-48.7);B.part(red,.3,.08,97,48.7,R+1.14,0);B.part(red,.3,.08,97,-48.7,R+1.14,0);
   B.part(amb,97,.12,.06,0,4.4,48.46);B.part(amb,97,.12,.06,0,4.4,-48.46);B.part(amb,.06,.12,97,48.46,4.4,0);B.part(amb,.06,.12,97,-48.46,4.4,0);
   B.part(teal,97,.12,.06,0,U+4.4,48.46);B.part(teal,97,.12,.06,0,U+4.4,-48.46);B.part(teal,.06,.12,97,48.46,U+4.4,0);B.part(teal,.06,.12,97,-48.46,U+4.4,0);
-  // the atrium's ground floor: pillars, a fountain, a striped ring; its upper floor: glass balconies with teal rails, the bridge, two bays
+  yield; // the atrium's ground floor: pillars, a fountain, a striped ring; its upper floor: glass balconies with teal rails, the bridge, two bays
   for(const [x,z] of [[-10.6,-10.6],[10.6,-10.6],[-10.6,10.6],[10.6,10.6]]){B.box(x-.6,x+.6,z-.6,z+.6,0,R-.4,wG,NW);B.part(amb,1.26,.14,1.26,x,2.9,z)}
   B.disc(0,0,3,0,.7,M(0x5a6470),liqM);B.box(-.5,.5,-.5,.5,.7,2.4,trM,NW);B.box(-1.2,1.2,-.25,.25,2.2,2.5,trM,NW);
   for(const r of [[-6,6,-6.3,-6],[-6,6,6,6.3],[-6.3,-6,-6,6],[6,6.3,-6,6]])B.part(amb,r[1]-r[0],.03,r[3]-r[2],(r[0]+r[1])/2,.02,(r[2]+r[3])/2);
-  for(const s of [1,-1]){const Q=MR(B,s);
+  for(const s of [1,-1]){const Q=MR(B,s);yield;
    ramp(Q,-10,-4,-3,10,0,0,U,'z',1,fG,'ab'); // the grand ramp up the atrium's side
    rail(Q,-4,-2.5,10,10.2,U,glM);rail(Q,2.5,4,10,10.2,U,glM);rail(Q,8,10,10,10.2,U,glM);rail(Q,4,8,7,7.2,U,glM);rail(Q,4,4.2,7.2,10,U,glM);rail(Q,7.8,8,7.2,10,U,glM); // the north balcony and its bay
    rail(Q,10,10.2,0,10,U,glM);rail(Q,-10.2,-10,0,10,U,glM);rail(Q,-2.5,-2.3,0,10,U,glM);rail(Q,2.3,2.5,0,10,U,glM); // the side balconies and the bridge
    ed(Q,-2.5,2.5,0,10,U,'we',teal);bx(Q,6,8.6,1.6,.6,U,U+.5,dkM)}
-  // ceiling lights: flat panels on a 6 m grid under each slab, not over a hole
+  yield; // ceiling lights: flat panels on a 6 m grid under each slab, not over a hole
   const inR=(x,z,r,m)=>x>r[0]-m&&x<r[1]+m&&z>r[2]-m&&z<r[3]+m,hsU=[[-10,10,-10,10],...H2(hang[0]),...H2(hang[1]),...H2(slot)],hsR=[[-10,10,-10,10],...H2(rA),...H2(rB),...H2([16,48.5,16,48.5])];
   for(const [h,hs] of [[0,hsU],[U,hsR]])for(let x=-45;x<=45;x+=6)for(let z=-45;z<=45;z+=6)if(!hs.some(r=>inR(x,z,r,1.2)))B.part(ltM,1.8,.04,.5,x,h+4.57,z);
   for(const s of [1,-1])for(let x=20;x<47;x+=6)for(let z=20;z<47;z+=6)MR(B,s).part(ltM,2.4,.04,.6,x,R-.43,z); // the hangar's lights under the roof
 
-  for(const s of [1,-1]){const Q=MR(B,s);
-   // ======== GROUND FLOOR (industrial) ========
-   // the vehicle bay (north-west): APCs, a fuel truck, crates; a 6 m vehicle ramp up the west wall through a slot to the labs' lobby
+  for(const s of [1,-1]){const Q=MR(B,s);yield;
+   yield; // ======== GROUND FLOOR (industrial) ========
+   yield; // the vehicle bay (north-west): APCs, a fuel truck, crates; a 6 m vehicle ramp up the west wall through a slot to the labs' lobby
    wl(Q,s,-48.5,-16,16,16.5,0,[[-30,-24,'d']],wG,amb);wl(Q,s,-16.5,-16,16.5,48.5,0,[[22,28,'d']],wG,amb);
    ramp(Q,...slot,0,0,U,'z',1,fG,'b');rail(Q,-42.5,-42.3,20,34,U);rail(Q,-48.5,-42.5,19.8,20,U);
    for(const [x,z,w,d,hh] of [[-33,28,5,8,2.4],[-23,40,5,8,2.4]]){bx(Q,x,z,w,d,0,hh,vhM,NW);bx(Q,x,z+1.5,2.4,2.4,hh,hh+.9,vhM,NW);Q.part(amb,w+.04,.2,.4,x,hh-.4,z-d/2+.6);Q.part(trM,w+.1,.5,.1,x,.45,z-d/2)} // two APCs
    bx(Q,-36,42,4,7,0,2.8,sh2M,NW);bx(Q,-36,46.3,3.6,1.6,0,2.2,shM,NW); // the fuel truck
    for(const [x,z,hh] of [[-20,19.5,1.2],[-18.4,19.5,2.4],[-21,46,1.2],[-45.5,38,2.4]])bx(Q,x,z,1.6,1.6,0,hh,boxM,hh>1.5?NW:undefined);
    for(const [x0,x1,z0,z1] of [[-41,-40.7,18,47],[-29.3,-29,18,47]])Q.part(amb,x1-x0,.02,z1-z0,(x0+x1)/2,.02,(z0+z1)/2);Q.part(hzM,14,3.8,.06,-30,2.2,48.44); // lane lines, the painted bay door
-   // the loading docks (north): a raised dock along the outer wall, a ramp up its middle, containers, truck doors
+   yield; // the loading docks (north): a raised dock along the outer wall, a ramp up its middle, containers, truck doors
    wl(Q,s,-16,16,16,16.5,0,[[-12,-7,'d'],[7,12,'d']],wG,amb);
    Q.box(-16,16,40,48.5,0,1.2,fG);ed(Q,-16,-3,40,48.5,1.2,'n',amb);ed(Q,3,16,40,48.5,1.2,'n',amb);Q.ramp(-3,3,34,40,0,0,1.2,'z',1,fG,{ns:1});
    for(const [x,z,w,d,b] of [[-10.5,26,2.6,7,0],[9.5,30,2.6,7,0],[-9,44.2,6,2.6,1.2],[10,44.2,5,2.6,1.2]]){bx(Q,x,z,w,d,b,b+2.6,drM,NW);Q.part(trM,w+.04,.12,d+.04,x,b+2.66,z)}
    for(const x of [-8,8])Q.part(hzM,7,3,.06,x,2.7,48.44);for(const x of [-13,-4.5,4.5,13])bx(Q,x,40.3,.5,.5,1.2,1.9,amb,NW);
-   // the hangar (north-east), two storeys: a dropship, crates and drums; the gantry and mezzanine above (upper floor)
+   yield; // the hangar (north-east), two storeys: a dropship, crates and drums; the gantry and mezzanine above (upper floor)
    wl(Q,s,16,48.5,16,16.5,0,[[22,28,'d']],wG,amb);wl(Q,s,16,16.5,16.5,48.5,0,[[22,28,'d']],wG,amb);
    bx(Q,32,41,16,5.6,0,2.6,shM,NW);bx(Q,41.5,41,3,4,0,2.2,shM,NW);bx(Q,41.8,41,1.6,3,2.2,2.6,glM,GL);bx(Q,31,41,6,13,2,2.35,sh2M,NW);bx(Q,24.5,41,1,1,2.6,4.4,sh2M,NW);
    Q.part(amb,16.04,.3,.2,32,2,38.1);Q.part(amb,16.04,.3,.2,32,2,43.9);Q.part(hzM,20,6,.06,32,3.2,48.44);
    for(const [x,z,hh] of [[20,20,1.2],[21.6,20,2.4],[46,20,2.4],[20,46.4,1.2]])bx(Q,x,z,1.6,1.6,0,hh,boxM,hh>1.5?NW:undefined);for(const [x,z] of [[44.5,26],[45.6,24.6]])bx(Q,x,z,.9,.9,0,1.1,drM);
-   // the maintenance wing (east): the sunken pit (1.5 m, a ramp down at each end, an engine block in it), a press and a generator, a crane rail
+   yield; // the maintenance wing (east): the sunken pit (1.5 m, a ramp down at each end, an engine block in it), a press and a generator, a crane rail
    wl(Q,s,16,16.5,.5,16,0,[[3,9,'d']],wG,amb);wl(Q,s,16,48.5,0,.5,0,[[30,36,'d']],wG,amb);
    Q.ramp(24,28.5,4,12,-1.5,-1.5,0,'x',-1,fG,{ns:1});Q.ramp(35.5,40,4,12,-1.5,-1.5,0,'x',1,fG,{ns:1});bx(Q,32,8,2.4,3,-1.5,.6,vhM,NW);bx(Q,32,8,1.6,1.4,.6,1.1,trM,NW);
    for(const z of [3.9,12.1])Q.part(hzM,16,.03,.3,32,.02,z);
    bx(Q,45,3.2,4,3.4,0,3.6,vhM,NW);bx(Q,45,3.2,4.4,.4,3.2,3.6,amb,NW);bx(Q,45,13,4,3.4,0,2.8,sh2M,NW);for(const z of [12,14])Q.part(trM,4.2,.3,.2,45,1.6,z);
    Q.part(trM,30,.4,.4,32,4.2,1.6);Q.part(trM,30,.4,.4,32,4.2,14.4);Q.part(amb,.6,.5,13,30,3.9,8);
-   // the machine shop (west), L-shaped round a tool crib in its corner: lathes, a workbench, crates
+   yield; // the machine shop (west), L-shaped round a tool crib in its corner: lathes, a workbench, crates
    wl(Q,s,-16.5,-16,0,16,0,[[4,10,'d']],wG,amb);wl(Q,s,-40,-39.5,9,16,0,[[10,15,'d']],wG,amb);wl(Q,s,-48.5,-39.5,9,9.5,0,[[-46,-43,'w']],wG,amb);
    for(const [x,z] of [[-32,5],[-24,11]]){bx(Q,x,z,4,1.4,0,1.2,vhM,NW);bx(Q,x-1.4,z,1,1.2,1.2,1.9,trM,NW)}bx(Q,-26,3,5,1.2,0,.9,dkM);
    for(const [x,z,hh] of [[-46.5,14.5,2.4],[-44.7,14.5,1.2],[-36,14.5,1.2],[-20,1.5,2.4]])bx(Q,x,z,1.6,1.6,0,hh,boxM,hh>1.5?NW:undefined);
    Q.part(trM,.4,.4,15,-30,4.2,8);Q.part(amb,1.2,.6,1,-30,3.9,6);
-   // ======== UPPER FLOOR (research) ========
-   // the long hall (west) with its ramp to the roof, and two side rooms north of it
+   yield; // ======== UPPER FLOOR (research) ========
+   yield; // the long hall (west) with its ramp to the roof, and two side rooms north of it
    wl(Q,s,-16.5,-16,0,10.5,U,[[2,8,'d']],wU,teal);wl(Q,s,-48.5,-16,10,10.5,U,[[-42,-37,'d'],[-34,-30,'o'],[-27,-22,'d']],wU,teal);
    ramp(Q,...rA,U,U,R,'x',1,fU,'ab');wl(Q,s,-34.5,-34,10.5,16,U,[],wU);wl(Q,s,-30,-29.5,10.5,16,U,[],wU);wl(Q,s,-16.5,-16,10.5,16,U,[[11,15.5,'d']],wU,teal);
    for(const x of [-45,-39])bx(Q,x,15.6,2.6,.8,U,U+.8,dkM);bx(Q,-23,15.4,10,.8,U,U+2.2,rkM,NW);bx(Q,-20,11.5,2.2,1,U,U+.8,dkM);
-   // the labs (north-west): a glass-walled service corridor, the L-shaped lab round the vehicle lift, the lobby where the ramp arrives, two labs
+   yield; // the labs (north-west): a glass-walled service corridor, the L-shaped lab round the vehicle lift, the lobby where the ramp arrives, two labs
    wl(Q,s,-48.5,-16,16,16.5,U,[[-34,-30,'D']],wU,teal);
    wl(Q,s,-34.5,-34,16.5,48.5,U,[[24,28,'d'],[40,44,'d']],glM,teal,GL);wl(Q,s,-30,-29.5,16.5,48.5,U,[[20,24,'d'],[38,42,'d']],glM,teal,GL);
    wl(Q,s,-42.5,-34.5,34,34.5,U,[],wU);wl(Q,s,-29.5,-16,32,32.5,U,[[-25,-21,'d']],glM,teal,GL);
@@ -1037,19 +1048,19 @@ const MAPDEF={
    for(const x of [-26,-23,-20])tank(Q,x,24.5,U);bx(Q,-23,19.6,9,1,U,U+.9,bnM); // lab A: a row of specimen tanks
    for(const x of [-26,-20.5])bx(Q,x,40,1.4,4,U,U+.9,bnM);bx(Q,-20,47.9,4,1.2,U,U+1.8,rkM,NW); // lab B: benches (GA v0.11: the rack stands against the outer wall; the slot behind it was too narrow for anything big)
    for(const [x,z,hh] of [[-38,46.5,2.4],[-36.4,46.5,1.2],[-40,41,1.2]])bx(Q,x,z,1.6,1.6,U,U+hh,boxM,hh>1.5?NW:undefined); // the lobby: crates off the lift
-   // the server hall (north): rows of racks, the ramp to the roof along the outer wall
+   yield; // the server hall (north): rows of racks, the ramp to the roof along the outer wall
    wl(Q,s,-16,16,16,16.5,U,[[-12,-7,'d'],[7,12,'d']],wU,teal);wl(Q,s,-16.5,-16,16.5,48.5,U,[[24,29,'d']],wU,teal);
    for(const x of [-12,-8,-4,4,8,12])bx(Q,x,29.5,1,17,U,U+2.3,rkM,NW);ramp(Q,...rB,U,U,R,'x',-1,fU,'a');
-   // the hangar's gantry (z 29-35) and the mezzanine along its east wall, with rails; the gantry's door into the server hall
+   yield; // the hangar's gantry (z 29-35) and the mezzanine along its east wall, with rails; the gantry's door into the server hall
    wl(Q,s,16,16.5,16.5,48.5,U,[[29,35,'D']],wU,teal);wl(Q,s,16,48.5,16,16.5,U,[],wU);
    rail(Q,16.5,48.5,28.8,29,U);rail(Q,16.5,42.5,35,35.2,U);rail(Q,42.3,42.5,35.2,48.5,U);bx(Q,47.7,40,1.6,3,U,U+1.1,dkM);Q.part(teal,1.64,.06,3.04,47.7,U+1.13,40);
-   // the split-level lab (east): a raised deck (1.6 m) with tanks, reached by its own ramp; benches below
+   yield; // the split-level lab (east): a raised deck (1.6 m) with tanks, reached by its own ramp; benches below
    wl(Q,s,16,16.5,.5,16,U,[[3,9,'d']],wU,teal);wl(Q,s,16,48.5,0,.5,U,[[20,25,'d']],wU,teal);
    Q.box(36,48.5,.5,16,U-.4,U+1.6,fU);Q.ramp(30,36,5,11,U,U,U+1.6,'x',1,fU,{ns:1});ed(Q,36,48.5,.5,16,U+1.6,'w',teal);
    rail(Q,36,36.2,.5,5,U+1.6);rail(Q,36,36.2,11,16,U+1.6);Q.ramp(30,36,4.8,5,U,U+1.1,U+2.7,'x',1,trM,{nw:1,ns:1});Q.ramp(30,36,11,11.2,U,U+1.1,U+2.7,'x',1,trM,{nw:1,ns:1});
    for(const [x,z] of [[41,4.5],[41,11.5],[45,8]])tank(Q,x,z,U+1.6);for(const x of [21,26])bx(Q,x,8,1.4,5,U,U+.9,bnM);
-   // ======== ROOF (command) ========
-   // the round war room (16 m across, two doors, a holo table); its wall is smooth to look at and a ring of 1 m cells to walk into
+   yield; // ======== ROOF (command) ========
+   yield; // the round war room (16 m across, two doors, a holo table); its wall is smooth to look at and a ring of 1 m cells to walk into
    {const cx=32,cz=30,r=8,hw=2.6;const gate=(x,z)=>(x<cx&&Math.abs(z-cz)<hw)||(z<cz&&Math.abs(x-cx)<hw);
     for(let j=cz-10;j<=cz+10;j++){let a=null;for(let i=cx-10;i<=cx+11;i++){const on=i<=cx+10&&Math.abs(Math.hypot(i-cx,j-cz)-r)<=.5&&!gate(i,j);
       if(on&&a==null)a=i;if(!on&&a!=null){Q.sol({k:'b',x0:a-.5,x1:i-.5,z0:j-.5,z1:j+.5,b:R,h:R+3.4,nw:1});a=null}}}
@@ -1062,11 +1073,11 @@ const MAPDEF={
     Q.sol({k:'c',cx,cz,r:2,b:R,h:R+1});Q.mesh(new THREE.CylinderGeometry(2,2,1,24),trM,cx,R+.5,cz);Q.mesh(new THREE.CylinderGeometry(1.7,1.7,.05,24),red,cx,R+1.03,cz);
     for(const k of [0,1,2])Q.mesh(new THREE.CylinderGeometry(1.2-k*.35,1.2-k*.35,.04,24,1,true),red,cx,R+1.5+k*.35,cz);
     for(let k=0;k<6;k++){const a=k/6*Math.PI*2+.4,x=cx+Math.cos(a)*5.6,z=cz+Math.sin(a)*5.6;if(gate(x,z))continue;bx(Q,x,z,.9,.9,R,R+.9,dkM);Q.part(red,.7,.04,.7,x,R+.92,z)}}
-   // the observation deck (north-west): 1.6 m up a ramp, rails round it, telescopes; looks over the city
+   yield; // the observation deck (north-west): 1.6 m up a ramp, rails round it, telescopes; looks over the city
    Q.box(-46,-30,30,46,R-.4,R+1.6,fR);ed(Q,-46,-30,30,46,R+1.6,'swe',red);Q.ramp(-41,-35,24,30,R,R,R+1.6,'z',1,fR,{ns:1});
    rail(Q,-46,-41,30,30.2,R+1.6,trM,red);rail(Q,-35,-30,30,30.2,R+1.6,trM,red);rail(Q,-46,-45.8,30.2,45.8,R+1.6,trM,red);rail(Q,-30.2,-30,30.2,45.8,R+1.6,trM,red);rail(Q,-46,-30,45.8,46,R+1.6,trM,red);
    for(const x of [-43,-38,-33]){Q.part(trM,.2,1.2,.2,x,R+2.2,44.5);Q.part(acM,.4,.4,1.4,x,R+2.9,44.6)}
-   // masts with dishes, the landing pad's markings, low walls (cover you can stand on), air handlers, an access shed
+   yield; // masts with dishes, the landing pad's markings, low walls (cover you can stand on), air handlers, an access shed
    for(const [x,z,hh] of [[-47,22,9],[44,6,7],[-22,46.5,8]]){bx(Q,x,z,.6,.6,R,R+hh,trM,NW);for(let y=R+2;y<R+hh;y+=2)Q.part(acM,1.6,.08,.08,x,y,z);Q.part(red,.7,.3,.7,x,R+hh+.15,z);Q.part(acM,1.8,1.8,.1,x,R+hh-1.5,z+.5)}
    Q.box(-4,8,22,34,R,R+.2,fR);ed(Q,-4,8,22,34,R+.2,'nswe',red);for(const [a,b,c,d] of [[-1.2,-.4,25,31],[4.4,5.2,25,31],[-.4,4.4,27.6,28.4]])Q.part(ltM,b-a,.03,d-c,(a+b)/2,R+.22,(c+d)/2);
    for(const [x,z,w,d] of [[-20,30,.8,5],[13,18,5,.8],[-26,14,5,.8],[22,11,.8,5],[40,16,5,.8],[-14,38,5,.8]]){bx(Q,x,z,w,d,R,R+1,cnM);Q.part(red,w+.02,.05,d+.02,x,R+1.02,z)}
@@ -1074,11 +1085,11 @@ const MAPDEF={
    wl(Q,s,17,23,48,48.5,R,[],wR,null,null,R+3);wl(Q,s,17,17.5,44,48,R,[],wR,null,null,R+3);wl(Q,s,22.5,23,44,48,R,[],wR,null,null,R+3);Q.box(16.8,23.2,43.8,48.5,R+3,R+3.3,wR,NW);Q.part(red,6.44,.2,.08,20,R+2.8,43.76);
    rail(Q,-44,-30,.3,.5,R,trM,red);rail(Q,-44,-30,6.5,6.7,R,trM,red);rail(Q,-44.2,-44,.3,6.7,R,trM,red);rail(Q,-14,0,42.3,42.5,R,trM,red);rail(Q,0,.2,42.3,48.5,R,trM,red)}
 
-  // the city round the arcology: flat dark towers against the sky
+  yield; // the city round the arcology: flat dark towers against the sky
   const twM=new THREE.MeshBasicMaterial({color:0x0f141c,fog:false}),twL=new THREE.MeshBasicMaterial({color:0x2a3446,fog:false});
   {const TW=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2+.2,r=95+(i*37%40),w=14+(i*13%12),h=30+(i*29%55),o=new THREE.Mesh(boxG,twM);o.scale.set(w,h,w);o.position.set(Math.cos(a)*r,h/2-4,Math.sin(a)*r);TW.push(o);
    const l=new THREE.Mesh(boxG,twL);l.scale.set(w+.2,.6,w+.2);l.position.set(o.position.x,h-6,o.position.z);TW.push(l)}mergeMeshes(G,TW)}
-  // the blast doors: a solid nobody stands on (out of the way while open), a shutter that drops, and a striped frame that flashes first
+  yield; // the blast doors: a solid nobody stands on (out of the way while open), a shutter that drops, and a striped frame that flashes first
   D.doors=DR.map(({r,b,t},i)=>{const s={k:'b',x0:r[0],x1:r[1],z0:r[2],z1:r[3],b:1e10,h:t,nw:1,b0:b,nr:1};D.SL.push(s);
    const ax=r[1]-r[0]>=r[3]-r[2],w=ax?r[1]-r[0]:r[3]-r[2],cx=(r[0]+r[1])/2,cz=(r[2]+r[3])/2,hh=t-b;
    const c=new THREE.Mesh(boxG,trM);c.scale.set(r[1]-r[0],hh,r[3]-r[2]);c.position.set(cx,(b+t)/2,cz);c.visible=false;G.add(c);c.updateMatrixWorld();
@@ -1098,19 +1109,73 @@ const MAPDEF={
   D.chunk=m=>{const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();const c=g.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(new THREE.Matrix4().makeRotationY(m.rotation.y)).multiply(m.scale).add(m.position);
    if(ramps.some(r=>inR(c.x,c.z,r,.8)))return 99;const lv=m.material===fU||m.material===fR?1:null; // (the upper floor and the roof's slabs: ceilings too, never hidden)
    if(Math.abs(c.x)<17&&Math.abs(c.z)<17)return 98;const cl=(v,n)=>Math.max(0,Math.min(n,Math.floor(v)));return (lv??cl((c.y-.5)/5,2))*4+cl((c.z+50)/50,1)*2+cl((c.x+50)/50,1)};
-  B.done();addSpawnersL(D,G);
-  // the doors' routing nodes (blocked while a door is shut); the merged meshes by level and quarter (hidden two levels away; round the atrium and the ramps always shown)
-  {const NV=D.NV;for(const d of D.doors){d.nd=[];const [x0,x1,z0,z1]=d.r;for(let x=Math.ceil(x0-.5);x<=Math.floor(x1+.5);x++)for(let z=Math.ceil(z0-.5);z<=Math.floor(z1+.5);z++){const i=Math.round(x-NV.x0),j=Math.round(z-NV.z0);if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;for(let n=NV.cs[c];n<NV.cs[c+1];n++)if(NV.H[n]>d.b-.4&&NV.H[n]<d.b+1.5)d.nd.push(n)}}}
+  yield*B.done();addSpawnersL(D,G);
+  yield; // the doors' routing nodes (blocked while a door is shut); the merged meshes by level and quarter (hidden two levels away; round the atrium and the ramps always shown)
+  D.after=function*(){const NV=D.NV;for(const d of D.doors){d.nd=[];const [x0,x1,z0,z1]=d.r;for(let x=Math.ceil(x0-.5);x<=Math.floor(x1+.5);x++)for(let z=Math.ceil(z0-.5);z<=Math.floor(z1+.5);z++){const i=Math.round(x-NV.x0),j=Math.round(z-NV.z0);if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;for(let n=NV.cs[c];n<NV.cs[c+1];n++)if(NV.H[n]>d.b-.4&&NV.H[n]<d.b+1.5)d.nd.push(n)}}};
   D.cull=()=>{const Lp=Math.max(0,Math.min(2,Math.floor((cam.position.y-.6)/5)));if(Lp===D.cLp)return;D.cLp=Lp;
    for(const m of G.children){const k=m.userData.ck;if(k==null||k>=98)continue;m.visible=Math.abs((k>>2)-Lp)<=1}}}};
+// ---------- building (GA v0.19.1): everything heavy is a job, a generator that pauses every few steps. The menu needs only the picked map's look; the rest is
+// built behind the menu a slice at a time (`bgRun`, from frame()), and whatever a match needs and isn't there yet is finished at once behind the
+// "Preparing map" note (`prep`). A map: its look (then it is in MAPC and can be shown), its routing (then D.ok: it can be played).
 const MAPC={};let MAP=null,OB=[],obMeshes=[],HIVES=[];
-function useMap(id){if(!MAPC[id]){const G=still(new THREE.Group()),D={id,OB:[],ob:[],G};MAPDEF[id](G,D);scene.add(G);lazyG(D.hiveGrp);O3U.call(G,true);lazyC(G);MAPC[id]=D}
- for(const k in MAPC)MAPC[k].G.visible=k===id;MAP=MAPC[id];OB=MAP.OB;obMeshes=MAP.ob;HIVES=MAP.hives;
+const JB={},BG={max:0,n:0,all:0,L:null,k:'',slow:[]};let RUSH=0; // the jobs; test counts; RUSH: a job is being finished at once (it waits for nothing)
+function*mapJob(id){const G=still(new THREE.Group()),D={id,OB:[],ob:[],G};yield*MAPDEF[id](G,D);yield;scene.add(G);lazyG(D.hiveGrp);O3U.call(G,true);lazyC(G);G.visible=false;yield;
+ MAPC[id]=D;yield;for(let i=0;i<D.ob.length;i++){if(i%48===47)yield;obB(D.ob[i])}
+ const sg=solSig(D);let r=CA.get('m-'+id);while(r===undefined&&!RUSH){yield 1;r=CA.get('m-'+id)} // 1: waiting, come back next frame
+ if(r&&(yield*CA.ok(r,sg,D))){D.NV=navOf(D,r.a);if(r.g)D.lG=r.g;D.hit=1;if(D.doors)yield*D.after()}
+ else{D.NV=yield*buildNav(D);if(D.after)yield*D.after();yield;yield*CA.keep('m-'+id,sg,D)}
+ CA.drop('m-'+id);D.ok=1}
+const JOBS={m:mapJob,p:id=>pylJob(MAPC[id]),w:id=>warmJob(id),f:q=>flyJob(MAPC[q.slice(0,-1)],+q.slice(-1)),b:()=>picJob()};
+const jobOf=k=>JB[k]||(JB[k]={g:JOBS[k[0]](k.slice(2)),ok:0}),jobOk=k=>!!JB[k]&&JB[k].ok===1;
+function finish(k){const j=jobOf(k);if(j.ok)return;RUSH++;try{while(!j.g.next().done);j.ok=1}finally{RUSH--}}
+// what is left, in order: the Barracks picture (its place on the menu is empty until then), the picked map, what every fight needs on the graphics chip, the range, the other maps, pylons, flight grids
+function bgList(){const a=SET.map,O=Object.keys(MAPS).filter(id=>MAPS[id].on&&id!==a),A=[a,'practice',...O];BG.k=a;return BG.L=['b-','m-'+a,'p-'+a,'w-','w-'+a,...A.slice(1).flatMap(id=>['m-'+id,'w-'+id]),...A.slice(1).map(id=>'p-'+id),...A.flatMap(id=>['f-'+id+'0','f-'+id+'1'])]}
+function bgRun(ms){if(ASLEEP||PREP||BG.all||state==='play'||state==='paused'||state==='pick')return;const t0=performance.now();let t=t0;if(BG.k!==SET.map)bgList();
+ for(let n=0;n<4000;n++){while(BG.L.length&&jobOf(BG.L[0]).ok)BG.L.shift();if(!BG.L.length){if(BG.k===SET.map)BG.all=1;break}
+  const k=CU.on&&BG.L[0]==='b-'?BG.L[1]:BG.L[0],j=jobOf(k);if(!k||j.ok)break;const r=j.g.next(),t1=performance.now();if(r.done)j.ok=1;if(t1-t>8)BG.slow.push([k,Math.round(t1-t)]);t=t1;if(r.value===1||t-t0>=ms)break}
+ BG.n++;BG.max=Math.max(BG.max,t-t0);if(MAP.id!==SET.map&&MAPC[SET.map]&&state==='menu')pickMap()}
+function useMap(id){finish('m-'+id);showMap(id)}
+function showMap(id){for(const k in MAPC)MAPC[k].G.visible=k===id;MAP=MAPC[id];OB=MAP.OB;obMeshes=MAP.ob;HIVES=MAP.hives;
  scene.background.setHex(MAP.sky);scene.fog.color.setHex(MAP.sky);[scene.fog.near,scene.fog.far]=MAP.fog||[18,75];hemi.color.setHex(MAP.hemi[0]);hemi.groundColor.setHex(MAP.hemi[1]);sun.color.setHex(MAP.sunC);showSpawners(SET.foe)}
+// a map picked on the menu: shown at once if its look is there, else as soon as it is (it goes to the front of the queue)
+function pickMap(){if(state==='play'||state==='paused')return;if(MAPC[SET.map]){showMap(SET.map);resetHaz()}else showSpawners(SET.foe)}
+// before a match: go() at once if the map is all there, else the note, painted before the page is kept busy, and up for at least 0.3 s so it can be read
+let PREP=0;const mapReady=id=>['m-'+id,'w-','w-'+id].every(jobOk);
+function prep(id,go){if(PREP)return;if(mapReady(id))return go();PREP=1;const t0=performance.now(),soon=f=>setTimeout(f,30);$('prepN').textContent=id==='practice'?'Practice range':MAPS[id].name;$('prep').style.display='grid';
+ const end=()=>{PREP=0;$('prep').style.display='none';go()},run=()=>{for(const k of ['m-'+id,'w-','w-'+id])finish(k);setTimeout(end,Math.max(0,300-(performance.now()-t0)))};
+ let n=0;const wait=()=>{if(!jobOk('m-'+id)&&CA.get('m-'+id)===undefined&&++n<8)return soon(wait);run()};requestAnimationFrame(()=>requestAnimationFrame(()=>soon(wait)))}
+// a job's meshes drawn once each, alone, into a 4 x 4 picture with the arena's own lights and fog: their shapes, pictures and shaders are then on the graphics chip,
+// so nothing stalls when a map is shown or a match starts. id: one map; '': everything else
+const WM={t:new THREE.WebGLRenderTarget(4,4),d:new Set()};
+function*warmJob(id){const L=[],maps=new Set(Object.values(MAPC).map(D=>D.G)),add=o=>{if((o.isMesh||o.isPoints||o.isLine||o.isSprite)&&o.material&&o.geometry&&(o.geometry.attributes.position||o.isSprite))L.push(o)};
+ if(id)MAPC[id].G.traverse(add);else for(const c of scene.children)if(!maps.has(c))c.traverse(add);yield;
+ for(const o of L){const k=o.geometry.uuid+[].concat(o.material).map(m=>m.uuid)+(o.isInstancedMesh?'i':'');if(WM.d.has(k))continue;WM.d.add(k);
+  const c=scene.children,v=o.visible,f=o.frustumCulled,bg=scene.background,kids=o.children;scene.children=[hemi,sun,o];o.children=[];o.visible=true;o.frustumCulled=false;scene.autoUpdate=false;scene.background=null;
+  try{renderer.setRenderTarget(WM.t);renderer.render(scene,cam)}finally{renderer.setRenderTarget(null);scene.children=c;o.children=kids;o.visible=v;o.frustumCulled=f;scene.autoUpdate=true;scene.background=bg}yield}}
+// ---- kept between launches (IndexedDB `ga-cache`): each map's routing (and The Spire's lava map), and the start menu's Barracks picture. Every key starts with the
+// version, so a new one builds its own and clears the old; a record also carries a mark of the map's solids and a checksum, and one that doesn't fit is
+// built again. Nothing ever waits on it for more than a moment, and any failure (private browsing, a full disk, a damaged record) just means building.
+function solSig(D){let h=2166136261;const f=v=>{h=Math.imul(h^(v*1000|0),16777619)};for(const v of D.ext)f(v);f(D.g0);for(const s of D.SL){f(s.k.charCodeAt(0));for(const k of ['x0','x1','z0','z1','cx','cz','r','h','h0','h1','b0','up'])f(+s[k]||0);f(s.b<1e9?s.b:-7);f((s.nw?1:0)+(s.ax==='z'?2:0)+(s.py?4:0))}return h>>>0}
+const CA=(()=>{const V=GA_VERSION+'|',R={},NVK={cs:Int32Array,H:Float32Array,ramp:Uint8Array,cell:Int32Array,es:Int32Array,ed:Int32Array,dg:Uint8Array,rs:Int32Array,rd:Int32Array,wall:Uint8Array,edge:Uint8Array};let swept=0;
+ const db=new Promise(ok=>{setTimeout(()=>ok(null),1500);try{const q=indexedDB.open('ga-cache',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onblocked=()=>ok(null);q.onerror=e=>{e.preventDefault();ok(null)};
+  q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>d.close();if(!d.objectStoreNames.contains('k')){d.close();try{indexedDB.deleteDatabase('ga-cache')}catch(e){}ok(null)}else ok(d)}}catch(e){ok(null)}});
+ const sum=a=>{const b=a.BYTES_PER_ELEMENT===4?new Int32Array(a.buffer,a.byteOffset,a.length):a;let h=b.length|0;for(let i=0;i<b.length;i++)h=Math.imul(h,31)+b[i]|0;return h};
+ const C={hit:0,miss:0,err:0,
+  // undefined: still being read; null: nothing there
+  get(k){if(!(k in R)){R[k]=undefined;const done=v=>{if(R[k]===undefined)R[k]=v===undefined?null:v};setTimeout(()=>done(null),1500);
+    db.then(d=>{if(!d)return done(null);const q=d.transaction('k').objectStore('k').get(V+k);q.onsuccess=()=>done(q.result);q.onerror=e=>{e.preventDefault();done(null)}}).catch(()=>{C.err++;done(null)})}return R[k]},
+  drop(k){R[k]=null},
+  put(k,v){db.then(d=>{if(!d)return;const t=d.transaction('k','readwrite'),S=t.objectStore('k');t.onerror=t.onabort=e=>{C.err++;e.preventDefault()};S.put(v,V+k);if(!swept){swept=1;const q=S.getAllKeys();q.onsuccess=()=>{for(const o of q.result)if(!String(o).startsWith(V))S.delete(o)}}}).catch(()=>{C.err++})},
+  sum,
+  *ok(r,sg,D){try{const a=r.a,n=a.H.length,E=a.ed.length;let ok=r.sg===sg&&n>0&&a.cs[a.cs.length-1]===n&&a.es[n]===E&&a.es.length===n+1&&a.rs.length===n+1&&a.wall.length===n&&a.edge.length===n&&a.ramp.length===n&&a.cell.length===n&&a.rd.length===E&&a.dg.length===E&&!!r.g===(D.haz==='lavarise');
+    if(ok)for(const k in NVK){if(!(a[k] instanceof NVK[k])||sum(a[k])!==r.s[k]){ok=false;break}yield}
+    if(ok&&r.g)ok=r.g.g instanceof Float32Array&&sum(r.g.g)===r.s.g&&r.g.max>0;C[ok?'hit':'miss']++;return ok}catch(e){C.err++;return false}},
+  *keep(k,sg,D){const a={},s={};for(const q in NVK){a[q]=D.NV[q];s[q]=sum(a[q]);yield}if(D.lG)s.g=sum(D.lG.g);yield;const r={sg,a,s,g:D.lG||null};if(D.NV.w0)return;C.put(k,r)}};
+ return C})();
 function showSpawners(foe){if(!MAP)return;MAP.hiveGrp.visible=foe==='bloomhost';pylSet(foe==='axiarchs')}
 const PY=[],PYC={hp:500,sh:200,scrap:[40,15],R:12,dy:6,k:3,bias:.65,near:[2.6,10],ok:0,warps:0,near1:0};let DYK=0,RDK=0;const RDG=[],RDC={hold:20,warn:1.4,rise:.3,h:2.7,r:.75,n:5,gap:1.05,small:1.2,big:2.25,max:4,clear:3.5}; // the pylons standing on this map (whole or broken); DYK: changes whenever something the routes go round does
-for(const id in MAPS)if(MAPS[id].on)useMap(id); // every map is built once at startup: picking one only shows it
-useMap('practice');useMap(SET.map);onPick=()=>{if(state!=='play'&&state!=='paused'){useMap(SET.map);resetHaz()}};
+finish0('m-'+SET.map);showMap(SET.map);CA.get('m-'+SET.map);CA.get('pic');onPick=pickMap;
+function finish0(k){const j=jobOf(k),id=k.slice(2);while(!MAPC[id])j.g.next()} // at startup: only as far as the map can be shown
 // first-person guns: flat, crisp shapes with the Last Fist blue stripe; one model per gun, only the active one shown
 const gun=new THREE.Group(),GM={};
 const gm=M(0x2b3138),gd=M(0x15181c),gl=M(0x4a525c),pilotM=new THREE.MeshBasicMaterial({color:0xff9a3d});
@@ -1526,12 +1591,15 @@ let pyG=null;const pyRM=new THREE.MeshBasicMaterial({color:S_UP,side:THREE.Doubl
 function floorRing(x,z,y,R,w){const v=[],N=96;let p=null;for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,cx=Math.cos(a),cz=Math.sin(a),q=[R-w,R].map(r=>{const X=x+cx*r,Z=z+cz*r,f=floorL(X,Z,y+1);return Math.abs(f-y)<1.6&&MAP.inArena(X,Z,.1)&&!solidAt(X,f+.3,Z)?[X,f+.035,Z]:null}),k=q[0]&&q[1]&&Math.abs(q[0][1]-q[1][1])<.3?q:null;
   if(k&&p&&Math.abs(k[0][1]-p[0][1])<.55)v.push(...p[0],...p[1],...k[1],...p[0],...k[1],...k[0]);p=k}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(v),3));return g}
-function pylBuild(M){if(M.PY||!M.pyS)return;if(!pyG){const L=[0,1,2].map(pylArt),C=[0,1].map(pylCap),g=(l,f,d)=>artGeo([[l,ARZ]],AX.line,.04,f,d);pyG={b:L.map(l=>[0,1].map(f=>[0,1].map(d=>g(l,f,d)))),c:C.map(l=>[0,1].map(f=>[0,1].map(d=>g(l,f,d)))),w:C.map((l,k)=>[0,1].map(d=>g(L[k].concat(l),1,d)))}}
- const M0=MAP;MAP=M;M.PY=M.pyS.map(s=>{const g=new THREE.Group();g.position.set(s.cx,s.b0,s.cz);const b=new THREE.Mesh(pyG.b[0][0][0],em(0)),c=new THREE.Mesh(pyG.c[0][0][0],em(0)),r=new THREE.Mesh(floorRing(s.cx,s.cz,s.b0,PYC.R,.3),pyRM);g.add(b,c);g.visible=r.visible=false;scene.add(g,r);still(r).updateMatrixWorld();r.updateMatrixWorld=noUp;g.updateMatrixWorld=artVis;
-  const cv=new THREE.Mesh(cylG,stoneM),e={py:1,type:'pylon',T:PYT,M,s,g,b,c,r,cv,x:s.cx,z:s.cz,y:s.b0,hp:PYC.hp,sh:PYC.sh,shMax:PYC.sh,shT:9,rise:1,hits:[cv],a:{lod:0},sb:{visible:false,position:new THREE.Vector3(s.cx,s.b0+4.95,s.cz),quaternion:cam.quaternion},fill:{scale:{x:.001}},bw:1.7,st:-1};cv.userData.e=e;return e});MAP=M0}
+function*pylGeo(){const L=[],C=[],g=(l,f,d)=>artGeo([[l,ARZ]],AX.line,.04,f,d),q={b:[],c:[],w:[]};for(const i of [0,1,2]){L.push(pylArt(i));yield}for(const i of [0,1]){C.push(pylCap(i));yield}
+ for(const [k,A] of [['b',L],['c',C]])for(const l of A){const o=[];for(const f of [0,1]){const p=[];for(const d of [0,1]){p.push(g(l,f,d));yield}o.push(p)}q[k].push(o)}
+ for(let k=0;k<2;k++){const o=[];for(const d of [0,1]){o.push(g(L[k].concat(C[k]),1,d));yield}q.w.push(o)}return q}
+let pyJ=null;function*pylJob(M){if(!pyG){pyJ=pyJ||pylGeo();for(;;){const r=pyJ.next();if(r.done){pyG=pyG||r.value;break}yield}}
+ const one=s=>{const M0=MAP;MAP=M;const g=new THREE.Group();g.position.set(s.cx,s.b0,s.cz);const b=new THREE.Mesh(pyG.b[0][0][0],em(0)),c=new THREE.Mesh(pyG.c[0][0][0],em(0)),r=new THREE.Mesh(floorRing(s.cx,s.cz,s.b0,PYC.R,.3),pyRM);g.add(b,c);g.visible=r.visible=false;scene.add(g,r);still(r).updateMatrixWorld();r.updateMatrixWorld=noUp;g.updateMatrixWorld=artVis;
+  const cv=new THREE.Mesh(cylG,stoneM),e={py:1,type:'pylon',T:PYT,M,s,g,b,c,r,cv,x:s.cx,z:s.cz,y:s.b0,hp:PYC.hp,sh:PYC.sh,shMax:PYC.sh,shT:9,rise:1,hits:[cv],a:{lod:0},sb:{visible:false,position:new THREE.Vector3(s.cx,s.b0+4.95,s.cz),quaternion:cam.quaternion},fill:{scale:{x:.001}},bw:1.7,st:-1};cv.userData.e=e;MAP=M0;return e},L=[];for(const s of M.pyS){L.push(one(s));yield}M.PY=L}
 // how it stands: whole or a stump (its solid, the cover its body gives)
 function pylSolid(e){const s=e.s,h=e.hp>0?4.2:.85;s.b=e.y;s.h=e.y+h;e.cv.position.set(e.x,e.y+h/2,e.z);e.cv.scale.set(s.r,h,s.r);e.cv.updateMatrixWorld();obB(e.cv);const i=e.M.ob.indexOf(e.cv);if(i<0)e.M.ob.push(e.cv)}
-function pylSet(on){for(const e of PY){e.s.b=1e10;e.g.visible=e.r.visible=false;const i=e.M.ob.indexOf(e.cv);if(i>=0)e.M.ob.splice(i,1)}if(PY.length||on)DYK++;PY.length=0;if(on&&PYC.ok&&MAP.PY){PY.push(...MAP.PY);pylWave(1)}}
+function pylSet(on){for(const e of PY){e.s.b=1e10;e.g.visible=e.r.visible=false;const i=e.M.ob.indexOf(e.cv);if(i>=0)e.M.ob.splice(i,1)}if(PY.length||on)DYK++;PY.length=0;if(on&&PYC.ok){finish('p-'+MAP.id);PY.push(...MAP.PY);pylWave(1)}}
 // a new wave (or a new run, all: 1): the broken ones stand again; a run starts with all whole
 function pylWave(all){for(const e of PY){if(e.hp<=0||all){if(!all){burst(e.x,e.y+2,e.z,0xe8d596,14,6);PYC.back=(PYC.back||0)+1}e.hp=PYC.hp;e.sh=e.shMax;e.shT=9;if(all)e.nb=0}pylSolid(e);e.g.visible=e.r.visible=true}}
 const inField=e=>{if(AXC.length&&!e.T.carr)for(const c of AXC)if(c.hp>0&&!(c.frz>0)&&Math.hypot(e.x-c.x,e.z-c.z)<NAX.carr.R&&c.y-e.y>-1&&c.y-e.y<NAX.carr.dy)return c;for(const p of PY)if(p.hp>0&&Math.hypot(e.x-p.x,e.z-p.z)<PYC.R&&Math.abs(e.y-p.y)<PYC.dy)return p;return null};
@@ -2450,16 +2518,21 @@ function beamTick(e,dt,C){const B=e.bm;B.t-=dt;
 // flyer has no straight way. Movement itself (`flyMove`) tests the solids exactly, so nobody ever enters a wall, a floor or a shut blast door.
 // Never stuck, never hidden: a flyer that hasn't seen you for FLY.lost s, or can't get on for FLY.stuck s, comes back at a free spot 8 to 22 m from you by air.
 const FLY={top:9,r:[.42,.9],step:6000,every:1.4,lost:12,stuck:3,max:26},FLYS={moved:0,why:{},dives:0,hits:0,climb:9,fields:0};
-function flyGrid(big){const M=MAP,k=big?1:0,A=M.FV||(M.FV=[]);let G=A[k];
- if(!G){const [x0,x1,z0,z1]=M.ext,p=FLY.r[k]+.06,nx=Math.round(x1-x0)+1,nz=Math.round(z1-z0)+1;let top=0;for(const s of M.SL)if(s.b<1e9)top=Math.max(top,s.k==='r'?Math.max(s.h0,s.h1):s.h);
-  const y0=M.g0+.5,ny=Math.ceil(Math.min(top,16)+FLY.top-y0),bl=new Uint8Array(nx*ny*nz),dr=[];G={x0,y0,z0,nx,ny,nz,bl,dist:new Int16Array(nx*ny*nz).fill(NOPATH),d2:new Int16Array(nx*ny*nz),q:new Int32Array(nx*ny*nz),t:-9,job:null,dr,dk:'',M};
-  for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){const o=(k*nx+i)*ny;if(!M.inArena(x0+i,z0+k,p))bl.fill(1,o,o+ny);else{for(let j=0;j<ny&&y0+j<M.g0+p;j++)bl[o+j]=1;bl[o+ny-1]=1}if(!i||!k||i===nx-1||k===nz-1)bl.fill(1,o,o+ny)} // (GA v0.14.3) closed on every side: the search needs no edge checks
+// (GA v0.19.1) made ahead behind the menu too (`flyJob`, kept in M.FP). That one has every pylon whole and none counted in its height, so it is taken only where a new one would be
+// the same; otherwise it is made on the first ask, as before
+function flyTop(M,live){let top=0;for(const s of M.SL)if(s.b<1e9&&(live||!s.py))top=Math.max(top,s.k==='r'?Math.max(s.h0,s.h1):s.h);return Math.ceil(Math.min(top,16)+FLY.top-(M.g0+.5))}
+function*flyJob(M,k){const G=yield*flyMake(M,k,0);(M.FP=M.FP||[])[k]=G}
+function*flyMake(M,k,live){const [x0,x1,z0,z1]=M.ext,p=FLY.r[k]+.06,nx=Math.round(x1-x0)+1,nz=Math.round(z1-z0)+1;
+  const y0=M.g0+.5,ny=flyTop(M,live),bl=new Uint8Array(nx*ny*nz),dr=[],G={x0,y0,z0,nx,ny,nz,bl,dist:new Int16Array(nx*ny*nz).fill(NOPATH),d2:new Int16Array(nx*ny*nz),q:new Int32Array(nx*ny*nz),t:-9,job:null,dr,dk:'',M};
+  yield;for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){if(!i)yield;const o=(k*nx+i)*ny;if(!M.inArena(x0+i,z0+k,p))bl.fill(1,o,o+ny);else{for(let j=0;j<ny&&y0+j<M.g0+p;j++)bl[o+j]=1;bl[o+ny-1]=1}if(!i||!k||i===nx-1||k===nz-1)bl.fill(1,o,o+ny)} // (GA v0.14.3) closed on every side: the search needs no edge checks
   const put=(s,b,f)=>{const [a0,a1,c0,c1]=s.k==='c'?[s.cx-s.r,s.cx+s.r,s.cz-s.r,s.cz+s.r]:[s.x0,s.x1,s.z0,s.z1];
    for(let k=Math.max(0,Math.ceil(c0-p-z0));k<=Math.min(nz-1,Math.floor(c1+p-z0));k++)for(let i=Math.max(0,Math.ceil(a0-p-x0));i<=Math.min(nx-1,Math.floor(a1+p-x0));i++){const x=x0+i,z=z0+k;if(!sIn(s,x,z,p))continue;
     const t=s.k==='r'?Math.max(sTop(s,x,z),sTop(s,x-p,z),sTop(s,x+p,z),sTop(s,x,z-p),sTop(s,x,z+p)):s.h;for(let j=Math.max(0,Math.ceil(b-p-y0));j<=Math.min(ny-1,Math.floor(t+p-y0));j++)f((k*nx+i)*ny+j)}};
-  for(const s of M.SL)if(s.py)put(s,s.b0,n=>bl[n]=1);else if(s.b<1e9&&!(M.doors&&s.b0!=null))put(s,s.b,n=>bl[n]=1);
+  let w7=0;for(const s of M.SL){if(++w7%8===0)yield;if(s.py)put(s,s.b0,n=>bl[n]=1);else if(s.b<1e9&&!(M.doors&&s.b0!=null))put(s,s.b,n=>bl[n]=1)}
   if(M.doors)for(const d of M.doors){const L=[],[a,b,c,e]=d.r;put({k:'b',x0:a,x1:b,z0:c,z1:e,h:d.t},d.b,n=>{if(!bl[n])L.push(n)});dr.push([d,L])}
-  G.put=put;G.rl=[];A[k]=G}
+  G.put=put;G.rl=[];return G}
+function flyGrid(big){const M=MAP,k=big?1:0,A=M.FV||(M.FV=[]);let G=A[k];
+ if(!G){const p=M.FP&&M.FP[k];if(p&&p.ny===flyTop(M,1)&&M.pyS.every(s=>s.h===s.b0+4.2))G=p;else{const g=flyMake(M,k,1);for(;;){const r=g.next();if(r.done){G=r.value;break}}}A[k]=G}
  if(G.rk!==RDK){G.rk=RDK;for(const n of G.rl)G.bl[n]=0;G.rl.length=0;for(const q of RDG)if(q.up)for(const c of q.C)G.put(c,q.y,n=>{if(!G.bl[n]){G.bl[n]=1;G.rl.push(n)}});G.t=-9}
  if(M.doors&&G.dk!==LK.key){G.dk=LK.key;for(const [,L] of G.dr)for(const n of L)G.bl[n]=0;for(const [d,L] of G.dr)if(d.cl)for(const n of L)G.bl[n]=1;G.t=-9}
  return G}
@@ -4290,10 +4363,11 @@ function ftTick(dt){const S=FT.L[FT.i];if((FT.t+=dt)>S[1]){ftGo(FT.i+1);if(!FT.o
  const e=FT.e;if(e){const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz)||1;if(!e.bur&&!(e.T.fly&&e.st==='dive')){const lob=curGun().lob&&firing?d*.004:0,w=Math.atan2(-dx,-dz),k=e.T.fly?Math.min(1,dt*5):1;P.yaw+=Math.atan2(Math.sin(w-P.yaw),Math.cos(w-P.yaw))*k;P.pitch+=(Math.max(-.6,Math.min(1.2,Math.atan2((e.y||0)+e.T.size*(e.lf&&!e.T.boss?1.4:1)-P.y-P.eh,d)))+lob-P.pitch)*k}}
  const f=FT.L[FT.i][3];if(f)f(FT.t)}
 function openPr(){if(!PR.on||state!=='play')return;ftStop();state='paused';dropInputs();try{document.exitPointerLock()}catch(e){}showPr();$('prp').style.display='grid'}
-function startPractice(){initAudio();PR.on=true;useMap('practice');reset();PR.D=[];clearRange();Object.assign(PR,{sh:true,ua:true,walk:0,slot:1});
+function startPractice(){initAudio();prep('practice',practiceGo)}
+function practiceGo(){PR.on=true;useMap('practice');reset();PR.D=[];clearRange();Object.assign(PR,{sh:true,ua:true,walk:0,slot:1});
  for(const [d,x] of [[5,-3],[15,-4.5],[30,-6],[60,-7]])makeTarget(x,34-Math.sqrt(d*d-x*x),{d});makeTarget(11,34-12,{amp:3.5,v:2.5});makeTarget(10.5,34-26,{amp:4.5,v:5});
  state='play';toParent('match-start');$('ov').style.display='none';banner(touch?'Setup: guns and enemies':'T: guns and enemies',2.5);if(!touch&&!noLock)lock()}
-function leavePractice(){$('pz').style.display=$('prp').style.display='none';dropInputs();clearRange();reset();PR.on=false;useMap(SET.map);resetHaz();toMenu();toParent('match-end')}
+function leavePractice(){$('pz').style.display=$('prp').style.display='none';dropInputs();clearRange();reset();PR.on=false;toMenu();pickMap();toParent('match-end')}
 {const pick=(id,f)=>$(id).addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){f(b.dataset.v);showPr()}});
  pick('prS',v=>PR.slot=+v);pick('prF',v=>PR.f=v);pick('prM',v=>PR.walk=+v);pick('prG',v=>prGun(v,PR.slot));pick('prK',eqTake);pick('prE',v=>spawnDummy(v));
  $('prH').addEventListener('click',()=>{setShields(!PR.sh);showPr()});$('prA').addEventListener('click',()=>{PR.ua=!PR.ua;L.slots.forEach(fillAll);showPr()});$('prC').addEventListener('click',()=>{clearRange();showPr()});
@@ -4304,12 +4378,13 @@ $('pbtn').addEventListener('click',e=>{e.stopPropagation();pauseGame()});
 $('resume').addEventListener('click',resumeGame);
 $('pzSet').addEventListener('click',()=>{$('pz').style.display='none';openSet(()=>{$('pz').style.display='grid'})});
 $('quit').addEventListener('click',quitGame);
-function startMatch(){initAudio();PR.on=false;UNW.from=UNW.wave;STAT0=cuOpenAll();useMap(SET.map);reset();foe=SET.foe;showSpawners(foe);state='play';toParent('match-start');$('ov').style.display=$('sum').style.display='none';if(!touch&&!noLock)lock()}
+function startMatch(){initAudio();prep(SET.map,matchGo)}
+function matchGo(){PR.on=false;UNW.from=UNW.wave;STAT0=cuOpenAll();useMap(SET.map);reset();foe=SET.foe;showSpawners(foe);state='play';toParent('match-start');$('ov').style.display=$('sum').style.display='none';if(!touch&&!noLock)lock()}
 $('go').addEventListener('click',startMatch);
 $('smR').addEventListener('click',sumTap(()=>{SET.map=SUM.d.map;SET.foe=SUM.d.foe;startMatch()}));
 $('smC').addEventListener('click',sumTap(toMenu));
 $('smM').addEventListener('click',sumTap(()=>$('back').click())); // the game's main menu, as Back to Extinction Event does
-addEventListener('resize',()=>{VW=innerWidth;VH=innerHeight;renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+function onSize(){if(!innerWidth||!innerHeight)return;VW=innerWidth;VH=innerHeight;renderer.setSize(VW,VH);cam.aspect=VW/VH;cam.updateProjectionMatrix()}addEventListener('resize',onSize);
 // loop
 const clock=new THREE.Clock();
 let simT=0;
@@ -4457,10 +4532,10 @@ function put(el,k,v){let o=SC.get(el);if(!o)SC.set(el,o={});if(o[k]===v)return;o
  if(k==='text')el.textContent=v;else if(k[0]==='.')el.classList.toggle(k.slice(1),v);else el.style[k]=v}
 const PERF={n:0,ms:0,max:0};let FREEZE=false,READY=false,onReady=()=>toParent('ready'); // FREEZE: test hook only (?test), stops the game clock for screenshots
 let lastR=0,RC=0; // RC: frames drawn (test hook)
-function frame(){requestAnimationFrame(frame);const f0=performance.now();
+function frame(){if(!ASLEEP)requestAnimationFrame(frame);const f0=performance.now();
  const paused=state==='play'&&!touch&&!locked()&&!noLock;
  // a menu or the pause screen is up: the 3D backdrop renders at 30 fps
- if((state!=='play'||paused)&&!CU.on&&f0-lastR<31)return;lastR=f0;const dt=Math.min(.05,clock.getDelta());if(CU.on){cuFrame(FREEZE?0:dt);RC++;return}
+ if((state!=='play'||paused)&&!CU.on&&f0-lastR<31)return bgRun(4);lastR=f0;const dt=Math.min(.05,clock.getDelta());if(CU.on){cuFrame(FREEZE?0:dt);RC++;bgRun(2);return}
  put($('pause'),'display',paused?'block':'none');
  put($('pbtn'),'display',state==='play'||state==='paused'?'grid':'none');put(document.body,'.inplay',state==='play'||state==='paused'||state==='pick');
  if(state==='play'&&!paused&&!FREEZE)update(dt);else if(state!=='play'&&state!=='paused'&&state!=='pick'){P.yaw+=dt*.08;if(MAP.cam0)cam.position.set(...MAP.cam0);else cam.position.set(0,1.6,0);cam.rotation.set(.05,P.yaw,0)}
@@ -4482,7 +4557,7 @@ function frame(){requestAnimationFrame(frame);const f0=performance.now();
   put($('bban'),'display',state==='play'&&simT<BAN.t?'block':'none')} // the boss's health bar (a tick at half: its second phase) and its announcement
  SUPA=Math.max(0,SUPA-dt*2.5);put($('sup'),'opacity',state==='play'&&SUPA>0?String((RC>>1)&1?.9:.5):'0'); // a Heavy's burst: the screen's edges flash
  feelHud(dt);if(MAP.cull)MAP.cull();shakeOn(dt);renderer.render(scene,cam);shakeOff();RC++;
- if(state==='play'){const w=performance.now()-f0;PERF.n++;PERF.ms+=w;PERF.max=Math.max(PERF.max,w)}}
+ if(state==='play'){const w=performance.now()-f0;PERF.n++;PERF.ms+=w;PERF.max=Math.max(PERF.max,w)}else if(performance.now()-f0<4)bgRun(2)}
 // ---------- the Barracks (GA v0.18): the Marine on its stand, the first-person arms, the small pictures ----------
 // The Barracks draws its own small scene instead of the arena, so it costs a match nothing. Pictures (part cards, the start screen, the summary) are drawn
 // once into a canvas, at twice their size, and only again when the loadout changes.
@@ -4493,14 +4568,16 @@ const cuUse=(G,c)=>{const k=c.join();if(G.userData.pk!==k){G.userData.pk=k;cuPai
 // the Marine: a mesh a slot, the undersuit, the rifle. cuDress puts a loadout on it
 function cuMan(){const g=new THREE.Group(),m=[];for(let i=0;i<8;i++){m.push(new THREE.Mesh(undefined,cuMat));g.add(m[i])}const q=GM.rifle.clone();q.visible=true;q.matrixAutoUpdate=false;q.matrix.copy(CUGM);g.add(q);g.userData={m,q};return g}
 function cuDress(g,o){g.userData.m.forEach((m,i)=>{m.geometry=cuUse(i<7?cuPart(i,i<6?o.a[i]:0):cuBadge(o.a[2],o.e||0),o.c)})}
-const cuS=new THREE.Scene(),cuCam=new THREE.PerspectiveCamera(16,1,.5,40),cuM=cuMan(),cuSun=new THREE.DirectionalLight(0xffffff,.62),cuBG=0x313d50;
-cuS.background=new THREE.Color(cuBG);cuS.fog=new THREE.Fog(cuBG,300,400);cuS.add(new THREE.HemisphereLight(0xffffff,0x8a909c,.78),cuSun,cuM);cuSun.position.set(-3,5,6);
-const cuStand=(()=>{const b=cuB();b.L.length=0;const hx=(c,r0,r1,y0,y1,o)=>b.tu(c,[[r0,y0],[r1,y1]],{n:8,...o});hx('S',.66,.66,-.2,-.13);hx('D',.62,.56,-.13,-.02);hx('T',.585,.585,-.055,-.035,{o:.6});hx('N',.52,.5,-.02,-.004);b.tu('D',[[.36,-.003],[.355,-.0025]],{n:8,o:0});
+// (GA v0.19.1) the stage, the stand and the Marine are made when the Barracks first opens (`cuInit`), the Marine of the small pictures with the first picture (`cuInitP`)
+const cuBG=0x313d50,cuFog=new THREE.Fog(cuBG,300,400);let cuS=null,cuCam,cuM,cuStand,cuP=null,cuPM,cuPC,cuH,cuHC,cuHA,cuGS,cuGC;
+function cuInit(){if(cuS)return;cuInitP();cuS=new THREE.Scene();cuCam=new THREE.PerspectiveCamera(16,1,.5,40);cuM=cuMan();const cuSun=new THREE.DirectionalLight(0xffffff,.62);
+cuS.background=new THREE.Color(cuBG);cuS.fog=cuFog;cuS.add(new THREE.HemisphereLight(0xffffff,0x8a909c,.78),cuSun,cuM);cuSun.position.set(-3,5,6);
+cuStand=(()=>{const b=cuB();b.L.length=0;const hx=(c,r0,r1,y0,y1,o)=>b.tu(c,[[r0,y0],[r1,y1]],{n:8,...o});hx('S',.66,.66,-.2,-.13);hx('D',.62,.56,-.13,-.02);hx('T',.585,.585,-.055,-.035,{o:.6});hx('N',.52,.5,-.02,-.004);b.tu('D',[[.36,-.003],[.355,-.0025]],{n:8,o:0});
  for(let i=0;i<8;i++){const a=(i+.5)/8*Math.PI*2;b.at([Math.sin(a+Math.PI/8)*.555,-.085,Math.cos(a+Math.PI/8)*.555],[-.5,a+Math.PI/8,0],()=>{b.bolt(-.14,0,.0,.016);b.bolt(.14,0,0,.016)})}
  // the hangar wall behind: flat panels
  for(let i=-4;i<=4;i++){b.bx('wA',i*1.02,1.1,-2.2,.98,1.5,.1,{o:0});b.bx('wB',i*1.02,2.35,-2.2,.98,.9,.1,{o:0});b.bx('wB',i*1.02,.05,-2.2,.98,.5,.1,{o:0});for(const s of [-1,1])b.bx('wC',i*1.02+s*.42,1.78,-2.14,.04,.04,.02,{o:0});b.bx('wC',i*1.02,.5,-2.14,.7,.03,.02,{o:0});b.bx('wC',i*1.02,.44,-2.14,.7,.03,.02,{o:0})}
  b.bx('T',0,1.87,-2.15,9.2,.05,.04,{o:0,u:1});b.bx('wC',0,-.23,0,9.5,.05,5,{o:0});for(let i=-3;i<=3;i++)b.bx('wB',i*1.3,-.2,0,.03,.01,5,{o:0});return cuGeo(b.L,.009)})();
-{const s=new THREE.Mesh(cuStand,cuMat);cuS.add(s)}
+cuS.add(new THREE.Mesh(cuStand,cuMat));cuInitH()}
 // the arms in the player's own hands: beside the gun, never part of it (lockers show the guns alone)
 const armG=lazyG(new THREE.Group()),armR=new THREE.Mesh(undefined,em(0)),armL=new THREE.Mesh(undefined,em(0));armG.add(armR,armL);gun.add(armG);armR.matrixAutoUpdate=armL.matrixAutoUpdate=false;for(const m of [armR,armL])m.frustumCulled=false;
 function armsOn(id,R=armR,Q=armL){const h=CUH[id];R.matrix.copy(cuHM(h,0));Q.matrix.copy(cuHM(h,1));R.matrixWorldNeedsUpdate=Q.matrixWorldNeedsUpdate=true}
@@ -4510,20 +4587,26 @@ let armK=0;function armsRl(k){if(k===armK)return;armK=k;const h=CUH[curId()][1],
 function cuWear(o){const F=cuFp(o.a[3]);armR.geometry=cuUse(F[0],o.c);armL.geometry=cuUse(F[1],o.c);const t=CUC[o.c[2]][1];trimM.color.setHex(cuMix(t,0,.12));trimM.emissive.setHex(cuMix(t,0,.74));setCamo(o.w)}
 cuOk=1;cuWear(LOOK);armsOn(curId());
 // a picture: draws `s` with camera `c` into a 2D canvas (w x h, in CSS pixels), no backdrop
-const cuRT={};function cuSnap(cv,s,c,w,h){const dp=Math.min(3,Math.max(2,devicePixelRatio)),W=Math.round(w*dp),H=Math.round(h*dp),k=W+'x'+H,n=2,o=cuRT[k]||(cuRT[k]={t:new THREE.WebGLRenderTarget(W*n,H*n),b:new Uint8Array(W*H*n*n*4)}),bg=s.background;
- s.background=null;renderer.setRenderTarget(o.t);renderer.setClearColor(cuBG,0);renderer.clear();c.aspect=w/h;c.updateProjectionMatrix();renderer.render(s,c);renderer.readRenderTargetPixels(o.t,0,0,W*n,H*n,o.b);renderer.setRenderTarget(null);renderer.setClearColor(0,1);s.background=bg;
- if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}const x=cv.getContext('2d'),im=x.createImageData(W,H),D=im.data,B=o.b,rw=W*n*4;
- for(let y=0;y<H;y++)for(let i=0;i<W;i++){const a=(H*n-1-y*n)*rw+i*n*4,e=a-rw,q=(y*W+i)*4,A=B[a+3]+B[a+7]+B[e+3]+B[e+7];if(!A)continue;for(let j=0;j<3;j++)D[q+j]=(B[a+j]*B[a+3]+B[a+4+j]*B[a+7]+B[e+j]*B[e+3]+B[e+4+j]*B[e+7])/A;D[q+3]=A/4}x.putImageData(im,0,0)}
-const cuP=new THREE.Scene(),cuPM=cuMan(),cuPC=new THREE.PerspectiveCamera(14,1,.1,40),cuPS=new THREE.DirectionalLight(0xffffff,.62);cuP.fog=cuS.fog;cuP.add(new THREE.HemisphereLight(0xffffff,0x8a909c,.78),cuPS,cuPM);cuPS.position.set(-3,5,6);
+const cuRT={};function cuSnap(...a){const g=cuSnapG(...a);for(;;){const r=g.next();if(r.done)return r.value}}
+// (GA v0.19.1) in steps: the drawing, the picture read back (once: each read waits for the graphics chip), then halved a band of rows at a time
+function*cuSnapG(cv,s,c,w,h){const dp=Math.min(3,Math.max(2,devicePixelRatio)),W=Math.round(w*dp),H=Math.round(h*dp),k=W+'x'+H,n=2,Y=32,rw=W*n*4,o=cuRT[k]||(cuRT[k]={t:new THREE.WebGLRenderTarget(W*n,H*n),b:new Uint8Array(rw*n*H)}),bg=s.background;
+ s.background=null;renderer.setRenderTarget(o.t);renderer.setClearColor(cuBG,0);renderer.clear();c.aspect=w/h;c.updateProjectionMatrix();renderer.render(s,c);renderer.setRenderTarget(null);renderer.setClearColor(0,1);s.background=bg;yield;
+ if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}const x=cv.getContext('2d'),im=x.createImageData(W,H),D=im.data,B=o.b;renderer.readRenderTargetPixels(o.t,0,0,W*n,H*n,B);yield;
+ for(let y0=0;y0<H;y0+=Y){const y1=Math.min(H,y0+Y);
+  for(let y=y0;y<y1;y++)for(let i=0;i<W;i++){const a=((H-y)*n-1)*rw+i*n*4,e=a-rw,q=(y*W+i)*4,A=B[a+3]+B[a+7]+B[e+3]+B[e+7];if(!A)continue;for(let j=0;j<3;j++)D[q+j]=(B[a+j]*B[a+3]+B[a+4+j]*B[a+7]+B[e+j]*B[e+3]+B[e+4+j]*B[e+7])/A;D[q+3]=A/4}yield}
+ x.putImageData(im,0,0);return im}
+function cuInitP(){if(cuP)return;cuP=new THREE.Scene();cuPM=cuMan();cuPC=new THREE.PerspectiveCamera(14,1,.1,40);const cuPS=new THREE.DirectionalLight(0xffffff,.62);cuP.fog=cuFog;cuP.add(new THREE.HemisphereLight(0xffffff,0x8a909c,.78),cuPS,cuPM);cuPS.position.set(-3,5,6)}
 const cuLookAt=(c,y,h,x=0)=>{const d=h/2/Math.tan(c.fov*Math.PI/360);c.position.set(x,y+d*.1,d);c.lookAt(x,y,0)};
 // the Marine from the waist up (the start screen, the summary)
-function cuBust(cv,w,h){cuDress(cuPM,LOOK);const u=cuPM.userData;u.m.forEach(m=>m.visible=true);u.q.visible=true;cuPM.rotation.y=.5;cuLookAt(cuPC,1.58,.84);cuSnap(cv,cuP,cuPC,w,h)}
+function*cuBustG(cv,w,h){cuInitP();yield;for(let i=0;i<8;i++){cuUse(i<7?cuPart(i,i<6?LOOK.a[i]:0):cuBadge(LOOK.a[2],LOOK.e||0),LOOK.c);yield}cuDress(cuPM,LOOK);const u=cuPM.userData;u.m.forEach(m=>m.visible=true);u.q.visible=true;cuPM.rotation.y=.5;cuLookAt(cuPC,1.58,.84);return yield*cuSnapG(cv,cuP,cuPC,w,h)}
+function cuBust(...a){if(!jobOk('b-'))delete JB['b-'];const g=cuBustG(...a);for(;;){const r=g.next();if(r.done)return r.value}} // (a picture half made behind the menu starts over)
 // one part alone, turned to show its best side: [yaw, middle height, how much is in view, middle x]
 const CUV=[[.45,1.78,.56],[.35,1.3,.64],[.5,1.47,.72,.02],[.35,1.12,.62],[.4,.52,1.12],[Math.PI+.5,1.32,.66]];
-function cuThumb(cv,sl,o,w,h){cuDress(cuPM,o);const u=cuPM.userData,V=CUV[sl];u.m.forEach((m,i)=>m.visible=i===sl||(i===7&&sl===2));u.q.visible=false;cuPM.rotation.y=V[0];const pf=sl===5&&o.a[5]===3?1.7:sl===0&&o.a[0]===3?1.25:1;cuLookAt(cuPC,V[1]-(pf>1.5?.25:pf>1?-.05:0),V[2]*pf,V[3]||0);cuSnap(cv,cuP,cuPC,w,h)}
+function cuThumb(cv,sl,o,w,h){cuInitP();cuDress(cuPM,o);const u=cuPM.userData,V=CUV[sl];u.m.forEach((m,i)=>m.visible=i===sl||(i===7&&sl===2));u.q.visible=false;cuPM.rotation.y=V[0];const pf=sl===5&&o.a[5]===3?1.7:sl===0&&o.a[0]===3?1.25:1;cuLookAt(cuPC,V[1]-(pf>1.5?.25:pf>1?-.05:0),V[2]*pf,V[3]||0);cuSnap(cv,cuP,cuPC,w,h)}
 // the arms round a gun, as in a match
-const cuH=new THREE.Scene(),cuHC=new THREE.PerspectiveCamera(34,1,.05,20),cuHG=new THREE.Group(),cuHA=[0,1].map(()=>new THREE.Mesh(undefined,cuMat)),cuHS=new THREE.DirectionalLight(0xffffff,.62);cuH.fog=cuS.fog;cuH.add(new THREE.HemisphereLight(0xffffff,0x8a909c,.78),cuHS,cuHG);cuHS.position.set(-3,5,6);
+function cuInitH(){cuH=new THREE.Scene();cuHC=new THREE.PerspectiveCamera(34,1,.05,20);cuHA=[0,1].map(()=>new THREE.Mesh(undefined,cuMat));const cuHG=new THREE.Group(),cuHS=new THREE.DirectionalLight(0xffffff,.62);cuH.fog=cuFog;cuH.add(new THREE.HemisphereLight(0xffffff,0x8a909c,.78),cuHS,cuHG);cuHS.position.set(-3,5,6);
 {const q=GM.rifle.clone();q.visible=true;cuHG.add(q,...cuHA);cuHG.scale.setScalar(.85);cuHG.position.set(GX,GY,GZ);cuHA.forEach(m=>m.matrixAutoUpdate=false);armsOn('rifle',...cuHA);cuHC.position.set(-.1,.12,.2);cuHC.rotation.set(-.54,-.3,0,'YXZ')}
+ cuGS=new THREE.Scene();cuGC=new THREE.PerspectiveCamera(9.6,1,.05,20);{const q=GM.rifle.clone(),l=new THREE.DirectionalLight(0xffffff,.62);q.visible=true;cuGS.fog=cuFog;l.position.set(-3,5,2);cuGS.add(new THREE.HemisphereLight(0xffffff,0x8a909c,.78),l,q);cuGC.position.set(-3,1.05,-.72);cuGC.lookAt(0,-.045,-.22)}}
 function cuHand(cv,o,w,h){const F=cuFp(o.a[3]);cuHA.forEach((m,i)=>m.geometry=cuUse(F[i],o.c));cuSnap(cv,cuH,cuHC,w,h)}
 // ---- its screen
 const CUCN=['Primary','Secondary','Trim','Visor'],cuHex=i=>'#'+CUC[i][1].toString(16).padStart(6,'0'),CUSC=[['Factory',[0,7,8,10]],['Desert',[3,4,14,13]],['Night',[1,6,12,9]],['Arctic',[2,7,10,8]],['Rust',[14,0,11,13]]]; // the colour slots; the ready-made schemes
@@ -4531,7 +4614,7 @@ const CUDI='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><
 // four different colours, and never the same four again
 const cuRandom=old=>{for(;;){const a=CUC.map((_,i)=>i),c=[0,0,0,0].map(()=>a.splice(Math.random()*a.length|0,1)[0]);if(c.join()!==old.join())return c}};
 const cuTabs=[['a','Armour'],['c','Colours'],['w','Camo'],['e','Emblem']];
-function cuShow(){const P=$('bkP'),o=CU.v;P.textContent='';for(const b of $('bkT').children){const on=b.dataset.v===CU.tab;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}cuDress(cuM,o);cuUse(cuStand,o.c);cuWear(o);{const q=CU.lk;$('bkL').style.display=q?'block':'none';if(q)$('bkL').innerHTML=CULK+`<b>${q.name} is locked</b><small>${q.q[3][0].toUpperCase()+q.q[3].slice(1)}</small>`}
+function cuShow(){cuInit();const P=$('bkP'),o=CU.v;P.textContent='';for(const b of $('bkT').children){const on=b.dataset.v===CU.tab;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}cuDress(cuM,o);cuUse(cuStand,o.c);cuWear(o);{const q=CU.lk;$('bkL').style.display=q?'block':'none';if(q)$('bkL').innerHTML=CULK+`<b>${q.name} is locked</b><small>${q.q[3][0].toUpperCase()+q.q[3].slice(1)}</small>`}
  if(CU.tab==='a'){const s=cuEl('div','seg bks');CUSL.forEach(([,n],i)=>{const b=cuEl('button',CU.slot===i?'on':'',n);b.onclick=()=>{CU.slot=i;CU.v=LOOK;CU.lk=null;cuShow()};s.append(b)});P.append(s);
   const g=cuEl('div','bkg bka');CUS.forEach((S,i)=>{const b=cuEl('button','bkc'+(o.a[CU.slot]===i?' on':'')),cv=cuEl('canvas');b.append(cv,cuName(S));b.dataset.v=i;b.setAttribute('aria-pressed',o.a[CU.slot]===i);b.onclick=()=>cuTry(S,q=>{q.a[CU.slot]=i});g.append(b);cuThumb(cv,CU.slot,{a:o.a.map((v,k)=>k===CU.slot?i:v),c:o.c},84,78)});P.append(g);
   const r=cuEl('div','bkr');r.append(cuEl('span','lbl','Full set'));const q=cuEl('div','seg');CUS.forEach((S,i)=>{const on=o.a.every(v=>v===i),b=cuEl('button',on?'on':'',(cuOpen(S)?'':CULK)+S.name.split(' ')[0]);b.dataset.v=i;b.onclick=()=>cuTry(S,q=>{q.a.fill(i)});q.append(b)});r.append(q);P.append(r)}
@@ -4543,14 +4626,19 @@ function cuShow(){const P=$('bkP'),o=CU.v;P.textContent='';for(const b of $('bkT
 const CULK='<svg class="lk" viewBox="0 0 16 16" width="13" height="13" aria-label="Locked"><path fill="currentColor" fill-rule="evenodd" d="M3 7h1V5a4 4 0 0 1 8 0v2h1v8H3zm3 0h4V5a2 2 0 0 0-4 0z"/></svg>';
 function cuName(S){const n=cuEl('span','bkN'+(cuOpen(S)?'':' lkd')),k=cuOpen(S);n.innerHTML=`<b>${k?'':CULK}${S.name}</b>`+(k?'':`<small>${cuProg(S)}</small><i><u style="width:${Math.min(100,S.q[1]()/S.q[0]*100)}%"></u></i>`);return n}
 // the Assault Rifle in a camo, from the side; kept until the trim changes
-const cuGS=new THREE.Scene(),cuGC=new THREE.PerspectiveCamera(9.6,1,.05,20),cuGP={};{const q=GM.rifle.clone(),l=new THREE.DirectionalLight(0xffffff,.62);q.visible=true;cuGS.fog=cuS.fog;l.position.set(-3,5,2);cuGS.add(new THREE.HemisphereLight(0xffffff,0x8a909c,.78),l,q);cuGC.position.set(-3,1.05,-.72);cuGC.lookAt(0,-.045,-.22)}
+const cuGP={};
 function cuGunPic(i,c){const k=i+'|'+c[2];if(!cuGP[k]){for(const j in cuGP)if(j.split('|')[0]===i+'')delete cuGP[j];const cv=cuGP[k]=cuEl('canvas');setCamo(i);cuSnap(cv,cuGS,cuGC,108,38)}return cuGP[k]}
 // change the loadout: saved at once, and worn
 function cuPut(f){const o=cuClean(LOOK);f(o);LOOK=CU.v=cuOwn(cuClean(o));saveLook();CU.lk=null;cuShow()}
 // a locked item is only tried on: the Marine shows it, nothing is saved; the next tap on something of yours takes it off again
 function cuTry(it,f){if(cuOpen(it)){cuPut(f);return}const o=cuClean(LOOK);f(o);CU.v=cuClean(o);CU.lk=it;cuShow()}
-function cuSmall(){cuBust($('bkB'),150,84)}
-function openBk(){CU.on=1;CU.v=LOOK;CU.lk=null;CU.yaw=.45;CU.rest=0;CU.close=0;$('ov').style.display='none';$('bk').style.display='block';cuShow();cuSize()}
+function cuSmall(){keepPic(cuBust($('bkB'),150,84));JB['b-']={ok:1}}
+// the start menu's picture: the one kept from the last launch if the loadout is the same, else drawn in steps
+const picKey=()=>JSON.stringify(LOOK)+Math.min(3,Math.max(2,devicePixelRatio));function keepPic(im){CA.put('pic',{k:picKey(),w:im.width,h:im.height,d:im.data,s:CA.sum(im.data)})}
+function*picJob(){let r;while((r=CA.get('pic'))===undefined&&!RUSH)yield 1;const cv=$('bkB');CA.drop('pic');
+ try{if(r&&r.k===picKey()&&r.d instanceof Uint8ClampedArray&&CA.sum(r.d)===r.s){const im=new ImageData(r.d,r.w,r.h);cv.width=r.w;cv.height=r.h;cv.getContext('2d').putImageData(im,0,0);CA.pic=1;return}}catch(e){CA.err++}
+ yield;keepPic(yield*cuBustG(cv,150,84))}
+function openBk(){if(PREP)return;cuInit();if(!jobOk('b-'))delete JB['b-'];CU.on=1;CU.v=LOOK;CU.lk=null;CU.yaw=.45;CU.rest=0;CU.close=0;$('ov').style.display='none';$('bk').style.display='block';cuShow();cuSize()}
 function closeBk(){CU.on=CU.close=CU.cz=0;$('bkZ').textContent='Close-up';CU.v=LOOK;CU.lk=null;cuWear(LOOK);$('bk').style.display='none';$('ov').style.display='grid';cuSmall()}
 const cuBox={x:0,w:1,h:1};function cuSize(){const r=$('bkS').getBoundingClientRect();cuBox.x=r.left;cuBox.w=r.width;cuBox.h=VH}
 // one frame of the Barracks: the middle of the picture sits in the middle of the stage, left of the panel
@@ -4561,17 +4649,14 @@ $('bkO').addEventListener('click',openBk);$('bkX').addEventListener('click',clos
 {const S=$('bkS');let id=null,lx=0;S.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;id=e.pointerId;lx=e.clientX;CU.drag=1;try{S.setPointerCapture(id)}catch(x){}e.preventDefault()});
  S.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;CU.yaw+=(e.clientX-lx)*.0125;lx=e.clientX});const up=e=>{if(e.pointerId===id){id=null;CU.drag=0;CU.rest=2.5}};S.addEventListener('pointerup',up);S.addEventListener('pointercancel',up)}
 addEventListener('keydown',e=>{if(CU.on&&e.code==='Escape')closeBk()});addEventListener('resize',()=>{if(CU.on)cuSize()});
-// every material compiled now (all maps, both factions' spawners, guns, crate) so nothing stalls when a map is picked or a match starts
-for(const id in MAPC)MAPC[id].ob.forEach(obB);
-PYC.ok=1;for(const id in MAPC)pylBuild(MAPC[id]);showSpawners(SET.foe);
-{const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});renderer.compile(scene,cam);hid.forEach(o=>o.visible=false);
- for(const id in MAPC){useMap(id);renderer.render(scene,cam)}useMap(SET.map)} // and each map drawn once while hidden, so its first showing has nothing left to upload
+PYC.ok=1;showSpawners(SET.foe);
 for(const m of [pyRM,axVR,rdM,rdK,ringM,lgM,podMkM,metRingM,metDiscM,blastM,...SPL.map(s=>s.o.material)])Object.assign(m,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); // flat marks on the ground
-showLoad();cuSmall();frame();
-// shown once, when it is ready: the first frame is drawn, then the menu and the arena fade in together
-requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.add('ready');
- const done=()=>{if(READY)return;READY=true;onReady()};$('ov').addEventListener('transitionend',ev=>{if(ev.propertyName==='opacity')done()},{once:true});setTimeout(done,1500)}));
-if(/[?&]test\b/.test(location.search))window.GA={armsRl,CU,CUS,CUC,CUH,CUP,CUGM,cuHM,cuClean,cuPart,cuFp,cuUse,cuPal,cuPaint,cuPut,cuShow,CUW,CUE,STAT,statKill,saveStat,cuOpen,cuOpenAll,cuOwn,cuTry,cuProg,cuBadge,setCamo,gunMB,gunMD,gunML,CUSC,cuRandom,em,openBk,closeBk,cuM,cuDress,armR,armL,trimM,gun,GM,get LOOK(){return LOOK},cuS,cuCam,LEV,LVS,lvAlt,lvDip,levIn,levMark,levD,spClear,updatePT,MCH,MCS,RKT,inCone,gRocket,weakHit,byKill,ARM,ARS,BRG,SPO,spotOn,spotOff,spotSee,spotMark,barrage,artSpot,artReady,lfIn,airOrb,makeMach,HZL,armReset,lavaSheet,lavaD,rdRow,RDG,RDC,RDF,rdSpot,rdOk,rdAdd,rdClear,wbRun,WBK,get DYK(){return DYK},ncx,ncz,NAX,AXT,AXC,AXB,axTick,axMark,axReset,riftSpot,sniperSpot,flyGrid,wingSpot,PY,PYC,PYLS,pylSpot,inField,pylHurt,pylWave,resetHaz,gClass,metAt,packAt,setHead:v=>{HEADQ=v},setFire:v=>{firing=v},SITE,SITES,PRICE,SCRAP,PICK,AMK,SHOP,resMax,resOf,ammoLeft,fillAll,fillMag,endless,dry,buySite,nearSite,offer,earn,dropRare,siteBuild,ammoPack,BRK,NBB,NBT,wyrmL,ruinAct,ruinSpot,longD,nearSpot,NBS,NBC,CORP,DRT,goreSpot,goreAct,ownPose,stunP,addPool,weakHit,dreadRun,bhFall,CREEP,CR,SURGE,FRENZY,BHSP,creepReset,creepSeed,creepAt,creepClear,creepBurn,creepMesh,creepTick,bhTick,eqUse:()=>eqUse(),setFoe:f=>{foe=f},navF:navFieldL,flyClip,airLine,RZ,FLY,FLYS,flyGrid,flyField,flockIn,flyFree,flySpot,WAVES,TIER,BPOOL,BMET,nextBoss,bossIn,HZN,coverDist,castE,drawBars,artPose,artOf,artGren,ART,WL,SWL,SEN,STIM,get SN(){return SN},get WK(){return WK},wallSeg,wallCut,wallHurt,snHurt,placeWall,placeSentry,eqTake,startEq,bigG,fragG,GFC,beamAim,lfLob,BST2:BST,EQ,Q,FRAG,FR,ARC,eqPress,eqRelease,eqUse,eqMax,eqCd,UNW,UNL,loadout,startGuns,showLoad,PR,FT,shove,updatePT,PT,PODS,GR,RK,DK,FR,FX,GL,LG,WP,POOL,DRT,DB,ftStart,ftGo,ftStop,SPB,PRF,PRS,startPractice,leavePractice,spawnDummy,setShields,clearRange,prGun,prDps,MUS,RUN,SUM,runData,startMatch,musicTick,get MUSB(){return MUSB},get SFXB(){return SFXB},HD,dirTo,MK,DN,DB,SPL,BOD,SHK,shake,hitDir,showSet,saveSet,get hitT(){return hitT},GL,BSS,BST,POOL,bossNow,bossMove,bossBan,sacHit,sacAt,podSpot,podSiege,UPS,UPN,U,UP_IDS,upCards,openUp,pickUp,takeUp,upReset,upOk,maxHp,relT,magOf,swT,recM,gunMul,jump2V,spdM,HPK,CQ,blast,hurtPlayer,set DSRC(v){DSRC=v},get DSRC(){return DSRC},reload,shootBullets,CRO,setCrouch,toggleCrouch,canStand,SPR,stamTick,stamHud,sprTick,get jr(){return jr},set jr(v){jr=v},set joyId(v){joyId=v},get pyH(){return pyH},step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,GR,showModel,selectSlot,swapGun,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,freeAt,leapOk,CB,HOLD,meleeSpot,shotSpot,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
+showLoad();frame();
+// the first frame is drawn: the menu and the arena fade in together, and the parent page is told so it can show them. Loaded early (?preload) nothing is waited for (a hidden
+// frame may get no animation frames at all): the page stands ready, without a fade, and sleeps until {ga:'show'}
+const lit=()=>{document.body.classList.add('ready');READY=true;onReady()};if(PRE){document.body.classList.add('now');setTimeout(lit,0)}else requestAnimationFrame(lit);
+function showPre(){if(!ASLEEP)return;ASLEEP=false;clock.getDelta();lastR=0;const r=CA.get('pic');if(r&&r.k===picKey())finish('b-');if(innerWidth&&innerHeight&&(innerWidth!==VW||innerHeight!==VH)){onSize();frame()}else requestAnimationFrame(frame)} // the arena is already drawn at this size: the menu needn't wait for another picture of it
+if(/[?&]test\b/.test(location.search))window.GA={armsRl,CU,CUS,CUC,CUH,CUP,CUGM,cuHM,cuClean,cuPart,cuFp,cuUse,cuPal,cuPaint,cuPut,cuShow,CUW,CUE,STAT,statKill,saveStat,cuOpen,cuOpenAll,cuOwn,cuTry,cuProg,cuBadge,setCamo,gunMB,gunMD,gunML,CUSC,cuRandom,em,openBk,closeBk,get cuM(){cuInit();return cuM},cuDress,armR,armL,trimM,gun,GM,get LOOK(){return LOOK},get cuS(){cuInit();return cuS},get cuCam(){cuInit();return cuCam},BG,JB,CA,MAPC,finish,mapReady,get PREP(){return PREP},LEV,LVS,lvAlt,lvDip,levIn,levMark,levD,spClear,updatePT,MCH,MCS,RKT,inCone,gRocket,weakHit,byKill,ARM,ARS,BRG,SPO,spotOn,spotOff,spotSee,spotMark,barrage,artSpot,artReady,lfIn,airOrb,makeMach,HZL,armReset,lavaSheet,lavaD,rdRow,RDG,RDC,RDF,rdSpot,rdOk,rdAdd,rdClear,wbRun,WBK,get DYK(){return DYK},ncx,ncz,NAX,AXT,AXC,AXB,axTick,axMark,axReset,riftSpot,sniperSpot,flyGrid,wingSpot,PY,PYC,PYLS,pylSpot,inField,pylHurt,pylWave,resetHaz,gClass,metAt,packAt,setHead:v=>{HEADQ=v},setFire:v=>{firing=v},SITE,SITES,PRICE,SCRAP,PICK,AMK,SHOP,resMax,resOf,ammoLeft,fillAll,fillMag,endless,dry,buySite,nearSite,offer,earn,dropRare,siteBuild,ammoPack,BRK,NBB,NBT,wyrmL,ruinAct,ruinSpot,longD,nearSpot,NBS,NBC,CORP,DRT,goreSpot,goreAct,ownPose,stunP,addPool,weakHit,dreadRun,bhFall,CREEP,CR,SURGE,FRENZY,BHSP,creepReset,creepSeed,creepAt,creepClear,creepBurn,creepMesh,creepTick,bhTick,eqUse:()=>eqUse(),setFoe:f=>{foe=f},navF:navFieldL,flyClip,airLine,RZ,FLY,FLYS,flyGrid,flyField,flockIn,flyFree,flySpot,WAVES,TIER,BPOOL,BMET,nextBoss,bossIn,HZN,coverDist,castE,drawBars,artPose,artOf,artGren,ART,WL,SWL,SEN,STIM,get SN(){return SN},get WK(){return WK},wallSeg,wallCut,wallHurt,snHurt,placeWall,placeSentry,eqTake,startEq,bigG,fragG,GFC,beamAim,lfLob,BST2:BST,EQ,Q,FRAG,FR,ARC,eqPress,eqRelease,eqUse,eqMax,eqCd,UNW,UNL,loadout,startGuns,showLoad,PR,FT,shove,updatePT,PT,PODS,GR,RK,DK,FR,FX,GL,LG,WP,POOL,DRT,DB,ftStart,ftGo,ftStop,SPB,PRF,PRS,startPractice,leavePractice,spawnDummy,setShields,clearRange,prGun,prDps,MUS,RUN,SUM,runData,startMatch,musicTick,get MUSB(){return MUSB},get SFXB(){return SFXB},HD,dirTo,MK,DN,DB,SPL,BOD,SHK,shake,hitDir,showSet,saveSet,get hitT(){return hitT},GL,BSS,BST,POOL,bossNow,bossMove,bossBan,sacHit,sacAt,podSpot,podSiege,UPS,UPN,U,UP_IDS,upCards,openUp,pickUp,takeUp,upReset,upOk,maxHp,relT,magOf,swT,recM,gunMul,jump2V,spdM,HPK,CQ,blast,hurtPlayer,set DSRC(v){DSRC=v},get DSRC(){return DSRC},reload,shootBullets,CRO,setCrouch,toggleCrouch,canStand,SPR,stamTick,stamHud,sprTick,get jr(){return jr},set jr(v){jr=v},set joyId(v){joyId=v},get pyH(){return pyH},step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,GR,showModel,selectSlot,swapGun,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,freeAt,leapOk,CB,HOLD,meleeSpot,shotSpot,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
 })();
 </script>
 </body>

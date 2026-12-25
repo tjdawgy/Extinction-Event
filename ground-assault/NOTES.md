@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.19**
+Version: **GA v0.19.1**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -13,8 +13,8 @@ chosen on the start screen. Jump, and double jump, onto cover and towers to get 
 the enemy.
 
 ## Maps
-Chosen on the start screen. Each map is built once into its own group (`MAPDEF`, `useMap`,
-cached in `MAPC`) and shown or hidden. Obstacles are round (`{x,z,r,h}`) or axis-aligned
+Chosen on the start screen. Each map is built once into its own group (`MAPDEF`, `mapJob`, `useMap`,
+cached in `MAPC`; when: see Starting up) and shown or hidden. Obstacles are round (`{x,z,r,h}`) or axis-aligned
 boxes (`{box:1,x,z,hw,hd,h}`); a `step` box (a raised path) can be walked onto. Enemies that
 walk into round cover slide along it for a moment (`e.stk`). An enemy pressed against a box
 heads for the box's nearer corner inside the arena, then along its side (`e.wps`); stuck
@@ -951,7 +951,7 @@ from `src/ui/sound.js`, change `MUS.list` / `MUS.title` here too.
 - Test: `node dev/sumtest.js [guns|run|buttons|fit]`.
 
 ## Practice (GA v0.11.3)
-"Practice" on the start screen (`PR`, `startPractice`, `leavePractice`; the map is `MAPDEF.practice`, built at startup but not in `MAPS`).
+"Practice" on the start screen (`PR`, `startPractice`, `leavePractice`; the map is `MAPDEF.practice`, built behind the menu, not in `MAPS`).
 - The range: a closed lane 35 x 78 m; targets at 5, 15, 30 and 60 m from the firing line, two that slide (2.5 and 5 m/s), a low wall (1.1 m), a ledge
   (2.5 m) with a ramp. A target's bullseye counts as a head (`hdM`), so the Longshot's double shows there. A map can now set its own `fog`.
 - Setup (the button beside Pause, T on a keyboard) opens the panel and holds the range still: any gun in either slot (picking the gun of the other slot
@@ -1151,11 +1151,33 @@ Picture only: the same seeded late wave gives the same state on v0.13 and v0.13.
   | The Spire, Axiarchs | 1.21 | 1.20 | -1% | 79 → 43 | 105 → 51 |
   | The Spire, Last Fist | 1.03 | 1.04 | +2% | 27 → 27 | 61 → 61 |
 
+## Starting up (GA v0.19.1)
+No gameplay change. Before, all 8 maps, the Barracks and every shader were made before the menu showed, and `ready` then always waited for a 1.5 s fallback.
+- **At once**: the picked map's look (`finish0`), the guns and hands, one frame, `ready`.
+- **Jobs** (`JB`, `JOBS`, `finish(k)`): everything heavy is a generator that pauses (`yield`) every few steps. `m-<map>` its look, then its routing (`D.ok`: playable), `p-` its
+  pylons, `w-<map>` its shapes and shaders put on the graphics chip one at a time (`warmJob`; `w-` alone: everything that isn't a map), `f-<map>0/1` its flight grids, `b-` the
+  start menu's Barracks picture. Code that builds a map must stay a generator (`*name(G,D)` in `MAPDEF`, `yield*B.done()`), with a `yield` before each heavy part;
+  what needs the routing goes in `D.after`.
+- **Behind the menu** (`bgRun`, from `frame()`; `bgList` is the order): slices of about 4 ms between the menu's frames, never during a match, a pause or an upgrade pick. A step that can't be split
+  (a shader, the Barracks picture's drawing and read-back) can run longer, once.
+- **Picking a map** whose look isn't there yet: the old backdrop stays until it is (`pickMap`), and it goes to the front of the queue.
+- **Deploy, Retry, Practice** (`prep(id, go)`): if the map isn't all there (`mapReady`), the "Preparing map" note (`#prep`) is painted, the rest is finished at once, and the run starts; the note stays at
+  least 0.3 s. `match-start` is sent when the run starts. `useMap(id)` alone finishes a map on the spot.
+- **Kept between launches** (`CA`, IndexedDB `ga-cache`): each map's routing, The Spire's lava map, the Barracks picture (for its loadout). Keys start with `GA_VERSION`; other versions' records are
+  deleted. A record carries a mark of the map's solids (`solSig`) and checksums; one that doesn't fit, or any error, or no answer in 1.5 s, means building as on a first launch.
+  Flight grids aren't kept: making one is about as quick as reading it.
+- **The same fights**: the routing, lava map, flight grids and solids are v0.18.2's number for number (`dev/buildtest.js`), and seeded fights end the same on all 7 maps against all 3 enemies
+  (`dev/lateperf.js`). For that, a map's pictures draw from their own random stream (`vrnd`), pylons never count in the routing, and a flight grid made ahead is only used where one made
+  on the spot would be equal (else it is made on the first ask, as before).
+- **The Barracks** (`cuInit`, `cuInitP`): its stage and Marine are made when it first opens; the Marine of the small pictures when a picture is first drawn (a kept picture needs none).
+- Headless at 844x390, page load to `ready`: CPU 4x slower 5.8 s before, 1.2 s now (Arcology picked: 1.8 s); full speed 2.9 s before, 0.5 s now. Everything built after another 3.6 s, 1.6 s from the cache
+  (4x slower: 17 s and 8 s). Measure with `dev/startprof.js`; `dev/starttest.js` tests the start.
+
 ## Embedding (GA v0.5)
 Only when the page runs in a same-origin frame (`window.parent !== window` and the
 parent's origin is ours, `EMB`); opened directly, nothing changes. Messages go to the
 parent with `postMessage(msg, location.origin)`:
-- `{ga:'ready'}` once the menu has faded in (the fade's transitionend, or 1.5 s).
+- `{ga:'ready'}` once the menu and the arena behind it are drawn; the menu fades in from then (GA v0.19.1: the parent hides the frame until this message, so before it nobody saw the fade).
 - `{ga:'match-start'}` when Deploy or the summary's Retry starts a match.
 - `{ga:'match-end'}` when a match is over (a death, or Quit) and its summary shows.
 - `{ga:'exit'}` when "Back to Extinction Event" is tapped; the link is not followed.
@@ -1163,11 +1185,20 @@ From the parent, `{ga:'insets', t, r, b, l}` (pixels) sets the safe-area padding
 (`--sa-t`, `--sa-r`, `--sa-b`, `--sa-l`, clamped to 0-200), because a frame on iPhone
 reports zero safe areas. Only messages from the parent window and our origin are read.
 
+**Loading it early (GA v0.19.1)**: open the frame hidden with `?preload` (`ground-assault/?preload`), and post `{ga:'show'}` when the player opens the mode.
+- With `?preload` the page does the fast start only (the last-picked map's look, the guns, one frame of the arena), posts `{ga:'ready'}` and sleeps (`ASLEEP`): no
+  frames, no background building, no sound. Any way of hiding the frame works (opacity, visibility, display: none, off screen, no size).
+- `{ga:'show'}` (`showPre`) wakes it: the menu is there at once, without a fade, at the frame's size of that moment, and the background building starts. Post it after
+  making the frame visible. It may be sent before `ready` too, once the frame's page has run (its `load` event). Send `insets` as before.
+- The frame shares the parent's main thread: load it while the player is on a menu, not in a match (the start is one piece of work, about 0.25 s here, about 1 s on a CPU four times slower).
+- Opened directly (not in a frame), `?preload` is ignored. The RTS doesn't use it yet.
+
 ## Files
 - `index.html` — the whole game (HTML, CSS and JavaScript in one file). With `?test` in the
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
 - `three.min.js` — three.js r128, bundled locally.
 - `screenshots/` — headless-browser screenshots.
+- `dev/` GA v0.19: `nametest.js` (the name on every screen). GA v0.19.1: `startprof.js` (where the start's time goes, any build), `starttest.js` (`maps`: every map right after launch; `cache`: cold, warm, damaged, none; `preload`), `buildtest.js` (routing and grids against another build, number for number). `kit.open` waits until everything is built.
 - `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js`, `equiptest.js` (v0.12), `lateperf.js` (v0.13), `arttest.js`, `artshots.js` (v0.13.1) (each has its section above).
 - `dev/` (GA v0.7) — the headless test bot, not part of the game: `kit.js` (serves this folder,
   opens a page at 844x390 with touch, deploys, drives the game fast through `GA.step`, a
@@ -1200,9 +1231,8 @@ reports zero safe areas. Only messages from the parent window and our origin are
   since `.big` is the HUD's number style) and outlined buttons (`.ghost`). Settings and
   Pause use the same card. The 3D arena shows through behind it.
 - Font: the RTS's system font stack (`--font`); no web fonts, nothing loaded from outside.
-- Start-up: every map is built and drawn once, and every material compiled, while the page
-  is still hidden; then the arena and the menu fade in once (0.3 s, `body.ready`). Picking
-  a map only shows its group. Nothing changes layout after the fade-in.
+- Start-up (GA v0.19.1, see Starting up): the picked map's look and the guns are built, one frame is drawn, then the arena and the menu fade in once
+  (0.3 s, `body.ready`). Everything else is built behind the menu. Nothing changes layout after the fade-in.
 - Buttons: a pressed look the moment a finger touches (`.pd`, set on pointerdown), the
   action on release; `touch-action: manipulation`.
 - While a menu or the pause screen is up the arena draws at 30 fps. HUD text and styles
@@ -1356,6 +1386,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.19.1 — a much faster start: only the picked map before the menu, the rest behind it in small slices, the "Preparing map" note, routing kept between launches, `?preload` and `{ga:'show'}` (see Starting up, Embedding)
 - GA v0.19 — the mode is called Solo Op on screen (folder, files, saves and messages keep their names)
 - GA v0.18.2 — nine weapon camos, four shoulder emblems, unlocks with lifetime counts (camos, emblems, Breacher and Pathfinder armour), new items on the summary; a crisp dark edge on the ammo count
 - GA v0.18.1 — colours: four slots, 16 colours, five schemes, Random; the trim colour on every gun and the equipment

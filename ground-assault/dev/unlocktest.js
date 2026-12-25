@@ -1,6 +1,6 @@
 // GA v0.11.4: node dev/unlocktest.js [waves|picker|saves] : the unlocks: each at its wave, on the summary, kept over a reload; the starting gun picker (real taps)
 const K=require('./kit');const only=process.argv[2],S=process.env.SHOTS;let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log((c?'ok   ':'BAD  ')+n+(x!==undefined?' '+(typeof x==='string'?x:JSON.stringify(x)):''))};const wait=ms=>new Promise(r=>setTimeout(r,ms));
-(async()=>{const br=await K.chromium.launch();const RD=p=>p.waitForFunction(()=>window.GA&&GA.READY,null,{timeout:60000});
+(async()=>{const br=await K.chromium.launch();const RD=p=>p.waitForFunction(()=>window.GA&&GA.READY&&(!GA.BG||GA.BG.all),null,{timeout:60000});
  const row=p=>p.evaluate(()=>{const v=i=>{const e=document.getElementById(i);return e.offsetParent?e.innerText.replace(/\s+/g,' '):''};return [v('ld0'),v('ld1'),v('ldN')]});
  const fit=(p,sel)=>p.evaluate(sel=>{const b=document.querySelector(sel+' .box'),r=b.getBoundingClientRect();return {over:b.scrollHeight-b.clientHeight,top:Math.round(r.top),bottom:Math.round(innerHeight-r.bottom)}},sel),fits=f=>f.over<=0&&f.top>=0&&f.bottom>=0;
  // play from wave n-1 cleared into wave n for real (the game's own clock starts it), then fall

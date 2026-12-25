@@ -26,13 +26,13 @@ const isB=f=>/^battle/.test(f||'');
   if(process.env.SHOT)await p.screenshot({path:process.env.SHOT});
   await p.tap('#tMus');await wait(500);let s=await st(p);ok('Music off: silent',!s.cur&&!s.live.length,s.live);await p.tap('#setX');await go(p);await wait(900);s=await st(p);ok('Music off stays silent in a match',!s.cur);
   const sv=await p.evaluate(()=>JSON.parse(localStorage.getItem('ga-settings')));ok('saved',sv.music===false&&sv.mus===.2&&sv.sfx===0,sv);
-  await p.reload();await p.waitForFunction(()=>window.GA&&GA.READY,null,{timeout:60000});await p.tap('#setO');await wait(300);
+  await p.reload();await p.waitForFunction(()=>window.GA&&GA.READY&&(!GA.BG||GA.BG.all),null,{timeout:60000});await p.tap('#setO');await wait(300);
   ok('kept after a reload',await p.evaluate(()=>[sMus.value,sSfx.value,tMus.textContent].join())==='20,0,Off');await p.tap('#tMus');s=await till(p,s=>s.t>.3);ok('Music on again: plays',/title/.test(s.cur)&&s.t>.3,s.cur);
-  await p.evaluate(()=>localStorage.setItem('ga-settings','{"mus":"loud","sfx":7,"music":3}'));await p.reload();await p.waitForFunction(()=>window.GA&&GA.READY,null,{timeout:60000});ok('bad saved values fall back',await p.evaluate(()=>[GA.SET.mus,GA.SET.sfx,GA.SET.music].join())==='0.5,1,true');
+  await p.evaluate(()=>localStorage.setItem('ga-settings','{"mus":"loud","sfx":7,"music":3}'));await p.reload();await p.waitForFunction(()=>window.GA&&GA.READY&&(!GA.BG||GA.BG.all),null,{timeout:60000});ok('bad saved values fall back',await p.evaluate(()=>[GA.SET.mus,GA.SET.sfx,GA.SET.music].join())==='0.5,1,true');
   ok('no console errors',!errs.length,errs);await ctx.close()},
  async embedded(){await K.serve();const ctx=await br.newContext({viewport:{width:667,height:375},hasTouch:true,isMobile:true}),p=await ctx.newPage(),errs=[];p.on('pageerror',e=>errs.push(''+e));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
   await p.route('**/host.html',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0"><script>window.msgs=[];addEventListener("message",e=>msgs.push(e.data.ga))</script><iframe allow="fullscreen; autoplay" style="border:0;width:667px;height:375px" src="/index.html?test"></iframe>'}));
-  await p.goto(`http://localhost:${K.port()}/host.html`);await wait(500);const f=p.frames()[1];await f.waitForFunction(()=>window.GA&&GA.READY,null,{timeout:60000});await f.tap('#desc');await wait(1500);
+  await p.goto(`http://localhost:${K.port()}/host.html`);await wait(500);const f=p.frames()[1];await f.waitForFunction(()=>window.GA&&GA.READY&&(!GA.BG||GA.BG.all),null,{timeout:60000});await f.tap('#desc');await wait(1500);
   let s=await st(f);ok('embedded menu: nothing plays, no song loaded',!s.cur&&s.n===0,s);await f.tap('#go');s=await till(f,s=>isB(s.cur)&&s.t>.3&&s.snd);ok('embedded match: battle music',isB(s.cur)&&s.snd,s.lv);
   await f.evaluate(()=>document.getElementById('pbtn').click());await f.tap('#quit');await wait(400);await f.evaluate(()=>{const b=document.getElementById('smC');if(b&&b.offsetParent)b.click()});await wait(1500);s=await st(f);ok('embedded, after the match: silent again',!s.cur&&!s.live.length,s);
   ok('messages to the page around it',JSON.stringify(await p.evaluate(()=>msgs)).includes('"match-start","match-end"'),await p.evaluate(()=>msgs));ok('no console errors',!errs.length,errs);await ctx.close()},
