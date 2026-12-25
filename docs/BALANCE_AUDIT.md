@@ -2190,3 +2190,35 @@ Both sit behind REWORK.b9c (`AI9C` in src/sim/ai-roster.js).
 | Last Fist Turret damage by tier | 12 / 17 / 22 | same | 17 / 22 / 26 | 27 damage a second at tier 1 against the others' 37 and 55; early defence on the short maps |
 
 Also: Drilled Marines still grew from the Marine's old 70 health in round 1; now from its new one.
+
+### 31.6 Round 2: the results
+
+1,184 matches of the round-robin (audit/logs-p1/b9c/r2/report.md; a draw counts half), then 336 rushes. The number changes stop here.
+
+| | v3.24 | round 1 | round 2 |
+|---|---|---|---|
+| Last Fist | 27% | 41% (38-44) | **54% (51-57)** |
+| Bloomhost | 62% | 54% (50-58) | **42% (39-46)**, missed |
+| Axiarchs | 65% | 56% (53-60) | **53% (49-56)** |
+| Last Fist v Bloomhost / Axiarchs | | 43 / 39% | 58 / 50% |
+| Bloomhost v Axiarchs | | 51% | 43% |
+| Left start | | 51% | 50% |
+| draws, all / Frontier | 3 / 16% | 3 / 15% | 3 / **14%**, missed; every other map 4% or less |
+
+| round 2 | Classic | Two-Lane | Three-Lane | Rift | Isles | Citadel | Dust | Frontier |
+|---|---|---|---|---|---|---|---|---|
+| Last Fist | **30** | 48 | 56 | **71** | 50 | 44 | 63 | **69** |
+| Bloomhost | 55 | 47 | 53 | 36 | 38 | 38 | 40 | **31** |
+| Axiarchs | **68** | 55 | 41 | 40 | 61 | **67** | 44 | 47 |
+
+Bold = outside 35 to 65%. Personalities: Last Fist Aggressor 57 (7 in round 1), Armored Fist 57, Boomer 62, Combined Arms 56, Siege Master 63,
+Turtle 28; Bloomhost 38, 41, 40, Trickster 50; Axiarchs Air 52, Combined Arms 55, Economist 55, Trickster 65, Turtle 36.
+
+Signature buildings: built in 88 / 91 / 86% of matches (bar 33%). Won with it: Salvage Yard 60%, Fortification Depot 62%, Brood Mound 44%,
+Rootheart 45%, Phase Beacon 45%, Echo Reliquary 55%.
+
+Rushes: against greedy openers 22% (17-27; bar 40, **missed**): Last Fist 27, Bloomhost 14, Axiarchs 25; Classic 67, Rift Canyon 28, Two-Lane 25,
+Citadel 25, Three-Lane 19, Isles 8, Dust Basin 3, Frontier 0. Against the two that open with Turrets 31% (20-45; bar 30, missed by a match):
+Last Fist's Turtle 21, the Axiarchs' 42. The changes to guns, Turret time and Refineries moved Classic (53 to 67) and no long map: there the
+walk alone gives the greedy side an army half as large again by 5:30 (about 1,700 against 1,100 in value). On those maps cheap numbers can't
+make a rush pay; what would is a shorter walk or less early income, and both are map or rule changes.

@@ -32,7 +32,7 @@ async function same() {
 (async () => {
   const part = process.argv[2]; if (part === 'same') return same();
   const file = path.join(OUT, part + '.jsonl'), until = Date.now() + +arg('hours', '1.9') * 3600000; fs.mkdirSync(OUT, { recursive: true });
-  const done = new Set(fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l).tag) : []), J = PARTS[part]().filter(j => !done.has(j.tag)), t0 = Date.now(); let n = 0;
+  const fac = arg('fac'), done = new Set(fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l).tag) : []), J = PARTS[part]().filter(j => !done.has(j.tag) && (!fac || j.f[j.me] === fac)), t0 = Date.now(); let n = 0;
   await runJobs(J, { until, env: part === 'rush' ? {} : { EE_DIAG: '1' }, workers: +arg('workers', '4'), onResult: (r, j) => { n++; fs.appendFileSync(file, JSON.stringify({ tag: j.tag, kind: j.kind, me: j.me, map: j.map, f: j.f, who: j.who, seed: j.seed, t: r.t, w: r.w, how: r.how, bot: r.bot, sides: r.sides, a9: r.a9 }) + '\n'); } });
   console.log(`${part}: ${n} matches in ${((Date.now() - t0) / 3600000).toFixed(2)} h; ${J.length - n} left${J.length === n ? ' DONE' : ''}`);
 })();
