@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.16.2**
+Version: **GA v0.16.3**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -500,6 +500,28 @@ fighters"; `axTick` runs their fields, bolts and edge arrows each frame, `axClea
 - Tests: `node dev/axtest.js wing,bolt,rift,grav,carr,para,mark [maps]`; pictures `dev/axshots.js`, and
   `PRE=v016 node dev/artshots.js <out> close,far axiarchs <types>`.
 
+
+## The Worldbreaker (GA v0.16.3)
+
+The Axiarchs' second boss (`BPOOL.axiarchs`; the two take turns). 1,150 health, 550 shield, 300 scrap, the usual boss bar, banner and
+free rare gun. Its turn is `wbB`, its numbers `WBK`, the ridges' `RDC`.
+
+- **Crack** (`wbRun`, `wbErupt`): it rears up, a flat red line shows 1 s ahead (0.8 s in the second phase), then stone erupts along all of
+  it: 38 damage within 1.15 m of the middle. It follows the highest floor under its line of sight, so it runs up onto decks too, and 6 m past
+  you. A Shield Wall stops it (and takes four times the damage). Stomp as the Sovereign's when you stand next to it.
+- **Ridges** (`RDG`, `rdSpot`, `rdOk`, `rdUp`, `rdDrop`): one every 15 s, two at once in the second phase, four standing at most. A pale
+  outline for 1.4 s, then five rocks in a row (5 m, 2.7 m high) for 20 s. They do no damage; they stop bodies, flyers, shots and sight, both ways.
+- Where one may stand: flat dry ground, 3.4 m or more from you, 3.5 m from lockers, stations and pylons, 4 m from blast doors, and only if the
+  ground next to it stays joined up close by for small and big bodies (`rdOk`), so it can never close a way. Checked again when water, lava or a
+  door changes the routes: a ridge that would now shut a way crumbles. Someone standing on the outline holds it up; after 1 s it gives up.
+- They are in the solids' buckets only while up (`solPut`), in `MAP.ob` as one box, in the routes through `hzRefreshL`, in the flyers' grid through
+  `RDK`. All gone when the boss dies, at a new run and in `clearRange`.
+- Pylons far away are now one mesh instead of two (and no ring beyond 65 m).
+- Late wave (wave 15's mix, boss at 45% health, same locker stock), v0.15.3 → v0.16.3, script time per frame on the test machine (mean of two runs) and
+  draw calls: Arcology 1.32 → 1.46 ms, 114 → 123; The Spire 0.94 → 1.05 ms, 61 → 58 (`NEW=1 BOSS=worldbreaker node dev/lateperf.js arcology,spire axiarchs`).
+- Tests: `node dev/axtest.js world,ridges,boss [maps]`, `BOSS=worldbreaker node dev/bosstest.js high,siege,ttk <maps> axiarchs`,
+  `BOSS=worldbreaker node dev/stalltest.js <maps> axiarchs 5,10`.
+
 ## Tiers, flyers, boss rotation (GA v0.14)
 Shared by every faction; the Axiarch and Last Fist expansions build on them.
 - **Tiers** (`T.tier`, `TIER`, `WAVES`): tier 1 from wave 1, tier 2 from about wave 4, tier 3 from about wave 8. `WAVES[faction]` lists
@@ -509,7 +531,7 @@ Shared by every faction; the Axiarch and Last Fist expansions build on them.
 - Behaviour goes by flags on the type, not by its name: `sm` (small: knocked about by shots and blasts), `leap` (leaps up ledges), `bulk`
   (the Cryo Projector only slows it), `fly` (1 small, 2 big).
 - **Boss rotation** (`BPOOL`, `nextBoss`, `BMET`): each 5th wave brings a boss of the faction you haven't met this run; once all have
-  come they start over, never the same one twice running when there is another. Axiarchs and Last Fist have one each for now.
+  come they start over, never the same one twice running when there is another. The Axiarchs have two (since v0.16.3), the Last Fist one for now.
 - **Flyers** (`T.fly`, `flyL`): `e.y` is the bottom of the body like everyone's, so guns, the aim assist, the Arc Caster's chains and the
   Flare's marks work unchanged. `flyMove` tests the solids exactly, so nobody enters a wall, floor, ceiling or shut blast door.
   `flySeek` goes straight when the way is free, else along `flyField`, the distance to you through a grid of 1 m cubes
@@ -1219,6 +1241,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.16.3 — the Worldbreaker, the Axiarchs' second boss: a crack along the ground, stone ridges that reshape the arena; distant pylons cost fewer draw calls
 - GA v0.16.2 — six new Axiarchs: Wraithwing, Riftstalker, Gravemantle, Voidcarrier, Parallax, Astral Marksman; MARKED and SLOWED on the HUD; edge arrows for off-screen arrivals and lasers
 - GA v0.16.1 — the Axiarchs' power field: four pylons a map (shields recharge 3x near them, most warp-ins come near them, breakable until the next wave)
   instead of the obelisks; `dev/pylons.js`, `dev/axtest.js`, `dev/axshots.js`.
