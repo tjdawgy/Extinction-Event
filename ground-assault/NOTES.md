@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.20**
+Version: **GA v0.20.1**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -978,7 +978,7 @@ Shredder; 10: the light gun from all of them; 15: any standard gun.
 Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in the same state with any loadout (`dev/lateperf.js` hash).
 - **The loadout** (`LOOK`) is one small object of whole numbers, saved in localStorage `ga-look` (try/catch) the moment anything is tapped:
   `{"v":1,"a":[helmet,chest,shoulders,arms,legs,back],"c":[primary,secondary,trim,visor],"w":camo,"e":emblem}`.
-  Each number is a place in a list: `a` in `CUS` (armour sets: 0 Line Marine, 1 Salvager, 2 Breacher, 3 Pathfinder, then the v0.20 sets below), `c` in `CUC` (24 colours; 16 before v0.20), `w` in `CUW`
+  Each number is a place in a list: `a` in `CUS` (armour sets: 0 Line Marine, 1 Salvager, 2 Breacher, 3 Pathfinder, then the v0.20 and v0.20.1 sets in the table's order below), `c` in `CUC` (24 colours; 16 before v0.20), `w` in `CUW`
   (camos), `e` in `CUE` (emblems). **Only ever add to the end of a list**, so old saves and other players' loadouts keep their meaning.
   `cuClean(anything)` turns any value into a sound loadout (a bad number becomes the starter's): run it on whatever another player sends in co-op or PvP.
   `cuDress(cuMan(), loadout)` then gives a complete Marine to draw.
@@ -1026,8 +1026,17 @@ Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in t
   | Shardbreaker armour | kill the Sovereign and the Worldbreaker |
   | Turncoat armour | kill the Titan and the Leviathan |
   | Revenant armour | reach wave 15 in a run where Last Stand had triggered |
+  | Ashwalker armour | reach wave 15 on Scorched Outpost |
+  | Magma Diver armour | reach wave 15 on Lava Rift |
+  | Tidebreaker armour | reach wave 15 on Flooded Ruins |
+  | Highwire armour | reach wave 15 on The Spire |
+  | Lockdown armour | reach wave 15 on Arcology |
+  | Stormcaller armour | reach wave 15 on Plateau Isle |
+  | Cliffborn armour | reach wave 15 on Cliff Station |
+  | Oathguard armour | reach wave 25 on any map |
+  | Gilded armour (`gildset`; the camo is `gilded`) | unlock every other armour set (21, the two starters counted) |
 
-  Starters: Line Marine, Salvager, Factory, Urban, the Last Fist fist. A new boss type raises the number of bosses there are, so change Gilded's 7 with it.
+  Starters: Line Marine, Salvager, Factory, Urban, the Last Fist fist. A new boss type raises the number of bosses there are, so change the Gilded camo's 7 with it. A new armour set raises the Gilded armour's 21.
 - **Lifetime counts** (`STAT`), localStorage `ga-stats` (try/catch): `{"v":1,"bh":kills,"ax":kills,"lf":kills,"hd":head-shot kills,"gb":guns bought,"bo":{"queen":2,...},"bw":{"outpost":9,...}}`.
   Counted from v0.18.2 on at the one place an enemy dies by the player (`statKill` in `hurtEnemy`); an enemy killed by lava doesn't count, as on the summary. Waves in `ga-bests` and
   `ga-unlocks` count from before. Saved as a wave starts, when a boss falls, at a purchase, at the end of a run and when the page is hidden. Practice never counts.
@@ -1035,6 +1044,8 @@ Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in t
   `ls` runs where a wave from 15 on started after Last Stand had triggered (once a run; `statWave`). `statAdd(key)` adds one and saves. A Chain Reaction blast is not an explosive kill.
 - **The newer sets** (GA v0.20): Veteran, Demolitions, Marksman, Siege Engineer, Corpsman, Chitin Hunter, Shardbreaker, Turncoat, Revenant. They share the helpers in `cuKit` (slabs and their
   mirrors, straps, tanks, hazard stripes, cloth, tusks, shards, boots...). A set is 13,000 to 31,000 triangles; only the one being worn is ever drawn. A set's helper functions sit on the set itself.
+- **The last nine** (GA v0.20.1): Ashwalker, Magma Diver, Tidebreaker, Highwire, Lockdown, Stormcaller, Cliffborn (each map's), Oathguard, Gilded; 15,000 to 27,000 triangles each. No new counts:
+  they read the best wave per map (`STAT.bw`, and `ga-bests` from before), so older bests open them at once. Gilded counts the other open sets (`cuOpen`), so it opens with the last of them.
 - **The Armour tab** (GA v0.20): "Sets" (the first button, the default) shows each whole set in its own colours and puts all six parts on; "Colours: Set's own / Keep mine" (`CU.own`, localStorage
   `ga-bk`) says whether the set's colours come with it. The six slot buttons after it show single parts in the player's colours. The cards scroll (`touch-action:pan-y`; the page has none).
 - **Pictures and shapes on demand** (GA v0.20): `cuPic` gives a card its canvas at once and queues the drawing; `cuPump` works the queue about 6 ms a frame while the Barracks or the summary
@@ -1044,7 +1055,7 @@ Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in t
 - **The Unlocked banner** (GA v0.20): `#smX` on the summary (`sumUnl`): what the run opened, with pictures up to four items, names alone beyond.
 - Tapping a locked item tries it on (`cuTry`): the Marine shows it, nothing is saved, and the next tap on something unlocked, another tab or Done takes it off. The player's own loadout never
   holds a locked item (`cuOwn`; a look saved in v0.18 with Breacher or Pathfinder goes back to Line Marine there until unlocked). `cuClean` doesn't check locks: another player may own them.
-- Test: `node dev/barracktest.js [fit,look,arms,colours,camos,unlocks,records,mix]`; pictures: `node dev/barrackshots.js [folder] [names]`.
+- Test: `node dev/barracktest.js [fit,look,arms,colours,camos,unlocks,records,mix]` (colours takes minutes on 22 sets: `SETS=0-6`, `SETS=7-14`, `SETS=15-21` side by side); pictures: `node dev/barrackshots.js [folder] [names]`.
 
 ## Equipment (GA v0.12)
 One slot beside the two guns, with charges (`EQ`: name, charges `n`, refill seconds `cd`, icon). `Q`: what you carry (`id`), charges left (`ch`), refill
@@ -1406,6 +1417,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.20.1 — the last nine armour sets: one for wave 15 on each map, Oathguard for wave 25, Gilded for owning every other set (see Customization)
 - GA v0.20 — nine new armour sets to earn, the Records page, the Unlocked banner on the summary, new lifetime counts, eight more colours, whole sets as cards in the Barracks (see Customization)
 - GA v0.19.1 — a much faster start: only the picked map before the menu, the rest behind it in small slices, the "Preparing map" note, routing kept between launches, `?preload` and `{ga:'show'}` (see Starting up, Embedding)
 - GA v0.19 — the mode is called Solo Op on screen (folder, files, saves and messages keep their names)
