@@ -3,7 +3,7 @@
 // Riftstalker staying to fight after a strike. Played on Test Range games (the real SIM).
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim');
+const { loadSim, pin } = require('./load-sim');
 
 const step = (s, g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) s.rangeStep(g); };
 const until = (s, g, f, sec = 20) => { for (let i = 0; i < sec * 60; i++) { if (f()) return true; s.rangeStep(g); } return f(); };
@@ -19,7 +19,7 @@ test('the batch\'s definitions (UDEF untouched): the charging Dreadthorn, the Ba
   assert.deepStrictEqual([s.rwD(on, 'shardling').cost, s.rwD(on, 'shardling').dmg], [s.UDEF.shardling.cost, s.UDEF.shardling.dmg], 'the Shardling\'s cost unchanged');
 });
 
-test('Part 0, Riftstalker: after a strike it stays and fights its target (no fade back); out of targets it blinks home; an AI strikes from half shields', () => {
+test('Part 0, Riftstalker: after a strike it stays and fights its target (no fade back); out of targets it blinks home; an AI strikes from half shields', pin(['fixTap'], () => { // v3.24: with the tap-target fix it stays instead (tests/fix-tap.test.js)
   const s = loadSim();
   const g = s.rangeGame({ factions: ['axiarchs', 'lastfist'] });
   const R = s.rangeUnit(g, 0, 'riftstalker', 600, 0), t = s.rangeUnit(g, 1, 'sniper', 720, 0); t.hp = t.maxHp = 1e5;
@@ -37,7 +37,7 @@ test('Part 0, Riftstalker: after a strike it stays and fights its target (no fad
   const m = s.newGame('hard', { seed: 4, factions: ['axiarchs', 'lastfist'], autoPlayer: true, autoDiff: 'hard' }); m.countdown = 0;
   const a = s.spawnUnit(m, 0, 'riftstalker', 500, 0), b = s.spawnUnit(m, 0, 'riftstalker', 520, 0); a.shp = a.maxShp * 0.55; b.shp = b.maxShp * 0.45; m.sides[0].aiT = 0;
   s.update(m, s.TICK); assert.ok(!(a.aiHold > m.t) && b.aiHold > m.t, 'strikes at 55%, holds at 45%');
-});
+}));
 
 test('Dreadthorn: charges at an enemy 80-200 away (140/s, up to 220), 50 to every ground unit it passes once, knocked 30 aside; dazed 2 s; ready 14 s after it starts', () => {
   const s = loadSim();

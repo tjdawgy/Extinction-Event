@@ -3,7 +3,7 @@
 // v3.09. Played on Test Range games (the real SIM).
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim');
+const { loadSim, pin } = require('./load-sim');
 
 const step = (s, g, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) s.rangeStep(g); };
 const until = (s, g, f, sec = 20) => { for (let i = 0; i < sec * 60; i++) { if (f()) return true; s.rangeStep(g); } return f(); };
@@ -65,7 +65,7 @@ test('Leaper: the host dying hatches 2 temporary Skitterlings per Leaper (at mos
   assert.notStrictEqual(m.nodes[0].owner, 0, 'a hatchling alone never captures');
 });
 
-test('Riftstalker: strikes a ranged unit, chain-blinks on a kill (up to 2), then blinks home with nothing in reach; its shields breaking out there blinks it home', () => {
+test('Riftstalker: strikes a ranged unit, chain-blinks on a kill (up to 2), then blinks home with nothing in reach; its shields breaking out there blinks it home', pin(['fixTap'], () => { // v3.24: with the tap-target fix it stays instead (tests/fix-tap.test.js)
   const s = loadSim();
   const g = s.rangeGame({ factions: ['axiarchs', 'lastfist'] });
   const R = s.rangeUnit(g, 0, 'riftstalker', 600, 0);
@@ -88,7 +88,7 @@ test('Riftstalker: strikes a ranged unit, chain-blinks on a kill (up to 2), then
   // not out on a strike: shields breaking do nothing
   const q = s.rangeGame({ factions: ['axiarchs', 'lastfist'] }), W = s.rangeUnit(q, 0, 'riftstalker', 600, 0); q.sides[1].hush = true;
   s.damage(q, W, W.shp + 1, 'rifle', 1); assert.ok(!W.rsBrk);
-});
+}));
 
 test('Parallax: no leap; swaps places with the most expensive wounded Axiarch ground ally within 160 (10 s cooldown); not under 40%, never exiled or burrowed', () => {
   const s = loadSim();
