@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.17.1**
+Version: **GA v0.17.2**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -531,6 +531,19 @@ The numbers are in `ARM`; the test counters in `ARS`; pictures `screenshots/v017
 - **No Artillery ready**: a drone's mark tells the squad where you are, and the nearest Marine in range throws a grenade.
 - The Spire while the lava rises: the lava's shape is redrawn in steps of 0.2 m, and routes to a chosen spot are at most 0.35 s old.
 - Tests: `dev/lfxtest.js [parts] [maps]`; pictures: `dev/lfxshots.js`.
+
+## Last Fist's machines (GA v0.17.2)
+Numbers in `MCH` and `TYPES`; test counters in `MCS`. The infantry Medic is gone: the Medevac took its place (`byKill` counts old Medic kills as Medevacs).
+- **Gunship** (tier 1, from wave 3, a second from wave 8; 95 health, 24 scrap): circles 15 m out, 5 m up. It stops, its pods flash yellow for 0.8 s, then four rockets (19 m/s, red with a flat streak)
+  fly straight at where you were as each one left. 10 damage each, blast 1.7 m, stopped by cover and the Shield Wall (`gRocket`, `rktTick`). The cockpit is its head zone.
+- **Medevac** (tier 2, from wave 4, a second from wave 9; 45 health, 20 scrap, unarmed): hovers beside the most hurt soldier and heals 20 a second through a flat green beam within 9 m, soldiers only. With nobody to
+  heal, or hidden from you for 5 s, it circles you in the open. The green emitter underneath is its head zone.
+- **Flame Tank** (tier 2, from wave 5, a second from wave 10; 210 health, 45 scrap; x0.65 damage, Gauss Rifle and Breacher x1.2): drives up to you, a flat cone (8 m, 24 degrees each side) for 0.6 s, then 1.5 s of
+  fire inside it (4.5 four times a second, 27 at most), turning slowly. Where it can't get to you it stays below and lobs a fire bomb (marker 1.3 s, 18 damage, every 6 s).
+- **Tank** (tier 3, from wave 8, a second from wave 14; 340 health, 65 scrap; x0.5, Gauss Rifle and Breacher x1.25): the turret follows you, the hull turns slowly; a shell every 3.4 s, its marker 1.05 s ahead, 2.8 m, 32 damage.
+- **The back**: both show an orange engine grille there; hits on it do double damage through the armour (`T.wk`, `weakHit`, `e.wkO`).
+- Vehicles use the big bodies' routes (`goalField` big, `siegeWalk`) and never leap; out of your sight for 20 s they come back by pod where they can see you, like the Titan. A destroyed vehicle always drops an ammo pack.
+- **Waves** (`lfWave`, `LFW`): Marines make room for the machines (at least 4 from wave 4), one Heavy fewer from wave 5; machines come alone, the drones first, the Tank about half way.
 
 ## The Worldbreaker (GA v0.16.3)
 
@@ -1167,7 +1180,7 @@ is ignored and dropped on the next save.
     (`sniperSpot`); a thin red laser locks on for 1.5 s, the 42-damage shot hits only if you
     are still in its line of sight when it fires; 2.4 s between shots; moves after two. GA v0.9.2: the lock breaks (the
     laser goes; 0.8 s before it can lock again) once it has lost sight of you for 0.2 s, e.g. when you crouch behind cover.
-  - Medic (wave 4+; 50 health, no weapon): keeps 3.5 m behind the most hurt soldier within 30 m
+  - Medic (until GA v0.17.2, now the Medevac; wave 4+; 50 health, no weapon): keeps 3.5 m behind the most hurt soldier within 30 m
     and heals it 20 a second with a flat green beam (within 8 m, line of sight).
   - Titan walker (mini-boss, waves 5, 10, 15 ...; 1000 health, about 4 m tall): armour x0.5
     against every gun but the Gauss Rifle and the Breacher (x1.25); a cannon shell 45 at the centre to
@@ -1272,6 +1285,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.17.2 — Last Fist machines: Gunship, Medevac (replaces the Medic), Flame Tank and Tank, weak engines at the back
 - GA v0.17.1 — Last Fist combined arms: Recon Drones that spot you, Artillery that shells the mark, Marines that call it in, the SPOTTED sign
 - GA v0.17 — The Spire's lava runs over the ground floor from the south, the ground furthest from the north ramp first, so no dry spot is ever cut off; the skipped stall checks rerun
 - GA v0.16.3 — the Worldbreaker, the Axiarchs' second boss: a crack along the ground, stone ridges that reshape the arena; distant pylons cost fewer draw calls
