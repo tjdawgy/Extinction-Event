@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.16**
+Version: **GA v0.16.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -436,8 +436,7 @@ long sightlines are broken by cover.
 - **Bloomhost**: a swarm that pours out of four hives. Skitterlings (fast melee, leap at
   you), Spitters (keep their distance and spit acid globs) and Chitin Wardens (slow, tough, hit
   hard). Wave n: 5 + 3n Skitterlings; Spitters from wave 2; Chitin Wardens from wave 4.
-- **Axiarchs**: fewer, tougher, shielded. On Axiarch matches the four hives become dark
-  stone obelisks (decoration only).
+- **Axiarchs**: fewer, tougher, shielded, fighting round their pylons (see "The power field").
   - Warp-in: a flat, crisp gold ring on the ground for 1.5 s, at least 15 m from the
     player, then the warrior arrives (`startWarp`, `warpSpot`, `WARP_T`, `WARP_MIN`).
   - Shields: every Axiarch has a shield that soaks damage first and recharges (60% a
@@ -460,6 +459,18 @@ long sightlines are broken by cover.
   - Wave length (headless bot, god mode, game seconds, median): wave 4 Bloomhost 27.8,
     Axiarchs 27.7; waves 5-6 about 28-33 against 29-32 in clean Axiarch runs, with some
     slow outliers where the bot failed to get round a Bastion.
+
+## The power field (GA v0.16.1)
+- Axiarch runs have four **pylons** a map at fixed, mirrored spots (`PYLS`, found by `dev/pylons.js`: flat open ground, dry at every stage, 5 m or more
+  from lockers and stations, away from doors, spawn spots and the start; with all four standing every body still gets everywhere it did). The old obelisks are gone.
+- Each: 500 health behind a 200 shield (the usual 3 s wait; its own field doesn't speed it up). Not an enemy: never in `E` (array `PY`), no aim assist, no kill.
+  Every gun and blast hurts it (`pylHurt`); sentries leave it alone. Cracks under half health, light lines dark while its shield is down.
+- **The field**: within 12 m (and 6 m up or down) Axiarch shields recharge 3x as fast (`inField`, `PYC.k`). A flat blue ring on the floor shows it (`floorRing`).
+- **Warp-ins**: 65% try a spot 2.6-10 m from a whole pylon (`pylSpot`), still 15 m or more from you and out of your sight; else the usual spots (`spotL`).
+- Broken: shards, a stump, no field until the next wave starts (`pylWave`). Scrap 40 the first time each is broken in a run, 15 after (so nobody farms them).
+- **Routes**: anything that stands in the way for a while goes through `hzRefreshL` (`nodesBy`) and must change `DYK`, part of `hazKey`. A pylon's nodes stay closed
+  when it is a stump, so breaking one never changes a route. Its solid and cover are switched like a blast door's (`s.b` = 1e10 when off).
+- `node dev/axtest.js [pylon,warp,guns] [maps]` checks it; `node dev/axshots.js out [scenes]` takes the pictures (`screenshots/v016-pylon*.png`).
 
 ## Tiers, flyers, boss rotation (GA v0.14)
 Shared by every faction; the Axiarch and Last Fist expansions build on them.
@@ -1180,6 +1191,8 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.16.1 — the Axiarchs' power field: four pylons a map (shields recharge 3x near them, most warp-ins come near them, breakable until the next wave)
+  instead of the obelisks; `dev/pylons.js`, `dev/axtest.js`, `dev/axshots.js`.
 - GA v0.16 — upgrade cards after every 3rd wave and every boss wave, not every wave; Flooded Ruins' plank; the Ravager feeding check fixed (a test
   mistake: a healthy Ravager within 4 m of you fights instead of feeding, and The Spire's short way let it reach the player); `dev/stationtest.js`.
 - GA v0.15.3 — limited reserve ammo, scrap, weapon and equipment lockers, ammo stations, boss gun drops; falling crates removed; Salvager
