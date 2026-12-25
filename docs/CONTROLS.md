@@ -79,13 +79,12 @@ clears it.
 - **Tap a spot = Move:** they go straight there without stopping to fight or chasing anyone. There each takes its own space (see
   Spacing) and **guards** it, as after an attack-move.
 - **Tap an enemy** (a unit, a building or a relic guard you can see): they go straight for that target, past
-  everything else (a unit that can't hurt it fights what it meets). Once it is dead they stay where they are, unless an enemy static defence (an HQ's gun, a
-  Turret, a bunker or another faction's equivalent: any finished enemy building with a gun) can reach any unit of the
-  group. Then the whole group (the units given that target) **falls back** toward its own base, along the lane it is in,
-  to just outside the reach of every enemy defence (a small margin past each gun's range, which depends on the unit:
-  aircraft against anti-air range, units a gun can't hurt don't count), each to its own spot (spacing), holding its fire
-  on the way like Retreat (or it would stop to fight the defence), and holds there (v2.80). If the target slips out of
-  sight they go to where it was last seen and hold there if it is gone.
+  everything else (a unit that can't hurt it fights what it meets). Once it is dead they **stay where they are and guard that spot**,
+  as after an attack-move: they fight what comes into range, follow it no further than about 150 px, and return to that spot
+  (v3.24, `REWORK.fixTap`, src/sim/fix-tap.js). They never go back to where they started or to the base. If the target slips
+  out of sight, burrows or is carried off, they attack-move to where it was last seen and guard there; if it shows itself again
+  on the way they are after it again. A Riftstalker whose strike runs out of targets stays too (its blink home when its shields
+  break is its own escape, unchanged). With `fixTap` off: v2.80's rule, the group falls back out of every enemy gun's reach.
 - **Attack, then tap a spot = attack-move,** on every map: they fight everything they meet on the way, carry on to the spot and
   **stay there**. Guarding a spot, they fight what comes into range, follow it no further than about 150 px (`B8A.leash`), then
   return to **that spot**, never to where they started.

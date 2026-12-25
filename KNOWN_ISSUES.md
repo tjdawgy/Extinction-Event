@@ -2,6 +2,12 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## The tap-target fix (v3.24, batch 9c step 1): docs/CONTROLS.md
+- **Was:** with units sent at a tapped enemy, once it died the whole group ran back toward its base if any enemy gun could reach it (a v2.80 rule, `ctlFollow`). Enemy buildings nearly always stand under a gun, so it happened after almost every tapped building.
+- **Now** (`REWORK.fixTap`, on by default, Test Range "Tap-target fix"; src/sim/fix-tap.js): they stay and guard that spot (150 px leash). A target lost to fog, burrowed, carried off or in a tunnel: on to where it was last seen, fighting on the way, and guard there. A Riftstalker's strike that runs out of targets stays (it blinked back); its blink home when its shields break is unchanged.
+- **The AI is untouched:** it has no such orders; the seven whole fingerprint matches with the fix on are v3.23's apart from the save's switch record (tests/slow/determinism-v324.test.js).
+- **Follows from it:** a group left under a Turret or an HQ gun after a kill stands there and takes fire until the player moves it.
+
 ## The new AI personalities (v3.22-v3.23, batch 9b): docs/AI_SEARCH.md "9b"
 - **Switch:** `REWORK.b9b` (on by default; Test Range "Batch 9b AI"); off = v3.20 exactly (FP_V320), except the crash fix below.
 - **Open (missed):**

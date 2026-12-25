@@ -39,7 +39,7 @@ EX_TIMERS.push('dvT', 'swCd', 'swChk', 'ltN'); // v2.84: exiled mid-devour, mid-
 
 // Texts the player sees follow the new-game default (numbers in UNIT_TIPS, read live)
 for (const [t, on] of [['leaper', 'Parasite that leaps onto vehicles, walkers and other big ground units and latches on, eating its host and slowing it. Shoot it off; if the host dies with Leapers on it, Skitterlings hatch.'],
-  ['riftstalker', 'Backline assassin that phase-steps onto ranged units and stays to fight. A kill chains it to the next ranged target; breaking its shields, or running out of targets, blinks it straight home.'],
+  ['riftstalker', 'Backline assassin that phase-steps onto ranged units and stays to fight. A kill chains it to the next ranged target; breaking its shields blinks it straight home.'],
   ['parallax', 'Armored guardian that swaps places with a badly wounded ally nearby, taking its place in the fight. Its blows weaken enemy fire. Spread your damage or kill it first.'],
   ['ravager', 'Hulking devourer that eats the remains of fallen units to heal and grow bigger and stronger, up to three times. Kill it early, before it feeds.']]) {
   const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => on, enumerable: true, configurable: true });
@@ -185,7 +185,7 @@ function rsAfter(g, u, d, T, foes) {
       return;
     }
   }
-  if (!acquire(g, u, d, foes).best) rsHome(g, u); // out of chain targets, nothing in reach: home
+  if (!acquire(g, u, d, foes).best) { if (stayOn(g, u.side)) rsStay(u); else rsHome(g, u); } // v3.24 (fixTap): the player's stays; // out of chain targets, nothing in reach: home
 }
 // Out on a strike between blows (v2.85): ordered away, it is no longer out there; nothing in reach for RS.idle s (its
 // target walked off or died to someone else), it blinks home. True: it blinked
@@ -194,6 +194,7 @@ function rsOut(g, u, best, st, cs) {
   if (best) { u.rsIdle = 0; return false; }
   if (!u.rsIdle) { u.rsIdle = g.t; return false; }
   if (g.t - u.rsIdle < RS.idle) return false;
+  if (stayOn(g, u.side)) { rsStay(u); return false; } // v3.24 (fixTap)
   rsHome(g, u); return true;
 }
 // Its shields broke while out on a strike: straight back to where it stepped from

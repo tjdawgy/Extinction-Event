@@ -1130,7 +1130,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.23'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.24'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -3498,6 +3498,7 @@ function ctlReach(b, t, u, v, pad) {
 // to fight the defence), and holds there; if none can, each holds where it is.
 function ctlFollow(g, s, id) {
   const us = g.ents.filter(e => e.kind === 'u' && e.side === s && e.hp > 0 && e.po && e.po.o === 'target' && e.po.id === id).sort((a, b) => a.id - b.id);
+  if (stayOn(g, s)) return tapDone(g, us); // v3.24 (fixTap): they stay (src/sim/fix-tap.js)
   const guns = ctlGuns(g, 1 - s);
   if (!guns.some(b => us.some(e => ctlReach(b, e.type, e.u, e.v, 0)))) { for (const e of us) ctlHere(g, e); return; }
   const T = ctlTaken(g, s, new Set(us.map(e => e.id))), back = -dirOf(s), B = ctlBase(s);
@@ -3702,6 +3703,7 @@ function ctlStep(g, u, d) {
   if (po.o === 'target') {
     const T = ctlEnt(g, po.id), only = !!po.b8 && !!T && !T.shielded && !T.gone && rangeHurts(d, T); // v3.19 (b8a): the player's target: straight to it, past everything else (a unit that can't hurt it still fights what it meets)
     if (!T || T.hp <= 0) { ctlFollow(g, u.side, po.id); return u.po.o === 'go' ? (u.po.back ? { run: [u.po.u, u.po.v] } : { go: [u.po.u, u.po.v] }) : amove8a(u.po) ? { go: [u.po.au, u.po.av], atk: 1 } : null; } // dead: hold where it is, or just outside the enemy defences' reach (v2.80)
+    if (stayOn(g, u.side) && (T.gone || !ctlSees(g, u.side, T))) return tapLost(g, u, d); // v3.24 (fixTap)
     if (ctlSees(g, u.side, T)) { po.u = T.u; po.v = T.v; return { go: [T.u, T.v], want: ctlCanHit(g, u, d, T) ? T : null, chase: T, only }; }
     if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive + (d.range || 0) * 0.5) return { go: [po.u, po.v], only }; // out of sight: where it was last seen
     return settle(); // gone from there
@@ -5494,7 +5496,7 @@ EX_TIMERS.push('dvT', 'swCd', 'swChk', 'ltN'); // v2.84: exiled mid-devour, mid-
 
 // Texts the player sees follow the new-game default (numbers in UNIT_TIPS, read live)
 for (const [t, on] of [['leaper', 'Parasite that leaps onto vehicles, walkers and other big ground units and latches on, eating its host and slowing it. Shoot it off; if the host dies with Leapers on it, Skitterlings hatch.'],
-  ['riftstalker', 'Backline assassin that phase-steps onto ranged units and stays to fight. A kill chains it to the next ranged target; breaking its shields, or running out of targets, blinks it straight home.'],
+  ['riftstalker', 'Backline assassin that phase-steps onto ranged units and stays to fight. A kill chains it to the next ranged target; breaking its shields blinks it straight home.'],
   ['parallax', 'Armored guardian that swaps places with a badly wounded ally nearby, taking its place in the fight. Its blows weaken enemy fire. Spread your damage or kill it first.'],
   ['ravager', 'Hulking devourer that eats the remains of fallen units to heal and grow bigger and stronger, up to three times. Kill it early, before it feeds.']]) {
   const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => on, enumerable: true, configurable: true });
@@ -5640,7 +5642,7 @@ function rsAfter(g, u, d, T, foes) {
       return;
     }
   }
-  if (!acquire(g, u, d, foes).best) rsHome(g, u); // out of chain targets, nothing in reach: home
+  if (!acquire(g, u, d, foes).best) { if (stayOn(g, u.side)) rsStay(u); else rsHome(g, u); } // v3.24 (fixTap): the player's stays; // out of chain targets, nothing in reach: home
 }
 // Out on a strike between blows (v2.85): ordered away, it is no longer out there; nothing in reach for RS.idle s (its
 // target walked off or died to someone else), it blinks home. True: it blinked
@@ -5649,6 +5651,7 @@ function rsOut(g, u, best, st, cs) {
   if (best) { u.rsIdle = 0; return false; }
   if (!u.rsIdle) { u.rsIdle = g.t; return false; }
   if (g.t - u.rsIdle < RS.idle) return false;
+  if (stayOn(g, u.side)) { rsStay(u); return false; } // v3.24 (fixTap)
   rsHome(g, u); return true;
 }
 // Its shields broke while out on a strike: straight back to where it stepped from
@@ -11501,6 +11504,32 @@ const NAV9 = { dustbasin: [[1090, -200], [1110, -180], [1130, -160], [1150, -140
 const TURN0 = [1, 1], TURN1 = [-1, -1], TURN2 = [-1, 1];
 const turn9a = (g, s) => s === 1 && rwB9a(g) ? MAP.symmetry === 'rot180' ? TURN1 : TURN2 : TURN0;
 const east9a = (g, i) => rwB9a(g) && MAP.symmetry === 'rot180' && MAP.sites[i].at[0] > MAP.size.w / 2; // an expansion site on the east half
+/* ---------- Batch 9c, step 1 (v3.24): once a tapped target is gone, the units stay (docs/CONTROLS.md) ----------
+   One switch, REWORK.fixTap (rwFixTap), stored per game in g.rw, on by default, with a Test Range switch ("Tap-target fix"). Off: v3.23
+   exactly. It acts only on a side under direct control (the player's, or a Test Range side): the AI has no such orders.
+   What was wrong: a v2.80 rule (ctlFollow) sent the whole group back toward its base, holding fire, whenever a tapped target died within
+   reach of any enemy gun. An enemy building nearly always stands under one, so the group ran home the moment it had won.
+   On:
+   - the target dead: every unit that was after it guards the spot where it stands, as at the end of an attack-move (ctlStay: it fights what
+     comes into range, follows it no further than B8A.leash, returns to that spot);
+   - the target out of sight, or burrowed, exiled, carried off or in a tunnel: the units attack-move to where it was last seen (they
+     were past everything else before) and guard there; if it shows itself again on the way, they are after it again;
+   - a Riftstalker's strike that ends with nothing left to hit stays where it is; it used to blink back to where it leapt from. Its escape
+     when its shields break mid-strike is the unit's own ability and is unchanged. */
+REWORK.fixTap = true; RW_KEYS.push('fixTap');
+const rwFixTap = g => !!(g && g.rw && g.rw.fixTap);
+const stayOn = (g, s) => rwFixTap(g) && rwB8a(g) && !!g.sides[s] && !!g.sides[s].direct;
+// ctlFollow's end with the fix: everyone guards where it stands
+function tapStay(g, e) { const p = ctlPack(g, e.side, [e], e.u, e.v, false).get(e.id); ctlStay(g, e, p[0], p[1]); } // its spot, a step aside if a friend has it: it guards from the start, so even that step is on the leash
+function tapDone(g, us) { for (const e of us) tapStay(g, e); }
+// The target can't be seen or hit where it is (alive, but gone from view): on to where it was last seen, fighting on the way, then guard there
+function tapLost(g, u, d) {
+  const po = u.po;
+  if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive + (d.range || 0) * 0.5 && !bodyNear6h(g, u, po)) return { go: [po.u, po.v], atk: 1 };
+  tapStay(g, u); return null;
+}
+// A Riftstalker's strike over: it is no longer out on one, and stays
+function rsStay(u) { u.rsH = 0; u.fadeArm = 0; u.rsIdle = 0; u.rsC = 0; }
 /* ---------- Batch 9a (v3.20), step 2: the AI's dials (docs/AI_SEARCH.md) ----------
    Everything that makes one AI player play unlike another, as one flat set of named settings: dialsOf(kind, difficulty) is today's AI
    (its personality and difficulty as dial settings, read from the constants each rule has always used), dial9(g, s) is what side s
@@ -21503,7 +21532,7 @@ const UNIT_TIPS = {
   get shardling() { return [`Duels: every ${txN(PARRY.cd)} s it parries the next hit completely (splash too) and, if the attacker is in melee with it, strikes back for ${txN(PARRY.mul)}× its damage at once`, 'Ranged fire and splash from outside its reach; small hits to spend the parry first']; }, // v2.85: the parry (batch 3b)
   get bastion() { return [`Ranged fire: a curved shield wall ${txN(BAR.off)} in front of it, ${txN(BAR.half * 2)} wide, takes every enemy shot that would pass through (${txN(barHp({ rw: REWORK }))} health, back ${txN(BAR.regen)} a second after ${txN(BAR.calm)} s unhit; broken, it is down ${txN(BAR.down)} s); its pulse reaches ${txN(rwShow(null, 'bastion').range)}`, 'Melee, lobbed shells (Artillery) that arc over, flanking around the wall']; }, // v2.37
   get wraithwing() { const u = UDEF.wraithwing; return [`Raids: it teleports in hops of up to ${txN(HOP.len)} every ${txN(HOP.every)} s and fires a bolt (${txN(HOP.dmg)}, range ${txN(HOP.range)}, air, ground and buildings) each time it lands; shots flying at it when it hops miss, and most enemies need ${txN(HOP.reacq)} s to target it again`, 'Dedicated anti-air and defences track it through its hops (Hydras, Interceptors, Turrets, Maws, Null Lances); chaining beams (Shardstorms); guards on the economy']; }, // v2.37
-  get riftstalker() { const u = UDEF.riftstalker; return [`Exposed ranged units: it phase-steps onto them (up to ${txN(u.leap.range)}, every ${txN(u.leap.cd)} s) and stays to fight; a kill chain-blinks it to the next ranged unit within ${txN(RS.r)} (up to ${txN(RS.chain)} per strike, no cooldown); breaking its shields, or running out of targets, blinks it straight home`, 'Break its shields fast; something sturdy beside the backline']; }, // v2.37
+  get riftstalker() { const u = UDEF.riftstalker; return [`Exposed ranged units: it phase-steps onto them (up to ${txN(u.leap.range)}, every ${txN(u.leap.cd)} s) and stays to fight; a kill chain-blinks it to the next ranged unit within ${txN(RS.r)} (up to ${txN(RS.chain)} per strike, no cooldown); breaking its shields blinks it straight home`, 'Break its shields fast; something sturdy beside the backline']; }, // v2.37
   get parallax() { const u = UDEF.parallax; return [`Saving expensive units: when an Axiarch ground ally within ${txN(SWAP.r)} drops under ${txP(SWAP.low)} health, it swaps places with it (every ${txN(SWAP.cd)} s, not while itself under ${txP(SWAP.self)}); its blows disrupt (${txP(u.disrupt.amt)} less damage for ${txN(u.disrupt.dur)} s)`, 'Spread damage instead of focusing one unit, or kill it first']; },
   get lancer() { const u = UDEF.lancer; return [`Tanky single targets and aircraft: every hit on the same target does ${txP(u.focus?.per)} more, up to +${txP(u.focus?.per * u.focus?.max)}`, 'Swarms (it starts over on a new target); melee units that reach it']; }, // v2.37
   get marksman() { return [`High-value targets from very long range, after a visible ${txN(UDEF.marksman.charge)} s charge-up: its hit marks the target for ${txN(MARK.dur)} s; every Axiarch unit deals ${txP(MARK.mul)} more damage to it, and those in reach switch to it`, 'Fast attackers, aircraft (it can\'t hit them); pull a marked unit back out of reach']; }, // v2.86: the mark (batch 4a)
@@ -24214,7 +24243,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners'], ['b9b', 'Batch 9b AI']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
+const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners'], ['b9b', 'Batch 9b AI'], ['fixTap', 'Tap-target fix']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The

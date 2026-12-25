@@ -126,9 +126,10 @@ test('tapping an enemy targets it: unit, building; then Hold where they are; wit
 });
 
 // v2.80: target follow-up, with real taps on a lane map
-test('target follow-up: the target dies under an enemy Turret, the group falls back just outside its reach, spaced out, and holds', { skip }, async () => {
+// v3.24 (batch 9c): with fixTap (on by default) they stay and guard the spot; off, the v2.80 fall-back
+for (const fix of [false, true]) test(`target follow-up: the target dies under an enemy Turret: ${fix ? 'the group stays where it fought and guards that spot' : 'fixTap off: the group falls back just outside its reach, spaced out, and holds'}`, { skip }, async () => {
   const { page, errors } = await openPage(browser, PHONE);
-  await start(page, 'twolane'); await page.evaluate(HELPERS);
+  await start(page, 'twolane'); await page.evaluate(HELPERS); await page.evaluate(f => { game.rw.fixTap = f; }, fix);
   const I = await page.evaluate(() => {
     const s1 = game.sides[1]; s1.res.c = 1e5; let k = 0; while (k < 8 && !tryBuild(game, 1, 'turret', k).ok) k++;
     const tur = game.ents.find(e => e.kind === 'b' && e.side === 1 && e.type === 'turret'); tur.built = true; tur.progress = 1; tur.hp = tur.maxHp = 1e6;
@@ -141,6 +142,12 @@ test('target follow-up: the target dies under an enemy Turret, the group falls b
   assert.ok(await page.evaluate(f => myUnits().every(e => e.po.o === 'target' && e.po.id === f), I.foe), 'the enemy tap targets it');
   await page.evaluate(f => { const e = game.ents.find(x => x.id === f); e.hp = e.maxHp = 30; }, I.foe);
   await page.evaluate(f => { for (let i = 0; i < 60 * 20 && game.ents.some(e => e.id === f && e.hp > 0); i++) update(game, TICK); __run(0.1); }, I.foe);
+  if (fix) {
+    const at = await page.evaluate(() => myUnits().map(e => [e.u, e.v])); await page.evaluate(() => __run(15));
+    const now = await page.evaluate(() => myUnits().map(e => [e.u, e.v, e.po.o, e.po.g]));
+    now.forEach((e, i) => { assert.strictEqual(e[2], 'hold'); assert.ok(e[3], 'guarding'); assert.ok(Math.hypot(e[0] - at[i][0], e[1] - at[i][1]) < 60, `moved ${Math.hypot(e[0] - at[i][0], e[1] - at[i][1]).toFixed(0)}`); });
+    assert.deepStrictEqual(errors, []); await page.close(); return;
+  }
   assert.ok(await page.evaluate(() => myUnits().every(e => e.po.o === 'go' && e.po.back)), 'falling back');
   await page.evaluate(() => __run(25));
   const R = await page.evaluate(ids => {

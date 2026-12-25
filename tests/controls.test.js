@@ -122,7 +122,8 @@ test('a target: they go and attack it (fighting what they meet), then hold where
 
 // v2.80: target follow-up. Once the target is dead, a group an enemy static defence can reach falls back to just outside
 // the reach of every enemy defence, spaced out, holding fire on the way, and holds there.
-for (const map of ['classic', 'twolane', 'threelane']) test(`${map}: after the target dies under an enemy defence the group falls back just outside its reach, spaced out, and holds`, () => {
+// v3.24 (batch 9c): the fix's switch held off here (intended: with it the group stays; tests/fix-tap.test.js)
+for (const map of ['classic', 'twolane', 'threelane']) test(`${map}: after the target dies under an enemy defence the group falls back just outside its reach, spaced out, and holds`, pin(['fixTap'], () => {
   sim.useMap(map);
   const g = mk(map, 'lastfist', 5); sim.directControl(g, 0); g.sides[1].res.c = 1e5; // v3.00 (batch 6j): seed 5 (seed variance: over seeds 1-20 the Two-Lane and Three-Lane cases pass 30 of 40 with every switch on, 32 of 40 with b6jfix and b6j off; seed 7 failed with them on; every check unchanged; audit/logs-p1/b6j/tests.md)
   let ok = false; for (let k = 0; k < 8 && !ok; k++) ok = sim.tryBuild(g, 1, 'turret', k).ok;
@@ -157,7 +158,7 @@ for (const map of ['classic', 'twolane', 'threelane']) test(`${map}: after the t
   const at = hs.map(u => u.u);
   for (let i = 0; i < 60 * 20 && ht.hp > 0; i++) sim.update(h, sim.TICK); step(h, 3);
   assert.ok(ht.hp <= 0); hs.forEach((u, i) => { assert.strictEqual(u.po.o, 'hold'); assert.ok(Math.abs(u.u - at[i]) < 120, 'held about where it was'); });
-});
+}));
 
 test('spots are never inside a wall or off the map, wherever the tap lands', () => {
   const g = mk('threelane'); sim.directControl(g, 0);

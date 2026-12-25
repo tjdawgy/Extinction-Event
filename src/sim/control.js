@@ -85,6 +85,7 @@ function ctlReach(b, t, u, v, pad) {
 // to fight the defence), and holds there; if none can, each holds where it is.
 function ctlFollow(g, s, id) {
   const us = g.ents.filter(e => e.kind === 'u' && e.side === s && e.hp > 0 && e.po && e.po.o === 'target' && e.po.id === id).sort((a, b) => a.id - b.id);
+  if (stayOn(g, s)) return tapDone(g, us); // v3.24 (fixTap): they stay (src/sim/fix-tap.js)
   const guns = ctlGuns(g, 1 - s);
   if (!guns.some(b => us.some(e => ctlReach(b, e.type, e.u, e.v, 0)))) { for (const e of us) ctlHere(g, e); return; }
   const T = ctlTaken(g, s, new Set(us.map(e => e.id))), back = -dirOf(s), B = ctlBase(s);
@@ -289,6 +290,7 @@ function ctlStep(g, u, d) {
   if (po.o === 'target') {
     const T = ctlEnt(g, po.id), only = !!po.b8 && !!T && !T.shielded && !T.gone && rangeHurts(d, T); // v3.19 (b8a): the player's target: straight to it, past everything else (a unit that can't hurt it still fights what it meets)
     if (!T || T.hp <= 0) { ctlFollow(g, u.side, po.id); return u.po.o === 'go' ? (u.po.back ? { run: [u.po.u, u.po.v] } : { go: [u.po.u, u.po.v] }) : amove8a(u.po) ? { go: [u.po.au, u.po.av], atk: 1 } : null; } // dead: hold where it is, or just outside the enemy defences' reach (v2.80)
+    if (stayOn(g, u.side) && (T.gone || !ctlSees(g, u.side, T))) return tapLost(g, u, d); // v3.24 (fixTap)
     if (ctlSees(g, u.side, T)) { po.u = T.u; po.v = T.v; return { go: [T.u, T.v], want: ctlCanHit(g, u, d, T) ? T : null, chase: T, only }; }
     if (Math.hypot(po.u - u.u, po.v - u.v) > CTRL.arrive + (d.range || 0) * 0.5) return { go: [po.u, po.v], only }; // out of sight: where it was last seen
     return settle(); // gone from there
