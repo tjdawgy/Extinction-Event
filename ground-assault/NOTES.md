@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.15.1**
+Version: **GA v0.15.2**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -515,7 +515,7 @@ ground checks; always ask `floorL(x,z,y,.3)` with the .3, a grid node may stand 
 
 - The Gorebore moves node to node on the routing grid, so it can't leave a floor except by a ramp; it comes up at `goreSpot` (your own floor, room for its
   body, a clear line to you) or, when there is none for 3 s, where it is. With you where no route goes it stays above ground.
-- Corpses (`CORP`, 12 s, 16 at most) and the burrowers' dirt (`DRT`) are one instanced mesh each.
+- Corpses (`CORP`, 12 s, 16 at most) and the burrowers' dirt (`DRT`) are one batched mesh each (`batch`).
 - Waves: fewer Skitterlings, Spitters and Wardens from wave 4 to make room.
 - `node dev/bloomtest.js leap,gore,brood,rav,dread`; pictures `node dev/artshots.js out close,wind,far bloomhost razorwing,leaper,...`.
 
@@ -609,8 +609,8 @@ No glow.
   cover; a barrier hit sets `e.barT` (the barrier hidden and out of every shot list: `barOn`).
 - Arc Caster (`arcShot`, `zig`): flat zigzag strips, pale blue, 0.12 s; the shield stop is `e.arcT` (holds `shT` at 0, so the
   usual 3 s wait starts after it: shields come back 6 s after the last arc instead of 3).
-- Flare Pistol (`flareShot`, `markEnemy`): the outline is two copies of each hit part drawn over everything: one into the
-  stencil only, then one 14% bigger in orange where the stencil isn't set, so it's a ring, not a filled shape (`mkS`, `mkM`).
+- Flare Pistol (`flareShot`, `markEnemy`): the outline is two copies of each part drawn last: one into the
+  depth buffer only, as if right in front of the eye, then a slightly bigger one in orange just behind it, so it's a ring, in view or behind a wall (`mkS`, `mkM`).
 Checked (`dev/guncheck.js`, headless 844 × 390 with touch, real touch events): zoom on from the button, fov 24.7, movement
 locked (0 m in 1 s of joystick), right-side aim 0.286 of normal (1/3.5), left thumb 0.4 of that, off by tapping again, by
 reloading and by swapping; head 300 against body 150 on a Chitin Warden (6 shots each); Shredder no rounds in the first 0.4 s, 5 by
@@ -777,6 +777,12 @@ What it found in v0.10.2 and the fix:
 - Tests: `node dev/stalltest.js [maps] [foes] [waves]` (the player held on each map's highest standable spot and on the old bad ones, shooting only
   what is in view; every wave must end), `node dev/fix11test.js` (the sac, the Arc Caster on the Sovereign).
 
+### Never under a floor or outside a wall (GA v0.15.2)
+Two old bugs could leave you where nobody could reach or see you, and the wave never ended: a boss's slam moved you up to 3 m in one go, over a thin outer
+wall (now `shove`: steps of 20 cm that stop at walls); and a fall from about 6 m at a low frame rate dropped you through a floor (now the landing check starts
+from your height before the step, with 2 cm of margin at the seam of two floors). `node dev/falltest.js`: 2,700 falls at 20 steps a second and 500 slams beside walls on
+all seven maps, none ends under a floor or outside.
+
 ## Music (GA v0.11.1)
 Ground Assault plays the RTS's songs from `../assets/audio/` (`MUS`); it never adds or changes a music file. When a song is added to or removed
 from `src/ui/sound.js`, change `MUS.list` / `MUS.title` here too.
@@ -876,12 +882,29 @@ Block "combat feel" in index.html. All flat with hard edges.
 - Damage numbers (`dnum`, 16 elements): white body, blue shield, larger gold for head hits and the Queen's sac; hits on the same enemy
   within a quarter second add up.
 - Deaths (`deathFx`): Bloomhost chunks and a flat splat that fades after 5 s (14 at most); Axiarch shards; Last Fist soldiers topple and
-  fade (5 bodies at most). Chunks and shards are two instanced meshes of 140 pieces (one draw call each); bosses use more, larger ones.
+  fade (5 bodies at most). Chunks and shards are two batched meshes of 140 pieces (one draw call each); bosses use more, larger ones.
 - Screen shake (`shake(amount,x,y,z,range)`): grenades, shells, globs, slams, eruptions, beams, meteors, rockfalls, drop pods. It moves the
   picture only (`shakeOn` / `shakeOff` around the render), never the aim; at most 5 cm and under a degree, a quarter of that while zoomed.
 - Settings: Damage numbers (`SET.num`) and Screen shake (`SET.shake`), both on by default, saved in `ga-settings`.
 - Checked by `node dev/feeltest.js [arc,mark,num,death,shake,shots,perf]`. Script time a frame in Arcology with a boss and 14 or more
   others, headless: Queen 3.2 ms (v0.10.1: 4.0), Sovereign 2.9 (2.9), Titan 3.8 (4.4); not measured on an iPhone.
+
+## Effects that must work on every phone (GA v0.15.2)
+The Flamer's flame didn't show on the owner's iPhone 15 Pro Max. It can't be reproduced here, so the cause isn't confirmed; the flame was
+drawn only by an instanced mesh with a colour per piece, re-uploaded in part each frame, and that was the one unusual thing about it.
+- **Audit**: no point sprites, lines, additive blending, float textures or shaders of our own (but for one line in the enemies' skin, `emSh`).
+  Risky: five instanced meshes (particles and flame, health bars, dirt, corpses, death pieces) and the stencil buffer (the Flare Pistol's outline).
+- **Rebuilt**: no instancing and no stencil anywhere now. The Flamer's and the Cryo Projector's sprays are 60 plain boxes with one unlit colour each
+  (`spray`, `SPB`; the flame has 5 chips a tick, was 3). Particles, bars, dirt, corpses and death pieces are ordinary meshes whose corners are worked out in
+  JS and sent whole (`batch`; `lit`: a flat shade per facet from the map's lights, as before). The Flare's outline uses the depth buffer (`nearZ`, `mkS`, `mkM`).
+  Flat marks on the ground are pulled towards the eye (polygon offset), so they can't flicker on a coarse depth buffer.
+- **Rule**: new effects use plain meshes or `batch`, `MeshBasicMaterial` or `M()`, normal blending. No InstancedMesh, stencil, Points, Line, extensions.
+- **iPhone-limits modes** (`dev/kit.js`, `opts.ios`): 1 = WebGL 2 with no extensions, points of 1 px at most, no stencil, mediump shaders; 2 = the same on WebGL 1.
+  Both are stand-ins on a desktop GPU driver, not an iPhone.
+- **Effects test** (`FT`, `ftList`, Practice → Setup → Effects test): 53 steps, about 4 minutes: every gun, every item, every enemy attack, creep, warp-in,
+  drop pod, meteor, deaths; run by the game's own code; you are held still, aimed and safe; a strip shows the name with Next and Stop. The Flamer is first.
+  A new gun is added by itself; a new enemy attack needs a line in `ftList`.
+- `node dev/fxtest.js` plays all of it in the three modes (`FXOUT=folder` for pictures).
 
 ## Performance (GA v0.13)
 No gameplay change: the same seeded late wave gives the same state on v0.12.1 and v0.13 for every faction on both maps (`SAME=1 node dev/lateperf.js`).
@@ -890,7 +913,7 @@ No gameplay change: the same seeded late wave gives the same state on v0.12.1 an
 - Enemies (`em(hex)`, `emNew`, `EMS`): every enemy shares one material; colours are in the vertices, `un` marks unlit parts; the hit flash, chill and freeze swap
   the material. Hit parts are hidden and placed only when a shot or a head check asks (`hitsNow`): anything new that reads `e.hits` must call it first.
 - Shots and sight lines (`castE`, `castB`, `coverDist`, `castOb`): a quick box test on every solid (`m.bb`) before the exact one, no lists built per call.
-- Particles: one instanced mesh (`ptI`, 600 at most). HUD: elements and the page size are kept (`$`, `VW`, `VH`), not asked for every frame.
+- Particles: one batched mesh (`ptI`, 600 at most). HUD: elements and the page size are kept (`$`, `VW`, `VH`), not asked for every frame.
 - `node dev/lateperf.js [maps] [foes] [frames] [folder] [prof]`: wave 15 with its boss, seeded; ms a frame, draw calls; `prof` lists the costliest functions.
   Average of two 500-frame runs of each build taken in turn, headless (script time, not an iPhone's; busier machines read higher for both):
 
@@ -1142,6 +1165,8 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.15.2 — every effect rebuilt without instancing or a stencil buffer, the Flamer first; the Effects test in Practice; no more falls through floors or slams through
+  outer walls; `dev/fxtest.js`, `dev/falltest.js`, the iPhone-limits modes.
 - GA v0.15.1 — sprint stamina (6 s, 1 s pause, 4 s refill, the 25% rule), its bar, the Marathon upgrade; `dev/stamtest.js`.
 - GA v0.15 — fewer meteors and rockfalls: at most 1 in 4 aimed near you, those at least 10 s apart; `dev/haztest.js`.
 - GA v0.14.3 — Bloomhost bosses: Ruinmaw and Skywyrm join the Brood Queen.
