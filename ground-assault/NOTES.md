@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.18.1**
+Version: **GA v0.18.2**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -992,7 +992,35 @@ Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in t
 - **Colours** (GA v0.18.1): four slots (primary, secondary, trim, visor) from the 16 in `CUC`, any colour in any slot; schemes `CUSC`; Random (`cuRandom`) gives four different
   ones. `cuPal` works out the panel-line and bare-edge shades (a dark colour's panel lines are lighter instead, so black still reads). The trim also colours the guns and
   the player's equipment through the one material `trimM` (`cuWear`). The tab's small picture shows the arms and rifle as in a match (`cuHand`).
-- Test: `node dev/barracktest.js [fit,look,arms,colours]`; pictures: `node dev/barrackshots.js [folder] [names]`.
+- **Camos** (GA v0.18.2): `CUW`, each a `draw` of flat shapes on a tile 100 wide that repeats, made into a 512 px texture once when first needed (`camoTex`; its own seeded
+  random numbers, never `Math.random`). The three gun body materials always carry a texture (plain white for Factory), so a camo is only a swap (`setCamo`): no
+  compiling, no extra draw calls. `gunUV` lays it on every gun by size. The trim stays the trim colour. The guns in lockers wear it too: they share the materials.
+- **Emblems** (GA v0.18.2): `CUE`, flat shapes from -1 to 1 on a disc with a trim rim; `cuBadge(shoulder set, emblem)` is the badge on the armour (`CUEB`: where it sits on
+  each set; a new set needs a line), `cuBadgePic` the same shapes as a picture.
+- **Unlocks** (GA v0.18.2): an item with `q` ([goal, count so far, words, the goal in words]) is locked until its count is there (`cuOpen`); nothing else is stored.
+
+  | Item | Goal |
+  |---|---|
+  | Desert camo | reach wave 8 on any map |
+  | Scorched camo | reach wave 10 on Scorched Outpost |
+  | Magma camo | reach wave 10 on Lava Rift |
+  | Chitin camo | 500 Bloomhost kills |
+  | Obsidian camo | 300 Axiarch kills |
+  | Red Iron camo | 400 Last Fist kills |
+  | Gilded camo | kill all seven bosses at least once |
+  | Skull emblem | 100 head-shot kills |
+  | Crown emblem | reach wave 15 on any map |
+  | Crossed Guns emblem | buy 50 guns at lockers |
+  | Breacher armour | 1,000 total kills |
+  | Pathfinder armour | reach wave 12 on any map |
+
+  Starters: Line Marine, Salvager, Factory, Urban, the Last Fist fist. A new boss type raises the number of bosses there are, so change Gilded's 7 with it.
+- **Lifetime counts** (`STAT`), localStorage `ga-stats` (try/catch): `{"v":1,"bh":kills,"ax":kills,"lf":kills,"hd":head-shot kills,"gb":guns bought,"bo":{"queen":2,...},"bw":{"outpost":9,...}}`.
+  Counted from v0.18.2 on at the one place an enemy dies by the player (`statKill` in `hurtEnemy`); an enemy killed by lava doesn't count, as on the summary. Waves in `ga-bests` and
+  `ga-unlocks` count from before. Saved as a wave starts, when a boss falls, at a purchase, at the end of a run and when the page is hidden. Practice never counts.
+- Tapping a locked item tries it on (`cuTry`): the Marine shows it, nothing is saved, and the next tap on something unlocked, another tab or Done takes it off. The player's own loadout never
+  holds a locked item (`cuOwn`; a look saved in v0.18 with Breacher or Pathfinder goes back to Line Marine there until unlocked). `cuClean` doesn't check locks: another player may own them.
+- Test: `node dev/barracktest.js [fit,look,arms,colours,camos,unlocks]`; pictures: `node dev/barrackshots.js [folder] [names]`.
 
 ## Equipment (GA v0.12)
 One slot beside the two guns, with charges (`EQ`: name, charges `n`, refill seconds `cd`, icon). `Q`: what you carry (`id`), charges left (`ch`), refill
@@ -1324,6 +1352,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.18.2 — nine weapon camos, four shoulder emblems, unlocks with lifetime counts (camos, emblems, Breacher and Pathfinder armour), new items on the summary; a crisp dark edge on the ammo count
 - GA v0.18.1 — colours: four slots, 16 colours, five schemes, Random; the trim colour on every gun and the equipment
 - GA v0.18 — the Barracks: the player's Marine in modular armour (four sets, six slots), its arms in first person with every gun, saved loadout; small Marine on the start screen and the summary
 - GA v0.17.3 — the Leviathan, Last Fist's second boss (bombing runs, open bay, phase 2 with two Gunships); boss rotation Titan / Leviathan.
