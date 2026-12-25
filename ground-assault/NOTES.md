@@ -1,6 +1,10 @@
-# Ground Assault — notes
+# Solo Op (Ground Assault) — notes
 
-Version: **GA v0.18.2**
+Version: **GA v0.19**
+
+The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
+players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
+embedding messages (`{ga:...}`), the link path and these notes, where "Ground Assault" and "Solo Op" are the same mode.
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -1352,6 +1356,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.19 — the mode is called Solo Op on screen (folder, files, saves and messages keep their names)
 - GA v0.18.2 — nine weapon camos, four shoulder emblems, unlocks with lifetime counts (camos, emblems, Breacher and Pathfinder armour), new items on the summary; a crisp dark edge on the ammo count
 - GA v0.18.1 — colours: four slots, 16 colours, five schemes, Random; the trim colour on every gun and the equipment
 - GA v0.18 — the Barracks: the player's Marine in modular armour (four sets, six slots), its arms in first person with every gun, saved loadout; small Marine on the start screen and the summary
