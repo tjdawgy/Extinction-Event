@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.16.1**
+Version: **GA v0.16.2**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -471,6 +471,34 @@ long sightlines are broken by cover.
 - **Routes**: anything that stands in the way for a while goes through `hzRefreshL` (`nodesBy`) and must change `DYK`, part of `hazKey`. A pylon's nodes stay closed
   when it is a stump, so breaking one never changes a route. Its solid and cover are switched like a blast door's (`s.b` = 1e10 when off).
 - `node dev/axtest.js [pylon,warp,guns] [maps]` checks it; `node dev/axshots.js out [scenes]` takes the pictures (`screenshots/v016-pylon*.png`).
+
+
+## The new Axiarch enemies (GA v0.16.2)
+
+Six more, all with the recharging shield, a head zone (`HZX`: the hidden hit parts, the last one the head), scrap, a
+Practice button and a line in the end summary. Numbers in `NAX`, test counters in `AXT`, code in the block "the Axiarchs' new
+fighters"; `axTick` runs their fields, bolts and edge arrows each frame, `axClean` removes whatever one leaves behind.
+
+| Enemy | Tier, from wave | Health + shield | Scrap | What it does |
+|---|---|---|---|---|
+| Wraithwing | 1, wave 2 | 26 + 18 | 12 | flyer; stands still between hops of 2-4.6 m; nothing hits it for 0.3 s after a hop; gold flash 0.4 s, then a visible bolt (8, 20 m/s) at where you are |
+| Riftstalker | 2, wave 4 | 80 + 55 | 22 | shimmer and four falling notes 0.6 s before it arrives beside you, 0.42 s wind-up, blow 20; after a hit it blinks away the same way |
+| Gravemantle | 2, wave 5 | 330 + 110 | 30 | violet ring of 6 m: you move at 60% inside it; slam 24 within 3.5 m, red ring 0.85 s ahead |
+| Voidcarrier | 2, wave 6 | 280 + 130 | 34 | unarmed flyer; its ring (9 m) is a power field over whoever is under it; warp-ins can come under it |
+| Parallax | 3, wave 8 | 170 + 110 | 36 | hangs back up to 7 s; an ally within 15 m under 30% health and nearer to you: double flash at both spots for 0.5 s, then they trade places; blade 22 |
+| Astral Marksman | 3, wave 9 | 75 + 65 | 34 | gold laser 1.5 s, 30 damage only if it still sees you; the hit marks you 5 s (+25% from every Axiarch); moves after two shots |
+
+- Waves: fewer Shardlings, Lancers and Bastions than before from wave 2 on, to make room.
+- The Riftstalker never arrives straight behind you (at most about 110 degrees off where you look), and only one arrives at
+  a time (1.1 s apart). Freezing one stops everything it does, also the fields.
+- An arrow at the screen's edge (violet or gold) points at an arrival or a laser that is off screen. HUD: MARKED with
+  the seconds left, SLOWED.
+- The Marksman runs the Last Fist Sniper's code (`sniperB`, `sniperSpot`) with its own numbers (`snC`). Crouching behind
+  cover breaks its lock, as with the Sniper.
+- The Voidcarrier's field doesn't speed up its own shield or another Voidcarrier's.
+- `T.fly>1` now only means a big flyer; the Skywyrm's own things ask for `T.long`.
+- Tests: `node dev/axtest.js wing,bolt,rift,grav,carr,para,mark [maps]`; pictures `dev/axshots.js`, and
+  `PRE=v016 node dev/artshots.js <out> close,far axiarchs <types>`.
 
 ## Tiers, flyers, boss rotation (GA v0.14)
 Shared by every faction; the Axiarch and Last Fist expansions build on them.
@@ -1191,6 +1219,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.16.2 — six new Axiarchs: Wraithwing, Riftstalker, Gravemantle, Voidcarrier, Parallax, Astral Marksman; MARKED and SLOWED on the HUD; edge arrows for off-screen arrivals and lasers
 - GA v0.16.1 — the Axiarchs' power field: four pylons a map (shields recharge 3x near them, most warp-ins come near them, breakable until the next wave)
   instead of the obelisks; `dev/pylons.js`, `dev/axtest.js`, `dev/axshots.js`.
 - GA v0.16 — upgrade cards after every 3rd wave and every boss wave, not every wave; Flooded Ruins' plank; the Ravager feeding check fixed (a test
