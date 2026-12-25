@@ -28,7 +28,7 @@ test('against buildings: only the listed weapons, only buildings, only with the 
 test('the HQ gun\'s damage by tier and the Turret\'s build time', () => {
   const on = game(true), off = game(false);
   for (const t of [1, 2, 3]) { const gun = S.BDEF.hq.gun[t]; if (B.hqGun) assert.strictEqual(S.gun9c(on, { type: 'hq', tier: t }, gun).dmg, B.hqGun[t]); assert.strictEqual(S.gun9c(off, { type: 'hq', tier: t }, gun), gun); assert.strictEqual(S.gun9c(on, { type: 'turret', tier: t }, S.BDEF.turret.gun[t]), S.BDEF.turret.gun[t]); }
-  for (const g of [on, off]) { const b = S.mkBuilding(g, 0, 'turret', 1); g.ents.push(b); let n = 0; while (!b.built && n < 6000) { S.updateBuilding(g, b, [], S.TICK); n++; } assert.ok(Math.abs(n * S.TICK - (g === on && B.turretTime || S.BDEF.turret.time)) < 0.05, `${n * S.TICK}`); }
+  for (const g of [on, off]) { const b = S.mkBuilding(g, 0, 'turret', 1); g.ents.push(b); let n = 0; while (!b.built && n < 6000) { S.updateBuilding(g, b, [], S.TICK); n++; } assert.ok(Math.abs(n * S.TICK - (g === on && B.bTime.turret || S.BDEF.turret.time)) < 0.05, `${n * S.TICK}`); }
 });
 test('the Salvage Yard: its first tier returns more than Last Fist gets without one', () => {
   assert.ok(S.b6Yard(game(true), 'pct') > S.SALVAGE.pct); assert.strictEqual(S.b6Yard(game(false), 'pct'), S.SALVAGE.pct);
