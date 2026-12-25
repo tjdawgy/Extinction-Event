@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.18**
+Version: **GA v0.18.1**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -989,7 +989,10 @@ Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in t
   material `trimM`, which also marks the turret, the shield wall, discs and grenades.
 - **The screen** (`#bk`, `openBk`, `cuShow`, `cuFrame`) draws its own small scene (`cuS`) on the game's canvas instead of the arena. The small pictures (part cards, start
   screen, summary) are drawn into 2D canvases by `cuSnap`, only when something changes.
-- Test: `node dev/barracktest.js [fit,look,arms]`; pictures: `node dev/barrackshots.js [folder] [names]`.
+- **Colours** (GA v0.18.1): four slots (primary, secondary, trim, visor) from the 16 in `CUC`, any colour in any slot; schemes `CUSC`; Random (`cuRandom`) gives four different
+  ones. `cuPal` works out the panel-line and bare-edge shades (a dark colour's panel lines are lighter instead, so black still reads). The trim also colours the guns and
+  the player's equipment through the one material `trimM` (`cuWear`). The tab's small picture shows the arms and rifle as in a match (`cuHand`).
+- Test: `node dev/barracktest.js [fit,look,arms,colours]`; pictures: `node dev/barrackshots.js [folder] [names]`.
 
 ## Equipment (GA v0.12)
 One slot beside the two guns, with charges (`EQ`: name, charges `n`, refill seconds `cd`, icon). `Q`: what you carry (`id`), charges left (`ch`), refill
@@ -1321,6 +1324,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.18.1 — colours: four slots, 16 colours, five schemes, Random; the trim colour on every gun and the equipment
 - GA v0.18 — the Barracks: the player's Marine in modular armour (four sets, six slots), its arms in first person with every gun, saved loadout; small Marine on the start screen and the summary
 - GA v0.17.3 — the Leviathan, Last Fist's second boss (bombing runs, open bay, phase 2 with two Gunships); boss rotation Titan / Leviathan.
 - GA v0.17.2 — Last Fist machines: Gunship, Medevac (replaces the Medic), Flame Tank and Tank, weak engines at the back
