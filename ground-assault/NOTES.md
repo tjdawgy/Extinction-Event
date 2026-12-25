@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.17.3**
+Version: **GA v0.18**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -970,6 +970,27 @@ Shredder; 10: the light gun from all of them; 15: any standard gun.
   summary lists the run's new unlocks (`unl`) in gold.
 - Test: `node dev/unlocktest.js [waves|picker|saves]`.
 
+## Customization: the Barracks (GA v0.18)
+Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in the same state with any loadout (`dev/lateperf.js` hash).
+- **The loadout** (`LOOK`) is one small object of whole numbers, saved in localStorage `ga-look` (try/catch) the moment anything is tapped:
+  `{"v":1,"a":[helmet,chest,shoulders,arms,legs,back],"c":[primary,secondary,trim,visor],"w":camo,"e":emblem}`.
+  Each number is a place in a list: `a` in `CUS` (armour sets: 0 Line Marine, 1 Salvager, 2 Breacher, 3 Pathfinder), `c` in `CUC` (16 colours), `w` in `CUW`
+  (camos), `e` in `CUE` (emblems). **Only ever add to the end of a list**, so old saves and other players' loadouts keep their meaning.
+  `cuClean(anything)` turns any value into a sound loadout (a bad number becomes the starter's): run it on whatever another player sends in co-op or PvP.
+  `cuDress(cuMan(), loadout)` then gives a complete Marine to draw.
+- **Shapes**: drawn in code with `cuB()` (the enemies' `artB` plus turned shapes, slabs, bones, rivets, bolts, hoses, vents, welds, pouches, stencil letters).
+  A part names its colours by letter: P, Q, T, V are the four colour slots (`-` a panel line, `+` a bare edge), X and Z a marking that reads on P and on Q, the
+  rest are fixed (`CUN`). `cuGeo` merges a part into one mesh with a crisp dark outline shell; `cuPaint` writes the colours, so a new colour never rebuilds a shape.
+- **Any part fits any set** because all of them sit on the same undersuit (`cuSuit`, the bones `CUJ`) and keep to the same room: helmets above 1.55 m, chests within
+  0.27 m of the middle, backs behind -0.17 m, shoulders beyond 0.24 m. A new set needs the parts `h c s up fo gl l b` and a line in `CUS`.
+- **First person**: `cuFp(set)` is two meshes (right and left hand with forearm), children of `gun` beside the gun, never part of it (lockers show guns alone).
+  `CUH[gun]` says where the hands hold each gun: a new gun needs a line there. Hidden with the gun while zoomed; the left hand dips in a reload (`armsRl`).
+  Every gun is now one mesh a material, which pays for the arms' two draw calls. The guns have their own materials (`gunMB`, `gunMD`, `gunML`) and the trim
+  material `trimM`, which also marks the turret, the shield wall, discs and grenades.
+- **The screen** (`#bk`, `openBk`, `cuShow`, `cuFrame`) draws its own small scene (`cuS`) on the game's canvas instead of the arena. The small pictures (part cards, start
+  screen, summary) are drawn into 2D canvases by `cuSnap`, only when something changes.
+- Test: `node dev/barracktest.js [fit,look,arms]`; pictures: `node dev/barrackshots.js [folder] [names]`.
+
 ## Equipment (GA v0.12)
 One slot beside the two guns, with charges (`EQ`: name, charges `n`, refill seconds `cd`, icon). `Q`: what you carry (`id`), charges left (`ch`), refill
 progress (`t`), the button held (`dn`, `hold`). Charges come back one at a time, also between waves. The icon and the count sit left of the gun names; the
@@ -1140,7 +1161,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
 ## Start menu and screens (GA v0.5)
 - Looks like the RTS main menu (src/style.css, src/ui/menus.js, read for reference only):
   a dark card (`.box`) with a kicker and title, segmented pickers (`.seg`) for Map and
-  Enemy, the picked enemy's description beside them, a gradient main button (`.mbig`,
+  Enemy, the Barracks card beside them (GA v0.18), the picked enemy's description next to the title, a gradient main button (`.mbig`,
   since `.big` is the HUD's number style) and outlined buttons (`.ghost`). Settings and
   Pause use the same card. The 3D arena shows through behind it.
 - Font: the RTS's system font stack (`--font`); no web fonts, nothing loaded from outside.
@@ -1300,6 +1321,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.18 — the Barracks: the player's Marine in modular armour (four sets, six slots), its arms in first person with every gun, saved loadout; small Marine on the start screen and the summary
 - GA v0.17.3 — the Leviathan, Last Fist's second boss (bombing runs, open bay, phase 2 with two Gunships); boss rotation Titan / Leviathan.
 - GA v0.17.2 — Last Fist machines: Gunship, Medevac (replaces the Medic), Flame Tank and Tank, weak engines at the back
 - GA v0.17.1 — Last Fist combined arms: Recon Drones that spot you, Artillery that shells the mark, Marines that call it in, the SPOTTED sign
