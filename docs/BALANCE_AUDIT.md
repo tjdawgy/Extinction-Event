@@ -2122,3 +2122,22 @@ Sized with equal-price fights and the rushes' first 5:30 only, never with whole 
 | 16 | Wraithwing health / damage | 160 / 20 | 190 / 24 | 30 destroyed per 100, the lowest of any fighter; owner's flag |
 
 Left to the AI refresh (no number would help): Last Fist's tier-3 aircraft, Bloomhost's aircraft on Shattered Isles.
+
+### 31.3 Round 1
+
+1,184 matches: every personality against every one of the other two factions, on every map, from both seats. A draw counts half.
+
+| | v3.24 | round 1 | v Last Fist | v Bloomhost | v Axiarchs | Classic | Two-Lane | Three-Lane | Rift | Isles | Citadel | Dust | Frontier |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Last Fist | 27% | **41%** (38-44) | | 43% | 39% | 20 | 18 | 51 | 54 | 38 | 37 | 49 | 59 |
+| Bloomhost | 62% | 54% (50-58) | 57% | | 51% | 74 | 67 | 59 | 47 | 46 | 60 | 47 | 33 |
+| Axiarchs | 65% | **56%** (53-60) | 61% | 49% | | 61 | 70 | 41 | 49 | 66 | 55 | 54 | 55 |
+
+Draws 3%; Frontier 15%, every other map 3% or less. Left start 51% (46-56% by map).
+
+Two things hold Last Fist down now, and neither is a number:
+
+- **Its Aggressor wins 7%** (v3.24: 8%). With it left out the three factions stand at about 46 / 51 / 53%.
+- **On the short maps it has no army early.** With the same three Refineries, at 2:00 it has 70 to 90 worth of units against 350 to 550
+  (audit/sim/early9c.js, Classic and Two-Lane). Every Bloomhost personality and the Axiarchs' two best have the `armyFirst` setting on; no
+  Last Fist one but the Aggressor does. With it on, Last Fist has 210 to 240 at 2:00 and is level by 5:00. That is for the AI refresh.
