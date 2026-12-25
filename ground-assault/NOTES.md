@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.19.1**
+Version: **GA v0.20**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -978,7 +978,7 @@ Shredder; 10: the light gun from all of them; 15: any standard gun.
 Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in the same state with any loadout (`dev/lateperf.js` hash).
 - **The loadout** (`LOOK`) is one small object of whole numbers, saved in localStorage `ga-look` (try/catch) the moment anything is tapped:
   `{"v":1,"a":[helmet,chest,shoulders,arms,legs,back],"c":[primary,secondary,trim,visor],"w":camo,"e":emblem}`.
-  Each number is a place in a list: `a` in `CUS` (armour sets: 0 Line Marine, 1 Salvager, 2 Breacher, 3 Pathfinder), `c` in `CUC` (16 colours), `w` in `CUW`
+  Each number is a place in a list: `a` in `CUS` (armour sets: 0 Line Marine, 1 Salvager, 2 Breacher, 3 Pathfinder, then the v0.20 sets below), `c` in `CUC` (24 colours; 16 before v0.20), `w` in `CUW`
   (camos), `e` in `CUE` (emblems). **Only ever add to the end of a list**, so old saves and other players' loadouts keep their meaning.
   `cuClean(anything)` turns any value into a sound loadout (a bad number becomes the starter's): run it on whatever another player sends in co-op or PvP.
   `cuDress(cuMan(), loadout)` then gives a complete Marine to draw.
@@ -986,14 +986,14 @@ Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in t
   A part names its colours by letter: P, Q, T, V are the four colour slots (`-` a panel line, `+` a bare edge), X and Z a marking that reads on P and on Q, the
   rest are fixed (`CUN`). `cuGeo` merges a part into one mesh with a crisp dark outline shell; `cuPaint` writes the colours, so a new colour never rebuilds a shape.
 - **Any part fits any set** because all of them sit on the same undersuit (`cuSuit`, the bones `CUJ`) and keep to the same room: helmets above 1.55 m, chests within
-  0.27 m of the middle, backs behind -0.17 m, shoulders beyond 0.24 m. A new set needs the parts `h c s up fo gl l b` and a line in `CUS`.
+  0.27 m of the middle, backs behind -0.17 m, shoulders beyond 0.24 m. A new set needs the parts `h c s up fo gl l b`, its own colours `cs`, its badge place `bd` and a line in `CUS`.
 - **First person**: `cuFp(set)` is two meshes (right and left hand with forearm), children of `gun` beside the gun, never part of it (lockers show guns alone).
   `CUH[gun]` says where the hands hold each gun: a new gun needs a line there. Hidden with the gun while zoomed; the left hand dips in a reload (`armsRl`).
   Every gun is now one mesh a material, which pays for the arms' two draw calls. The guns have their own materials (`gunMB`, `gunMD`, `gunML`) and the trim
   material `trimM`, which also marks the turret, the shield wall, discs and grenades.
-- **The screen** (`#bk`, `openBk`, `cuShow`, `cuFrame`) draws its own small scene (`cuS`) on the game's canvas instead of the arena. The small pictures (part cards, start
-  screen, summary) are drawn into 2D canvases by `cuSnap`, only when something changes.
-- **Colours** (GA v0.18.1): four slots (primary, secondary, trim, visor) from the 16 in `CUC`, any colour in any slot; schemes `CUSC`; Random (`cuRandom`) gives four different
+- **The screen** (`#bk`, `openBk`, `cuShow`, `cuFrame`) draws its own small scene (`cuS`) on the game's canvas instead of the arena. The small pictures (start
+  screen, summary) are drawn into 2D canvases by `cuSnap`, only when something changes; the cards' pictures by the queue below.
+- **Colours** (GA v0.18.1): four slots (primary, secondary, trim, visor) from the 24 in `CUC`, any colour in any slot; schemes `CUSC` and, after them, the own colours of every open set; Random (`cuRandom`) gives four different
   ones. `cuPal` works out the panel-line and bare-edge shades (a dark colour's panel lines are lighter instead, so black still reads). The trim also colours the guns and
   the player's equipment through the one material `trimM` (`cuWear`). The tab's small picture shows the arms and rifle as in a match (`cuHand`).
 - **Camos** (GA v0.18.2): `CUW`, each a `draw` of flat shapes on a tile 100 wide that repeats, made into a 512 px texture once when first needed (`camoTex`; its own seeded
@@ -1017,14 +1017,34 @@ Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in t
   | Crossed Guns emblem | buy 50 guns at lockers |
   | Breacher armour | 1,000 total kills |
   | Pathfinder armour | reach wave 12 on any map |
+  | Veteran armour | 2,500 total kills |
+  | Demolitions armour | 300 explosive kills (Frag Grenade, Grenade Launcher, Breacher) |
+  | Marksman armour | 200 head-shot kills with the Longshot |
+  | Siege Engineer armour | deploy 50 Sentry Turrets |
+  | Corpsman armour | use 200 Stims |
+  | Chitin Hunter armour | kill the Brood Queen, the Ruinmaw and the Skywyrm |
+  | Shardbreaker armour | kill the Sovereign and the Worldbreaker |
+  | Turncoat armour | kill the Titan and the Leviathan |
+  | Revenant armour | reach wave 15 in a run where Last Stand had triggered |
 
   Starters: Line Marine, Salvager, Factory, Urban, the Last Fist fist. A new boss type raises the number of bosses there are, so change Gilded's 7 with it.
 - **Lifetime counts** (`STAT`), localStorage `ga-stats` (try/catch): `{"v":1,"bh":kills,"ax":kills,"lf":kills,"hd":head-shot kills,"gb":guns bought,"bo":{"queen":2,...},"bw":{"outpost":9,...}}`.
   Counted from v0.18.2 on at the one place an enemy dies by the player (`statKill` in `hurtEnemy`); an enemy killed by lava doesn't count, as on the summary. Waves in `ga-bests` and
   `ga-unlocks` count from before. Saved as a wave starts, when a boss falls, at a purchase, at the end of a run and when the page is hidden. Practice never counts.
+  (GA v0.20) Counted from v0.20 on, in the same save (keys `STK`): `ex` explosive kills, `lh` Longshot head-shot kills, `tu` Sentry Turrets deployed, `st` Stims used, `rn` runs started,
+  `ls` runs where a wave from 15 on started after Last Stand had triggered (once a run; `statWave`). `statAdd(key)` adds one and saves. A Chain Reaction blast is not an explosive kill.
+- **The newer sets** (GA v0.20): Veteran, Demolitions, Marksman, Siege Engineer, Corpsman, Chitin Hunter, Shardbreaker, Turncoat, Revenant. They share the helpers in `cuKit` (slabs and their
+  mirrors, straps, tanks, hazard stripes, cloth, tusks, shards, boots...). A set is 13,000 to 31,000 triangles; only the one being worn is ever drawn. A set's helper functions sit on the set itself.
+- **The Armour tab** (GA v0.20): "Sets" (the first button, the default) shows each whole set in its own colours and puts all six parts on; "Colours: Set's own / Keep mine" (`CU.own`, localStorage
+  `ga-bk`) says whether the set's colours come with it. The six slot buttons after it show single parts in the player's colours. The cards scroll (`touch-action:pan-y`; the page has none).
+- **Pictures and shapes on demand** (GA v0.20): `cuPic` gives a card its canvas at once and queues the drawing; `cuPump` works the queue about 6 ms a frame while the Barracks or the summary
+  is up, never during play. The last 70 pictures (`CUTH`) and 54 parts (`CUP`) are kept; a part being worn is never thrown away. A part's picture is framed from its own shape (`cuFit`).
+- **Records** (GA v0.20): `#rec`, from the Barracks. Every item that has to be earned, open or not, in four groups (`REC`: Career, Trophy, Map mastery, Prestige) with its goal, bar and count, and
+  the group's lifetime counts on top. A tap tries the item on. A new item with a `q` must be put in a group there (`barracktest.js records` checks).
+- **The Unlocked banner** (GA v0.20): `#smX` on the summary (`sumUnl`): what the run opened, with pictures up to four items, names alone beyond.
 - Tapping a locked item tries it on (`cuTry`): the Marine shows it, nothing is saved, and the next tap on something unlocked, another tab or Done takes it off. The player's own loadout never
   holds a locked item (`cuOwn`; a look saved in v0.18 with Breacher or Pathfinder goes back to Line Marine there until unlocked). `cuClean` doesn't check locks: another player may own them.
-- Test: `node dev/barracktest.js [fit,look,arms,colours,camos,unlocks]`; pictures: `node dev/barrackshots.js [folder] [names]`.
+- Test: `node dev/barracktest.js [fit,look,arms,colours,camos,unlocks,records,mix]`; pictures: `node dev/barrackshots.js [folder] [names]`.
 
 ## Equipment (GA v0.12)
 One slot beside the two guns, with charges (`EQ`: name, charges `n`, refill seconds `cd`, icon). `Q`: what you carry (`id`), charges left (`ch`), refill
@@ -1386,6 +1406,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.20 — nine new armour sets to earn, the Records page, the Unlocked banner on the summary, new lifetime counts, eight more colours, whole sets as cards in the Barracks (see Customization)
 - GA v0.19.1 — a much faster start: only the picked map before the menu, the rest behind it in small slices, the "Preparing map" note, routing kept between launches, `?preload` and `{ga:'show'}` (see Starting up, Embedding)
 - GA v0.19 — the mode is called Solo Op on screen (folder, files, saves and messages keep their names)
 - GA v0.18.2 — nine weapon camos, four shoulder emblems, unlocks with lifetime counts (camos, emblems, Breacher and Pathfinder armour), new items on the summary; a crisp dark edge on the ammo count
