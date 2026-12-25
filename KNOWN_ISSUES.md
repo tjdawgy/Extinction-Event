@@ -2,11 +2,11 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
-## The new AI personalities (v3.22, batch 9b): docs/AI_SEARCH.md "9b"
+## The new AI personalities (v3.22-v3.23, batch 9b): docs/AI_SEARCH.md "9b"
 - **Switch:** `REWORK.b9b` (on by default; Test Range "Batch 9b AI"); off = v3.20 exactly (FP_V320), except the crash fix below.
 - **Open (missed):**
   - Last Fist's new Hard averages 37.5% against v3.20's Hard (bar 60%); its Aggressor (7%) and Turtle (17%) and the Axiarchs' Turtle (40%) are under the 45% bar. Without the Aggressor and Turtle Last Fist would average about 50%.
-  - Normal is about as strong as Hard (82% and 84% against v3.20's Normal); Easy < Normal < Hard holds for 8 of 15 personalities. Slowing Normal's decisions made it stronger.
+  - Normal (v3.23, fixed in one attempt; no more planned): Hard beats it 84%, it beats Easy 72%, 13 of 15 personalities in order. Not in order: the Axiarchs' Turtle (Normal beats Easy only 13%) and Air. Over all five Axiarch personalities Normal beats Easy only 46%, and on Classic (all factions) 50%.
   - Frontier draws 16% in the final round-robin (bar 10%).
 - **For 9c:** between the new Hards Last Fist wins 25%, Bloomhost 63%, the Axiarchs 61%.
 - **Flags:** on Shattered Isles the new personalities take a cliff island by air in 9 of 20 test matches (v3.20's AI 14), as fewer of them build aircraft; a failed Aggressor rush can cost Last Fist its base before 7:00 (2 of 20 on Dust Basin, Normal).

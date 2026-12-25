@@ -388,7 +388,19 @@ Faction averages: Last Fist 37.5% (33-42; v3.20's Hard on the same matches 35%),
 
 **The Boomer** left Bloomhost (Combined Arms beat it 56-6-2) and the Axiarchs (45-16-3), and stays in Last Fist (Combined Arms lost 23-40-1).
 
-**Difficulties.** Hard is the settings above; Normal and Easy (`set9b`) keep the plans and take that difficulty's reactions, mistakes, gathering and judgement of a fight. Against v3.20's Normal, all 15 together: Easy 23% (19-28), Normal 82% (78-86), Hard 84% (79-87); 24 matches each. Easy is the weakest for every personality; Hard scored above Normal for only 8 of 15. A Normal that decides every 2 s was tried and came out stronger (Hard against its own Normal 55-58-7 as built, 42-70-8 and 44-67-9 slower), so it was removed. What sets Easy apart, and could set Normal apart: army cap, units per order, highest tier, wave size, economy, upgrade start.
+**Difficulties.** Hard is the settings above; Easy (`set9b`) keeps the plans and takes Easy's reactions, mistakes, gathering and judgement of a fight. In v3.22 Normal was built the same way and came out as strong as Hard (82% and 84% against v3.20's Normal; three slower variants came out 55-58-7, 42-70-8 and 44-67-9, Hard-Normal-draws).
+
+**Normal, v3.23** (`NORM9` in src/sim/ai-roster.js; the one further attempt, designed and scored once). About halfway between Easy and Hard on army cap (0.85), wave size (0.9), field caution, turrets, the base attack and upgrade start; no trading of spare energy, no saving for counters, no tier 3 before 12:00 (new dial `skill.t3At`, seconds); decides every 3.5 s, 25% mistakes, gathers less, raids and strikes less often, retreats later. Decisions only: no stat, income or vision change. 840 matches (audit/sim/normal9c.js, audit/logs-p1/search9b/normal-final.txt; a draw is not won):
+
+| target | bar | result |
+|---|---|---|
+| Hard beats its own Normal (240) | 70% | 84% (79-88) |
+| Normal beats its own Easy (240) | 70% | 72% (66-77) |
+| Easy < Normal < Hard against v3.20's Normal | 12 of 15 | 13 of 15 |
+
+Against v3.20's Normal, all 15 together: Easy 23% (19-28), Normal 43% (38-48), Hard 84% (79-87). Out of order: the Axiarchs' Turtle (63 / 17 / 88%; its Normal beats its Easy 13%) and Air (17 / 8 / 67%). Normal beats Easy only 46% for the Axiarchs (Last Fist 85%, Bloomhost 83%) and 50% on Classic.
+
+The v3.22 round-robin and Hard's figures are unaffected (neither Hard nor Easy changed).
 
 **Round-robin** of the new Hard personalities, 2 matches a pairing and map (faction figures count; single personalities are rough):
 

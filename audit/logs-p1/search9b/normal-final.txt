@@ -3,20 +3,20 @@ Normal v Easy: 72% (66-77), 172-60-8; by map frontier 70%, dustbasin 60%, citade
 
 | personality | Easy | Normal | Hard | in order | Hard v Normal | Normal v Easy |
 |---|---|---|---|---|---|---|
-| lastfist aggressor | 13 | 0 | 50 | no | 63 | 100 |
-| lastfist turtle | 13 | 0 | 58 | no | 81 | 88 |
-| lastfist armor | 13 | 100 | 92 | no | 94 | 81 |
-| lastfist siege | 13 | 0 | 79 | no | 88 | 81 |
-| lastfist combined | 4 | 100 | 79 | no | 81 | 81 |
-| lastfist boomer | 21 | 100 | 83 | no | 94 | 81 |
-| bloomhost trickster | 21 | 0 | 96 | no | 88 | 75 |
-| bloomhost armor | 17 | 0 | 92 | no | 88 | 94 |
-| bloomhost swarm | 8 | NaN | 96 | no | 75 | 81 |
-| bloomhost combined | 38 | NaN | 92 | no | 88 | 81 |
-| axiarchs turtle | 63 | NaN | 88 | no | 88 | 13 |
-| axiarchs economist | 33 | NaN | 100 | no | 100 | 44 |
-| axiarchs trickster | 54 | NaN | 92 | no | 63 | 56 |
-| axiarchs air | 17 | NaN | 67 | no | 88 | 44 |
-| axiarchs combined | 25 | NaN | 92 | no | 81 | 75 |
+| lastfist aggressor | 13 | 21 | 50 | yes | 63 | 100 |
+| lastfist turtle | 13 | 17 | 58 | yes | 81 | 88 |
+| lastfist armor | 13 | 46 | 92 | yes | 94 | 81 |
+| lastfist siege | 13 | 46 | 79 | yes | 88 | 81 |
+| lastfist combined | 4 | 42 | 79 | yes | 81 | 81 |
+| lastfist boomer | 21 | 50 | 83 | yes | 94 | 81 |
+| bloomhost trickster | 21 | 75 | 96 | yes | 88 | 75 |
+| bloomhost armor | 17 | 58 | 92 | yes | 88 | 94 |
+| bloomhost swarm | 8 | 58 | 96 | yes | 75 | 81 |
+| bloomhost combined | 38 | 58 | 92 | yes | 88 | 81 |
+| axiarchs turtle | 63 | 17 | 88 | no | 88 | 13 |
+| axiarchs economist | 33 | 42 | 100 | yes | 100 | 44 |
+| axiarchs trickster | 54 | 71 | 92 | yes | 63 | 56 |
+| axiarchs air | 17 | 8 | 67 | no | 88 | 44 |
+| axiarchs combined | 25 | 38 | 92 | yes | 81 | 75 |
 
-In order: 0 of 15. All, against v3.20's Normal: easy 23% (19-28), normal 38% (14-69), hard 84% (79-87)
+In order: 13 of 15. All, against v3.20's Normal: easy 23% (19-28), normal 43% (38-48), hard 84% (79-87)
