@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.13.1**
+Version: **GA v0.14**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -123,8 +123,8 @@ automatically.
   safe, and no circle is put inside it.
   Measured (GA v0.6.1, the same bot on the upper deck): waves 1-3 and 6-8 against both
   factions, no errors; backstop respawns 0-2 per run; spawn-to-contact 5-8 s on average.
-  Time to reach a player on the upper deck from the sea: Swarmers 12-22 s, Shardlings
-  14-27 s, Brutes 23-49 s, Bastions 35-77 s, all by the ramps.
+  Time to reach a player on the upper deck from the sea: Skitterlings 12-22 s, Shardlings
+  14-27 s, Chitin Wardens 23-49 s, Bastions 35-77 s, all by the ramps.
 - **The Spire** (`spire`, GA v0.6.2, 120 × 120, mirrored east-west): a tower in the middle,
   a mid ring (3 m, 40 × 46) round a high top (6 m, 20 × 22) with the spire itself (nobody
   stands on it) and two low walls. Ramps ground to mid on the north and south, mid to top
@@ -142,8 +142,8 @@ automatically.
   Measured (GA v0.6.2, the bot on the top): waves 1-3 and 6-8 against both factions, no
   errors; backstop respawns 0-3 per run; spawn-to-contact 17-29 s on average (the longest:
   ground spawns 35-50 m out, the player up the tower). Time to reach a player on the top:
-  Brutes 22-28 s, Bastions 35-50 s; on a bridge: Shardlings 10-12 s, Brutes 22-29 s; on a
-  perch: Swarmers 15-17 s, Bastions 45-54 s. Under a bridge, enemies on the ground reach
+  Chitin Wardens 22-28 s, Bastions 35-50 s; on a bridge: Shardlings 10-12 s, Chitin Wardens 22-29 s; on a
+  perch: Skitterlings 15-17 s, Bastions 45-54 s. Under a bridge, enemies on the ground reach
   you there; on the bridge, an enemy below can't hit you (checked).
 - **Arcology** (`arcology`, GA v0.7.2, reworked in GA v0.8.1; 100 × 100, turned 180° for two
   teams): a Last Fist arcology block, indoors, two floors and a walkable roof, each its own
@@ -242,11 +242,11 @@ respawns over 20 waves on GA v0.7.2):
   edge (the perches' and mid ring's edges); several enemies took turns at that spot, none ever "progressed", so
   the backstop sent them away and they walked back. Now, while the player is where the routes don't reach, an
   enemy within 30 m and within 2 nodes of the best spot it has reached is holding, not stuck.
-- Plateau Isle: Spitters behind the Swarmers round you (no sight line past the standing stones), pushed back by
+- Plateau Isle: Spitters behind the Skitterlings round you (no sight line past the standing stones), pushed back by
   them. Now an enemy blocked by its friends within 12 m of you along the routes is queued, not stuck.
-- Left (the map's layout, not a fault): Brutes jamming each other on the 7 m ramps when the surge drives every
-  wave up them, a Swarmer or Spitter left on a jetty or a ledge the surge cuts off (an island: the backstop is
-  the right answer), and two Swarmers abreast on a 3 m jetty (one routing lane wide).
+- Left (the map's layout, not a fault): Chitin Wardens jamming each other on the 7 m ramps when the surge drives every
+  wave up them, a Skitterling or Spitter left on a jetty or a ledge the surge cuts off (an island: the backstop is
+  the right answer), and two Skitterlings abreast on a 3 m jetty (one routing lane wide).
 | Run (2 × 10 waves) | GA v0.7.2 | GA v0.8 |
 |---|---|---|
 | Plateau Isle, Bloomhost: stalls / respawns | 15 / 7 | 6 / 2 |
@@ -267,7 +267,7 @@ Routing fixes found while testing them (they apply to every levelled map):
 - A no-standing solid wholly below a node (a building's wall under its roof) no longer
   makes the node a wall node or blocks `freeAt`: the roofs' skywalk joins were closed to big
   bodies.
-- Swarmers and Shardlings leap up to you only through open air (`leapOk`): under you on the
+- Skitterlings and Shardlings leap up to you only through open air (`leapOk`): under you on the
   floor below they leapt into the ceiling over and over.
 - Progress for the backstop starts afresh when a body is back on the routes after being
   off them (big bodies brushing a wall node), so it isn't counted as stuck while it walks.
@@ -294,17 +294,17 @@ Time to reach the highest spot (one enemy at a time from the 4 spawn spots farth
 it; melee: in reach on its level, Spitters and Lancers: in firing range with you in sight):
 | Map | Faction | Fast melee | Ranged | Big |
 |---|---|---|---|---|
-| Scorched Outpost | Bloomhost | Swarmers 18.9-26 s | Spitters 31.9-46.7 s | Brutes 36.6-50.4 s |
+| Scorched Outpost | Bloomhost | Skitterlings 18.9-26 s | Spitters 31.9-46.7 s | Chitin Wardens 36.6-50.4 s |
 | Scorched Outpost | Axiarchs | Shardlings 17.3-23.7 s | Lancers 26.3-39.4 s | Bastions 57.5-79.2 s |
-| Lava Rift | Bloomhost | Swarmers 13.5-13.7 s | Spitters 20.4-20.5 s | Brutes 25.5-25.6 s |
+| Lava Rift | Bloomhost | Skitterlings 13.5-13.7 s | Spitters 20.4-20.5 s | Chitin Wardens 25.5-25.6 s |
 | Lava Rift | Axiarchs | Shardlings 12.4-12.4 s | Lancers 16.2-16.3 s | Bastions 40.1-40.3 s |
-| Flooded Ruins | Bloomhost | Swarmers 16.5-25.4 s | Spitters 26.6-51.2 s | Brutes 32.1-49.5 s |
+| Flooded Ruins | Bloomhost | Skitterlings 16.5-25.4 s | Spitters 26.6-51.2 s | Chitin Wardens 32.1-49.5 s |
 | Flooded Ruins | Axiarchs | Shardlings 15.1-23.1 s | Lancers 21.4-44.3 s | Bastions 50.4-77.6 s |
-| Plateau Isle | Bloomhost | Swarmers 7.9-7.9 s | Spitters 8.7-8.7 s | Brutes 14.8-14.8 s |
+| Plateau Isle | Bloomhost | Skitterlings 7.9-7.9 s | Spitters 8.7-8.7 s | Chitin Wardens 14.8-14.8 s |
 | Plateau Isle | Axiarchs | Shardlings 7.2-7.2 s | Lancers 5.9-5.9 s | Bastions 23.3-23.3 s |
-| Cliff Station | Bloomhost | Swarmers 9-14.4 s | Spitters 13.3-22 s | Brutes 16.9-27.3 s |
+| Cliff Station | Bloomhost | Skitterlings 9-14.4 s | Spitters 13.3-22 s | Chitin Wardens 16.9-27.3 s |
 | Cliff Station | Axiarchs | Shardlings 8.2-13.1 s | Lancers 11.7-16.8 s | Bastions 26.5-42.9 s |
-| The Spire | Bloomhost | Swarmers 12-16.1 s | Spitters 20.3-28.8 s | Brutes 23-30.8 s |
+| The Spire | Bloomhost | Skitterlings 12-16.1 s | Spitters 20.3-28.8 s | Chitin Wardens 23-30.8 s |
 | The Spire | Axiarchs | Shardlings 10.9-14.7 s | Lancers 16.5-24.5 s | Bastions 36.1-48.4 s |
 Late hazard (waves 10-12, the hazard at full: Ruins' water at 2.2, Rift's widening, Plateau
 Isle's surge at 2, The Spire's lava over the whole ground floor): every run finished waves
@@ -330,7 +330,7 @@ rows of boxes (a digital circle) and draws as cylinder arcs.
   wall or desk counted as a ledge over the floor below); a link between two cells also checks the line between them for a
   rail or thin wall, with a quarter metre to spare (the ramps' side rails sit between cell centres); and the smoother line
   two nodes ahead (`flowL`) is only taken when the body's straight line to it brushes nothing (`lineHit`). Before the last
-  two, Swarmers and Shardlings pinned themselves on the end of a ramp's rail: 160-180 backstop respawns in 3 waves.
+  two, Skitterlings and Shardlings pinned themselves on the end of a ramp's rail: 160-180 backstop respawns in 3 waves.
 - The lockdown (`LOCK`, `LK`, `lockTick`, `doorSet`, `lkOk`): 56 blast doors (room doors and corridor seals). From wave 6 a
   group of doors is picked; their striped frames flash for 4 s with a banner ("Lockdown! Blast doors sealing"), then they
   drop (a 0.7 s shutter) and stay shut 60 s; meanwhile the next group is picked, flashes, and the two swap. Group size: 4
@@ -349,8 +349,8 @@ Measured (GA v0.8.1, headless, 844 × 390 with touch; `dev/maptest.js arcology <
 | Spawn to contact, s (1-3 / 6-8 / 10-12) | 21.5 / 25.4 / 26.8 | 22.5 / 26.1 / 25.7 |
 | Roaming bot, waves 6-12 (`locktest.js`) | 10 swaps, up to 10 shut, 0 enemies without a route in 615 checks, 2 stalls, 0 respawns | 13 swaps, up to 10 shut, 0 of 814, 0, 0 |
 | Errors | 0 | 0 |
-Time to reach the observation deck (one enemy at a time from the 4 spawn spots farthest from it): Swarmers 23.9-27.4 s,
-Spitters 46.9-54.9 s, Brutes 47.7-54.2 s; Shardlings 21.9-25.1 s, Lancers 41.6-48.5 s, Bastions 74.9-85 s.
+Time to reach the observation deck (one enemy at a time from the 4 spawn spots farthest from it): Skitterlings 23.9-27.4 s,
+Spitters 46.9-54.9 s, Chitin Wardens 47.7-54.2 s; Shardlings 21.9-25.1 s, Lancers 41.6-48.5 s, Bastions 74.9-85 s.
 Frame time (headless, the average over 3 s at each spot): atrium ground 1.21 ms, atrium upper 1.13, roof 1.07, vehicle
 bay 1.06, labs 1.01, server hall 1.04, hangar 1.27, war room 1.12 (The Spire 1.06). Spawn to contact is longer than
 GA v0.7.2's (15-20 s): the map is bigger inside and the bot stood on the highest spot.
@@ -384,15 +384,15 @@ The new maps (`lvl: 1`) are built from solids instead of the old round and box o
   landing or a tall solid touches its 1 m square (a low wall thinner than a cell), and an
   `edge` node when a neighbour is more than a step below.
 - Distance fields (`navFieldL`, rebuilt every 0.5 s): along the routes from the player, one
-  for small bodies and one for big bodies (radius over 1: Brutes, Bastions) that keep off
+  for small bodies and one for big bodies (radius over 1: Chitin Wardens, Bastions) that keep off
   `wall` nodes. Every body uses an `edge` node only to drop off it, so routes keep a cell
   back from ledges and ramp sides. A body that ends up off the routes steps back to the
   nearest routed node on its level. Deep water and lava nodes are blocked (`hzRefreshL`), with an escape field
   to the nearest dry node (`escL`).
 - Enemy step (`enemyL`): straight at you when the route is about straight on your level,
   otherwise down the field (`flowL`: the node after next when the line to it stays on open
-  ground). Every enemy uses ramps. Swarmers and Shardlings also leap up a ledge of 3 m or
-  less when within 5.5 m of you; Brutes, Bastions and Lancers never leap. Any enemy drops
+  ground). Every enemy uses ramps. Skitterlings and Shardlings also leap up a ledge of 3 m or
+  less when within 5.5 m of you; Chitin Wardens, Bastions and Lancers never leap. Any enemy drops
   down. It never steps or is pushed into deep water or lava on its own (it slides along the
   edge instead), stands on a surface its centre is within 0.3 m of, and walks out when the
   hazard spreads under it. Lancers and Spitters holding their range never step off a ledge.
@@ -414,7 +414,7 @@ The new maps (`lvl: 1`) are built from solids instead of the old round and box o
   1-3 and 6-8 against both factions, no errors; backstop respawns 0 (waves 1-3) and 1-2
   (waves 6-8, enemies caught by the surge on the walkway); spawn-to-contact (first in your
   sight within 30 m) 9-13 s on average. Time to reach a player standing on the plateau's
-  centre: Swarmers 8-13 s, Shardlings 7-12 s, Brutes 24-27 s, Bastions 23-46 s, all by the
+  centre: Skitterlings 8-13 s, Shardlings 7-12 s, Chitin Wardens 24-27 s, Bastions 23-46 s, all by the
   ramps. Frame time about 1.2-1.7 ms headless (the old maps 0.9-1.9).
 
 ## PvP-ready map data
@@ -431,9 +431,9 @@ long sightlines are broken by cover.
   east; free-for-all: the four corners and four points on the north and south edges.
 
 ## Enemy factions
-- **Bloomhost**: a swarm that pours out of four hives. Swarmers (fast melee, leap at
-  you), Spitters (keep their distance and spit acid globs) and Brutes (slow, tough, hit
-  hard). Wave n: 5 + 3n Swarmers; Spitters from wave 2; Brutes from wave 4.
+- **Bloomhost**: a swarm that pours out of four hives. Skitterlings (fast melee, leap at
+  you), Spitters (keep their distance and spit acid globs) and Chitin Wardens (slow, tough, hit
+  hard). Wave n: 5 + 3n Skitterlings; Spitters from wave 2; Chitin Wardens from wave 4.
 - **Axiarchs**: fewer, tougher, shielded. On Axiarch matches the four hives become dark
   stone obelisks (decoration only).
   - Warp-in: a flat, crisp gold ring on the ground for 1.5 s, at least 15 m from the
@@ -442,7 +442,7 @@ long sightlines are broken by cover.
     second) after 3 s without a hit (`SH_WAIT`, `SH_RATE`). A thin blue bar above each
     one; a crisp blue spark when a bullet hits a shield or a barrier.
   - Shardling (wave 1+): fast melee, light shield (30 health, 22 shield); leaps at a
-    player on cover like a Swarmer.
+    player on cover like a Skitterling.
   - Lancer (wave 2+): keeps 13-22 m away; stops, shows a thin crisp red aim line at the
     player for 1 s, then fires a beam (24) along that line. It hits only if the player is
     still within 0.75 m of the line and no cover is in the way (`LANCE`, `lancerAim`,
@@ -458,6 +458,27 @@ long sightlines are broken by cover.
   - Wave length (headless bot, god mode, game seconds, median): wave 4 Bloomhost 27.8,
     Axiarchs 27.7; waves 5-6 about 28-33 against 29-32 in clean Axiarch runs, with some
     slow outliers where the bot failed to get round a Bastion.
+
+## Tiers, flyers, boss rotation (GA v0.14)
+Shared by every faction; the Axiarch and Last Fist expansions build on them.
+- **Tiers** (`T.tier`, `TIER`, `WAVES`): tier 1 from wave 1, tier 2 from about wave 4, tier 3 from about wave 8. `WAVES[faction]` lists
+  `[type, first wave, how many(n, boss wave)]`; a type never comes before its tier's wave. The Last Fist's squads keep their own maker
+  (`lfWave`): Marine, Heavy, Sniper tier 1, Medic tier 2. Axiarchs: Shardling and Lancer 1, Bastion 2. Bloomhost: Skitterling and
+  Spitter 1, Chitin Warden 2. An array in a type's place in `W.q` is a flock (`flockIn`).
+- Behaviour goes by flags on the type, not by its name: `sm` (small: knocked about by shots and blasts), `leap` (leaps up ledges), `bulk`
+  (the Cryo Projector only slows it), `fly` (1 small, 2 big).
+- **Boss rotation** (`BPOOL`, `nextBoss`, `BMET`): each 5th wave brings a boss of the faction you haven't met this run; once all have
+  come they start over, never the same one twice running when there is another. Axiarchs and Last Fist have one each for now.
+- **Flyers** (`T.fly`, `flyL`): `e.y` is the bottom of the body like everyone's, so guns, the aim assist, the Arc Caster's chains and the
+  Flare's marks work unchanged. `flyMove` tests the solids exactly, so nobody enters a wall, floor, ceiling or shut blast door.
+  `flySeek` goes straight when the way is free, else along `flyField`, the distance to you through a grid of 1 m cubes
+  (`flyGrid`, one for small and one for big flyers), worked out 9,000 cubes a frame and only while some flyer needs it.
+  No nav routes, leaps, hazards or ground bodies in the air. Never stuck or hidden: 3 s without getting on, or 12 s without seeing you
+  (26 s while it is still getting closer), and it comes back at a free spot 8 to 22 m from you by air (`flyLost`, `FLYS.moved`).
+- A new Bloomhost body: `ART[type]` (with its own motion in `pose`), its hit parts in `HZN[type]` (the last one is the head).
+- `node dev/bloomtest.js [parts] [maps]`: `rot` (rotation, tiers), `fly` (a flock on 26 to 40 spots of each map, the highest included:
+  never inside a solid, always seen and killable, every dive after its full climb).
+- The same fights as before: `lateperf.js`'s seeded matches end in the same state (hash) on v0.13.1 and v0.14 for all three factions.
 
 ## Weapons (GA v0.4)
 Two slots: a light gun and a standard gun (`GUNS`, `L`). You start with the Pistol and the
@@ -476,21 +497,21 @@ the Flamer and the Grenade Launcher don't.
 | Machine Pistol | light | 7 | 16 | 30 | 1.2 | wide spread (0.06 rad), aim jitters |
 | Hand Cannon | light | 70 | 1.5 | 6 | 1.5 | pierces one enemy, big kick |
 | Assault Rifle | standard | 14 | 9 | 30 | 1.4 | as before |
-| Scattergun | standard | 10 × 10 | 1.3 | 6 | 1.8 | GA v0.8.3: a wide cone (0.15 rad), each pellet its own shot with a 0.3 m hit radius, so one blast hits several enemies; full damage to 6 m, then the square of what's left to nothing at 15 m (`scatterShot`); knocks Swarmers and Shardlings back 0.05 m a pellet |
+| Scattergun | standard | 10 × 10 | 1.3 | 6 | 1.8 | GA v0.8.3: a wide cone (0.15 rad), each pellet its own shot with a 0.3 m hit radius, so one blast hits several enemies; full damage to 6 m, then the square of what's left to nothing at 15 m (`scatterShot`); knocks Skitterlings and Shardlings back 0.05 m a pellet |
 | Flamer | standard | 6 a tick | 20 ticks | 100 fuel | 2 | 7.5 m cone; burn 6/s for 1.5 s; half damage to shields; stopped by cover and barriers |
 | Gauss Rifle | standard | 130 | 0.9 | 4 | 2 | pierces every enemy, passes Bastion barriers, double damage to shields, thin fading tracer |
 | Grenade Launcher | standard | 100 | 1 | 6 | 2.2 | lobbed, bursts on impact, radius 3.5 m (half damage at the edge); 30% to you |
 | Longshot (GA v0.8.4) | standard | 150 (head 300) | 0.83 (a 1.2 s bolt) | 5 | 2.4 | sniper: Zoom (only while you hold it) gives 3.5×; hip fire spreads 0.07 rad; double damage on the head zone (the top 30% of any enemy), this gun only |
 | Shredder (GA v0.8.4) | standard | 5 | 25 | 200 | 3.6 | minigun: spins up 0.5 s first; spread 0.015 rad widening 0.03 a second held, to 0.09; you walk at half speed while it fires |
-| Breacher (GA v0.8.4) | standard | 170 | 0.8 | 2 | 2.6 | rocket launcher: a visible rocket (30 m/s, straight), 6 m blast, half damage at the edge, 30% to you; knocks Swarmers and Shardlings up to 2.5 m away from it; a hit on a Bastion's barrier drops it for 4 s |
+| Breacher (GA v0.8.4) | standard | 170 | 0.8 | 2 | 2.6 | rocket launcher: a visible rocket (30 m/s, straight), 6 m blast, half damage at the edge, 30% to you; knocks Skitterlings and Shardlings up to 2.5 m away from it; a hit on a Bastion's barrier drops it for 4 s |
 | Arc Caster (GA v0.8.4) | standard | 50 a target | 2 | 16 | 1.8 | lightning to the first enemy within 20 m (on the crosshair, else the nearest within 8° you can see), then on to up to 3 more, each within 6 m of the last and in sight of it; every enemy it hits keeps its shields from recharging 3 s longer |
 | Flare Pistol (GA v0.8.4) | light | 50, then 6/s for 3 s (GA v0.8.5; was 20 and 4/s) | 1.6 | 4 | 1.6 | marks the enemy it hits and any within 3 m of where it lands for 8 s: a crisp orange outline you see through walls |
 | Ricochet Disc (GA v0.8.5) | standard | 70 an enemy | 1.6 | 3 | 1.6 | a spinning blade (18 m/s) that passes through enemies, hitting each once a throw, and bounces off walls, floors and barriers up to 3 times; gone after 3.5 s or the 4th wall |
-| Cryo Projector (GA v0.8.5) | standard | 4 a tick | 20 ticks | 100 | 2 | 6 m cone of frost: chills (slower, down to 40% speed), and 1.5 s of steady spray freezes for 2 s: no moving, no attacking, and the next hit from any gun does double; Brutes and Bastions only slow; Axiarch shields halve the chill until they break; a Bastion's barrier stops the spray |
+| Cryo Projector (GA v0.8.5) | standard | 4 a tick | 20 ticks | 100 | 2 | 6 m cone of frost: chills (slower, down to 40% speed), and 1.5 s of steady spray freezes for 2 s: no moving, no attacking, and the next hit from any gun does double; Chitin Wardens and Bastions only slow; Axiarch shields halve the chill until they break; a Bastion's barrier stops the spray |
 | Charge Pistol (GA v0.8.5) | light | 18 tap, 90 held | 4 taps | 12 | 1.4 | fires when you let go: a tap is a quick light shot, holding 1 s charges a heavy shot that pierces every enemy in line; a small bar under the crosshair fills while you hold |
 
 Damage a second, sustained over 12 s with reloads, at each gun's best range (`dev/dps.js`, headless; the bot aims at the
-middle of the target; normal = a Brute, shields = a Bastion from the front with its barrier held down and its shields kept
+middle of the target; normal = a Chitin Warden, shields = a Bastion from the front with its barrier held down and its shields kept
 from recharging, so it measures what a gun does to shields, not how fast they come back). GA v0.8.5:
 | Gun | Range (m) | Normal | Shields |
 |---|---|---|---|
@@ -512,7 +533,7 @@ from recharging, so it measures what a gun does to shields, not how fast they co
 | Cryo Projector | 4 | 67 | 67 |
 Light guns 62-93, standard 67-113 (Gauss 217 on shields, Flamer half). The table leaves out what a number can't: the Charge
 Pistol tapped does about 72; the Longshot on heads doubles; the Disc, Breacher, Arc Caster, Scattergun and Shredder hit
-several enemies; a frozen enemy takes double from the next hit, so the Cryo Projector is a partner gun (a frozen Swarmer
+several enemies; a frozen enemy takes double from the next hit, so the Cryo Projector is a partner gun (a frozen Skitterling
 hit by the rifle: 28 against 14).
 
 Each gun has its own flat first-person model with the Last Fist blue stripe, its own
@@ -536,14 +557,14 @@ No glow.
   stencil only, then one 14% bigger in orange where the stencil isn't set, so it's a ring, not a filled shape (`mkS`, `mkM`).
 Checked (`dev/guncheck.js`, headless 844 × 390 with touch, real touch events): zoom on from the button, fov 24.7, movement
 locked (0 m in 1 s of joystick), right-side aim 0.286 of normal (1/3.5), left thumb 0.4 of that, off by tapping again, by
-reloading and by swapping; head 300 against body 150 on a Brute (6 shots each); Shredder no rounds in the first 0.4 s, 5 by
+reloading and by swapping; head 300 against body 150 on a Chitin Warden (6 shots each); Shredder no rounds in the first 0.4 s, 5 by
 0.7 s, 3.5 m walked in 1 s while firing against 7 m idle; a Breacher rocket at a Bastion facing you: barrier down for 3.97 s,
-then back; Swarmers knocked 1.7 and 2.5 m; a rocket into the ground 2 m ahead: 44 damage to you; the Arc Caster on five
+then back; Skitterlings knocked 1.7 and 2.5 m; a rocket into the ground 2 m ahead: 44 damage to you; the Arc Caster on five
 Shardlings 4 m apart: four hit (50 each), shields of a hit one back at 7 s against 4 s for one hit by another gun; a flare
 marks the enemy it hits and one 2 m away, not one 5 m away, burns 10.7 more over 3 s (GA v0.8.5: hits 50, burns 17.6 more), marks gone by 9 s; Jump does nothing
 while Fire is held with each of the 13 guns; a crate of each new gun swaps it into the right slot. Screenshots:
 `screenshots/gun-longshot.png`, `gun-longshot-scope.png`, `gun-shredder.png`, `gun-breacher.png`, `gun-arc.png`,
-`gun-arc-chain.png`, `gun-flare.png`, `gun-flare-outline.png` (Arcology, a marked Brute and Swarmer behind a wall).
+`gun-arc-chain.png`, `gun-flare.png`, `gun-flare-outline.png` (Arcology, a marked Chitin Warden and Skitterling behind a wall).
 
 ### Ricochet Disc, Cryo Projector, Charge Pistol (GA v0.8.5)
 - Ricochet Disc (`DK`, `throwDisc`, `updateDiscs`): a flat spinning blade; each tick its path is a ray against enemies
@@ -552,15 +573,15 @@ while Fire is held with each of the 13 guns; a crate of each new gun swaps it in
 - Cryo Projector (`CH`, `cryoTick`, `chillMul`): each tick of spray adds chill to every enemy in the cone in sight
   (`e.chl`, 0-1; half while Axiarch shields hold), chill fades 0.25 s after the spray leaves it; speed × (1 − 0.6 × chill).
   1.5 s of spray in a row (`e.chS`) freezes for 2 s (`e.frz`: no moving, no attacking, pale ice colour); the first hit on a
-  frozen enemy from any gun does double and ends the freeze (burn ticks don't: `soft`). Brutes and Bastions never freeze.
+  frozen enemy from any gun does double and ends the freeze (burn ticks don't: `soft`). Chitin Wardens and Bastions never freeze.
 - Charge Pistol (`CH`, `chargeShot`): Fire down starts the charge, letting go fires: under 1 s held a light shot (18),
   1 s or more the heavy one (90, pierces every enemy in line, a thicker tracer). A reload or swap cancels the charge.
   The bar (`#chg`) sits under the crosshair, clear of every control, and turns solid when the heavy shot is ready.
-Checked (`dev/guncheck5.js`, headless 844 × 390 with touch): a disc thrown down a line of three Brutes hit each once
-(70 each); in an Arcology corridor it bounced 3 times from 5 of 6 spots; the Cryo froze a Swarmer at 1.5 s and a Shardling
-at 1.67 s (shields), the next rifle hit did 28 against 14, the one after 14; a Brute slowed to 0.4 and never froze; a
+Checked (`dev/guncheck5.js`, headless 844 × 390 with touch): a disc thrown down a line of three Chitin Wardens hit each once
+(70 each); in an Arcology corridor it bounced 3 times from 5 of 6 spots; the Cryo froze a Skitterling at 1.5 s and a Shardling
+at 1.67 s (shields), the next rifle hit did 28 against 14, the one after 14; a Chitin Warden slowed to 0.4 and never froze; a
 Bastion facing you blocked the spray; a frozen enemy moved 0 m and thawed at 3.16 s; the Charge Pistol: a tap did 18 on
-release, a 1 s hold did 90 through three Brutes in a line, 4 taps in 1.33 s 72; Jump does nothing while Fire is held with
+release, a 1 s hold did 90 through three Chitin Wardens in a line, 4 taps in 1.33 s 72; Jump does nothing while Fire is held with
 the three; a crate of each swaps it in. Screenshots: `screenshots/gun-disc.png`, `gun-disc-thrown.png`, `gun-cryo.png`,
 `gun-cryo-freeze.png`, `gun-charge.png`, `gun-charge-full.png`.
 
@@ -596,11 +617,11 @@ guns kill, so fewer are left). 0 console errors.
 Damage per blast against one enemy straight ahead (`dev/guntest.js scatter`, 20 blasts each, shields counted as health):
 | Distance (m) | 2 | 4 | 6 | 8 | 10 | 12 | 15 |
 |---|---|---|---|---|---|---|---|
-| Swarmer | 94 | 87 | 63 | 20 | 5 | 1 | 0 |
+| Skitterling | 94 | 87 | 63 | 20 | 5 | 1 | 0 |
 | Shardling | 94 | 82 | 62 | 18 | 6 | 1 | 0 |
-| Brute | 100 | 100 | 100 | 60 | 28 | 8 | 0 |
+| Chitin Warden | 100 | 100 | 100 | 60 | 28 | 8 | 0 |
 | Bastion (from behind) | 100 | 100 | 99 | 60 | 27 | 7 | 0 |
-Three Swarmers abreast 1.1 m apart at 4 m: every blast hits the middle one (40-60) and usually one or both others (10-20
+Three Skitterlings abreast 1.1 m apart at 4 m: every blast hits the middle one (40-60) and usually one or both others (10-20
 each); knockback 0.05-0.3 m a blast.
 
 ## Weapon crates (GA v0.8.2)
@@ -647,7 +668,7 @@ offered: Shield Breaker is off against the Bloomhost). Each of the three cards i
 
 ## Bosses (GA v0.10.1)
 Every 5th wave (`BSS.every`), every faction: the Last Fist's Titan (see "Enemy factions", unchanged), the Bloomhost's Brood Queen,
-the Axiarchs' Sovereign. About 40% of the way into the wave, with fewer others (30% fewer Swarmers, 3 fewer Shardlings). A flat red
+the Axiarchs' Sovereign. About 40% of the way into the wave, with fewer others (30% fewer Skitterlings, 3 fewer Shardlings). A flat red
 bar announces each boss with its name and a hint (`bossBan`, `#bban`, 3.2 s); the health bar (`#boss`) has the boss's name, a tick at
 half and, for the Sovereign, a blue shield bar. The Queen's and the Sovereign's second phase starts at 50% health, once (`e.ph`).
 Bosses never get pushed by others, can't be frozen, only slowed; their health doesn't grow with the wave.
@@ -656,9 +677,9 @@ Bosses never get pushed by others, can't be frozen, only slowed; their health do
   look for a spot to shoot from (`siegeWalk`, shared with the Titan). Unseen for 12 s (`BSS.lost`), or stopped by the stuck backstop,
   they move to a spot 12-45 m away with a clear line to you (`bossMove`, `podSiege`): the Queen burrows, the Sovereign warps.
 - **Brood Queen** (`BSS.queen`, 2000 health, 1.8 m/s): acid globs (red marker for the 1.4 s flight, 22 damage, then a 2.6 m acid pool for
-  4.5 s, 6 every 0.7 s; `lfLob` kind 'a', `acidLand`, `updatePools`); 3 Swarmers every 6.5 s (8 of hers alive at most, 32 in all);
+  4.5 s, 6 every 0.7 s; `lfLob` kind 'a', `acidLand`, `updatePools`); 3 Skitterlings every 6.5 s (8 of hers alive at most, 32 in all);
   the pale egg sac on her back takes double damage from bullets, discs and blasts that reach it (`sacHit`; GA v0.11: a blast within 0.9 m of the sac's surface, `SACB`, counts as on it and does its full damage, not reduced by the distance to her body's centre). Second phase: 1.4x as
-  fast, burrows every 12 s and comes up beside you (marker 1.6 s, 35 damage, throws you clear), two globs at a time, 4 Swarmers
+  fast, burrows every 12 s and comes up beside you (marker 1.6 s, 35 damage, throws you clear), two globs at a time, 4 Skitterlings
   every 4.5 s.
 - **Sovereign** (`BSS.sov`, 1000 health, 800 shield that comes back at 25% a second after 3 s without a hit; the Arc Caster stops it):
   the judgement beam locks a red line for 2.5 s, then 45 damage if you are still within 0.9 m of it with no cover between; 2 Shardlings
@@ -688,7 +709,7 @@ What it found in v0.10.2 and the fix:
 | Arcology | the slot behind the lab racks (two) | the rack stands against the wall |
 | Arcology | the fountain's middle, two bench tops | leaps |
 | Lava Rift, Cliff Station, The Spire | none | |
-- Leaps (`LEAP`, Swarmers and Shardlings): 0.55 to 3.5 m up (was 0.8 to 3.4); a box stacked on a box no longer counts as a floor between
+- Leaps (`LEAP`, Skitterlings and Shardlings): 0.55 to 3.5 m up (was 0.8 to 3.4); a box stacked on a box no longer counts as a floor between
   (`standB`); no leap into a wall (`leapWay`); in the air they keep heading for you (`e.lp`; they used to turn away as soon as they were above you).
 - Routes when you stand where none leads (`navFieldL`, `F.fb`): only the spots nearest you seed them (in rounds for whoever has no way there), and a
   spot with a wall between counts 6 more. Before, enemies could settle 20-30 m off. A player standing still reuses the routes for 3 s.
@@ -764,7 +785,7 @@ reloading and swapping; a throw ends the Longshot's zoom. A pause, a menu or the
 - (GA v0.12.1) Only the grenade is aimed; the other three work the moment the button is pressed. If there is no room (`placeSentry`, `placeWall`) a line
   says so and no charge is used.
 - Sentry Turret (1 charge, 60 s; `SEN`, `SN`): put down 1.2 m ahead (nearer, or at your feet, where that spot isn't flat, open or dry). 300 health, 30 s, one
-  at a time. It turns to the nearest enemy it can see within 25 m, 5 rounds a second of 9 damage (a Bastion's barrier stops them). Swarmers and Brutes within
+  at a time. It turns to the nearest enemy it can see within 25 m, 5 rounds a second of 9 damage (a Bastion's barrier stops them). Skitterlings and Chitin Wardens within
   9 m and Spitters within 16 m go for it when it is nearer than you and in plain reach (`snDecoy`); Marines, Heavies and Snipers within 26 m shoot it when it
   is clearly nearer than you or the only one they see (`snLF`); blasts, acid, stomps, stray globs and hazards hurt it. Axiarchs and bosses don't aim at it.
 - Shield Wall (1 charge, 50 s; `SWL`, `WL`): 4 x 2 m, 1.8 m ahead, across your view; 400 health, 20 s; the bar along its top is its health; a small flat
@@ -827,7 +848,7 @@ No gameplay change: the same seeded late wave gives the same state on v0.12.1 an
 | Spire, Last Fist | 1.48 | 1.04 | 136 → 34 |
 
 - The combat-feel test's failures were all the test's: it timed effects by the wall clock while the game counts at most 50 ms a frame (on a busy machine they ran
-  long), and its Brute walked into a trench before the head shot. It now waits in game time (`gt`) and uses a fresh Brute.
+  long), and its Chitin Warden walked into a trench before the head shot. It now waits in game time (`gt`) and uses a fresh Chitin Warden.
 - Stall check on all 7 maps against all 3 factions, the player on the highest spot, waves 1, 4, 5 and 8 (the two maps v0.12 left out weren't written down):
   every wave ended; the longest took 121 s, the longest time with nothing to shoot was 30 s.
 
@@ -1002,7 +1023,7 @@ is ignored and dropped on the next save.
     - Frame time, Arcology wave 10 (the Titan wave), real frames: 1.8 ms idle, 2.1-2.6 ms firing the
       Shredder, Breacher or Arc Caster (the Bloomhost's wave 10: 1.6-2.6 ms).
     - Guns: one Gauss Rifle shot on the Titan 162.5 (130 x 1.25), a Breacher rocket 210, an Assault Rifle
-      round 7 (14 x 0.5); the Arc Caster hits 6 of 6 Marines 1.6 m apart (4 of 6 Swarmers); the Flare marks
+      round 7 (14 x 0.5); the Arc Caster hits 6 of 6 Marines 1.6 m apart (4 of 6 Skitterlings); the Flare marks
       the Marine it hits and one 2 m away; 3 s of Cryo on the Titan: 0.4 speed, never frozen; the Longshot
       (zoomed) 300 on a Marine's head, 150 on its body.
   - Design calls (not in the brief): pods hurt the soldiers they land on too; a hit's tracer stops short
@@ -1060,6 +1081,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.14 — shared systems: waves by tier, flyers, boss rotation; Swarmer is now Skitterling, Brute is now Chitin Warden; `dev/bloomtest.js`.
 - GA v0.13.1 — new art and motion for every enemy and boss, wind-ups before every attack; `dev/arttest.js`, `dev/artshots.js`.
 - GA v0.13 — cleanup and performance: late waves take 30-45% less script time a frame, 18-75% fewer draw calls; the combat-feel test
   fixed; stall check on every map; `dev/lateperf.js`.

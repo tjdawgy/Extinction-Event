@@ -3,22 +3,22 @@ const K=require('./kit');
 (async()=>{const br=await K.chromium.launch();const R={};
  const setGun=(page,g)=>page.evaluate(g=>{const G=GA.GUNS[g];GA.L.slots[G.slot]=g;GA.L.ammo[g]=G.mag;GA.L.cur=G.slot;GA.L.swapT=0;GA.P.rel=0;GA.P.fcd=0;GA.P.hp=1e6;GA.showModel()},g);
  {const {page,errs}=await K.open(br);await K.deploy(page,'outpost','bloomhost');await page.evaluate(()=>{GA.hold(1);GA.E.slice().forEach(GA.drop)});
-  // Disc through a line of three Swarmers in the open: each hit once
+  // Disc through a line of three Skitterlings in the open: each hit once
   await setGun(page,'disc');
-  R.discLine=await page.evaluate(()=>{Object.assign(GA.P,{x:-32,z:18,y:0,yaw:0,pitch:0});const es=[12,9,6].map(z=>{const e=GA.makeEnemy('brute',-32,z,0);e.rise=1;return e});GA.step(1);es.forEach((e,i)=>{e.x=-32;e.z=[12,9,6][i];e.hp=1e5});
+  R.discLine=await page.evaluate(()=>{Object.assign(GA.P,{x:-32,z:18,y:0,yaw:0,pitch:0});const es=[12,9,6].map(z=>{const e=GA.makeEnemy('warden',-32,z,0);e.rise=1;return e});GA.step(1);es.forEach((e,i)=>{e.x=-32;e.z=[12,9,6][i];e.hp=1e5});
    GA.P.pitch=Math.atan2(1.0-1.48,10);GA.step(1);GA.fire();for(let k=0;k<60;k++){es.forEach((e,i)=>{e.x=-32;e.z=[12,9,6][i]});GA.step(1)}const r=es.map(e=>1e5-e.hp);es.forEach(GA.drop);return r});
-  // Cryo: a Swarmer slows then freezes (~1.5 s), the next rifle hit doubles; a Brute only slows; a Shardling with shields freezes later
+  // Cryo: a Skitterling slows then freezes (~1.5 s), the next rifle hit doubles; a Chitin Warden only slows; a Shardling with shields freezes later
   await setGun(page,'cryo');
-  R.cryo=await page.evaluate(()=>{const o={};for(const t of ['swarmer','brute','shardling','bastion']){Object.assign(GA.P,{x:-32,z:18,y:0,yaw:0,pitch:-.2,fcd:0});GA.L.ammo.cryo=100;const e=GA.makeEnemy(t,-32,14,0);e.rise=1;e.g.scale.setScalar(1);GA.step(1);e.hp=1e5;
+  R.cryo=await page.evaluate(()=>{const o={};for(const t of ['skitterling','warden','shardling','bastion']){Object.assign(GA.P,{x:-32,z:18,y:0,yaw:0,pitch:-.2,fcd:0});GA.L.ammo.cryo=100;const e=GA.makeEnemy(t,-32,14,0);e.rise=1;e.g.scale.setScalar(1);GA.step(1);e.hp=1e5;
     const line=[];let frozeAt=null;GA.firing=true;for(let i=1;i<=75;i++){e.x=-32;e.z=14;GA.step(1);if(e.frz>0&&frozeAt==null)frozeAt=+(i/30).toFixed(2);if(i%15===0)line.push(+GA.chillMul(e).toFixed(2))}GA.firing=false;
     o[t]={speedEvery05s:line.join(' '),frozeAt,frzLeft:+(e.frz||0).toFixed(2)};
     if(e.frz>0){const h0=e.hp+(e.sh||0);GA.hurtEnemy(e,14,new GA.THREE.Vector3(e.x,e.y+1,e.z));o[t].nextHit=+(h0-e.hp-(e.sh||0)).toFixed(1);o[t].after=e.frz>0;const h1=e.hp+(e.sh||0);GA.hurtEnemy(e,14,new GA.THREE.Vector3(e.x,e.y+1,e.z));o[t].secondHit=+(h1-e.hp-(e.sh||0)).toFixed(1)}
     // frozen enemies don't move: freeze one and walk the clock
     GA.drop(e)}
-   const s=GA.makeEnemy('swarmer',-32,8,0);s.rise=1;GA.step(1);s.frz=2;const z0=s.z;GA.step(30);o.frozenMoved=+Math.abs(s.z-z0).toFixed(2);GA.step(45);o.thawMoved=+Math.abs(s.z-z0).toFixed(2);GA.drop(s);return o});
-  // Charge Pistol: a tap (0.1 s) fires a light shot on release; holding 1.2 s fires a heavy shot that pierces three Brutes
+   const s=GA.makeEnemy('skitterling',-32,8,0);s.rise=1;GA.step(1);s.frz=2;const z0=s.z;GA.step(30);o.frozenMoved=+Math.abs(s.z-z0).toFixed(2);GA.step(45);o.thawMoved=+Math.abs(s.z-z0).toFixed(2);GA.drop(s);return o});
+  // Charge Pistol: a tap (0.1 s) fires a light shot on release; holding 1.2 s fires a heavy shot that pierces three Chitin Wardens
   await setGun(page,'charge');
-  R.charge=await page.evaluate(()=>{const o={};Object.assign(GA.P,{x:-32,z:18,y:0,yaw:0,pitch:0,fcd:0});const es=[12,9,6].map(z=>{const e=GA.makeEnemy('brute',-32,z,0);e.rise=1;return e});GA.step(1);es.forEach((e,i)=>{e.x=-32;e.z=[12,9,6][i];e.hp=1e5});
+  R.charge=await page.evaluate(()=>{const o={};Object.assign(GA.P,{x:-32,z:18,y:0,yaw:0,pitch:0,fcd:0});const es=[12,9,6].map(z=>{const e=GA.makeEnemy('warden',-32,z,0);e.rise=1;return e});GA.step(1);es.forEach((e,i)=>{e.x=-32;e.z=[12,9,6][i];e.hp=1e5});
    const pin=()=>es.forEach((e,i)=>{e.x=-32;e.z=[12,9,6][i]});GA.P.pitch=Math.atan2(1-1.6,6);
    GA.firing=true;GA.step(3);o.barTap=getComputedStyle(document.getElementById('chg')).display;GA.firing=false;pin();GA.step(1);o.tap=es.map(e=>1e5-e.hp);o.ammoTap=GA.L.ammo.charge;es.forEach(e=>e.hp=1e5);GA.step(10);
    GA.firing=true;for(let i=0;i<36;i++){pin();GA.step(1)}o.barHold=getComputedStyle(document.getElementById('chg')).display;o.barFull=document.getElementById('chg').classList.contains('full');o.firedWhileHeld=es.some(e=>e.hp<1e5);GA.firing=false;pin();GA.step(1);o.heavy=es.map(e=>1e5-e.hp);o.ammoHeavy=GA.L.ammo.charge;

@@ -1,7 +1,7 @@
-// (GA v0.8.3) gun damage by distance, headless: node dev/guntest.js gun[,gun] [dists e.g. 3,6,10,15] [types e.g. swarmer,brute]
+// (GA v0.8.3) gun damage by distance, headless: node dev/guntest.js gun[,gun] [dists e.g. 3,6,10,15] [types e.g. skitterling,warden]
 // Each shot: one enemy (health and shields kept, refilled each shot) straight ahead on open ground of Scorched Outpost, the player
 // still, no aim assist needed (it's dead ahead); damage = health + shields taken (shields at their own multiplier); N shots averaged
-const K=require('./kit');const guns=(process.argv[2]||'scatter').split(','),dists=(process.argv[3]||'3,6,9,12,15').split(',').map(Number),types=(process.argv[4]||'swarmer,brute,shardling,bastion').split(','),N=+(process.env.N||20);
+const K=require('./kit');const guns=(process.argv[2]||'scatter').split(','),dists=(process.argv[3]||'3,6,9,12,15').split(',').map(Number),types=(process.argv[4]||'skitterling,warden,shardling,bastion').split(','),N=+(process.env.N||20);
 (async()=>{const br=await K.chromium.launch();const {page,errs}=await K.open(br);await K.deploy(page,'outpost','bloomhost');
  const r=await page.evaluate(([guns,dists,types,N])=>{GA.hold(1);GA.E.slice().forEach(GA.drop);const out={};
   let P0=null; // open flat ground with nothing in the way for 22 m ahead
