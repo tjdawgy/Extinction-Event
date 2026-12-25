@@ -1,0 +1,56 @@
+/* ---------- Batch 9c (v3.25, docs/BALANCE_AUDIT.md section 31): the balance pass for the new AI ----------
+   One switch, REWORK.b9c (rwB9c), stored per game in g.rw, on by default, with a Test Range switch ("Batch 9c balance"). Off: v3.24's
+   numbers exactly. Numbers only: no unit, building or rule is new. B9C holds every one of them, with the old value beside it:
+   - unit: a unit's own numbers (through rwOver6, so the SIM, the Codex, the info cards and the tips read the same);
+   - vsB: a weapon's damage multiplier against buildings (DMG's column "building");
+   - hqGun: the HQ's gun damage by tier; def: the build time of the Turret-type building;
+   - sig: the signature buildings' numbers (YARD, BUNKER, MOUND, ROOT, BEACON, ECHO). */
+const B9C = {
+  unit: {
+    rifle: { hp: 80 },                  // 70
+    heavy: { hp: 300, dmg: 30 },        // 240, 19
+    tank: { hp: 640 },                  // 560
+    bulwark: { hp: 700 },               // 840, the Chitin Warden
+    bastion: { shp: 340 },              // 420
+    lancer: { dmg: 11 },                // 12
+    wraithwing: { hp: 190, dmg: 24 },   // 160, 20
+  },
+  vsB: { rifle: 0.7, claw: 0.7, blade: 0.8 }, // 0.45, 0.5, 0.6: the basic units against buildings
+  hqGun: [0, 10, 48, 54],               // 16, 48, 54
+  turretTime: 14,                       // 9
+  sig: {
+    yard: { pct: 0.14 },                // 0.07, no more than Last Fist gets without a Yard
+    bunker: {},
+    mound: { n: [0, 4, 5, 5], every: 15, life: 30, max: 20 }, // 2/3/3, 20 s, 10 s, 10
+    root: {},
+    beacon: { loss: 0.5, down: 10 },    // 0.35, 15 s
+    echo: {},
+  },
+};
+REWORK.b9c = true; RW_KEYS.push('b9c');
+const rwB9c = g => !!(g && g.rw && g.rw.b9c);
+const rw9cUnit = (g, t) => rwB9c(g) && B9C.unit[t] || null;
+function rw9cSpawn(g, u) { const o = rw9cUnit(g, u.type); if (!o) return; if (o.hp !== undefined) u.hp = u.maxHp = o.hp; if (o.shp !== undefined) u.shp = u.maxShp = o.shp; }
+const vsB9c = (g, weapon, m) => rwB9c(g) && B9C.vsB[weapon] !== undefined && m ? B9C.vsB[weapon] : m;
+const GUN9C = new Map(); // the HQ guns with the new damage, made once each
+function gun9c(g, b, gun) {
+  if (b.type !== 'hq' || !B9C.hqGun || !rwB9c(g) || !gun) return gun;
+  let o = GUN9C.get(gun); if (!o) GUN9C.set(gun, o = Object.assign({}, gun, { dmg: B9C.hqGun[b.tier] })); return o;
+}
+const bTime9c = (g, type, t) => type === 'turret' && B9C.turretTime && rwB9c(g) ? B9C.turretTime : t;
+const sig9c = (g, block, k, v) => rwB9c(g) && B9C.sig[block][k] !== undefined ? B9C.sig[block][k] : v;
+const mnd9c = (g, k) => sig9c(g, 'mound', k, k === 'life' && !rwB9c(g) ? B6H.mite.life : MOUND[k]); // the Brood Mound's numbers
+const NEW9C = { rw: REWORK }; // what a new game would have: the texts' numbers
+/* Two signature buildings that never did what their cards say away from Classic (the diagnosis, step 2): both put their effect near the
+   middle line of the map, whatever lane or corner the node or the unit was in (code from when Classic was the only map).
+   - The Fortification Depot's bunkers: up to 784 from their node. Now beside their own node (toward its owner's base; on the other side,
+     or straight behind it, where the first spot is closed ground). Classic's are where they were.
+   - The Phase Beacon's bubble: now on its frontmost unit, wherever that is. */
+function bunkerAt9c(b, s, n) {
+  const back = dirOf(s) * BUNKER.side, H = MAP.size.h / 2 - 30, side = n.v - BUNKER.back;
+  if (!MAP_2D) return;
+  const at = [[n.u - back, side], [n.u - back, n.v + BUNKER.back], [n.u - back, n.v], [n.u, side], [n.u, n.v + BUNKER.back]];
+  const p = at.find(q => Math.abs(q[1]) <= H && !(NAV.on && navShut(q[0], q[1]))) || [n.u - back, n.v];
+  b.u = p[0]; b.v = p[1];
+}
+const beaconV9c = (g, v) => rwB9c(g) && MAP_2D ? v : clamp(v, -LANE_V, LANE_V);

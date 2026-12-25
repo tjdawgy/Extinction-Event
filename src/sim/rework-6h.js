@@ -166,17 +166,17 @@ function spawnMite6h(g, s, u, v, src) {
 }
 // The Brood Mound with b6h: its rate unchanged; its Mites live mite.life s; at the side's cap the ones owed wait (m.mq)
 function mound6h(g, s, m) {
-  if (m.mt === undefined) m.mt = g.t + MOUND.every;
-  if (g.t >= m.mt) { m.mt = g.t + MOUND.every; m.mq = (m.mq || 0) + MOUND.n[m.tier]; m.mi = 0; }
+  if (m.mt === undefined) m.mt = g.t + mnd9c(g, 'every');
+  if (g.t >= m.mt) { m.mt = g.t + mnd9c(g, 'every'); m.mq = (m.mq || 0) + mnd9c(g, 'n')[m.tier]; m.mi = 0; }
   if (!m.mq) return;
-  let room = Math.min(MOUND.max - g.ents.filter(e => e.kind === 'u' && e.side === s && e.tSrc === 'mite' && e.hp > 0).length, B6H.mite.cap - miteCount6h(g, s));
+  let room = Math.min(mnd9c(g, 'max') - g.ents.filter(e => e.kind === 'u' && e.side === s && e.tSrc === 'mite' && e.hp > 0).length, B6H.mite.cap - miteCount6h(g, s));
   const dir = dirOf(s);
   while (m.mq > 0 && room > 0) {
-    const i = m.mi || 0, k = spawnMite6h(g, s, m.u + dir * (m.half + 8 + i * 6), m.v + ((i % 3) - 1) * 14, 'mite');
+    const i = m.mi || 0, k = spawnMite6h(g, s, m.u + dir * (m.half + 8 + i * 6), m.v + ((i % 3) - 1) * 14, 'mite'); if (rwB9c(g)) { k.tLife = mnd9c(g, 'life'); k.temp = g.t + k.tLife; } // v3.25 (b9c)
     if (g.log) logAdd(g.log.tot[s].mites || (g.log.tot[s].mites = {}), 'n');
     m.mq--; m.mi = i + 1; room--;
   }
-  if (room <= 0 && m.mq > MOUND.n[m.tier]) m.mq = MOUND.n[m.tier]; // never more owed than one spawn's worth
+  if (room <= 0 && m.mq > mnd9c(g, 'n')[m.tier]) m.mq = mnd9c(g, 'n')[m.tier]; // never more owed than one spawn's worth
 }
 
 /* ---- Pounce ---- */

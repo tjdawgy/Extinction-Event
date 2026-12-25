@@ -165,7 +165,7 @@ function moundBody(c, T, tier) {
   if (tier >= 3) for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.4; spike(c, Math.cos(a) * 28, Math.sin(a) * 28, 4, 20, 3, -Math.cos(a) * 5, BHC.bone); }
 }
 function moundLive(c, T, t, b, tier) {
-  const due = b && game && b.mt !== undefined ? clamp(1 - (b.mt - game.t) / MOUND.every, 0, 1) : 0.4; // eggs brighten toward the next clutch
+  const due = b && game && b.mt !== undefined ? clamp(1 - (b.mt - game.t) / mnd9c(game, 'every'), 0, 1) : 0.4; // eggs brighten toward the next clutch
   for (const [u, v, r] of MOUNDE[tier]) { const [x, y] = pt(u, v, 10 + tier * 3); c.fillStyle = `rgba(${T.glow},${0.12 + 0.45 * due * (0.7 + 0.3 * pulse(t, u, 3))})`; c.beginPath(); c.ellipse(x, y - r * 0.9, r * 0.42, r * 0.58, 0, 0, 7); c.fill(); }
   if (tier >= 3) { const [x, y] = pt(-18, -22, 22); glow(c, x, y, 2.5, '182,255,90', 0.3 + 0.35 * pulse(t, 0, 2)); }
 }

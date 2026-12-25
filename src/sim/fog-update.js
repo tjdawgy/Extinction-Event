@@ -222,7 +222,7 @@ const depotOf = (g, s) => facOf(g.sides[s].faction) === 'lastfist' ? sigOf(g, s,
 function razeBunker(g, b) { kill(g, b, -1); }
 function mkBunker(g, s, n, tier) {
   const b = mkBuilding(g, s, 'bunker', -1);
-  b.u = n.u - dirOf(s) * BUNKER.side; b.v = -BUNKER.back + (n.x7 ? n.v : 0); b.node = n.id; // v3.07 (b7a): beside a Classic flank node
+  b.u = n.u - dirOf(s) * BUNKER.side; b.v = -BUNKER.back + (n.x7 ? n.v : 0); b.node = n.id; if (rwB9c(g)) bunkerAt9c(b, s, n); // v3.07 (b7a): beside a Classic flank node; v3.25 (b9c): beside its own node on every map
   b.built = true; b.progress = 1; b.tier = tier; b.hp = b.maxHp;
   return b;
 }
@@ -278,7 +278,7 @@ function updateBuilding(g, b, foes, dt) {
   if (b.hitT > 0) b.hitT -= dt;
   if (b.off7) return; // v3.17 (b7g): an expansion's building with its structure gone: shut down (no building, repair, upgrades, production or gun)
   if (!b.built) {
-    const dp = dt / d.time;
+    const dp = dt / bTime9c(g, b.type, d.time);
     b.progress = Math.min(1, b.progress + dp);
     b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.85 * dp);
     if (b.progress >= 1) { b.built = true; ev(g, { type: 'built', side: b.side, name: d.name }); if (g.log) { logAdd(g.log.tot[b.side].bBuilt, b.type); lg(g, b.side, 'F', b.type, b.id); } }
@@ -307,7 +307,7 @@ function updateBuilding(g, b, foes, dt) {
   if (b.queue.length) {
     { const pd = g.sides[b.side].od > g.t && overdrive(g, b.side) ? dt * (1 + b6Yard(g, 'od')) : dt; b.prodT += g.n7 ? pd * forge7(g, b.side) : pd; } // Overdrive (v2.32): Last Fist only; v3.07 (b7a): a held Forge
     const ut = b.queue[0], pair = ut === 'rifle' && b.queue[1] === 'rifle' && pathMod(b, 'pairs'), br = (ut === 'skitterling'); // br (v2.88): a batch 5b brood
-    if (b.prodT >= (br ? BROOD.time : UDEF[ut].time) * (pair ? PAIR_TIME : 1)) {
+    if (b.prodT >= trainTime(g, ut) * (pair ? PAIR_TIME : 1)) {
       b.prodT = 0; b.queue.shift();
       const n = pair ? 2 : br ? broodHatch(g, b) : ut === 'razor6' ? B6I.razor.n : 1; // v2.99 (b6i): a Razorwing flock // Mass Deployment: two Marines at a time; a brood: what fits under the limit
       if (n === 2) b.queue.shift();
@@ -332,7 +332,7 @@ function updateBuilding(g, b, foes, dt) {
     const w = P(b.u + fxRand(-b.half, b.half), b.v + fxRand(-b.half, b.half), b.h * fxRand(0.3, 0.7));
     addPart(g, { x: w.x, y: w.y, vx: fxRand(-6, 6), vy: fxRand(-28, -14), life: fxRand(1, 1.8), size: fxRand(4, 7), smoke: true, grav: -6 });
   }
-  const gun = d.gun && d.gun[b.tier];
+  const gun = gun9c(g, b, d.gun && d.gun[b.tier]);
   if (gun && !g.sides[b.side].hush) { // hush (v2.81): a Test Range side told not to fight back (never set in a match)
     if (b.cd > 0) b.cd -= dt;
     const { best } = acquire(g, b, gun, foes);

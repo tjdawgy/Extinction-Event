@@ -56,10 +56,11 @@ function runJobs(jobs, o = {}) { // o.until: ms clock time to stop handing out j
     for (let i = 0; i < Math.min(W, jobs.length); i++) start();
   });
 }
-module.exports = { runJobs, playJob, summary, HARD };
+const BOTX = ['bdOf', 'ctlEnt', 'laneAt', 'visibleTo', 'command', 'directControl', 'ctlReach', 'canMake', 'canTrain', 'padsOpen', 'padOpen', 'bdS', 'BD', 'laneY', 'effDist', 'rwD', 'trainCost', 'nodeInc', 'ctlBase', 'ctlGuns', 'treeOf', 'tryUpgrade', 'useAbility', 'abilityCheck', 'navShut', 'navPath']; // what a scripted side (rush9c.js) needs from the SIM
+module.exports = { runJobs, playJob, summary, HARD, BOTX };
 if (require.main === module) {
   if (process.argv.includes('--worker')) {
-    const S = F.loadFast(1, { instrument: (process.env.EE_CODE || '') + (process.env.EE_DIAG ? require('./diag9c-inst') : ''), exports: ['bdOf', 'ctlEnt', 'laneAt', 'visibleTo', 'command', 'directControl', 'ctlReach', 'canMake', 'canTrain', 'padsOpen', 'padOpen', 'bdS', 'BD', 'laneY', 'effDist', 'rwD', 'trainCost', 'nodeInc', 'ctlBase', 'ctlGuns', 'treeOf', 'tryUpgrade', 'useAbility', 'abilityCheck', 'navShut', 'navPath'] }); process.send({ ready: 1 });
+    const S = F.loadFast(1, { instrument: (process.env.EE_CODE || '') + (process.env.EE_DIAG ? require('./diag9c-inst') : ''), exports: BOTX }); process.send({ ready: 1 });
     process.on('message', m => { if (m.bye) process.exit(0); let r; try { r = { r: playJob(S, m.j) }; } catch (e) { r = { err: String(e && e.stack || e) }; } process.send(r); });
   } else if (process.argv.includes('--old')) {
     const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; }, one = arg('one', null);

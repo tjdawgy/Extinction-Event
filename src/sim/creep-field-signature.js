@@ -77,7 +77,7 @@ function beaconAnchor(g, s, bk) {
   const dir = dirOf(s); let best = null, air = null;
   for (const e of g.ents) if (e.kind === 'u' && e.side === s && e.hp > 0) { if (UDEF[e.type].air) { if (!air || dir * e.u > dir * air.u) air = e; } else if (!best || dir * e.u > dir * best.u) best = e; }
   const a = best || air;
-  bk.au = a ? a.u : bk.u; bk.av = a ? clamp(a.v, -LANE_V, LANE_V) : 0; bk.anc = a ? a.id : 0; bk.at = g.t + BEACON.every;
+  bk.au = a ? a.u : bk.u; bk.av = a ? beaconV9c(g, a.v) : rwB9c(g) ? bk.v : 0; bk.anc = a ? a.id : 0; bk.at = g.t + BEACON.every;
 }
 function moveBeacon(g, s, dt) {
   const bk = beaconOf(g, s), p = beaconPatch(g, s);
@@ -85,15 +85,15 @@ function moveBeacon(g, s, dt) {
   if (!(g.t < bk.at)) beaconAnchor(g, s, bk); // re-picked once a second
   const du = bk.au - p.u, dv = bk.av - p.v, d = Math.hypot(du, dv), st = BEACON.move * dt; // the bubble glides to it
   if (d <= st) { p.u = bk.au; p.v = bk.av; } else { p.u += du / d * st; p.v += dv / d * st; }
-  // collapse: the side's own units inside lose BEACON.loss of their combined shields plus health within BEACON.window seconds
+  // collapse: the side's own units inside lose sig9c(g, 'beacon', 'loss', BEACON.loss) of their combined shields plus health within sig9c(g, 'beacon', 'window', BEACON.window) seconds
   const prev = bk.bp || {}, now = {}; let lost = 0, have = 0;
   for (const e of g.ents) if (e.kind === 'u' && e.side === s && e.hp > 0 && inBeacon(g, s, e.u, e.v)) { const v = e.hp + (e.shp || 0); now[e.id] = v; have += v; if (prev[e.id] !== undefined) lost += Math.max(0, prev[e.id] - v); }
   for (const id in prev) if (now[id] === undefined && !g.ents.some(e => e.id === +id && e.hp > 0)) lost += prev[id]; // died inside
   bk.bp = now;
-  const hist = (bk.bl || []).filter(h => g.t - h[0] < BEACON.window); if (lost > 0) hist.push([g.t, lost]); bk.bl = hist;
+  const hist = (bk.bl || []).filter(h => g.t - h[0] < sig9c(g, 'beacon', 'window', BEACON.window)); if (lost > 0) hist.push([g.t, lost]); bk.bl = hist;
   const sum = hist.reduce((a, h) => a + h[1], 0);
-  if (sum > 0 && sum >= BEACON.loss * (have + sum)) {
-    bk.col = g.t + BEACON.down; bk.bl = []; bk.bp = {}; bk.au = undefined;
+  if (sum > 0 && sum >= sig9c(g, 'beacon', 'loss', BEACON.loss) * (have + sum)) {
+    bk.col = g.t + sig9c(g, 'beacon', 'down', BEACON.down); bk.bl = []; bk.bp = {}; bk.au = undefined;
     const w = P(p.u, p.v); g.fx.push({ k: 'shatter', side: s, u: p.u, v: p.v, r: p.r, x: w.x, y: w.y, t: 0, life: 1.2 });
     g.field[s] = g.field[s].filter(q => q !== p); // collapsed: gone at once
     ev(g, { type: 'beaconDown', side: s, seen: !!g.fog && cellsLit(g.fog[1 - s].vis, p.u, p.r, p.v) });

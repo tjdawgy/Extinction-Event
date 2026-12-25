@@ -63,7 +63,7 @@ const B6D = {
     artillery: { dmg: 34 },   // 4. Artillery, the most efficient unit massed, unanswered at range (45 a salvo with b6art; deploy and telegraph unchanged)
   },
 };
-const b6Yard = (g, k) => (B6D.yard[k] !== undefined) ? B6D.yard[k] : YARD[k];
+const b6Yard = (g, k) => sig9c(g, 'yard', k, (B6D.yard[k] !== undefined) ? B6D.yard[k] : YARD[k]); // v3.25: batch 9c's on top
 const rw6dUnit = (g, t) => (B6D.unit[t] || null);
 function rw6dSpawn(g, u) {
   const o = B6D.unit[u.type]; if (!o) return;

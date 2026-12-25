@@ -523,7 +523,7 @@ function moundBody5(c, T, tier) {
   if (tier >= 3) for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.4; bsp5(c, Math.cos(a) * 28, Math.sin(a) * 28, 4, 16, 3, -Math.cos(a) * 5); }
 }
 function moundLive5(c, T, t, b, tier) {
-  const due = b && game && b.mt !== undefined ? clamp(1 - (b.mt - game.t) / MOUND.every, 0, 1) : 0.4;
+  const due = b && game && b.mt !== undefined ? clamp(1 - (b.mt - game.t) / mnd9c(game, 'every'), 0, 1) : 0.4;
   for (const [u, v, r] of MOUNDE[tier]) { const [x, y] = pt(u, v, 8 + tier * 3); c.fillStyle = `rgba(${T.glow},${0.15 + 0.5 * due * (0.7 + 0.3 * pulse(t, u, 3))})`; c.beginPath(); c.ellipse(x, y - r * 0.9, r * 0.42, r * 0.58, 0, 0, 7); c.fill(); }
   if (tier >= 3) { const [x, y] = pt(-18, -22, 20); glow(c, x, y, 2.4, '182,255,90', 0.3 + 0.35 * pulse(t, 0, 2)); }
 }

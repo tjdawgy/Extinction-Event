@@ -1,6 +1,7 @@
 // Batch 9c, step 2: a well-executed early rush, one a faction (Marines, Skitterlings, Shardlings), played through the player's own
 // controls only (tryBuild, tryTrain, tryUpgrade, command) and with what its side can see, against the game's AI.
 //   bot(S, g, { s, order, wave, more, keep }) → called once a tick (farm.js, a job's `bot`)
+//   mix: every second unit it trains (Bloomhost's Spitters: Skitterlings alone lost a third of their matches before 5:30)
 //   order: its buildings, each as soon as it can pay; wave: supply that marches; more: the size of the groups that follow; upg: the
 //   Barracks' path B (Last Fist's pairs) after that many supply
 // It gathers at home, marches as one by attack-move to the enemy's side of the map, forms up short of the base, then goes in: enemy
@@ -14,7 +15,7 @@ const BASIC = { lastfist: 'rifle', bloomhost: 'skitterling', axiarchs: 'shardlin
 // first lose: the credits can't fill them. A second wave goes only when it is stronger than what it has seen.
 const PLAN = {
   lastfist: { order: ['barracks', 'refinery', 'refinery'], wave: 8, more: 3, aim: 'eco' },
-  bloomhost: { order: ['barracks', 'refinery', 'refinery'], wave: 11, more: 4, aim: 'eco' },
+  bloomhost: { order: ['barracks', 'refinery', 'refinery'], wave: 11, more: 4, aim: 'eco', mix: 'spitter' },
   axiarchs: { order: ['barracks', 'refinery', 'refinery'], wave: 8, more: 3, aim: 'eco' },
 };
 const AFTER = ['refinery', 'refinery', 'reactor', 'factory', 'barracks'];
@@ -25,7 +26,7 @@ function bot(S, g, o) {
   const info = { waves: 0, first: null, killed: 0, peak: 0 }, val = us => us.reduce((a, u) => { const c = S.rwD(g, u.type).cost; return a + (c.c + c.e) * (0.4 + 0.6 * u.hp / u.maxHp); }, 0);
   // the form-up spot: on the way from its own rally to the enemy's, 330 short of the enemy rally
   const dx = home[0] - er[0], dv = (home[1] || 0) - (er[1] || 0), D = Math.hypot(dx, dv), form = [er[0] + dx / D * 330, (er[1] || 0) + dv / D * 330];
-  const mode = new Map(), mem = new Map(); let next = 0, last = 0, dNext = 0; // unit id → 'home' | 'march' | 'in'
+  const mode = new Map(), mem = new Map(); let next = 0, last = 0, dNext = 0, nTr = 0; // unit id → 'home' | 'march' | 'in'
   const go = (us, kind, a, b) => { if (us.length) S.command(g, s, us.map(u => u.id), kind, a, b); };
   const tick = () => {
     if (g.over || g.t < next || info.hand) return; next = g.t + 0.4; sd.aiT = 1e9;
@@ -38,7 +39,7 @@ function bot(S, g, o) {
     const bar = B.filter(b => b.type === 'barracks' && b.built);
     if (P.upg && used >= P.upg && sd.res.e >= 50) { const b = bar.find(b => b.tier === 1 && !b.upgrading); if (b && !B.some(x => x.upgrading)) S.tryUpgrade(g, s, b, 'B'); }
     if (info.waves && sd.res.c > 500) { const r = B.find(b => b.built && !b.upgrading && b.tier === 1 && (b.type === 'refinery' || b.type === 'habitat')); if (r) S.tryUpgrade(g, s, r); }
-    for (let k = 0; k < 8; k++) { const q = bar.filter(b => !b.upgrading); if (!q.length || Math.min(...q.map(b => b.queue.length)) >= 2 || sd.res.c < hold + 40) break; if (info.waves && sd.res.c > 350 && S.canTrain(g, s, 'tank')) S.tryTrain(g, s, 'tank'); if (!S.tryTrain(g, s, basic).ok) break; }
+    for (let k = 0; k < 8; k++) { const q = bar.filter(b => !b.upgrading); if (!q.length || Math.min(...q.map(b => b.queue.length)) >= 2 || sd.res.c < hold + 40) break; if (info.waves && sd.res.c > 350 && S.canTrain(g, s, 'tank')) S.tryTrain(g, s, 'tank'); if (P.mix && info.waves >= (P.mixAt || 0) && nTr++ % 2 && S.tryTrain(g, s, P.mix).ok) continue; if (P.big && info.waves && S.canTrain(g, s, P.big) && S.tryTrain(g, s, P.big).ok) continue; if (!S.tryTrain(g, s, basic).ok) break; }
     // the army
     const us = g.ents.filter(e => e.kind === 'u' && e.side === s && e.hp > 0), pop = a => a.reduce((x, u) => x + S.rwD(g, u.type).pop, 0); info.peak = Math.max(info.peak, Math.round(pop(us)));
     for (const u of us) if (!mode.has(u.id)) mode.set(u.id, 'home');

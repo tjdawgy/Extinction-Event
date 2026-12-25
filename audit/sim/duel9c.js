@@ -1,8 +1,10 @@
 // Batch 9c: equal-price fights in the Test Range (both sides attack), read at run time.
 //   node audit/sim/duel9c.js titan:lancer wraithwing:rifle …  [--n 20] [--value 2400] [--rw b9c=0]    one line a pair: who wins, the value each has left
 //   node audit/sim/duel9c.js matrix [--n 4]        every unit against every unit of the other factions: its mean share of value left minus the foe's
-const S = require('./fast').loadFast(1, { exports: ['rangeGame', 'rangeUnits', 'rangeStep', 'rwD', 'rwShown', 'flockN6i', 'facOf', 'trainCost', 'rangeHurts'] });
+const S = require('./fast').loadFast(1, { exports: ['B9C', 'rangeGame', 'rangeUnits', 'rangeStep', 'rwD', 'rwShown', 'flockN6i', 'facOf', 'trainCost', 'rangeHurts'] });
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; }, RW = arg('rw') ? Object.fromEntries(arg('rw').split(',').map(x => { const [k, v] = x.split('='); return [k, v !== '0']; })) : null; if (RW) Object.assign(S.REWORK, RW);
+// --set rifle.hp=80,lancer.dmg=11: try unit numbers on top of batch 9c's
+if (arg('set')) for (const x of arg('set').split(',')) { const [k, v] = x.split('='), [t, q] = k.split('.'); (S.B9C.unit[t] = S.B9C.unit[t] || {})[q] = +v; }
 const G0 = S.rangeGame({ seed: 1 }), fac = t => S.UDEF[t].fac || 'lastfist', price = t => { const c = S.rwD(G0, t).cost; return c.c + c.e; };
 function duel(a, b, value, seed) { // the side with a on the left for even seeds
   const [A, B] = seed % 2 ? [b, a] : [a, b], g = S.rangeGame({ seed: 5000 + seed, factions: [fac(A), fac(B)] }), n = t => Math.max(1, Math.round(value / price(t) / S.flockN6i(t)));

@@ -2026,3 +2026,98 @@ West 58% of decided (44-70). Axiarchs from the west 72%, from the east 63%.
   armies on the way 3 of 60 Marines to the Ferals (audit/logs-p1/b9a/ferals.txt).
 
 Logs: audit/logs-p1/b9a/ (seats-frontier-on, -off, dust-on, -off), audit/sim/seats9a.js, mirror9a.js.
+
+## 31. Batch 9c: the balance pass for the new AI
+
+One switch, `REWORK.b9c` (src/sim/rework-9c.js, `B9C` holds every number with the old one beside it). Off: v3.24 exactly.
+Tools: audit/sim/diag9c.js (matches with counters), report9c.js, why9c.js, flags9c.js, duel9c.js (equal-price fights), rush9c.js (the
+scripted rushes), open9c.js (a rush's first 5:30). Logs: audit/logs-p1/b9c/ (base: v3.24; r1, r2: the rounds).
+
+### 31.1 Diagnosis (v3.24, no changes)
+
+592 Hard v Hard matches over all eight maps, one match a pairing of personalities and map; 95% intervals in brackets.
+
+| | Overall | v Last Fist | v Bloomhost | v Axiarchs | lowest map | highest map |
+|---|---|---|---|---|---|---|
+| Last Fist | 27% (23-31) | | 27% | 27% | Classic, Two-Lane 9% | Rift Canyon 40% |
+| Bloomhost | 62% (56-67) | 73% | | 48% | Frontier 44% | Classic 80% |
+| Axiarchs | 65% (60-69) | 73% | 52% | | Rift Canyon 49% | Two-Lane 76% |
+
+Draws 3%; Frontier 16%, every other map 4% or less. Left start 51%.
+
+**Why Last Fist loses.** It loses early: it wins 4% of the matches that end before 8:00, 10% of those that end by 12:00, 32% by 16:00 and
+46% of the longer ones. On Classic and Two-Lane, the shortest walks, that is nearly every match. Per 100 spent on units:
+
+| | damage dealt | enemy value destroyed | damage absorbed | damage to buildings |
+|---|---|---|---|---|
+| Last Fist | 194 | 68 | 134 | 34 |
+| Bloomhost | 139 | 41 | 193 | 51 |
+| Axiarchs | 182 | 60 | 202 | 67 |
+
+So Last Fist's units hit hard enough; they die too quickly and hardly scratch a base (319 building damage a minute against its enemies'
+1,123). Its high kill figure is mostly Snipers and Hydras, which come late. The units it lives on early are its three weakest:
+
+- Heavy (19% of its spending): 138 dealt, 35 destroyed, 135 absorbed. In equal-price fights it loses to every basic ground unit of the
+  other two, the Chitin Warden and the Bastion included, which its rockets are there to beat.
+- Tank (18%): 183 / 56 / 146. Loses to the Warden, the Bastion, the Lancer.
+- Marine (23%): 131 / 47 / 161, and 19 damage to buildings, the lowest of any faction's basic unit (Skitterling 59, Shardling 55).
+
+**Over-performers** (dealt / destroyed / absorbed per 100): Bloomhost's Spitter 207 / 76 / 111 (23% of its spending) and Chitin Warden
+194 / 47 / 531; the Axiarchs' Lancer 273 / 98 / 168 (16%), Astral Marksman 292 / 116 / 69, Bastion 187 / 54 / 319. Rare and very strong when
+built: Shardstorm, Ruinmaw, Worldbreaker, Hydra. **Under-performers**: Heavy, Wraithwing 93 / 30 / 95 (89% die, after 47 s), Parallax,
+Severance, Gravemantle, Bilecaster, Broodback, Dreadthorn, Queen, Leviathan (against units; it is a bomber). Full tables:
+`node audit/sim/report9c.js audit/logs-p1/b9c/base --units`.
+
+**Greedy openings carry no risk.** A rush played through the player's own controls (one Barracks, two Refineries behind it, eight Marines
+or their equal out at about 1:25, more behind; the faction's Combined Arms AI takes over at 5:30, as a player would settle into a normal
+game) against each greedy personality on each map: 336 matches. Won against greedy openers 10% (7-14), against the two that open with
+Turrets 23% (13-37). Why: the HQ's own gun kills a third of the first wave, the AI has a Turret up 9 s after it sees one coming, and
+basic units take most of a minute to bring down a Refinery. (The Bloomhost rush was only Skitterlings; Spitters mixed in play better and
+are used from here on.)
+
+**Signature buildings** are already built (Last Fist 78% of matches, Bloomhost 95%, Axiarchs 86%), but are they worth it? The same matches
+again with that side never building one (small samples, so a direction only):
+
+| | with | without | |
+|---|---|---|---|
+| Salvage Yard | 49% | 38% | its T1 gives nothing (7%, the same as without a Yard) |
+| Fortification Depot | 41% | 34% | its bunkers stand in the wrong place, see below |
+| Brood Mound | 50% | 70% | its Mites live 10 s and die on the way |
+| Rootheart | 74% | 67% | fine |
+| Phase Beacon | 55% | 64% | its bubble is in the wrong place, see below |
+| Echo Reliquary | 59% | 51% | fine |
+
+**Two of them were broken away from Classic.** Code from when Classic was the only map puts the Depot's bunkers and the Beacon's bubble
+near the middle line of the map, whatever lane or corner the node or the units are in: a bunker stood up to 784 from the node it guards.
+No number can make up for that, so the fix goes in with the numbers, behind the same switch. The same old code also touches the
+Voidcarrier's power field, gravity pulls and the player's chosen warp points on the outer lanes: found, not changed (KNOWN_ISSUES.md).
+
+**Old flags.** Wraithwing: weak, as felt. Titans v Lancers: the Titan now wins an equal-price fight 10-0 with a quarter left (it lost
+0-20 before v3.00). Spitters: no longer a winning opener by themselves (Bloomhost sides that spend most on them win 56%, the middle third
+75%, the least 54%). Tier-3 aircraft: 12% of Last Fist sides (26% in matches over 16:00), winning 74% of those. Shattered Isles' cliffs:
+Last Fist takes one in 54% of its matches, the Axiarchs 50%, Bloomhost never: its new personalities build no aircraft there.
+
+### 31.2 The plan for round 1, ranked by evidence
+
+Sized with equal-price fights and the rushes' first 5:30 only, never with whole matches: those are the rounds.
+
+| | change | old | new | why |
+|---|---|---|---|---|
+| 1 | Heavy health / damage | 240 / 19 | 300 / 30 | 19% of Last Fist's spending, loses every fight, even to the vehicles it is for |
+| 2 | Tank health | 560 | 640 | 18% of the spending, dies too fast |
+| 3 | Marine health | 70 | 80 | 23% of the spending; Last Fist absorbs a third less than the others |
+| 4 | Chitin Warden health | 840 | 700 | absorbs 531 per 100, wins every equal fight on the ground |
+| 5 | Lancer damage | 12 | 11 | the Axiarchs' strongest common unit |
+| 6 | Bastion shields | 420 | 340 | wins every equal fight against Last Fist nearly untouched |
+| 7 | Marine v buildings | 0.45 | 0.7 | greedy openings must fear a rush; Last Fist's base damage is the lowest |
+| 8 | Skitterling v buildings | 0.5 | 0.7 | the same for Bloomhost's rush |
+| 9 | Shardling v buildings | 0.6 | 0.8 | the same for the Axiarchs' |
+| 10 | HQ gun, tier 1, damage | 16 | 10 | it alone beat the first wave; tiers 2 and 3 unchanged |
+| 11 | Turret build time | 9 s | 14 s | a greedy base could wait until it saw the rush |
+| 12 | Salvage Yard | 7% | 14% | its first tier gave nothing |
+| 13 | Brood Mound | 2/3/3 Mites every 20 s, 10 s life, 10 at most | 4/5/5 every 15 s, 30 s, 20 | worse than an empty pad |
+| 14 | Phase Beacon | breaks at 35% losses for 15 s | 50%, 10 s | worse than an empty pad |
+| 15 | Depot's bunkers, Beacon's bubble | mid-map | at their node, on their unit | the bug above |
+| 16 | Wraithwing health / damage | 160 / 20 | 190 / 24 | 30 destroyed per 100, the lowest of any fighter; owner's flag |
+
+Left to the AI refresh (no number would help): Last Fist's tier-3 aircraft, Bloomhost's aircraft on Shattered Isles.

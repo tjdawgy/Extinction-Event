@@ -212,7 +212,7 @@ function damage(g, e, amt, weapon, fromSide, src) {
 }
 function damage1(g, e, amt, weapon, fromSide, src) {
   const armor = e.kind === 'b' ? 'building' : e.arm || (e.type === 'gnatcloud' ? gnArm6i(weapon) : UDEF[e.type].armor); // v2.99 (b6i): a Gnatcloud is light to ground splash and flame // e.arm (v2.83): a unit's own armour (a batch 2b Ruinmaw's)
-  const mult = DMG[weapon][armor];
+  const mult = armor === 'building' ? vsB9c(g, weapon, DMG[weapon][armor]) : DMG[weapon][armor];
   if (!mult) return;
   const b3 = (e.kind === 'u'), ud3 = b3 ? rwD(g, e.type) : null; // v2.85: a batch 3b unit plays by its own definition
   if (b3 && ud3.parry && amt > 0 && parryHit(g, e, weapon, src)) return; // v2.85: a Shardling's parry negates the hit

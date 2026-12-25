@@ -33,7 +33,7 @@ const nanoTxt = () => `Nanoweave: your units and defenses deal ${txP(NANO.dmg - 
 const perMin = () => SALVAGE.per === 60 ? 'a minute' : `every ${txN(SALVAGE.per)} s`;
 for (const fac of FACTION_KEYS) {
   const B = BDEFS[fac], w = { lastfist: 'Turret', bloomhost: 'Spine launcher', axiarchs: 'Axis lance' }[fac];
-  liveTiers(B.hq, (d, t) => { const gn = d.gun[t], hp = txN(Math.round(d.hp * d.hpMul[t])); return `${w} ${txN(gn.dmg)} damage, ${txN(gn.range)} range${d.shp ? `; ${hp} HP + ${txN(Math.round(d.shp * d.hpMul[t]))} shields` : `, ${hp} HP`}`; });
+  liveTiers(B.hq, (d, t) => { const gn = gun9c(NEW9C, { type: 'hq', tier: t }, d.gun[t]), hp = txN(Math.round(d.hp * d.hpMul[t])); return `${w} ${txN(gn.dmg)} damage, ${txN(gn.range)} range${d.shp ? `; ${hp} HP + ${txN(Math.round(d.shp * d.hpMul[t]))} shields` : `, ${hp} HP`}`; });
   liveTiers(B.refinery, (d, t) => `+${txN(d.inc[t].c)} credits/s`);
   liveTiers(B.reactor, (d, t) => `+${txN(d.inc[t].e)} energy/s`);
   liveTiers(B.habitat, (d, t) => `+${txN(d.pop[t])} army size`);
@@ -52,11 +52,11 @@ liveTiers(BDEF.sigB, (d, t) => { const G = BDEF.bunker.gun; return [null, `A bun
   `Bunker guns deal ${txX(G[3].dmg / G[2].dmg)} damage${G[3].hitsAir ? ' and hit aircraft' : ''}`][t]; });
 liveTiers(BDEF.bunker, (d, t) => { const G = d.gun; return [null, `Gun ${txDps(G[1])} damage/s, ${txN(G[1].range)} range, ${txAir(G[1])}`,
   `Also heals your Barracks units in range (${txP(BUNKER.heal)} of HP per second)`, `Gun ${txDps(G[3])} damage/s${G[3].hitsAir ? ', hits air too' : ''}; still heals`][t]; });
-liveTiers(BDEF_BH.sigA, (d, t) => [null, `Spawns ${MOUND.n[1]} Mites every ${txN(MOUND.every)} s (${txN(MOUND.life)} s life, at most ${MOUND.max})`,
-  `Spawns ${MOUND.n[2]} Mites every ${txN(MOUND.every)} s`, 'A Mite that is killed bursts into acid against enemy ground units'][t]);
+liveTiers(BDEF_BH.sigA, (d, t) => [null, `Spawns ${mnd9c(NEW9C, 'n')[1]} Mites every ${txN(mnd9c(NEW9C, 'every'))} s (${txN(mnd9c(NEW9C, 'life'))} s life, at most ${mnd9c(NEW9C, 'max')})`,
+  `Spawns ${mnd9c(NEW9C, 'n')[2]} Mites every ${txN(mnd9c(NEW9C, 'every'))} s`, 'A Mite that is killed bursts into acid against enemy ground units'][t]);
 liveTiers(BDEF_BH.sigB, (d, t) => [null, `Creep spreads ${txX(ROOT.grow)} faster and ${txX(ROOT.reach)} farther; enemy ground units on it move ${txP(ROOT.slow)} slower`,
   `Your units regenerate ${txP(ROOT.regen - 1)} faster on creep`, `Every ${txN(ROOT.every)} s roots snare enemy ground units at the creep's edge for ${txN(ROOT.snare)} s`][t]);
-liveTiers(BDEF_AX.sigA, (d, t) => [null, `A power-field bubble follows your frontmost unit (a node field's size); it collapses for ${txN(BEACON.down)} s if your units in it lose ${txP(BEACON.loss)} within ${txN(BEACON.window)} s`,
+liveTiers(BDEF_AX.sigA, (d, t) => [null, `A power-field bubble follows your frontmost unit (a node field's size); it collapses for ${txN(sig9c(NEW9C, 'beacon', 'down', BEACON.down))} s if your units in it lose ${txP(sig9c(NEW9C, 'beacon', 'loss', BEACON.loss))} within ${txN(sig9c(NEW9C, 'beacon', 'window', BEACON.window))} s`,
   `Bubble ${txX(BEACON.r2)} wider`, `Units that warp into the bubble arrive with full shields and +${txP(BEACON.dmg)} damage for ${txN(BEACON.dmgDur)} s`][t]);
 liveTiers(BDEF_AX.sigB, (d, t) => [null, `Keeps the echoes of your last ${ECHO.n[1]} fallen T2/T3 units: warp one back for ${txP(ECHO.cost)} of its cost`,
   `Keeps ${ECHO.n[2]} echoes`, `Recovered units arrive with a ${txP(ECHO.osh)} overshield for ${txN(ECHO.oshDur)} s`][t]);
@@ -329,6 +329,7 @@ function spawnUnit(g, s, type, u, v) {
   rw6eSpawn(g, unit); // v2.95: batch 6e's Riftstalker shields
   rw6hSpawn(g, unit); // v2.98: a batch 6h Mite's health
   rw6jSpawn(g, unit); // v3.00: batch 6j's health and shields
+  rw9cSpawn(g, unit); // v3.25: batch 9c's health and shields
   rw2bSpawn(g, unit); // v2.83: a batch 2b Ruinmaw's health and armour
   if (MAP_LANED) unit.lane = laneNew(g.sides[s]); // v2.63: the lane it walks (Classic: no lane key at all)
   if (NAV.on && !d.air && navShut(unit.u, unit.v)) [unit.u, unit.v] = navOpen(unit.u, unit.v); // v2.66: a ground unit never appears on closed ground (a warp-in or brood on the ridge)

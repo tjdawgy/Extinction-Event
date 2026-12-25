@@ -2097,7 +2097,7 @@ const nanoTxt = () => `Nanoweave: your units and defenses deal ${txP(NANO.dmg - 
 const perMin = () => SALVAGE.per === 60 ? 'a minute' : `every ${txN(SALVAGE.per)} s`;
 for (const fac of FACTION_KEYS) {
   const B = BDEFS[fac], w = { lastfist: 'Turret', bloomhost: 'Spine launcher', axiarchs: 'Axis lance' }[fac];
-  liveTiers(B.hq, (d, t) => { const gn = d.gun[t], hp = txN(Math.round(d.hp * d.hpMul[t])); return `${w} ${txN(gn.dmg)} damage, ${txN(gn.range)} range${d.shp ? `; ${hp} HP + ${txN(Math.round(d.shp * d.hpMul[t]))} shields` : `, ${hp} HP`}`; });
+  liveTiers(B.hq, (d, t) => { const gn = gun9c(NEW9C, { type: 'hq', tier: t }, d.gun[t]), hp = txN(Math.round(d.hp * d.hpMul[t])); return `${w} ${txN(gn.dmg)} damage, ${txN(gn.range)} range${d.shp ? `; ${hp} HP + ${txN(Math.round(d.shp * d.hpMul[t]))} shields` : `, ${hp} HP`}`; });
   liveTiers(B.refinery, (d, t) => `+${txN(d.inc[t].c)} credits/s`);
   liveTiers(B.reactor, (d, t) => `+${txN(d.inc[t].e)} energy/s`);
   liveTiers(B.habitat, (d, t) => `+${txN(d.pop[t])} army size`);
@@ -2116,11 +2116,11 @@ liveTiers(BDEF.sigB, (d, t) => { const G = BDEF.bunker.gun; return [null, `A bun
   `Bunker guns deal ${txX(G[3].dmg / G[2].dmg)} damage${G[3].hitsAir ? ' and hit aircraft' : ''}`][t]; });
 liveTiers(BDEF.bunker, (d, t) => { const G = d.gun; return [null, `Gun ${txDps(G[1])} damage/s, ${txN(G[1].range)} range, ${txAir(G[1])}`,
   `Also heals your Barracks units in range (${txP(BUNKER.heal)} of HP per second)`, `Gun ${txDps(G[3])} damage/s${G[3].hitsAir ? ', hits air too' : ''}; still heals`][t]; });
-liveTiers(BDEF_BH.sigA, (d, t) => [null, `Spawns ${MOUND.n[1]} Mites every ${txN(MOUND.every)} s (${txN(MOUND.life)} s life, at most ${MOUND.max})`,
-  `Spawns ${MOUND.n[2]} Mites every ${txN(MOUND.every)} s`, 'A Mite that is killed bursts into acid against enemy ground units'][t]);
+liveTiers(BDEF_BH.sigA, (d, t) => [null, `Spawns ${mnd9c(NEW9C, 'n')[1]} Mites every ${txN(mnd9c(NEW9C, 'every'))} s (${txN(mnd9c(NEW9C, 'life'))} s life, at most ${mnd9c(NEW9C, 'max')})`,
+  `Spawns ${mnd9c(NEW9C, 'n')[2]} Mites every ${txN(mnd9c(NEW9C, 'every'))} s`, 'A Mite that is killed bursts into acid against enemy ground units'][t]);
 liveTiers(BDEF_BH.sigB, (d, t) => [null, `Creep spreads ${txX(ROOT.grow)} faster and ${txX(ROOT.reach)} farther; enemy ground units on it move ${txP(ROOT.slow)} slower`,
   `Your units regenerate ${txP(ROOT.regen - 1)} faster on creep`, `Every ${txN(ROOT.every)} s roots snare enemy ground units at the creep's edge for ${txN(ROOT.snare)} s`][t]);
-liveTiers(BDEF_AX.sigA, (d, t) => [null, `A power-field bubble follows your frontmost unit (a node field's size); it collapses for ${txN(BEACON.down)} s if your units in it lose ${txP(BEACON.loss)} within ${txN(BEACON.window)} s`,
+liveTiers(BDEF_AX.sigA, (d, t) => [null, `A power-field bubble follows your frontmost unit (a node field's size); it collapses for ${txN(sig9c(NEW9C, 'beacon', 'down', BEACON.down))} s if your units in it lose ${txP(sig9c(NEW9C, 'beacon', 'loss', BEACON.loss))} within ${txN(sig9c(NEW9C, 'beacon', 'window', BEACON.window))} s`,
   `Bubble ${txX(BEACON.r2)} wider`, `Units that warp into the bubble arrive with full shields and +${txP(BEACON.dmg)} damage for ${txN(BEACON.dmgDur)} s`][t]);
 liveTiers(BDEF_AX.sigB, (d, t) => [null, `Keeps the echoes of your last ${ECHO.n[1]} fallen T2/T3 units: warp one back for ${txP(ECHO.cost)} of its cost`,
   `Keeps ${ECHO.n[2]} echoes`, `Recovered units arrive with a ${txP(ECHO.osh)} overshield for ${txN(ECHO.oshDur)} s`][t]);
@@ -2393,6 +2393,7 @@ function spawnUnit(g, s, type, u, v) {
   rw6eSpawn(g, unit); // v2.95: batch 6e's Riftstalker shields
   rw6hSpawn(g, unit); // v2.98: a batch 6h Mite's health
   rw6jSpawn(g, unit); // v3.00: batch 6j's health and shields
+  rw9cSpawn(g, unit); // v3.25: batch 9c's health and shields
   rw2bSpawn(g, unit); // v2.83: a batch 2b Ruinmaw's health and armour
   if (MAP_LANED) unit.lane = laneNew(g.sides[s]); // v2.63: the lane it walks (Classic: no lane key at all)
   if (NAV.on && !d.air && navShut(unit.u, unit.v)) [unit.u, unit.v] = navOpen(unit.u, unit.v); // v2.66: a ground unit never appears on closed ground (a warp-in or brood on the ridge)
@@ -2688,7 +2689,7 @@ const depotOf = (g, s) => facOf(g.sides[s].faction) === 'lastfist' ? sigOf(g, s,
 function razeBunker(g, b) { kill(g, b, -1); }
 function mkBunker(g, s, n, tier) {
   const b = mkBuilding(g, s, 'bunker', -1);
-  b.u = n.u - dirOf(s) * BUNKER.side; b.v = -BUNKER.back + (n.x7 ? n.v : 0); b.node = n.id; // v3.07 (b7a): beside a Classic flank node
+  b.u = n.u - dirOf(s) * BUNKER.side; b.v = -BUNKER.back + (n.x7 ? n.v : 0); b.node = n.id; if (rwB9c(g)) bunkerAt9c(b, s, n); // v3.07 (b7a): beside a Classic flank node; v3.25 (b9c): beside its own node on every map
   b.built = true; b.progress = 1; b.tier = tier; b.hp = b.maxHp;
   return b;
 }
@@ -2744,7 +2745,7 @@ function updateBuilding(g, b, foes, dt) {
   if (b.hitT > 0) b.hitT -= dt;
   if (b.off7) return; // v3.17 (b7g): an expansion's building with its structure gone: shut down (no building, repair, upgrades, production or gun)
   if (!b.built) {
-    const dp = dt / d.time;
+    const dp = dt / bTime9c(g, b.type, d.time);
     b.progress = Math.min(1, b.progress + dp);
     b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.85 * dp);
     if (b.progress >= 1) { b.built = true; ev(g, { type: 'built', side: b.side, name: d.name }); if (g.log) { logAdd(g.log.tot[b.side].bBuilt, b.type); lg(g, b.side, 'F', b.type, b.id); } }
@@ -2773,7 +2774,7 @@ function updateBuilding(g, b, foes, dt) {
   if (b.queue.length) {
     { const pd = g.sides[b.side].od > g.t && overdrive(g, b.side) ? dt * (1 + b6Yard(g, 'od')) : dt; b.prodT += g.n7 ? pd * forge7(g, b.side) : pd; } // Overdrive (v2.32): Last Fist only; v3.07 (b7a): a held Forge
     const ut = b.queue[0], pair = ut === 'rifle' && b.queue[1] === 'rifle' && pathMod(b, 'pairs'), br = (ut === 'skitterling'); // br (v2.88): a batch 5b brood
-    if (b.prodT >= (br ? BROOD.time : UDEF[ut].time) * (pair ? PAIR_TIME : 1)) {
+    if (b.prodT >= trainTime(g, ut) * (pair ? PAIR_TIME : 1)) {
       b.prodT = 0; b.queue.shift();
       const n = pair ? 2 : br ? broodHatch(g, b) : ut === 'razor6' ? B6I.razor.n : 1; // v2.99 (b6i): a Razorwing flock // Mass Deployment: two Marines at a time; a brood: what fits under the limit
       if (n === 2) b.queue.shift();
@@ -2798,7 +2799,7 @@ function updateBuilding(g, b, foes, dt) {
     const w = P(b.u + fxRand(-b.half, b.half), b.v + fxRand(-b.half, b.half), b.h * fxRand(0.3, 0.7));
     addPart(g, { x: w.x, y: w.y, vx: fxRand(-6, 6), vy: fxRand(-28, -14), life: fxRand(1, 1.8), size: fxRand(4, 7), smoke: true, grav: -6 });
   }
-  const gun = d.gun && d.gun[b.tier];
+  const gun = gun9c(g, b, d.gun && d.gun[b.tier]);
   if (gun && !g.sides[b.side].hush) { // hush (v2.81): a Test Range side told not to fight back (never set in a match)
     if (b.cd > 0) b.cd -= dt;
     const { best } = acquire(g, b, gun, foes);
@@ -3789,7 +3790,7 @@ function beaconAnchor(g, s, bk) {
   const dir = dirOf(s); let best = null, air = null;
   for (const e of g.ents) if (e.kind === 'u' && e.side === s && e.hp > 0) { if (UDEF[e.type].air) { if (!air || dir * e.u > dir * air.u) air = e; } else if (!best || dir * e.u > dir * best.u) best = e; }
   const a = best || air;
-  bk.au = a ? a.u : bk.u; bk.av = a ? clamp(a.v, -LANE_V, LANE_V) : 0; bk.anc = a ? a.id : 0; bk.at = g.t + BEACON.every;
+  bk.au = a ? a.u : bk.u; bk.av = a ? beaconV9c(g, a.v) : rwB9c(g) ? bk.v : 0; bk.anc = a ? a.id : 0; bk.at = g.t + BEACON.every;
 }
 function moveBeacon(g, s, dt) {
   const bk = beaconOf(g, s), p = beaconPatch(g, s);
@@ -3797,15 +3798,15 @@ function moveBeacon(g, s, dt) {
   if (!(g.t < bk.at)) beaconAnchor(g, s, bk); // re-picked once a second
   const du = bk.au - p.u, dv = bk.av - p.v, d = Math.hypot(du, dv), st = BEACON.move * dt; // the bubble glides to it
   if (d <= st) { p.u = bk.au; p.v = bk.av; } else { p.u += du / d * st; p.v += dv / d * st; }
-  // collapse: the side's own units inside lose BEACON.loss of their combined shields plus health within BEACON.window seconds
+  // collapse: the side's own units inside lose sig9c(g, 'beacon', 'loss', BEACON.loss) of their combined shields plus health within sig9c(g, 'beacon', 'window', BEACON.window) seconds
   const prev = bk.bp || {}, now = {}; let lost = 0, have = 0;
   for (const e of g.ents) if (e.kind === 'u' && e.side === s && e.hp > 0 && inBeacon(g, s, e.u, e.v)) { const v = e.hp + (e.shp || 0); now[e.id] = v; have += v; if (prev[e.id] !== undefined) lost += Math.max(0, prev[e.id] - v); }
   for (const id in prev) if (now[id] === undefined && !g.ents.some(e => e.id === +id && e.hp > 0)) lost += prev[id]; // died inside
   bk.bp = now;
-  const hist = (bk.bl || []).filter(h => g.t - h[0] < BEACON.window); if (lost > 0) hist.push([g.t, lost]); bk.bl = hist;
+  const hist = (bk.bl || []).filter(h => g.t - h[0] < sig9c(g, 'beacon', 'window', BEACON.window)); if (lost > 0) hist.push([g.t, lost]); bk.bl = hist;
   const sum = hist.reduce((a, h) => a + h[1], 0);
-  if (sum > 0 && sum >= BEACON.loss * (have + sum)) {
-    bk.col = g.t + BEACON.down; bk.bl = []; bk.bp = {}; bk.au = undefined;
+  if (sum > 0 && sum >= sig9c(g, 'beacon', 'loss', BEACON.loss) * (have + sum)) {
+    bk.col = g.t + sig9c(g, 'beacon', 'down', BEACON.down); bk.bl = []; bk.bp = {}; bk.au = undefined;
     const w = P(p.u, p.v); g.fx.push({ k: 'shatter', side: s, u: p.u, v: p.v, r: p.r, x: w.x, y: w.y, t: 0, life: 1.2 });
     g.field[s] = g.field[s].filter(q => q !== p); // collapsed: gone at once
     ev(g, { type: 'beaconDown', side: s, seen: !!g.fog && cellsLit(g.fog[1 - s].vis, p.u, p.r, p.v) });
@@ -4525,7 +4526,7 @@ function damage(g, e, amt, weapon, fromSide, src) {
 }
 function damage1(g, e, amt, weapon, fromSide, src) {
   const armor = e.kind === 'b' ? 'building' : e.arm || (e.type === 'gnatcloud' ? gnArm6i(weapon) : UDEF[e.type].armor); // v2.99 (b6i): a Gnatcloud is light to ground splash and flame // e.arm (v2.83): a unit's own armour (a batch 2b Ruinmaw's)
-  const mult = DMG[weapon][armor];
+  const mult = armor === 'building' ? vsB9c(g, weapon, DMG[weapon][armor]) : DMG[weapon][armor];
   if (!mult) return;
   const b3 = (e.kind === 'u'), ud3 = b3 ? rwD(g, e.type) : null; // v2.85: a batch 3b unit plays by its own definition
   if (b3 && ud3.parry && amt > 0 && parryHit(g, e, weapon, src)) return; // v2.85: a Shardling's parry negates the hit
@@ -5095,7 +5096,8 @@ function rwD0(g, t) {
 function rwShow(g, t) { // v2.94: with batch 6d's values on top (B6D.unit)
   const d = rwShow0(g, t), o = B6D.unit[t], c = !(B6F.undo(t)) ? B6E.cost[t] : null, /* v2.96 (b6f): v2.94's Axiarch prices */ u6 = B6E.unit[t]; // v2.95: batch 6e's Axiarch costs (B6E.cost) and the Riftstalker's shields (B6E.unit)
   const j6 = rw6jUnit(g || { rw: REWORK }, t); // v3.00: batch 6j's values
-  return o || c || u6 || j6 ? Object.assign({}, d, o || {}, u6 || {}, c ? { cost: c } : {}, j6 || {}) : d;
+  const n9 = rw9cUnit(g || { rw: REWORK }, t); // v3.25: batch 9c's
+  return o || c || u6 || j6 || n9 ? Object.assign({}, d, o || {}, u6 || {}, c ? { cost: c } : {}, j6 || {}, n9 || {}) : d;
 }
 function rwShow0(g, t) {
   if (RW3A_D[t]) return RW3A_D[t](g || { rw: REWORK }); // v2.84: batch 3a's four
@@ -6612,7 +6614,7 @@ const rw5bCount = (g, s, k, n) => { const side = g.sides[s]; if (!side) return; 
 // What one order of a type costs and takes in game g (the UI's cards and the AI read it; a brood in a b5b game)
 const trainCost = (g, t) => (t === 'skitterling') ? { c: broodCost(g), e: 0 } : t === 'razor6' ? Object.assign({}, B6I.razor.cost) : unitCost6(g, t); // v2.99 (b6i): a Razorwing flock // v2.95: batch 6e's Axiarch costs (unitCost6)
 const trainPop = (g, t) => (t === 'skitterling') ? UDEF.skitterling.pop * BROOD.n : UDEF[t].pop * flockN6i(t); // v2.99 (b6i): a flock's birds
-const trainTime = (g, t) => (t === 'skitterling') ? BROOD.time : UDEF[t].time;
+const trainTime = (g, t) => (t === 'skitterling') ? BROOD.time : (rw9cUnit(g, t) || {}).time || UDEF[t].time;
 function broodTrain(g, s, d, prods) {
   const side = g.sides[s], cost = broodCost(g), pop = d.pop * BROOD.n;
   if (d.max && unitCount(g, s, 'skitterling') >= d.max) return { ok: false, msg: `At most ${d.max} ${PLURAL.skitterling} at a time` };
@@ -6947,7 +6949,7 @@ const B6D = {
     artillery: { dmg: 34 },   // 4. Artillery, the most efficient unit massed, unanswered at range (45 a salvo with b6art; deploy and telegraph unchanged)
   },
 };
-const b6Yard = (g, k) => (B6D.yard[k] !== undefined) ? B6D.yard[k] : YARD[k];
+const b6Yard = (g, k) => sig9c(g, 'yard', k, (B6D.yard[k] !== undefined) ? B6D.yard[k] : YARD[k]); // v3.25: batch 9c's on top
 const rw6dUnit = (g, t) => (B6D.unit[t] || null);
 function rw6dSpawn(g, u) {
   const o = B6D.unit[u.type]; if (!o) return;
@@ -7016,8 +7018,8 @@ B6E.unit = { riftstalker: { shp: 160 } };
 const rw6eUnit = (g, t) => B6E.unit[t] ? B6E.unit[t] : null;
 function rw6eSpawn(g, u) { const o = B6E.unit[u.type]; if (o && o.shp !== undefined) { u.shp = u.maxShp = o.shp; } }
 // Batch 6d's and 6e's per-game values for type t together (rwD's overlay), or null
-function rwOver6(g, t) { const a = rw6dUnit(g, t), c = rw6eCost(g, t), o = rw6eUnit(g, t), h = rw6hUnit(g, t), j = rw6jUnit(g, t); /* v2.98: batch 6h's (src/sim/rework-6h.js); v3.00: batch 6j's (src/sim/rework-6j.js) */ return c || o || h || j ? Object.assign({}, a || {}, o || {}, c ? { cost: c } : {}, h || {}, j || {}) : a; }
-const unitCost6 = (g, t) => rw6eCost(g, t) || UDEF[t].cost; // what a unit of type t costs in game g (a brood aside: trainCost)
+function rwOver6(g, t) { const a = rw6dUnit(g, t), c = rw6eCost(g, t), o = rw6eUnit(g, t), h = rw6hUnit(g, t), j = rw6jUnit(g, t); /* v2.98: batch 6h's (src/sim/rework-6h.js); v3.00: batch 6j's (src/sim/rework-6j.js) */ const n9 = rw9cUnit(g, t); /* v3.25: batch 9c's */ return c || o || h || j || n9 ? Object.assign({}, a || {}, o || {}, c ? { cost: c } : {}, h || {}, j || {}, n9 || {}) : a; }
+const unitCost6 = (g, t) => (rw9cUnit(g, t) || {}).cost || rw6eCost(g, t) || UDEF[t].cost; // what a unit of type t costs in game g (a brood aside: trainCost)
 
 /* ---- b6elane: one army, one lane ---- */
 // Every LANE_AI.every s from aiLanes / aiLanes3 when no base attack is on (that branch already sends everything down one
@@ -7362,7 +7364,7 @@ function defense6g(g, s, n, theirs) {
   const foe = armyValue(theirs.filter(e => e.fresh && e.v !== undefined && Math.hypot(e.u - n.u, e.v - n.v) < B6G4.foeR));
   return { v: gv + foe * 1.3, guns, guess, reach };
 }
-const bldMul6g = (g, t) => { const d = rwD(g, t); return d.weapon && DMG[d.weapon] ? DMG[d.weapon].building || 0 : 0; };
+const bldMul6g = (g, t) => { const d = rwD(g, t); return d.weapon && DMG[d.weapon] ? vsB9c(g, d.weapon, DMG[d.weapon].building) || 0 : 0; };
 function aiNode6g(g, s, D, mine, theirs, threat, myV) {
   const side = g.sides[s], N = nodeMem6g(g, s, theirs), dir = dirOf(s);
   if (side.capN) { // the assault under way
@@ -7583,17 +7585,17 @@ function spawnMite6h(g, s, u, v, src) {
 }
 // The Brood Mound with b6h: its rate unchanged; its Mites live mite.life s; at the side's cap the ones owed wait (m.mq)
 function mound6h(g, s, m) {
-  if (m.mt === undefined) m.mt = g.t + MOUND.every;
-  if (g.t >= m.mt) { m.mt = g.t + MOUND.every; m.mq = (m.mq || 0) + MOUND.n[m.tier]; m.mi = 0; }
+  if (m.mt === undefined) m.mt = g.t + mnd9c(g, 'every');
+  if (g.t >= m.mt) { m.mt = g.t + mnd9c(g, 'every'); m.mq = (m.mq || 0) + mnd9c(g, 'n')[m.tier]; m.mi = 0; }
   if (!m.mq) return;
-  let room = Math.min(MOUND.max - g.ents.filter(e => e.kind === 'u' && e.side === s && e.tSrc === 'mite' && e.hp > 0).length, B6H.mite.cap - miteCount6h(g, s));
+  let room = Math.min(mnd9c(g, 'max') - g.ents.filter(e => e.kind === 'u' && e.side === s && e.tSrc === 'mite' && e.hp > 0).length, B6H.mite.cap - miteCount6h(g, s));
   const dir = dirOf(s);
   while (m.mq > 0 && room > 0) {
-    const i = m.mi || 0, k = spawnMite6h(g, s, m.u + dir * (m.half + 8 + i * 6), m.v + ((i % 3) - 1) * 14, 'mite');
+    const i = m.mi || 0, k = spawnMite6h(g, s, m.u + dir * (m.half + 8 + i * 6), m.v + ((i % 3) - 1) * 14, 'mite'); if (rwB9c(g)) { k.tLife = mnd9c(g, 'life'); k.temp = g.t + k.tLife; } // v3.25 (b9c)
     if (g.log) logAdd(g.log.tot[s].mites || (g.log.tot[s].mites = {}), 'n');
     m.mq--; m.mi = i + 1; room--;
   }
-  if (room <= 0 && m.mq > MOUND.n[m.tier]) m.mq = MOUND.n[m.tier]; // never more owed than one spawn's worth
+  if (room <= 0 && m.mq > mnd9c(g, 'n')[m.tier]) m.mq = mnd9c(g, 'n')[m.tier]; // never more owed than one spawn's worth
 }
 
 /* ---- Pounce ---- */
@@ -11530,6 +11532,62 @@ function tapLost(g, u, d) {
 }
 // A Riftstalker's strike over: it is no longer out on one, and stays
 function rsStay(u) { u.rsH = 0; u.fadeArm = 0; u.rsIdle = 0; u.rsC = 0; }
+/* ---------- Batch 9c (v3.25, docs/BALANCE_AUDIT.md section 31): the balance pass for the new AI ----------
+   One switch, REWORK.b9c (rwB9c), stored per game in g.rw, on by default, with a Test Range switch ("Batch 9c balance"). Off: v3.24's
+   numbers exactly. Numbers only: no unit, building or rule is new. B9C holds every one of them, with the old value beside it:
+   - unit: a unit's own numbers (through rwOver6, so the SIM, the Codex, the info cards and the tips read the same);
+   - vsB: a weapon's damage multiplier against buildings (DMG's column "building");
+   - hqGun: the HQ's gun damage by tier; def: the build time of the Turret-type building;
+   - sig: the signature buildings' numbers (YARD, BUNKER, MOUND, ROOT, BEACON, ECHO). */
+const B9C = {
+  unit: {
+    rifle: { hp: 80 },                  // 70
+    heavy: { hp: 300, dmg: 30 },        // 240, 19
+    tank: { hp: 640 },                  // 560
+    bulwark: { hp: 700 },               // 840, the Chitin Warden
+    bastion: { shp: 340 },              // 420
+    lancer: { dmg: 11 },                // 12
+    wraithwing: { hp: 190, dmg: 24 },   // 160, 20
+  },
+  vsB: { rifle: 0.7, claw: 0.7, blade: 0.8 }, // 0.45, 0.5, 0.6: the basic units against buildings
+  hqGun: [0, 10, 48, 54],               // 16, 48, 54
+  turretTime: 14,                       // 9
+  sig: {
+    yard: { pct: 0.14 },                // 0.07, no more than Last Fist gets without a Yard
+    bunker: {},
+    mound: { n: [0, 4, 5, 5], every: 15, life: 30, max: 20 }, // 2/3/3, 20 s, 10 s, 10
+    root: {},
+    beacon: { loss: 0.5, down: 10 },    // 0.35, 15 s
+    echo: {},
+  },
+};
+REWORK.b9c = true; RW_KEYS.push('b9c');
+const rwB9c = g => !!(g && g.rw && g.rw.b9c);
+const rw9cUnit = (g, t) => rwB9c(g) && B9C.unit[t] || null;
+function rw9cSpawn(g, u) { const o = rw9cUnit(g, u.type); if (!o) return; if (o.hp !== undefined) u.hp = u.maxHp = o.hp; if (o.shp !== undefined) u.shp = u.maxShp = o.shp; }
+const vsB9c = (g, weapon, m) => rwB9c(g) && B9C.vsB[weapon] !== undefined && m ? B9C.vsB[weapon] : m;
+const GUN9C = new Map(); // the HQ guns with the new damage, made once each
+function gun9c(g, b, gun) {
+  if (b.type !== 'hq' || !B9C.hqGun || !rwB9c(g) || !gun) return gun;
+  let o = GUN9C.get(gun); if (!o) GUN9C.set(gun, o = Object.assign({}, gun, { dmg: B9C.hqGun[b.tier] })); return o;
+}
+const bTime9c = (g, type, t) => type === 'turret' && B9C.turretTime && rwB9c(g) ? B9C.turretTime : t;
+const sig9c = (g, block, k, v) => rwB9c(g) && B9C.sig[block][k] !== undefined ? B9C.sig[block][k] : v;
+const mnd9c = (g, k) => sig9c(g, 'mound', k, k === 'life' && !rwB9c(g) ? B6H.mite.life : MOUND[k]); // the Brood Mound's numbers
+const NEW9C = { rw: REWORK }; // what a new game would have: the texts' numbers
+/* Two signature buildings that never did what their cards say away from Classic (the diagnosis, step 2): both put their effect near the
+   middle line of the map, whatever lane or corner the node or the unit was in (code from when Classic was the only map).
+   - The Fortification Depot's bunkers: up to 784 from their node. Now beside their own node (toward its owner's base; on the other side,
+     or straight behind it, where the first spot is closed ground). Classic's are where they were.
+   - The Phase Beacon's bubble: now on its frontmost unit, wherever that is. */
+function bunkerAt9c(b, s, n) {
+  const back = dirOf(s) * BUNKER.side, H = MAP.size.h / 2 - 30, side = n.v - BUNKER.back;
+  if (!MAP_2D) return;
+  const at = [[n.u - back, side], [n.u - back, n.v + BUNKER.back], [n.u - back, n.v], [n.u, side], [n.u, n.v + BUNKER.back]];
+  const p = at.find(q => Math.abs(q[1]) <= H && !(NAV.on && navShut(q[0], q[1]))) || [n.u - back, n.v];
+  b.u = p[0]; b.v = p[1];
+}
+const beaconV9c = (g, v) => rwB9c(g) && MAP_2D ? v : clamp(v, -LANE_V, LANE_V);
 /* ---------- Batch 9a (v3.20), step 2: the AI's dials (docs/AI_SEARCH.md) ----------
    Everything that makes one AI player play unlike another, as one flat set of named settings: dialsOf(kind, difficulty) is today's AI
    (its personality and difficulty as dial settings, read from the constants each rule has always used), dial9(g, s) is what side s
@@ -13946,7 +14004,7 @@ function moundBody(c, T, tier) {
   if (tier >= 3) for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.4; spike(c, Math.cos(a) * 28, Math.sin(a) * 28, 4, 20, 3, -Math.cos(a) * 5, BHC.bone); }
 }
 function moundLive(c, T, t, b, tier) {
-  const due = b && game && b.mt !== undefined ? clamp(1 - (b.mt - game.t) / MOUND.every, 0, 1) : 0.4; // eggs brighten toward the next clutch
+  const due = b && game && b.mt !== undefined ? clamp(1 - (b.mt - game.t) / mnd9c(game, 'every'), 0, 1) : 0.4; // eggs brighten toward the next clutch
   for (const [u, v, r] of MOUNDE[tier]) { const [x, y] = pt(u, v, 10 + tier * 3); c.fillStyle = `rgba(${T.glow},${0.12 + 0.45 * due * (0.7 + 0.3 * pulse(t, u, 3))})`; c.beginPath(); c.ellipse(x, y - r * 0.9, r * 0.42, r * 0.58, 0, 0, 7); c.fill(); }
   if (tier >= 3) { const [x, y] = pt(-18, -22, 22); glow(c, x, y, 2.5, '182,255,90', 0.3 + 0.35 * pulse(t, 0, 2)); }
 }
@@ -18330,7 +18388,7 @@ function moundBody5(c, T, tier) {
   if (tier >= 3) for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.4; bsp5(c, Math.cos(a) * 28, Math.sin(a) * 28, 4, 16, 3, -Math.cos(a) * 5); }
 }
 function moundLive5(c, T, t, b, tier) {
-  const due = b && game && b.mt !== undefined ? clamp(1 - (b.mt - game.t) / MOUND.every, 0, 1) : 0.4;
+  const due = b && game && b.mt !== undefined ? clamp(1 - (b.mt - game.t) / mnd9c(game, 'every'), 0, 1) : 0.4;
   for (const [u, v, r] of MOUNDE[tier]) { const [x, y] = pt(u, v, 8 + tier * 3); c.fillStyle = `rgba(${T.glow},${0.15 + 0.5 * due * (0.7 + 0.3 * pulse(t, u, 3))})`; c.beginPath(); c.ellipse(x, y - r * 0.9, r * 0.42, r * 0.58, 0, 0, 7); c.fill(); }
   if (tier >= 3) { const [x, y] = pt(-18, -22, 20); glow(c, x, y, 2.4, '182,255,90', 0.3 + 0.35 * pulse(t, 0, 2)); }
 }
@@ -21517,7 +21575,7 @@ const UNIT_TIPS = {
   flame: ['Massed infantry at close range, anyone on a node', 'Tanks, Artillery, Heavies, Titans'],
   get hydra() { return ['Aircraft first (it tracks Wraithwings through their hops), then infantry swarms; slowly chips buildings', 'Tanks, Titans, Artillery']; }, // v2.87
   get skitterling() { const u = UDEF.skitterling; return [`Lone units, ranged units and nodes, in numbers: one order hatches a brood of ${BROOD.n} (${broodCost({ rw: REWORK })} credits, ${txN(BROOD.time)} s, ${BROOD.hp} health each); it bites harder when several attack one target (up to +${txP(u.swarm.max)}), runs up to +${txP(SURGE.max)} faster with the swarm around it and attacks ${txP(KFRENZY.rate - 1)} faster for ${txN(KFRENZY.dur)} s after a kill nearby. ${txN(u.pop)} supply each, at most ${u.max} alive`, "Splash damage: Tanks, Flame Tanks, Worldbreaker lines, Shardstorm chains; walls and barriers; Turrets; it can't hit aircraft"]; }, // v2.37; v2.88: broods, surge, frenzy (batch 5b)
-  get mite() { const u = UDEF.mite; return [`Swarming lone units and buildings for free: a clutch every ${txN(MOUND.every)} s from the Brood Mound; at T3 a killed Mite bursts into acid`, "Anything at all: very little HP; it can't hit aircraft or capture nodes"]; },
+  get mite() { const u = UDEF.mite; return [`Swarming lone units and buildings for free: a clutch every ${txN(mnd9c(NEW9C, 'every'))} s from the Brood Mound; at T3 a killed Mite bursts into acid`, "Anything at all: very little HP; it can't hit aircraft or capture nodes"]; },
   get bulwark() { const u = UDEF.bulwark; return [`Holding the line on its creep: braces when hit (${txP(u.brace.cut)} less damage for ${txN(u.brace.dur)} s, every ${txN(u.brace.cd)} s); on its own creep it regenerates ${txN(BULK.fight)} health a second even in combat and ${txN(BULK.calm)}× the usual creep regeneration out of it`, 'Heavies, Tanks; drawing it off its creep, being surrounded']; },
   razorwing: ['Exposed ground units and aircraft; dives from the air', 'Anything that hits air, Turrets'],
   get leaper() { const u = UDEF.leaper; return [`Vehicles, walkers and big ground units: it leaps up to ${txN(u.leap.range)} (every ${txN(u.leap.cd)} s) and latches on, eating ${txN(latchDps({ rw: REWORK }))} health a second and slowing its host ${txP(LATCH.slow)} (up to ${txN(LATCH.max)} on one host; the slow doesn't add up). If the host dies, each Leaper on it hatches ${txN(LATCH.hatch)} Skitterlings for ${txN(LATCH.life)} s (at most ${txN(LATCH.hatchMax)})`, 'Shoot it off its host (it can be hit, splash too), Flame Tanks, focused fire']; },
@@ -21555,7 +21613,7 @@ const UNIT_TIPS = {
   const T0 = {}; for (const k of ['mite', 'bulwark', 'leaper', 'ravager', 'gorebore', 'dreadthorn', 'ruinmaw', 'spitter']) T0[k] = Object.getOwnPropertyDescriptor(UNIT_TIPS, k).get;
   const P6 = B6H.pounce, pounce = `Pounce: it lunges at an enemy within ${txN(P6.r)} at ${txX(P6.mul)} speed for ${txN(P6.dur)} s, every ${txN(P6.cd)} s (never on a move order or a retreat)`;
   const def = (k, f) => Object.defineProperty(UNIT_TIPS, k, { get: f, enumerable: true, configurable: true });
-  def('mite', () => [`Wearing targets down for free: from the Brood Mound (every ${txN(MOUND.every)} s) and the Queen; its bite corrodes like Spitter acid (+${txP(rw6hUnit({ rw: REWORK }, 'mite').corrode.amt)} damage taken for ${txN(rw6hUnit({ rw: REWORK }, 'mite').corrode.dur)} s); it lives ${txN(B6H.mite.life)} s, at most ${txN(B6H.mite.cap)} per side`, "Splash, anything at all: very little HP; it can't hit aircraft or capture nodes"]);
+  def('mite', () => [`Wearing targets down for free: from the Brood Mound (every ${txN(mnd9c(NEW9C, 'every'))} s) and the Queen; its bite corrodes like Spitter acid (+${txP(rw6hUnit({ rw: REWORK }, 'mite').corrode.amt)} damage taken for ${txN(rw6hUnit({ rw: REWORK }, 'mite').corrode.dur)} s); it lives ${txN(B6H.mite.life)} s, at most ${txN(B6H.mite.cap)} per side`, "Splash, anything at all: very little HP; it can't hit aircraft or capture nodes"]);
   def('bulwark', () => [`Shielding the swarm from area damage: Bloomhost units within ${txN(B6H.ward.r)} of a Chitin Warden take ${txP(B6H.ward.cut)} less from splash, shells, bombs, flames, beams and blasts (a second Warden doesn't add). It braces, regenerates on its creep, and ${pounce.toLowerCase()}`, ...T0.bulwark().slice(1)]);
   def('leaper', () => [`The backline: it leaps up to ${txN(B6H.leaper.range)} over everything in between (every ${txN(B6H.leaper.cd)} s), Artillery and deployed siege first, then ranged units, then big ones; landing stuns enemy ground units within ${txN(B6H.leaper.stunR)} for ${txN(B6H.leaper.stun)} s; latched on any ground unit it eats ${txN(latchDps({ rw: REWORK }))} health a second (${txN(B6H.leaper.small)} on small units) and slows it ${txP(LATCH.slow)}`, ...T0.leaper().slice(1)]);
   for (const k of ['ravager', 'gorebore', 'dreadthorn']) def(k, () => [`${T0[k]()[0]}. ${pounce}${k === 'dreadthorn' ? ', only while its charge recovers' : k === 'gorebore' ? ', only while surfaced' : ''}`, ...T0[k]().slice(1)]);
@@ -21580,7 +21638,7 @@ function showInfo(kind, type) {
     const hits = d.hitsGround === false ? 'Air only' : d.hitsAir ? 'Ground, air' : 'Ground only';
     name = d.name; sub = d.fac === 'neutral' ? 'Neutral guardian · never trained' : d.spawned ? `Spawned by the ${BD(d.fac, d.from).name} · free, temporary` : `${BD(d.fac, d.from).name} T${d.tier}`; // v2.33: the Mite; v3.18 (b7h): the Ferals
     body = `<div class="istats">${stat('HP', d.hp)}${d.shp ? stat('Shields', d.shp) : ''}${d.weapon ? stat('Damage/s', Math.round(d.dmg / d.cd)) + stat('Range', d.range + (d.minRange ? ` (min ${d.minRange})` : '')) : d.heal ? stat('Heals', `${d.heal * 100}%/s`) + stat('Radius', d.healR) : stat('Sight', SIGHT[type]) + stat('Max', d.max)}${stat('Speed', d.speed)}
-      ${stat('Armor', arm)}${stat('Shoots', hits)}${stat('Army size', d.pop)}${d.spawned ? stat('Lifespan', MOUND.life + 's') : stat('Build time', d.time + 's')}</div>
+      ${stat('Armor', arm)}${stat('Shoots', hits)}${stat('Army size', d.pop)}${d.spawned ? stat('Lifespan', mnd9c(NEW9C, 'life') + 's') : stat('Build time', d.time + 's')}</div>
       <div class="irow"><em>Cost</em> ${d.spawned ? 'None: spawned free' : d.brood ? `${d.brood.c} credits for a brood of ${d.brood.n} (${txN(d.brood.c / d.brood.n)} each)` : d.flock6 ? `${B6I.razor.cost.c} credits, ${B6I.razor.cost.e} energy for a flock of ${B6I.razor.n} (${txN(B6I.razor.cost.c / B6I.razor.n)} and ${txN(B6I.razor.cost.e / B6I.razor.n)} each)` : `${d.cost.c} credits${d.cost.e ? `, ${d.cost.e} energy` : ''}`}${d.splash ? ', splash damage' : ''}</div>
       <div class="irow"><em>Strong against</em> ${UNIT_TIPS[type][0]}</div>
       <div class="irow"><em>Weak against</em> ${UNIT_TIPS[type][1]}</div>`;
@@ -21594,7 +21652,7 @@ function showInfo(kind, type) {
   } else if (treeOf(pFac(), type)) { // a building with an upgrade tree
     const d = BD(pFac(), type), T = treeOf(pFac(), type);
     name = d.name; sub = (d.req ? `Requires ${BD(pFac(), d.req).name} · ` : '') + 'picks a path at T2';
-    body = `<div class="istats">${stat('HP', d.hp)}${stat('Build time', d.time + 's')}${stat('Credits', d.cost.c)}${stat('Energy', d.cost.e)}</div><div class="irow"><em>T1</em> ${d.tiers[1]}</div>` +
+    body = `<div class="istats">${stat('HP', d.hp)}${stat('Build time', bTime9c(NEW9C, type, d.time) + 's')}${stat('Credits', d.cost.c)}${stat('Energy', d.cost.e)}</div><div class="irow"><em>T1</em> ${d.tiers[1]}</div>` +
       Object.keys(T).map(k => `<div class="irow"><em>Path ${k} · ${T[k].name}</em> T2 (${d.up[2].c}/${d.up[2].e}): ${T[k].steps[2].txt}. T3 (${d.up[3].c}/${d.up[3].e}): ${T[k].steps[3].txt}.</div>`).join('') +
       `<div class="irow">Each ${d.name} picks its own path; a second one can take the other. Selling resets it.</div>`;
   } else if (BD(pFac(), type) && BD(pFac(), type).noPad) { // the node bunker (v2.32)
@@ -21606,7 +21664,7 @@ function showInfo(kind, type) {
   } else {
     const d = BD(pFac(), type);
     name = d.name; sub = d.sig ? (sigPadOn() ? 'Signature building · on the signature pad, one of the two at a time' : 'Signature building · one at a time') + (d.req ? ` · requires ${BD(pFac(), d.req).name}` : '') : d.req ? `Requires ${BD(pFac(), d.req).name}` : '';
-    body = `<div class="istats">${stat('HP', d.hp)}${d.shp ? stat('Shields', d.shp) : ''}${stat('Build time', d.time + 's')}${stat('Credits', d.cost.c)}${stat('Energy', d.cost.e)}</div>` +
+    body = `<div class="istats">${stat('HP', d.hp)}${d.shp ? stat('Shields', d.shp) : ''}${stat('Build time', bTime9c(NEW9C, type, d.time) + 's')}${stat('Credits', d.cost.c)}${stat('Energy', d.cost.e)}</div>` +
       (prodLocked(pFac(), type) ? `<div class="irow">${d.lockMsg}: it stays at T1 for now.</div>` : '') +
       [1, 2, 3].map(t => `<div class="irow"><em>T${t}${t > 1 ? ` (${d.up[t].c} credits, ${d.up[t].e} energy)` : ''}</em> ${d.tiers[t]}</div>`).join('') +
       (type === 'sigA' && facOf(pFac()) === 'bloomhost' ? `<div class="irow"><em>Mite</em> ${UDEF.mite.hp} HP, ${(UDEF.mite.dmg / UDEF.mite.cd).toFixed(1)} damage/s, speed ${Math.round(UDEF.mite.speed)}, ground and buildings. Free and temporary: ${MOUND.life} s, no army size, never captures nodes, gives no Salvage. At most ${MOUND.max} at a time; the clutch waits while you are at the cap.</div>` : '') +
@@ -24073,7 +24131,7 @@ function cxOverview(fac) {
 function cxBuilding(fac, type) {
   const d = BD(fac, type), req = d.req ? BD(fac, d.req) : null;
   const facts = [type === 'hq' ? 'Starts built' : d.noPad && !d.exp7 ? 'Free' : `Cost ${cxCost(d.cost)}`, `HP <b>${cxN(d.hp)}</b>`, d.shp ? `Shields <b>${cxN(d.shp)}</b>` : '', /* v3.17 (b7g): the expansion structure has a price */
-    type === 'hq' || (d.noPad && !d.exp7) ? '' : `Build <b>${cxN(d.time)} s</b>`, d.exp7 ? 'Frontier\'s expansion sites only' : '', req ? `Requires ${cxLink('b:' + d.req, req.name)}` : ''].filter(Boolean);
+    type === 'hq' || (d.noPad && !d.exp7) ? '' : `Build <b>${cxN(bTime9c(NEW9C, type, d.time))} s</b>`, d.exp7 ? 'Frontier\'s expansion sites only' : '', req ? `Requires ${cxLink('b:' + d.req, req.name)}` : ''].filter(Boolean);
   return `<article class="cxcard" id="cx-b-${type}"><canvas class="cxi" data-k="b" data-f="${fac}" data-t="${type}"></canvas><div class="cxt"><h3>${cxEsc(d.name)}</h3><p>${cxEsc(d.desc || '')}</p><div class="cxfacts">${facts.map(x => `<span>${x}</span>`).join('')}</div></div></article>` + (d.exp7 ? '' : cxTree(fac, type)); // v3.17: no tiers
 }
 const cxUpCost = (d, t) => d.up && d.up[t] ? `<span class="cxco">${cxCost(d.up[t])} · ${cxN(d.up[t].time)} s</span>` : '';
@@ -24243,7 +24301,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners'], ['b9b', 'Batch 9b AI'], ['fixTap', 'Tap-target fix']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
+const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners'], ['b9b', 'Batch 9b AI'], ['fixTap', 'Tap-target fix'], ['b9c', 'Batch 9c balance']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The

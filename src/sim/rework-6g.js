@@ -212,7 +212,7 @@ function defense6g(g, s, n, theirs) {
   const foe = armyValue(theirs.filter(e => e.fresh && e.v !== undefined && Math.hypot(e.u - n.u, e.v - n.v) < B6G4.foeR));
   return { v: gv + foe * 1.3, guns, guess, reach };
 }
-const bldMul6g = (g, t) => { const d = rwD(g, t); return d.weapon && DMG[d.weapon] ? DMG[d.weapon].building || 0 : 0; };
+const bldMul6g = (g, t) => { const d = rwD(g, t); return d.weapon && DMG[d.weapon] ? vsB9c(g, d.weapon, DMG[d.weapon].building) || 0 : 0; };
 function aiNode6g(g, s, D, mine, theirs, threat, myV) {
   const side = g.sides[s], N = nodeMem6g(g, s, theirs), dir = dirOf(s);
   if (side.capN) { // the assault under way
