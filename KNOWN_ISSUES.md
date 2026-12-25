@@ -10,6 +10,7 @@ Issues found during testing that are deliberately deferred. Each lists the step 
   - Frontier draws 16% in the final round-robin (bar 10%).
 - **For 9c:** between the new Hards Last Fist wins 25%, Bloomhost 63%, the Axiarchs 61%.
 - **Flags:** on Shattered Isles the new personalities take a cliff island by air in 9 of 20 test matches (v3.20's AI 14), as fewer of them build aircraft; a failed Aggressor rush can cost Last Fist its base before 7:00 (2 of 20 on Dust Basin, Normal).
+- **Flag (v3.23):** with every pad full and no Habitat, Normal no longer sells a spare building to rebuild one (its `skill.eco` is off, like Easy's), so its army would stay at the HQ's 12. Not seen in 30 replayed Hard v Normal matches (Classic, Rift Canyon, The Citadel). Left as measured; the fix would be to let that one rule ignore `eco`.
 - **Fixed, no switch:** a crash when a Bile Bloom killed a Ruinmaw with a swallowed unit inside (`update6h`).
 - **Not verified on a real iPhone:** how the personalities feel to play against; the "You faced" line.
 
