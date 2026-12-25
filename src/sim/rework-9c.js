@@ -3,7 +3,7 @@
    numbers exactly. Numbers only: no unit, building or rule is new. B9C holds every one of them, with the old value beside it:
    - unit: a unit's own numbers (through rwOver6, so the SIM, the Codex, the info cards and the tips read the same);
    - vsB: a weapon's damage multiplier against buildings (DMG's column "building");
-   - hqGun: the HQ's gun damage by tier; def: the build time of the Turret-type building;
+   - hqGun: the HQ's gun damage by tier; turretGun: a faction's Turret damage by tier; bTime: build times; bHp: health factors;
    - sig: the signature buildings' numbers (YARD, BUNKER, MOUND, ROOT, BEACON, ECHO). */
 const B9C = {
   unit: {
@@ -17,7 +17,9 @@ const B9C = {
   },
   vsB: { rifle: 0.7, claw: 0.7, blade: 0.8 }, // 0.45, 0.5, 0.6: the basic units against buildings
   hqGun: [0, 10, 48, 54],               // 16, 48, 54
-  turretTime: 14,                       // 9
+  bTime: { turret: 14 },                // build times: 9
+  bHp: {},                              // round 2: a building's health and shields, times this
+  turretGun: {},                        // round 2: a faction's Turret damage by tier
   sig: {
     yard: { pct: 0.14 },                // 0.07, no more than Last Fist gets without a Yard
     bunker: {},
@@ -32,12 +34,14 @@ const rwB9c = g => !!(g && g.rw && g.rw.b9c);
 const rw9cUnit = (g, t) => rwB9c(g) && B9C.unit[t] || null;
 function rw9cSpawn(g, u) { const o = rw9cUnit(g, u.type); if (!o) return; if (o.hp !== undefined) u.hp = u.maxHp = o.hp; if (o.shp !== undefined) u.shp = u.maxShp = o.shp; }
 const vsB9c = (g, weapon, m) => rwB9c(g) && B9C.vsB[weapon] !== undefined && m ? B9C.vsB[weapon] : m;
-const GUN9C = new Map(); // the HQ guns with the new damage, made once each
-function gun9c(g, b, gun) {
-  if (b.type !== 'hq' || !B9C.hqGun || !rwB9c(g) || !gun) return gun;
-  let o = GUN9C.get(gun); if (!o) GUN9C.set(gun, o = Object.assign({}, gun, { dmg: B9C.hqGun[b.tier] })); return o;
+const GUN9C = new Map(); // the HQ's and Turrets' guns with the new damage, made once each
+function gun9c(g, b, gun, fac = b.fac || (b.side >= 0 && g.sides ? g.sides[b.side].faction : 'lastfist')) { // fac: whose (a text names it; a building has its side)
+  if (!gun || !rwB9c(g)) return gun; const D = b.type === 'hq' ? B9C.hqGun : b.type === 'turret' ? B9C.turretGun[facOf(fac)] : null; if (!D) return gun;
+  let o = GUN9C.get(gun); if (!o) GUN9C.set(gun, o = Object.assign({}, gun, { dmg: D[b.tier] })); return o;
 }
-const bTime9c = (g, type, t) => type === 'turret' && B9C.turretTime && rwB9c(g) ? B9C.turretTime : t;
+const rifle9c = g => { const o = rw9cUnit(g, 'rifle'); return o && o.hp ? o.hp : UDEF.rifle.hp; }; // Drilled Marines grow from the Marine's own health (round 1 left theirs at the old one)
+const bTime9c = (g, type, t) => rwB9c(g) && B9C.bTime[type] || t;
+const bHp9c = (g, type, v) => rwB9c(g) && B9C.bHp[type] && v ? Math.round(v * B9C.bHp[type]) : v;
 const sig9c = (g, block, k, v) => rwB9c(g) && B9C.sig[block][k] !== undefined ? B9C.sig[block][k] : v;
 const mnd9c = (g, k) => sig9c(g, 'mound', k, k === 'life' && !rwB9c(g) ? B6H.mite.life : MOUND[k]); // the Brood Mound's numbers
 const NEW9C = { rw: REWORK }; // what a new game would have: the texts' numbers

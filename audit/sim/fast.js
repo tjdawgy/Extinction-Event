@@ -11,12 +11,12 @@
 const fs = require('fs'), path = require('path');
 const L = require('./load');
 const KEYS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fast-keys.json'), 'utf8'));
-const UPAT = 'corrT: 0, burstCd: 0 };', BPAT = 'shp: 0, maxShp: d.shp || 0, shpT: -99, shpHit: -99 }; // Axiarch';
+const UPAT = 'corrT: 0, burstCd: 0 };', BPAT = 'shp: 0, maxShp: d.shp || 0, shpT: -99, shpHit: -99 }; // Axiarch', BPAT9 = 'shp: 0, maxShp: bHp9c(g, type, d.shp) || 0, shpT: -99, shpHit: -99 }; // Axiarch';
 const FLAGS = ['--single-threaded', '--min-semi-space-size=16', '--max-semi-space-size=32']; // node flags for a match process: one core each, fewer clean-ups
 function fastSource(file, keys = true) { // keys false: units keep their own field order (the save's text is then the game's, letter for letter)
   let src = L.simSource(file); if (!keys) return src;
   const add = (pat, ks) => { if (!src.includes(pat)) throw new Error('fast.js: a unit or building literal moved: ' + pat); src = src.split(pat).join(pat.replace(' };', ', ' + ks.map(k => k + ': undefined').join(', ') + ' };')); };
-  add(UPAT, KEYS.u); add(BPAT, KEYS.b);
+  add(UPAT, KEYS.u); add(src.includes(BPAT) ? BPAT : BPAT9, KEYS.b);
   return src;
 }
 const BUILD = `;(function () {

@@ -38,9 +38,9 @@ for (const fac of FACTION_KEYS) {
   liveTiers(B.reactor, (d, t) => `+${txN(d.inc[t].e)} energy/s`);
   liveTiers(B.habitat, (d, t) => `+${txN(d.pop[t])} army size`);
 }
-liveTiers(BDEF.turret, (d, t) => `Gun ${txDps(d.gun[t])} damage/s, ${txN(d.gun[t].range)} range, ${txAir(d.gun[t])}`);
-liveTiers(BDEF_BH.turret, (d, t) => `Spines ${txDps(d.gun[t])} damage/s, ${txN(d.gun[t].range)} range, ${txAir(d.gun[t])}`);
-liveTiers(BDEF_AX.turret, (d, t) => { const gn = d.gun[t]; return [null, `Beam ${txDps(gn)} damage/s at one target, ${txN(gn.range)} range, ${txAir(gn)}`,
+liveTiers(BDEF.turret, (d, t) => `Gun ${txDps(gun9c(NEW9C, { type: 'turret', tier: t }, d.gun[t], 'lastfist'))} damage/s, ${txN(d.gun[t].range)} range, ${txAir(d.gun[t])}`);
+liveTiers(BDEF_BH.turret, (d, t) => `Spines ${txDps(gun9c(NEW9C, { type: 'turret', tier: t }, d.gun[t], 'bloomhost'))} damage/s, ${txN(d.gun[t].range)} range, ${txAir(d.gun[t])}`);
+liveTiers(BDEF_AX.turret, (d, t) => { const gn = gun9c(NEW9C, { type: 'turret', tier: t }, d.gun[t], 'axiarchs'); return [null, `Beam ${txDps(gn)} damage/s at one target, ${txN(gn.range)} range, ${txAir(gn)}`,
   `Split Lattice: up to ${gn.split} beams of ${txDps(gn)} damage/s, ${txN(gn.range)} range, ${txAir(gn)}`,
   `Event Horizon: heavy ${txN(gn.dmg)}-damage hits (${txDps(gn)}/s), ${txN(gn.range)} range, more building damage, ${txAir(gn)}`][t]; });
 liveStr(BDEF.techlab.tiers, 3, nanoTxt);
@@ -174,9 +174,9 @@ function newGame(diffKey, opts = {}) {
 function mkBuilding(g, s, type, slot) {
   const fac = facOf(g.sides[s].faction), d = BD(fac, type), pos = slot < 0 ? hqPos(s) : slotPos(s, slot);
   const b = { id: g.nid++, kind: 'b', type, fac, side: s, slot, u: pos.u, v: pos.v, half: d.half, h: d.h * BS, tier: 1,
-    hp: d.hp * 0.15, maxHp: d.hp, built: false, progress: 0, upgrading: false, upProg: 0, queue: [], prodT: 0,
+    hp: bHp9c(g, type, d.hp) * 0.15, maxHp: bHp9c(g, type, d.hp), built: false, progress: 0, upgrading: false, upProg: 0, queue: [], prodT: 0,
     cd: 0, aim: null, hitT: 0, anim: fxRnd() * 10, spent: { c: 0, e: 0 }, path: null, upPath: null, // path: its upgrade-tree path (v2.13)
-    shp: 0, maxShp: d.shp || 0, shpT: -99, shpHit: -99 }; // Axiarch shields (v2.25): they charge once it is built
+    shp: 0, maxShp: bHp9c(g, type, d.shp) || 0, shpT: -99, shpHit: -99 }; // Axiarch shields (v2.25): they charge once it is built
   g.ents.push(b);
   if (slot >= 0 && slot < SLOT_COUNT) g.sides[s].slots[slot] = b; // the signature pad (v2.43) is not one of the 8
   return b;

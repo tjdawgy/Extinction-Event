@@ -163,7 +163,7 @@ function pods7(g) {
   for (const p of done) {
     let [u, v] = [p.u, p.v]; if (NAV.on && navShut(u, v)) [u, v] = navOpen(u, v);
     const nu = spawnUnit(g, p.side, p.type, u, v);
-    if (p.vet) { nu.vet = 1; nu.maxHp = nu.hp = UDEF.rifle.hp * DRILL.hp; }
+    if (p.vet) { nu.vet = 1; nu.maxHp = nu.hp = rifle9c(g) * DRILL.hp; }
     if (MAP_LANED) nu.lane = laneAt(nu.u, nu.v);
     arriveOrders(g, nu);
     if (g.log) { logAdd(g.log.tot[p.side].trained, p.type); lgUnit(g, p.side, 'T', p.type); }

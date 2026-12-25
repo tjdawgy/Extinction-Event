@@ -51,7 +51,7 @@ function cxOverview(fac) {
 }
 function cxBuilding(fac, type) {
   const d = BD(fac, type), req = d.req ? BD(fac, d.req) : null;
-  const facts = [type === 'hq' ? 'Starts built' : d.noPad && !d.exp7 ? 'Free' : `Cost ${cxCost(d.cost)}`, `HP <b>${cxN(d.hp)}</b>`, d.shp ? `Shields <b>${cxN(d.shp)}</b>` : '', /* v3.17 (b7g): the expansion structure has a price */
+  const facts = [type === 'hq' ? 'Starts built' : d.noPad && !d.exp7 ? 'Free' : `Cost ${cxCost(d.cost)}`, `HP <b>${cxN(bHp9c(NEW9C, type, d.hp))}</b>`, d.shp ? `Shields <b>${cxN(bHp9c(NEW9C, type, d.shp))}</b>` : '', /* v3.17 (b7g): the expansion structure has a price */
     type === 'hq' || (d.noPad && !d.exp7) ? '' : `Build <b>${cxN(bTime9c(NEW9C, type, d.time))} s</b>`, d.exp7 ? 'Frontier\'s expansion sites only' : '', req ? `Requires ${cxLink('b:' + d.req, req.name)}` : ''].filter(Boolean);
   return `<article class="cxcard" id="cx-b-${type}"><canvas class="cxi" data-k="b" data-f="${fac}" data-t="${type}"></canvas><div class="cxt"><h3>${cxEsc(d.name)}</h3><p>${cxEsc(d.desc || '')}</p><div class="cxfacts">${facts.map(x => `<span>${x}</span>`).join('')}</div></div></article>` + (d.exp7 ? '' : cxTree(fac, type)); // v3.17: no tiers
 }

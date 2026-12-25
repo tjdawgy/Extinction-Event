@@ -1,5 +1,5 @@
 // Batch 9c: the scripted rushes' first 5:30 only (no whole matches): what the rusher and the greedy opener have then. Used to size round 1's numbers.
-//   node audit/sim/open9c.js [--set 'hqGun.1=8,vsB.rifle=0.8,turretTime=16'] [--rw b9c=0] [--n 2]
+//   node audit/sim/open9c.js [--set 'hqGun.1=8,vsB.rifle=0.8,bTime.turret=16'] [--rw b9c=0] [--n 2]
 const { fork } = require('child_process');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
 const FA = ['lastfist', 'bloomhost', 'axiarchs'], MAPS = ['classic', 'twolane', 'citadel', 'dustbasin'], N = +arg('n', 1);

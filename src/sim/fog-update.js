@@ -296,8 +296,8 @@ function updateBuilding(g, b, foes, dt) {
     b.upProg = Math.min(1, b.upProg + dt / up.time);
     if (b.upProg >= 1) {
       const old = b.maxHp;
-      b.tier++; b.maxHp = d.hp * hpMul(d, b.tier); b.hp = Math.min(b.maxHp, b.hp + b.maxHp - old);
-      if (b.maxShp) b.maxShp = d.shp * hpMul(d, b.tier); // Axiarch shields grow with the tier and recharge
+      b.tier++; b.maxHp = bHp9c(g, b.type, d.hp) * hpMul(d, b.tier); b.hp = Math.min(b.maxHp, b.hp + b.maxHp - old);
+      if (b.maxShp) b.maxShp = bHp9c(g, b.type, d.shp) * hpMul(d, b.tier); // Axiarch shields grow with the tier and recharge
       if (b.upPath) { b.path = b.upPath; b.upPath = null; }
       b.upgrading = false; b.upProg = 0;
       ev(g, { type: 'upgraded', side: b.side, name: d.name, tier: b.tier });
@@ -319,7 +319,7 @@ function updateBuilding(g, b, foes, dt) {
         if (fr) { nu.lane = fr.lane; nu.fwdHome = { u: fr.u, n: fr.n }; nu.laneV = clamp(nu.v - fr.v, -LANE_V, LANE_V); }
         if (b.rm6) rally6h(g, b, nu); // v2.98 (b6h): its rally is on a surfaced Ruinmaw: the unit tunnels there
         if (g.sides[b.side].direct && !nu.tn) ctlTrained(g, nu, fr || (b.slot >= EXP7 && g.ex7 ? exFr7g(b, g) : null)); // v3.17 (b7g): a player's units from an expansion hold beside it // v2.73: to the base rally point (or beside a forward Barracks), each in its own space (v2.76), then Hold
-        if (ut === 'rifle' && pathMod(b, 'drill')) { nu.vet = 1; nu.maxHp = nu.hp = UDEF.rifle.hp * DRILL.hp; } // Drilled Marines
+        if (ut === 'rifle' && pathMod(b, 'drill')) { nu.vet = 1; nu.maxHp = nu.hp = rifle9c(g) * DRILL.hp; } // Drilled Marines
         if (g.log) { logAdd(g.log.tot[b.side].trained, ut); lgUnit(g, b.side, 'T', ut); }
       }
     }
