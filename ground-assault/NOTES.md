@@ -1,6 +1,6 @@
 # Ground Assault — notes
 
-Version: **GA v0.16.3**
+Version: **GA v0.17**
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -501,6 +501,19 @@ fighters"; `axTick` runs their fields, bolts and edge arrows each frame, `axClea
   `PRE=v016 node dev/artshots.js <out> close,far axiarchs <types>`.
 
 
+## The Spire's lava (GA v0.17)
+Until v0.16.3 the second stage was a 30 m disc round each pool, which left dry patches between the pools and in the south corners with no way out. Now:
+- `lavaMap` works out, once, how far every spot of the ground floor is to walk from the north ramp's foot (over ground big bodies fit first, then the rest).
+  Past the first stage (discs of 14 m, as before) the lava takes the longest walk first (`lavaL`, `lavaD`, level `H.lr` 14-30-130). Every step of the way from a dry spot to the
+  ramp is nearer to it, so that way is dry too: nothing can be cut off, at any moment of the growth, for you or for big enemies.
+- Stage 2 (wave 8): from the channels beside the south ramp over the south and up both sides to 58 m from the north ramp, 6 s warning, 15 s to run (about 6 m a second).
+  Stage 3 (wave 10): the rest, ending at the ramp's foot, 6 s warning, 11 s. The stripes flash first, then stay ahead of the lava while it runs.
+- Drawn as one flat sheet cut along the same edge the rules use (`lavaSheet`), and one for the stripes.
+- `node dev/lavatest.js [shots]`: 389 levels from 0 to 130, small and big bodies: 0 dry spots cut off. Walking 5 m/s from the moment stage 2 is announced, from six
+  spots in the south: always out without damage. `dev/stationtest.js` has no exception for The Spire any more.
+- Stall checks v0.16 had skipped (`node dev/stalltest.js isle,cliff bloomhost,lastfist 4,5,6,7,8`, you on the highest spot): all waves end, longest 65 s; The Spire
+  waves 6, 8, 10 against all three factions: all end.
+
 ## The Worldbreaker (GA v0.16.3)
 
 The Axiarchs' second boss (`BPOOL.axiarchs`; the two take turns). 1,150 health, 550 shield, 300 scrap, the usual boss bar, banner and
@@ -759,7 +772,7 @@ Replaces the falling crates of GA v0.8.2 (all of that code is gone).
 - 8 s between waves (`BRK`, was 4), so there is time to shop.
 - Creep keeps 2.6 m off every rack; each rack is reachable in every hazard state and in all allowed Arcology lockdowns.
 - GA v0.16: `node dev/stationtest.js`: at every stage of every map's hazard all four ammo stations are dry, and one can be walked to from all dry
-  ground (except rubble and car tops, and a patch of The Spire's bottom floor during its second lava stage). On Flooded Ruins the second floor of the
+  ground (except rubble and car tops). On Flooded Ruins the second floor of the
   north and south buildings had a west side cut off from the roofs once the street was deep: a plank now crosses the stairwell.
 
 `node dev/shoptest.js [parts]` checks all of it; `node dev/shopshots.js` takes the pictures (`screenshots/shop-*.png`).
@@ -1241,6 +1254,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.17 — The Spire's lava runs over the ground floor from the south, the ground furthest from the north ramp first, so no dry spot is ever cut off; the skipped stall checks rerun
 - GA v0.16.3 — the Worldbreaker, the Axiarchs' second boss: a crack along the ground, stone ridges that reshape the arena; distant pylons cost fewer draw calls
 - GA v0.16.2 — six new Axiarchs: Wraithwing, Riftstalker, Gravemantle, Voidcarrier, Parallax, Astral Marksman; MARKED and SLOWED on the HUD; edge arrows for off-screen arrivals and lasers
 - GA v0.16.1 — the Axiarchs' power field: four pylons a map (shields recharge 3x near them, most warp-ins come near them, breakable until the next wave)
