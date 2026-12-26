@@ -5,7 +5,11 @@ Issues found during testing that are deliberately deferred. Each lists the step 
 ## The balance pass with the new AI (v3.25, batch 9c): docs/BALANCE_AUDIT.md section 31, docs/AI_SEARCH.md "9c"
 - **Switch:** `REWORK.b9c` (on by default; Test Range "Batch 9c balance"): the numbers (`B9C` in src/sim/rework-9c.js) and the AI's settings for them (`AI9C`, `NORM9C` in src/sim/ai-roster.js); off = v3.24 exactly (FP_V324).
 - **Open (missed after the two allowed rounds):**
-@@OPEN@@
+  - As it ships (592 matches): Last Fist 50%, Bloomhost 40%, the Axiarchs 59% (bar 45-55 each). After round 2 it was 54 / 42 / 53; the AI refresh then helped the Axiarchs most.
+  - Maps outside 35-65%: Last Fist on Classic (31) and Rift Canyon (66), Bloomhost on The Citadel (30) and Frontier (34), the Axiarchs on Classic, Shattered Isles and The Citadel (68 each).
+  - Frontier draws 11% (bar 10).
+  - Early rushes beat greedy openers 22% (bar 40; 10% before) and defensive ones 31% (bar 30): 67% on Classic, under 10% on Shattered Isles, Dust Basin and Frontier, where the walk is too long for cheap numbers to matter.
+  - Bloomhost builds a tier 3 aircraft in 1% of matches and never takes a cliff island.
 - **Flags:**
   - Only the two Turtles still open with Turrets; every other AI personality opens on its economy, the Aggressor too (its old two-Barracks opening won 1 of 32). A player's own Marine rush is as strong as ever.
   - Last Fist's and Bloomhost's **Normal** wait for tier 3 Habitats before they trade a building for another one, and may not have tier 3 before 12:00, so their armies stand at 28 supply with thousands of credits banked from about 5:00 to 12:00 (Easy reaches 44 to 60). Fixed for the Axiarchs only (`room2`), as the owner allowed one change there. The same one-line setting would make the other two Normals stronger.

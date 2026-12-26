@@ -40,4 +40,6 @@ test('batch 9a off: the first 150 s of the seven matches are v3.19\'s exactly', 
 test('batch 9b off: the first 150 s of the seven matches are v3.20\'s exactly', () => { assert.deepStrictEqual(short(...SETS.v320), FPS_V320); });
 test('the tap-target fix off: the first 150 s of the seven matches are v3.23\'s exactly', () => { assert.deepStrictEqual(short(...SETS.v322), FPS_V322); });
 const FPS_V324 = ["6cde2f6754c8580070396b17","6ee2d5015cca59046dc6bbf1","01c58b80043778df253937d8","58dceb8861465c8c48e38803","a9bad770dfbf4d13d62aca77","ad1631ac5dc7d2dd130295cc","c8bff9c9fa0dc3bd5c917735"]; // v3.24: only the save's switch record differs: the AI has no tapped targets (tests/slow/determinism-v324.test.js)
-test('every switch on: the first 150 s of the seven matches are as recorded', () => { assert.deepStrictEqual(short(...SETS.v324), FPS_V324); });
+test('batch 9c\'s balance off: the first 150 s of the seven matches are v3.24\'s exactly', () => { assert.deepStrictEqual(short(...SETS.v324), FPS_V324); });
+const FPS_V325 = ["74d060bf845eee58dcbe2742","3ffd2155b10d3786a779cd41","3d0a464cde0a812fc19c3e4a","9926b7e3593dc15188d24abe","fc6c522267d9262d83c20952","870d8780cd20101074d5e7ec","de19f1469348b8bbd304883d"]; // v3.25: batch 9c's numbers and AI settings
+test('every switch on: the first 150 s of the seven matches are as recorded', () => { assert.deepStrictEqual(short(...SETS.v325), FPS_V325); });

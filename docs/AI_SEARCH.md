@@ -442,3 +442,16 @@ The numbers changed (docs/BALANCE_AUDIT.md section 31), so every personality's s
 | Axiarch Combined Arms | 11 | 10.5 | shipped | |
 
 32 matches tell 45% from 60% only roughly: the Axiarch Turtle's gain in particular could be luck.
+
+**Easy < Normal < Hard** (audit/sim/ladder9c.js, audit/logs-p1/b9c/ladder; each personality's Hard against its own Normal and its Normal against its own Easy, 16 matches each; a draw is not won): Hard beats Normal 91% (87-94), Normal beats Easy 71% (65-77): Last Fist 73, Bloomhost 88, **Axiarchs 56** (45-67). 13 of 15 in order; the Axiarchs' Turtle (50) and Economist (44) were not.
+
+**Axiarch Normal, the one adjustment** (`NORM9C`: `room2`). ladder9c-look.js showed why: from 6:00 to 12:00 it held 3,000 to 8,700 credits unspent with an army of 1,200 to 1,900, while Easy, with fewer Refineries, had 1,500 to 2,900. With every pad full the AI trades a spare building for another Habitat (`supply`), but only once all its Habitats are at tier 3, and v3.23 keeps tier 3 from Normal until 12:00 (`skill.t3At`). So it stood at 28 army size and Easy, whose top tier is 2, went to 44 and 60. `skill.room2`: until `t3At`, tier 2 is enough. Checked once (audit/logs-p1/b9c/ladder-ax): Normal beats Easy **84%** (78-89, 160 matches), Hard beats Normal 81% (71-88, 80). All 15 personalities are now in order.
+
+| personality | Hard v Normal | Normal v Easy |
+|---|---|---|
+| Last Fist Aggressor, Turtle, Armored Fist | 94, 94, 100 | 63, 81, 75 |
+| Last Fist Siege Master, Combined Arms, Boomer | 88, 94, 88 | 88, 56, 75 |
+| Bloomhost Trickster, Armored Fist, Swarm, Combined Arms | 88, 94, 81, 94 | 94, 88, 94, 75 |
+| Axiarch Turtle, Economist, Trickster, Air, Combined Arms (adjusted) | 81, 75, 81, 88, 81 | 84, 97, 63, 81, 97 |
+
+Last Fist's and Bloomhost's Normal have the same wait and were left as measured (the one change was for the Axiarchs only).

@@ -2237,3 +2237,37 @@ half as far; their own damage is untouched, and the bite stays small. Clouds don
   common unit).
 - **How to beat it:** walk out of it, shoot it down while it rests, or splash it.
 - **Cost of building it:** one unit's rules, its art as it is, one AI rule (settle on the guns before an attack), tests. About a step's work.
+
+### 31.8 The AI as it ships (after the refresh)
+
+592 matches (audit/logs-p1/b9c/ship/report.md). The numbers are round 2's; four Hard personalities changed (docs/AI_SEARCH.md "9c").
+
+| | round 2 | shipped |
+|---|---|---|
+| Last Fist | 54% | **50% (45-55)** |
+| Bloomhost | 42% | **40% (35-46)**, missed |
+| Axiarchs | 53% | **59% (54-63)**, missed |
+| Last Fist v Bloomhost / Axiarchs | 58 / 50 | 57 / 44 |
+| Bloomhost v Axiarchs | 43 | 37 |
+| draws, all / Frontier | 3 / 14 | 3 / 11 |
+
+| shipped | Classic | Two-Lane | Three-Lane | Rift | Isles | Citadel | Dust | Frontier |
+|---|---|---|---|---|---|---|---|---|
+| Last Fist | **31** | 44 | 49 | **66** | 39 | 50 | 56 | 64 |
+| Bloomhost | 52 | 42 | 49 | 35 | 43 | **30** | 38 | **34** |
+| Axiarchs | **68** | 63 | 52 | 46 | **68** | **68** | 55 | 49 |
+
+The refresh kept what won, whoever won it, and the Axiarchs gained most: their Economist 65% (55), Turtle 49% (36), and the Phase Beacon and
+Echo Reliquary now win 59 and 58%. The next lever is Bloomhost's strength on the open and wide maps, where it is weakest (Citadel, Frontier,
+Rift Canyon, Dust Basin), rather than another cut to the Axiarchs. No rushes were replayed against the refreshed AI.
+
+**Old flags** (round 2, 1,184 matches):
+
+- *Titan v Lancer*: at an equal price the Titan wins 20-0 with 42% left (26% on v3.24, where it won 20-0 too): the Lancer's two cuts were for its
+  share of all fighting and made this pair more one-sided.
+- *Wraithwing*: still weak. 98 dealt and 29 destroyed per 100 spent, 164 and 57 for the Axiarchs as a whole; 93 and 30 before. It loses 0-20 to
+  Marines, Heavies and Spitters at an equal price, with or without its new numbers: a raider, not a fighter.
+- *Spitters*: no longer a winning opener. Sides that spend most on them win 30%, the least 49%.
+- *Tier 3 aircraft*: Last Fist builds one in 14% of matches (25% of those past 16:00), the Axiarchs 13% (26%), Bloomhost 1%.
+- *Cliff islands on Shattered Isles*: taken by Last Fist in 29% of matches, the Axiarchs in 38%, Bloomhost never.
+- *Frontier draws*: 16% to 14%, 11% as shipped (bar 10).
