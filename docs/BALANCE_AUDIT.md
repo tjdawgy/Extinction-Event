@@ -2271,3 +2271,83 @@ Rift Canyon, Dust Basin), rather than another cut to the Axiarchs. No rushes wer
 - *Tier 3 aircraft*: Last Fist builds one in 14% of matches (25% of those past 16:00), the Axiarchs 13% (26%), Bloomhost 1%.
 - *Cliff islands on Shattered Isles*: taken by Last Fist in 29% of matches, the Axiarchs in 38%, Bloomhost never.
 - *Frontier draws*: 16% to 14%, 11% as shipped (bar 10).
+
+## 32. Batch 9d: the wider view, the new Gnatcloud, varied openings, the balance follow-up (v3.27)
+
+One switch, `REWORK.b9d` (src/sim/rework-9d.js, `B9D` holds every number; the openings are `MIX9D`, `BLOOM9D`, `SET9D`, `open9d` in
+src/sim/ai-roster.js and `OPEN9` in src/sim/ai-dials.js). Off: v3.26 exactly (FPS_V325, FP_V325). The view and layout have no switch.
+Tools: diag9c.js, report9c.js (`--units`), maps9d.js (where Bloomhost's units die, trades by map), mix9d.js (the opening mix), cloud9d.js,
+try9d.sh. Logs: audit/logs-p1/b9d/ (r1, r2: the two rounds). **Round 2 is what ships; no numbers changed after it.**
+
+### 32.1 Why Bloomhost lost on the big maps (diagnosis)
+
+- It buys as much as its enemies, or more, but trades badly there: 59 to 83 of enemy value killed per 100 spent on the big maps, 85 to 93 on the small ones.
+- Its line is slow (Broodback 22, Chitin Warden 24, Bilecaster 28 against Skitterlings and Leapers), so on a long walk the fast units arrive
+  first and die alone: 47 to 72% of what it loses there is lost while outnumbered, against 20 to 30% for its enemies.
+- It had an aircraft building in 3% of matches, so no tier 3 aircraft and no cliff islands on Shattered Isles.
+
+### 32.2 The flags
+
+- **Lancer v Titan:** at equal price the Titan won 20-0. Now 3-3, and the Lancer beats the Tank 6-0. It still loses to the Chitin Warden, Skitterlings and Marines.
+- **Wraithwing:** unbeaten (8-0) by units that cannot shoot up, but in real matches 96 dealt / 28 killed per 100 against its faction's 165 / 57. It met anti-air too often for its price: cheaper now (230/100 to 190/80). Round 2: 124 / 36, 87% die, lives 37 s. Still weak.
+- **Tier 3 aircraft** are good value where they are built (killed per 100 in round 2: Shardstorm 134, Astral Sovereign 88, Skywyrm 83); the Leviathan (34, and 84 of building damage) and the Voidcarrier (31) are the poor ones. They are rare because most matches end first: 22 to 44% of sides build one in matches over 16:00. The Leviathan alone was raised.
+- **Cliff islands:** an AI fix (`late6j`): Bloomhost now grows a Bloomspire on Shattered Isles from 7:00.
+
+### 32.3 The changes
+
+| | v3.26 | round 1 | round 2 (ships) | why |
+|---|---|---|---|---|
+| Chitin Warden health / speed | 760 / 24 | 840 / 28 | 900 / 28 | the line arrives with the swarm and holds |
+| Broodback speed / damage | 22 / 32 | 28 / 32 | 28 / 37 | the slowest unit; poor value |
+| Bilecaster damage / speed | 27 / 28 | 34 / 32 | 34 / 32 | poor value, arrives late |
+| Queen speed | 26 | 30 | 30 | keeps up |
+| Gorebore speed | 22 | 27 | 27 | keeps up |
+| Skitterling health / damage | 56 / 6 | 66 / 7 | 72 / 8 | the faction's weakest buy |
+| Spitter health | 110 | 110 | 125 | dies too fast |
+| Leaper health | 150 | 175 | 190 | dies in the jump |
+| Lancer damage; focus a hit / most hits | 10; 0.15 / 4 | 10; 0.35 / 8 | 7.5; 0.5 / 8 | strong against tough targets, weaker against small ones (the one Axiarch change of round 2) |
+| Wraithwing price | 230/100 | 190/80 | 190/80 | poor value |
+| Leviathan damage | 90 | 115 | 115 | poor value |
+| Marine, Skitterling, Shardling v buildings | 0.9 | 0.9 | 1.5 | early rushes |
+| HQ gun, tier 1, damage | 7 | 7 | 2 | early rushes |
+| Bloomhost's Bloomspire on Shattered Isles | never | 4:30 | 7:00 | cliffs; the early one cost it the ground war (29% there in round 1) |
+
+The Gnatcloud (redesign): 320 health, speed 80; settles 10 s, rests 15 s, radius 75; enemies inside see and shoot half as far; bite 3 a second; no stacking.
+
+### 32.4 Results
+
+Hard v Hard, all 8 maps, both sides, 2 matches per pairing per map; a draw counts half; 95% intervals.
+
+| | Round 1 (1,184) | Round 2 (1,184) | target |
+|---|---|---|---|
+| Last Fist | 49% (45-52) | **43% (40-46)** | 45-55 |
+| Bloomhost | **42% (39-46)** | 52% (48-56) | 45-55 |
+| Axiarchs | **58% (55-62)** | **56% (53-59)** | 45-55 |
+| Last Fist v Bloomhost | 57% (52-62) | 43% (38-48) | |
+| Last Fist v Axiarchs | 42% (38-47) | 43% (39-47) | |
+| Bloomhost v Axiarchs | 41% (36-47) | 45% (40-51) | |
+| Rush v greedy openers (lane maps) | **31% (23-41)** | **38% (29-47)** | 40 or more |
+| Rush v defensive (18 matches) | **56% (34-75)** | 28% (12-51) | 30 or less |
+| Signature building built, LF / BH / AX | 90 / 90 / 85% | 86 / 88 / 84% | 33 |
+
+Round 2 by map (bold: outside 35-65%, or draws over 10%):
+
+| | Last Fist | Bloomhost | Axiarchs | draws |
+|---|---|---|---|---|
+| Classic | **28% (21-37)** | 49% (39-60) | **74% (65-82)** | 1% |
+| Two-Lane | **34% (26-44)** | 52% (42-62) | 65% (55-74) | 0% |
+| Three-Lane | 56% (47-65) | **68% (57-76)** | **28% (20-37)** | 1% |
+| Rift Canyon | 63% (54-71) | 48% (38-58) | 38% (29-48) | 0% |
+| Shattered Isles | **25% (18-34)** | 55% (45-65) | **72% (63-80)** | 2% |
+| The Citadel | 44% (35-54) | 44% (34-55) | 61% (51-70) | 0% |
+| Dust Basin | 45% (36-54) | 47% (37-57) | 59% (49-68) | 4% |
+| Frontier | 46% (37-55) | 53% (43-63) | 52% (42-62) | **18%** |
+
+**Why Last Fist fell.** It loses early: of the matches that end before 8:00 it won 38% in round 1 and 16% in round 2; after 12:00 it wins 56 to 58%.
+Round 2 made Skitterlings beat Marines at equal price (6-0; before 0-6) and took the HQ's early gun away, and Last Fist's slow, dear army
+is what suffers. Its Turtle is its worst personality (30%; its Turret opening won 21% of 96).
+**The Axiarchs** win 79% of the matches that end before 8:00 and 45% after 12:00: they are too strong early, not overall.
+**The small-sample trial misled:** 144 Bloomhost matches had it at 50% and 100 Axiarch matches had them at 49%.
+
+**Next levers (for the owner, not done):** Last Fist's and the Axiarchs' first eight minutes on Classic, Two-Lane and Shattered Isles, e.g. the
+Marine's health, or the Skitterling half way back; Three-Lane pulls the other way (Bloomhost high, Axiarchs low).

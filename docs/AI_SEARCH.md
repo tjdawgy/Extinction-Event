@@ -455,3 +455,29 @@ The numbers changed (docs/BALANCE_AUDIT.md section 31), so every personality's s
 | Axiarch Turtle, Economist, Trickster, Air, Combined Arms (adjusted) | 81, 75, 81, 88, 81 | 84, 97, 63, 81, 97 |
 
 Last Fist's and Bloomhost's Normal have the same wait and were left as measured (the one change was for the Axiarchs only).
+
+## 9d: varied openings and the Normal fix (v3.27)
+
+In 9c every personality but the two Turtles opened on three Refineries. With `REWORK.b9d` each match rolls one of two or three openings from the
+side's own seeded stream (`open9d(X, op, fac)`, `MIX9D`, `BLOOM9D`, `SET9D` in src/sim/ai-roster.js; the build orders are `OPEN9` in src/sim/ai-dials.js):
+
+| opening | build order starts | |
+|---|---|---|
+| greedy | three Refineries | as in 9c |
+| balanced | Refinery, Refinery, Barracks, Refinery | |
+| army | Barracks, Refinery (Bloomhost: Refinery, Barracks: Larva Pit first won 17% of its trial) | |
+| fort | Refinery, Turret, Barracks (Turtles only) | |
+
+What was played in round 2's 1,184 matches (audit/sim/mix9d.js), and how often it won:
+
+| | army | balanced | fort | greedy |
+|---|---|---|---|---|
+| Last Fist | 22% (won 36%) | 33% (48%) | 11% (21%) | 33% (49%) |
+| Bloomhost | 21% (36%) | 34% (54%) | - | 46% (58%) |
+| Axiarchs | 12% (39%) | 33% (65%) | 12% (55%) | 43% (54%) |
+
+No faction plays one opening in more than half its matches. By personality: Aggressor army 50 / balanced 50; Economist greedy 80 / balanced 20;
+Turtles fort 61-67 / balanced; Boomer greedy 63 / balanced 37; the rest a mix of all three. The early army is the weakest opening between two
+Hard AIs in every faction: it costs income, and the AI presses a small lead less well than a person would.
+
+**Normal** (`NORM9D`: `room2`): Last Fist and Bloomhost Normal no longer wait for tier 3 Habitats before trading a building for another one, the fix 9c gave the Axiarchs.
