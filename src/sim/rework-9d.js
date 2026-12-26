@@ -12,21 +12,24 @@ const B9D = {
   gnat: { r: 75, set: 10, rest: 15, blind: 0.5, dps: 3, cut: 0.7, hold: 0.25, near: 8, look: 260, out: [4, 2, 0.8] }, // r 40 before, dps 3.075; cut: a single shot's loss while it flies or is settled, 0.5 before; out: how long an Easy, Normal and Hard AI's unit takes to start walking out
   unit: {
     // Bloomhost, mostly for the big maps: its slow units reached a fight one after another behind the fast ones (audit/sim/maps9d.js)
-    bulwark: { hp: 840, speed: 28 },    // 760, 24; the Chitin Warden
-    broodback: { speed: 28 },           // 22
+    bulwark: { hp: 900, speed: 28 },    // 760, 24 (round 1: 840, 28); the Chitin Warden
+    broodback: { speed: 28, dmg: 37 },  // 22; round 2: 32
     bilecaster: { dmg: 34, speed: 32 }, // 27, 28
     queen: { speed: 30 },               // 26
     gorebore: { speed: 27 },            // 22
-    skitterling: { hp: 66, dmg: 7 },    // 56, 6
-    leaper: { hp: 175 },                // 150
+    skitterling: { hp: 72, dmg: 8 },    // 56, 6 (round 1: 66, 7)
+    spitter: { hp: 125 },               // round 2: 110
+    leaper: { hp: 190 },                // 150 (round 1: 175)
     // one change each for the flagged units
-    lancer: { focus: { per: 0.35, max: 8 } }, // 0.15, 4: at an equal price a Titan won 20-0
+    lancer: { dmg: 7.5, focus: { per: 0.5, max: 8 } }, // 0.15, 4: at an equal price a Titan won 20-0; round 2, the one Axiarch change: 10 a hit, 0.35 (weaker on swarms, as strong on a big target)
     wraithwing: { cost: { c: 190, e: 80 } }, // 230, 100
     leviathan: { dmg: 115 },            // 90
     gnatcloud: { hp: 320, speed: 80, /* 220, 55: it died on the way in (audit/sim/cloud9d.js) */ get desc() { const K = B9D.gnat; return `A blinding cloud of insects. Send it at a spot and it settles there for ${K.set} seconds: enemy units, Turrets and bunkers inside it see and shoot only half as far, and are bitten a little. Clouds do not stack. Then it rests for ${K.rest} seconds, when every shot hurts it in full; blasts and splash always do.`; } },
   },
-  ai: { isles: { at: 270, e: 0 } }, // a Bloomhost AI's late Bloomspire on Shattered Isles: from this time, with this much energy to spare (elsewhere 8:00 and 300, as the other factions)
-  vsB: {}, hqGun: null, turretGun: {}, bTime: {}, bHp: {}, sig: {},
+  ai: { isles: { at: 420, e: 150 } }, // a Bloomhost AI's late Bloomspire on Shattered Isles: from this time, with this much energy to spare (elsewhere 8:00 and 300, as the other factions); round 1: 270 and 0, too dear for its army
+  vsB: { rifle: 1.5, claw: 1.5, blade: 1.5 }, // round 2: 0.9 each, the basic units against buildings: early rushes on the lane maps
+  hqGun: [0, 2, 48, 54],              // round 2: 7 at tier 1
+  turretGun: {}, bTime: {}, bHp: {}, sig: {},
 };
 REWORK.b9d = true; RW_KEYS.push('b9d');
 const rwB9d = g => !!(g && g.rw && g.rw.b9d);

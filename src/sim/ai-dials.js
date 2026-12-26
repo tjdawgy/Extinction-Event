@@ -16,7 +16,8 @@ const OPEN9 = {
   pressure: ['barracks', 'refinery', 'barracks', 'factory', 'habitat', 'refinery', 'reactor', 'techlab'],
   tech: ['refinery', 'barracks', 'refinery', 'reactor', 'techlab', 'habitat', 'factory', 'refinery'],
   armor: ['refinery', 'barracks', 'refinery', 'factory', 'reactor', 'habitat', 'factory', 'refinery'],
-  balanced: ['refinery', 'barracks', 'refinery', 'refinery', 'reactor', 'habitat', 'factory', 'techlab'], // v3.27 (batch 9d): units before the second Refinery
+  balanced: ['refinery', 'refinery', 'barracks', 'refinery', 'reactor', 'habitat', 'factory', 'techlab'], // v3.27 (batch 9d): units before the third Refinery
+  fortB: ['refinery', 'turret', 'barracks', 'refinery', 'refinery', 'reactor', 'habitat', 'factory'], // v3.27: the Turtles' Turret before the Barracks: up in time for a rush
   army: ['barracks', 'refinery', 'refinery', 'refinery', 'habitat', 'reactor', 'factory', 'techlab'], // v3.27: units before any Refinery, as a rush
   armyB: ['refinery', 'barracks', 'refinery', 'refinery', 'habitat', 'reactor', 'factory', 'techlab'], // v3.27: Bloomhost's: a Refinery first (Barracks first won 17% of 72, this 26%, greedy 32%: docs/BALANCE_AUDIT.md 32)
 };

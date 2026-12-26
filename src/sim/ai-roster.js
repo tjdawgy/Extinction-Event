@@ -90,13 +90,13 @@ const NORM9C = { axiarchs: { room2: true } };
    Economist mostly greedy, the others a mix, so no faction opens one way in more than about half its matches. An opening is a building
    order and how much army it wants in the first minutes; everything else of the personality stays (persona.op9: which it was).
    NORM9D: every faction's Normal gets 9c's army-limit fix (room2), Axiarch Normal's only before. */
-const MIX9D = { greedy: 45, balanced: 30, army: 25 };
+const MIX9D = { greedy: 45, balanced: 30, army: 25 }, BLOOM9D = { greedy: 45, balanced: 35, army: 20 }; // Bloomhost's early army is its weakest opening (34 to 37% won)
 const OPENS9D = {
   lastfist: { aggressor: { army: 60, balanced: 40 }, turtle: { fort: 60, balanced: 40 }, armor: MIX9D, siege: MIX9D, combined: MIX9D, boomer: { greedy: 60, balanced: 40 } },
-  bloomhost: { trickster: MIX9D, armor: MIX9D, swarm: { greedy: 30, balanced: 30, army: 40 }, combined: MIX9D },
+  bloomhost: { trickster: BLOOM9D, armor: BLOOM9D, swarm: BLOOM9D, combined: BLOOM9D },
   axiarchs: { turtle: { fort: 60, balanced: 40 }, economist: { greedy: 75, balanced: 25 }, trickster: MIX9D, air: MIX9D, combined: MIX9D },
 };
-const SET9D = { greedy: { opening: 'greedy' }, fort: { opening: 'fort' }, balanced: { opening: 'balanced', earlyArmy: 0.65, armyFirst: true }, army: { opening: 'army', earlyArmy: 1, armyFirst: true, contestAt: 75 } };
+const SET9D = { greedy: { opening: 'greedy' }, fort: { opening: 'fortB' }, balanced: { opening: 'balanced', earlyArmy: 0.5, armyFirst: true }, army: { opening: 'army', earlyArmy: 1, armyFirst: true, contestAt: 75 } };
 const NAME9D = { greedy: 'greedy', balanced: 'balanced', army: 'early army', fort: 'Turrets first' };
 function roll9d(g, s, fac, who) {
   const W = OPENS9D[fac][who], K = Object.keys(W); let x = side6Persona(g, s, () => simRnd()) * K.reduce((a, k) => a + W[k], 0);
