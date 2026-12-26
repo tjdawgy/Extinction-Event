@@ -58,9 +58,9 @@ test('Codex: main menu, tabs, every unit and building, pictures, no sideways scr
   // the table reads the data: change a unit's HP, redraw the tab, the new number shows; then put it back
   const cell = () => page.evaluate(() => { const r = $('cxTw').querySelector('tr[data-t="rifle"]'), i = [...$('cxTw').querySelectorAll('th')].findIndex(th => th.textContent.startsWith('HP')); return r.children[i].textContent; });
   const before = await cell();
-  await page.evaluate(() => { CX.sort = {}; window.__hp = UDEF.rifle.hp; UDEF.rifle.hp = 1234; cxShow('lastfist'); });
+  await page.evaluate(() => { CX.sort = {}; window.__hp = B9C.unit.rifle.hp; B9C.unit.rifle.hp = 1234; cxShow('lastfist'); });
   assert.strictEqual(await cell(), '1,234');
-  await page.evaluate(() => { UDEF.rifle.hp = window.__hp; cxShow('lastfist'); });
+  await page.evaluate(() => { B9C.unit.rifle.hp = window.__hp; cxShow('lastfist'); });
   assert.strictEqual(await cell(), before);
   await page.click('#cxX');
   assert.ok(await page.evaluate(() => $('codex').classList.contains('hide') && !$('ov').classList.contains('hide') && !!$('bPlay')), 'closing returns to the main menu');
