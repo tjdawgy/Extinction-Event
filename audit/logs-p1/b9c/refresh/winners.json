@@ -1,0 +1,139 @@
+{
+ "lastfist": {
+  "boomer": {
+   "armyFirst": true,
+   "taste": "aggressor",
+   "hold": "gate",
+   "retreat": 0.5
+  }
+ },
+ "bloomhost": {
+  "combined": {
+   "earlyArmy": 0.35,
+   "pathBarracks": "A",
+   "pathAir": "A",
+   "turrets": 0,
+   "mix": {
+    "heavy": 1.3,
+    "siege": 1.2,
+    "antiair": 1,
+    "air": 0.8,
+    "cheap": 1,
+    "support": 1
+   },
+   "fieldEdge": 1.15,
+   "minArmy": 1400,
+   "leadAt": 99999,
+   "leadArmy": 1100,
+   "massEdge": 1.3,
+   "massByEdge": 0.8,
+   "opportunist": false,
+   "armyFirst": true,
+   "nodes": {
+    "tower": 0.8,
+    "gun": 1.1,
+    "cache": 1
+   },
+   "exFrom": 180,
+   "exMax": 3,
+   "ferJoin": true,
+   "raid": 0.5,
+   "sgMin": 2200,
+   "sgAhead": 1.7,
+   "sgTurn": 1.8,
+   "retreat": 0.9,
+   "ferFrom": 720,
+   "exOrder": "near",
+   "engage": 1.35,
+   "exStrike": true,
+   "counter": 1.3,
+   "scout": 60,
+   "opening": "greedy",
+   "attackEdge": 0.85,
+   "ferHome": 720,
+   "pathKeep": 0.9,
+   "massArmy": 1200,
+   "units": {
+    "queen": 0.4
+   },
+   "attackAt": 0
+  }
+ },
+ "axiarchs": {
+  "turtle": {
+   "units": {
+    "bastion": 2
+   },
+   "turrets": 1,
+   "exFrom": 240,
+   "opening": "fort",
+   "upgrades": "fort",
+   "exPads": [
+    "turret",
+    "refinery",
+    "turret",
+    "reactor"
+   ],
+   "openAt": 420,
+   "waveSize": 1.35,
+   "fieldEdge": 1.35,
+   "contestAt": 450,
+   "sgFrom": 660,
+   "nodes": {
+    "gun": 2
+   },
+   "retreat": 0.45,
+   "ferJoin": true,
+   "leadEdge": 1.1,
+   "hold": "ramp",
+   "exOrder": "safe",
+   "raid": 0,
+   "flank": 0,
+   "armyFirst": true,
+   "sgMin": 2600,
+   "sig": {
+    "axiarchs": 0
+   },
+   "attackAt": 480,
+   "lastCall": 99999
+  },
+  "economist": {
+   "exFrom": 120,
+   "exMax": 4,
+   "exGap": 75,
+   "exPads": [
+    "refinery",
+    "refinery",
+    "reactor",
+    "refinery"
+   ],
+   "refineries": 1,
+   "massArmy": 3500,
+   "sgMin": 2000,
+   "nodes": {
+    "ref": 1.8,
+    "tower": 1.8
+   },
+   "opening": "greedy",
+   "upgrades": "economy",
+   "earlyArmy": 0.4,
+   "leadAt": 300,
+   "leadArmy": 1900,
+   "pathKeep": 1,
+   "feint": 0,
+   "opportunist": true,
+   "armyFirst": true,
+   "exStrike": true,
+   "raid": 0.5,
+   "units": {
+    "riftstalker": 2.2,
+    "severance": 1.8,
+    "worldbreaker": 1.4
+   },
+   "sgTurn": 2.1,
+   "massBy": 900,
+   "minArmy": 800,
+   "pathFactory": "B"
+  }
+ }
+}
