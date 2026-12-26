@@ -2,7 +2,7 @@
 // src/sim/rework-6i.js (permanent since v3.09). Each mechanic on the real SIM in the Test Range (rangeGame) or a match.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim');
+const { loadSim, pin } = require('./load-sim');
 const sim = loadSim();
 const range = (f = ['bloomhost', 'lastfist'], seed = 77) => sim.rangeGame({ seed, factions: f });
 const step = (g, s) => { for (let i = 0; i < Math.round(s * 60); i++) sim.rangeStep(g); };
@@ -51,7 +51,7 @@ test('the Razorwing flock: one order, 150/50, three birds of army size 1 and 90 
   assert.strictEqual(bs.length, 12, 'four flocks placed: twelve birds'); assert.ok(bs.every(e => e.fl6N >= 1 && e.fl6N <= 8), 'flock neighbours counted, capped at +40%');
 });
 
-test('the Gnatcloud: single-target hits cut 50%, splash full; ground splash can hit it', () => {
+test('the Gnatcloud: single-target hits cut 50%, splash full; ground splash can hit it (batch 9d off; its new rules: tests/rework-9d.test.js)', pin(['b9d'], () => {
   const g = range(); const cs = sim.rangeUnits(g, 0, 'needlewing', 600, 0, 2); const [t] = sim.rangeUnits(g, 1, 'heavy', 600, 0, 1);
   assert.strictEqual(cs[0].type, 'gnatcloud'); cs[1].u = cs[0].u = t.u; cs[1].v = cs[0].v = t.v;
   g.sides[0].mode = 'hold'; g.sides[1].hush = true; step(g, 1);
@@ -60,7 +60,7 @@ test('the Gnatcloud: single-target hits cut 50%, splash full; ground splash can 
   const g2 = range(); const [c2] = sim.rangeUnits(g2, 0, 'needlewing', 700, 0, 1); const [tk] = sim.rangeUnits(g2, 1, 'tank', 860, 0, 1);
   g2.sides[0].hush = true; g2.sides[1].mode = 'hold'; const h3 = c2.hp; step(g2, 6);
   assert.ok(c2.hp < h3, 'a Tank shells a Gnatcloud hanging over it'); assert.ok(tk.hp > 0);
-});
+}));
 
 test('the Blightwing: a spore cone every 3 s blights; a blighted enemy that dies bursts into 2 Mites (within the cap of 30)', () => {
   const g = range(); const [b] = sim.rangeUnits(g, 0, 'cloudwing', 600, 0, 1); const ms = sim.rangeUnits(g, 1, 'rifle', 700, 0, 3);

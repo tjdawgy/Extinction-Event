@@ -241,10 +241,14 @@ function handleTap(x, y) {
   if (game.range) { trTap(x, y); return; } // v2.81: the Test Range places, inspects, and (Control blue myself) commands
   if (wpt) { wptTap(x, y); return; }
   if (aim) { aimTap(x, y); return; }
+  if (ctlOn() && !SELN.size) { const h = unitHit(x, y, myUnits()); if (h && h.d > CT.edge && thingTap(x, y)) return; } // batch 9d: a unit's tap area is bigger now; its outer edge gives way to a building, pad, node or site right under the finger
   if (ctlFieldTap(x, y)) return; // v2.74: a unit selects it; with units selected, the ground is where they go
-  if (game.n7 && nodeTap7(x, y)) return; // v3.07 (b7a): a typed node's info card (src/ui/nodes-7a.js)
-  if (FWD_PADS.length && fwdTap(x, y)) return; // v2.66: a forward pad under the tap
-  if (game.ex7 && exTap7g(x, y)) return; // v3.17 (b7g): an expansion site or one of its free pads
+  if (!thingTap(x, y)) closePanel();
+}
+function thingTap(x, y) { // what stands on the field under a tap: a node, a forward pad, an expansion site, a building, a free pad (true: one was)
+  if (game.n7 && nodeTap7(x, y)) return true; // v3.07 (b7a): a typed node's info card (src/ui/nodes-7a.js)
+  if (FWD_PADS.length && fwdTap(x, y)) return true; // v2.66: a forward pad under the tap
+  if (game.ex7 && exTap7g(x, y)) return true; // v3.17 (b7g): an expansion site or one of its free pads
   const w = toWorld(x, y), hits = [];
   for (const b of game.ents) {
     if (b.kind !== 'b' || b.side !== myS()) continue;
@@ -260,16 +264,15 @@ function handleTap(x, y) {
     tapCycle = { x, y };
     openPanel(pick);
     if (hits.length > 1 && pick === hits[0]) toast('Tap again to select the building behind', '');
-    return;
+    return true;
   }
   tapCycle = null;
   for (let k = 0; k < SLOT_COUNT; k++) {
     const p = slotPos(myS(), k), q = P(p.u, p.v);
-    if (!game.sides[myS()].slots[k] && inDiamond(w.x, w.y, q.x, q.y, PAD_H + 4)) { openPad(k); return; }
+    if (!game.sides[myS()].slots[k] && inDiamond(w.x, w.y, q.x, q.y, PAD_H + 4)) { openPad(k); return true; }
   }
-  if (sigPadOn() && SIG.on && BD(pFac(), 'sigA') && !sigOnPad(game, myS())) { const p = slotPos(myS(), SIG_SLOT), q = P(p.u, p.v); if (inDiamond(w.x, w.y, q.x, q.y, PAD_H + 4)) { openPad(SIG_SLOT); return; } } // v2.43
-  if (fwdTap(x, y)) return;
-  closePanel();
+  if (sigPadOn() && SIG.on && BD(pFac(), 'sigA') && !sigOnPad(game, myS())) { const p = slotPos(myS(), SIG_SLOT), q = P(p.u, p.v); if (inDiamond(w.x, w.y, q.x, q.y, PAD_H + 4)) { openPad(SIG_SLOT); return true; } } // v2.43
+  return fwdTap(x, y);
 }
 cv.addEventListener('pointerdown', e => {
   if (P7F.on) return; // v3.14 (b7f): two fingers already panning

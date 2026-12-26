@@ -43,10 +43,10 @@ test('b6i: three Razorwing flocks dive on Gunships', { skip }, async () => {
   assert.deepStrictEqual(errors, []); await page.close();
 });
 
-test('b6i: a Gnatcloud settles over Marines and eats them', { skip }, async () => {
+test('b6i: a Gnatcloud settles over Marines and eats them (batch 9d off; the blinding cloud: tests/rework-9d.test.js, rework-9d-ui.test.js)', { skip }, async () => {
   const { page, errors } = await match('bloomhost', 'lastfist');
   const r = await scene(page, () => {
-    const g = game, u0 = 900, c = spawnUnit(g, 0, 'gnatcloud', u0, 0), c2 = spawnUnit(g, 0, 'gnatcloud', u0 - 10, 30); ctlHold(c, u0, 0);
+    const g = game, u0 = 900; g.rw.b9d = false; const c = spawnUnit(g, 0, 'gnatcloud', u0, 0), c2 = spawnUnit(g, 0, 'gnatcloud', u0 - 10, 30); ctlHold(c, u0, 0);
     const ms = []; for (let i = 0; i < 6; i++) { const e = spawnUnit(g, 1, 'rifle', u0 + 90 + (i % 2) * 14, (i - 2.5) * 16); e.holdU = e.u; e.holdV = e.v; ms.push(e); }
     update(g, TICK); command(g, 0, [c.id, c2.id], 'attack');
     for (let i = 0; i < 60 * 3.5; i++) update(g, TICK);

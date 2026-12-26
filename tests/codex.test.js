@@ -33,7 +33,7 @@ test('Codex: main menu, tabs, every unit and building, pictures, no sideways scr
       const card = (k, t) => document.getElementById(`cx-${k}-${t}`);
       const ink = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; };
       const check = (k, defs) => want[k].filter(t => { const el = card(k, t), cv = el && el.querySelector('canvas.cxi'); return !el || !defs[t].desc || !el.textContent.includes(defs[t].desc) || !cv || cv.dataset.err || ink(cv) < 50; });
-      return { nb: want.b.length, nu: want.u.length, badB: check('b', BDEFS[fac]), badU: check('u', UDEF),
+      return { nb: want.b.length, nu: want.u.length, badB: check('b', BDEFS[fac]), badU: check('u', Object.fromEntries(want.u.map(t => [t, rwShow(null, t)]))), /* v3.27: as a new match has them (the Gnatcloud) */
         rows: $('cxTw').querySelectorAll('tbody tr').length, trees: want.b.filter(t => !BDEFS[fac][t].exp7 && !document.getElementById('cx-t-' + t)), // v3.17: an expansion structure has no upgrade tree
         sw: document.documentElement.scrollWidth, bsw: $('cxBody').scrollWidth, bcw: $('cxBody').clientWidth, mech: !!FACTIONS[fac].overview && $('cxBody').textContent.includes(FACTIONS[fac].mech.txt) };
     }, fac);

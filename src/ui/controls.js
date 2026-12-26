@@ -9,7 +9,7 @@
    save the selection into it, tap it to select the group, double-tap it to jump the camera there; each shows its count.
    The SIM side is directControl / command / setGroup (src/sim/control.js). */
 const SELN = new Set(); // the selected units' ids
-const CT = { hitPx: 30, /* batch 9d: 26 before; units are drawn 9% smaller, so a tap reaches further */ dbl: 350, lassoMs: 260, longMs: 550, longOut: 24, lassoMin: 14, lineSel: 22, still: 8, baseOut: 140, onBld: 12 }; // onBld: a tap on an enemy building targets it unless one of yours is this close under the tap
+const CT = { hitPx: 30, /* batch 9d: 26 before; units are drawn 9% smaller, so a tap reaches further */ edge: 22, dbl: 350, lassoMs: 260, longMs: 550, longOut: 24, lassoMin: 14, lineSel: 22, still: 8, baseOut: 140, onBld: 12 }; // onBld: a tap on an enemy building targets it unless one of yours is this close under the tap
 let ctlMark = null, ctlLoop = null; // ctlLoop: the last box, fading out; ctlMark: where the last move order went (or its target)
 const ctlOn = () => !!(game && running && !game.over && !game.spectate && game.sides[myS()].direct && (!game.range || game.sides[myS()].manual)); // v2.81: in the Test Range only with Control blue myself
 const laneName = k => MAP.lanes[k].id[0].toUpperCase() + MAP.lanes[k].id.slice(1);
