@@ -84,11 +84,12 @@ const wyrm6j = (g, u) => (u.type === 'skywyrm') && u.hp >= u.maxHp * B6J.wyrm.hp
 // those factions grows one late as 6i's Bloomhost Turtle does (TURTLE6I: from 8:00, every pad taken, 300 energy spare beyond its
 // price, no enemy within 500 of its HQ, its lowest Reactor sold for it).
 function late6j(g, s) {
-  const side = g.sides[s], P = side.persona;
-  if (!P || side.hush || g.t < TURTLE6I.at || g.t < (side.tt6j || 0) || !B6J.late.includes(facOf(side.faction))) return;
+  const side = g.sides[s], P = side.persona, bh = rwB9d(g) && facOf(side.faction) === 'bloomhost', isle = bh && MAP.isles; // v3.27 (b9d): Bloomhost too (it grew a Bloomspire in 3% of matches, so no Gnatcloud, no tier-3 aircraft and no cliff island); on Shattered Isles from B9D.ai.isles
+  if (!P || side.hush || g.t < (isle ? B9D.ai.isles.at : TURTLE6I.at) || g.t < (side.tt6j || 0) || !(bh || B6J.late.includes(facOf(side.faction)))) return;
   side.tt6j = g.t + TURTLE6I.every;
-  if (countB(g, s, 'techlab') || padsOpen(g, s) > 0 || side.res.e < TURTLE6I.e) return;
-  const d = bdS(g, s, 'techlab'); if (!d || side.res.c < d.cost.c || side.res.e - TURTLE6I.e < d.cost.e) return;
+  const spare = isle ? B9D.ai.isles.e : TURTLE6I.e;
+  if (countB(g, s, 'techlab') || padsOpen(g, s) > 0 || side.res.e < spare) return;
+  const d = bdS(g, s, 'techlab'); if (!d || side.res.c < d.cost.c || side.res.e - spare < d.cost.e) return;
   const hq = side.hq; if (g.ents.some(e => e.kind === 'u' && e.side === 1 - s && e.hp > 0 && Math.hypot(e.u - hq.u, e.v - hq.v) < TURTLE6I.near && visibleTo(g, s, e))) return;
   const R = alive(g, s, 'reactor').filter(b => b.built && !b.upgrading).sort((a, b) => a.tier - b.tier || a.id - b.id)[0]; if (!R) return;
   const pad = R.slot; if (!trySell(g, s, R).ok) return;

@@ -9,6 +9,7 @@ const fs = require('fs'), path = require('path'), { runJobs } = require('./farm'
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; }, has = n => process.argv.includes('--' + n);
 const FA = ['lastfist', 'bloomhost', 'axiarchs'], MAPS = ['frontier', 'dustbasin', 'citadel', 'isles', 'riftcanyon', 'threelane', 'twolane', 'classic'], OUT = arg('out', 'audit/logs-p1/b9c/base');
 const GREEDY = { lastfist: ['armor', 'siege', 'combined', 'boomer'], bloomhost: ['trickster', 'armor', 'swarm', 'combined'], axiarchs: ['economist', 'trickster', 'air', 'combined'] }, FORT = { lastfist: ['turtle'], axiarchs: ['turtle'] };
+// Batch 9d: openings vary, so a rush meets a named one: greedy = the greedy opening of every personality that has it, fort = the Turtles' own mix
 const RW = arg('rw') ? Object.fromEntries(arg('rw').split(',').map(x => { const [k, v] = x.split('='); return [k, v !== '0']; })) : {};
 const ROS = require('./fast').loadFast(1).ROSTER9, all = FA.flatMap(f => Object.keys(ROS[f] || {}).map(w => [f, w]));
 const job = (map, a, b, me, seed, tag, x) => { const o = { map, f: [], p: [null, null], who: [], seed, tag, me, rw: RW, ...x }; o.f[me] = a[0]; o.who[me] = a[1]; o.f[1 - me] = b[0]; o.who[1 - me] = b[1]; return o; };
@@ -21,7 +22,7 @@ const PARTS = {
   none() { const n = +arg('n', 96), J = shuffle(rr(false)), out = []; for (const f of FA) out.push(...J.filter(j => j.f.includes(f)).slice(0, n).map(j => ({ ...j, tag: `none:${f}|${j.tag}`, sig: j.f.map(x => x === f ? 'none' : null) }))); return out; },
   rush() {
     const J = [], maps = arg('maps', 'all') === 'all' ? MAPS : arg('maps').split(','); let k = 0;
-    for (const m of maps) for (const f of FA) for (const [set, kind] of [[GREEDY, 'greedy'], [FORT, 'fort']]) for (const g of Object.keys(set)) for (const w of set[g]) { k++; const me = k % 2; J.push(job(m, [f, 'combined'], [g, w], me, 1700000 + k, `${f}>${g}:${w}:${m}`, { kind, maxT: 1200, bot: { s: me } })); }
+    for (const m of maps) for (const f of FA) for (const [set, kind] of [[GREEDY, 'greedy'], [FORT, 'fort']]) for (const g of Object.keys(set)) for (const w of set[g]) { k++; const me = k % 2; J.push(job(m, [f, 'combined'], [g, kind === 'greedy' && RW.b9d !== false ? w + ':greedy' : w], me, 1700000 + k, `${f}>${g}:${w}:${m}`, { kind, maxT: 1200, bot: { s: me } })); }
     return shuffle(J);
   },
 };
@@ -33,7 +34,7 @@ async function same() {
   const part = process.argv[2]; if (part === 'same') return same();
   const file = path.join(OUT, part + '.jsonl'), until = Date.now() + +arg('hours', '1.9') * 3600000; fs.mkdirSync(OUT, { recursive: true });
   const fac = arg('fac'), done = new Set(fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l).tag) : []), J = PARTS[part]().filter(j => !done.has(j.tag) && (!fac || j.f[j.me] === fac)), t0 = Date.now(); let n = 0;
-  await runJobs(J, { until, env: part === 'rush' ? {} : { EE_DIAG: '1' }, workers: +arg('workers', '4'), onResult: (r, j) => { n++; fs.appendFileSync(file, JSON.stringify({ tag: j.tag, kind: j.kind, me: j.me, map: j.map, f: j.f, who: j.who, seed: j.seed, t: r.t, w: r.w, how: r.how, bot: r.bot, sides: r.sides, a9: r.a9 }) + '\n'); } });
+  await runJobs(J, { until, env: part === 'rush' ? {} : { EE_DIAG: '1' }, workers: +arg('workers', '4'), onResult: (r, j) => { n++; fs.appendFileSync(file, JSON.stringify({ tag: j.tag, kind: j.kind, op: r.op, me: j.me, map: j.map, f: j.f, who: j.who, seed: j.seed, t: r.t, w: r.w, how: r.how, bot: r.bot, sides: r.sides, a9: r.a9 }) + '\n'); } });
   console.log(`${part}: ${n} matches in ${((Date.now() - t0) / 3600000).toFixed(2)} h; ${J.length - n} left${J.length === n ? ' DONE' : ''}`);
 })();
 module.exports = { MAPS, FA, GREEDY, FORT };

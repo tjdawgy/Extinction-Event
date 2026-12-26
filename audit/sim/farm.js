@@ -34,7 +34,7 @@ function stuckWatch() {
 }
 function summary(S, g) {
   const r = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
-  return { map: g.map.id, f: g.sides.map(s => s.faction), p: g.sides.map(s => (s.persona || {}).kind), seed: g.seed, t: r(g.t), w: g.over ? (g.winner === 0 || g.winner === 1 ? g.winner : -1) : -1, how: g.result ? g.result.how || null : null,
+  return { map: g.map.id, op: g.sides.map(s => (s.persona || {}).op9 || null), f: g.sides.map(s => s.faction), p: g.sides.map(s => (s.persona || {}).kind), seed: g.seed, t: r(g.t), w: g.over ? (g.winner === 0 || g.winner === 1 ? g.winner : -1) : -1, how: g.result ? g.result.how || null : null,
     sides: [0, 1].map(s => {
       const T = g.stats.sides[s], sd = g.sides[s], sp = { all: 0, cheap: 0, siege: 0, air: 0 };
       for (const [t, n] of Object.entries(T.built)) { const d = S.UDEF[t]; if (!d || !d.cost) continue; const v = n * (d.cost.c + d.cost.e); sp.all += v; const k = S.mixOf9 ? S.mixOf9(t) : null; if (d.air) sp.air += v; else if (k === 'siege' || k === 'cheap') sp[k] += v; } // the mix dials' own groups (src/sim/ai-dials.js)

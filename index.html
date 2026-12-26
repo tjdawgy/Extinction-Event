@@ -147,7 +147,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .ext-on #toasts{top:calc(env(safe-area-inset-top,0px) + 38px + var(--hud))}
 .info-open #bp{visibility:hidden} /* the building panel waits behind the info panel instead of overlapping it */
 /* Commander abilities: a column on the right edge of the battlefield, clear of the top bar, the cards and both panels */
-#abil{position:fixed;z-index:2;right:calc(env(safe-area-inset-right,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + 4px + var(--hud));display:flex;flex-direction:column;gap:5px;pointer-events:auto}
+#abil{position:fixed;z-index:2;right:calc(env(safe-area-inset-right,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + 9px + var(--hud));display:flex;flex-direction:column;gap:5px;pointer-events:auto}
 #abil.hide,#aim.hide{display:none}
 .ab{position:relative;width:44px;height:44px;border:0;background:none;padding:0;--bc:rgba(120,150,200,.45);-webkit-touch-callout:none;user-select:none}
 .ab::before{content:'';position:absolute;inset:2px;border-radius:50%;border:2px solid var(--bc);background:rgba(14,22,40,.86);pointer-events:none} /* batch 9d: a 40 circle in a 44 tap (50 before) */
@@ -8488,11 +8488,12 @@ const wyrm6j = (g, u) => (u.type === 'skywyrm') && u.hp >= u.maxHp * B6J.wyrm.hp
 // those factions grows one late as 6i's Bloomhost Turtle does (TURTLE6I: from 8:00, every pad taken, 300 energy spare beyond its
 // price, no enemy within 500 of its HQ, its lowest Reactor sold for it).
 function late6j(g, s) {
-  const side = g.sides[s], P = side.persona;
-  if (!P || side.hush || g.t < TURTLE6I.at || g.t < (side.tt6j || 0) || !B6J.late.includes(facOf(side.faction))) return;
+  const side = g.sides[s], P = side.persona, bh = rwB9d(g) && facOf(side.faction) === 'bloomhost', isle = bh && MAP.isles; // v3.27 (b9d): Bloomhost too (it grew a Bloomspire in 3% of matches, so no Gnatcloud, no tier-3 aircraft and no cliff island); on Shattered Isles from B9D.ai.isles
+  if (!P || side.hush || g.t < (isle ? B9D.ai.isles.at : TURTLE6I.at) || g.t < (side.tt6j || 0) || !(bh || B6J.late.includes(facOf(side.faction)))) return;
   side.tt6j = g.t + TURTLE6I.every;
-  if (countB(g, s, 'techlab') || padsOpen(g, s) > 0 || side.res.e < TURTLE6I.e) return;
-  const d = bdS(g, s, 'techlab'); if (!d || side.res.c < d.cost.c || side.res.e - TURTLE6I.e < d.cost.e) return;
+  const spare = isle ? B9D.ai.isles.e : TURTLE6I.e;
+  if (countB(g, s, 'techlab') || padsOpen(g, s) > 0 || side.res.e < spare) return;
+  const d = bdS(g, s, 'techlab'); if (!d || side.res.c < d.cost.c || side.res.e - spare < d.cost.e) return;
   const hq = side.hq; if (g.ents.some(e => e.kind === 'u' && e.side === 1 - s && e.hp > 0 && Math.hypot(e.u - hq.u, e.v - hq.v) < TURTLE6I.near && visibleTo(g, s, e))) return;
   const R = alive(g, s, 'reactor').filter(b => b.built && !b.upgrading).sort((a, b) => a.tier - b.tier || a.id - b.id)[0]; if (!R) return;
   const pad = R.slot; if (!trySell(g, s, R).ok) return;
@@ -11618,6 +11619,7 @@ const B9D = {
   unit: {
     gnatcloud: { hp: 320, speed: 80, /* 220, 55: it died on the way in (audit/sim/cloud9d.js) */ get desc() { const K = B9D.gnat; return `A blinding cloud of insects. Send it at a spot and it settles there for ${K.set} seconds: enemy units, Turrets and bunkers inside it see and shoot only half as far, and are bitten a little. Clouds do not stack. Then it rests for ${K.rest} seconds, when every shot hurts it in full; blasts and splash always do.`; } },
   },
+  ai: { isles: { at: 270, e: 0 } }, // a Bloomhost AI's late Bloomspire on Shattered Isles: from this time, with this much energy to spare (elsewhere 8:00 and 300, as the other factions)
   vsB: {}, hqGun: null, turretGun: {}, bTime: {}, bHp: {}, sig: {},
 };
 REWORK.b9d = true; RW_KEYS.push('b9d');

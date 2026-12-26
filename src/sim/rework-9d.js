@@ -13,6 +13,7 @@ const B9D = {
   unit: {
     gnatcloud: { hp: 320, speed: 80, /* 220, 55: it died on the way in (audit/sim/cloud9d.js) */ get desc() { const K = B9D.gnat; return `A blinding cloud of insects. Send it at a spot and it settles there for ${K.set} seconds: enemy units, Turrets and bunkers inside it see and shoot only half as far, and are bitten a little. Clouds do not stack. Then it rests for ${K.rest} seconds, when every shot hurts it in full; blasts and splash always do.`; } },
   },
+  ai: { isles: { at: 270, e: 0 } }, // a Bloomhost AI's late Bloomspire on Shattered Isles: from this time, with this much energy to spare (elsewhere 8:00 and 300, as the other factions)
   vsB: {}, hqGun: null, turretGun: {}, bTime: {}, bHp: {}, sig: {},
 };
 REWORK.b9d = true; RW_KEYS.push('b9d');

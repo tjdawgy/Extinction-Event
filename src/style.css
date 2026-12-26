@@ -130,7 +130,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .ext-on #toasts{top:calc(env(safe-area-inset-top,0px) + 38px + var(--hud))}
 .info-open #bp{visibility:hidden} /* the building panel waits behind the info panel instead of overlapping it */
 /* Commander abilities: a column on the right edge of the battlefield, clear of the top bar, the cards and both panels */
-#abil{position:fixed;z-index:2;right:calc(env(safe-area-inset-right,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + 4px + var(--hud));display:flex;flex-direction:column;gap:5px;pointer-events:auto}
+#abil{position:fixed;z-index:2;right:calc(env(safe-area-inset-right,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + 9px + var(--hud));display:flex;flex-direction:column;gap:5px;pointer-events:auto}
 #abil.hide,#aim.hide{display:none}
 .ab{position:relative;width:44px;height:44px;border:0;background:none;padding:0;--bc:rgba(120,150,200,.45);-webkit-touch-callout:none;user-select:none}
 .ab::before{content:'';position:absolute;inset:2px;border-radius:50%;border:2px solid var(--bc);background:rgba(14,22,40,.86);pointer-events:none} /* batch 9d: a 40 circle in a 44 tap (50 before) */
