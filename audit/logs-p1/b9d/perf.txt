@@ -1,0 +1,12 @@
+old
+dustbasin  avg 24.8 fps (40.3 ms)  worst 4.6 fps (216.7 ms)  slowest 1% 7.1 fps  frames 373  units left 117
+classic    avg 28.4 fps (35.2 ms)  worst 7.5 fps (133.3 ms)  slowest 1% 8.9 fps  frames 426  units left 105
+new
+dustbasin  avg 24.6 fps (40.7 ms)  worst 4.6 fps (216.6 ms)  slowest 1% 7.3 fps  frames 370  units left 121
+classic    avg 27.5 fps (36.4 ms)  worst 7.5 fps (133.4 ms)  slowest 1% 8.6 fps  frames 413  units left 104
+old
+dustbasin  avg 24.7 fps (40.5 ms)  worst 4.3 fps (233.4 ms)  slowest 1% 6.7 fps  frames 372  units left 116
+classic    avg 28.6 fps (34.9 ms)  worst 7.5 fps (133.3 ms)  slowest 1% 8.6 fps  frames 431  units left 105
+new
+dustbasin  avg 24.7 fps (40.5 ms)  worst 5.5 fps (183.3 ms)  slowest 1% 7.3 fps  frames 372  units left 121
+classic    avg 28.8 fps (34.7 ms)  worst 8.6 fps (116.8 ms)  slowest 1% 9.2 fps  frames 433  units left 104

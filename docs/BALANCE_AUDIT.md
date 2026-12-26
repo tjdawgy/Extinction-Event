@@ -2351,3 +2351,15 @@ is what suffers. Its Turtle is its worst personality (30%; its Turret opening wo
 
 **Next levers (for the owner, not done):** Last Fist's and the Axiarchs' first eight minutes on Classic, Two-Lane and Shattered Isles, e.g. the
 Marine's health, or the Skitterling half way back; Three-Lane pulls the other way (Bloomhost high, Axiarchs low).
+
+### 32.5 Easy < Normal < Hard
+
+480 matches (audit/logs-p1/b9d/ladder; 16 a personality and step; a draw is not won): Hard beats Normal 76% (70-81), Normal beats Easy 81% (76-86); bar 70 each.
+
+| | Hard v Normal | Normal v Easy |
+|---|---|---|
+| Last Fist | 80% (71-87) | 78% (69-85) |
+| Bloomhost | 70% (58-80) | 84% (74-91) |
+| Axiarchs | 75% (65-83) | 83% (73-89) |
+
+14 of 15 personalities in order. @TRICK2@

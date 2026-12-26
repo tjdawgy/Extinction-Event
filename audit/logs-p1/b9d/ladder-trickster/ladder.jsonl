@@ -1,0 +1,7 @@
+{"tag":"HN:axiarchs:trickster:frontier:0:1","me":0,"map":"frontier","f":["axiarchs","axiarchs"],"who":["trickster","trickster"],"d":["hard","normal"],"seed":1961000,"w":0,"t":696.3,"how":"hq"}
+{"tag":"HN:axiarchs:trickster:frontier:1:1","me":1,"map":"frontier","f":["axiarchs","axiarchs"],"who":["trickster","trickster"],"d":["normal","hard"],"seed":1961001,"w":1,"t":880.8,"how":"hq"}
+{"tag":"NE:axiarchs:trickster:frontier:0:1","me":0,"map":"frontier","f":["axiarchs","axiarchs"],"who":["trickster","trickster"],"d":["normal","easy"],"seed":1961000,"w":0,"t":1618.4,"how":"hq"}
+{"tag":"NE:axiarchs:trickster:frontier:1:1","me":1,"map":"frontier","f":["axiarchs","axiarchs"],"who":["trickster","trickster"],"d":["easy","normal"],"seed":1961001,"w":-1,"t":1800,"how":"draw"}
+{"tag":"NE:axiarchs:trickster:frontier:0:2","me":0,"map":"frontier","f":["axiarchs","axiarchs"],"who":["trickster","trickster"],"d":["normal","easy"],"seed":1962000,"w":-1,"t":1800,"how":"draw"}
+{"tag":"HN:axiarchs:trickster:frontier:0:2","me":0,"map":"frontier","f":["axiarchs","axiarchs"],"who":["trickster","trickster"],"d":["hard","normal"],"seed":1962000,"w":-1,"t":1800,"how":"draw"}
+{"tag":"HN:axiarchs:trickster:frontier:1:2","me":1,"map":"frontier","f":["axiarchs","axiarchs"],"who":["trickster","trickster"],"d":["normal","hard"],"seed":1962001,"w":0,"t":1551.7,"how":"hq"}

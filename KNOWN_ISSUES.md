@@ -2,6 +2,22 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## The wider view, the blinding Gnatcloud, varied openings, the balance follow-up (v3.27, batch 9d): docs/BALANCE_AUDIT.md section 32, docs/AI_SEARCH.md "9d"
+- **Switch:** `REWORK.b9d` (on by default; Test Range "Batch 9d"); off = v3.26 exactly. The view and layout have no switch.
+- **Open (missed after the two allowed rounds, 1,184 matches):**
+  - Last Fist 43%, the Axiarchs 56% (bar 45-55; Bloomhost 52%).
+  - Maps outside 35-65%: Last Fist on Classic (28), Two-Lane (34) and Shattered Isles (25); Bloomhost on Three-Lane (68); the Axiarchs on Classic (74), Shattered Isles (72) and Three-Lane (28).
+  - Frontier draws 18% (bar 10).
+  - Rushes on the lane maps beat greedy openers 38% (bar 40): 72% of all rushes won on Classic, 19% on Two-Lane, 22% on Three-Lane. Against defensive ones 28% (bar 30), from 18 matches only.
+- **Flags:**
+  - Last Fist loses early: 16% of the matches that end before 8:00, 56 to 58% after 12:00. Skitterlings now beat Marines at equal price (6-0; before 0-6), and the HQ's tier 1 gun does almost nothing (2 a hit).
+  - Last Fist's Turtle wins 30%, and 21% when it opens with a Turret.
+  - The early-army opening wins least in every faction's AI (36 to 39%).
+  - Gnatcloud, Blightwing, Leviathan and Voidcarrier are rarely built; the Gnatcloud's effect was measured mostly in set-up fights.
+  - The Wraithwing is still weak (124 dealt / 36 killed per 100, lives 37 s).
+@TRICK@
+- **Not verified on a real iPhone:** the view, how easily small units are tapped, frame rate (headless stress test: unchanged, 40 and 35 ms a frame before and after).
+
 ## The balance pass with the new AI (v3.25, batch 9c): docs/BALANCE_AUDIT.md section 31, docs/AI_SEARCH.md "9c"
 - **Switch:** `REWORK.b9c` (on by default; Test Range "Batch 9c balance"): the numbers (`B9C` in src/sim/rework-9c.js) and the AI's settings for them (`AI9C`, `NORM9C` in src/sim/ai-roster.js); off = v3.24 exactly (FP_V324).
 - **Open (missed after the two allowed rounds):**

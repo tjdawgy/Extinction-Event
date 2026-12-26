@@ -1,5 +1,5 @@
 // Batch 9c, step 5: is Easy weaker than Normal, and Normal weaker than Hard, for every personality on the new numbers? Resumable.
-//   node audit/sim/ladder9c.js run [--hours 1.9] [--out DIR] [--fac axiarchs] [--part NE] [--times 1]
+//   node audit/sim/ladder9c.js run [--hours 1.9] [--out DIR] [--fac axiarchs] [--who trickster] [--from 1: skip the first seeds] [--part NE] [--times 1]
 //      HN: each personality's Hard against its own Normal, NE: its Normal against its own Easy; eight maps, both seats, so 16 matches each (x times)
 //   node audit/sim/ladder9c.js report [--out DIR]     a draw is not won; in order = both above half
 const fs = require('fs'), path = require('path'), { runJobs } = require('./farm'), ROS = require('./fast').loadFast(1).ROSTER9;
@@ -8,8 +8,8 @@ const MAPS = ['frontier', 'dustbasin', 'citadel', 'isles', 'riftcanyon', 'threel
 const R = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
 const wil = (k, n) => { if (!n) return '-'; const p = k / n, z = 1.96, d = 1 + z * z / n, c = p + z * z / 2 / n, h = z * Math.sqrt(p * (1 - p) / n + z * z / 4 / n / n); return `${Math.round(100 * p)}% (${Math.round(100 * (c - h) / d)}-${Math.round(100 * (c + h) / d)})`; };
 if (process.argv[2] === 'run') {
-  fs.mkdirSync(DIR, { recursive: true }); const J = [], done = new Set(R.map(r => r.tag)), until = Date.now() + +arg('hours', '1.9') * 3600000, t0 = Date.now(), fac = arg('fac'), part1 = arg('part');
-  MAPS.forEach((map, mi) => { for (let q = 0; q < +arg('times', '1'); q++) for (const [f, w] of all) for (const me of [0, 1]) for (const [part, hi, lo] of [['HN', 'hard', 'normal'], ['NE', 'normal', 'easy']]) { if (fac && f !== fac || part1 && part !== part1) continue; const d = [lo, lo]; d[me] = hi; J.push({ map, f: [f, f], p: [null, null], who: [w, w], d, me, seed: 1960000 + q * 1000 + mi * 10 + me, tag: `${part}:${f}:${w}:${map}:${me}:${q}` }); } });
+  fs.mkdirSync(DIR, { recursive: true }); const J = [], done = new Set(R.map(r => r.tag)), until = Date.now() + +arg('hours', '1.9') * 3600000, t0 = Date.now(), fac = arg('fac'), who1 = arg('who'), part1 = arg('part');
+  MAPS.forEach((map, mi) => { for (let q = 0; q < +arg('times', '1'); q++) for (const [f, w] of all) for (const me of [0, 1]) for (const [part, hi, lo] of [['HN', 'hard', 'normal'], ['NE', 'normal', 'easy']]) { if (fac && f !== fac || who1 && w !== who1 || q < +arg('from', '0') || part1 && part !== part1) continue; const d = [lo, lo]; d[me] = hi; J.push({ map, f: [f, f], p: [null, null], who: [w, w], d, me, seed: 1960000 + q * 1000 + mi * 10 + me, tag: `${part}:${f}:${w}:${map}:${me}:${q}` }); } });
   const Q = J.filter(j => !done.has(j.tag)); let n = 0;
   runJobs(Q, { until, onResult: (r, j) => { n++; fs.appendFileSync(OUT, JSON.stringify({ tag: j.tag, me: j.me, map: j.map, f: j.f, who: j.who, d: j.d, seed: j.seed, w: r.w, t: r.t, how: r.how }) + '\n'); } }).then(() => console.log(`${n} matches in ${((Date.now() - t0) / 3600000).toFixed(2)} h; ${Q.length - n} left${Q.length === n ? ' LADDER DONE' : ''}`));
 } else {
