@@ -240,7 +240,7 @@ function navEject(u) { // put a ground unit standing on closed ground back on th
 const HOLD_PO = { o: 'hold' }; // v2.73: a direct side's unit without an order holds
 const RETREAT = { fire: false }; // v2.35 (audit): retreating units hold their fire; fire true restores the v2.34 rule (firing on the move)
 function updateUnit(g, u, foes, dt) {
-  const d = rwD(g, u.type); // v2.83: a batch 2b unit plays by its own definition in a game with b2b on (else UDEF's)
+  const d = u.gb9 > g.t ? dim9d(rwD(g, u.type)) : rwD(g, u.type); // v2.83: a batch 2b unit plays by its own definition in a game with b2b on (else UDEF's); v3.27 (b9d): half the reach inside an enemy Gnatcloud
   if (u.exT) { if (g.t < u.exT) { u.moving = false; u.tgt = 0; return; } exileEnd(g, u); } // v2.82: exiled by a Severance: frozen until it snaps back
   if (u.sw6) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.98 (b6h): inside a Ruinmaw
   if (u.tn7) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v3.07 (b7a): tunnelling to a Relay
@@ -288,7 +288,7 @@ function updateUnit(g, u, foes, dt) {
   if (d.tunnel && ruinStep(g, u, d, side, dt, st, cs)) return; // v2.83: an AI's Ruinmaw on its way to, or at, its spot // v2.82: a Gorebore underground on its way, or erupting
   if (u.type === 'artillery') { // v2.82: the Artillery deploys before firing and packs up before moving
     const tb = cs && cs.want ? cs.want : cs && cs.only ? null : cs && cs.go && !cs.atk && best && best.side === NEUTRAL ? null : best;
-    if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t || (!!u.ex7 && sea7d(g) && !(u.ex7.at > g.t)), st === 'hold')) return; // v3.11 (b7d): an AI's Artillery packs up to walk out of the rising sea
+    if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t || (!!u.ex7 && (sea7d(g) || !!u.ex7.gn) && !(u.ex7.at > g.t)), st === 'hold')) return; // v3.11 (b7d): an AI's Artillery packs up to walk out of the rising sea
   }
   if (u.ex7 && ex7b(g, u, d, dt, sp)) return;
   if (R7C.on && g.x7b.rb.length && rub7c(g, u, d, st, best, side, dt, sp)) return; // v3.10 (b7c): clearing rubble (src/sim/rework-7c.js)
@@ -308,6 +308,7 @@ function updateUnit(g, u, foes, dt) {
   if (cs && cs.want) { best = cs.want; close = false; } // v2.76: a target order's target in reach comes first
   else if (cs && cs.only) { best = null; close = false; } // v3.19 (b8a): on its way to the player's target, past everything else
   else if (cs && cs.go && !cs.atk && best && best.side === NEUTRAL) best = null; // v2.77: on the move, relic guards are passed by (unless targeted)
+  const gc9 = d.gn6 && rwB9d(g); if (gc9) { if (gnat9d(g, u, d, side, st, cs, po, h8, home, dt, sp)) return; best = null; close = false; A.prey = null; } // v3.27 (b9d): the blinding Gnatcloud (src/sim/rework-9d.js)
   if (po && po.g && !h8) { // v3.19 (b8a): a guarding flyer lets go of a target that led it past its leash
     const far = (x, y) => Math.hypot(x - u.holdU, y - u.holdV) > B8A.leash + (d.range || 0);
     if (best && (d.gn6 || d.blink || d.bombRun) && far(best.u, best.v)) best = null;
@@ -321,7 +322,7 @@ function updateUnit(g, u, foes, dt) {
   // v2.87 (batch 4b): the AI's aims for Sovereigns, Brood Tyrants and Worldrenders; Leviathan runs, Worldrender landings, the AI's escorts and Voidcarriers
     if (!side.direct && !(cs && cs.want) && (best ? !d.lands || best.kind === 'b' : d.lands && !u.lnd && st !== 'retreat')) best = aim4b(g, u, d, best, foes); // an AI's Worldrender fights units in reach from the air, and picks the building it lands on
     if ((!h8 || u.lnd) && rw4bStep(g, u, d, side, st, cs, best, A, dt, sp)) return;
-  if ((u.r6 || u.hb6) && !h8 && (fire6i(g, u, d, side, st, cs, po, best, home, dt, sp))) return; // v2.99 (b6iresp): the reworked response (src/sim/rework-6i.js) // v2.97 (b6g): under fire from beyond its reach: charge or pull back (src/sim/rework-6g.js)
+  if ((u.r6 || u.hb6) && !h8 && !gc9 && (fire6i(g, u, d, side, st, cs, po, best, home, dt, sp))) return; // v2.99 (b6iresp): the reworked response (src/sim/rework-6i.js) // v2.97 (b6g): under fire from beyond its reach: charge or pull back (src/sim/rework-6g.js)
   if (st === 'retreat' && Math.abs(home - u.u) > 12) {
     if (!RETREAT.fire) { u.tgt = 0; u.chT = 0; }
     else if (best && u.cd <= 0) { fire(g, u, best, d); u.cd = d.cd * rand(0.9, 1.1); } // the v2.34 rule, for the tests' fixed replays
@@ -338,7 +339,7 @@ function updateUnit(g, u, foes, dt) {
   if (d.swap && !side.direct && u.pxG && !best && !A.prey && st !== 'retreat' && !(cs && cs.run) && pxGuard(g, u, d, dt, sp)) return; // v2.84: an AI's Parallax beside the unit it guards
   if (d.blink) { if (cs && cs.want) u.wwK = cs.want.id; else best = ww6g(g, u, d, best); } // v2.97 (b6g): a Wraithwing keeps its target through its hops (a target order's target is the one it keeps)
   if (d.tm6 && !h8 && talon6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Talonmaw's Snatch, Rend and dive (src/sim/rework-6i.js)
-  if (d.gn6 && !h8 && gnat6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Gnatcloud flies onto its target (its cloud does the damage)
+  if (d.gn6 && !gc9 && !h8 && gnat6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Gnatcloud flies onto its target (its cloud does the damage)
   if (!best && d.melee && u.k6s) best = ring7best(g, u, d); // v3.07 (b7ring): a Skitterling or Mite on a big target's second ring strikes from there
   const act = !(u.phT > g.t) && !d.siege && !u.bur; // v2.82: a burrowed Gorebore doesn't fight // v2.37: a phased Wraithwing can't fire (P13); a Titan fires only when planted (P8)
   u.tgt = best && act ? best.id : 0;

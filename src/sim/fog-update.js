@@ -56,7 +56,7 @@ function visFast(g, s, f, b8, sm) {
   let K = f.k9; if (!K || K.nx !== FOG_NX || K.N.length !== FOG_N) { K = f.k9 = { nx: FOG_NX, N: new Uint16Array(FOG_N), m: new Map(), st: 0 }; f.vis.fill(0); }
   const st = ++K.st, m = K.m; let n9 = 0;
   const see = (id, u, r, v) => { let o = m.get(id); if (!o) m.set(id, o = { u: NaN, v: 0, r: 0, st: 0, r0: 1, r1: 0, a: new Int16Array(FOG_NY), b: new Int16Array(FOG_NY) }); n9++; o.st = st; if (o.u !== u || o.v !== v || o.r !== r) { if (o.r0 > o.r1) { o.r0 = fogRow(v); o.r1 = o.r0; o.a[o.r0] = 1; o.b[o.r0] = 0; } visMove(K, f, o, u, r, v); } };
-  for (const e of g.ents) if (e.side === s && e.hp > 0) see(e.id, e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm, e.v);
+  for (const e of g.ents) if (e.side === s && e.hp > 0) see(e.id, e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm * (e.gb9 > g.t ? see9d(g, e) : 1), e.v);
   for (const n of g.nodes) if (n.owner === s) see(-1 - n.id, n.u, n.sight ? tower8a(g, n) * (sm < 1 ? COND.heavyFog.tower : 1) : NODE_SIGHT * sm, n.v);
   if (n9 !== m.size) for (const [id, o] of m) if (o.st !== st) { // gone: its circle out of the count
     for (let row = o.r0; row <= o.r1; row++) { const w = row * FOG_NX; for (let i = o.a[row]; i <= o.b[row]; i++) if (--K.N[w + i] === 0) f.vis[w + i] = 0; }
@@ -73,7 +73,7 @@ function updateVision(g) {
     const reveal = MAP_2D ? (u, r, v) => { // v2.63: a circle of sight, a span per row
       for (let row = fogRow(v - r), r1 = fogRow(v + r); row <= r1; row++) { const y = FOG_Y0 + row * FOG_CELL + FOG_CELL / 2, dy = y - v; if (dy > r || dy < -r) continue; const dx = Math.sqrt(r * r - dy * dy), b = row * FOG_NX; for (let i = b + fogCol(u - dx), i1 = b + fogCol(u + dx); i <= i1; i++) vis[i] = 1; }
     } : (u, r) => { for (let i = cellOf(u - r), b = cellOf(u + r); i <= b; i++) vis[i] = 1; };
-    for (const e of g.ents) if (e.side === s && e.hp > 0) reveal(e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm, e.v);
+    for (const e of g.ents) if (e.side === s && e.hp > 0) reveal(e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm * (e.gb9 > g.t ? see9d(g, e) : 1), e.v);
     for (const n of g.nodes) if (n.owner === s) reveal(n.u, n.sight ? tower8a(g, n) * (sm < 1 ? COND.heavyFog.tower : 1) : NODE_SIGHT * sm, n.v); // v2.65: a watchtower sees further
     if (sm < 1) { // v2.72 (heavy fog): explored ground fades back to unexplored after COND.heavyFog.fade s out of sight
       const T = f.expT || (f.expT = new Float64Array(FOG_N).fill(g.t)), fade = COND.heavyFog.fade;
@@ -332,7 +332,7 @@ function updateBuilding(g, b, foes, dt) {
     const w = P(b.u + fxRand(-b.half, b.half), b.v + fxRand(-b.half, b.half), b.h * fxRand(0.3, 0.7));
     addPart(g, { x: w.x, y: w.y, vx: fxRand(-6, 6), vy: fxRand(-28, -14), life: fxRand(1, 1.8), size: fxRand(4, 7), smoke: true, grav: -6 });
   }
-  const gun = gun9c(g, b, d.gun && d.gun[b.tier]);
+  let gun = gun9c(g, b, d.gun && d.gun[b.tier]); if (b.gb9 > g.t) gun = dim9d(gun); // v3.27 (b9d): blinded by a Gnatcloud
   if (gun && !g.sides[b.side].hush) { // hush (v2.81): a Test Range side told not to fight back (never set in a match)
     if (b.cd > 0) b.cd -= dt;
     const { best } = acquire(g, b, gun, foes);

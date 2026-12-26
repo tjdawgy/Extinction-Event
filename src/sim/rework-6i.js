@@ -73,7 +73,7 @@ Object.assign(BODY6H_A, { razor6: 'small', gnatcloud: 'medium', blightwing: 'med
 // Codex reads the new ones
 const rw6iText = (o, k, on) => { const d = Object.getOwnPropertyDescriptor(o, k), off = d.get ? null : d.value; Object.defineProperty(o, k, { get: () => on, enumerable: true, configurable: true }); };
 { const A = TREES_BH.techlab.A.steps, B = TREES_BH.techlab.B.steps;
-  rw6iText(A[2], 'short', 'Gnatclouds'); rw6iText(A[2], 'txt', 'Unlocks Gnatclouds: insect clouds that eat everything inside them, air and ground'); rw6iText(A[2], 'unlock', ['gnatcloud']);
+  rw6iText(A[2], 'short', 'Gnatclouds'); rw6iText(A[2], 'txt', 'Unlocks Gnatclouds: insect clouds that settle on a spot for 10 seconds: enemies inside see and shoot only half as far'); rw6iText(A[2], 'unlock', ['gnatcloud']);
   rw6iText(A[3], 'short', 'Blightwings'); rw6iText(A[3], 'txt', 'Unlocks Blightwings: spore moths whose blighted victims burst into Mites'); rw6iText(A[3], 'unlock', ['blightwing']);
   rw6iText(B[2], 'short', 'Talonmaws'); rw6iText(B[2], 'txt', 'Unlocks Talonmaws: raptors that snatch small units and rend big ones'); rw6iText(B[2], 'unlock', ['talonmaw']);
   rw6iText(B[3], 'short', 'Skywyrms'); rw6iText(B[3], 'txt', 'Unlocks Skywyrms: sky serpents whose acid wrecks buildings and whose tendrils drag down aircraft'); rw6iText(B[3], 'unlock', ['skywyrm']);
@@ -114,7 +114,8 @@ function update6i(g, dt) {
   const R2 = B6I.razor.r * B6I.razor.r, cap = Math.round(B6I.razor.max / B6I.razor.per);
   for (const L0 of FL6) for (const a of L0) { let n = 0; for (const b of L0) if (b !== a) { const du = b.u - a.u, dv = b.v - a.v; if (du * du + dv * dv <= R2) n++; } a.fl6N = Math.min(cap, n); }
   // Gnatclouds: everything hostile inside the cloud is eaten (clouds stack)
-  for (const c of G) {
+  if (rwB9d(g)) { if (G.length || g.gn9) { g.gn9 = 1; clouds9d(g, G, dt); } } // v3.27 (b9d): settled clouds blind (src/sim/rework-9d.js)
+  else for (const c of G) {
     if (g.sides[c.side].hush) continue;
     let n = 0;
     for (const e of g.ents) {
@@ -155,7 +156,7 @@ const A6I = { sp: 0 };
 // It hangs low over its target: ground weapons with splash or flame can target it, and it takes their hits as light armour
 function gnLow6i(e, def) { return e.type === 'gnatcloud' && def.hitsGround !== false && !!(def.splash > 0 || def.weapon === 'flame' || def.salvo || def.carpet); }
 function gnArm6i(weapon) { const m = DMG[weapon]; return m && m.air ? 'air' : 'light'; }
-const gnatCut6i = (e, weapon) => e.kind === 'u' && e.type === 'gnatcloud' && !area6h(weapon) && !A6I.sp;
+const gnatCut6i = (e, weapon) => e.kind === 'u' && e.type === 'gnatcloud' && !area6h(weapon) && !A6I.sp && !(e.gc9 && e.gc9.m === 2); // v3.27 (b9d): a resting cloud takes every shot in full
 
 /* ---- the Blightwing ---- */
 function cone6i(g, src, t, def) {
@@ -303,7 +304,7 @@ function aiScores6i(g, s, sc, c) {
   const turtle = theirs.length > 2 && theirs.filter(u => Math.abs(u.u - hqU(1 - s)) < 560).length / theirs.length > 0.6;
   const n = t => mine.filter(u => u.type === t).length;
   if (sc.razor6 !== undefined || canTrain(g, s, 'razor6')) sc.razor6 = 1.1 + air * 1.6 + comp.light * 0.3 + (g.t < 420 ? 0.4 : 0) + (antiAir < 0.45 ? 0.4 : 0) - (n('razor6') >= 12 ? 0.6 : 0);
-  if (canTrain(g, s, 'gnatcloud')) sc.gnatcloud = 1.1 + pack * 1.0 + comp.light * 0.5 + air * 1.2 - (n('gnatcloud') >= 6 ? 0.5 : 0);
+  if (canTrain(g, s, 'gnatcloud')) sc.gnatcloud = rwB9d(g) ? score9d(g, s, theirs, mine, fort) : 1.1 + pack * 1.0 + comp.light * 0.5 + air * 1.2 - (n('gnatcloud') >= 6 ? 0.5 : 0);
   if (canTrain(g, s, 'blightwing')) sc.blightwing = 1.3 + comp.light * 0.5 + comp.heavy * 0.4 + air * 0.4 + pack * 0.4 - antiAir * 0.3;
   if (canTrain(g, s, 'talonmaw')) sc.talonmaw = 1.2 + comp.light * 0.8 + comp.vehicle * 0.6 + comp.heavy * 0.3 - antiAir * 0.3;
   if (canTrain(g, s, 'skywyrm')) sc.skywyrm = 1.4 + (turtle ? 0.8 : 0.2) + Math.min(4, fort) * 0.2 + air * 0.5 - antiAir * 0.4 - (n('skywyrm') >= 3 ? 0.8 : 0);

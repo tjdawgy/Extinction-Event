@@ -38,10 +38,10 @@ function dRazor6(c, T, u) {
 /* ---- the Gnatcloud: particles ---- */
 const GN6_N = 46;
 function dGnat6(c, T, u) {
-  const t = (u.anim || 0) + (u.id || 0) * 0.37, R = 21, hot = u.gnT6 != null && VFX.g && VFX.g.t - u.gnT6 < 0.2;
+  const t = (u.anim || 0) + (u.id || 0) * 0.37, S = u.gc9, tired = !!S && S.m === 2, R = tired ? 12 : S ? 26 : 21, hot = !tired && u.gnT6 != null && VFX.g && VFX.g.t - u.gnT6 < 0.2; // v3.27 (b9d): resting, a tight dull ball; settled, spread out (drawCloud9d draws the rest of it)
   c.save(); // v3.06 (batch 6l): no glowing haze behind the swarm; its specks carry the team colour, bigger and solid
   for (let i = 0; i < GN6_N; i++) { // each speck orbits its own small loop inside the cloud
-    const a = i * 2.39996, r0 = R * Math.sqrt((i + 0.5) / GN6_N), sp = 2.2 + (i % 5) * 0.6, ph = t * sp + i;
+    const a = i * 2.39996, r0 = R * Math.sqrt((i + 0.5) / GN6_N), sp = (tired ? 0.7 : 1) * 2.2 + (i % 5) * 0.6, ph = t * sp + i;
     const x = Math.cos(a) * r0 + Math.cos(ph) * 3.2, y = -6 + Math.sin(a) * r0 * 0.58 + Math.sin(ph * 1.3) * 2.4;
     c.fillStyle = i % 3 === 0 ? (hot ? '#fff' : T.light) : i % 3 === 1 ? T.main : '#20141b';
     const s = i % 4 === 0 ? 2.6 : 2; if (i % 3 !== 2) { c.fillStyle = OUTL; c.fillRect(x - s / 2 - 0.4, y - s / 2 - 0.4, s + 0.8, s + 0.8); c.fillStyle = i % 3 === 0 ? (hot ? '#fff' : T.light) : T.main; } c.fillRect(x - s / 2, y - s / 2, s, s);
@@ -153,9 +153,29 @@ function drawSpew6(c, p, a, b) {
   c.restore();
 }
 
+/* ---- v3.27 (batch 9d): the blinding cloud. Settled: a flat team-colour patch with a crisp dashed edge exactly where it blinds, insects all
+   over it and an arc that runs down its 10 s. Resting: a small grey arc that fills as it gets ready. Blinded: a struck-out eye. ---- */
+function blindMark9d(c, x, y) {
+  c.save(); c.translate(x, y); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-6, 0); c.quadraticCurveTo(0, -5.5, 6, 0); c.quadraticCurveTo(0, 5.5, -6, 0); c.closePath(); c.fillStyle = '#f4f1e6'; c.fill(); c.strokeStyle = OUTL; c.lineWidth = 1.4; c.stroke();
+  c.fillStyle = OUTL; c.beginPath(); c.arc(0, 0, 1.9, 0, 7); c.fill();
+  c.strokeStyle = OUTL; c.lineWidth = 3.6; c.beginPath(); c.moveTo(-5.5, 5); c.lineTo(5.5, -5); c.stroke(); c.strokeStyle = '#ff5a4d'; c.lineWidth = 1.8; c.stroke(); c.restore();
+}
+function drawCloud9d(c, g, u, w, t) {
+  const S = u.gc9, T = TEAM[u.side], K = B9D.gnat; if (!S) return;
+  if (S.m === 2) { const k = clamp(1 - (S.t - t) / K.rest, 0, 1); c.save(); c.lineWidth = 2.4; c.strokeStyle = OUTL; c.beginPath(); c.arc(w.x, w.y - u.z + 12, 6, 0, 7); c.stroke(); c.lineWidth = 1.6; c.strokeStyle = '#aab0bd'; c.beginPath(); c.arc(w.x, w.y - u.z + 12, 6, -1.57, -1.57 + k * 6.283); c.stroke(); c.restore(); return; }
+  const R = K.r * US, k = clamp((S.t - t) / K.set, 0, 1), a = u.anim || 0;
+  c.save(); c.globalAlpha = 0.2; c.fillStyle = T.main; c.beginPath(); c.ellipse(w.x, w.y, R, R * DY, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+  c.strokeStyle = OUTL; c.lineWidth = 3; c.beginPath(); c.ellipse(w.x, w.y, R, R * DY, 0, -1.57, -1.57 + k * 6.283); c.stroke(); c.strokeStyle = T.light; c.lineWidth = 1.6; c.setLineDash([7, 5]); c.beginPath(); c.ellipse(w.x, w.y, R, R * DY, 0, -1.57, -1.57 + k * 6.283); c.stroke(); c.setLineDash([]);
+  for (const col of [OUTL, T.main]) { c.fillStyle = col; const e = col === OUTL ? 0.5 : 0; for (let i = 0; i < 64; i++) { const b = i * 2.39996, r = Math.sqrt((i + 0.5) / 64) * 0.94, ph = a * (2 + (i % 5) * 0.5) + i, s = i % 3 ? 2 : 2.6; c.fillRect(w.x + Math.cos(b) * r * R + Math.cos(ph) * 4 - s / 2 - e, w.y - 5 - (i % 7) * 2 + Math.sin(b) * r * R * DY + Math.sin(ph * 1.3) * 3 - s / 2 - e, s + e * 2, s + e * 2); } }
+  c.restore();
+  for (const b of g.ents) if (b.kind === 'b' && b.gb9 > t && b.gc && b.gc[0] === u.u && b.gc[1] === u.v) { const p = P(b.u, b.v, b.h || 40); blindMark9d(c, p.x, p.y - 12); }
+}
 /* ---- on a unit (drawUnit): the prey in a Talonmaw's talons, a tendril, Blight's spores, a Rend scar, a Gnatcloud's ground haze ---- */
 function drawUnit6i(c, g, u, w, t) {
-  if (u.type === 'gnatcloud') { const T = TEAM[u.side]; c.save(); c.globalAlpha = 0.14; c.fillStyle = T.main; c.beginPath(); c.ellipse(w.x, w.y, B6I.gnat.r * US, B6I.gnat.r * DY * US, 0, 0, 7); c.fill(); c.restore(); }
+  if (u.gb9 > t) blindMark9d(c, w.x, w.y - u.z - (UVIS[u.type] ? UVIS[u.type].h : UDEF[u.type].h) * US * 1.15 - 9); // v3.27 (b9d): blinded
+  if (u.type === 'gnatcloud' && rwB9d(g)) drawCloud9d(c, g, u, w, t);
+  else if (u.type === 'gnatcloud') { const T = TEAM[u.side]; c.save(); c.globalAlpha = 0.14; c.fillStyle = T.main; c.beginPath(); c.ellipse(w.x, w.y, B6I.gnat.r * US, B6I.gnat.r * DY * US, 0, 0, 7); c.fill(); c.restore(); }
   if (u.snV6) { const V = ctlEnt(g, u.snV6); if (V && V.sn6 && V.hp > 0) { // the prey hanging in the talons, shrinking as it is eaten
     const k = Math.max(0.35, V.hp / V.maxHp), y = w.y - u.z + 10 * US;
     c.save(); c.translate(w.x + u.face * 8 * US, y); c.rotate(u.face * 0.5 + Math.sin(t * 9 + u.id) * 0.15); c.scale(u.face * US * 0.65 * (0.6 + 0.4 * k), US * 0.65 * (0.6 + 0.4 * k)); c.translate(0, 12);

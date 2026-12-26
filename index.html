@@ -2395,6 +2395,7 @@ function spawnUnit(g, s, type, u, v) {
   rw6hSpawn(g, unit); // v2.98: a batch 6h Mite's health
   rw6jSpawn(g, unit); // v3.00: batch 6j's health and shields
   rw9cSpawn(g, unit); // v3.25: batch 9c's health and shields
+  rw9dSpawn(g, unit); // v3.27: batch 9d's
   rw2bSpawn(g, unit); // v2.83: a batch 2b Ruinmaw's health and armour
   if (MAP_LANED) unit.lane = laneNew(g.sides[s]); // v2.63: the lane it walks (Classic: no lane key at all)
   if (NAV.on && !d.air && navShut(unit.u, unit.v)) [unit.u, unit.v] = navOpen(unit.u, unit.v); // v2.66: a ground unit never appears on closed ground (a warp-in or brood on the ridge)
@@ -2524,7 +2525,7 @@ function visFast(g, s, f, b8, sm) {
   let K = f.k9; if (!K || K.nx !== FOG_NX || K.N.length !== FOG_N) { K = f.k9 = { nx: FOG_NX, N: new Uint16Array(FOG_N), m: new Map(), st: 0 }; f.vis.fill(0); }
   const st = ++K.st, m = K.m; let n9 = 0;
   const see = (id, u, r, v) => { let o = m.get(id); if (!o) m.set(id, o = { u: NaN, v: 0, r: 0, st: 0, r0: 1, r1: 0, a: new Int16Array(FOG_NY), b: new Int16Array(FOG_NY) }); n9++; o.st = st; if (o.u !== u || o.v !== v || o.r !== r) { if (o.r0 > o.r1) { o.r0 = fogRow(v); o.r1 = o.r0; o.a[o.r0] = 1; o.b[o.r0] = 0; } visMove(K, f, o, u, r, v); } };
-  for (const e of g.ents) if (e.side === s && e.hp > 0) see(e.id, e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm, e.v);
+  for (const e of g.ents) if (e.side === s && e.hp > 0) see(e.id, e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm * (e.gb9 > g.t ? see9d(g, e) : 1), e.v);
   for (const n of g.nodes) if (n.owner === s) see(-1 - n.id, n.u, n.sight ? tower8a(g, n) * (sm < 1 ? COND.heavyFog.tower : 1) : NODE_SIGHT * sm, n.v);
   if (n9 !== m.size) for (const [id, o] of m) if (o.st !== st) { // gone: its circle out of the count
     for (let row = o.r0; row <= o.r1; row++) { const w = row * FOG_NX; for (let i = o.a[row]; i <= o.b[row]; i++) if (--K.N[w + i] === 0) f.vis[w + i] = 0; }
@@ -2541,7 +2542,7 @@ function updateVision(g) {
     const reveal = MAP_2D ? (u, r, v) => { // v2.63: a circle of sight, a span per row
       for (let row = fogRow(v - r), r1 = fogRow(v + r); row <= r1; row++) { const y = FOG_Y0 + row * FOG_CELL + FOG_CELL / 2, dy = y - v; if (dy > r || dy < -r) continue; const dx = Math.sqrt(r * r - dy * dy), b = row * FOG_NX; for (let i = b + fogCol(u - dx), i1 = b + fogCol(u + dx); i <= i1; i++) vis[i] = 1; }
     } : (u, r) => { for (let i = cellOf(u - r), b = cellOf(u + r); i <= b; i++) vis[i] = 1; };
-    for (const e of g.ents) if (e.side === s && e.hp > 0) reveal(e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm, e.v);
+    for (const e of g.ents) if (e.side === s && e.hp > 0) reveal(e.u, (b8 && e.kind === 'u' ? sight8a(g, e.type) : sightOf(e)) * sm * (e.gb9 > g.t ? see9d(g, e) : 1), e.v);
     for (const n of g.nodes) if (n.owner === s) reveal(n.u, n.sight ? tower8a(g, n) * (sm < 1 ? COND.heavyFog.tower : 1) : NODE_SIGHT * sm, n.v); // v2.65: a watchtower sees further
     if (sm < 1) { // v2.72 (heavy fog): explored ground fades back to unexplored after COND.heavyFog.fade s out of sight
       const T = f.expT || (f.expT = new Float64Array(FOG_N).fill(g.t)), fade = COND.heavyFog.fade;
@@ -2800,7 +2801,7 @@ function updateBuilding(g, b, foes, dt) {
     const w = P(b.u + fxRand(-b.half, b.half), b.v + fxRand(-b.half, b.half), b.h * fxRand(0.3, 0.7));
     addPart(g, { x: w.x, y: w.y, vx: fxRand(-6, 6), vy: fxRand(-28, -14), life: fxRand(1, 1.8), size: fxRand(4, 7), smoke: true, grav: -6 });
   }
-  const gun = gun9c(g, b, d.gun && d.gun[b.tier]);
+  let gun = gun9c(g, b, d.gun && d.gun[b.tier]); if (b.gb9 > g.t) gun = dim9d(gun); // v3.27 (b9d): blinded by a Gnatcloud
   if (gun && !g.sides[b.side].hush) { // hush (v2.81): a Test Range side told not to fight back (never set in a match)
     if (b.cd > 0) b.cd -= dt;
     const { best } = acquire(g, b, gun, foes);
@@ -3168,7 +3169,7 @@ function navEject(u) { // put a ground unit standing on closed ground back on th
 const HOLD_PO = { o: 'hold' }; // v2.73: a direct side's unit without an order holds
 const RETREAT = { fire: false }; // v2.35 (audit): retreating units hold their fire; fire true restores the v2.34 rule (firing on the move)
 function updateUnit(g, u, foes, dt) {
-  const d = rwD(g, u.type); // v2.83: a batch 2b unit plays by its own definition in a game with b2b on (else UDEF's)
+  const d = u.gb9 > g.t ? dim9d(rwD(g, u.type)) : rwD(g, u.type); // v2.83: a batch 2b unit plays by its own definition in a game with b2b on (else UDEF's); v3.27 (b9d): half the reach inside an enemy Gnatcloud
   if (u.exT) { if (g.t < u.exT) { u.moving = false; u.tgt = 0; return; } exileEnd(g, u); } // v2.82: exiled by a Severance: frozen until it snaps back
   if (u.sw6) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v2.98 (b6h): inside a Ruinmaw
   if (u.tn7) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // v3.07 (b7a): tunnelling to a Relay
@@ -3216,7 +3217,7 @@ function updateUnit(g, u, foes, dt) {
   if (d.tunnel && ruinStep(g, u, d, side, dt, st, cs)) return; // v2.83: an AI's Ruinmaw on its way to, or at, its spot // v2.82: a Gorebore underground on its way, or erupting
   if (u.type === 'artillery') { // v2.82: the Artillery deploys before firing and packs up before moving
     const tb = cs && cs.want ? cs.want : cs && cs.only ? null : cs && cs.go && !cs.atk && best && best.side === NEUTRAL ? null : best;
-    if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t || (!!u.ex7 && sea7d(g) && !(u.ex7.at > g.t)), st === 'hold')) return; // v3.11 (b7d): an AI's Artillery packs up to walk out of the rising sea
+    if (artDeploy(g, u, d, tb, close, st === 'retreat' || st === 'move' || !!(cs && cs.run) || u.aiBack > g.t || (!!u.ex7 && (sea7d(g) || !!u.ex7.gn) && !(u.ex7.at > g.t)), st === 'hold')) return; // v3.11 (b7d): an AI's Artillery packs up to walk out of the rising sea
   }
   if (u.ex7 && ex7b(g, u, d, dt, sp)) return;
   if (R7C.on && g.x7b.rb.length && rub7c(g, u, d, st, best, side, dt, sp)) return; // v3.10 (b7c): clearing rubble (src/sim/rework-7c.js)
@@ -3236,6 +3237,7 @@ function updateUnit(g, u, foes, dt) {
   if (cs && cs.want) { best = cs.want; close = false; } // v2.76: a target order's target in reach comes first
   else if (cs && cs.only) { best = null; close = false; } // v3.19 (b8a): on its way to the player's target, past everything else
   else if (cs && cs.go && !cs.atk && best && best.side === NEUTRAL) best = null; // v2.77: on the move, relic guards are passed by (unless targeted)
+  const gc9 = d.gn6 && rwB9d(g); if (gc9) { if (gnat9d(g, u, d, side, st, cs, po, h8, home, dt, sp)) return; best = null; close = false; A.prey = null; } // v3.27 (b9d): the blinding Gnatcloud (src/sim/rework-9d.js)
   if (po && po.g && !h8) { // v3.19 (b8a): a guarding flyer lets go of a target that led it past its leash
     const far = (x, y) => Math.hypot(x - u.holdU, y - u.holdV) > B8A.leash + (d.range || 0);
     if (best && (d.gn6 || d.blink || d.bombRun) && far(best.u, best.v)) best = null;
@@ -3249,7 +3251,7 @@ function updateUnit(g, u, foes, dt) {
   // v2.87 (batch 4b): the AI's aims for Sovereigns, Brood Tyrants and Worldrenders; Leviathan runs, Worldrender landings, the AI's escorts and Voidcarriers
     if (!side.direct && !(cs && cs.want) && (best ? !d.lands || best.kind === 'b' : d.lands && !u.lnd && st !== 'retreat')) best = aim4b(g, u, d, best, foes); // an AI's Worldrender fights units in reach from the air, and picks the building it lands on
     if ((!h8 || u.lnd) && rw4bStep(g, u, d, side, st, cs, best, A, dt, sp)) return;
-  if ((u.r6 || u.hb6) && !h8 && (fire6i(g, u, d, side, st, cs, po, best, home, dt, sp))) return; // v2.99 (b6iresp): the reworked response (src/sim/rework-6i.js) // v2.97 (b6g): under fire from beyond its reach: charge or pull back (src/sim/rework-6g.js)
+  if ((u.r6 || u.hb6) && !h8 && !gc9 && (fire6i(g, u, d, side, st, cs, po, best, home, dt, sp))) return; // v2.99 (b6iresp): the reworked response (src/sim/rework-6i.js) // v2.97 (b6g): under fire from beyond its reach: charge or pull back (src/sim/rework-6g.js)
   if (st === 'retreat' && Math.abs(home - u.u) > 12) {
     if (!RETREAT.fire) { u.tgt = 0; u.chT = 0; }
     else if (best && u.cd <= 0) { fire(g, u, best, d); u.cd = d.cd * rand(0.9, 1.1); } // the v2.34 rule, for the tests' fixed replays
@@ -3266,7 +3268,7 @@ function updateUnit(g, u, foes, dt) {
   if (d.swap && !side.direct && u.pxG && !best && !A.prey && st !== 'retreat' && !(cs && cs.run) && pxGuard(g, u, d, dt, sp)) return; // v2.84: an AI's Parallax beside the unit it guards
   if (d.blink) { if (cs && cs.want) u.wwK = cs.want.id; else best = ww6g(g, u, d, best); } // v2.97 (b6g): a Wraithwing keeps its target through its hops (a target order's target is the one it keeps)
   if (d.tm6 && !h8 && talon6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Talonmaw's Snatch, Rend and dive (src/sim/rework-6i.js)
-  if (d.gn6 && !h8 && gnat6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Gnatcloud flies onto its target (its cloud does the damage)
+  if (d.gn6 && !gc9 && !h8 && gnat6i(g, u, d, best, A, side, st, cs, dt, sp)) return; // v2.99 (b6i): a Gnatcloud flies onto its target (its cloud does the damage)
   if (!best && d.melee && u.k6s) best = ring7best(g, u, d); // v3.07 (b7ring): a Skitterling or Mite on a big target's second ring strikes from there
   const act = !(u.phT > g.t) && !d.siege && !u.bur; // v2.82: a burrowed Gorebore doesn't fight // v2.37: a phased Wraithwing can't fire (P13); a Titan fires only when planted (P8)
   u.tgt = best && act ? best.id : 0;
@@ -3605,7 +3607,7 @@ function command(g, s, ids, o, a, b) {
   if (o === 'tunnel') return ctlTunnel(g, s, us);
   if (o === 'clear') { const r = clear7c(g, s, us, a); if (r.ok) { for (const e of us) e.tn = undefined; lg(g, s, 'O', 'sel', us.length, 'clear'); } return r; } // v3.10 (b7c): a tap on rubble (src/sim/rework-7c.js)
   const b8 = rwB8a(g); if (b8) for (const e of us) stop8a(e); // v3.19 (b8a): nothing a unit was doing on its own outlives a new order
-  for (const e of us) e.tn = undefined; // v2.83: any other order calls a unit on its way to a tunnel back
+  for (const e of us) { e.tn = undefined; if (e.gc9 || e.gs9) order9d(g, e); } // v3.27 (b9d): and lifts a settled Gnatcloud; v2.83: any other order calls a unit on its way to a tunnel back
   let T = null;
   if (o === 'go') {
     let u = a, v = b;
@@ -4535,7 +4537,7 @@ function damage1(g, e, amt, weapon, fromSide, src) {
   if (e.mkT > g.t) dmg *= markBonus(g, e, fromSide); // v2.86: marked by a batch 4a Astral Marksman
   if (e.wd6 === g.t && e.kind === 'u' && area6h(weapon)) dmg = ward6hCut(g, e, dmg); // v2.98 (b6h): a Chitin Warden's aura
   if (e.rn6T > g.t) dmg *= rendAmp6i(g, e, fromSide); // v2.99 (b6i): rent by a Talonmaw: more from Bloomhost
-  if (e.type === 'gnatcloud' && gnatCut6i(e, weapon)) dmg *= 1 - gnat6j(g, 'cut'); // v2.99 (b6i): a single-target hit barely thins a Gnatcloud
+  if (e.type === 'gnatcloud' && gnatCut6i(e, weapon)) dmg *= 1 - (rwB9d(g) ? B9D.gnat.cut : gnat6j(g, 'cut')); // v2.99 (b6i): a single-target hit barely thins a Gnatcloud
   if (e.cov && !noCover(weapon)) dmg *= 1 - TITAN.cover;
   if (e.type === 'hq' && g.x7b) dmg *= hq7b(g); // v3.08 (b7b): Stage 3, both HQs take more // v2.83: Last Fist infantry in a Titan's cover take less from ranged attacks
   const br = e.kind === 'u' && (b3 ? ud3 : UDEF[e.type]).brace, pre = dmg; // v2.85: a batch 3b Bastion has none
@@ -5098,7 +5100,8 @@ function rwShow(g, t) { // v2.94: with batch 6d's values on top (B6D.unit)
   const d = rwShow0(g, t), o = B6D.unit[t], c = !(B6F.undo(t)) ? B6E.cost[t] : null, /* v2.96 (b6f): v2.94's Axiarch prices */ u6 = B6E.unit[t]; // v2.95: batch 6e's Axiarch costs (B6E.cost) and the Riftstalker's shields (B6E.unit)
   const j6 = rw6jUnit(g || { rw: REWORK }, t); // v3.00: batch 6j's values
   const n9 = rw9cUnit(g || { rw: REWORK }, t); // v3.25: batch 9c's
-  return o || c || u6 || j6 || n9 ? Object.assign({}, d, o || {}, u6 || {}, c ? { cost: c } : {}, j6 || {}, n9 || {}) : d;
+  const nd = rw9dUnit(g || { rw: REWORK }, t); // v3.27: batch 9d's
+  return o || c || u6 || j6 || n9 || nd ? Object.assign({}, d, o || {}, u6 || {}, c ? { cost: c } : {}, j6 || {}, n9 || {}, nd || {}) : d;
 }
 function rwShow0(g, t) {
   if (RW3A_D[t]) return RW3A_D[t](g || { rw: REWORK }); // v2.84: batch 3a's four
@@ -6615,7 +6618,7 @@ const rw5bCount = (g, s, k, n) => { const side = g.sides[s]; if (!side) return; 
 // What one order of a type costs and takes in game g (the UI's cards and the AI read it; a brood in a b5b game)
 const trainCost = (g, t) => (t === 'skitterling') ? { c: broodCost(g), e: 0 } : t === 'razor6' ? Object.assign({}, B6I.razor.cost) : unitCost6(g, t); // v2.99 (b6i): a Razorwing flock // v2.95: batch 6e's Axiarch costs (unitCost6)
 const trainPop = (g, t) => (t === 'skitterling') ? UDEF.skitterling.pop * BROOD.n : UDEF[t].pop * flockN6i(t); // v2.99 (b6i): a flock's birds
-const trainTime = (g, t) => (t === 'skitterling') ? BROOD.time : (rw9cUnit(g, t) || {}).time || UDEF[t].time;
+const trainTime = (g, t) => (t === 'skitterling') ? BROOD.time : (rw9dUnit(g, t) || {}).time || (rw9cUnit(g, t) || {}).time || UDEF[t].time;
 function broodTrain(g, s, d, prods) {
   const side = g.sides[s], cost = broodCost(g), pop = d.pop * BROOD.n;
   if (d.max && unitCount(g, s, 'skitterling') >= d.max) return { ok: false, msg: `At most ${d.max} ${PLURAL.skitterling} at a time` };
@@ -7019,8 +7022,8 @@ B6E.unit = { riftstalker: { shp: 160 } };
 const rw6eUnit = (g, t) => B6E.unit[t] ? B6E.unit[t] : null;
 function rw6eSpawn(g, u) { const o = B6E.unit[u.type]; if (o && o.shp !== undefined) { u.shp = u.maxShp = o.shp; } }
 // Batch 6d's and 6e's per-game values for type t together (rwD's overlay), or null
-function rwOver6(g, t) { const a = rw6dUnit(g, t), c = rw6eCost(g, t), o = rw6eUnit(g, t), h = rw6hUnit(g, t), j = rw6jUnit(g, t); /* v2.98: batch 6h's (src/sim/rework-6h.js); v3.00: batch 6j's (src/sim/rework-6j.js) */ const n9 = rw9cUnit(g, t); /* v3.25: batch 9c's */ return c || o || h || j || n9 ? Object.assign({}, a || {}, o || {}, c ? { cost: c } : {}, h || {}, j || {}, n9 || {}) : a; }
-const unitCost6 = (g, t) => (rw9cUnit(g, t) || {}).cost || rw6eCost(g, t) || UDEF[t].cost; // what a unit of type t costs in game g (a brood aside: trainCost)
+function rwOver6(g, t) { const a = rw6dUnit(g, t), c = rw6eCost(g, t), o = rw6eUnit(g, t), h = rw6hUnit(g, t), j = rw6jUnit(g, t); /* v2.98: batch 6h's (src/sim/rework-6h.js); v3.00: batch 6j's (src/sim/rework-6j.js) */ const n9 = rw9cUnit(g, t); /* v3.25: batch 9c's */ const nd = rw9dUnit(g, t); /* v3.27: batch 9d's */ return c || o || h || j || n9 || nd ? Object.assign({}, a || {}, o || {}, c ? { cost: c } : {}, h || {}, j || {}, n9 || {}, nd || {}) : a; }
+const unitCost6 = (g, t) => (rw9dUnit(g, t) || {}).cost || (rw9cUnit(g, t) || {}).cost || rw6eCost(g, t) || UDEF[t].cost; // what a unit of type t costs in game g (a brood aside: trainCost)
 
 /* ---- b6elane: one army, one lane ---- */
 // Every LANE_AI.every s from aiLanes / aiLanes3 when no base attack is on (that branch already sends everything down one
@@ -8069,7 +8072,7 @@ Object.assign(BODY6H_A, { razor6: 'small', gnatcloud: 'medium', blightwing: 'med
 // Codex reads the new ones
 const rw6iText = (o, k, on) => { const d = Object.getOwnPropertyDescriptor(o, k), off = d.get ? null : d.value; Object.defineProperty(o, k, { get: () => on, enumerable: true, configurable: true }); };
 { const A = TREES_BH.techlab.A.steps, B = TREES_BH.techlab.B.steps;
-  rw6iText(A[2], 'short', 'Gnatclouds'); rw6iText(A[2], 'txt', 'Unlocks Gnatclouds: insect clouds that eat everything inside them, air and ground'); rw6iText(A[2], 'unlock', ['gnatcloud']);
+  rw6iText(A[2], 'short', 'Gnatclouds'); rw6iText(A[2], 'txt', 'Unlocks Gnatclouds: insect clouds that settle on a spot for 10 seconds: enemies inside see and shoot only half as far'); rw6iText(A[2], 'unlock', ['gnatcloud']);
   rw6iText(A[3], 'short', 'Blightwings'); rw6iText(A[3], 'txt', 'Unlocks Blightwings: spore moths whose blighted victims burst into Mites'); rw6iText(A[3], 'unlock', ['blightwing']);
   rw6iText(B[2], 'short', 'Talonmaws'); rw6iText(B[2], 'txt', 'Unlocks Talonmaws: raptors that snatch small units and rend big ones'); rw6iText(B[2], 'unlock', ['talonmaw']);
   rw6iText(B[3], 'short', 'Skywyrms'); rw6iText(B[3], 'txt', 'Unlocks Skywyrms: sky serpents whose acid wrecks buildings and whose tendrils drag down aircraft'); rw6iText(B[3], 'unlock', ['skywyrm']);
@@ -8110,7 +8113,8 @@ function update6i(g, dt) {
   const R2 = B6I.razor.r * B6I.razor.r, cap = Math.round(B6I.razor.max / B6I.razor.per);
   for (const L0 of FL6) for (const a of L0) { let n = 0; for (const b of L0) if (b !== a) { const du = b.u - a.u, dv = b.v - a.v; if (du * du + dv * dv <= R2) n++; } a.fl6N = Math.min(cap, n); }
   // Gnatclouds: everything hostile inside the cloud is eaten (clouds stack)
-  for (const c of G) {
+  if (rwB9d(g)) { if (G.length || g.gn9) { g.gn9 = 1; clouds9d(g, G, dt); } } // v3.27 (b9d): settled clouds blind (src/sim/rework-9d.js)
+  else for (const c of G) {
     if (g.sides[c.side].hush) continue;
     let n = 0;
     for (const e of g.ents) {
@@ -8151,7 +8155,7 @@ const A6I = { sp: 0 };
 // It hangs low over its target: ground weapons with splash or flame can target it, and it takes their hits as light armour
 function gnLow6i(e, def) { return e.type === 'gnatcloud' && def.hitsGround !== false && !!(def.splash > 0 || def.weapon === 'flame' || def.salvo || def.carpet); }
 function gnArm6i(weapon) { const m = DMG[weapon]; return m && m.air ? 'air' : 'light'; }
-const gnatCut6i = (e, weapon) => e.kind === 'u' && e.type === 'gnatcloud' && !area6h(weapon) && !A6I.sp;
+const gnatCut6i = (e, weapon) => e.kind === 'u' && e.type === 'gnatcloud' && !area6h(weapon) && !A6I.sp && !(e.gc9 && e.gc9.m === 2); // v3.27 (b9d): a resting cloud takes every shot in full
 
 /* ---- the Blightwing ---- */
 function cone6i(g, src, t, def) {
@@ -8299,7 +8303,7 @@ function aiScores6i(g, s, sc, c) {
   const turtle = theirs.length > 2 && theirs.filter(u => Math.abs(u.u - hqU(1 - s)) < 560).length / theirs.length > 0.6;
   const n = t => mine.filter(u => u.type === t).length;
   if (sc.razor6 !== undefined || canTrain(g, s, 'razor6')) sc.razor6 = 1.1 + air * 1.6 + comp.light * 0.3 + (g.t < 420 ? 0.4 : 0) + (antiAir < 0.45 ? 0.4 : 0) - (n('razor6') >= 12 ? 0.6 : 0);
-  if (canTrain(g, s, 'gnatcloud')) sc.gnatcloud = 1.1 + pack * 1.0 + comp.light * 0.5 + air * 1.2 - (n('gnatcloud') >= 6 ? 0.5 : 0);
+  if (canTrain(g, s, 'gnatcloud')) sc.gnatcloud = rwB9d(g) ? score9d(g, s, theirs, mine, fort) : 1.1 + pack * 1.0 + comp.light * 0.5 + air * 1.2 - (n('gnatcloud') >= 6 ? 0.5 : 0);
   if (canTrain(g, s, 'blightwing')) sc.blightwing = 1.3 + comp.light * 0.5 + comp.heavy * 0.4 + air * 0.4 + pack * 0.4 - antiAir * 0.3;
   if (canTrain(g, s, 'talonmaw')) sc.talonmaw = 1.2 + comp.light * 0.8 + comp.vehicle * 0.6 + comp.heavy * 0.3 - antiAir * 0.3;
   if (canTrain(g, s, 'skywyrm')) sc.skywyrm = 1.4 + (turtle ? 0.8 : 0.2) + Math.min(4, fort) * 0.2 + air * 0.5 - antiAir * 0.4 - (n('skywyrm') >= 3 ? 0.8 : 0);
@@ -11575,16 +11579,16 @@ REWORK.b9c = true; RW_KEYS.push('b9c');
 const rwB9c = g => !!(g && g.rw && g.rw.b9c);
 const rw9cUnit = (g, t) => rwB9c(g) && B9C.unit[t] || null;
 function rw9cSpawn(g, u) { const o = rw9cUnit(g, u.type); if (!o) return; if (o.hp !== undefined) u.hp = u.maxHp = o.hp; if (o.shp !== undefined) u.shp = u.maxShp = o.shp; }
-const vsB9c = (g, weapon, m) => rwB9c(g) && B9C.vsB[weapon] !== undefined && m ? B9C.vsB[weapon] : m;
-const GUN9C = new Map(); // the HQ's and Turrets' guns with the new damage, made once each
+const vsB9c = (g, weapon, m) => rwB9d(g) && B9D.vsB[weapon] !== undefined && m ? B9D.vsB[weapon] : rwB9c(g) && B9C.vsB[weapon] !== undefined && m ? B9C.vsB[weapon] : m;
+const GUN9C = new Map(), GUN9D = new Map(); // the HQ's and Turrets' guns with the new damage, made once each
 function gun9c(g, b, gun, fac = b.fac || (b.side >= 0 && g.sides ? g.sides[b.side].faction : 'lastfist')) { // fac: whose (a text names it; a building has its side)
-  if (!gun || !rwB9c(g)) return gun; const D = b.type === 'hq' ? B9C.hqGun : b.type === 'turret' ? B9C.turretGun[facOf(fac)] : null; if (!D) return gun;
-  let o = GUN9C.get(gun); if (!o) GUN9C.set(gun, o = Object.assign({}, gun, { dmg: D[b.tier] })); return o;
+  if (!gun || !rwB9c(g)) return gun; const d9 = rwB9d(g), M = d9 ? GUN9D : GUN9C, D = b.type === 'hq' ? d9 && B9D.hqGun || B9C.hqGun : b.type === 'turret' ? d9 && B9D.turretGun[facOf(fac)] || B9C.turretGun[facOf(fac)] : null; if (!D) return gun; // v3.27: batch 9d's first
+  let o = M.get(gun); if (!o) M.set(gun, o = Object.assign({}, gun, { dmg: D[b.tier] })); return o;
 }
 const rifle9c = g => { const o = rw9cUnit(g, 'rifle'); return o && o.hp ? o.hp : UDEF.rifle.hp; }; // Drilled Marines grow from the Marine's own health (round 1 left theirs at the old one)
-const bTime9c = (g, type, t) => rwB9c(g) && B9C.bTime[type] || t;
-const bHp9c = (g, type, v) => rwB9c(g) && B9C.bHp[type] && v ? Math.round(v * B9C.bHp[type]) : v;
-const sig9c = (g, block, k, v) => rwB9c(g) && B9C.sig[block][k] !== undefined ? B9C.sig[block][k] : v;
+const bTime9c = (g, type, t) => rwB9d(g) && B9D.bTime[type] || rwB9c(g) && B9C.bTime[type] || t;
+const bHp9c = (g, type, v) => rwB9d(g) && B9D.bHp[type] && v ? Math.round(v * B9D.bHp[type]) : rwB9c(g) && B9C.bHp[type] && v ? Math.round(v * B9C.bHp[type]) : v;
+const sig9c = (g, block, k, v) => rwB9d(g) && B9D.sig[block] && B9D.sig[block][k] !== undefined ? B9D.sig[block][k] : rwB9c(g) && B9C.sig[block][k] !== undefined ? B9C.sig[block][k] : v;
 const mnd9c = (g, k) => sig9c(g, 'mound', k, k === 'life' && !rwB9c(g) ? B6H.mite.life : MOUND[k]); // the Brood Mound's numbers
 const NEW9C = { rw: REWORK }; // what a new game would have: the texts' numbers
 /* Two signature buildings that never did what their cards say away from Classic (the diagnosis, step 2): both put their effect near the
@@ -11599,7 +11603,147 @@ function bunkerAt9c(b, s, n) {
   const p = at.find(q => Math.abs(q[1]) <= H && !(NAV.on && navShut(q[0], q[1]))) || [n.u - back, n.v];
   b.u = p[0]; b.v = p[1];
 }
-const beaconV9c = (g, v) => rwB9c(g) && MAP_2D ? v : clamp(v, -LANE_V, LANE_V);/* ---------- Batch 9a (v3.20), step 2: the AI's dials (docs/AI_SEARCH.md) ----------
+const beaconV9c = (g, v) => rwB9c(g) && MAP_2D ? v : clamp(v, -LANE_V, LANE_V);/* ---------- Batch 9d (v3.27, docs/BALANCE_AUDIT.md section 32): the blinding Gnatcloud, varied openings, the balance follow-up ----------
+   One switch, REWORK.b9d (rwB9d), stored per game in g.rw, on by default, with a Test Range switch ("Batch 9d"). Off: v3.26 exactly.
+   B9D holds every number, the old value beside it, in B9C's shape (src/sim/rework-9c.js): what stands here goes on top of B9C.
+
+   The Gnatcloud (the owner's approved redesign): a blinding cloud instead of an eating one. It flies to a spot and settles there for
+   gnat.set s: enemy units, Turrets and bunkers within gnat.r see and shoot only gnat.blind as far (melee reach and the HQ's gun are not
+   changed), and it bites a little. Clouds don't stack: an enemy is bitten by one cloud and blinded once however many cover it. Then it
+   rests for gnat.rest s: it can't settle, and single shots, which barely thin it otherwise, hit it in full. Blasts always do.
+   u.gc9: absent = ready; { m: 1, t } settled until t; { m: 2, t } resting until t (ru, rv: where an AI's cloud rests).
+   u.gs9: the spot a ready cloud is heading for [u, v]. e.gb9: an enemy is blinded until then; e.gz9: since when; e.gc: the cloud's middle. */
+const B9D = {
+  gnat: { r: 75, set: 10, rest: 15, blind: 0.5, dps: 3, cut: 0.7, hold: 0.25, near: 8, look: 260, out: [4, 2, 0.8] }, // r 40 before, dps 3.075; cut: a single shot's loss while it flies or is settled, 0.5 before; out: how long an Easy, Normal and Hard AI's unit takes to start walking out
+  unit: {
+    gnatcloud: { hp: 320, speed: 80, /* 220, 55: it died on the way in (audit/sim/cloud9d.js) */ get desc() { const K = B9D.gnat; return `A blinding cloud of insects. Send it at a spot and it settles there for ${K.set} seconds: enemy units, Turrets and bunkers inside it see and shoot only half as far, and are bitten a little. Clouds do not stack. Then it rests for ${K.rest} seconds, when every shot hurts it in full; blasts and splash always do.`; } },
+  },
+  vsB: {}, hqGun: null, turretGun: {}, bTime: {}, bHp: {}, sig: {},
+};
+REWORK.b9d = true; RW_KEYS.push('b9d');
+const rwB9d = g => !!(g && g.rw && g.rw.b9d);
+const rw9dUnit = (g, t) => rwB9d(g) && B9D.unit[t] || null;
+function rw9dSpawn(g, u) { const o = rw9dUnit(g, u.type); if (!o) return; if (o.hp !== undefined) u.hp = u.maxHp = o.hp; if (o.shp !== undefined) u.shp = u.maxShp = o.shp; }
+
+/* ---- what a blinded enemy can do ---- */
+const blind9d = (g, e) => e.gb9 > g.t; // never set with b9d off
+const BLIND9D = new WeakMap(); // a definition's blinded copy, made once
+function dim9d(d) { // a unit's definition or a building's gun with half the reach
+  if (!d || d.melee || !d.range) return d;
+  let o = BLIND9D.get(d); if (!o) { const k = B9D.gnat.blind; o = Object.assign({}, d, { range: d.range * k }); if (d.airRange) o.airRange = d.airRange * k; if (d.siege) o.siege = Object.assign({}, d.siege, { reach: d.siege.reach * k }); BLIND9D.set(d, o); }
+  return o;
+}
+const see9d = (g, e) => blind9d(g, e) ? B9D.gnat.blind : 1;
+
+/* ---- the clouds' tick (from update6i, before the units move) ---- */
+const gn9 = (g, s) => g.sides[s].gn9 || (g.sides[s].gn9 = { set: 0, blind: 0, bite: 0 }); // counters: settles, enemy-seconds blinded, damage bitten
+function clouds9d(g, G, dt) {
+  const K = B9D.gnat;
+  for (const c of G) {
+    const S = c.gc9; if (!S) continue;
+    if (g.t >= S.t) { if (S.m === 1) rest9d(g, c); else c.gc9 = undefined; continue; }
+    if (S.m !== 1 || g.sides[c.side].hush) continue;
+    const C = gn9(g, c.side); let n = 0;
+    for (const e of g.ents) {
+      if (e.side === c.side || e.side === NEUTRAL || e.hp <= 0 || e.gone || Math.abs(e.u - c.u) > K.r + (e.half || 0)) continue;
+      if (Math.hypot(e.u - c.u, e.v - c.v) - (e.kind === 'b' ? e.half : 0) > K.r) continue;
+      if (e.type !== 'hq') { if (!blind9d(g, e)) e.gz9 = g.t; e.gb9 = g.t + K.hold; e.gc = [c.u, c.v]; }
+      if (e.gt9 === g.t || e.shielded) continue; // one cloud's bite at a time
+      e.gt9 = g.t; damage(g, e, K.dps * dt * (sideBuff(g, c.side) ? NANO.dmg : 1) * outMul(g, c), 'gnat6', c.side, null); n++;
+    }
+    if (n) { c.lastAct = g.t; c.gnT6 = g.t; C.blind += dt * n; C.bite += K.dps * dt * n; sw6i(g, c.side).gnat += K.dps * dt * n; }
+  }
+  if (Math.floor(g.t * 4) !== Math.floor((g.t - dt) * 4)) walk9d(g);
+}
+function rest9d(g, c) { c.gc9 = { m: 2, t: g.t + B9D.gnat.rest }; c.gs9 = undefined; }
+function settle9d(g, u) { u.gc9 = { m: 1, t: g.t + B9D.gnat.set }; u.gs9 = undefined; u.moving = false; gn9(g, u.side).set++; }
+// A new order from the player lifts a settled cloud at once (and it rests); a resting one keeps resting (command)
+function order9d(g, e) { if (e.gc9 && e.gc9.m === 1) rest9d(g, e); e.gs9 = undefined; }
+
+// What blinding e is worth: its price, mostly for long guns; nothing for what fights hand to hand
+function worth9d(g, e) {
+  if (e.kind === 'b') { const G = bdOf(e).gun; return e.built && e.type !== 'hq' && G && G[e.tier] ? 3 : 0; }
+  const d = UDEF[e.type]; if (!d.weapon) return 0.2;
+  return (d.cost.c + d.cost.e) / 100 * (d.melee || d.range < 60 ? 0.12 : d.minRange ? 2 : d.range >= 200 ? 1.5 : 1);
+}
+// The best spot for cloud u within R of (cu, cv): centred on the visible enemy whose neighbourhood is worth most, leaving out what
+// another cloud of its side covers or is on its way to. null: nothing worth min
+function spot9d(g, u, cu, cv, R, min) {
+  const r = B9D.gnat.r, own = g.ents.filter(e => e.kind === 'u' && e.type === 'gnatcloud' && e.side === u.side && e !== u && e.hp > 0).map(e => e.gc9 && e.gc9.m === 1 ? [e.u, e.v] : e.gs9).filter(Boolean);
+  const F = [];
+  for (const e of g.ents) {
+    if (e.side === u.side || e.side === NEUTRAL || e.hp <= 0 || e.gone || Math.abs(e.u - cu) > R || Math.hypot(e.u - cu, e.v - cv) > R || !visibleTo(g, u.side, e)) continue;
+    if (own.some(p => Math.hypot(p[0] - e.u, p[1] - e.v) <= r)) continue;
+    const w = worth9d(g, e); if (w) F.push([e, w]);
+  }
+  let best = null, bs = min, bi = 0;
+  for (const [c] of F) {
+    let n = 0; for (const [e, w] of F) if (Math.hypot(e.u - c.u, e.v - c.v) <= r + (e.kind === 'b' ? e.half : 0)) n += w;
+    n -= Math.hypot(c.u - u.u, c.v - u.v) / 400;
+    if (n > bs || (n === bs && best && c.id < bi)) { bs = n; bi = c.id; best = [c.u, c.v]; }
+  }
+  return best;
+}
+const covered9d = (g, u, p) => g.ents.some(e => e.kind === 'u' && e.type === 'gnatcloud' && e.side === u.side && e !== u && e.hp > 0 && e.gc9 && e.gc9.m === 1 && Math.hypot(e.u - p[0], e.v - p[1]) <= B9D.gnat.r * 0.8);
+/* Its part of a tick (updateUnit). true: done. false: it moves on as any unit of its side would, with nothing to attack.
+   A player's cloud: Attack at a spot = it flies straight there and settles; a tapped enemy = it settles over it; guarding, it settles by
+   itself on enemies worth it within its leash; Hold = only where it stands; Move and Retreat never settle. An AI's cloud goes for the
+   best spot near its own troops, and rests behind them. */
+function gnat9d(g, u, d, side, st, cs, po, h8, home, dt, sp) {
+  const K = B9D.gnat, S = u.gc9; u.tgt = 0; u.chT = 0;
+  if (side.hush) { u.moving = false; return true; }
+  if (S && S.m === 1) { u.moving = false; return true; } // settled: it stays
+  if (S) { // resting
+    if (po || g.range) return false;
+    if (!S.ru && g.t > S.t - K.rest + 0.1) { S.ru = clamp(u.u - dirOf(u.side) * 170, 20, L - 20); S.rv = u.v; }
+    if (S.ru && !u.p7 && st !== 'retreat' && (side.persona ? (u.u - home) * dirOf(u.side) > 60 : false)) { if (Math.hypot(S.ru - u.u, S.rv - u.v) > 8) moveToward(u, d, S.ru, S.rv, dt, sp); else u.moving = false; return true; }
+    return false;
+  }
+  if (h8) { if (!(u.gnP6 > g.t)) { u.gnP6 = g.t + 0.5; if (spot9d(g, u, u.u, u.v, K.r, 0.3) && !covered9d(g, u, [u.u, u.v])) settle9d(g, u); } u.moving = false; return true; }
+  if (cs && cs.chase) { // a tapped enemy
+    const T = cs.chase, dd = Math.hypot(T.u - u.u, T.v - u.v) - (T.kind === 'b' ? T.half : 0);
+    if (dd > K.near) { moveToward(u, d, T.u, T.v, dt, sp); return true; }
+    if (!covered9d(g, u, [u.u, u.v])) settle9d(g, u); u.moving = false; return true;
+  }
+  if (cs && cs.go && cs.atk) { // an attack-move: straight to the spot, then it settles
+    if (Math.hypot(cs.go[0] - u.u, cs.go[1] - u.v) > 14) { moveToward(u, d, cs.go[0], cs.go[1], dt, sp); return true; }
+    if (!covered9d(g, u, [u.u, u.v])) { ctlStay(g, u, u.u, u.v); settle9d(g, u); return true; } return false;
+  }
+  if (cs && (cs.run || cs.go) || st === 'move' || st === 'retreat' && Math.abs(home - u.u) > 160) return false;
+  if (!(u.gnP6 > g.t)) {
+    u.gnP6 = g.t + 0.5;
+    const guard = po && po.g; let p = guard ? spot9d(g, u, u.holdU, u.holdV, B8A.leash + K.r, 0.8) : spot9d(g, u, u.u, u.v, K.look, side.persona ? 1.5 : 0.5);
+    if (p && !po && side.persona && !g.ents.some(e => e.kind === 'u' && e.side === u.side && e.hp > 0 && e.type !== 'gnatcloud' && UDEF[e.type].weapon && Math.hypot(e.u - p[0], e.v - p[1]) <= 330)) p = null; // its army must be near enough to use it
+    u.gs9 = p || undefined;
+  }
+  if (!u.gs9) return false;
+  if (Math.hypot(u.gs9[0] - u.u, u.gs9[1] - u.v) <= K.near) { settle9d(g, u); return true; }
+  moveToward(u, d, u.gs9[0], u.gs9[1], dt, sp); return true;
+}
+/* An AI's ranged units walk out of an enemy cloud, after its difficulty's reaction time, unless they have something in reach where they
+   stand (a player's units are never moved: the player moves them). Artillery packs up first (ex7.gn, artDeploy). */
+function walk9d(g) {
+  for (const u of g.ents) {
+    if (u.kind !== 'u' || !(u.gb9 > g.t) || u.hp <= 0 || u.side < 0 || u.side > 1 || u.ex7 || u.siege || u.lt || u.leaping || u.bur || u.gone) continue;
+    const side = g.sides[u.side]; if (side.direct || side.bot || !side.persona) continue;
+    const d = UDEF[u.type]; if (d.melee || !d.weapon) continue;
+    const T = u.tgt ? ctlEnt(g, u.tgt) : null; if (T && T.hp > 0 && T.type !== 'gnatcloud') continue; // shooting at the cloud itself is no reason to stay
+    const lab = aiDiff(g, u.side).label, wait = B9D.gnat.out[lab === 'Hard' ? 2 : lab === 'Easy' ? 0 : 1]; if (g.t - u.gz9 < wait) continue;
+    const c = u.gc, R = B9D.gnat.r + 16, H = MAP_2D ? MAP.size.h / 2 - 16 : LANE_V; let best = null, bs = 1e9;
+    for (let i = 0; i < 12; i++) { // the nearest way out over open ground, its own side of the cloud first
+      const a = i * Math.PI / 6, x = c[0] + Math.cos(a) * R * dirOf(u.side), y = c[1] + Math.sin(a) * R; if (x < 8 || x > L - 8 || Math.abs(y) > H || (!d.air && NAV.on && navShut(x, y))) continue;
+      const sc = Math.hypot(x - u.u, y - u.v) + (Math.cos(a) > 0.3 ? 40 : 0); if (sc < bs) { bs = sc; best = [x, y]; }
+    }
+    if (best) u.ex7 = { u: best[0], v: best[1], t: g.t + 6, gn: 1 };
+  }
+}
+// The AI's wish for one (aiScores6i): long guns, Turrets and clumps to blind; three are enough to keep one always settled
+function score9d(g, s, theirs, mine, fort) {
+  let v = 0, r = 0; for (const u of theirs) { const d = UDEF[u.type], c = (d.cost.c + d.cost.e) * u.w; v += c; if (d.weapon && !d.melee && d.range >= 60) r += c * (d.minRange || d.range >= 200 ? 1.5 : 1); }
+  const n = mine.filter(u => u.type === 'gnatcloud').length;
+  return 0.8 + (v ? r / v : 0.4) * 1.4 + Math.min(3, fort) * 0.2 + aiPack(theirs) * 0.4 - (n >= 3 ? 1.6 : n * 0.35);
+}
+/* ---------- Batch 9a (v3.20), step 2: the AI's dials (docs/AI_SEARCH.md) ----------
    Everything that makes one AI player play unlike another, as one flat set of named settings: dialsOf(kind, difficulty) is today's AI
    (its personality and difficulty as dial settings, read from the constants each rule has always used), dial9(g, s) is what side s
    plays by. The rules read dial9; with today's settings they decide exactly what they decided before (tests/ai-dials.test.js, and every
@@ -11617,6 +11761,8 @@ const OPEN9 = {
   pressure: ['barracks', 'refinery', 'barracks', 'factory', 'habitat', 'refinery', 'reactor', 'techlab'],
   tech: ['refinery', 'barracks', 'refinery', 'reactor', 'techlab', 'habitat', 'factory', 'refinery'],
   armor: ['refinery', 'barracks', 'refinery', 'factory', 'reactor', 'habitat', 'factory', 'refinery'],
+  balanced: ['refinery', 'barracks', 'refinery', 'refinery', 'reactor', 'habitat', 'factory', 'techlab'], // v3.27 (batch 9d): units before the second Refinery
+  army: ['barracks', 'refinery', 'refinery', 'refinery', 'habitat', 'reactor', 'factory', 'techlab'], // v3.27: units before any Refinery, as a rush
 };
 // First upgrades by name (the common order AI_UPG follows them)
 const UPG9 = {
@@ -11773,9 +11919,10 @@ function set9b(X, label, own2) { // own2: a faction's own Normal settings on top
 function pick9b(g, s, named, who) {
   if (!rwB9b(g) || !g.sides[s].persona) return;
   const fac = facOf(g.sides[s].faction), R = ROSTER9[fac], label = aiDiff(g, s).label; if (!R || (named && !who)) return;
-  const k = who || side6Persona(g, s, () => pickOne(Object.keys(R))), X = roster9c(g, fac, k); if (!X) throw new Error(`no ${fac} personality ${k}`);
-  useDials9(g, s, set9b(X, label, rwB9c(g) ? NORM9C[fac] : null));
-  g.sides[s].persona.who9 = k;
+  const [w9, op9] = who ? who.split(':') : [], k = w9 || side6Persona(g, s, () => pickOne(Object.keys(R))); let X = roster9c(g, fac, k); if (!X) throw new Error(`no ${fac} personality ${k}`); // who (v3.27): 'armor', or 'armor:greedy' with its opening named (the harness)
+  const op = rwB9d(g) ? op9 || roll9d(g, s, fac, k) : null; if (op) X = open9d(X, op);
+  useDials9(g, s, set9b(X, label, rwB9d(g) ? NORM9D : rwB9c(g) ? NORM9C[fac] : null));
+  g.sides[s].persona.who9 = k; if (op) g.sides[s].persona.op9 = op;
 }
 
 /* v3.25 (batch 9c, REWORK.b9c): the AI's settings for the new numbers (step 5; docs/AI_SEARCH.md "9c"): a personality here plays these dials instead of ROSTER9's, every
@@ -11797,6 +11944,25 @@ const AI9C = {
    tier 3, which Normal may not have before t3At, so it stood at 28 army size with 3,000+ credits banked while Easy had 44 to 60. room2: tier 2
    is enough until then. The owner allowed one change, to Axiarch Normal only; the others' Normal has the same wait (KNOWN_ISSUES.md). */
 const NORM9C = { axiarchs: { room2: true } };
+/* v3.27 (batch 9d, REWORK.b9d): varied openings. In v3.25 every personality but the two Turtles opened with three Refineries. Now each
+   rolls one of two or three openings a match (its own seeded stream), by the weights in OPENS9D: the Aggressor mostly army first, the
+   Economist mostly greedy, the others a mix, so no faction opens one way in more than about half its matches. An opening is a building
+   order and how much army it wants in the first minutes; everything else of the personality stays (persona.op9: which it was).
+   NORM9D: every faction's Normal gets 9c's army-limit fix (room2), Axiarch Normal's only before. */
+const MIX9D = { greedy: 45, balanced: 30, army: 25 };
+const OPENS9D = {
+  lastfist: { aggressor: { army: 60, balanced: 40 }, turtle: { fort: 60, balanced: 40 }, armor: MIX9D, siege: MIX9D, combined: MIX9D, boomer: { greedy: 60, balanced: 40 } },
+  bloomhost: { trickster: MIX9D, armor: MIX9D, swarm: { greedy: 30, balanced: 30, army: 40 }, combined: MIX9D },
+  axiarchs: { turtle: { fort: 60, balanced: 40 }, economist: { greedy: 75, balanced: 25 }, trickster: MIX9D, air: MIX9D, combined: MIX9D },
+};
+const SET9D = { greedy: { opening: 'greedy' }, fort: { opening: 'fort' }, balanced: { opening: 'balanced', earlyArmy: 0.65, armyFirst: true }, army: { opening: 'army', earlyArmy: 1, armyFirst: true, contestAt: 75 } };
+const NAME9D = { greedy: 'greedy', balanced: 'balanced', army: 'early army', fort: 'Turrets first' };
+function roll9d(g, s, fac, who) {
+  const W = OPENS9D[fac][who], K = Object.keys(W); let x = side6Persona(g, s, () => simRnd()) * K.reduce((a, k) => a + W[k], 0);
+  for (const k of K) if ((x -= W[k]) < 0) return k; return K[0];
+}
+const open9d = (X, op) => ({ base: X.base, set: { ...X.set, ...SET9D[op] } });
+const NORM9D = { room2: true };
 const roster9c = (g, fac, who) => ROSTER9[fac][who] && rwB9c(g) && AI9C[fac][who] || ROSTER9[fac][who]; // who's settings in this match
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
@@ -17750,10 +17916,10 @@ function dRazor6(c, T, u) {
 /* ---- the Gnatcloud: particles ---- */
 const GN6_N = 46;
 function dGnat6(c, T, u) {
-  const t = (u.anim || 0) + (u.id || 0) * 0.37, R = 21, hot = u.gnT6 != null && VFX.g && VFX.g.t - u.gnT6 < 0.2;
+  const t = (u.anim || 0) + (u.id || 0) * 0.37, S = u.gc9, tired = !!S && S.m === 2, R = tired ? 12 : S ? 26 : 21, hot = !tired && u.gnT6 != null && VFX.g && VFX.g.t - u.gnT6 < 0.2; // v3.27 (b9d): resting, a tight dull ball; settled, spread out (drawCloud9d draws the rest of it)
   c.save(); // v3.06 (batch 6l): no glowing haze behind the swarm; its specks carry the team colour, bigger and solid
   for (let i = 0; i < GN6_N; i++) { // each speck orbits its own small loop inside the cloud
-    const a = i * 2.39996, r0 = R * Math.sqrt((i + 0.5) / GN6_N), sp = 2.2 + (i % 5) * 0.6, ph = t * sp + i;
+    const a = i * 2.39996, r0 = R * Math.sqrt((i + 0.5) / GN6_N), sp = (tired ? 0.7 : 1) * 2.2 + (i % 5) * 0.6, ph = t * sp + i;
     const x = Math.cos(a) * r0 + Math.cos(ph) * 3.2, y = -6 + Math.sin(a) * r0 * 0.58 + Math.sin(ph * 1.3) * 2.4;
     c.fillStyle = i % 3 === 0 ? (hot ? '#fff' : T.light) : i % 3 === 1 ? T.main : '#20141b';
     const s = i % 4 === 0 ? 2.6 : 2; if (i % 3 !== 2) { c.fillStyle = OUTL; c.fillRect(x - s / 2 - 0.4, y - s / 2 - 0.4, s + 0.8, s + 0.8); c.fillStyle = i % 3 === 0 ? (hot ? '#fff' : T.light) : T.main; } c.fillRect(x - s / 2, y - s / 2, s, s);
@@ -17865,9 +18031,29 @@ function drawSpew6(c, p, a, b) {
   c.restore();
 }
 
+/* ---- v3.27 (batch 9d): the blinding cloud. Settled: a flat team-colour patch with a crisp dashed edge exactly where it blinds, insects all
+   over it and an arc that runs down its 10 s. Resting: a small grey arc that fills as it gets ready. Blinded: a struck-out eye. ---- */
+function blindMark9d(c, x, y) {
+  c.save(); c.translate(x, y); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-6, 0); c.quadraticCurveTo(0, -5.5, 6, 0); c.quadraticCurveTo(0, 5.5, -6, 0); c.closePath(); c.fillStyle = '#f4f1e6'; c.fill(); c.strokeStyle = OUTL; c.lineWidth = 1.4; c.stroke();
+  c.fillStyle = OUTL; c.beginPath(); c.arc(0, 0, 1.9, 0, 7); c.fill();
+  c.strokeStyle = OUTL; c.lineWidth = 3.6; c.beginPath(); c.moveTo(-5.5, 5); c.lineTo(5.5, -5); c.stroke(); c.strokeStyle = '#ff5a4d'; c.lineWidth = 1.8; c.stroke(); c.restore();
+}
+function drawCloud9d(c, g, u, w, t) {
+  const S = u.gc9, T = TEAM[u.side], K = B9D.gnat; if (!S) return;
+  if (S.m === 2) { const k = clamp(1 - (S.t - t) / K.rest, 0, 1); c.save(); c.lineWidth = 2.4; c.strokeStyle = OUTL; c.beginPath(); c.arc(w.x, w.y - u.z + 12, 6, 0, 7); c.stroke(); c.lineWidth = 1.6; c.strokeStyle = '#aab0bd'; c.beginPath(); c.arc(w.x, w.y - u.z + 12, 6, -1.57, -1.57 + k * 6.283); c.stroke(); c.restore(); return; }
+  const R = K.r * US, k = clamp((S.t - t) / K.set, 0, 1), a = u.anim || 0;
+  c.save(); c.globalAlpha = 0.2; c.fillStyle = T.main; c.beginPath(); c.ellipse(w.x, w.y, R, R * DY, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+  c.strokeStyle = OUTL; c.lineWidth = 3; c.beginPath(); c.ellipse(w.x, w.y, R, R * DY, 0, -1.57, -1.57 + k * 6.283); c.stroke(); c.strokeStyle = T.light; c.lineWidth = 1.6; c.setLineDash([7, 5]); c.beginPath(); c.ellipse(w.x, w.y, R, R * DY, 0, -1.57, -1.57 + k * 6.283); c.stroke(); c.setLineDash([]);
+  for (const col of [OUTL, T.main]) { c.fillStyle = col; const e = col === OUTL ? 0.5 : 0; for (let i = 0; i < 64; i++) { const b = i * 2.39996, r = Math.sqrt((i + 0.5) / 64) * 0.94, ph = a * (2 + (i % 5) * 0.5) + i, s = i % 3 ? 2 : 2.6; c.fillRect(w.x + Math.cos(b) * r * R + Math.cos(ph) * 4 - s / 2 - e, w.y - 5 - (i % 7) * 2 + Math.sin(b) * r * R * DY + Math.sin(ph * 1.3) * 3 - s / 2 - e, s + e * 2, s + e * 2); } }
+  c.restore();
+  for (const b of g.ents) if (b.kind === 'b' && b.gb9 > t && b.gc && b.gc[0] === u.u && b.gc[1] === u.v) { const p = P(b.u, b.v, b.h || 40); blindMark9d(c, p.x, p.y - 12); }
+}
 /* ---- on a unit (drawUnit): the prey in a Talonmaw's talons, a tendril, Blight's spores, a Rend scar, a Gnatcloud's ground haze ---- */
 function drawUnit6i(c, g, u, w, t) {
-  if (u.type === 'gnatcloud') { const T = TEAM[u.side]; c.save(); c.globalAlpha = 0.14; c.fillStyle = T.main; c.beginPath(); c.ellipse(w.x, w.y, B6I.gnat.r * US, B6I.gnat.r * DY * US, 0, 0, 7); c.fill(); c.restore(); }
+  if (u.gb9 > t) blindMark9d(c, w.x, w.y - u.z - (UVIS[u.type] ? UVIS[u.type].h : UDEF[u.type].h) * US * 1.15 - 9); // v3.27 (b9d): blinded
+  if (u.type === 'gnatcloud' && rwB9d(g)) drawCloud9d(c, g, u, w, t);
+  else if (u.type === 'gnatcloud') { const T = TEAM[u.side]; c.save(); c.globalAlpha = 0.14; c.fillStyle = T.main; c.beginPath(); c.ellipse(w.x, w.y, B6I.gnat.r * US, B6I.gnat.r * DY * US, 0, 0, 7); c.fill(); c.restore(); }
   if (u.snV6) { const V = ctlEnt(g, u.snV6); if (V && V.sn6 && V.hp > 0) { // the prey hanging in the talons, shrinking as it is eaten
     const k = Math.max(0.35, V.hp / V.maxHp), y = w.y - u.z + 10 * US;
     c.save(); c.translate(w.x + u.face * 8 * US, y); c.rotate(u.face * 0.5 + Math.sin(t * 9 + u.id) * 0.15); c.scale(u.face * US * 0.65 * (0.6 + 0.4 * k), US * 0.65 * (0.6 + 0.4 * k)); c.translate(0, 12);
@@ -21445,7 +21631,7 @@ function resizeMain() {
   V.cw = r.width; V.ch = r.height;
   V.ft = hud.bottom - r.top; V.fb = tray.top - r.top;
   // Fit the base and battle lanes between the top bar and the card tray
-  V.S0 = clamp((V.fb - V.ft) / (Y_BOT - Y_TOP), 0.5, 1.2);
+  V.S0 = document.body.classList.contains('trange') ? clamp((V.fb - V.ft) / 266, 0.55, 1.35) : clamp((V.fb - V.ft) / (Y_BOT - Y_TOP), 0.5, 1.2); // batch 9d: the Test Range keeps its own bars, so its view stays as it was
   V.S = V.S0 * V.zoom;
   V.A = V.fb;
   clampCam();
@@ -21659,7 +21845,7 @@ const UNIT_TIPS = {
   // v2.99 (batch 6i, REWORK.b6i): the Bloomspire's five (numbers read live)
   const I = B6I;
   def('razor6', () => [`Aircraft and raids: one order is a flock of ${I.razor.n} (${I.razor.cost.c} credits, ${I.razor.cost.e} energy); each bird dives on ground units and aircraft (${txX(DMG.talon6.air)} damage to aircraft) and flies ${txP(I.razor.per)} faster for every other Razorwing near it, up to +${txP(I.razor.max)}`, 'Splash anti-air, Turrets and Maws; one bird alone dies fast']);
-  def('gnatcloud', () => [`Clumps and aircraft: it settles over its target and every enemy inside its ${txN(I.gnat.r)} radius (units, aircraft and buildings) takes ${txN(gnat6j(game || { rw: REWORK }, 'dps'))} a second; clouds stack; single-target shots do ${txP(gnat6j(game || { rw: REWORK }, 'cut'))} less to it` /* v3.00: batch 6j's value (gnat6j) */, 'Area damage: splash, flames, blasts, chain beams']);
+  def('gnatcloud', () => rwB9d(game || { rw: REWORK }) ? [`Ranged units, Artillery and Turrets: send it at a spot with Attack. It settles there for ${txN(B9D.gnat.set)} s and every enemy within ${txN(B9D.gnat.r)} sees and shoots only half as far. Go in while they are blind. Clouds don't stack: use a second one when the first rests`, `Walk out of it; shoot it in the ${txN(B9D.gnat.rest)} s it rests; splash and flames hurt it at any time`] : [`Clumps and aircraft: it settles over its target and every enemy inside its ${txN(I.gnat.r)} radius (units, aircraft and buildings) takes ${txN(gnat6j(game || { rw: REWORK }, 'dps'))} a second; clouds stack; single-target shots do ${txP(gnat6j(game || { rw: REWORK }, 'cut'))} less to it` /* v3.00: batch 6j's value (gnat6j) */, 'Area damage: splash, flames, blasts, chain beams']);
   def('blightwing', () => [`Behind the army: every ${txN(UDEF.blightwing.cd)} s a spore cone (range ${txN(I.blight.range)}, ${txN(I.blight.deg)}°) does ${txN(I.blight.dmg)} to enemy ground units, aircraft and buildings and blights the units for ${txN(I.blight.dur)} s; a blighted enemy that dies bursts into ${txN(I.blight.mites)} Mites for you (within the cap of ${txN(B6H.mite.cap)})`, 'Fast anti-air that reaches it; it is slow to fire']);
   def('talonmaw', () => [`Small units and vehicles: Snatch (every ${txN(I.talon.sCd)} s) lifts a small ground unit out of the fight and eats it (${txN(I.talon.sDps)} a second; a kill heals it up to ${txP(I.talon.cap)} of its health; ${txP(I.talon.drop)} of its health in damage makes it drop the prey, stunned); Rend (every ${txN(I.talon.rCd)} s) dives on a bigger unit for ${txN(I.talon.rDmg)} and it takes ${txP(I.talon.amp)} more from Bloomhost for ${txN(I.talon.rDur)} s`, 'Focused anti-air; it must close to claw']);
   def('skywyrm', () => [`Sieges and aircraft: its lobbed acid spew (range ${txN(UDEF.skywyrm.range)}, every ${txN(UDEF.skywyrm.cd)} s) does ${txN(UDEF.skywyrm.dmg)} in a ${txN(UDEF.skywyrm.splash)} radius, ${txX(I.wyrm.bmul)} to buildings and Turrets; every ${txN(I.wyrm.tCd)} s a tendril drags an aircraft within ${txN(I.wyrm.tR)} to its jaws for ${txN(I.wyrm.bite)}; its jaws bite anything beside it for ${txN(I.wyrm.jDmg)} a second`, 'Interceptors and massed anti-air; it is slow: escort it']);
@@ -24368,7 +24554,7 @@ function trVfxUse(k) {
 }
 
 // v2.82: a row's rework switches (REWORK's for a setup saved before them)
-const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners'], ['b9b', 'Batch 9b AI'], ['fixTap', 'Tap-target fix'], ['b9c', 'Batch 9c balance']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
+const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners'], ['b9b', 'Batch 9b AI'], ['fixTap', 'Tap-target fix'], ['b9c', 'Batch 9c balance'], ['b9d', 'Batch 9d']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
 // v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
@@ -25012,7 +25198,8 @@ $('tutSkipC').addEventListener('click', tutSkipChapter);
 CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>Hands-on lessons in a practice match as ${factionName('lastfist')}. You can't lose, every step can be skipped, and any chapter can be played or replayed at any time.</p>` +
   TUT_CH.map((C, i) => `<div class="cxch${D[C.key] ? ' done' : ''}" id="cx-tut-${C.key}"><span class="ck" aria-label="${D[C.key] ? 'Completed' : 'Not played'}">${D[C.key] ? '✓' : ''}</span><div class="cxct"><b>${i + 1}. ${cxEsc(C.name)}</b><small>${cxEsc(C.blurb)}</small></div><button class="cxplay" data-tut="${i}">Play</button></div>`).join('') +
   `<h3 id="cx-menus">Menus</h3><p>The main menu lists the game's modes: <b>Campaign</b> and <b>Multiplayer</b> (coming soon), <b>Military Command</b>, <b>Solo Op</b> and <b>Settings</b>. <b>Military Command</b> is this strategy game: pick the difficulty, your faction and the opponent's, then <b>Play</b> (the map, start side and colour come next), or open the <b>Test Range</b> or this <b>Codex</b>. A saved match is resumed there too (<b>Resume match</b>).</p>` + // v3.13 (batch 7e)
-  (`<h3 id="cx-ai9">AI personalities</h3><p>Each match the computer picks one way to play at random from its faction's list and keeps it. You aren't told which: scout, and the end screen names it (<b>You faced</b>). ${FACTION_KEYS.filter(k => ROSTER9[facOf(k)]).map(k => `<b>${factionName(k)}</b>: ${Object.keys(ROSTER9[facOf(k)]).map(w => WHO9[w].replace('The ', '').replace(' Commander', '')).join(', ')}.`).join(' ')} Easy and Normal play the same plans, but field smaller armies, upgrade less, react more slowly and make more mistakes. No difficulty gets extra money, stronger units or a view through the fog.</p>`) + // v3.21 (batch 9b)
+  (`<h3 id="cx-gnat9">Blinding clouds</h3><p>A Bloomhost <b>Gnatcloud</b> flies to a spot and settles there for ${B9D.gnat.set} seconds. Enemy units, Turrets and bunkers inside its ring see and shoot only half as far (a struck-out eye marks them); fighting hand to hand and an HQ's gun are not affected. Two clouds on one spot do no more than one. Yours: select it, tap <b>Attack</b>, then the spot. Theirs: walk your units out of the ring, use splash damage, or shoot the cloud while it rests for ${B9D.gnat.rest} seconds afterwards.</p>`) +
+  (`<h3 id="cx-ai9">AI personalities</h3><p>Each match the computer picks one way to play at random from its faction's list and keeps it. You aren't told which: scout, and the end screen names it (<b>You faced</b>). ${FACTION_KEYS.filter(k => ROSTER9[facOf(k)]).map(k => `<b>${factionName(k)}</b>: ${Object.keys(ROSTER9[facOf(k)]).map(w => WHO9[w].replace('The ', '').replace(' Commander', '')).join(', ')}.`).join(' ')} Its opening varies too: some matches start with the economy, some with units, some with a bit of both, so scout early. Easy and Normal play the same plans, but field smaller armies, upgrade less, react more slowly and make more mistakes. No difficulty gets extra money, stronger units or a view through the fog.</p>`) + // v3.21 (batch 9b)
   `<h3 id="cx-controls">Army controls</h3><p><b>Select, then command.</b> Tap one of your units to select it; tap more to add them. <b>Double-tap</b> a unit to add every unit of its type that is on screen. <b>Press and hold</b> a unit to select every unit of its type on the whole map. <b>Press</b> on the battlefield until the ring fills, then drag a box from corner to corner: the units inside it are selected. <b>All</b>, at the top of the column on the left, selects your whole army. A tag shows how many are selected; its × clears them. Only your own units can be selected.</p><p>With units selected, the command bar takes the bottom panel's place. The orders are the same on every map:</p><p><b>Move</b>: tap the ground. They go straight there without stopping to fight, each to its own space, and guard it.</p><p><b>Attack</b>, then tap a spot: they fight everything they meet on the way, carry on to the spot and stay there. At the spot they fight what comes into range, follow it no further than about ${B8A.leash} px, and return to that spot. On an open map you can tap the minimap instead of the field. Tap Attack again, or Cancel, to call it off.</p><p><b>Tap an enemy</b> unit or building you can see: they go straight for it, past anything else, and once it is destroyed they stay where they are.</p><p><b>Hold</b>: they stand exactly where they are, never move, and fire at enemies in range. <b>Retreat</b> brings them back to the rally point in the middle of your base, without firing or stopping for enemies. <b>Tunnel</b> (Bloomhost, while one of your ${UDEF.ruinmaw.name}s is surfaced) appears beside them when you have Bloomhost ground units selected: they walk to the tunnel entrance beside your Hive, go in, and ${RUIN.transit} s later pour out of the ${UDEF.ruinmaw.name}'s mouth, one every ${RUIN.every} s. Moving the ${UDEF.ruinmaw.name} sends anyone inside back out at the entrance; if it dies, everyone inside dies with it. The selection clears after an order. Nothing moves on its own.</p><p><b>New units</b> gather at the rally point and guard it; from a forward ${tN('barracks')}, beside it. Units never stack: wherever they gather, each takes its own space. <b>Healing:</b> your units heal ${Math.round(CTRL.heal * 100)}% of their health a second, once unhurt for ${CTRL.calm} s, at the rally point and at repair depots you hold, only where you move them.</p><p><b>Lanes</b> (Two-Lane, Three-Lane): the column on the left lists each lane, north on top, with its unit count. <b>Tap a lane</b> to select the units in it (units in your base count toward All only).</p><p><b>Control groups:</b> three slots at the bottom right. <b>Hold</b> a slot to save the selection into it; <b>tap</b> it to select that group; <b>double-tap</b> it to jump the camera there. Each shows how many are left; the dead drop out and new units are never added. Groups are saved with the match. Aircraft fly straight over the ridge and the walls. On Three-Lane the walls between the lanes each have one gap, at the rich centre node.</p>` +
   `<h3 id="cx-fog8">Fog of war</h3><p>Both sides play in fog, the AI too, on every map. Ground you have <b>never seen</b> is black. Ground you <b>have seen</b> but can't see now is grey: it shows the terrain and enemy buildings as they were when you last saw them, but no units. Ground your units, buildings and nodes <b>see now</b> is clear. A Watchtower sees furthest (${B8A.tower}); most units see ${Math.round(SIGHT.rifle * B8A.sight)} to ${Math.round(SIGHT.interceptor * B8A.sight)}. The Test Range has no fog.</p>` + // v3.19 (batch 8a)
   `<h3 id="cx-beam7">Aiming the Purification Beam</h3><p>The Axiarchs' Purification Beam can start at <b>any spot you can see</b>, on every map (a spot in the fog says "Can't target fog"). Tap its button, then <b>tap a spot</b>: the strip sweeps from there toward the enemy HQ. Or <b>drag from the spot</b> to point the sweep any way you like. Tap inside the strip to fire. After ${ABIL.beam.delay} s it sweeps ${ABIL.beam.len} over ${ABIL.beam.sweep} s: ${ABIL.beam.dmg} damage to everything it crosses.</p>` +

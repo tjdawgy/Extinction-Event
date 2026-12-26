@@ -60,8 +60,8 @@ B6E.unit = { riftstalker: { shp: 160 } };
 const rw6eUnit = (g, t) => B6E.unit[t] ? B6E.unit[t] : null;
 function rw6eSpawn(g, u) { const o = B6E.unit[u.type]; if (o && o.shp !== undefined) { u.shp = u.maxShp = o.shp; } }
 // Batch 6d's and 6e's per-game values for type t together (rwD's overlay), or null
-function rwOver6(g, t) { const a = rw6dUnit(g, t), c = rw6eCost(g, t), o = rw6eUnit(g, t), h = rw6hUnit(g, t), j = rw6jUnit(g, t); /* v2.98: batch 6h's (src/sim/rework-6h.js); v3.00: batch 6j's (src/sim/rework-6j.js) */ const n9 = rw9cUnit(g, t); /* v3.25: batch 9c's */ return c || o || h || j || n9 ? Object.assign({}, a || {}, o || {}, c ? { cost: c } : {}, h || {}, j || {}, n9 || {}) : a; }
-const unitCost6 = (g, t) => (rw9cUnit(g, t) || {}).cost || rw6eCost(g, t) || UDEF[t].cost; // what a unit of type t costs in game g (a brood aside: trainCost)
+function rwOver6(g, t) { const a = rw6dUnit(g, t), c = rw6eCost(g, t), o = rw6eUnit(g, t), h = rw6hUnit(g, t), j = rw6jUnit(g, t); /* v2.98: batch 6h's (src/sim/rework-6h.js); v3.00: batch 6j's (src/sim/rework-6j.js) */ const n9 = rw9cUnit(g, t); /* v3.25: batch 9c's */ const nd = rw9dUnit(g, t); /* v3.27: batch 9d's */ return c || o || h || j || n9 || nd ? Object.assign({}, a || {}, o || {}, c ? { cost: c } : {}, h || {}, j || {}, n9 || {}, nd || {}) : a; }
+const unitCost6 = (g, t) => (rw9dUnit(g, t) || {}).cost || (rw9cUnit(g, t) || {}).cost || rw6eCost(g, t) || UDEF[t].cost; // what a unit of type t costs in game g (a brood aside: trainCost)
 
 /* ---- b6elane: one army, one lane ---- */
 // Every LANE_AI.every s from aiLanes / aiLanes3 when no base attack is on (that branch already sends everything down one

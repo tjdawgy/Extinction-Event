@@ -40,16 +40,16 @@ REWORK.b9c = true; RW_KEYS.push('b9c');
 const rwB9c = g => !!(g && g.rw && g.rw.b9c);
 const rw9cUnit = (g, t) => rwB9c(g) && B9C.unit[t] || null;
 function rw9cSpawn(g, u) { const o = rw9cUnit(g, u.type); if (!o) return; if (o.hp !== undefined) u.hp = u.maxHp = o.hp; if (o.shp !== undefined) u.shp = u.maxShp = o.shp; }
-const vsB9c = (g, weapon, m) => rwB9c(g) && B9C.vsB[weapon] !== undefined && m ? B9C.vsB[weapon] : m;
-const GUN9C = new Map(); // the HQ's and Turrets' guns with the new damage, made once each
+const vsB9c = (g, weapon, m) => rwB9d(g) && B9D.vsB[weapon] !== undefined && m ? B9D.vsB[weapon] : rwB9c(g) && B9C.vsB[weapon] !== undefined && m ? B9C.vsB[weapon] : m;
+const GUN9C = new Map(), GUN9D = new Map(); // the HQ's and Turrets' guns with the new damage, made once each
 function gun9c(g, b, gun, fac = b.fac || (b.side >= 0 && g.sides ? g.sides[b.side].faction : 'lastfist')) { // fac: whose (a text names it; a building has its side)
-  if (!gun || !rwB9c(g)) return gun; const D = b.type === 'hq' ? B9C.hqGun : b.type === 'turret' ? B9C.turretGun[facOf(fac)] : null; if (!D) return gun;
-  let o = GUN9C.get(gun); if (!o) GUN9C.set(gun, o = Object.assign({}, gun, { dmg: D[b.tier] })); return o;
+  if (!gun || !rwB9c(g)) return gun; const d9 = rwB9d(g), M = d9 ? GUN9D : GUN9C, D = b.type === 'hq' ? d9 && B9D.hqGun || B9C.hqGun : b.type === 'turret' ? d9 && B9D.turretGun[facOf(fac)] || B9C.turretGun[facOf(fac)] : null; if (!D) return gun; // v3.27: batch 9d's first
+  let o = M.get(gun); if (!o) M.set(gun, o = Object.assign({}, gun, { dmg: D[b.tier] })); return o;
 }
 const rifle9c = g => { const o = rw9cUnit(g, 'rifle'); return o && o.hp ? o.hp : UDEF.rifle.hp; }; // Drilled Marines grow from the Marine's own health (round 1 left theirs at the old one)
-const bTime9c = (g, type, t) => rwB9c(g) && B9C.bTime[type] || t;
-const bHp9c = (g, type, v) => rwB9c(g) && B9C.bHp[type] && v ? Math.round(v * B9C.bHp[type]) : v;
-const sig9c = (g, block, k, v) => rwB9c(g) && B9C.sig[block][k] !== undefined ? B9C.sig[block][k] : v;
+const bTime9c = (g, type, t) => rwB9d(g) && B9D.bTime[type] || rwB9c(g) && B9C.bTime[type] || t;
+const bHp9c = (g, type, v) => rwB9d(g) && B9D.bHp[type] && v ? Math.round(v * B9D.bHp[type]) : rwB9c(g) && B9C.bHp[type] && v ? Math.round(v * B9C.bHp[type]) : v;
+const sig9c = (g, block, k, v) => rwB9d(g) && B9D.sig[block] && B9D.sig[block][k] !== undefined ? B9D.sig[block][k] : rwB9c(g) && B9C.sig[block][k] !== undefined ? B9C.sig[block][k] : v;
 const mnd9c = (g, k) => sig9c(g, 'mound', k, k === 'life' && !rwB9c(g) ? B6H.mite.life : MOUND[k]); // the Brood Mound's numbers
 const NEW9C = { rw: REWORK }; // what a new game would have: the texts' numbers
 /* Two signature buildings that never did what their cards say away from Classic (the diagnosis, step 2): both put their effect near the

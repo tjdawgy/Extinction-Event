@@ -190,7 +190,7 @@ function command(g, s, ids, o, a, b) {
   if (o === 'tunnel') return ctlTunnel(g, s, us);
   if (o === 'clear') { const r = clear7c(g, s, us, a); if (r.ok) { for (const e of us) e.tn = undefined; lg(g, s, 'O', 'sel', us.length, 'clear'); } return r; } // v3.10 (b7c): a tap on rubble (src/sim/rework-7c.js)
   const b8 = rwB8a(g); if (b8) for (const e of us) stop8a(e); // v3.19 (b8a): nothing a unit was doing on its own outlives a new order
-  for (const e of us) e.tn = undefined; // v2.83: any other order calls a unit on its way to a tunnel back
+  for (const e of us) { e.tn = undefined; if (e.gc9 || e.gs9) order9d(g, e); } // v3.27 (b9d): and lifts a settled Gnatcloud; v2.83: any other order calls a unit on its way to a tunnel back
   let T = null;
   if (o === 'go') {
     let u = a, v = b;

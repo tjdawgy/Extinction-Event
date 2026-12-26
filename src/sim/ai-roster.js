@@ -60,9 +60,10 @@ function set9b(X, label, own2) { // own2: a faction's own Normal settings on top
 function pick9b(g, s, named, who) {
   if (!rwB9b(g) || !g.sides[s].persona) return;
   const fac = facOf(g.sides[s].faction), R = ROSTER9[fac], label = aiDiff(g, s).label; if (!R || (named && !who)) return;
-  const k = who || side6Persona(g, s, () => pickOne(Object.keys(R))), X = roster9c(g, fac, k); if (!X) throw new Error(`no ${fac} personality ${k}`);
-  useDials9(g, s, set9b(X, label, rwB9c(g) ? NORM9C[fac] : null));
-  g.sides[s].persona.who9 = k;
+  const [w9, op9] = who ? who.split(':') : [], k = w9 || side6Persona(g, s, () => pickOne(Object.keys(R))); let X = roster9c(g, fac, k); if (!X) throw new Error(`no ${fac} personality ${k}`); // who (v3.27): 'armor', or 'armor:greedy' with its opening named (the harness)
+  const op = rwB9d(g) ? op9 || roll9d(g, s, fac, k) : null; if (op) X = open9d(X, op);
+  useDials9(g, s, set9b(X, label, rwB9d(g) ? NORM9D : rwB9c(g) ? NORM9C[fac] : null));
+  g.sides[s].persona.who9 = k; if (op) g.sides[s].persona.op9 = op;
 }
 
 /* v3.25 (batch 9c, REWORK.b9c): the AI's settings for the new numbers (step 5; docs/AI_SEARCH.md "9c"): a personality here plays these dials instead of ROSTER9's, every
@@ -84,4 +85,23 @@ const AI9C = {
    tier 3, which Normal may not have before t3At, so it stood at 28 army size with 3,000+ credits banked while Easy had 44 to 60. room2: tier 2
    is enough until then. The owner allowed one change, to Axiarch Normal only; the others' Normal has the same wait (KNOWN_ISSUES.md). */
 const NORM9C = { axiarchs: { room2: true } };
+/* v3.27 (batch 9d, REWORK.b9d): varied openings. In v3.25 every personality but the two Turtles opened with three Refineries. Now each
+   rolls one of two or three openings a match (its own seeded stream), by the weights in OPENS9D: the Aggressor mostly army first, the
+   Economist mostly greedy, the others a mix, so no faction opens one way in more than about half its matches. An opening is a building
+   order and how much army it wants in the first minutes; everything else of the personality stays (persona.op9: which it was).
+   NORM9D: every faction's Normal gets 9c's army-limit fix (room2), Axiarch Normal's only before. */
+const MIX9D = { greedy: 45, balanced: 30, army: 25 };
+const OPENS9D = {
+  lastfist: { aggressor: { army: 60, balanced: 40 }, turtle: { fort: 60, balanced: 40 }, armor: MIX9D, siege: MIX9D, combined: MIX9D, boomer: { greedy: 60, balanced: 40 } },
+  bloomhost: { trickster: MIX9D, armor: MIX9D, swarm: { greedy: 30, balanced: 30, army: 40 }, combined: MIX9D },
+  axiarchs: { turtle: { fort: 60, balanced: 40 }, economist: { greedy: 75, balanced: 25 }, trickster: MIX9D, air: MIX9D, combined: MIX9D },
+};
+const SET9D = { greedy: { opening: 'greedy' }, fort: { opening: 'fort' }, balanced: { opening: 'balanced', earlyArmy: 0.65, armyFirst: true }, army: { opening: 'army', earlyArmy: 1, armyFirst: true, contestAt: 75 } };
+const NAME9D = { greedy: 'greedy', balanced: 'balanced', army: 'early army', fort: 'Turrets first' };
+function roll9d(g, s, fac, who) {
+  const W = OPENS9D[fac][who], K = Object.keys(W); let x = side6Persona(g, s, () => simRnd()) * K.reduce((a, k) => a + W[k], 0);
+  for (const k of K) if ((x -= W[k]) < 0) return k; return K[0];
+}
+const open9d = (X, op) => ({ base: X.base, set: { ...X.set, ...SET9D[op] } });
+const NORM9D = { room2: true };
 const roster9c = (g, fac, who) => ROSTER9[fac][who] && rwB9c(g) && AI9C[fac][who] || ROSTER9[fac][who]; // who's settings in this match

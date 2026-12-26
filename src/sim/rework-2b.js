@@ -56,7 +56,8 @@ function rwShow(g, t) { // v2.94: with batch 6d's values on top (B6D.unit)
   const d = rwShow0(g, t), o = B6D.unit[t], c = !(B6F.undo(t)) ? B6E.cost[t] : null, /* v2.96 (b6f): v2.94's Axiarch prices */ u6 = B6E.unit[t]; // v2.95: batch 6e's Axiarch costs (B6E.cost) and the Riftstalker's shields (B6E.unit)
   const j6 = rw6jUnit(g || { rw: REWORK }, t); // v3.00: batch 6j's values
   const n9 = rw9cUnit(g || { rw: REWORK }, t); // v3.25: batch 9c's
-  return o || c || u6 || j6 || n9 ? Object.assign({}, d, o || {}, u6 || {}, c ? { cost: c } : {}, j6 || {}, n9 || {}) : d;
+  const nd = rw9dUnit(g || { rw: REWORK }, t); // v3.27: batch 9d's
+  return o || c || u6 || j6 || n9 || nd ? Object.assign({}, d, o || {}, u6 || {}, c ? { cost: c } : {}, j6 || {}, n9 || {}, nd || {}) : d;
 }
 function rwShow0(g, t) {
   if (RW3A_D[t]) return RW3A_D[t](g || { rw: REWORK }); // v2.84: batch 3a's four

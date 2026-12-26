@@ -16,6 +16,8 @@ const OPEN9 = {
   pressure: ['barracks', 'refinery', 'barracks', 'factory', 'habitat', 'refinery', 'reactor', 'techlab'],
   tech: ['refinery', 'barracks', 'refinery', 'reactor', 'techlab', 'habitat', 'factory', 'refinery'],
   armor: ['refinery', 'barracks', 'refinery', 'factory', 'reactor', 'habitat', 'factory', 'refinery'],
+  balanced: ['refinery', 'barracks', 'refinery', 'refinery', 'reactor', 'habitat', 'factory', 'techlab'], // v3.27 (batch 9d): units before the second Refinery
+  army: ['barracks', 'refinery', 'refinery', 'refinery', 'habitat', 'reactor', 'factory', 'techlab'], // v3.27: units before any Refinery, as a rush
 };
 // First upgrades by name (the common order AI_UPG follows them)
 const UPG9 = {

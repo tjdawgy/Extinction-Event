@@ -330,6 +330,7 @@ function spawnUnit(g, s, type, u, v) {
   rw6hSpawn(g, unit); // v2.98: a batch 6h Mite's health
   rw6jSpawn(g, unit); // v3.00: batch 6j's health and shields
   rw9cSpawn(g, unit); // v3.25: batch 9c's health and shields
+  rw9dSpawn(g, unit); // v3.27: batch 9d's
   rw2bSpawn(g, unit); // v2.83: a batch 2b Ruinmaw's health and armour
   if (MAP_LANED) unit.lane = laneNew(g.sides[s]); // v2.63: the lane it walks (Classic: no lane key at all)
   if (NAV.on && !d.air && navShut(unit.u, unit.v)) [unit.u, unit.v] = navOpen(unit.u, unit.v); // v2.66: a ground unit never appears on closed ground (a warp-in or brood on the ridge)
