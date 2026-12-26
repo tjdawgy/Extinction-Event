@@ -56,7 +56,7 @@ automatic behaviours are Attack, Hold and Retreat. Nothing overrides a direct or
 Only your own units; never enemies or the neutral relic guards. Every way of selecting adds to the selection; the tag's ×
 clears it.
 
-- **Tap a unit** to select it; tap more units to add them. The hit area is generous (about 26 pt around each unit's body,
+- **Tap a unit** to select it; tap more units to add them. The hit area is generous (about 30 pt (26 before v3.27: units are drawn a little smaller) around each unit's body,
   aircraft at their drawn height), and a tap picks the nearest of your units under it.
 - **Double-tap a unit** to select all your units of that type **visible on screen** (not the ones scrolled out of view).
   There is no triple tap and no waiting for more taps: the first tap selects at once, the second (within 350 ms, on the
