@@ -42,7 +42,7 @@ function resizeMain() {
   V.cw = r.width; V.ch = r.height;
   V.ft = hud.bottom - r.top; V.fb = tray.top - r.top;
   // Fit the base and battle lanes between the top bar and the card tray
-  V.S0 = clamp((V.fb - V.ft) / (Y_BOT - Y_TOP), 0.55, 1.35);
+  V.S0 = clamp((V.fb - V.ft) / (Y_BOT - Y_TOP), 0.5, 1.2);
   V.S = V.S0 * V.zoom;
   V.A = V.fb;
   clampCam();

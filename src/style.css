@@ -2,6 +2,7 @@
   --bg:#060914;--glass:rgba(10,17,33,.82);--glass2:rgba(20,32,56,.9);--panel3:#1d2e4c;--line:rgba(110,150,210,.22);
   --text:#e8f1ff;--muted:#8a9cc0;--blue:#39c8ff;--red:#ff4d4d;
   --credit:#ffd34d;--energy:#5dffb0;--pop:#c49bff;--bad:#ff5a6e;--good:#5dff8a;
+  --hud:36px;--pan:56px; /* batch 9d: the slimmer bars (46 and 78 before); everything placed against them reads these */
   color-scheme:dark;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -23,12 +24,12 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #hud{position:fixed;z-index:2;top:calc(env(safe-area-inset-top,0px) + 3px);
   left:calc(env(safe-area-inset-left,0px) + 6px);
   right:calc(env(safe-area-inset-right,0px) + 6px);
-  height:46px;display:flex;align-items:center;gap:10px;padding:0 5px 0 10px;background:var(--glass);border:1px solid var(--line);border-radius:13px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  height:var(--hud);display:flex;align-items:center;gap:10px;padding:0 5px 0 10px;background:var(--glass);border:1px solid var(--line);border-radius:13px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .res{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
 .res>div{display:flex;flex-direction:column;line-height:1.05}
 .res b{font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
 .res small{color:var(--muted);font-size:9.5px;font-variant-numeric:tabular-nums}
-#mm{flex:1 1 auto;min-width:60px;height:28px;border-radius:8px;display:block;touch-action:none;cursor:pointer}
+#mm{flex:1 1 auto;min-width:60px;height:26px;border-radius:7px;display:block;touch-action:none;cursor:pointer}
 .res.full b{color:var(--bad)}
 /* Your HQ readout left of the overview map (v2.47: the enemy's moved onto the minimap, under its HQ marker) */
 .hqr{display:flex;align-items:center;gap:4px;flex:0 0 auto;--tc:var(--you,var(--blue))} /* v2.93: the player's team colour */
@@ -63,9 +64,9 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .seg{display:flex;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px}
 .seg button{border:0;background:transparent;height:32px;padding:0 9px;border-radius:8px;font-weight:700;font-size:13px;color:var(--muted)}
 .seg button.on{background:var(--panel3);color:var(--text);box-shadow:inset 0 0 0 1px rgba(57,200,255,.55)}
-.hbtn{position:relative;height:44px;min-width:40px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.hbtn{position:relative;height:30px;min-width:40px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
 #field{flex:1 1 auto;position:relative;min-height:0}
-#toasts{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 50px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;width:min(70%,calc(100vw - 2 * (env(safe-area-inset-right,0px) + 70px)))}
+#toasts{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 4px + var(--hud));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;width:min(70%,calc(100vw - 2 * (env(safe-area-inset-right,0px) + 70px)))}
 .t{background:rgba(8,14,26,.9);border:1px solid var(--line);border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:600;animation:tin .18s ease-out;transition:opacity .3s;white-space:nowrap}
 .t.bad{border-color:rgba(255,90,110,.75);color:#ffc7cf}
 .t.ok{border-color:rgba(93,255,138,.55)}
@@ -73,15 +74,15 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .t.out{opacity:0}
 /* v2.53: alerts, a compact column at the left edge under the top bar (clear of the middle of the field, where taps go);
    each can be tapped (the camera jumps there), except while an ability, Regroup or a warp point is being aimed */
-#alerts{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 50px);left:calc(env(safe-area-inset-left,0px) + 8px);display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;max-width:42vw}
+#alerts{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 4px + var(--hud));left:calc(env(safe-area-inset-left,0px) + 8px);display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none;max-width:42vw}
 #alerts .t{pointer-events:auto;cursor:pointer;font-size:11.5px;font-weight:700;padding:4px 10px;white-space:normal;border-radius:12px;line-height:1.2}
 #alerts.thru .t{pointer-events:none;opacity:.55}
-.ext-on #alerts{top:calc(env(safe-area-inset-top,0px) + 84px)}
+.ext-on #alerts{top:calc(env(safe-area-inset-top,0px) + 38px + var(--hud))}
 @keyframes tin{from{transform:translateY(-6px);opacity:0}}
 /* While a building panel is open, toasts move to the column left of it so they never cover its title (placeToasts) */
 #toasts.side{transform:none;align-items:flex-start}
 #toasts.side .t{white-space:normal;border-radius:12px;line-height:1.25;padding:4px 11px}
-#bp{position:absolute;right:58px;bottom:3px;width:264px;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:8px 9px 9px 11px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#bp{position:absolute;right:52px;bottom:3px;width:264px;background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:8px 9px 9px 11px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 #bp.hide{display:none}
 .bph{display:flex;align-items:center;gap:7px}
 .bph b{font-size:13.5px}
@@ -104,7 +105,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #bpSell.hide,#bpUp.hide,#bpRep.hide{display:none}
 #bpRep{border:1px solid rgba(93,255,138,.45);background:rgba(93,255,138,.08);color:#c8ffd9}
 #bpRep[disabled]{opacity:.6}
-#cards .card.warpc svg.ic{width:30px;height:30px;margin:2px auto 0;display:block} /* Set warp point (v2.26) */
+#cards .card.warpc svg.ic{width:24px;height:24px;margin:0 auto;display:block} /* Set warp point (v2.26) */
 #bpUp.soon{flex:1.8;font-size:11px;line-height:1.15;padding:0 4px} /* Axiarch production: "Doctrine paths coming soon" (v2.25) */
 #bpHp{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap} /* v2.36: one line, shields included */
 /* Upgrade-tree path picker (v2.13): two path cards, then the Upgrade button confirms */
@@ -118,31 +119,32 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #bpPick button b{display:block;font-size:12px;color:var(--text)}
 #bpPick button em{font-style:normal;color:var(--muted);margin-right:4px}
 #bpPick button.on{border-color:#fff;box-shadow:inset 0 0 0 2px var(--blue);background:rgba(57,200,255,.08)}
-#info{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);width:min(420px,calc(100vw - 2 * (env(safe-area-inset-right,0px) + 70px)));background:rgba(10,17,33,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:9px 12px 10px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#info{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px + var(--pan));width:min(420px,calc(100vw - 2 * (env(safe-area-inset-right,0px) + 70px)));background:rgba(10,17,33,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:9px 12px 10px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #info.hide{display:none}
 /* Extinction Event warning: under the top bar, takes no taps; toasts move down while it shows */
-#ext{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 50px);left:50%;transform:translateX(-50%);padding:5px 14px;border-radius:10px;background:rgba(120,14,8,.9);border:1px solid #ff6a4d;color:#fff;font-weight:800;font-size:13px;letter-spacing:.3px;white-space:nowrap;pointer-events:none}
+#ext{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 4px + var(--hud));left:50%;transform:translateX(-50%);padding:5px 14px;border-radius:10px;background:rgba(120,14,8,.9);border:1px solid #ff6a4d;color:#fff;font-weight:800;font-size:13px;letter-spacing:.3px;white-space:nowrap;pointer-events:none}
 #ext.hide{display:none} #ext.x7{white-space:normal;max-width:min(92vw,560px);text-align:center;font-size:12.5px;line-height:1.25} /* v3.08 (b7b): a stage banner */
 /* Overdrive (v2.32, Salvage Yard T3): an amber pill with a timer, top left under the top bar; taps pass through */
-#od{position:fixed;z-index:2;top:calc(env(safe-area-inset-top,0px) + 50px);left:calc(env(safe-area-inset-left,0px) + 6px);display:flex;align-items:center;gap:5px;padding:3px 9px 3px 5px;border-radius:12px;background:rgba(40,22,6,.88);border:1px solid #ffaa3c;color:#ffd59a;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none}
+#od{position:fixed;z-index:2;top:calc(env(safe-area-inset-top,0px) + 4px + var(--hud));left:calc(env(safe-area-inset-left,0px) + 6px);display:flex;align-items:center;gap:5px;padding:3px 9px 3px 5px;border-radius:12px;background:rgba(40,22,6,.88);border:1px solid #ffaa3c;color:#ffd59a;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none}
 #od.hide{display:none} #od svg{width:16px;height:16px;flex:none} #od span{font-variant-numeric:tabular-nums;color:#fff;min-width:22px}
-.ext-on #toasts{top:calc(env(safe-area-inset-top,0px) + 84px)}
+.ext-on #toasts{top:calc(env(safe-area-inset-top,0px) + 38px + var(--hud))}
 .info-open #bp{visibility:hidden} /* the building panel waits behind the info panel instead of overlapping it */
 /* Commander abilities: a column on the right edge of the battlefield, clear of the top bar, the cards and both panels */
-#abil{position:fixed;z-index:2;right:calc(env(safe-area-inset-right,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + 50px);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#abil{position:fixed;z-index:2;right:calc(env(safe-area-inset-right,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + 4px + var(--hud));display:flex;flex-direction:column;gap:5px;pointer-events:auto}
 #abil.hide,#aim.hide{display:none}
-.ab{position:relative;width:50px;height:50px;border-radius:50%;border:2px solid rgba(120,150,200,.45);background:rgba(14,22,40,.86);padding:0;overflow:hidden;-webkit-touch-callout:none;user-select:none}
-.ab svg{position:relative;width:22px;height:22px;display:block;margin:5px auto 0;pointer-events:none}
+.ab{position:relative;width:44px;height:44px;border:0;background:none;padding:0;--bc:rgba(120,150,200,.45);-webkit-touch-callout:none;user-select:none}
+.ab::before{content:'';position:absolute;inset:2px;border-radius:50%;border:2px solid var(--bc);background:rgba(14,22,40,.86);pointer-events:none} /* batch 9d: a 40 circle in a 44 tap (50 before) */
+.ab svg{position:relative;width:18px;height:18px;display:block;margin:4px auto 0;pointer-events:none}
 .ab small{position:relative;display:block;font-size:9.5px;line-height:11px;font-weight:700;color:#d6e4ff;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
 .ab small .e{color:#7dffb0} .ab small .no{color:var(--bad)}
-.ab .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(0,0,0,.62) calc(var(--p,0) * 1turn),transparent 0);pointer-events:none}
-.ab.ready{border-color:var(--ac)} .ab.cool svg,.ab.poor svg,.ab.lock svg,.ab.wait svg{opacity:.4}
-.ab.on{border-color:#fff;box-shadow:0 0 0 3px var(--ac)}
-.ab.src{border-color:var(--ac);border-style:dashed} /* the ability that started the shared cooldown */
+.ab .ring{position:absolute;inset:4px;border-radius:50%;background:conic-gradient(rgba(0,0,0,.62) calc(var(--p,0) * 1turn),transparent 0);pointer-events:none}
+.ab.ready{--bc:var(--ac)} .ab.cool svg,.ab.poor svg,.ab.lock svg,.ab.wait svg{opacity:.4}
+.ab.on{--bc:#fff} .ab.on::before{box-shadow:0 0 0 2px var(--ac)}
+.ab.src{--bc:var(--ac)} .ab.src::before{border-style:dashed} /* the ability that started the shared cooldown */
 .ab.shake{animation:shake .3s}
-#aim{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);display:flex;align-items:center;gap:0;padding:6px 6px 6px 12px;border-radius:12px;background:rgba(12,18,34,.92);border:1px solid var(--ac);color:#e6eefc;font-size:13px;white-space:nowrap;pointer-events:auto}
-#aim b{color:#fff} .atk8 #aim{top:calc(env(safe-area-inset-top,0px) + 53px);bottom:auto;padding:3px 3px 3px 12px;pointer-events:none} .atk8 #aimX{pointer-events:auto;position:relative} .atk8 #aimX::after{content:'';position:absolute;inset:-6px} .atk8 #alerts,.atk8 #toasts{top:calc(env(safe-area-inset-top,0px) + 96px)} /* v3.19 */ #aimX{margin-left:10px;height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.1);font-weight:700}
-@media (max-height:380px){#abil{gap:5px}.ab{width:46px;height:46px}.ab svg{width:20px;height:20px;margin-top:4px}}
+#aim{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px + var(--pan));display:flex;align-items:center;gap:0;padding:6px 6px 6px 12px;border-radius:12px;background:rgba(12,18,34,.92);border:1px solid var(--ac);color:#e6eefc;font-size:13px;white-space:nowrap;pointer-events:auto}
+#aim b{color:#fff} .atk8 #aim{top:calc(env(safe-area-inset-top,0px) + 7px + var(--hud));bottom:auto;padding:3px 3px 3px 12px;pointer-events:none} .atk8 #aimX{pointer-events:auto;position:relative} .atk8 #aimX::after{content:'';position:absolute;inset:-6px} .atk8 #alerts,.atk8 #toasts{top:calc(env(safe-area-inset-top,0px) + 50px + var(--hud))} /* v3.19 */ #aimX{margin-left:10px;height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.1);font-weight:700}
+@media (max-height:380px){#abil{gap:3px}}
 #info .ih{display:flex;align-items:center;gap:8px}
 #info .ih b{font-size:14.5px}
 #info .ih small{color:var(--muted)}
@@ -153,21 +155,21 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .istats b{font-size:13px;font-variant-numeric:tabular-nums}
 .irow{margin-top:5px;line-height:1.3}
 .irow em{font-style:normal;color:var(--muted)}
-#panel{flex:0 0 auto;height:78px;margin-bottom:3px;margin-left:58px;position:relative;display:flex;background:var(--glass);border:1px solid var(--line);border-radius:14px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:hidden}
-.tabs{display:grid;grid-template-columns:52px 52px;gap:4px;padding:5px 0 5px 5px;flex:0 0 auto} /* v2.74: Build and Train side by side (the Army tab is gone), each a full-height target */
+#panel{flex:0 0 auto;height:var(--pan);margin-bottom:3px;margin-left:52px;position:relative;display:flex;background:var(--glass);border:1px solid var(--line);border-radius:14px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overflow:hidden}
+.tabs{display:grid;grid-template-columns:48px 48px;gap:4px;padding:3px 0 3px 4px;flex:0 0 auto} /* v2.74: Build and Train side by side (the Army tab is gone), each a full-height target */
 .tabs button{flex:1;border:1px solid var(--line);background:rgba(0,0,0,.25);border-radius:9px;font-weight:700;font-size:13px;color:var(--muted)}
 .tabs button.on{background:var(--panel3);color:var(--text);border-color:rgba(57,200,255,.6)}
-#cards{flex:1;display:flex;gap:5px;padding:5px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x}
+#cards{flex:1;display:flex;gap:4px;padding:3px 4px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x}
 #cards::-webkit-scrollbar{display:none}
-.tipcard{position:fixed;z-index:55;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);width:min(440px,calc(100% - 140px));padding:10px 12px;border-radius:12px;background:rgba(10,18,34,.96);border:1px solid rgba(57,200,255,.6);box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:12px;color:var(--muted)} .tipcard>b{color:var(--text);font-size:13.5px} .tipcard p{margin:4px 0 0;line-height:1.3} .tipcard p b{color:var(--text)} .tipcard button{margin-top:6px;min-height:32px;padding:0 16px;border-radius:9px;border:0;background:var(--blue);color:#001522;font-weight:800} /* v2.66: the first Two-Lane tip */
+.tipcard{position:fixed;z-index:55;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px + var(--hud));transform:translateX(-50%);width:min(440px,calc(100% - 140px));padding:10px 12px;border-radius:12px;background:rgba(10,18,34,.96);border:1px solid rgba(57,200,255,.6);box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:12px;color:var(--muted)} .tipcard>b{color:var(--text);font-size:13.5px} .tipcard p{margin:4px 0 0;line-height:1.3} .tipcard p b{color:var(--text)} .tipcard button{margin-top:6px;min-height:32px;padding:0 16px;border-radius:9px;border:0;background:var(--blue);color:#001522;font-weight:800} /* v2.66: the first Two-Lane tip */
 #bRally b{color:#8fdcff} #bRally.fwd{border-color:rgba(255,179,71,.6)} #bRally.fwd b{color:#ffcf8a}
 #bDamaged b{color:#9be7a0} #bDamaged.has{border-color:rgba(93,255,138,.55);background:rgba(20,60,30,.35)}
 .acmd [data-o="attack"]{color:#ffb0b0} .acmd [data-o="retreat"]{color:#ffe08a} .acmd [data-o="move"]{color:#9fe6ff}
-.card{position:relative;flex:0 0 92px;height:100%;border-radius:10px;border:1px solid var(--line);background:linear-gradient(rgba(30,46,76,.9),rgba(15,24,43,.9));display:flex;flex-direction:column;align-items:center;padding:2px 4px 6px;overflow:hidden;transition:transform .08s}
+.card{position:relative;flex:0 0 92px;height:100%;border-radius:10px;border:1px solid var(--line);background:linear-gradient(rgba(30,46,76,.9),rgba(15,24,43,.9));display:flex;flex-direction:column;align-items:center;padding:0 3px;overflow:hidden;transition:transform .08s}
 .card:active{transform:scale(.94)}
-.card .ic{width:56px;height:32px;display:block;pointer-events:none}
-.card .nm{font-size:11.5px;font-weight:700;white-space:nowrap;pointer-events:none}
-.card .cost{font-size:10.5px;display:flex;gap:6px;align-items:center;margin-top:1px;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
+.card .ic{width:42px;height:24px;flex:0 0 auto;display:block;pointer-events:none}
+.card .nm{font-size:11px;line-height:11.5px;font-weight:700;white-space:nowrap;pointer-events:none}
+.card .cost{font-size:10.5px;display:flex;gap:6px;align-items:center;line-height:11px;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
 .cost .no{color:var(--bad)}
 .card .cost .lock{color:var(--muted);white-space:normal;text-align:center;line-height:1.1;font-size:10px}
 .card .badge{position:absolute;top:3px;right:4px;min-width:17px;height:17px;border-radius:9px;background:var(--blue);color:#001522;font-size:10.5px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 5px}
@@ -363,7 +365,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #rotate small{color:var(--muted);font-size:13px;max-width:30ch}
 @keyframes rot{45%,80%{transform:rotate(-90deg)}}
 @media (orientation:portrait){#rotate{display:flex}}
-@media (max-height:360px){#hud{height:38px}#panel{height:78px}.card{flex-basis:86px}.card .ic{height:28px}.how{display:none}}
+@media (max-height:360px){.card{flex-basis:86px}.how{display:none}}
 @media (max-width:640px){.res small{display:none}#hud{gap:7px}.seg button{padding:0 7px}}
 /* Narrower screens drop the status word (the shield icon still shows it); narrow phones also use the compact top bar */
 @media (max-width:900px){.hqr small{display:none}.hqr .hb{width:28px}}
@@ -375,18 +377,18 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* v2.74 (docs/CONTROLS.md): the army controls. The left column (All, then a lane per entry, north on top) runs from below
    the top bar to the bottom of the screen, so four 44 pt entries fit at 667×375; the bottom panel starts to its right. The
    command bar takes the bottom panel's place while units are selected. Every target is at least 44 pt. */
-.hbtn::after{content:'';position:absolute;inset:0 -2px} /* v2.74: speed and pause are 44 pt tall (the top bar is 46) */
-#lanes{position:fixed;z-index:2;left:calc(env(safe-area-inset-left,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + 50px);bottom:calc(env(safe-area-inset-bottom,0px) + 3px);width:52px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}
+.hbtn::after{content:'';position:absolute;inset:-8px -2px} /* batch 9d: drawn 30 tall in the slimmer bar, tapped 44 and more */
+#lanes{position:fixed;z-index:2;left:calc(env(safe-area-inset-left,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + 4px + var(--hud));bottom:calc(env(safe-area-inset-bottom,0px) + 3px);width:46px;display:flex;flex-direction:column;gap:4px;pointer-events:auto}
 #lanes.hide{display:none}
-#lanes button{flex:0 1 58px;min-height:44px;border-radius:11px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 2px;-webkit-touch-callout:none;user-select:none}
+#lanes button{flex:0 1 46px;min-height:44px;border-radius:11px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 2px;-webkit-touch-callout:none;user-select:none}
 #lanes button b{font-size:11.5px;font-weight:800;line-height:1}
 #lanes button i{font-style:normal;font-size:12px;font-weight:800;color:#001522;background:var(--blue);border-radius:8px;min-width:20px;padding:0 5px;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}
 #lanes button[data-k="all"]{border-color:rgba(57,200,255,.45)}
-#cmdbar{position:absolute;inset:0;z-index:2;display:flex;align-items:stretch;gap:6px;padding:5px;background:rgba(12,22,40,.97);border-radius:13px}
+#cmdbar{position:absolute;inset:0;z-index:2;display:flex;align-items:stretch;gap:6px;padding:4px;background:rgba(12,22,40,.97);border-radius:13px}
 #cmdbar.hide{display:none}
-#grps{flex:0 0 auto;display:flex;gap:4px;padding:5px 5px 5px 0;position:relative;z-index:3} #grps.hide{display:none} /* v2.79: control groups, right end of the bottom panel */
-#panel.grp #cmdbar{right:151px} /* the command bar stops short of the group slots */
-#grps button{position:relative;overflow:hidden;width:46px;border-radius:10px;border:1px solid rgba(127,227,255,.4);background:rgba(16,30,50,.92);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#grps{flex:0 0 auto;display:flex;gap:4px;padding:3px 4px 3px 0;position:relative;z-index:3} #grps.hide{display:none} /* v2.79: control groups, right end of the bottom panel */
+#panel.grp #cmdbar{right:144px} /* the command bar stops short of the group slots */
+#grps button{position:relative;overflow:hidden;width:44px;border-radius:10px;border:1px solid rgba(127,227,255,.4);background:rgba(16,30,50,.92);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 #grps b{font-size:16px;font-weight:800;line-height:1}
 #grps i{font-style:normal;font-size:11.5px;font-weight:800;min-width:20px;padding:0 4px;border-radius:7px;background:var(--blue);color:#001522;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}
 #grps button.empty{border-style:dashed;border-color:var(--line)} #grps button.empty i{background:transparent;color:var(--muted)}
@@ -405,22 +407,21 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #selX{width:44px;align-self:stretch;border:0;background:transparent;color:#d6f6ff;font-size:22px;font-weight:700;line-height:1}
 #cmdbar .cmdhint{flex:1 1 0;min-width:0;align-self:center;color:var(--muted);font-size:11px;line-height:1.2;padding-left:2px;overflow:hidden;max-height:100%}
 .selecting #bp{display:none} .selecting #panel>.tabs,.selecting #cards{visibility:hidden}
-#alerts,#od{left:calc(env(safe-area-inset-left,0px) + 66px)} /* right of the left column */
+#alerts,#od{left:calc(env(safe-area-inset-left,0px) + 58px)} /* right of the left column */
 .spectate #lanes,.spectate #cmdbar{display:none}
 @media (max-width:700px){#cmdbar{gap:4px}#cmdbar .seltag{padding-left:6px;font-size:11.5px}#cmdbar>button{font-size:13px;flex-basis:82px;min-width:46px}#cmdbar .cmdhint{font-size:10px}#panel.grp #cmdbar .cmdhint{display:none}} /* v2.79: with the group slots there is no room for the hint on the narrow phone */
 /* v2.81: the Test Range (src/ui/testrange.js). Its top bar replaces the resources, HQ, minimap, speed and pause; its bottom bar replaces Build and Train */
 #trTop,#trBar,#trRead{display:none}
 .trange .res,.trange .hqr,.trange #mm,.trange #bSpeed,.trange #bPause,.trange #abil,.trange #panel>.tabs,.trange #cards{display:none}
-.trange #hud{gap:5px;padding:0 5px}
+.trange{--hud:46px} .trange #hud{gap:5px;padding:0 5px}
 .trange #trTop{display:flex;flex:1 1 auto;align-items:center;gap:5px;min-width:0}
 #trTop button{flex:0 0 auto;height:44px;min-width:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);font-weight:800;font-size:13px;color:var(--text);white-space:nowrap}
 #trTop #trGo{min-width:76px;border:0;background:linear-gradient(#4fd3ff,#1b8fd0);color:#001522}
 #trTop #trGo.run{background:rgba(30,46,76,.85);color:var(--text);border:1px solid rgba(57,200,255,.6)}
 #trTop #trSpd{min-width:50px}
 #trTop .trt{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:800;font-size:13px;color:var(--muted);padding:0 2px}
-.trange #panel{height:56px}
 .trange #trBar{display:flex;position:absolute;inset:0;z-index:1;align-items:stretch;gap:6px;padding:5px}
-.trange #panel.grp #trBar{right:151px} .trange #grps{margin-left:auto}
+.trange #panel.grp #trBar{right:144px} .trange #grps{margin-left:auto}
 #trTool{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:7px;text-align:left;padding:0 10px;border-radius:10px;border:1px solid rgba(127,227,255,.45);background:rgba(16,30,50,.92);color:var(--text);overflow:hidden}
 #trTool i{flex:none;width:11px;height:11px;border-radius:50%}
 #trTool span{display:flex;flex-direction:column;min-width:0;line-height:1.15}
@@ -498,7 +499,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media (max-height:400px){#mmc7f{width:124px;height:72px}}
 #mm7f.b7f2 #mmc7f{width:104px;height:60px;border-radius:7px} /* v3.16 (b7f2): smaller, right of the army column (draw7fUi) */
 /* v3.16 (batch 7f2): the frame-rate readout (Settings, Show frame rate): small, crisp, in the top-left corner under the top bar, never in the way of a tap */
-#fps7{position:fixed;z-index:6;left:calc(env(safe-area-inset-left,0px) + 64px);top:calc(env(safe-area-inset-top,0px) + 52px);pointer-events:none;font:600 10px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e8eef8;background:rgba(8,12,20,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:6px;padding:2px 5px;white-space:nowrap}
+#fps7{position:fixed;z-index:6;left:calc(env(safe-area-inset-left,0px) + 58px);top:calc(env(safe-area-inset-top,0px) + 6px + var(--hud));pointer-events:none;font:600 10px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e8eef8;background:rgba(8,12,20,0.78);border:1px solid rgba(255,255,255,0.14);border-radius:6px;padding:2px 5px;white-space:nowrap}
 #fps7.hide{display:none} #fps7 b{color:#9fe8b0;font-weight:700} #fps7 small{display:block;font-size:9px;color:#9aa6b8}
 .st7{display:flex;gap:10px;margin:8px 0} .st7>div{flex:1;background:rgba(255,255,255,0.05);border:1px solid var(--line);border-radius:10px;padding:8px 10px} .st7 b{display:block;font-size:20px} .st7 small{color:var(--muted);font-size:11px}
 .mapc b small.exp{color:#ffcf7a;border:1px solid rgba(255,207,122,.55);border-radius:5px;padding:0 4px;margin-left:4px;font-size:9.5px}
