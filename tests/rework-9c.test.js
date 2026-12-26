@@ -2,7 +2,7 @@
 // later change of a number needs no change here. Off = v3.24: tests/determinism.test.js and tests/slow/determinism-v324.test.js.
 const test = require('node:test'), assert = require('node:assert');
 const { loadFast } = require('../audit/sim/fast');
-const S = loadFast(1, { keys: false, exports: ['B9C', 'rwB9c', 'rwD0', 'rwShow', 'trainCost', 'unitCost6', 'damage', 'DMG', 'gun9c', 'bTime9c', 'mnd9c', 'MOUND', 'BEACON', 'SALVAGE', 'b6Yard', 'mkBunker', 'BUNKER', 'mkBuilding', 'updateBuilding', 'updateMounds', 'beaconAnchor', 'bdOf', 'BD', 'BDEF', 'navShut', 'hurt6g', 'LANE_V', 'spawnUnit', 'FAST', 'BDEF_BH', 'BDEF_AX', 'hpMul', 'rifle9c', 'AI9C', 'roster9c'] });
+const S = loadFast(1, { keys: false, exports: ['B9C', 'rwB9c', 'rwD0', 'rwShow', 'trainCost', 'unitCost6', 'damage', 'DMG', 'gun9c', 'bTime9c', 'mnd9c', 'MOUND', 'BEACON', 'SALVAGE', 'b6Yard', 'mkBunker', 'BUNKER', 'mkBuilding', 'updateBuilding', 'updateMounds', 'beaconAnchor', 'bdOf', 'BD', 'BDEF', 'navShut', 'hurt6g', 'LANE_V', 'spawnUnit', 'FAST', 'BDEF_BH', 'BDEF_AX', 'hpMul', 'rifle9c', 'AI9C', 'roster9c', 'ROSTER9', 'aiDiff', 'popCap'] });
 S.FAST.on = false; // both kinds of game side by side
 const game = (on, o = {}) => { S.reseed(1); const g = S.newGame('hard', { seed: 5, map: o.map || 'classic', autoPlayer: true, autoDiff: 'hard', factions: o.f || ['lastfist', 'axiarchs'], rework: { b9c: on } }); g.countdown = 0; return g; };
 const B = S.B9C;
@@ -65,4 +65,10 @@ test('a building\'s health: the Refinery at every tier and faction, nothing else
 test('Drilled Marines grow from the Marine\'s health of this game', () => { for (const on of [true, false]) assert.strictEqual(S.rifle9c(game(on)), on && B.unit.rifle ? B.unit.rifle.hp : S.UDEF.rifle.hp); });
 test('the AI\'s settings for the new numbers come with the switch, for real personalities only', () => {
   for (const f in S.AI9C) for (const k in S.AI9C[f]) { assert.ok(S.ROSTER9[f][k], `${f} ${k}`); assert.strictEqual(S.roster9c(game(true), f, k), S.AI9C[f][k]); assert.strictEqual(S.roster9c(game(false), f, k), S.ROSTER9[f][k]); }
+});
+test('Axiarch Normal (its one adjustment, room2): with every pad full and tier 2 Habitats it trades a spare building for a Habitat before tier 3 opens; not with b9c off, not the other factions, not Easy or Hard', () => {
+  const D = (f, diff, on) => { const w = Object.keys(S.ROSTER9[f])[0], g = S.newGame(diff, { seed: 3, map: 'classic', autoPlayer: true, autoDiff: diff, factions: [f, f], who9: [w, w], rework: { b9c: on } }); return S.aiDiff(g, 0).room2; };
+  for (const f in S.ROSTER9) for (const d of ['easy', 'normal', 'hard']) for (const on of [true, false]) assert.strictEqual(!!D(f, d, on), on && d === 'normal' && f === 'axiarchs', `${f} ${d} ${on}`);
+  const pop = on => { S.reseed(4); const g = S.newGame('normal', { seed: 4, map: 'classic', autoPlayer: true, autoDiff: 'normal', factions: ['axiarchs', 'axiarchs'], who9: ['economist', 'economist'], rework: { b9c: true } }); g.countdown = 0; g.ents = g.ents.filter(e => e.side !== 1 || e.type === 'hq'); g.sides[1].hush = true; if (!on) delete g.sides[0].dials.skill.room2; while (!g.over && g.t < 600) { S.update(g, S.TICK); g.events.length = 0; } return S.popCap(g, 0); };
+  const a = pop(true), b = pop(false); assert.ok(a > b, `army limit at 10:00: ${a} with it, ${b} without`);
 });

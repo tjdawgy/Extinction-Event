@@ -2,6 +2,18 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## The balance pass with the new AI (v3.25, batch 9c): docs/BALANCE_AUDIT.md section 31, docs/AI_SEARCH.md "9c"
+- **Switch:** `REWORK.b9c` (on by default; Test Range "Batch 9c balance"): the numbers (`B9C` in src/sim/rework-9c.js) and the AI's settings for them (`AI9C`, `NORM9C` in src/sim/ai-roster.js); off = v3.24 exactly (FP_V324).
+- **Open (missed after the two allowed rounds):**
+@@OPEN@@
+- **Flags:**
+  - Only the two Turtles still open with Turrets; every other AI personality opens on its economy, the Aggressor too (its old two-Barracks opening won 1 of 32). A player's own Marine rush is as strong as ever.
+  - Last Fist's and Bloomhost's **Normal** wait for tier 3 Habitats before they trade a building for another one, and may not have tier 3 before 12:00, so their armies stand at 28 supply with thousands of credits banked from about 5:00 to 12:00 (Easy reaches 44 to 60). Fixed for the Axiarchs only (`room2`), as the owner allowed one change there. The same one-line setting would make the other two Normals stronger.
+  - The Axiarch Turtle now builds no signature building at all.
+  - The Voidcarrier's field, the gravity pull (the Eventide's) and a player's warp point are held to a strip half a lane either side of the map's middle line on every map, a leftover from Classic; on the outer lanes and the open maps their effect lands in the wrong place or not at all. The same slip was fixed for the Depot's bunkers and the Phase Beacon; these were left (not in this batch).
+  - `npm run test:balance` plays four maps (Classic, Two-Lane, Three-Lane, Rift Canyon); the other four are covered by the round-robins only.
+- **Not verified on a real iPhone:** how the new numbers feel; the stat cards.
+
 ## The tap-target fix (v3.24, batch 9c step 1): docs/CONTROLS.md
 - **Was:** with units sent at a tapped enemy, once it died the whole group ran back toward its base if any enemy gun could reach it (a v2.80 rule, `ctlFollow`). Enemy buildings nearly always stand under a gun, so it happened after almost every tapped building.
 - **Now** (`REWORK.fixTap`, on by default, Test Range "Tap-target fix"; src/sim/fix-tap.js): they stay and guard that spot (150 px leash). A target lost to fog, burrowed, carried off or in a tunnel: on to where it was last seen, fighting on the way, and guard there. A Riftstalker's strike that runs out of targets stays (it blinked back); its blink home when its shields break is unchanged.

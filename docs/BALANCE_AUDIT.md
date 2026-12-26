@@ -2222,3 +2222,18 @@ Citadel 25, Three-Lane 19, Isles 8, Dust Basin 3, Frontier 0. Against the two th
 Last Fist's Turtle 21, the Axiarchs' 42. The changes to guns, Turret time and Refineries moved Classic (53 to 67) and no long map: there the
 walk alone gives the greedy side an army half as large again by 5:30 (about 1,700 against 1,100 in value). On those maps cheap numbers can't
 make a rush pay; what would is a shorter walk or less early income, and both are map or rule changes.
+
+### 31.7 Gnatcloud: a redesign proposal (not built)
+
+**What is wrong.** It is a slow cloud that has to sit on top of its target and eats it a little at a time (3 damage a second). The AI bought
+67 in 1,184 matches; per 100 spent they dealt 25 damage, against 128 for Bloomhost as a whole. Numbers can't fix it: at 8 damage a second
+4 of them beat 10 Marines 20-0, at 3 they lose 18 of 20. Anything that touches everything inside it, stacks and moves freely is either
+useless or unbeatable.
+
+**Proposal: a cloud that blinds instead of eats.** It settles over a spot and stays there for 10 seconds. Enemies inside see and shoot only
+half as far; their own damage is untouched, and the bite stays small. Clouds don't stack. After that it has to lift and rest for 15 seconds.
+
+- **What it is for:** covering a swarm's run into Turrets, Artillery and Snipers (a Sniper deals Bloomhost 446 damage per 100 spent, the most of any
+  common unit).
+- **How to beat it:** walk out of it, shoot it down while it rests, or splash it.
+- **Cost of building it:** one unit's rules, its art as it is, one AI rule (settle on the guns before an attack), tests. About a step's work.
