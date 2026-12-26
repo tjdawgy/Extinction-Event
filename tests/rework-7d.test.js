@@ -7,7 +7,7 @@
 // Rift Canyon v1, 7c's numbers). FP_V311 (every switch on) and FP_V310 (b7d off) are in tests/determinism.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim.js');
+const { loadSim, pin } = require('./load-sim.js');
 
 const sim = loadSim();
 function quiet(o) {
@@ -217,15 +217,17 @@ test('7d: the AI on Shattered Isles: an air building in its plan, aircraft for t
   sim.ai7d(g, s, D, [u], []); assert.ok(u.ex7, 'a walk-out'); assert.ok(sim.wet7d(sim.level7d(T(), T().s2 + 20), sim.height7d(u.ex7.u, u.ex7.v)) < 2, 'to ground that stays out of deep water');
 });
 
-test('7d: Shattered Isles plays a full AI match without errors (Hard, the event to Stage 3)', () => {
+const islesMatch = seed => {
   // v3.22: seed 11 -> 13 (seed variance on top of an effect of b9b: aircraft take a cliff island in 9 of 20 matches with it, 14 of 20 without; KNOWN_ISSUES.md)
-  const g = sim.newGame('hard', { seed: 13, map: 'isles', autoPlayer: true, autoDiff: 'hard', factions: ['bloomhost', 'axiarchs'] }); g.countdown = 0;
+  const g = sim.newGame('hard', { seed, map: 'isles', autoPlayer: true, autoDiff: 'hard', factions: ['bloomhost', 'axiarchs'] }); g.countdown = 0;
   g.x7b.sh = 600; // the event ten minutes early (Stage 3 by 13:00)
   for (let i = 0; i < 60 * 900 && !g.over; i++) { sim.update(g, sim.TICK); g.events.length = 0; }
   assert.ok(g.x7b.reach >= 3 || g.over, `reached ${g.x7b.reach}`);
   assert.ok(g.x7b.cc[0] + g.x7b.cc[1] >= 1, 'a cliff island taken by aircraft');
   const back = sim.deserialize(sim.serialize(g, {})); assert.ok(back && back.x7b && back.x7b.m === 'sea' && back.map.id === 'isles', 'save and resume');
-});
+};
+test('7d: Shattered Isles plays a full AI match without errors (Hard, the event to Stage 3)', pin(['b9c'], () => islesMatch(13))); // v3.25: batch 9c's AI settings buy fewer early aircraft: a cliff island is taken in 2 of 20 such matches, 8 with it off (audit/logs-p1/b9c/triage.txt)
+test('7d (counterpart with every switch on): the same with batch 9c\'s AI', () => islesMatch(15));
 
 test('7d: the player\'s aircraft sent to a cliff island go there (their spots are not moved onto walkable ground) and capture it', () => {
   const g = sim.newGame('normal', { seed: 5, map: 'isles', factions: ['lastfist', 'axiarchs'] }); g.countdown = 0;

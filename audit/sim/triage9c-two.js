@@ -1,0 +1,12 @@
+// Batch 9c, step 6: tests/slow/twolane-ai.test.js's rotation over more seeds, b9c on and off.   node audit/sim/triage9c-two.js [from] [n]
+const { fork } = require('child_process'), W = 4, FROM = +(process.argv[2] || 538), N = +(process.argv[3] || 24), F = ['lastfist', 'bloomhost', 'axiarchs'];
+if (process.argv[4] !== undefined) {
+  const sim = require('../../tests/load-sim').loadSim(); let i = 0;
+  for (const on of [true, false]) for (let k = 0; k < N; k++, i++) {
+    if (i % W !== +process.argv[4]) continue; sim.REWORK.b9c = on; const m = k % 6, fac = [F[m % 3], F[(m + 1 + (m >> 2)) % 3]];
+    const g = sim.newGame('hard', { map: 'twolane', seed: FROM + k, autoPlayer: true, autoDiff: 'hard', factions: m % 2 ? fac.reverse() : fac }); g.countdown = 0;
+    const lanes = [new Set(), new Set()], centre = new Set(), towers = new Set(); let fwd = 0, inside = 0;
+    for (let q = 0; q < 60 * (sim.EV7B.limit + 5) && !g.over; q++) { sim.update(g, sim.TICK); g.events.length = 0; if (q % 300 === 0) { for (const e of g.ents) { if (e.kind === 'u' && e.hp > 0 && e.lane != null && e.u > 600 && e.u < 1600) lanes[e.side].add(e.lane); if (e.kind === 'u' && e.hp > 0 && !sim.UDEF[e.type].air && !e.leaping && sim.navShut(e.u, e.v)) inside++; if (e.kind === 'b' && e.slot >= sim.FWD_SLOT) fwd++; } if (g.nodes[1].owner !== null) centre.add(g.nodes[1].owner); for (const n of g.nodes) if (n.type === 'watchtower' && n.owner !== null) towers.add(n.owner); } }
+    process.send({ on, seed: FROM + k, t: Math.round(g.t), over: g.over, lanes: lanes.map(x => x.size), centre: centre.size, towers: towers.size, fwd: fwd > 0, inside, hq: !!(g.winner >= 0 && g.result && g.result.how === 'hq'), who: g.sides.map(s => s.faction + ' ' + s.persona.who9) });
+  } process.exit(0);
+} else { const out = []; let live = W; for (let i = 0; i < W; i++) { const c = fork(__filename, [String(FROM), String(N), String(i)]); c.on('message', x => out.push(x)); c.on('exit', () => { if (--live) return; for (const on of [true, false]) { const q = out.filter(x => x.on === on).sort((a, b) => a.seed - b.seed), n = f => q.filter(f).length; console.log(`b9c ${on ? 'on' : 'off'}, ${q.length}: over ${n(x => x.over)}, both lanes both sides ${n(x => x.lanes.every(l => l === 2))}, centre ${n(x => x.centre)}, tower ${n(x => x.towers)}, forward pads ${n(x => x.fwd)}, HQ falls ${n(x => x.hq)}, inside the ridge ${n(x => x.inside)}`); for (const x of q) console.log(`  ${x.seed} ${x.t}s lanes ${x.lanes} tower ${x.towers} fwd ${x.fwd} hq ${x.hq} in ${x.inside} ${x.who.join(' v ')}`); } }); } }

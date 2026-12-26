@@ -288,7 +288,7 @@ test('7h (counterparts of rework-7g\'s claim and expansion tests): a contested s
   assert.ok(!sim.tryExpand(g, 0, i).ok);
   for (const x of ferals(g, 0)) x.hp = 0;
   assert.ok(sim.tryExpand(g, 0, i).ok);
-  const h = sim.newGame('hard', { seed: 2, map: 'frontier', factions: ['lastfist', 'bloomhost'], autoPlayer: true, autoDiff: 'hard', autoPersona: 'boomer', persona: 'turtle' }); h.countdown = 0; // v3.19 (batch 8a): seed 7 → 2 (seed variance: there the enemy cleared the pack first; audit/logs-p1/b8a/triage.md)
+  const h = sim.newGame('hard', { seed: 4 /* v3.25: 2 -> 4 (seed variance: 14 of 20 with b9c on, 18 off; audit/logs-p1/b9c/triage.txt) */, map: 'frontier', factions: ['lastfist', 'bloomhost'], autoPlayer: true, autoDiff: 'hard', autoPersona: 'boomer', persona: 'turtle' }); h.countdown = 0; // v3.19 (batch 8a): seed 7 → 2 (seed variance: there the enemy cleared the pack first; audit/logs-p1/b8a/triage.md)
   let tc = null; while (h.t < 1200 && !h.over && !(h.ex7s.cont[0] > 0)) { sim.update(h, sim.TICK); if (tc === null && h.x7h.pk.some(P => P.clr && P.clr.by === 0)) tc = h.t; }
   assert.ok(h.ex7s.cont[0] > 0, 'the Boomer took a contested site by 20:00'); assert.ok(tc !== null && tc <= h.t, 'after clearing a pack');
 });

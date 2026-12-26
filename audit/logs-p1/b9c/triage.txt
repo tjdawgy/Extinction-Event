@@ -1,0 +1,222 @@
+isles, b9c on: 2 of 20 pass
+   1 NO  swarm,air cc 0,0
+   2 NO  combined,trickster cc 0,0
+   3 NO  swarm,turtle cc 0,0
+   4 NO  armor,trickster cc 0,0
+   5 NO  swarm,air cc 0,0
+   6 NO  combined,economist cc 0,0
+   7 NO  combined,economist cc 0,0
+   8 NO  combined,trickster cc 0,0
+   9 NO  trickster,trickster cc 0,0
+   10 NO  combined,air cc 0,0
+   11 NO  trickster,trickster cc 0,0
+   12 NO  combined,combined cc 0,0
+   13 NO  swarm,economist cc 0,0
+   14 NO  swarm,trickster cc 0,0
+   15 ok  armor,air cc 0,2
+   16 ok  combined,turtle cc 0,2
+   17 NO  armor,air cc 0,0
+   18 NO  combined,turtle cc 0,0
+   19 NO  swarm,trickster cc 0,0
+   20 NO  swarm,trickster cc 0,0
+isles, b9c off: 8 of 20 pass
+   1 ok  swarm,air cc 0,2
+   2 NO  combined,trickster cc 0,0
+   3 NO  swarm,turtle cc 0,0
+   4 NO  armor,trickster cc 0,0
+   5 ok  swarm,air cc 0,2
+   6 ok  combined,economist cc 0,2
+   7 NO  combined,economist cc 0,0
+   8 NO  combined,trickster cc 0,0
+   9 NO  trickster,trickster cc 0,0
+   10 ok  combined,air cc 0,2
+   11 NO  trickster,trickster cc 0,0
+   12 ok  combined,combined cc 0,1
+   13 ok  swarm,economist cc 0,2
+   14 NO  swarm,trickster cc 0,0
+   15 ok  armor,air cc 0,2
+   16 ok  combined,turtle cc 0,2
+   17 NO  armor,air cc 0,0
+   18 NO  combined,turtle cc 0,0
+   19 NO  swarm,trickster cc 0,0
+   20 NO  swarm,trickster cc 0,0
+dust, b9c on: 19 of 20 pass
+   1 ok  bloomhost swarm,lastfist armor buildings 10,10 captures 3,3
+   2 ok  axiarchs trickster,bloomhost combined buildings 9,10 captures 6,3
+   3 ok  lastfist combined,axiarchs turtle buildings 10,10 captures 4,2
+   4 ok  bloomhost armor,lastfist turtle buildings 10,10 captures 3,3
+   5 NO  axiarchs air,bloomhost swarm buildings 10,1 captures 7,0 over 369
+   6 ok  lastfist aggressor,axiarchs economist buildings 10,10 captures 3,3
+   7 ok  bloomhost combined,lastfist turtle buildings 10,10 captures 4,3
+   8 ok  axiarchs trickster,bloomhost combined buildings 10,8 captures 8,3
+   9 ok  lastfist siege,axiarchs trickster buildings 10,10 captures 3,5
+   10 ok  bloomhost combined,lastfist siege buildings 10,12 captures 4,3
+   11 ok  axiarchs trickster,bloomhost trickster buildings 10,10 captures 5,3
+   12 ok  lastfist turtle,axiarchs combined buildings 10,10 captures 4,2
+   13 ok  bloomhost swarm,lastfist combined buildings 10,14 captures 2,4
+   14 ok  axiarchs trickster,bloomhost swarm buildings 10,9 captures 8,2
+   15 ok  lastfist turtle,axiarchs air buildings 10,10 captures 1,3
+   16 ok  bloomhost combined,lastfist siege buildings 10,13 captures 2,3
+   17 ok  axiarchs air,bloomhost armor buildings 10,10 captures 3,4
+   18 ok  lastfist siege,axiarchs turtle buildings 10,10 captures 3,4
+   19 ok  bloomhost swarm,lastfist armor buildings 10,10 captures 4,4
+   20 ok  axiarchs trickster,bloomhost swarm buildings 10,8 captures 8,2
+dust, b9c off: 19 of 20 pass
+   1 ok  bloomhost swarm,lastfist armor buildings 10,10 captures 2,3
+   2 ok  axiarchs trickster,bloomhost combined buildings 10,10 captures 6,2
+   3 ok  lastfist combined,axiarchs turtle buildings 10,10 captures 2,3
+   4 ok  bloomhost armor,lastfist turtle buildings 10,9 captures 5,4
+   5 ok  axiarchs air,bloomhost swarm buildings 10,10 captures 3,3
+   6 ok  lastfist aggressor,axiarchs economist buildings 9,10 captures 3,3
+   7 ok  bloomhost combined,lastfist turtle buildings 10,10 captures 4,3
+   8 ok  axiarchs trickster,bloomhost combined buildings 10,10 captures 6,2
+   9 ok  lastfist siege,axiarchs trickster buildings 9,10 captures 3,6
+   10 ok  bloomhost combined,lastfist siege buildings 10,13 captures 3,4
+   11 ok  axiarchs trickster,bloomhost trickster buildings 10,10 captures 6,4
+   12 ok  lastfist turtle,axiarchs combined buildings 10,10 captures 3,2
+   13 ok  bloomhost swarm,lastfist combined buildings 10,13 captures 2,4
+   14 NO  axiarchs trickster,bloomhost swarm buildings 9,2 captures 3,2 over 275
+   15 ok  lastfist turtle,axiarchs air buildings 10,10 captures 4,4
+   16 ok  bloomhost combined,lastfist siege buildings 10,11 captures 4,3
+   17 ok  axiarchs air,bloomhost armor buildings 10,10 captures 2,3
+   18 ok  lastfist siege,axiarchs turtle buildings 10,10 captures 3,4
+   19 ok  bloomhost swarm,lastfist armor buildings 10,10 captures 2,2
+   20 ok  axiarchs trickster,bloomhost swarm buildings 10,10 captures 5,2
+boomer, b9c on: 14 of 20 pass
+   1 ok  contested 1 cleared 566
+   2 NO  contested 0 cleared 576
+   3 ok  contested 1 cleared 283
+   4 ok  contested 1 cleared 549
+   5 ok  contested 1 cleared 481
+   6 ok  contested 1 cleared 370
+   7 ok  contested 1 cleared 603
+   8 ok  contested 1 cleared 430
+   9 NO  contested 1 cleared null
+   10 ok  contested 1 cleared 302
+   11 NO  contested 0 cleared 449
+   12 ok  contested 1 cleared 508
+   13 ok  contested 1 cleared 354
+   14 NO  contested 1 cleared null
+   15 NO  contested 1 cleared null
+   16 ok  contested 1 cleared 522
+   17 ok  contested 1 cleared 547
+   18 ok  contested 1 cleared 308
+   19 NO  contested 1 cleared null
+   20 ok  contested 1 cleared 546
+boomer, b9c off: 18 of 20 pass
+   1 ok  contested 1 cleared 451
+   2 ok  contested 1 cleared 557
+   3 NO  contested 1 cleared null
+   4 ok  contested 1 cleared 462
+   5 ok  contested 1 cleared 528
+   6 ok  contested 1 cleared 311
+   7 ok  contested 1 cleared 412
+   8 ok  contested 1 cleared 431
+   9 ok  contested 1 cleared 355
+   10 ok  contested 1 cleared 296
+   11 ok  contested 1 cleared 441
+   12 ok  contested 1 cleared 522
+   13 ok  contested 1 cleared 341
+   14 ok  contested 1 cleared 510
+   15 ok  contested 1 cleared 380
+   16 NO  contested 1 cleared null
+   17 ok  contested 1 cleared 436
+   18 ok  contested 1 cleared 303
+   19 ok  contested 1 cleared 390
+   20 ok  contested 1 cleared 538
+paths, b9c on: 6 of 20 pass
+   401 NO  barracksA,barracksB,factoryA,techlabA over true
+   402 NO  barracksB,factoryA,factoryB,techlabA,techlabB over true
+   403 ok  barracksA,barracksB,factoryA,factoryB,techlabB over true
+   404 NO  barracksB,factoryB over true
+   405 NO  barracksA,barracksB,factoryB,techlabA over true
+   406 NO  barracksA,barracksB,factoryA,techlabA over true
+   407 NO  barracksA,barracksB,factoryB over true
+   408 NO  barracksA,barracksB,factoryA over true
+   409 ok  barracksA,barracksB,factoryA,factoryB,techlabB over true
+   410 NO  barracksA,barracksB,factoryB,techlabB over true
+   411 ok  barracksA,barracksB,factoryA,factoryB,techlabA over true
+   412 ok  barracksA,barracksB,factoryA,factoryB,techlabA over true
+   413 ok  barracksA,barracksB,factoryA,factoryB,techlabB over true
+   414 NO  barracksA,barracksB,factoryA,techlabB over true
+   415 NO  barracksA,barracksB,factoryB,techlabB over true
+   416 ok  barracksA,barracksB,factoryA,factoryB over true
+   417 NO  barracksA,barracksB,factoryA,techlabA,techlabB over true
+   418 NO  barracksA,factoryB,techlabB over true
+   419 NO  barracksA,barracksB,factoryB,techlabA over true
+   420 NO  barracksA,barracksB,factoryB,techlabA over true
+paths, b9c off: 9 of 20 pass
+   401 NO  barracksA,barracksB,factoryB,techlabB over true
+   402 ok  barracksA,barracksB,factoryA,factoryB,techlabA over true
+   403 NO  barracksA,barracksB,factoryB,techlabA over true
+   404 NO  barracksA,barracksB,factoryB,techlabA over true
+   405 ok  barracksA,barracksB,factoryA,factoryB,techlabA,techlabB over true
+   406 ok  barracksA,barracksB,factoryA,factoryB,techlabA,techlabB over true
+   407 NO  barracksA,barracksB,factoryB,techlabB over true
+   408 ok  barracksA,barracksB,factoryA,factoryB,techlabA,techlabB over true
+   409 ok  barracksA,barracksB,factoryA,factoryB,techlabB over true
+   410 ok  barracksA,barracksB,factoryA,factoryB,techlabB over true
+   411 NO  barracksA,barracksB,factoryB,techlabB over true
+   412 NO  barracksA,barracksB,factoryB,techlabB over true
+   413 NO  barracksA,barracksB,factoryB,techlabA over true
+   414 ok  barracksA,barracksB,factoryA,factoryB,techlabB over true
+   415 ok  barracksA,barracksB,factoryA,factoryB over true
+   416 ok  barracksA,barracksB,factoryA,factoryB,techlabA over true
+   417 NO  barracksA,barracksB,factoryB,techlabB over true
+   418 NO  barracksA,factoryA,techlabA,techlabB over true
+   419 NO  barracksA,barracksB,factoryB,techlabA over true
+   420 NO  barracksA,barracksB,factoryA,techlabB over true
+
+[exited with code 0]
+b9c on, 24: over 24, both lanes both sides 22, centre 24, tower 24, forward pads 20, HQ falls 24, inside the ridge 0
+  538 855s lanes 2,2 tower 1 fwd true hq true in 0 lastfist turtle v bloomhost trickster
+  539 1050s lanes 2,2 tower 2 fwd true hq true in 0 axiarchs economist v bloomhost trickster
+  540 765s lanes 2,2 tower 2 fwd true hq true in 0 axiarchs combined v lastfist aggressor
+  541 820s lanes 2,2 tower 2 fwd false hq true in 0 bloomhost armor v lastfist boomer
+  542 383s lanes 2,2 tower 2 fwd false hq true in 0 bloomhost armor v lastfist boomer
+  543 340s lanes 2,1 tower 1 fwd true hq true in 0 bloomhost armor v axiarchs air
+  544 1138s lanes 2,2 tower 1 fwd true hq true in 0 lastfist turtle v bloomhost combined
+  545 839s lanes 2,2 tower 1 fwd true hq true in 0 axiarchs air v bloomhost combined
+  546 492s lanes 1,2 tower 1 fwd false hq true in 0 axiarchs trickster v lastfist aggressor
+  547 827s lanes 2,2 tower 2 fwd true hq true in 0 bloomhost armor v lastfist combined
+  548 384s lanes 2,2 tower 1 fwd true hq true in 0 bloomhost combined v lastfist combined
+  549 668s lanes 2,2 tower 2 fwd true hq true in 0 bloomhost trickster v axiarchs trickster
+  550 613s lanes 2,2 tower 1 fwd true hq true in 0 lastfist armor v bloomhost trickster
+  551 636s lanes 2,2 tower 2 fwd true hq true in 0 axiarchs trickster v bloomhost trickster
+  552 785s lanes 2,2 tower 2 fwd false hq true in 0 axiarchs turtle v lastfist boomer
+  553 1070s lanes 2,2 tower 1 fwd true hq true in 0 bloomhost swarm v lastfist turtle
+  554 1300s lanes 2,2 tower 2 fwd true hq true in 0 bloomhost trickster v lastfist aggressor
+  555 664s lanes 2,2 tower 2 fwd true hq true in 0 bloomhost armor v axiarchs economist
+  556 1522s lanes 2,2 tower 2 fwd true hq true in 0 lastfist armor v bloomhost trickster
+  557 813s lanes 2,2 tower 2 fwd true hq true in 0 axiarchs combined v bloomhost combined
+  558 813s lanes 2,2 tower 1 fwd true hq true in 0 axiarchs air v lastfist turtle
+  559 1348s lanes 2,2 tower 1 fwd true hq true in 0 bloomhost combined v lastfist turtle
+  560 654s lanes 2,2 tower 2 fwd true hq true in 0 bloomhost swarm v lastfist siege
+  561 1205s lanes 2,2 tower 2 fwd true hq true in 0 bloomhost trickster v axiarchs air
+b9c off, 24: over 24, both lanes both sides 24, centre 24, tower 24, forward pads 22, HQ falls 24, inside the ridge 0
+  538 1010s lanes 2,2 tower 1 fwd true hq true in 0 lastfist turtle v bloomhost trickster
+  539 596s lanes 2,2 tower 2 fwd true hq true in 0 axiarchs economist v bloomhost trickster
+  540 689s lanes 2,2 tower 1 fwd true hq true in 0 axiarchs combined v lastfist aggressor
+  541 490s lanes 2,2 tower 1 fwd true hq true in 0 bloomhost armor v lastfist boomer
+  542 473s lanes 2,2 tower 1 fwd true hq true in 0 bloomhost armor v lastfist boomer
+  543 693s lanes 2,2 tower 2 fwd true hq true in 0 bloomhost armor v axiarchs air
+  544 1365s lanes 2,2 tower 1 fwd true hq true in 0 lastfist turtle v bloomhost combined
+  545 645s lanes 2,2 tower 2 fwd true hq true in 0 axiarchs air v bloomhost combined
+  546 344s lanes 2,2 tower 1 fwd false hq true in 0 axiarchs trickster v lastfist aggressor
+  547 730s lanes 2,2 tower 1 fwd true hq true in 0 bloomhost armor v lastfist combined
+  548 834s lanes 2,2 tower 1 fwd true hq true in 0 bloomhost combined v lastfist combined
+  549 1209s lanes 2,2 tower 2 fwd true hq true in 0 bloomhost trickster v axiarchs trickster
+  550 1360s lanes 2,2 tower 1 fwd true hq true in 0 lastfist armor v bloomhost trickster
+  551 583s lanes 2,2 tower 2 fwd true hq true in 0 axiarchs trickster v bloomhost trickster
+  552 1321s lanes 2,2 tower 2 fwd true hq true in 0 axiarchs turtle v lastfist boomer
+  553 408s lanes 2,2 tower 1 fwd false hq true in 0 bloomhost swarm v lastfist turtle
+  554 520s lanes 2,2 tower 1 fwd true hq true in 0 bloomhost trickster v lastfist aggressor
+  555 448s lanes 2,2 tower 2 fwd true hq true in 0 bloomhost armor v axiarchs economist
+  556 1259s lanes 2,2 tower 1 fwd true hq true in 0 lastfist armor v bloomhost trickster
+  557 1074s lanes 2,2 tower 2 fwd true hq true in 0 axiarchs combined v bloomhost combined
+  558 577s lanes 2,2 tower 1 fwd true hq true in 0 axiarchs air v lastfist turtle
+  559 526s lanes 2,2 tower 1 fwd true hq true in 0 bloomhost combined v lastfist turtle
+  560 712s lanes 2,2 tower 1 fwd true hq true in 0 bloomhost swarm v lastfist siege
+  561 725s lanes 2,2 tower 1 fwd true hq true in 0 bloomhost trickster v axiarchs air
+
+[exited with code 0]

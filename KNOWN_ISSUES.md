@@ -14,6 +14,7 @@ Issues found during testing that are deliberately deferred. Each lists the step 
   - Only the two Turtles still open with Turrets; every other AI personality opens on its economy, the Aggressor too (its old two-Barracks opening won 1 of 32). A player's own Marine rush is as strong as ever.
   - Last Fist's and Bloomhost's **Normal** wait for tier 3 Habitats before they trade a building for another one, and may not have tier 3 before 12:00, so their armies stand at 28 supply with thousands of credits banked from about 5:00 to 12:00 (Easy reaches 44 to 60). Fixed for the Axiarchs only (`room2`), as the owner allowed one change there. The same one-line setting would make the other two Normals stronger.
   - The Axiarch Turtle now builds no signature building at all.
+  - The AI buys fewer early aircraft: on Shattered Isles with the event brought ten minutes forward a cliff island was taken in 2 of 20 matches (8 with b9c off).
   - The Voidcarrier's field, the gravity pull (the Eventide's) and a player's warp point are held to a strip half a lane either side of the map's middle line on every map, a leftover from Classic; on the outer lanes and the open maps their effect lands in the wrong place or not at all. The same slip was fixed for the Depot's bunkers and the Phase Beacon; these were left (not in this batch).
   - `npm run test:balance` plays four maps (Classic, Two-Lane, Three-Lane, Rift Canyon); the other four are covered by the round-robins only.
 - **Not verified on a real iPhone:** how the new numbers feel; the stat cards.
