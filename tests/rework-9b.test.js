@@ -1,4 +1,4 @@
-// v3.21 (batch 9b): the new AI personalities (src/sim/ai-roster.js, docs/AI_SEARCH.md "9b"). Off = v3.20's AI: tests/determinism.test.js and
+// v3.21 (batch 9b): the new AI personalities (src/sim/ai-roster.js, docs/AI_SEARCH.md "9b"; the first test holds 9d's rolled openings off, tests/rework-9d-balance.test.js checks them on). Off = v3.20's AI: tests/determinism.test.js and
 // tests/slow/determinism-v320.test.js.
 const test = require('node:test'), assert = require('node:assert');
 const { loadFast } = require('../audit/sim/fast');
@@ -8,7 +8,7 @@ const make = (f, who, o = {}) => { S.reseed(1); const g = S.newGame(o.diff || 'h
 const run = (g, T) => { while (!g.over && g.t < T) { S.update(g, S.TICK); g.events.length = 0; } return g; };
 test('every personality: its settings load, its name is known, and it plays', () => {
   for (const [f, k] of ALL) {
-    const g = make(f, k), X = S.roster9c(g, f, k), Z = S.dial9(g, 0); assert.strictEqual(g.sides[0].persona.who9, k); assert.strictEqual(S.personaName(g.sides[0].persona), S.WHO9[k]);
+    const g = make(f, k, { rw: { b9d: false } }), X = S.roster9c(g, f, k), Z = S.dial9(g, 0); assert.strictEqual(g.sides[0].persona.who9, k); assert.strictEqual(S.personaName(g.sides[0].persona), S.WHO9[k]);
     for (const [d, v] of Object.entries(X.set)) { if (typeof v === 'object' && !Array.isArray(v)) for (const q in v) assert.strictEqual(Z[d][q], v[q], `${f} ${k} ${d}.${q}`); else assert.deepStrictEqual(JSON.parse(JSON.stringify(Z[d])), v, `${f} ${k} ${d}`); }
     run(g, 90); assert.ok(Object.keys(g.stats.sides[0].bBuilt).length > 0, `${f} ${k} builds`);
   }

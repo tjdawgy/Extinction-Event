@@ -60,7 +60,7 @@ test('on: every faction and personality builds the signature building it rolled 
   const seen = {};
   for (const fac of ['lastfist', 'bloomhost', 'axiarchs']) for (const persona of sim.PERSONAS) {
     const S3 = loadSim({ random: (() => { let a = 5; return () => (a = (a * 16807) % 2147483647) / 2147483647; })() }); S3.RNG.legacy = true;
-    const g = S3.newGame('hard', { factions: ['lastfist', fac], persona, ai: 'v239' }); g.countdown = 0; g.sides[0].aiT = 1e9;
+    const g = S3.newGame('hard', { factions: ['lastfist', fac], persona, ai: 'v239' }); g.countdown = 0; g.sides[0].aiT = 1e9; g.sides[0].hq.hp = g.sides[0].hq.maxHp = 1e9; // v3.27: with b9d the all-in Aggressor beats an idle enemy by 3:00
     for (let i = 0; i < 30 * 240; i++) S3.update(g, 1 / 30);
     const want = g.sides[1].sig7; assert.ok(want === 'sigA' || want === 'sigB', `${fac} ${persona}: rolled`);
     assert.strictEqual(S3.countB(g, 1, want), 1, `${fac} ${persona} built its ${want} by 4:00`);

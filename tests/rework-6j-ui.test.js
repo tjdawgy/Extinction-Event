@@ -36,7 +36,7 @@ for (const [map, dev, tag] of [['classic', NARROW, 'classic'], ['threelane', NAR
       return { same: us.every((e, i) => e.z === z0[i]), lowered: us.filter(e => zVis(e) < e.z).length, worst: Math.min(...us.map(e => { const w = P(e.u, e.v); return (w.y - zVis(e) - visH(e.type) * US - YB()) * V.S + V.A - hud; })) };
     }, AIR);
     assert.ok(r.same, 'the SIM heights are put back after the frame');
-    assert.ok(r.lowered >= 8, JSON.stringify(r)); assert.ok(r.worst >= 0, 'every aircraft\'s art top below the top bar: ' + JSON.stringify(r));
+    assert.ok(r.lowered >= 5 /* 8 before v3.27's wider view: aircraft stand lower on the screen */, JSON.stringify(r)); assert.ok(r.worst >= 0, 'every aircraft\'s art top below the top bar: ' + JSON.stringify(r));
     if (tag) await snap(page, 'air-' + tag);
     assert.deepStrictEqual(errors, []); await page.close();
   });

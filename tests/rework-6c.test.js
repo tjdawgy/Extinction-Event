@@ -2,7 +2,7 @@
 // src/sim/rework-6c.js. Fingerprints (FP_V293H, FP_V293) are in tests/determinism.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim');
+const { loadSim, pin } = require('./load-sim');
 const sim = loadSim();
 const setup = (rework, map = 'classic') => { const g = sim.newGame('hard', { map, seed: 5, factions: ['lastfist', 'lastfist'], rework }); g.countdown = 0; for (const s of g.sides) s.aiT = 1e9; return g; };
 const built = (g, s, type, slot) => { g.sides[s].res.c = 9e4; g.sides[s].res.e = 9e4; const r = sim.tryBuild(g, s, type, slot); assert.ok(r.ok, r.msg); const b = g.ents.filter(e => e.kind === 'b' && e.side === s && e.type === type).pop(); b.built = true; b.hp = b.maxHp; return b; };
@@ -53,7 +53,7 @@ test('b6hq: the shield text', () => {
   assert.match(sim.BDEF.hq.desc, /any other finished building/);
 });
 
-test('b6c: the tuned numbers (barrier, brood price, Leviathan bombs, latch, Riftstalker blade)', () => {
+test('b6c: the tuned numbers (barrier, brood price, Leviathan bombs, latch, Riftstalker blade)', pin(['b9d'], () => { // v3.27: 9d's Leviathan is checked in tests/rework-9d-balance.test.js
   const on = setup();
   assert.strictEqual(sim.trainCost(on, 'skitterling').c, sim.B6C.broodCost);
   assert.strictEqual(sim.rwD(on, 'leviathan').dmg, sim.B6C.levDmg);
@@ -64,7 +64,7 @@ test('b6c: the tuned numbers (barrier, brood price, Leviathan bombs, latch, Rift
   // a Bastion's barrier starts at the tuned health
   const g = sim.rangeGame({ seed: 3, factions: ['axiarchs', 'lastfist'] }); const b = sim.rangeUnit(g, 0, 'bastion', 500, 0); sim.rangeStep(g);
   assert.strictEqual(b.bwHp, sim.B6C.barHp);
-});
+}));
 
 test('Part C: with the player on the right (g.me 1) the AI plays the left side normally at the chosen difficulty; the player\'s side holds, gets no AI', () => {
   const s = loadSim({ random: (a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(9) });

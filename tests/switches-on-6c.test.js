@@ -257,7 +257,7 @@ test('on: disrupt: a Parallax blow makes the target deal less damage for a while
 // and a batch 4a Wraithwing hops around it (HOP); for them "not walking past" means staying in the fight, within reach.
 test('on: every combat unit stops to fight an enemy it can hit instead of walking past it; non-combat units stay with the army', () => {
   const sim = loadSim(); sim.BREAK.prod.on = false; const step = stepper(sim); const U = sim.UDEF;
-  const NON_COMBAT = ['medic', 'drone'], AIR_ONLY = ['interceptor'];
+  const NON_COMBAT = ['medic', 'drone', 'gnatcloud'] /* v3.27: it blinds, it doesn't fight buildings (tests/rework-9d.test.js) */, AIR_ONLY = ['interceptor'];
   const slack = { dreadthorn: sim.TRAMPLE.knock * 2, wraithwing: sim.HOP.len };
   const finish = (g, s, k) => { assert.ok(sim.tryBuild(g, s, k).ok, k); const b = g.ents.filter(e => e.side === s && e.type === k).at(-1); b.built = true; b.progress = 1; b.hp = b.maxHp; b.shp = b.maxShp; return b; };
   const walkUp = (type, kind) => {
@@ -324,7 +324,7 @@ test('on: Leviathan: bombs what is right below it (40 range), four bombs in a li
   const g = sim.newGame('normal'); for (const s of [0, 1]) { g.sides[s].aiT = 1e9; g.fog[s].exp.fill(1); g.fog[s].vis.fill(1); } g.t = 300;
   const d = sim.rwD(g, 'leviathan');
   assert.ok(d.hitsAir === false && sim.DMG.bomb.air === 0 && sim.DMG.bomb.building === 2, 'bombs: 2x on buildings, nothing on aircraft');
-  sim.tryBuild(g, 1, 'barracks'); const bar = g.ents.find(e => e.side === 1 && e.type === 'barracks'); bar.built = true; bar.progress = 1; bar.hp = bar.maxHp; bar.u = 850; bar.v = 0;
+  sim.tryBuild(g, 1, 'barracks'); const bar = g.ents.find(e => e.side === 1 && e.type === 'barracks'); bar.built = true; bar.progress = 1; bar.hp = bar.maxHp = 1e5 /* v3.27: 115 a bomb brings it down */; bar.u = 850; bar.v = 0;
   const lv = sim.spawnUnit(g, 0, 'leviathan', bar.u, bar.v);
   const r = sim.spawnUnit(g, 1, 'rifle', bar.u + 10, bar.v), plane = sim.spawnUnit(g, 1, 'aircraft', bar.u, bar.v); plane.cd = 1e6; plane.holdU = plane.u; plane.holdV = plane.v; r.cd = 1e6;
   const foes = g.ents.filter(e => e.side === 1);

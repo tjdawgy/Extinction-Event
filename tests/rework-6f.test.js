@@ -3,14 +3,14 @@
 // Fingerprints (FP_V296A, FP_V296) are in tests/determinism.test.js.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim');
+const { loadSim, pin } = require('./load-sim');
 const sim = loadSim();
 const J = x => x === undefined ? x : JSON.parse(JSON.stringify(x));
 const same = (a, b, m) => assert.deepStrictEqual(J(a), J(b), m);
 const game = (rework, o = {}) => sim.newGame(o.diff || 'hard', Object.assign({ seed: 5, factions: ['axiarchs', 'lastfist'], rework }, o));
 const AX = Object.keys(sim.UDEF).filter(t => sim.UDEF[t].fac === 'axiarchs' && sim.UDEF[t].cost && sim.UDEF[t].cost.c + sim.UDEF[t].cost.e > 0);
 
-test('b6f: every Axiarch unit costs v2.94\'s price again (UDEF); the Marine stays 48 and the Riftstalker\'s shields 160 (b6e)', () => {
+test('b6f: every Axiarch unit costs v2.94\'s price again (UDEF); the Marine stays 48 and the Riftstalker\'s shields 160 (b6e)', pin(['b9d'], () => { // v3.27: 9d's Wraithwing price is checked in tests/rework-9d-balance.test.js
   const on = game();
   for (const t of AX) {
     same(sim.rwD(on, t).cost, sim.UDEF[t].cost, `${t}: v2.94's price`); same(sim.trainCost(on, t), sim.UDEF[t].cost, t);
@@ -20,7 +20,7 @@ test('b6f: every Axiarch unit costs v2.94\'s price again (UDEF); the Marine stay
   same(sim.echoCost('lancer', on), { c: 60, e: 23 }, 'an echo: half v2.94\'s price');
   same(sim.rwShow(null, 'lancer').cost, sim.UDEF.lancer.cost, 'the Codex shows v2.94\'s price');
   same(sim.rwShow(null, 'riftstalker').shp, 160); same(sim.rwShow(null, 'rifle').cost, { c: 48, e: 0 });
-});
+}));
 
 test('b6f: a sold queue refunds v2.94\'s price', () => {
   const g = game(undefined, { seed: 7 }); g.countdown = 0;

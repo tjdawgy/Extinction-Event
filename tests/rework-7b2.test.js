@@ -6,7 +6,7 @@ const { loadSim, pin } = require('./load-sim');
 const sim = loadSim();
 const game = () => sim.newGame('normal', { seed: 3, factions: ['axiarchs', 'lastfist'] });
 
-test('B2: the Lancer fires 12 a bolt; the Codex reads the same; UDEF untouched', pin(['b9c'], () => {
+test('B2: the Lancer fires 12 a bolt; the Codex reads the same; UDEF untouched', pin(['b9c', 'b9d'], () => {
   assert.strictEqual(sim.rwD(game(), 'lancer').dmg, 12); assert.strictEqual(sim.rwShow(null, 'lancer').dmg, 12);
   assert.notStrictEqual(sim.UDEF.lancer.dmg, 12);
 })); // v3.25: batch 9c's number is checked in tests/rework-9c.test.js
