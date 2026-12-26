@@ -11780,13 +11780,17 @@ function pick9b(g, s, named, who) {
 /* v3.25 (batch 9c, REWORK.b9c): the AI's settings for the new numbers (step 5; docs/AI_SEARCH.md "9c"): a personality here plays these dials instead of ROSTER9's, every
    difficulty through set9b as before. "Army first" (never holds money back for a building once its first four stand) was on for every
    Bloomhost personality and the Axiarchs' two best only; without it Last Fist had a sixth of its enemies' army at 2:00. */
-const armyFirst9c = (fac, who) => ({ base: ROSTER9[fac][who].base, set: { ...ROSTER9[fac][who].set, armyFirst: true } });
+// The refresh (audit/sim/refresh9c.js, 2,680 matches) tried 110 changed settings; four won more than the ones they replace on 32 fresh matches.
+const new9c = (fac, who, set) => ({ base: ROSTER9[fac][who].base, set: { ...ROSTER9[fac][who].set, armyFirst: true, ...set } }), armyFirst9c = (fac, who) => new9c(fac, who, {});
 const AI9C = {
   lastfist: { // the Aggressor: two Barracks before any economy lost 97% (1-31); now the greedy economy, and out early, often and on a thinner edge (18.5 of 32, audit/logs-p1/b9c/aggressor2)
     aggressor: { base: 'boomer', set: { opening: 'greedy', upgrades: 'greedy', refineries: 1, upgradeAt: -75, armyFirst: true, earlyArmy: 0.35, waveSize: 0.85, attackEdge: 0.9, counterAttack: true, engage: 1.2 } },
-    armor: armyFirst9c('lastfist', 'armor'), siege: armyFirst9c('lastfist', 'siege'), combined: armyFirst9c('lastfist', 'combined'), boomer: armyFirst9c('lastfist', 'boomer') },
-  bloomhost: {},
-  axiarchs: { turtle: armyFirst9c('axiarchs', 'turtle'), air: armyFirst9c('axiarchs', 'air'), combined: armyFirst9c('axiarchs', 'combined') },
+    armor: armyFirst9c('lastfist', 'armor'), siege: armyFirst9c('lastfist', 'siege'), combined: armyFirst9c('lastfist', 'combined'), boomer: new9c('lastfist', 'boomer', { taste: 'aggressor', hold: 'gate', retreat: 0.5 }) }, // 19.5 against 14 of 32
+  bloomhost: { combined: new9c('bloomhost', 'combined', { mix: { heavy: 1.3, siege: 1.2, antiair: 1, air: 0.8, cheap: 1, support: 1 }, pathKeep: 0.9, massArmy: 1200, units: { queen: 0.4 }, attackAt: 0 }) }, // 15 against 8.5
+  axiarchs: {
+    turtle: new9c('axiarchs', 'turtle', { sgMin: 2600, sig: { axiarchs: 0 }, attackAt: 480, lastCall: 99999 }), // 14.5 against 11.5; it builds no signature building
+    economist: new9c('axiarchs', 'economist', { sgMin: 2000, units: { riftstalker: 2.2, severance: 1.8, worldbreaker: 1.4 }, sgTurn: 2.1, minArmy: 800, pathFactory: 'B', nodes: { ref: 1.8, tower: 1.8 } }), // 23.5 against 18
+    air: armyFirst9c('axiarchs', 'air'), combined: armyFirst9c('axiarchs', 'combined') },
 };
 const roster9c = (g, fac, who) => ROSTER9[fac][who] && rwB9c(g) && AI9C[fac][who] || ROSTER9[fac][who]; // who's settings in this match
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
