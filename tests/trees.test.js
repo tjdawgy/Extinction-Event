@@ -72,7 +72,7 @@ test('Drilled Marines (Mass Deployment T3): +35% HP, +10% damage, capture nodes 
   sim.tryTrain(g, 0, 'rifle'); step(g, 6.2);
   const vets = g.ents.filter(e => e.type === 'rifle' && e.vet);
   assert.strictEqual(vets.length, 2);
-  assert.ok(Math.abs(vets[0].maxHp - 70 * 1.35) < 1e-9 && vets[0].hp === vets[0].maxHp);
+  assert.ok(Math.abs(vets[0].maxHp - sim.rifle9c(g) * 1.35) < 1e-9 && vets[0].hp === vets[0].maxHp);
   // capture: 4 Drilled Marines fill a node 1.5× faster (sqrt of the weights) than 4 plain ones
   const rate = vet => { const h = sim.newGame('normal'); h.sides[0].aiT = h.sides[1].aiT = 1e9; const n = h.nodes[1];
     for (let i = 0; i < 4; i++) { const u = sim.spawnUnit(h, 0, 'rifle', n.u + i * 5, 0); u.vet = vet; u.holdU = u.u; u.holdV = 0; }

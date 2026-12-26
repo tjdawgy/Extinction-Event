@@ -44,7 +44,7 @@ test('the Axis lance: a beam with the HQ gun\'s damage, rate, range and multipli
   const g = field(['axiarchs', 'lastfist']), hq = g.sides[0].hq;
   const t = sim.spawnUnit(g, 1, 'tank', hq.u + 200, 0); t.hp = t.maxHp = 1e5; sim.setStance(g, 1, 'hold'); t.holdU = t.u; t.holdV = t.v;
   step(g, 11);
-  const lost = 1e5 - t.hp, per = sim.BDEF.hq.gun[1].dmg * sim.DMG.hqbeam.vehicle;
+  const lost = 1e5 - t.hp, per = sim.gun9c(g, hq, sim.BDEF.hq.gun[1]).dmg * sim.DMG.hqbeam.vehicle;
   assert.ok(lost >= per * 9 && lost <= per * 11, `about 10 shots in 11 s (${lost / per})`);
   assert.ok(!g.projs.some(p => p.side === 0 && p.weapon === 'hqbeam'), 'no projectile');
   assert.ok(g.fx.some(f => f.k === 'beam' && f.hq) || lost > 0);

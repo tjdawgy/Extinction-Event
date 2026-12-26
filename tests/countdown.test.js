@@ -45,7 +45,7 @@ test('during the countdown nothing progresses and the AI waits', () => {
   assert.strictEqual(barracks.progress, 0); assert.strictEqual(barracks.hp, hp0);
   assert.strictEqual(sim.countB(g, 1, 'barracks') + g.ents.filter(e => e.side === 1 && e.kind === 'b').length, 1, 'AI built nothing (only its HQ)');
   assert.strictEqual(g.sides[1].aiT, aiT, 'AI timer frozen');
-  assert.deepStrictEqual([rifle.u, foe.u, rifle.hp, foe.hp], [800, 860, 70, 70], 'no movement or damage');
+  assert.deepStrictEqual([rifle.u, foe.u, rifle.hp, foe.hp], [800, 860, rifle.maxHp, foe.maxHp], 'no movement or damage');
   assert.strictEqual(g.projs.length, 0, 'no shots fired');
   assert.ok(g.nodes.every(n => n.prog === 0), 'no node capture');
   assert.ok(!g.events.some(e => e.type === 'go'));

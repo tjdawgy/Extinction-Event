@@ -9,10 +9,10 @@ const { loadSim } = require('./load-sim');
 test('definitions: the batch\'s Skitterling and Spitter (UDEF untouched)', () => {
   const s = loadSim();
   const on = s.rangeGame({ factions: ['bloomhost', 'lastfist'] });
-  const sk = s.rwD(on, 'skitterling'); assert.ok(sk.hp === 50 && sk.brood.n === 4 && sk.brood.time === 6 && sk.swarm && s.UDEF.skitterling.hp !== 50);
+  const sk = s.rwD(on, 'skitterling'); assert.ok(sk.hp === s.B9C.unit.skitterling.hp /* v3.25: batch 9c's */ && sk.brood.n === 4 && sk.brood.time === 6 && sk.swarm && s.UDEF.skitterling.hp !== 50);
   const sp = s.rwD(on, 'spitter'); assert.ok(sp.quill && sp.weapon === 'quill' && sp.range === 150 && sp.hitsAir && sp.preferAir && sp.corrode && s.UDEF.spitter.weapon === 'acid');
   assert.strictEqual(s.DMG.quill.air, 1.5); assert.strictEqual(s.DMG.quill.light, s.DMG.acid.light);
-  assert.strictEqual(s.rangeUnit(on, 0, 'skitterling', 500, 0).hp, 50);
+  assert.strictEqual(s.rangeUnit(on, 0, 'skitterling', 500, 0).hp, s.B9C.unit.skitterling.hp);
 });
 
 test('kill frenzy: an enemy unit dying within 120 makes nearby Bloomhost units attack 30% faster for 4 s; refreshed, never stacked', () => {

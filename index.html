@@ -2097,7 +2097,7 @@ const nanoTxt = () => `Nanoweave: your units and defenses deal ${txP(NANO.dmg - 
 const perMin = () => SALVAGE.per === 60 ? 'a minute' : `every ${txN(SALVAGE.per)} s`;
 for (const fac of FACTION_KEYS) {
   const B = BDEFS[fac], w = { lastfist: 'Turret', bloomhost: 'Spine launcher', axiarchs: 'Axis lance' }[fac];
-  liveTiers(B.hq, (d, t) => { const gn = gun9c(NEW9C, { type: 'hq', tier: t }, d.gun[t]), hp = txN(Math.round(d.hp * d.hpMul[t])); return `${w} ${txN(gn.dmg)} damage, ${txN(gn.range)} range${d.shp ? `; ${hp} HP + ${txN(Math.round(d.shp * d.hpMul[t]))} shields` : `, ${hp} HP`}`; });
+  liveTiers(B.hq, (d, t) => { const gn = gun9c(NEW9C, { type: 'hq', tier: t }, d.gun[t]), hp = txN(Math.round(d.hp * d.hpMul[t])); return `${w} ${txN(gn.dmg)} damage, ${txN(d.gun[t].range)} range${d.shp ? `; ${hp} HP + ${txN(Math.round(d.shp * d.hpMul[t]))} shields` : `, ${hp} HP`}`; });
   liveTiers(B.refinery, (d, t) => `+${txN(d.inc[t].c)} credits/s`);
   liveTiers(B.reactor, (d, t) => `+${txN(d.inc[t].e)} energy/s`);
   liveTiers(B.habitat, (d, t) => `+${txN(d.pop[t])} army size`);

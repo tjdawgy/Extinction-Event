@@ -119,15 +119,15 @@ test('b6h: the Larva Pit\'s path locks its T2 units; the Spitter trains on eithe
 });
 
 // bloomhost-sig "Mites" (:34) and "saves v29" (:154): the Mound's Mites keep its rate; they live 10 s; a save keeps them and its timer
-test('b6h: the Brood Mound spawns at its rate, its Mites live 10 s, and a save keeps them', () => {
+test('b6h: the Brood Mound spawns at its rate, its Mites live as long as its data says, and a save keeps them', () => {
   const g = sim.newGame('normal', { seed: 4, factions: ['bloomhost', 'lastfist'] }); g.countdown = 0; for (const s of g.sides) s.aiT = 1e9;
   const m = sim.mkBuilding(g, 0, 'sigA', -1); m.u = 400; m.v = 0; m.built = true; m.progress = 1; m.tier = 2; m.hp = m.maxHp;
   for (let i = 0; i < 60 * 21; i++) sim.update(g, sim.TICK);
   const ms = g.ents.filter(e => e.type === 'mite' && e.side === 0 && e.hp > 0);
-  assert.strictEqual(ms.length, sim.MOUND.n[2]); assert.ok(ms.every(e => Math.abs(e.temp - e.tLife - (g.t - (g.t - (e.temp - e.tLife)))) < 1e-6 && e.tLife === sim.B6H.mite.life));
+  assert.strictEqual(ms.length, sim.mnd9c(g, 'n')[2]); assert.ok(ms.every(e => Math.abs(e.temp - e.tLife - (g.t - (g.t - (e.temp - e.tLife)))) < 1e-6 && e.tLife === sim.mnd9c(g, 'life')));
   const g2 = sim.deserialize(sim.serialize(g, {})); assert.ok(g2); assert.strictEqual(g2.ents.filter(e => e.type === 'mite' && e.hp > 0).length, ms.length);
-  for (let i = 0; i < 60 * 11; i++) sim.update(g2, sim.TICK);
-  assert.ok(!g2.ents.some(e => ms.some(x => x.id === e.id) && e.hp > 0), 'gone after 10 s');
+  for (let i = 0; i < 60 * (sim.mnd9c(g, 'life') + 1); i++) sim.update(g2, sim.TICK);
+  assert.ok(!g2.ents.some(e => ms.some(x => x.id === e.id) && e.hp > 0), 'gone after their life');
 });
 
 // rework-3a (:153) and rework-6b's b6art test (:94): an AI's Leapers aim at the backline (Artillery first)

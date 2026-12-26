@@ -47,10 +47,9 @@ test('b6ai: the Economist spends past its cap; the Turtle attacks on army size, 
   g.t = 200; g.sides[1].lastDanger = 190; assert.ok(sim.aiB6ai(g, 1, Z(T), c({ myV: 800, thV: 700 })), 'a defence won: counterattack');
 });
 
-test('b6d: a kill pays the Salvage Yard\'s batch 6d share', () => {
+test('b6d: a kill pays the Salvage Yard\'s share (batch 6d\'s, 9c\'s since v3.25)', () => {
   {
-    const pct = sim.B6D.yard.pct;
-    const g = sim.newGame('hard', { seed: 3, factions: ['lastfist', 'axiarchs'] }); g.countdown = 0;
+    const g = sim.newGame('hard', { seed: 3, factions: ['lastfist', 'axiarchs'] }); g.countdown = 0; const pct = sim.sig9c(g, 'yard', 'pct', sim.B6D.yard.pct);
     const s = g.sides[0]; s.res.c = s.res.e = 9e4; assert.ok(sim.tryBuild(g, 0, 'sigA').ok);
     const y = g.ents.find(e => e.type === 'sigA' && e.side === 0); y.built = true; y.hp = y.maxHp;
     const m = sim.spawnUnit(g, 0, 'rifle', 900, 0), foe = sim.spawnUnit(g, 1, 'lancer', 920, 0); void m;

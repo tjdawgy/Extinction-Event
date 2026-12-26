@@ -5,7 +5,7 @@
 // overshield, cleared with the Reliquary, saved and loaded, Salvage on the 50% paid), the minimal AI, and saves v30. SIM only.
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim');
+const { loadSim, pin } = require('./load-sim');
 
 const sim = loadSim(); sim.setMech7c(false); // v2.43: these tests pin the v2.32-v2.34 signature rules (regular pads, both at once) and v2.42 nodes; tests/polish.test.js covers the signature pad (MECH7C)
 
@@ -54,7 +54,7 @@ test('the bubble: a node field\'s radius at T1, 1.5× at T2; a normal field zone
   const w = g.ents.filter(e => e.type === 'shardling').at(-1); assert.ok(w && sim.inBeacon(g, 0, w.u, w.v), 'arrived inside the bubble');
 });
 
-test('collapse: the units inside lose 35% of their combined shields plus health within 5 s; it is gone for 15 s, then re-forms at the anchor', () => {
+test('collapse: the units inside lose 35% of their combined shields plus health within 5 s; it is gone for 15 s, then re-forms at the anchor', pin(['b9c'], () => {
   const g = quiet(); fin(g, 0, 'sigA'); const a = put(g, 0, 'bastion', 1000), b = put(g, 0, 'bastion', 1010, 20); step(g, 30);
   const total = () => a.hp + a.shp + b.hp + b.shp;
   // a slow loss: 30% spread over 10 s never collapses it
@@ -67,7 +67,7 @@ test('collapse: the units inside lose 35% of their combined shields plus health 
   assert.ok(Math.abs(bk.col - g.t - BK.down) < 1.1, 'for 15 s'); assert.ok(g.fx.some(f => f.k === 'shatter'), 'the shatter');
   step(g, BK.down - 2); assert.ok(!patch(g), 'still down');
   step(g, 2.5); const p = patch(g); assert.ok(p, 're-forms'); assert.ok(Math.abs(p.u - Math.max(a.u, b.u)) < 1 + BK.move * 0.1, 'at the anchor');
-});
+})); // v3.25: the Phase Beacon's v3.24 numbers; batch 9c's (50%, 10 s) in tests/rework-9c.test.js
 
 test('T3: units that warp into the bubble arrive with full shields and +20% damage for 8 s; outside it, or below T3, no bonus', () => {
   const g = quiet(); const bk = fin(g, 0, 'sigA'); put(g, 0, 'bastion', 1000); step(g, 30); bk.tier = 3;

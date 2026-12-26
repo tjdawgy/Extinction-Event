@@ -42,7 +42,7 @@ test('the texts follow the data: change a number and its description changes wit
     [() => sim.BDEF.hq.gun[3], 'range', 777, () => sim.BDEF.hq.tiers[3], '777 range'],
     [() => sim.BDEF_AX.turret.gun[2], 'split', 5, () => sim.BDEF_AX.turret.tiers[2], 'up to 5 beams'],
     [() => sim.YARD, 'od', 0.4, () => sim.BDEF.sigA.tiers[3], '+40%'],
-    [() => sim.MOUND.n, 1, 4, () => sim.BDEF_BH.sigA.tiers[1], 'Spawns 4 Mites'],
+    [() => sim.B9C.sig.mound.n, 1, 6, () => sim.BDEF_BH.sigA.tiers[1], 'Spawns 6 Mites'] /* v3.25: batch 9c's numbers */,
     [() => sim.ECHO, 'cost', 0.6, () => sim.BDEF_AX.sigB.tiers[1], '60% of its cost'],
     [() => sim.DRILL, 'hp', 1.5, () => sim.TREES.barracks.B.steps[3].txt, '+50% HP'],
     [() => sim.UDEF.drone, 'max', 4, () => sim.TREES.techlab.B.steps[2].txt, 'at most 4'],

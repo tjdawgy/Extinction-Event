@@ -49,7 +49,7 @@ test('Codex: main menu, tabs, every unit and building, pictures, no sideways scr
   // sorting: tap HP, largest first; tap again, smallest first
   await page.click('#cxTabs [data-t="lastfist"]');
   await page.evaluate(() => openCodex('lastfist', 'stats'));
-  const hp = () => page.evaluate(() => [...$('cxTw').querySelectorAll('tbody tr')].map(r => UDEF[r.dataset.t].hp));
+  const hp = () => page.evaluate(() => [...$('cxTw').querySelectorAll('tbody tr')].map(r => rwShow(null, r.dataset.t).hp));
   await page.click('#cxTw [data-sort="hp"]'); const a = await hp();
   assert.deepStrictEqual(a, [...a].sort((x, y) => y - x));
   await page.click('#cxTw [data-sort="hp"]'); const b = await hp();

@@ -29,16 +29,16 @@ test('as Bloomhost: Brood Mound and Rootheart cards, "Already built", info cards
     selSet(myUnits().filter(e => e.type === 'mite')); out.army = selLive().length; selClear(); // v2.74: Mites can be selected like any unit (v2.78: selType takes only those on screen)
     const bad = []; for (const t of BUILD_ORDER.filter(t => BD('bloomhost', t))) { try { drawIcon(document.createElement('canvas'), 'b', t, 'bloomhost'); showInfo('b', t); } catch (e) { bad.push(t + ': ' + e.message); } } hideInfo();
     try { drawIcon(document.createElement('canvas'), 'u', 'mite'); } catch (e) { bad.push('mite: ' + e.message); }
-    out.bad = bad;
+    out.bad = bad; out.n1 = mnd9c(NEW9C, 'n')[1]; // v3.25: as many as the data says
     return out;
   });
   assert.ok(r.names.includes('Brood Mound') && r.names.includes('Rootheart'), r.names.join(', '));
   assert.deepStrictEqual(r.costs, ['Already built', 'Already built']);
   assert.match(r.info.sigA.body, /Mite/); assert.match(r.info.sigA.body, /no Salvage/); assert.match(r.info.sigB.body, /1\.5× faster/);
   assert.strictEqual(r.info.mite.name, 'Mite'); assert.match(r.info.mite.sub, /Spawned by the Brood Mound/); assert.match(r.info.mite.body, /Lifespan30s/); assert.match(r.info.mite.body, /None: spawned free/);
-  assert.strictEqual(r.mites, 2);
+  assert.strictEqual(r.mites, r.n1);
   assert.ok(!r.train.includes('mite'), `Train tab: ${r.train.join(', ')}`);
-  assert.strictEqual(r.army, 2, 'both Mites can be selected');
+  assert.strictEqual(r.army, r.n1, 'all the Mites can be selected');
   assert.deepStrictEqual(r.bad, []);
   assert.deepStrictEqual(errors, []);
   await page.close();

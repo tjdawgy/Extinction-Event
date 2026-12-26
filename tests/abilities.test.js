@@ -118,12 +118,12 @@ test('Repair Pulse: 6%/s for 6 s on units and finished buildings; paid Repair is
   assert.ok(sim.useAbility(g, 0, 'repair', at.u, at.v).ok);
   const h0 = [t.hp, ref.hp, bar.hp];
   step(g, 3);
-  assert.ok(Math.abs(t.hp - h0[0] - 560 * 0.18) < 3, `tank +${t.hp - h0[0]}`);
+  assert.ok(Math.abs(t.hp - h0[0] - t.maxHp * 0.18) < 3, `tank +${t.hp - h0[0]}`);
   assert.ok(Math.abs(ref.hp - h0[1] - ref.maxHp * 0.18) < 3, `refinery +${ref.hp - h0[1]}`);
   assert.ok(Math.abs(bar.hp - h0[2] - bar.maxHp * 0.18) < 3, `paid Repair alone (not doubled): +${bar.hp - h0[2]}`);
   step(g, 10);
   assert.ok(t.hp <= t.maxHp);
-  assert.ok(Math.abs(t.hp - h0[0] - 560 * 0.36) < 4, 'stops after 6 s');
+  assert.ok(Math.abs(t.hp - h0[0] - t.maxHp * 0.36) < 4, 'stops after 6 s');
 });
 
 test('save and resume mid-cooldown and mid-effect; a v7 save starts each ability on its first cooldown', () => {

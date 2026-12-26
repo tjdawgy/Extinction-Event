@@ -1,7 +1,7 @@
 // Fog of war: vision, ghosts, spotters, last-known HQ, AI memory, saves
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim');
+const { loadSim, pin } = require('./load-sim');
 
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // v2.45: the SIM's Math.random goes through rnd, so one test can pin it (seeded) while the rest keep real randomness
@@ -38,7 +38,7 @@ test('at the start the middle of the lane is dark to both sides; the enemy HQ is
   assert.ok(explored(g, 0, 1480));
 });
 
-test('scouting reveals as it moves; explored ground stays; ghosts keep last-known state; empty ghosts are cleared', () => {
+test('scouting reveals as it moves; explored ground stays; ghosts keep last-known state; empty ghosts are cleared', pin(['b9c'], () => {
   const g = quiet(); give(g, 1);
   assert.ok(sim.tryBuild(g, 1, 'refinery', 1)); run(g, 12); // enemy pad 1 (front of their base)
   const ref = g.ents.find(e => e.type === 'refinery' && e.side === 1);
@@ -59,7 +59,7 @@ test('scouting reveals as it moves; explored ground stays; ghosts keep last-know
   const scout2 = unit(g, 0, 'aircraft', ref.u, 0); run(g, STEP * 2);
   assert.ok(!g.fog[0].ghosts[ref.id], 'seen again: ghost removed');
   assert.ok(scout2);
-});
+})); // v3.25: batch 9c's softer Refinery falls to the scout before its upgrade ends; the ghost rules don't read the number
 
 test('a field node you hold gives vision while you hold it', () => {
   const g = quiet(); const n = g.nodes[1];
@@ -176,7 +176,7 @@ test('a big explosion out of the player\'s sight does not shake the screen', () 
   assert.ok(g.shake > 0, 'in view: shake');
 });
 
-test('AI defense estimate counts the enemy HQ and remembered Turrets at their last-seen tiers', () => {
+test('AI defense estimate counts the enemy HQ and remembered Turrets at their last-seen tiers', pin(['b9c'], () => {
   const g = quiet();
   assert.strictEqual(sim.knownDefense(g, 1), sim.HQ_VAL * 1, 'only the HQ is known at the start');
   give(g, 0); assert.ok(sim.tryBuild(g, 0, 'turret', 4).ok); run(g, 13); // front pad
@@ -187,7 +187,7 @@ test('AI defense estimate counts the enemy HQ and remembered Turrets at their la
   sim.kill(g, eye, 0); assert.ok(sim.tryUpgrade(g, 0, tur).ok); run(g, 13);
   assert.strictEqual(tur.tier, 2);
   assert.strictEqual(sim.knownDefense(g, 1), sim.HQ_VAL + sim.TURRET_VAL, 'still the tier it last saw');
-});
+})); // v3.25: times a 9 s Turret (24 s since batch 9c); the estimate itself is unchanged
 
 test('AI remembers a failed base attack: no new base attack until its army clearly beats the last one; the bar fades', () => {
   const g = sim.newGame('easy', { ai: 'default260' }); g.sides[0].aiT = 1e9; g.t = 200; // v2.61: v2.60's Default (no army estimate on Easy), the rule as recorded

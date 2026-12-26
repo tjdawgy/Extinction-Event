@@ -3,11 +3,11 @@
 // preset, and the scripted strategy bots (audit/sim/strat.js).
 const test = require('node:test');
 const assert = require('node:assert');
-const { loadSim } = require('./load-sim');
+const { loadSim, pin } = require('./load-sim');
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const at = (s, path) => path.split('.').reduce((o, k) => o[k], { UDEF: s.UDEF, BDEF: s.BDEF, BDEF_BH: s.BDEF_BH, BDEF_AX: s.BDEF_AX, DMG: s.DMG, NODE_INC: s.NODE_INC });
 
-test('BALANCE7B: on at load; setBalance7b(false) restores every v2.41 value and true puts the layer back; setBalance(false) turns it off too', () => {
+test('BALANCE7B: on at load; setBalance7b(false) restores every v2.41 value and true puts the layer back; setBalance(false) turns it off too', pin(['b9c'], () => {
   const s = loadSim(); s.setBalance7c(false); // v2.43: the phase 7c layer on top changes some of these paths (tests/polish.test.js)
   assert.strictEqual(s.BALANCE7B.on, true);
   const on = s.BALANCE7B.patches.map(([p]) => JSON.stringify(at(s, p)));
@@ -23,7 +23,7 @@ test('BALANCE7B: on at load; setBalance7b(false) restores every v2.41 value and 
   assert.strictEqual(s.BDEF_BH.refinery.cost.c, 175, 'a shared cost object: every faction');
   s.setBalance(false); assert.strictEqual(s.BALANCE7B.on, false); assert.strictEqual(s.UDEF.tank.cost.c, 200, 'v2.38');
   s.setBalance(true); assert.strictEqual(s.BALANCE7B.on, true); assert.strictEqual(s.UDEF.tank.cost.c, 280);
-});
+})); // v3.25: this layer's own numbers; batch 9c's number is checked in tests/rework-9c.test.js
 
 test('the new rules are off in Default (Easy and Normal play the v2.41 AI on the new numbers); Hard has them; hard241 is v2.41 Hard', () => {
   const s = loadSim({ random: mulberry(3) }), A = s.AI_PRESETS;
