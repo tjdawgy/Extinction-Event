@@ -2362,4 +2362,4 @@ Marine's health, or the Skitterling half way back; Three-Lane pulls the other wa
 | Bloomhost | 70% (58-80) | 84% (74-91) |
 | Axiarchs | 75% (65-83) | 83% (73-89) |
 
-14 of 15 personalities in order. @TRICK2@
+14 of 15 personalities in order. The Axiarch Trickster was not (50% / 56%), so it was played again on 128 fresh seeds (audit/logs-p1/b9d/ladder-trickster): Hard beats Normal 47% (35-59), Normal beats Easy 66% (53-76). A real miss, not luck; left as it is, since no change is allowed after round 2.

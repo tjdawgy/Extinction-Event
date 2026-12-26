@@ -15,7 +15,7 @@ Issues found during testing that are deliberately deferred. Each lists the step 
   - The early-army opening wins least in every faction's AI (36 to 39%).
   - Gnatcloud, Blightwing, Leviathan and Voidcarrier are rarely built; the Gnatcloud's effect was measured mostly in set-up fights.
   - The Wraithwing is still weak (124 dealt / 36 killed per 100, lives 37 s).
-@TRICK@
+  - The Axiarch Trickster's Hard is no better than its Normal: 47% (35-59) over 64 fresh matches (50% of 16 in the first check); its Normal beats its Easy 66%. The other 14 personalities are in order. Not looked into or changed: the two rounds were used up.
 - **Not verified on a real iPhone:** the view, how easily small units are tapped, frame rate (headless stress test: unchanged, 40 and 35 ms a frame before and after).
 
 ## The balance pass with the new AI (v3.25, batch 9c): docs/BALANCE_AUDIT.md section 31, docs/AI_SEARCH.md "9c"
