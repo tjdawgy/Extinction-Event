@@ -24990,7 +24990,7 @@ const tUnits = () => { const us = myUnits(); if (!us.length) return tFlag(); con
 const tUnit = () => { const e = myUnits().sort((a, b) => a.id - b.id)[0]; if (!e) return tFlag(); const q = P(e.u, e.v); return tWorld(q.x - 14, q.y - 30, q.x + 14, q.y + 6); }; // v2.74: one of your troops
 const tGrp = () => SELN.size && SELN.size === myUnits().length ? tEl('#grps [data-g="0"]') : tEl('#lanes [data-k="all"]'); // v2.79: control group slot 1, once everyone is selected
 const tCmd = o => SELN.size && SELN.size === myUnits().length ? tEl(`#cmdbar [data-c="${o}"]`) : tEl('#lanes [data-k="all"]'); // v2.74: a command for the whole army: All first until everyone is selected
-const tField = () => ({ rect: () => ({ left: V.cw * 0.3, top: V.ft + 14, right: V.cw * 0.7, bottom: V.ft + 14 + (V.fb - V.ft) * 0.35 }), screen: true }); // a band of open battlefield, small enough to leave room for the bubble
+const tField = () => ({ rect: () => { const h = (V.fb - V.ft) * 0.35, t = Math.max(V.ft + 14, tW2S(0, -205 * DY).y); return { left: V.cw * 0.3, top: t, right: V.cw * 0.7, bottom: t + h }; }, screen: true }); // a band of open battlefield, small enough to leave room for the bubble; v3.27: never above the ground's far edge (the wider view shows the horizon)
 const tCard = t => tab === 'build' && BUILD_ORDER.includes(t) || tab === 'train' && UDEF[t] ? tEl(`#cards .card[data-type="${t}"]`) : tEl(`.tabs [data-tab="${BUILD_ORDER.includes(t) ? 'build' : 'train'}"]`);
 
 /* TUTORIAL TEXT START (no digits in any string here: numbers come from the data) */
