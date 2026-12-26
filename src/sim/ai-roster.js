@@ -61,7 +61,7 @@ function pick9b(g, s, named, who) {
   if (!rwB9b(g) || !g.sides[s].persona) return;
   const fac = facOf(g.sides[s].faction), R = ROSTER9[fac], label = aiDiff(g, s).label; if (!R || (named && !who)) return;
   const [w9, op9] = who ? who.split(':') : [], k = w9 || side6Persona(g, s, () => pickOne(Object.keys(R))); let X = roster9c(g, fac, k); if (!X) throw new Error(`no ${fac} personality ${k}`); // who (v3.27): 'armor', or 'armor:greedy' with its opening named (the harness)
-  const op = rwB9d(g) ? op9 || roll9d(g, s, fac, k) : null; if (op) X = open9d(X, op);
+  const op = rwB9d(g) ? op9 || roll9d(g, s, fac, k) : null; if (op) X = open9d(X, op, fac);
   useDials9(g, s, set9b(X, label, rwB9d(g) ? NORM9D : rwB9c(g) ? NORM9C[fac] : null));
   g.sides[s].persona.who9 = k; if (op) g.sides[s].persona.op9 = op;
 }
@@ -102,6 +102,6 @@ function roll9d(g, s, fac, who) {
   const W = OPENS9D[fac][who], K = Object.keys(W); let x = side6Persona(g, s, () => simRnd()) * K.reduce((a, k) => a + W[k], 0);
   for (const k of K) if ((x -= W[k]) < 0) return k; return K[0];
 }
-const open9d = (X, op) => ({ base: X.base, set: { ...X.set, ...SET9D[op] } });
+const open9d = (X, op, fac) => ({ base: X.base, set: { ...X.set, ...SET9D[op], ...(op === 'army' && fac === 'bloomhost' ? { opening: 'armyB' } : {}) } });
 const NORM9D = { room2: true };
 const roster9c = (g, fac, who) => ROSTER9[fac][who] && rwB9c(g) && AI9C[fac][who] || ROSTER9[fac][who]; // who's settings in this match

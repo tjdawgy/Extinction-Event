@@ -18,6 +18,7 @@ const OPEN9 = {
   armor: ['refinery', 'barracks', 'refinery', 'factory', 'reactor', 'habitat', 'factory', 'refinery'],
   balanced: ['refinery', 'barracks', 'refinery', 'refinery', 'reactor', 'habitat', 'factory', 'techlab'], // v3.27 (batch 9d): units before the second Refinery
   army: ['barracks', 'refinery', 'refinery', 'refinery', 'habitat', 'reactor', 'factory', 'techlab'], // v3.27: units before any Refinery, as a rush
+  armyB: ['refinery', 'barracks', 'refinery', 'refinery', 'habitat', 'reactor', 'factory', 'techlab'], // v3.27: Bloomhost's: a Refinery first (Barracks first won 17% of 72, this 26%, greedy 32%: docs/BALANCE_AUDIT.md 32)
 };
 // First upgrades by name (the common order AI_UPG follows them)
 const UPG9 = {

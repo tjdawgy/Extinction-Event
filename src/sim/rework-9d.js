@@ -11,6 +11,18 @@
 const B9D = {
   gnat: { r: 75, set: 10, rest: 15, blind: 0.5, dps: 3, cut: 0.7, hold: 0.25, near: 8, look: 260, out: [4, 2, 0.8] }, // r 40 before, dps 3.075; cut: a single shot's loss while it flies or is settled, 0.5 before; out: how long an Easy, Normal and Hard AI's unit takes to start walking out
   unit: {
+    // Bloomhost, mostly for the big maps: its slow units reached a fight one after another behind the fast ones (audit/sim/maps9d.js)
+    bulwark: { hp: 840, speed: 28 },    // 760, 24; the Chitin Warden
+    broodback: { speed: 28 },           // 22
+    bilecaster: { dmg: 34, speed: 32 }, // 27, 28
+    queen: { speed: 30 },               // 26
+    gorebore: { speed: 27 },            // 22
+    skitterling: { hp: 66, dmg: 7 },    // 56, 6
+    leaper: { hp: 175 },                // 150
+    // one change each for the flagged units
+    lancer: { focus: { per: 0.35, max: 8 } }, // 0.15, 4: at an equal price a Titan won 20-0
+    wraithwing: { cost: { c: 190, e: 80 } }, // 230, 100
+    leviathan: { dmg: 115 },            // 90
     gnatcloud: { hp: 320, speed: 80, /* 220, 55: it died on the way in (audit/sim/cloud9d.js) */ get desc() { const K = B9D.gnat; return `A blinding cloud of insects. Send it at a spot and it settles there for ${K.set} seconds: enemy units, Turrets and bunkers inside it see and shoot only half as far, and are bitten a little. Clouds do not stack. Then it rests for ${K.rest} seconds, when every shot hurts it in full; blasts and splash always do.`; } },
   },
   ai: { isles: { at: 270, e: 0 } }, // a Bloomhost AI's late Bloomspire on Shattered Isles: from this time, with this much energy to spare (elsewhere 8:00 and 300, as the other factions)

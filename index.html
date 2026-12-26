@@ -11618,6 +11618,18 @@ const beaconV9c = (g, v) => rwB9c(g) && MAP_2D ? v : clamp(v, -LANE_V, LANE_V);/
 const B9D = {
   gnat: { r: 75, set: 10, rest: 15, blind: 0.5, dps: 3, cut: 0.7, hold: 0.25, near: 8, look: 260, out: [4, 2, 0.8] }, // r 40 before, dps 3.075; cut: a single shot's loss while it flies or is settled, 0.5 before; out: how long an Easy, Normal and Hard AI's unit takes to start walking out
   unit: {
+    // Bloomhost, mostly for the big maps: its slow units reached a fight one after another behind the fast ones (audit/sim/maps9d.js)
+    bulwark: { hp: 840, speed: 28 },    // 760, 24; the Chitin Warden
+    broodback: { speed: 28 },           // 22
+    bilecaster: { dmg: 34, speed: 32 }, // 27, 28
+    queen: { speed: 30 },               // 26
+    gorebore: { speed: 27 },            // 22
+    skitterling: { hp: 66, dmg: 7 },    // 56, 6
+    leaper: { hp: 175 },                // 150
+    // one change each for the flagged units
+    lancer: { focus: { per: 0.35, max: 8 } }, // 0.15, 4: at an equal price a Titan won 20-0
+    wraithwing: { cost: { c: 190, e: 80 } }, // 230, 100
+    leviathan: { dmg: 115 },            // 90
     gnatcloud: { hp: 320, speed: 80, /* 220, 55: it died on the way in (audit/sim/cloud9d.js) */ get desc() { const K = B9D.gnat; return `A blinding cloud of insects. Send it at a spot and it settles there for ${K.set} seconds: enemy units, Turrets and bunkers inside it see and shoot only half as far, and are bitten a little. Clouds do not stack. Then it rests for ${K.rest} seconds, when every shot hurts it in full; blasts and splash always do.`; } },
   },
   ai: { isles: { at: 270, e: 0 } }, // a Bloomhost AI's late Bloomspire on Shattered Isles: from this time, with this much energy to spare (elsewhere 8:00 and 300, as the other factions)
@@ -11766,6 +11778,7 @@ const OPEN9 = {
   armor: ['refinery', 'barracks', 'refinery', 'factory', 'reactor', 'habitat', 'factory', 'refinery'],
   balanced: ['refinery', 'barracks', 'refinery', 'refinery', 'reactor', 'habitat', 'factory', 'techlab'], // v3.27 (batch 9d): units before the second Refinery
   army: ['barracks', 'refinery', 'refinery', 'refinery', 'habitat', 'reactor', 'factory', 'techlab'], // v3.27: units before any Refinery, as a rush
+  armyB: ['refinery', 'barracks', 'refinery', 'refinery', 'habitat', 'reactor', 'factory', 'techlab'], // v3.27: Bloomhost's: a Refinery first (Barracks first won 17% of 72, this 26%, greedy 32%: docs/BALANCE_AUDIT.md 32)
 };
 // First upgrades by name (the common order AI_UPG follows them)
 const UPG9 = {
@@ -11923,7 +11936,7 @@ function pick9b(g, s, named, who) {
   if (!rwB9b(g) || !g.sides[s].persona) return;
   const fac = facOf(g.sides[s].faction), R = ROSTER9[fac], label = aiDiff(g, s).label; if (!R || (named && !who)) return;
   const [w9, op9] = who ? who.split(':') : [], k = w9 || side6Persona(g, s, () => pickOne(Object.keys(R))); let X = roster9c(g, fac, k); if (!X) throw new Error(`no ${fac} personality ${k}`); // who (v3.27): 'armor', or 'armor:greedy' with its opening named (the harness)
-  const op = rwB9d(g) ? op9 || roll9d(g, s, fac, k) : null; if (op) X = open9d(X, op);
+  const op = rwB9d(g) ? op9 || roll9d(g, s, fac, k) : null; if (op) X = open9d(X, op, fac);
   useDials9(g, s, set9b(X, label, rwB9d(g) ? NORM9D : rwB9c(g) ? NORM9C[fac] : null));
   g.sides[s].persona.who9 = k; if (op) g.sides[s].persona.op9 = op;
 }
@@ -11964,7 +11977,7 @@ function roll9d(g, s, fac, who) {
   const W = OPENS9D[fac][who], K = Object.keys(W); let x = side6Persona(g, s, () => simRnd()) * K.reduce((a, k) => a + W[k], 0);
   for (const k of K) if ((x -= W[k]) < 0) return k; return K[0];
 }
-const open9d = (X, op) => ({ base: X.base, set: { ...X.set, ...SET9D[op] } });
+const open9d = (X, op, fac) => ({ base: X.base, set: { ...X.set, ...SET9D[op], ...(op === 'army' && fac === 'bloomhost' ? { opening: 'armyB' } : {}) } });
 const NORM9D = { room2: true };
 const roster9c = (g, fac, who) => ROSTER9[fac][who] && rwB9c(g) && AI9C[fac][who] || ROSTER9[fac][who]; // who's settings in this match
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
@@ -21817,7 +21830,7 @@ const UNIT_TIPS = {
   get wraithwing() { const u = UDEF.wraithwing; return [`Raids: it teleports in hops of up to ${txN(HOP.len)} every ${txN(HOP.every)} s and fires a bolt (${txN(HOP.dmg)}, range ${txN(HOP.range)}, air, ground and buildings) each time it lands; shots flying at it when it hops miss, and most enemies need ${txN(HOP.reacq)} s to target it again`, 'Dedicated anti-air and defences track it through its hops (Hydras, Interceptors, Turrets, Maws, Null Lances); chaining beams (Shardstorms); guards on the economy']; }, // v2.37
   get riftstalker() { const u = UDEF.riftstalker; return [`Exposed ranged units: it phase-steps onto them (up to ${txN(u.leap.range)}, every ${txN(u.leap.cd)} s) and stays to fight; a kill chain-blinks it to the next ranged unit within ${txN(RS.r)} (up to ${txN(RS.chain)} per strike, no cooldown); breaking its shields blinks it straight home`, 'Break its shields fast; something sturdy beside the backline']; }, // v2.37
   get parallax() { const u = UDEF.parallax; return [`Saving expensive units: when an Axiarch ground ally within ${txN(SWAP.r)} drops under ${txP(SWAP.low)} health, it swaps places with it (every ${txN(SWAP.cd)} s, not while itself under ${txP(SWAP.self)}); its blows disrupt (${txP(u.disrupt.amt)} less damage for ${txN(u.disrupt.dur)} s)`, 'Spread damage instead of focusing one unit, or kill it first']; },
-  get lancer() { const u = UDEF.lancer; return [`Tanky single targets and aircraft: every hit on the same target does ${txP(u.focus?.per)} more, up to +${txP(u.focus?.per * u.focus?.max)}`, 'Swarms (it starts over on a new target); melee units that reach it']; }, // v2.37
+  get lancer() { const u = rwShow(null, 'lancer'); return [`Tanky single targets and aircraft: every hit on the same target does ${txP(u.focus?.per)} more, up to +${txP(u.focus?.per * u.focus?.max)}`, 'Swarms (it starts over on a new target); melee units that reach it']; }, // v2.37
   get marksman() { return [`High-value targets from very long range, after a visible ${txN(UDEF.marksman.charge)} s charge-up: its hit marks the target for ${txN(MARK.dur)} s; every Axiarch unit deals ${txP(MARK.mul)} more damage to it, and those in reach switch to it`, 'Fast attackers, aircraft (it can\'t hit them); pull a marked unit back out of reach']; }, // v2.86: the mark (batch 4a)
   get riftmortar() { const u = UDEF.riftmortar; return [`Single high-value targets and buildings from ${txN(u.range)} range: a precise, heavy strike with a tight blast (minimum range ${txN(u.minRange)})`, 'Swarms (little splash), anything that gets close, aircraft']; }, // v2.37
   get severance() { return [`Splitting an army: every ${txN(SEVER.cd)} s a slow rift orb (range ${txN(SEVER.range)}) hits every enemy unit within ${txN(SEVER.r)} for ${txN(SEVER.dmg)} and exiles them for ${txN(SEVER.dur)} s (frozen and untouchable; then ${txN(SEVER.imm)} s immune); a weak bolt in between`, 'Units spread out, dodging the slow orb, anything that punishes its long cooldown; it can\'t hurt buildings much or hit aircraft']; }, // v2.82
