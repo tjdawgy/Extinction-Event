@@ -414,3 +414,31 @@ The v3.22 round-robin and Hard's figures are unaffected (neither Hard nor Easy c
 Last Fist beat Bloomhost in 25% and the Axiarchs in 24%; Bloomhost beat the Axiarchs in 52%. West 49%, east 47%.
 
 **Dials that went with winning** (all factions; association, not proof): the greedy opening (+10 points; the two-vehicle-building one -27), `armyFirst` (+11 against +3), a few raids rather than many (`raid` 0.5), no signature building (`sig` 0), a larger lead before massing (`massEdge`).
+
+## 9c: the refresh on the new numbers (v3.25)
+
+The numbers changed (docs/BALANCE_AUDIT.md section 31), so every personality's settings were searched again from where they stood (`AI9C` and `roster9c` in src/sim/ai-roster.js, behind `REWORK.b9c`; off = 9b's settings).
+
+**Before round 2** two faults were put right, so the last numbers were judged on the AI that ships: "army first" (`armyFirst`) for Last Fist's Armored Fist, Siege Master, Combined Arms and Boomer and the Axiarchs' Turtle, Air and Combined Arms; and Last Fist's Aggressor rebuilt on the greedy economy (1 of 32 before, 18.5 of 32 after; audit/logs-p1/b9c/aggressor, aggressor2).
+
+**The refresh** (audit/sim/refresh9c.js, 2,680 matches, about 6.5 hours, audit/logs-p1/b9c/refresh): 110 changed settings, 7 a personality (12 for the Aggressor), against the shipped personalities of the other two factions on all eight maps. Stage 1: 8 matches each; stage 2: the shipped setting and the best 2, 16 each; stage 3: the shipped one and the best 1, 32 each on seeds nothing was chosen on. A new setting ships only if it won more of stage 3.
+
+| personality | shipped | new | kept | what changed |
+|---|---|---|---|---|
+| Last Fist Aggressor | 18.5 | 13.5 | shipped | |
+| Last Fist Turtle | 10 | 8 | shipped | |
+| Last Fist Armored Fist | 20 | 20 | shipped | |
+| Last Fist Siege Master | 22.5 | 20.5 | shipped | |
+| Last Fist Combined Arms | 20 | 18 | shipped | |
+| **Last Fist Boomer** | 14 | 19.5 | new | the Aggressor's unit taste, holds at the gate, retreats later |
+| Bloomhost Trickster | 16.5 | 16 | shipped | |
+| Bloomhost Armored Fist | 14.5 | 8 | shipped | |
+| Bloomhost Swarm | 9.5 | 8 | shipped | |
+| **Bloomhost Combined Arms** | 8.5 | 15 | new | a bigger army before it masses, fewer Queens, more siege and fewer aircraft |
+| **Axiarch Turtle** | 11.5 | 14.5 | new | no signature building, attacks from 8:00, sieges with a larger army |
+| **Axiarch Economist** | 18 | 23.5 | new | the Architectum's B path, Worldbreakers, sieges sooner |
+| Axiarch Trickster | 22 | 21.5 | shipped | |
+| Axiarch Air | 15 | 13.5 | shipped | |
+| Axiarch Combined Arms | 11 | 10.5 | shipped | |
+
+32 matches tell 45% from 60% only roughly: the Axiarch Turtle's gain in particular could be luck.
