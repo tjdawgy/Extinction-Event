@@ -1,5 +1,5 @@
 // v3.13 (batch 7e) in a real browser at 667×375: the new main menu (Campaign and Multiplayer "Coming soon", Military Command,
-// Ground Assault, Settings), the Military Command menu (Play, Test Range, Codex, Back; a saved match still resumes), The Citadel on
+// Solo Op, Settings), the Military Command menu (Play, Test Range, Codex, Back; a saved match still resumes), The Citadel on
 // the map select (with its preview), a match start, a gate siege, aircraft and burrowers inside the walls, the Stage 2 breach, the
 // Stage 3 collapse, the 10 s ripple line and high-tide banner on Shattered Isles, and the Test Range's Batch 7e switch.
 // Screenshots: tests/screenshots/map7e-*.png (docs/screenshots with EE_DOC_SHOTS=1).
@@ -29,10 +29,10 @@ const STEP = `secs => { for (let i = 0; i < secs * 60; i++) { for (const s of ga
 const view = `(u, v) => { for (const f of game.fog) { f.vis.fill(1); f.exp.fill(1); } $('toasts').innerHTML = ''; camJump(u, v); refreshUI(true); render(ctx, game, game.t, null, -1); }`;
 const AT = `t => { game.x7b.sh = t - game.t; }`;
 
-test('the main menu: Campaign, Multiplayer, Military Command, Ground Assault, Settings, in that order; fits 667x375; Coming soon does nothing else', { skip }, async () => {
+test('the main menu: Campaign, Multiplayer, Military Command, Solo Op, Settings, in that order; fits 667x375; Coming soon does nothing else', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW, { menu: 'main' });
   const ids = await page.evaluate(() => [...document.querySelectorAll('#box .mmenu button')].map(b => [b.id, b.firstChild.textContent.trim()]));
-  assert.deepStrictEqual(ids, [['bCampaign', 'Campaign'], ['bMulti', 'Multiplayer'], ['bMC', 'Military Command'], ['bGA', 'Ground Assault'], ['bSettings', 'Settings']]);
+  assert.deepStrictEqual(ids, [['bCampaign', 'Campaign'], ['bMulti', 'Multiplayer'], ['bMC', 'Military Command'], ['bGA', 'Solo Op'], ['bSettings', 'Settings']]);
   assert.match(await page.textContent('#box h1'), /Extinction\s*Event/, 'the title kept');
   const f = await fits(page); assert.ok(f.sh <= f.ch + 1 && f.sw <= f.w && f.inView, 'no scrolling: ' + JSON.stringify(f)); assert.ok(f.minH >= 40, 'easy to tap: ' + f.minH);
   await snap(page, 'menu');
@@ -52,13 +52,13 @@ test('the main menu: Campaign, Multiplayer, Military Command, Ground Assault, Se
   await page.close();
 });
 
-test('Ground Assault: the button points at its start page (ground-assault/)', { skip }, async () => {
+test('Solo Op: the button points at its start page (ground-assault/)', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW, { menu: 'main' });
   await page.route('**/ground-assault/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title>' })); // the folder is not part of this test
   assert.strictEqual(await page.evaluate(() => GA_HREF), 'ground-assault/');
   const url = page.url();
   await page.click('#bGA'); // v3.15: opens its start page in a frame on top of the RTS page (tests/ga-frame-ui.test.js)
-  await page.waitForFunction(() => GA.el && /\/ground-assault\/$/.test(GA.el.src));
+  await page.waitForFunction(() => GA.el && /\/ground-assault\/(\?preload)?$/.test(GA.el.src));
   assert.strictEqual(page.url(), url, 'the RTS page stays');
   assert.deepStrictEqual(errors, []);
   await page.close();

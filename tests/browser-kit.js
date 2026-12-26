@@ -55,6 +55,8 @@ async function openPage(browser, device = PHONE, { countCanvasResizes = false, i
     }
     return route.fulfill({ path: file });
   });
+  // v3.26: the main menu loads Solo Op early; tests get an empty page for it unless they route their own
+  await page.route('**/ground-assault/**', r => r.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>stub</title>' }));
   await page.goto('http://phone.test/__phone.html');
   await page.waitForTimeout(300);
   return { page, errors };
