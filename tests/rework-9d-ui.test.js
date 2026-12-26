@@ -41,16 +41,17 @@ test('buttons: every one in the bars, the side column and the abilities takes a 
 
 test('small units: a tap 24 px from a lone Skitterling still takes it; the nearer of two is taken', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW); await match(page, 'classic');
-  const at = await page.evaluate(() => { game.ents = game.ents.filter(e => e.kind !== 'u'); const a = spawnUnit(game, 0, 'skitterling', 700, 60), b = spawnUnit(game, 0, 'rifle', 770, 60); camTouched = true; cam.x = 735; clampCam(); refreshUI(true); drawNow(); const r = cv.getBoundingClientRect(); return [a, b].map(e => { const p = uScreen(e); return { id: e.id, x: r.left + p.x, y: r.top + p.y }; }); });
+  const at = await page.evaluate(() => { game.ents = game.ents.filter(e => e.kind !== 'u'); for (const n of game.nodes) n.v = -900; /* open ground: a node under the finger would win */ const a = spawnUnit(game, 0, 'skitterling', 935, 60), b = spawnUnit(game, 0, 'rifle', 985, 60); camTouched = true; cam.x = 960; clampCam(); refreshUI(true); drawNow(); const r = cv.getBoundingClientRect(); return [a, b].map(e => { const p = uScreen(e); return { id: e.id, x: r.left + p.x, y: r.top + p.y }; }); });
   const sel = () => page.evaluate(() => [...SELN]); const d = at[1].x - at[0].x; assert.ok(d > 20);
-  for (const [dx, dy] of [[-24, 0], [0, 22], [-16, -16]]) { await page.mouse.click(at[0].x + dx, at[0].y + dy); assert.deepStrictEqual(await sel(), [at[0].id], `tap ${dx},${dy}`); await page.click('#selX'); await page.waitForTimeout(420); }
+  for (const [dx, dy] of [[-24, 0], [0, 22], [-16, -16]]) { await page.mouse.click(at[0].x + dx, at[0].y + dy); assert.deepStrictEqual(await sel(), [at[0].id], `tap ${dx},${dy} ${JSON.stringify(at)} ${await page.evaluate(([x, y]) => { const r = cv.getBoundingClientRect(), h = unitHit(x - r.left, y - r.top, myUnits()); return JSON.stringify([h && h.d, document.elementFromPoint(x, y).id, $('bpName').textContent]); }, [at[0].x + dx, at[0].y + dy])}`); await page.click('#selX'); await page.waitForTimeout(420); }
   await page.mouse.click(at[1].x - d * 0.35, at[1].y); assert.deepStrictEqual(await sel(), [at[1].id], 'the nearer one'); assert.deepStrictEqual(errors, []); await page.close();
 });
 
 test('the banners, the tide pill, the frame-rate readout, the minimap and Home fit between the bars without covering each other', { skip }, async () => {
   const { page, errors } = await openPage(browser, NARROW); await match(page, 'isles');
+  await page.evaluate(() => { FPS7.on = true; game.t = EV7B.T.isles.warn - 0.2; speed = 1; }); await page.waitForTimeout(900);
   const r = await page.evaluate(() => {
-    FPS7.on = true; game.t = EV7B.T.isles.warn - 1; for (let i = 0; i < 60 * 4; i++) { for (const s of game.sides) s.aiT = 1e9; update(game, TICK); } refreshUI(true); drawNow(); if (typeof fps7Tick === 'function') fps7Tick(performance.now());
+    speed = 0; refreshUI(true); drawNow(); if (typeof fps7Tick === 'function') fps7Tick(performance.now());
     const box = id => { const e = $(id); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return b.width ? [b.left, b.top, b.right, b.bottom] : null; };
     return { hud: box('hud'), panel: box('panel'), ext: box('ext'), mm: box('mm'), fps: box('fps7'), abil: box('abil'), lanes: box('lanes') };
   });
@@ -73,7 +74,7 @@ test('the Gnatcloud: settled, resting and blinded draw without glow; How to Play
   const r = await page.evaluate(() => {
     const c = spawnUnit(game, 0, 'gnatcloud', 700, 0), d = spawnUnit(game, 0, 'gnatcloud', 560, 0), e = spawnUnit(game, 1, 'rifle', 720, 10); settle9d(game, c); rest9d(game, d); for (let i = 0; i < 20; i++) { for (const s of game.sides) s.aiT = 1e9; update(game, TICK); } camTouched = true; cam.x = 660; clampCam();
     let blur = 0; const P0 = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur'); Object.defineProperty(CanvasRenderingContext2D.prototype, 'shadowBlur', { configurable: true, get() { return P0.get.call(this); }, set(v) { if (v) blur++; P0.set.call(this, v); } }); drawNow(); Object.defineProperty(CanvasRenderingContext2D.prototype, 'shadowBlur', P0);
-    const K = B9D.gnat, tip = UNIT_TIPS.gnatcloud.join(' '), desc = rwShow(game, 'gnatcloud').desc; openCodex('howto'); const how = document.body.textContent;
+    const K = B9D.gnat, tip = UNIT_TIPS.gnatcloud.join(' '), desc = rwShow(game, 'gnatcloud').desc; openCodex('how'); const how = document.body.textContent;
     return { blur, m: [c.gc9.m, d.gc9.m], bl: e.gb9 > game.t, tip: tip.includes(`settles there for ${K.set} s`) && tip.includes(`${K.rest} s`), desc: desc.includes(`${K.set} seconds`) && desc.includes(`${K.rest} seconds`), how: how.includes('Blinding clouds') && how.includes(`settles there for ${K.set} seconds`) };
   });
   assert.deepStrictEqual(r, { blur: 0, m: [1, 2], bl: true, tip: true, desc: true, how: true }); assert.deepStrictEqual(errors, []); await page.close();
