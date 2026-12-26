@@ -1,6 +1,10 @@
-# Ground Assault — notes
+# Solo Op (Ground Assault) — notes
 
-Version: **GA v0.17.3**
+Version: **GA v0.20.2**
+
+The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
+players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
+embedding messages (`{ga:...}`), the link path and these notes, where "Ground Assault" and "Solo Op" are the same mode.
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -9,8 +13,8 @@ chosen on the start screen. Jump, and double jump, onto cover and towers to get 
 the enemy.
 
 ## Maps
-Chosen on the start screen. Each map is built once into its own group (`MAPDEF`, `useMap`,
-cached in `MAPC`) and shown or hidden. Obstacles are round (`{x,z,r,h}`) or axis-aligned
+Chosen on the start screen. Each map is built once into its own group (`MAPDEF`, `mapJob`, `useMap`,
+cached in `MAPC`; when: see Starting up) and shown or hidden. Obstacles are round (`{x,z,r,h}`) or axis-aligned
 boxes (`{box:1,x,z,hw,hd,h}`); a `step` box (a raised path) can be walked onto. Enemies that
 walk into round cover slide along it for a moment (`e.stk`). An enemy pressed against a box
 heads for the box's nearer corner inside the arena, then along its side (`e.wps`); stuck
@@ -947,7 +951,7 @@ from `src/ui/sound.js`, change `MUS.list` / `MUS.title` here too.
 - Test: `node dev/sumtest.js [guns|run|buttons|fit]`.
 
 ## Practice (GA v0.11.3)
-"Practice" on the start screen (`PR`, `startPractice`, `leavePractice`; the map is `MAPDEF.practice`, built at startup but not in `MAPS`).
+"Practice" on the start screen (`PR`, `startPractice`, `leavePractice`; the map is `MAPDEF.practice`, built behind the menu, not in `MAPS`).
 - The range: a closed lane 35 x 78 m; targets at 5, 15, 30 and 60 m from the firing line, two that slide (2.5 and 5 m/s), a low wall (1.1 m), a ledge
   (2.5 m) with a ramp. A target's bullseye counts as a head (`hdM`), so the Longshot's double shows there. A map can now set its own `fog`.
 - Setup (the button beside Pause, T on a keyboard) opens the panel and holds the range still: any gun in either slot (picking the gun of the other slot
@@ -969,6 +973,95 @@ Shredder; 10: the light gun from all of them; 15: any standard gun.
   (GA v0.12.1) Wave 20: the starting equipment (`SET.eq`, `startEq()`, `#ld2`; the Frag Grenade until then). The
   summary lists the run's new unlocks (`unl`) in gold.
 - Test: `node dev/unlocktest.js [waves|picker|saves]`.
+
+## Customization: the Barracks (GA v0.18)
+Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in the same state with any loadout (`dev/lateperf.js` hash).
+- **The loadout** (`LOOK`) is one small object of whole numbers, saved in localStorage `ga-look` (try/catch) when the player taps Save (GA v0.20.2; before, at every tap):
+  `{"v":1,"a":[helmet,chest,shoulders,arms,legs,back],"c":[primary,secondary,trim,visor],"w":camo,"e":emblem}`.
+  Each number is a place in a list: `a` in `CUS` (armour sets: 0 Line Marine, 1 Salvager, 2 Breacher, 3 Pathfinder, then the v0.20 and v0.20.1 sets in the table's order below), `c` in `CUC` (24 colours; 16 before v0.20), `w` in `CUW`
+  (camos), `e` in `CUE` (emblems). **Only ever add to the end of a list**, so old saves and other players' loadouts keep their meaning.
+  `cuClean(anything)` turns any value into a sound loadout (a bad number becomes the starter's): run it on whatever another player sends in co-op or PvP.
+  `cuDress(cuMan(), loadout)` then gives a complete Marine to draw.
+- **Preview and Save** (GA v0.20.2): everything tapped in the Barracks and on the Records page (sets, parts, colours, schemes, Random, camos, emblems, a try-on) goes through `cuPut` and changes only
+  the preview, `CU.v` (the turning Marine, the hands, the guns' trim and camo while the Barracks is up). Only `cuSave` writes `LOOK`. **Everything outside the Barracks reads `LOOK`, never `CU.v`.**
+  Choices add up in the preview across tabs and Records; `cuRevert` puts it back to `LOOK`. `cuBar` draws the note ("Unsaved changes" while `cuDirty()`, "Saved" for 1.8 s), Save, Revert and the
+  locked note. Locked items stay in the preview until replaced or reverted; while there is one (`cuLocks`) Save is off, and the note names it and its goal (up to three, then a count).
+  Leaving goes through `leaveBk(go)`: Back, Escape, or a match or Practice starting while the Barracks is up. With unsaved changes it asks (`#bkQ`): Save (off while something is locked),
+  Discard, Keep editing; `go` is what follows. Closing the page asks nothing: unsaved changes are gone. A new way out of the Barracks must use `leaveBk`, not `closeBk`.
+- **Shapes**: drawn in code with `cuB()` (the enemies' `artB` plus turned shapes, slabs, bones, rivets, bolts, hoses, vents, welds, pouches, stencil letters).
+  A part names its colours by letter: P, Q, T, V are the four colour slots (`-` a panel line, `+` a bare edge), X and Z a marking that reads on P and on Q, the
+  rest are fixed (`CUN`). `cuGeo` merges a part into one mesh with a crisp dark outline shell; `cuPaint` writes the colours, so a new colour never rebuilds a shape.
+- **Any part fits any set** because all of them sit on the same undersuit (`cuSuit`, the bones `CUJ`) and keep to the same room: helmets above 1.55 m, chests within
+  0.27 m of the middle, backs behind -0.17 m, shoulders beyond 0.24 m. A new set needs the parts `h c s up fo gl l b`, its own colours `cs`, its badge place `bd` and a line in `CUS`.
+- **First person**: `cuFp(set)` is two meshes (right and left hand with forearm), children of `gun` beside the gun, never part of it (lockers show guns alone).
+  `CUH[gun]` says where the hands hold each gun: a new gun needs a line there. Hidden with the gun while zoomed; the left hand dips in a reload (`armsRl`).
+  Every gun is now one mesh a material, which pays for the arms' two draw calls. The guns have their own materials (`gunMB`, `gunMD`, `gunML`) and the trim
+  material `trimM`, which also marks the turret, the shield wall, discs and grenades.
+- **The screen** (`#bk`, `openBk`, `cuShow`, `cuFrame`) draws its own small scene (`cuS`) on the game's canvas instead of the arena. The small pictures (start
+  screen, summary) are drawn into 2D canvases by `cuSnap`, only when something changes; the cards' pictures by the queue below.
+- **Colours** (GA v0.18.1): four slots (primary, secondary, trim, visor) from the 24 in `CUC`, any colour in any slot; schemes `CUSC` and, after them, the own colours of every open set; Random (`cuRandom`) gives four different
+  ones. `cuPal` works out the panel-line and bare-edge shades (a dark colour's panel lines are lighter instead, so black still reads). The trim also colours the guns and
+  the player's equipment through the one material `trimM` (`cuWear`). The tab's small picture shows the arms and rifle as in a match (`cuHand`).
+- **Camos** (GA v0.18.2): `CUW`, each a `draw` of flat shapes on a tile 100 wide that repeats, made into a 512 px texture once when first needed (`camoTex`; its own seeded
+  random numbers, never `Math.random`). The three gun body materials always carry a texture (plain white for Factory), so a camo is only a swap (`setCamo`): no
+  compiling, no extra draw calls. `gunUV` lays it on every gun by size. The trim stays the trim colour. The guns in lockers wear it too: they share the materials.
+- **Emblems** (GA v0.18.2): `CUE`, flat shapes from -1 to 1 on a disc with a trim rim; `cuBadge(shoulder set, emblem)` is the badge on the armour (`CUEB`: where it sits on
+  each set; a new set needs a line), `cuBadgePic` the same shapes as a picture.
+- **Unlocks** (GA v0.18.2): an item with `q` ([goal, count so far, words, the goal in words]) is locked until its count is there (`cuOpen`); nothing else is stored.
+
+  | Item | Goal |
+  |---|---|
+  | Desert camo | reach wave 8 on any map |
+  | Scorched camo | reach wave 10 on Scorched Outpost |
+  | Magma camo | reach wave 10 on Lava Rift |
+  | Chitin camo | 500 Bloomhost kills |
+  | Obsidian camo | 300 Axiarch kills |
+  | Red Iron camo | 400 Last Fist kills |
+  | Gilded camo | kill all seven bosses at least once |
+  | Skull emblem | 100 head-shot kills |
+  | Crown emblem | reach wave 15 on any map |
+  | Crossed Guns emblem | buy 50 guns at lockers |
+  | Breacher armour | 1,000 total kills |
+  | Pathfinder armour | reach wave 12 on any map |
+  | Veteran armour | 2,500 total kills |
+  | Demolitions armour | 300 explosive kills (Frag Grenade, Grenade Launcher, Breacher) |
+  | Marksman armour | 200 head-shot kills with the Longshot |
+  | Siege Engineer armour | deploy 50 Sentry Turrets |
+  | Corpsman armour | use 200 Stims |
+  | Chitin Hunter armour | kill the Brood Queen, the Ruinmaw and the Skywyrm |
+  | Shardbreaker armour | kill the Sovereign and the Worldbreaker |
+  | Turncoat armour | kill the Titan and the Leviathan |
+  | Revenant armour | reach wave 15 in a run where Last Stand had triggered |
+  | Ashwalker armour | reach wave 15 on Scorched Outpost |
+  | Magma Diver armour | reach wave 15 on Lava Rift |
+  | Tidebreaker armour | reach wave 15 on Flooded Ruins |
+  | Highwire armour | reach wave 15 on The Spire |
+  | Lockdown armour | reach wave 15 on Arcology |
+  | Stormcaller armour | reach wave 15 on Plateau Isle |
+  | Cliffborn armour | reach wave 15 on Cliff Station |
+  | Oathguard armour | reach wave 25 on any map |
+  | Gilded armour (`gildset`; the camo is `gilded`) | unlock every other armour set (21, the two starters counted) |
+
+  Starters: Line Marine, Salvager, Factory, Urban, the Last Fist fist. A new boss type raises the number of bosses there are, so change the Gilded camo's 7 with it. A new armour set raises the Gilded armour's 21.
+- **Lifetime counts** (`STAT`), localStorage `ga-stats` (try/catch): `{"v":1,"bh":kills,"ax":kills,"lf":kills,"hd":head-shot kills,"gb":guns bought,"bo":{"queen":2,...},"bw":{"outpost":9,...}}`.
+  Counted from v0.18.2 on at the one place an enemy dies by the player (`statKill` in `hurtEnemy`); an enemy killed by lava doesn't count, as on the summary. Waves in `ga-bests` and
+  `ga-unlocks` count from before. Saved as a wave starts, when a boss falls, at a purchase, at the end of a run and when the page is hidden. Practice never counts.
+  (GA v0.20) Counted from v0.20 on, in the same save (keys `STK`): `ex` explosive kills, `lh` Longshot head-shot kills, `tu` Sentry Turrets deployed, `st` Stims used, `rn` runs started,
+  `ls` runs where a wave from 15 on started after Last Stand had triggered (once a run; `statWave`). `statAdd(key)` adds one and saves. A Chain Reaction blast is not an explosive kill.
+- **The newer sets** (GA v0.20): Veteran, Demolitions, Marksman, Siege Engineer, Corpsman, Chitin Hunter, Shardbreaker, Turncoat, Revenant. They share the helpers in `cuKit` (slabs and their
+  mirrors, straps, tanks, hazard stripes, cloth, tusks, shards, boots...). A set is 13,000 to 31,000 triangles; only the one being worn is ever drawn. A set's helper functions sit on the set itself.
+- **The last nine** (GA v0.20.1): Ashwalker, Magma Diver, Tidebreaker, Highwire, Lockdown, Stormcaller, Cliffborn (each map's), Oathguard, Gilded; 15,000 to 27,000 triangles each. No new counts:
+  they read the best wave per map (`STAT.bw`, and `ga-bests` from before), so older bests open them at once. Gilded counts the other open sets (`cuOpen`), so it opens with the last of them.
+- **The Armour tab** (GA v0.20): "Sets" (the first button, the default) shows each whole set in its own colours and puts all six parts on; "Colours: Set's own / Keep mine" (`CU.own`, localStorage
+  `ga-bk`) says whether the set's colours come with it. The six slot buttons after it show single parts in the player's colours. The cards scroll (`touch-action:pan-y`; the page has none).
+- **Pictures and shapes on demand** (GA v0.20): `cuPic` gives a card its canvas at once and queues the drawing; `cuPump` works the queue about 6 ms a frame while the Barracks or the summary
+  is up, never during play. The last 70 pictures (`CUTH`) and 54 parts (`CUP`) are kept; a part being worn is never thrown away. A part's picture is framed from its own shape (`cuFit`).
+- **Records** (GA v0.20): `#rec`, from the Barracks. Every item that has to be earned, open or not, in four groups (`REC`: Career, Trophy, Map mastery, Prestige) with its goal, bar and count, and
+  the group's lifetime counts on top. A tap tries the item on (the preview only, open items too since v0.20.2). A new item with a `q` must be put in a group there (`barracktest.js records` checks).
+- **The Unlocked banner** (GA v0.20): `#smX` on the summary (`sumUnl`): what the run opened, with pictures up to four items, names alone beyond.
+- Tapping a locked item tries it on like any other (see Preview and Save). The player's own loadout never
+  holds a locked item (`cuOwn`; a look saved in v0.18 with Breacher or Pathfinder goes back to Line Marine there until unlocked). `cuClean` doesn't check locks: another player may own them.
+- Test: `node dev/barracktest.js [fit,look,arms,colours,camos,unlocks,records,mix,save]` (colours takes minutes on 22 sets: `SETS=0-6`, `SETS=7-14`, `SETS=15-21` side by side); pictures: `node dev/barrackshots.js [folder] [names]`.
 
 ## Equipment (GA v0.12)
 One slot beside the two guns, with charges (`EQ`: name, charges `n`, refill seconds `cd`, icon). `Q`: what you carry (`id`), charges left (`ch`), refill
@@ -1095,11 +1188,33 @@ Picture only: the same seeded late wave gives the same state on v0.13 and v0.13.
   | The Spire, Axiarchs | 1.21 | 1.20 | -1% | 79 → 43 | 105 → 51 |
   | The Spire, Last Fist | 1.03 | 1.04 | +2% | 27 → 27 | 61 → 61 |
 
+## Starting up (GA v0.19.1)
+No gameplay change. Before, all 8 maps, the Barracks and every shader were made before the menu showed, and `ready` then always waited for a 1.5 s fallback.
+- **At once**: the picked map's look (`finish0`), the guns and hands, one frame, `ready`.
+- **Jobs** (`JB`, `JOBS`, `finish(k)`): everything heavy is a generator that pauses (`yield`) every few steps. `m-<map>` its look, then its routing (`D.ok`: playable), `p-` its
+  pylons, `w-<map>` its shapes and shaders put on the graphics chip one at a time (`warmJob`; `w-` alone: everything that isn't a map), `f-<map>0/1` its flight grids, `b-` the
+  start menu's Barracks picture. Code that builds a map must stay a generator (`*name(G,D)` in `MAPDEF`, `yield*B.done()`), with a `yield` before each heavy part;
+  what needs the routing goes in `D.after`.
+- **Behind the menu** (`bgRun`, from `frame()`; `bgList` is the order): slices of about 4 ms between the menu's frames, never during a match, a pause or an upgrade pick. A step that can't be split
+  (a shader, the Barracks picture's drawing and read-back) can run longer, once.
+- **Picking a map** whose look isn't there yet: the old backdrop stays until it is (`pickMap`), and it goes to the front of the queue.
+- **Deploy, Retry, Practice** (`prep(id, go)`): if the map isn't all there (`mapReady`), the "Preparing map" note (`#prep`) is painted, the rest is finished at once, and the run starts; the note stays at
+  least 0.3 s. `match-start` is sent when the run starts. `useMap(id)` alone finishes a map on the spot.
+- **Kept between launches** (`CA`, IndexedDB `ga-cache`): each map's routing, The Spire's lava map, the Barracks picture (for its loadout). Keys start with `GA_VERSION`; other versions' records are
+  deleted. A record carries a mark of the map's solids (`solSig`) and checksums; one that doesn't fit, or any error, or no answer in 1.5 s, means building as on a first launch.
+  Flight grids aren't kept: making one is about as quick as reading it.
+- **The same fights**: the routing, lava map, flight grids and solids are v0.18.2's number for number (`dev/buildtest.js`), and seeded fights end the same on all 7 maps against all 3 enemies
+  (`dev/lateperf.js`). For that, a map's pictures draw from their own random stream (`vrnd`), pylons never count in the routing, and a flight grid made ahead is only used where one made
+  on the spot would be equal (else it is made on the first ask, as before).
+- **The Barracks** (`cuInit`, `cuInitP`): its stage and Marine are made when it first opens; the Marine of the small pictures when a picture is first drawn (a kept picture needs none).
+- Headless at 844x390, page load to `ready`: CPU 4x slower 5.8 s before, 1.2 s now (Arcology picked: 1.8 s); full speed 2.9 s before, 0.5 s now. Everything built after another 3.6 s, 1.6 s from the cache
+  (4x slower: 17 s and 8 s). Measure with `dev/startprof.js`; `dev/starttest.js` tests the start.
+
 ## Embedding (GA v0.5)
 Only when the page runs in a same-origin frame (`window.parent !== window` and the
 parent's origin is ours, `EMB`); opened directly, nothing changes. Messages go to the
 parent with `postMessage(msg, location.origin)`:
-- `{ga:'ready'}` once the menu has faded in (the fade's transitionend, or 1.5 s).
+- `{ga:'ready'}` once the menu and the arena behind it are drawn; the menu fades in from then (GA v0.19.1: the parent hides the frame until this message, so before it nobody saw the fade).
 - `{ga:'match-start'}` when Deploy or the summary's Retry starts a match.
 - `{ga:'match-end'}` when a match is over (a death, or Quit) and its summary shows.
 - `{ga:'exit'}` when "Back to Extinction Event" is tapped; the link is not followed.
@@ -1107,11 +1222,20 @@ From the parent, `{ga:'insets', t, r, b, l}` (pixels) sets the safe-area padding
 (`--sa-t`, `--sa-r`, `--sa-b`, `--sa-l`, clamped to 0-200), because a frame on iPhone
 reports zero safe areas. Only messages from the parent window and our origin are read.
 
+**Loading it early (GA v0.19.1)**: open the frame hidden with `?preload` (`ground-assault/?preload`), and post `{ga:'show'}` when the player opens the mode.
+- With `?preload` the page does the fast start only (the last-picked map's look, the guns, one frame of the arena), posts `{ga:'ready'}` and sleeps (`ASLEEP`): no
+  frames, no background building, no sound. Any way of hiding the frame works (opacity, visibility, display: none, off screen, no size).
+- `{ga:'show'}` (`showPre`) wakes it: the menu is there at once, without a fade, at the frame's size of that moment, and the background building starts. Post it after
+  making the frame visible. It may be sent before `ready` too, once the frame's page has run (its `load` event). Send `insets` as before.
+- The frame shares the parent's main thread: load it while the player is on a menu, not in a match (the start is one piece of work, about 0.25 s here, about 1 s on a CPU four times slower).
+- Opened directly (not in a frame), `?preload` is ignored. The RTS doesn't use it yet.
+
 ## Files
 - `index.html` — the whole game (HTML, CSS and JavaScript in one file). With `?test` in the
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
 - `three.min.js` — three.js r128, bundled locally.
 - `screenshots/` — headless-browser screenshots.
+- `dev/` GA v0.19: `nametest.js` (the name on every screen). GA v0.19.1: `startprof.js` (where the start's time goes, any build), `starttest.js` (`maps`: every map right after launch; `cache`: cold, warm, damaged, none; `preload`), `buildtest.js` (routing and grids against another build, number for number). `kit.open` waits until everything is built.
 - `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js`, `equiptest.js` (v0.12), `lateperf.js` (v0.13), `arttest.js`, `artshots.js` (v0.13.1) (each has its section above).
 - `dev/` (GA v0.7) — the headless test bot, not part of the game: `kit.js` (serves this folder,
   opens a page at 844x390 with touch, deploys, drives the game fast through `GA.step`, a
@@ -1140,13 +1264,12 @@ reports zero safe areas. Only messages from the parent window and our origin are
 ## Start menu and screens (GA v0.5)
 - Looks like the RTS main menu (src/style.css, src/ui/menus.js, read for reference only):
   a dark card (`.box`) with a kicker and title, segmented pickers (`.seg`) for Map and
-  Enemy, the picked enemy's description beside them, a gradient main button (`.mbig`,
+  Enemy, the Barracks card beside them (GA v0.18), the picked enemy's description next to the title, a gradient main button (`.mbig`,
   since `.big` is the HUD's number style) and outlined buttons (`.ghost`). Settings and
   Pause use the same card. The 3D arena shows through behind it.
 - Font: the RTS's system font stack (`--font`); no web fonts, nothing loaded from outside.
-- Start-up: every map is built and drawn once, and every material compiled, while the page
-  is still hidden; then the arena and the menu fade in once (0.3 s, `body.ready`). Picking
-  a map only shows its group. Nothing changes layout after the fade-in.
+- Start-up (GA v0.19.1, see Starting up): the picked map's look and the guns are built, one frame is drawn, then the arena and the menu fade in once
+  (0.3 s, `body.ready`). Everything else is built behind the menu. Nothing changes layout after the fade-in.
 - Buttons: a pressed look the moment a finger touches (`.pd`, set on pointerdown), the
   action on release; `touch-action: manipulation`.
 - While a menu or the pause screen is up the arena draws at 30 fps. HUD text and styles
@@ -1300,6 +1423,14 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.20.2 — the Barracks only previews; the player's Marine changes on Save alone, with Revert, an "Unsaved changes" note and a question on leaving (see Customization)
+- GA v0.20.1 — the last nine armour sets: one for wave 15 on each map, Oathguard for wave 25, Gilded for owning every other set (see Customization)
+- GA v0.20 — nine new armour sets to earn, the Records page, the Unlocked banner on the summary, new lifetime counts, eight more colours, whole sets as cards in the Barracks (see Customization)
+- GA v0.19.1 — a much faster start: only the picked map before the menu, the rest behind it in small slices, the "Preparing map" note, routing kept between launches, `?preload` and `{ga:'show'}` (see Starting up, Embedding)
+- GA v0.19 — the mode is called Solo Op on screen (folder, files, saves and messages keep their names)
+- GA v0.18.2 — nine weapon camos, four shoulder emblems, unlocks with lifetime counts (camos, emblems, Breacher and Pathfinder armour), new items on the summary; a crisp dark edge on the ammo count
+- GA v0.18.1 — colours: four slots, 16 colours, five schemes, Random; the trim colour on every gun and the equipment
+- GA v0.18 — the Barracks: the player's Marine in modular armour (four sets, six slots), its arms in first person with every gun, saved loadout; small Marine on the start screen and the summary
 - GA v0.17.3 — the Leviathan, Last Fist's second boss (bombing runs, open bay, phase 2 with two Gunships); boss rotation Titan / Leviathan.
 - GA v0.17.2 — Last Fist machines: Gunship, Medevac (replaces the Medic), Flame Tank and Tank, weak engines at the back
 - GA v0.17.1 — Last Fist combined arms: Recon Drones that spot you, Artillery that shells the mark, Marines that call it in, the SPOTTED sign
