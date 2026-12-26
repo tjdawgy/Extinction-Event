@@ -47,13 +47,13 @@ const personaName = P => P ? (P.who9 && WHO9[P.who9]) || PERSONA_NAME[P.kind] : 
 const NORM9 = { think: 3.5, mistakes: 0.25, gather: 0.35, raidEvery: 120, strikeEvery: 105, retreat: 0.85, pullBack: 0.2,
   skill: { armyCap: 0.85, wave: 0.9, eco: false, calmSave: false, t3At: 720, upStart: 65, turret: 0.5, fieldEdge: 1.2, fieldMin: 450, press: { edge: 1.4, edgeLate: 0.7, late0: 750, field: 1.1, from: 315, power: true }, raid: { every: 150, n: 3 } } };
 const OWN9 = ['think', 'mistakes', 'gather', 'raidEvery', 'strikeEvery', 'skill'];
-function set9b(X, label) {
+function set9b(X, label, own2) { // own2: a faction's own Normal settings on top (NORM9C)
   if (label === 'Hard') return Object.assign({ style: X.base }, X.set);
   const H = dialsOf(X.base, 'Hard'), L = dialsOf(X.base, label), D = Object.assign({}, H, X.set, { style: X.base });
   for (const k of ['mix', 'nodes', 'sig']) D[k] = Object.assign({}, H[k], X.set[k]);
   for (const k of OWN9) D[k] = L[k];
   for (const k of ['engage', 'pullBack']) D[k] += L[k] - H[k];
-  if (label === 'Normal') { const { skill, retreat, pullBack, ...own } = NORM9; Object.assign(D, own); D.skill = Object.assign({}, D.skill, skill); D.retreat *= retreat; D.pullBack += pullBack; }
+  if (label === 'Normal') { const { skill, retreat, pullBack, ...own } = NORM9; Object.assign(D, own); D.skill = Object.assign({}, D.skill, skill); D.retreat *= retreat; D.pullBack += pullBack; if (own2) Object.assign(D.skill, own2); }
   return D;
 }
 // Side s's personality for this match (newGame, after today's roll). named: a personality, preset or dial set was asked for by name
@@ -61,7 +61,7 @@ function pick9b(g, s, named, who) {
   if (!rwB9b(g) || !g.sides[s].persona) return;
   const fac = facOf(g.sides[s].faction), R = ROSTER9[fac], label = aiDiff(g, s).label; if (!R || (named && !who)) return;
   const k = who || side6Persona(g, s, () => pickOne(Object.keys(R))), X = roster9c(g, fac, k); if (!X) throw new Error(`no ${fac} personality ${k}`);
-  useDials9(g, s, set9b(X, label));
+  useDials9(g, s, set9b(X, label, rwB9c(g) ? NORM9C[fac] : null));
   g.sides[s].persona.who9 = k;
 }
 
@@ -80,4 +80,8 @@ const AI9C = {
     economist: new9c('axiarchs', 'economist', { sgMin: 2000, units: { riftstalker: 2.2, severance: 1.8, worldbreaker: 1.4 }, sgTurn: 2.1, minArmy: 800, pathFactory: 'B', nodes: { ref: 1.8, tower: 1.8 } }), // 23.5 against 18
     air: armyFirst9c('axiarchs', 'air'), combined: armyFirst9c('axiarchs', 'combined') },
 };
+/* Axiarch Normal beat its own Easy only 56%: with every pad full it may trade a spare building for a Habitat only once all its Habitats are at
+   tier 3, which Normal may not have before t3At, so it stood at 28 army size with 3,000+ credits banked while Easy had 44 to 60. room2: tier 2
+   is enough until then. The owner allowed one change, to Axiarch Normal only; the others' Normal has the same wait (KNOWN_ISSUES.md). */
+const NORM9C = { axiarchs: { room2: true } };
 const roster9c = (g, fac, who) => ROSTER9[fac][who] && rwB9c(g) && AI9C[fac][who] || ROSTER9[fac][who]; // who's settings in this match

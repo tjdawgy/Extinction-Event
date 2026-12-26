@@ -158,7 +158,7 @@ function aiUpdate(g, s, dt) {
   // v2.60 (supply, ATTACK.supply): at its army limit with money banked, every Habitat at T3 and no free pad, trade a
   // building that has done its job for another Habitat, winning or not (before, only 'finish' did this, when 3x ahead):
   // two Hard AIs stood at 34 supply with 5,000+ banked, so every loss was rebuilt at once and no army could grow
-  if (aiFix(P, 'supply') && g.t > ATTACK.supply.from && !freePad && cap < POP_MAX && used >= cap * fill - 3 && side.res.c > ATTACK.supply.bank && !constructing.length && alive(g, s, 'habitat').every(b => b.tier >= Math.min(3, D.maxTier))) { // v2.61: its own top tier (Easy stops at T2)
+  if (aiFix(P, 'supply') && g.t > ATTACK.supply.from && !freePad && cap < POP_MAX && used >= cap * fill - 3 && side.res.c > ATTACK.supply.bank && !constructing.length && alive(g, s, 'habitat').every(b => b.tier >= Math.min(D.room2 && g.t < D.t3At ? 2 : 3, D.maxTier))) { // v2.61: its own top tier (Easy stops at T2); v3.25: room2 (Axiarch Normal, NORM9C): T2 while T3 is closed to it
     const rich = side.res.c > ATTACK.supply.bank * 3;
     const spare = (side.res.e > 400 && countB(g, s, 'reactor') > 1 && alive(g, s, 'reactor')[0]) || (countB(g, s, 'refinery') > (rich ? 1 : 2) && alive(g, s, 'refinery')[0]) || (!threat && alive(g, s, 'turret')[0]);
     if (spare) { trySell(g, s, spare); want = 'habitat'; }
