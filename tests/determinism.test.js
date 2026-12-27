@@ -44,4 +44,6 @@ test('batch 9c\'s balance off: the first 150 s of the seven matches are v3.24\'s
 const FPS_V325 = ["74d060bf845eee58dcbe2742","3ffd2155b10d3786a779cd41","3d0a464cde0a812fc19c3e4a","9926b7e3593dc15188d24abe","fc6c522267d9262d83c20952","870d8780cd20101074d5e7ec","de19f1469348b8bbd304883d"]; // v3.25: batch 9c's numbers and AI settings
 test('batch 9d off: the first 150 s of the seven matches are v3.25\'s exactly', () => { assert.deepStrictEqual(short(...SETS.v325), FPS_V325); });
 const FPS_V327 = ["7da9fcbe5b55150211c67179","58eacd1ae538cd19096c0c69","649551c6135e8ecdab6a9f2b","c817a1ec6f46f23c264e33ef","0a37404f41faec208be1afeb","b0069b5c0f53b7a89bd2744c","373fc6ea1364eb9801eeca2a"]; // v3.27: batch 9d's Gnatcloud, openings and numbers
-test('every switch on: the first 150 s of the seven matches are as recorded', () => { assert.deepStrictEqual(short(...SETS.v327), FPS_V327); });
+test('batch 9e off: the first 150 s of the seven matches are v3.27\'s exactly', () => { assert.deepStrictEqual(short(...SETS.v327), FPS_V327); });
+const FPS_V328 = []; // v3.28: batch 9e's numbers and AI changes
+test('every switch on: the first 150 s of the seven matches are as recorded', () => { assert.deepStrictEqual(short(...SETS.v328), FPS_V328); });

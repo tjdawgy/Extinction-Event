@@ -20,6 +20,7 @@ function aiPickPath(g, s, b, P, theirs) {
   if (D.label === 'Easy') return to(def);
   if (aiBloom5c(g, s, b)) def = aiBloomRoll5c(g, s, def, theirs); // v2.90 (batch 5c): a Bloomhost Bloomspire's roll leans to Swarm Bloom (75%) when enemy air is expected
   else def = aiPathRoll(g, s, b.type, def);
+  if (aiBloom5c(g, s, b) && gnatPath9e(g, s, theirs)) return to('B'); // v3.28 (b9e): Swarm Bloom, for a Gnatcloud against long guns and defences
   if (!aiBloom5c(g, s, b)) { const p5 = aiPath5b(g, s, b, theirs); if (p5) return p5; } // v2.88 (batch 5b): enemy aircraft: the anti-air paths // v2.86 (batch 4a, Part 0): its path rolled once per match, the persona's 60% of the time
   const have = g.ents.filter(e => e !== b && e.side === s && e.type === b.type && e.hp > 0).map(e => aiPathFrom(fac, b.type, e.path || e.upPath)).filter(Boolean);
   if (b.type === 'barracks' && aiArmorShare(theirs) > 0.35 && !have.includes('A')) return to('A');
@@ -344,6 +345,7 @@ function aiUpdate(g, s, dt) {
     if (facOf(side.faction) === 'bloomhost') { const best = Math.max(...types.map(t => sc[t])); for (const t of types) if (UNIT_PATH[t] && UNIT_PATH[t].b === 'techlab' && !log.trained[t]) sc[t] = best + 0.1; }
     // Axiarchs (v2.28): the same rule on every production path (Genesis Gate, Architectum, and the Celestial Array's once it has one)
     if (facOf(side.faction) === 'axiarchs') { const best = Math.max(...types.map(t => sc[t])); for (const t of types) if (UNIT_PATH[t] && !log.trained[t]) sc[t] = best + 0.1; }
+    gnat9e(g, s, sc, types, theirs); // v3.28 (b9e): one or two Gnatclouds against long guns and defences
     // v2.41 (counter): no anti-air-only unit until it has seen enemy aircraft that hit the ground; an infantry flood (light
     // units over 55% of what it knows of) calls for splash and flame over more of its own basic infantry
     if (aiFix(P, 'counter')) for (const t of types) {

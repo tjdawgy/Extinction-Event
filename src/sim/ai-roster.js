@@ -104,4 +104,7 @@ function roll9d(g, s, fac, who) {
 }
 const open9d = (X, op, fac) => ({ base: X.base, set: { ...X.set, ...SET9D[op], ...(op === 'army' && fac === 'bloomhost' ? { opening: 'armyB' } : {}) } });
 const NORM9D = { room2: true };
-const roster9c = (g, fac, who) => ROSTER9[fac][who] && rwB9c(g) && AI9C[fac][who] || ROSTER9[fac][who]; // who's settings in this match
+/* v3.28 (batch 9e, REWORK.b9e): two personalities searched again on the new numbers (audit/sim/refresh9e.js; docs/AI_SEARCH.md "9e"). An entry
+   here replaces the personality's settings; low: what its Normal and Easy play by instead (the settings they had). */
+const AI9E = {};
+const roster9c = (g, fac, who) => ROSTER9[fac][who] && (rwB9e(g) && AI9E[fac] && AI9E[fac][who] || rwB9c(g) && AI9C[fac][who]) || ROSTER9[fac][who]; // who's settings in this match

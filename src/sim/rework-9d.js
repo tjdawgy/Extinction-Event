@@ -33,7 +33,7 @@ const B9D = {
 };
 REWORK.b9d = true; RW_KEYS.push('b9d');
 const rwB9d = g => !!(g && g.rw && g.rw.b9d);
-const rw9dUnit = (g, t) => rwB9d(g) && B9D.unit[t] || null;
+const rw9dUnit = (g, t) => rwB9e(g) && B9E.unit[t] ? unit9e(t) : rwB9d(g) && B9D.unit[t] || null; // v3.28: batch 9e's on top (src/sim/rework-9e.js)
 function rw9dSpawn(g, u) { const o = rw9dUnit(g, u.type); if (!o) return; if (o.hp !== undefined) u.hp = u.maxHp = o.hp; if (o.shp !== undefined) u.shp = u.maxShp = o.shp; }
 
 /* ---- what a blinded enemy can do ---- */

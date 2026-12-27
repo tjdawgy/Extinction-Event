@@ -49,7 +49,7 @@ const st7b = (T, t) => !T ? 0 : t >= T.s3 ? 4 : t >= T.s2 ? 3 : t >= T.s1 ? 2 : 
 // The 30:00 end applies with b7b on (the Test Range preview's shift moves it with the event)
 const end7b = g => g.x7b && te7b(g) >= EV7B.limit;
 // Stage 3: both HQs take more damage (damage1)
-const hq7b = g => g.x7b && g.x7b.st >= 4 ? EV7B.hqMul : 1;
+const hq7b = g => g.x7b && g.x7b.st >= 4 ? hqMul9e(g) : 1; // v3.28 (b9e): Frontier's own (src/sim/rework-9e.js)
 // Each side's closest Refinery (b7a: a Refinery node; else the nearest income node) and where the hazard must stop short of it
 function homeRef7b(g, s) {
   const [hx, hy] = MAP.bases[s].hq; let best = null, bd = 1e9;
@@ -313,7 +313,7 @@ function laneState7b(g, k) {
 function ev7bText(g, st) {
   const X = g.x7b, T = EV7B.T[MAP.id]; if (!X || !T) return '';
   const ln = X.lane >= 0 && MAP.lanes[X.lane] ? MAP.lanes[X.lane].id : '', lead = T.s1 - T.warn, gap = Math.round((T.s2 - T.s1) / 60);
-  const hq = 'Both HQs now take 25% more damage';
+  const hq = hqTxt9e(g);
   if (X.m === 'rock') return ev7cText(g, st); // v3.10 (b7c)
   if (X.m === 'sea') return ev7dText(g, st); // v3.11 (b7d)
   if (g.x7e) return ev7eText(g, st); // v3.13 (b7e): The Citadel

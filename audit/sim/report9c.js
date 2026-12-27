@@ -14,6 +14,7 @@ if (R.length) {
   console.log(`| Draws | ${wil(R.filter(r => r.w < 0).length, R.length)} | | | | ${MAPS.map(m => { const q = R.filter(r => r.map === m); return q.length ? Math.round(100 * q.filter(r => r.w < 0).length / q.length) + '%' : ''; }).join(' | ')} |`);
   console.log(`| Left start | ${rate(R, (r, s) => s === 0)} | | | | ${MAPS.map(m => rate(R, (r, s) => r.map === m && s === 0).replace(/ \(.*/, '')).join(' | ')} |`);
   console.log('\nPersonalities: ' + FA.map(f => NM[f] + ' ' + [...new Set(R.flatMap(r => r.who.filter((w, s) => r.f[s] === f)))].sort().map(w => `${w} ${rate(R, (r, s) => r.f[s] === f && r.who[s] === w).replace(/,.*/, ')')}`).join(', ')).join('; '));
+  for (const [n, a, b] of [['before 8:00', 0, 480], ['8:00 to 12:00', 480, 720], ['after 12:00', 720, 9e9]]) console.log(`\nMatches ending ${n}: ` + FA.map(f => `${NM[f]} ${rate(R, (r, s) => r.f[s] === f && r.t >= a && r.t < b)}`).join(', ')); // batch 9e
   const ts = R.map(r => r.t).sort((a, b) => a - b), mm = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`; console.log(`\nLength: median ${mm(ts[ts.length >> 1])}, a tenth under ${mm(ts[ts.length / 10 | 0])}`);
 }
 const K = R.filter(r => r.a9), SIG = { lastfist: ['Salvage Yard', 'Fortification Depot'], bloomhost: ['Brood Mound', 'Rootheart'], axiarchs: ['Phase Beacon', 'Echo Reliquary'] };
