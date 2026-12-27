@@ -12026,9 +12026,11 @@ function roll9d(g, s, fac, who) {
 }
 const open9d = (X, op, fac) => ({ base: X.base, set: { ...X.set, ...SET9D[op], ...(op === 'army' && fac === 'bloomhost' ? { opening: 'armyB' } : {}) } });
 const NORM9D = { room2: true };
-/* v3.28 (batch 9e, REWORK.b9e): two personalities searched again on the new numbers (audit/sim/refresh9e.js; docs/AI_SEARCH.md "9e"). An entry
-   here replaces the personality's settings; low: what its Normal and Easy play by instead (the settings they had). */
-const AI9E = {};
+/* v3.28 (batch 9e, REWORK.b9e): two personalities searched again on the new numbers (audit/sim/refresh9e.js, 912 matches; docs/AI_SEARCH.md "9e").
+   An entry here replaces the personality's settings, at every difficulty. The Axiarch Trickster keeps its own: nothing beat them (39.5 against 40 of 72). */
+const AI9E = {
+  lastfist: { turtle: { base: 'turtle', set: { ...ROSTER9.lastfist.turtle.set, turrets: 1, waveSize: 1.1, fieldEdge: 1.2, contestAt: 300 } } }, // one Turret, not two; out for the nodes at 5:00, not 7:30, in smaller waves: 38.5 against 31.5 of 72
+};
 const roster9c = (g, fac, who) => ROSTER9[fac][who] && (rwB9e(g) && AI9E[fac] && AI9E[fac][who] || rwB9c(g) && AI9C[fac][who]) || ROSTER9[fac][who]; // who's settings in this match
 /* ---------- Enemy AI: same economy, same rules, same upgrades as the player ---------- */
 // Known base defenses: the enemy HQ gun plus remembered Turrets, each at its last-seen tier
