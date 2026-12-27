@@ -1,0 +1,21 @@
+300 yes t=748 over=true winner=1 B {"spitter":28,"bulwark":16,"razor6":9,"skitterling":5,"talonmaw":3,"gorebore":4,"leaper":9,"ravager":3,"ruinmaw":2,"skywyrm":3}
+301 yes t=1031 over=true winner=1 B {"spitter":66,"skitterling":17,"bulwark":19,"gorebore":2,"talonmaw":4,"leaper":16,"queen":3,"razor6":2,"ravager":2,"bilecaster":10,"skywyrm":2,"ruinmaw":1}
+302 NO t=445 over=true winner=1 A {"spitter":15,"skitterling":8,"bulwark":6,"gnatcloud":5,"razor6":4,"gorebore":1,"queen":2,"ruinmaw":1}
+303 NO t=827 over=true winner=1 B {"spitter":51,"skitterling":13,"bulwark":23,"talonmaw":5,"razor6":16,"queen":5,"gorebore":5,"bilecaster":3,"ruinmaw":2}
+304 NO t=679 over=true winner=1 B {"spitter":18,"bulwark":17,"skitterling":8,"razor6":12,"talonmaw":6,"leaper":11,"gorebore":4,"ravager":5,"ruinmaw":4}
+305 NO t=590 over=true winner=1 A {"spitter":24,"bulwark":12,"gnatcloud":8,"skitterling":10,"razor6":4,"broodback":1,"queen":2,"dreadthorn":1,"bilecaster":2}
+306 yes t=1066 over=true winner=1 A {"spitter":35,"skitterling":12,"bulwark":28,"gnatcloud":17,"leaper":16,"razor6":6,"gorebore":7,"ruinmaw":2,"ravager":6,"blightwing":12}
+307 NO t=861 over=true winner=1 A {"spitter":32,"bulwark":16,"skitterling":25,"gnatcloud":10,"razor6":15,"gorebore":1,"queen":3,"ruinmaw":3,"bilecaster":6}
+308 NO t=673 over=true winner=1 B {"spitter":23,"skitterling":17,"bulwark":14,"razor6":8,"talonmaw":2,"broodback":2,"queen":2,"bilecaster":2,"dreadthorn":3}
+309 NO t=500 over=true winner=1 B {"spitter":14,"bulwark":9,"skitterling":9,"talonmaw":3,"razor6":8,"leaper":8,"gorebore":3}
+310 yes t=1200 over=false winner=-1 A {"spitter":80,"skitterling":6,"bulwark":29,"gnatcloud":31,"queen":4,"gorebore":3,"razor6":18,"bilecaster":7,"blightwing":7,"ruinmaw":1}
+311 yes t=873 over=true winner=0 B {"spitter":50,"bulwark":16,"skitterling":5,"talonmaw":4,"razor6":22,"queen":2,"gorebore":3,"bilecaster":1,"skywyrm":1}
+312 NO t=550 over=true winner=1 A {"spitter":17,"skitterling":9,"gnatcloud":4,"bulwark":12,"razor6":8,"broodback":2,"leaper":3,"dreadthorn":1,"ravager":3}
+313 yes t=755 over=true winner=1 A {"spitter":36,"skitterling":11,"gnatcloud":10,"bulwark":7,"razor6":7,"queen":2,"broodback":3,"dreadthorn":1,"blightwing":2,"bilecaster":1}
+314 NO t=608 over=true winner=1 B {"spitter":24,"bulwark":14,"skitterling":17,"talonmaw":1,"razor6":9,"queen":2,"gorebore":3,"bilecaster":1,"ruinmaw":1}
+315 yes t=675 over=true winner=1 A {"spitter":6,"bulwark":16,"gnatcloud":6,"skitterling":10,"razor6":10,"leaper":17,"gorebore":2,"ravager":5,"ruinmaw":3,"blightwing":2}
+316 NO t=767 over=true winner=1 B {"spitter":28,"skitterling":19,"bulwark":19,"talonmaw":5,"razor6":11,"queen":3,"gorebore":2,"bilecaster":1,"ruinmaw":3}
+317 NO t=644 over=true winner=1 B {"spitter":10,"skitterling":12,"bulwark":14,"razor6":7,"talonmaw":3,"leaper":12,"broodback":6,"ravager":3,"dreadthorn":3}
+318 yes t=1185 over=true winner=1 A {"spitter":95,"bulwark":23,"skitterling":7,"gnatcloud":33,"leaper":10,"gorebore":4,"razor6":17,"ravager":1,"ruinmaw":2,"blightwing":4}
+319 NO t=563 over=true winner=1 A {"spitter":18,"bulwark":11,"skitterling":11,"gnatcloud":6,"razor6":9,"gorebore":2,"queen":1,"bilecaster":2,"ruinmaw":1}
+RESULT spire classic b9d on: 8/20 (path 20, T2 20)

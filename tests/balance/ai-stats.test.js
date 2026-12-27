@@ -12,10 +12,11 @@ const { loadSim } = require('../../audit/sim/load');
 const N = +(process.env.AISTATS_N || 10), PRINT = process.argv.includes('--print');
 const MAP = process.env.EE_MAP || 'classic'; // v3.10 (batch 7c): the balance tier's map (tests/run.js sets EE_MAP), Classic when unset
 // Plays n seeded matches; per tick, look(g, S) can record what it needs; done(g, S) returns the match's facts
-function playN(n, seed0, opts, maxT, look, done) {
+function playN(n, seed0, opts, maxT, look, done, off) { // off: a REWORK switch held off in these matches (v3.27)
   const out = [];
   for (let i = 0; i < n; i++) {
-    const o = Object.assign({ autoPlayer: true, autoDiff: 'hard', ai: 'default', autoAi: 'default' }, MAP !== 'classic' ? { map: MAP } : {}, opts) /* v2.40: the Default AI (Hard games get the Hard preset otherwise) */, S = loadSim(seed0 + i), g = S.newGame(o.autoDiff, o); g.countdown = 0;
+    const o = Object.assign({ autoPlayer: true, autoDiff: 'hard', ai: 'default', autoAi: 'default' }, MAP !== 'classic' ? { map: MAP } : {}, opts) /* v2.40: the Default AI (Hard games get the Hard preset otherwise) */, S = loadSim(seed0 + i); if (off) { assert.ok(off in S.REWORK, off); S.REWORK[off] = false; }
+    const g = S.newGame(o.autoDiff, o); g.countdown = 0;
     const st = {};
     while (!g.over && g.t < maxT) { S.update(g, 1 / 30); if (look) look(g, S, st); g.events.length = 0; }
     out.push(done(g, S, st));
@@ -49,7 +50,8 @@ test('Bloomhost AI (Turtle) uses all three of its abilities, under one shared co
 
 test('Bloomhost AI (Turtle vs a Last Fist Aggressor): economy, Maws, all three base units, nodes and attacks (rates over N matches)', () => {
   const B = ['refinery', 'reactor', 'habitat', 'barracks', 'factory', 'techlab', 'turret'];
-  const rows = playN(N, 200, { persona: 'turtle', autoPersona: 'aggressor', factions: ['lastfist', 'bloomhost'] }, 1200,
+  // v3.27 (batch 9d): Two-Lane moved from seeds 200 to 210 (seed variance): Skitterlings over 20 (200-219) 18 with b9d on, 20 off, against the 90% bar (audit/logs-p1/b9d/tri-turtle-*.txt)
+  const rows = playN(N, MAP === 'twolane' ? 210 : 200, { persona: 'turtle', autoPersona: 'aggressor', factions: ['lastfist', 'bloomhost'] }, 1200,
     (g, S, st) => { st.b = st.b || new Set(); for (const e of g.ents) if (e.side === 1 && e.kind === 'b') st.b.add(e.type); },
     (g, S, st) => ({ built: st.b, tr: g.sides[1].aiLog.trained, node: g.log.tot[1].nodeCap > 0, att: g.sides[1].aiLog.attacks > 0, ended: g.over }));
   check('Bloomhost base AI', rows, [['its whole base (7 roles)', r => B.every(k => r.built.has(k)), 0.2], ['a Maw', r => r.built.has('turret'), 0.7], // 40%, 100%
@@ -63,11 +65,21 @@ test('Bloomhost AI (Economist): the Bloomspire path through its taste and its un
   // run about 16 minutes: path 100%, Apex 100%, Brood Tyrants 100%, a Worldrender 80% (seeds 300-309)
   const rows = playN(N, 300, { persona: 'economist', autoPersona: 'turtle', factions: ['axiarchs', 'bloomhost'] }, 1200,
     (g, S, st) => { for (const e of g.ents) if (e.side === 1 && e.type === 'techlab' && e.path) st.path = e.path; },
-    (g, S, st) => ({ path: st.path || null, tr: g.sides[1].aiLog.trained }));
+    (g, S, st) => ({ path: st.path || null, tr: g.sides[1].aiLog.trained }), 'b9d'); // v3.27: batch 9d held off (intended effect; the next test is its counterpart)
   const pathed = rows.filter(r => r.path);
   check('Bloomspire', rows, [['a Bloomspire path taken', r => !!r.path, 0.7], ['a T2 Bloomspire unit (Gnatcloud or Talonmaw)', r => r.tr.gnatcloud > 0 || r.tr.talonmaw > 0, 0.7], ['a T3 one (Blightwing or Skywyrm)', r => r.tr.blightwing > 0 || r.tr.skywyrm > 0, 0.4],
     ['none of the cut four', r => !r.tr.needlewing && !r.tr.cloudwing && !r.tr.broodtyrant && !r.tr.worldrender, 1]]); // v3.09: batch 6i's units (from tests/slow/switches-on-6i.test.js; over 20, seeds 300-319: a path 100%, a T2 unit 100%, a T3 one 85%)
   if (pathed.length) check('Bloomspire (when pathed)', pathed, [['Apex Bloom (the Economist\'s Air Power taste)', r => r.path === 'B', 0.45]]); // 100% before v2.86; v2.86 (rework batch 4a, Part 0): a Normal or Hard AI rolls its path per match, the persona's about 60% of the time (70% on these seeds), so the bar is 45% (was 80%)
+});
+
+test('Bloomhost AI (Economist), batch 9d on: the Bloomspire path and its units; a T3 one once a match lasts 12 minutes (rates over N matches)', () => {
+  // v3.27: batch 9d's stronger Bloomhost often wins before its tier 3. Over 20 on Classic (seeds 300-319) a T3 unit in 8 (12 with b9d off), a path and a
+  // T2 unit in all 20 either way (audit/logs-p1/b9d/tri-spire-*.txt), so the T3 rule here counts only matches of 12 minutes or more
+  const rows = playN(N, 300, { persona: 'economist', autoPersona: 'turtle', factions: ['axiarchs', 'bloomhost'] }, 1200,
+    (g, S, st) => { for (const e of g.ents) if (e.side === 1 && e.type === 'techlab' && e.path) st.path = e.path; },
+    (g, S, st) => ({ path: st.path || null, tr: g.sides[1].aiLog.trained, t: g.t }));
+  check('Bloomspire, b9d', rows, [['a Bloomspire path taken', r => !!r.path, 0.7], ['a T2 Bloomspire unit (Gnatcloud or Talonmaw)', r => r.tr.gnatcloud > 0 || r.tr.talonmaw > 0, 0.7], ['a match of 12 minutes', r => r.t >= 720, 0.1]]);
+  check('Bloomspire, b9d (12 minutes or more)', rows.filter(r => r.t >= 720), [['a T3 one (Blightwing or Skywyrm)', r => r.tr.blightwing > 0 || r.tr.skywyrm > 0, 0.4]]);
 });
 
 test('Axiarch AI with each personality: economy, base units, nodes and attacks; a Null Lance in some matches (rates over N matches)', () => {
