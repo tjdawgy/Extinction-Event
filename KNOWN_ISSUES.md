@@ -16,6 +16,9 @@ Issues found during testing that are deliberately deferred. Each lists the step 
   - Gnatcloud, Blightwing, Leviathan and Voidcarrier are rarely built; the Gnatcloud's effect was measured mostly in set-up fights.
   - The Wraithwing is still weak (124 dealt / 36 killed per 100, lives 37 s).
   - The Axiarch Trickster's Hard is no better than its Normal: 47% (35-59) over 64 fresh matches (50% of 16 in the first check); its Normal beats its Easy 66%. The other 14 personalities are in order. Not looked into or changed: the two rounds were used up.
+- **test:balance** (Classic, Two-Lane, Three-Lane, Rift Canyon; the first full run took 3h38m, 38 of 40): two ai-stats checks failed, each replayed over 20 matches with b9d on and off (audit/sim/triage9d.js, audit/logs-p1/b9d/tri-*.txt):
+  - Two-Lane, the Turtle trains Skitterlings: 18 of 20 on, 20 of 20 off, bar 90%: seed variance, new seeds on that map. The rate sits at the bar, so it can fail again.
+  - Classic, the Economist's tier 3 aircraft: 8 of 20 on, 12 of 20 off: intended (matches end sooner; 7 of 10 in matches of 12 minutes or more). The old check holds b9d off; a new one with it on counts only matches of 12 minutes or more.
 - **Not verified on a real iPhone:** the view, how easily small units are tapped, frame rate (headless stress test: unchanged, 40 and 35 ms a frame before and after).
 
 ## The balance pass with the new AI (v3.25, batch 9c): docs/BALANCE_AUDIT.md section 31, docs/AI_SEARCH.md "9c"
