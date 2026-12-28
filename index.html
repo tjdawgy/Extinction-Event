@@ -11773,11 +11773,17 @@ const B9E = {
     skitterling: { hp: 64, dmg: 7 },             // 72, 8: half of 9d's second step back
     leviathan: { cost: { c: 410, e: 205 } },     // 480, 240
     voidcarrier: { cost: { c: 306, e: 145 } },   // 360, 170
-    shardling: { time: 5.75 },                   // 5: the first wave, which wins Classic and Shattered Isles before 6:00, comes later (33.1)
+    shardling: { time: 6.6 },                    // 5 (round 1: 5.75): the first wave, which wins Classic and Shattered Isles before 6:00, comes later (33.1)
+    // round 2
+    rifle: { time: 3.4 },                        // 4: Last Fist wins too few short matches
+    sniper: { dmg: 47 },                         // 54: its best unit for the price late, where it wins too many (the Citadel)
+    marksman: { dmg: 63 },                       // 74: 31% of the Axiarchs' spending on Classic, 24% on the Isles, 8-10% on the big maps
+    riftstalker: { dmg: 26 },                    // 23: the other way round, 20-22% on the big maps, where they are weak
   },
-  vsB: { rifle: 1.2, claw: 1.2, blade: 1.2 },    // 1.5 each: half of 9d's step back
+  vsB: { rifle: 1.02, claw: 1.02, blade: 1.02 }, // 1.5 each (round 1: 1.2, half of 9d's step back)
   hqGun: [0, 5, 48, 54],                         // 2 at tier 1
-  turretGun: {}, bTime: {}, bHp: {}, sig: {},
+  turretGun: { lastfist: [0, 19.5, 22, 26] },    // 17 at tier 1: Last Fist against the first wave
+  bTime: {}, bHp: {}, sig: {},
   ai: { gnat: { far: 200, one: 2, two: 5, guns: 2, guns2: 4, keep: 180, again: 150 } }, // far: a long gun's reach (or a dead zone: Artillery); one, two: how many it must know of for one and for two clouds (an Artillery counts as two); guns: the same in Turrets and bunkers; keep: s it remembers; again: s before it replaces a lost one (round 1: at once, 11 a side)
 };
 REWORK.b9e = true; RW_KEYS.push('b9e');

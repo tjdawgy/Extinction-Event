@@ -23,6 +23,7 @@ test('against buildings and the HQ\'s gun: the new numbers with the switch only'
   const b = g => { const e = S.mkBuilding(g, 0, 'barracks', 0); e.built = true; e.hp = e.maxHp; g.ents.push(e); return e; }, x = b(on), y = b(off);
   for (const w in B.vsB) { assert.ok(Math.abs(hit(on, w, x) - 20 * B.vsB[w]) < 1e-6, w); assert.ok(Math.abs(hit(off, w, y) - 20 * S.B9D.vsB[w]) < 1e-6, w); }
   const G = S.BDEF.hq.gun[1]; assert.strictEqual(S.gun9c(on, { type: 'hq', tier: 1 }, G).dmg, B.hqGun[1]); assert.strictEqual(S.gun9c(off, { type: 'hq', tier: 1 }, G).dmg, S.B9D.hqGun[1]);
+  for (const f in B.turretGun) { const T = S.BD(f, 'turret').gun; for (const t of [1, 2, 3]) assert.strictEqual(S.gun9c(on, { type: 'turret', fac: f, side: 0, tier: t }, T[t]).dmg, B.turretGun[f][t], `${f} Turret tier ${t}`); assert.notStrictEqual(S.gun9c(off, { type: 'turret', fac: f, side: 0, tier: 1 }, T[1]).dmg, B.turretGun[f][1]); }
   assert.ok(S.BD('lastfist', 'hq').tiers[1].includes(`${B.hqGun[1]} damage`), S.BD('lastfist', 'hq').tiers[1]);
 });
 test('Frontier\'s Stage 3: both HQs take its own bonus, and the banner says it; every other map and the switch off keep the old one', () => {
