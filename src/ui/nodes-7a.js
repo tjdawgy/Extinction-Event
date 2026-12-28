@@ -4,9 +4,9 @@
    captures and the Supply Cache; the layout banner at the start of a match. Every number is read from N7. */
 const capS7 = t => Math.round(CAP7_T * N7[t].cap * 10) / 10;
 const RELAY7_TXT = {
-  lastfist: () => `Last Fist: your production buildings can drop new units here by pod (${N7.relay.pod} s, a marker shows where they land).`,
+  lastfist: () => `The Red Oath: your production buildings can drop new units here by pod (${N7.relay.pod} s, a marker shows where they land).`,
   axiarchs: () => `Axiarchs: units can warp in here (the normal warp-in plus ${N7.relay.warp} s), not while enemies stand on it.`,
-  bloomhost: () => 'Bloomhost: it counts as creep and as a tunnel exit: the Tunnel order brings units on your creep out here (no eruption).',
+  bloomhost: () => 'The Thrum: it counts as creep and as a tunnel exit: the Tunnel order brings units on your creep out here (no eruption).',
 };
 const inc7 = t => N7[t].inc > 0 && N7[t].inc < 1 ? ` It also pays ${N7[t].inc === 0.5 ? 'half' : Math.round(N7[t].inc * 100) + '%'} of a Refinery's income.` : ''; // the share of a Refinery's income a lasting type pays
 const NODE7_TXT = {

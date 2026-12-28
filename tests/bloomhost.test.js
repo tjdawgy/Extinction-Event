@@ -47,8 +47,8 @@ test('each faction trains only its own units; every production building picks a 
 test('each faction uses only its own three abilities (v2.20: Bloomhost has Frenzy Bloom, Emergency Brood, Corrosive Bloom)', () => {
   const g = quiet(); g.countdown = 0; g.t = 300;
   assert.deepStrictEqual(Object.keys(g.sides[0].ab), ['frenzy', 'brood', 'corrosive']); assert.deepStrictEqual(Object.keys(g.sides[1].ab), ['shield', 'strike', 'repair']);
-  for (const k of ['shield', 'strike', 'repair']) assert.match(sim.abilityCheck(g, 0, k).msg, /not a Bloomhost ability/);
-  for (const k of ['frenzy', 'brood', 'corrosive']) assert.match(sim.abilityCheck(g, 1, k).msg, /not a Last Fist ability/);
+  for (const k of ['shield', 'strike', 'repair']) assert.match(sim.abilityCheck(g, 0, k).msg, /not a Thrum ability/);
+  for (const k of ['frenzy', 'brood', 'corrosive']) assert.match(sim.abilityCheck(g, 1, k).msg, /not a Red Oath ability/);
   assert.ok(sim.abilityCheck(g, 0, 'frenzy').ok); assert.ok(sim.abilityCheck(g, 1, 'shield').ok);
 });
 
@@ -121,7 +121,7 @@ test('the enemy faction stays hidden in the fog: the enemy HQ starts as a facele
 test('the match log names each side\'s buildings in its own faction and both factions', () => {
   const g = quiet(); g.countdown = 0; finish(g, 0, 'barracks'); finish(g, 1, 'barracks'); step(g, 1); g.result = { how: 'hq' };
   const txt = sim.logText(g, { version: sim.VERSION, diff: 'Normal', persona: 'The Turtle', result: 'Victory' });
-  assert.match(txt, /Factions: you Bloomhost, enemy Last Fist/);
+  assert.match(txt, /Factions: you The Thrum, enemy The Red Oath/);
   assert.match(txt, /\[ME\] Larva Pit/); assert.match(txt, /\[ENEMY\] Barracks/);
 });
 

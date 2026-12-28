@@ -8,9 +8,9 @@ const finish = (g, s, k) => { const r = sim.tryBuild(g, s, k); if (r.ok) for (co
 
 test('every side has a faction, Last Fist by default; it survives save and resume', () => {
   assert.strictEqual(sim.DEFAULT_FACTION, 'lastfist');
-  assert.strictEqual(sim.FACTIONS.lastfist.name, 'Last Fist');
-  assert.strictEqual(sim.factionName('lastfist'), 'Last Fist');
-  assert.strictEqual(sim.factionName('nonsense'), 'Last Fist', 'an unknown key falls back to the default');
+  assert.strictEqual(sim.FACTIONS.lastfist.name, 'The Red Oath');
+  assert.strictEqual(sim.factionName('lastfist'), 'The Red Oath');
+  assert.strictEqual(sim.factionName('nonsense'), 'The Red Oath', 'an unknown key falls back to the default');
   const g = sim.newGame('normal');
   assert.deepStrictEqual([...g.sides.map(s => s.faction)], ['lastfist', 'lastfist']);
   const o = JSON.parse(sim.serialize(g, {}));
@@ -33,7 +33,7 @@ test('a v15 save (no faction) loads as Last Fist vs Last Fist', () => {
 test('the match log names both factions', () => {
   const g = sim.newGame('normal'); g.result = { how: 'hq' };
   const txt = sim.logText(g, { version: sim.VERSION, diff: 'Normal', persona: 'The Turtle', result: 'Victory, enemy HQ destroyed' });
-  assert.match(txt.split('\n')[2], /^Factions: you Last Fist, enemy Last Fist$/);
+  assert.match(txt.split('\n')[2], /^Factions: you The Red Oath, enemy The Red Oath$/);
 });
 
 test('Tech Lab needs only a Barracks (no War Factory); the AI still builds one', () => {

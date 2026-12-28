@@ -2,6 +2,12 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## New faction names and faction colours (v3.29, batch 9f): docs/FACTION_REWORK.md "Batch 9f"
+- **No switch, no SIM change:** every fingerprint is as v3.28.
+- **Open:** Thrum green and the Axiarchs' Gold are easy to tell apart with normal sight but nearly the same hue for red-green colour-blind players (colour difference about 35 with normal sight, 2 to 9 simulated). They meet only as the two factions' own colours; any other choice on the Colour button avoids it.
+- **Kept on purpose:** the Test Range and the spectate menu keep Blue and Red by default; older docs and notes keep the names Last Fist and Bloomhost.
+- **Not verified on a real iPhone:** Oath red outdoors at low brightness, Thrum green next to the health bars, the bone line on small units.
+
 ## Smaller-step balance fixes, Frontier's draws (v3.28, batch 9e): docs/BALANCE_AUDIT.md section 33, docs/AI_SEARCH.md "9e"
 - **Switch:** `REWORK.b9e` (on by default; Test Range "Batch 9e balance"; needs b9d); off = v3.27 exactly.
 - **Met:** every faction 45-55% overall (54 / 49 / 47), Last Fist 39% of the matches under 8:00, Classic rushes against greedy openers 57%.

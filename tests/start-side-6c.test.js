@@ -30,10 +30,10 @@ for (const [start0, color, fac, foe, map] of [['right', 'random', 'lastfist', 'b
     await page.evaluate(HELPERS);
     await start(page, map);
     const me = start0 === 'right' ? 1 : 0;
-    const a = await page.evaluate(() => ({ me: myS(), gme: game.me, tc: game.tc, ok: palOk(game.tc[0], game.tc[1]), fac: game.sides.map(s => s.faction), dir: game.sides.map(s => !!s.direct), per: game.sides.map(s => !!s.persona), diff: game.diffKey, camx: (camTouched = false, introCamera(1), camTouched = true, cam.x), /* the camera where the intro leaves it */ hq: [hqU(0), hqU(1)], fogMine: viewFog(game) === game.fog[myS()], teams: [TEAM[0].main, TEAM[1].main], pal: game.tc.map(k => PALETTE[k].main), cd: document.querySelector('#cd small') && document.querySelector('#cd small').textContent, you: getComputedStyle(document.documentElement).getPropertyValue('--you').trim() }));
+    const a = await page.evaluate(() => ({ me: myS(), gme: game.me, tc: game.tc, ok: palOk(game.tc[0], game.tc[1]), fac: game.sides.map(s => s.faction), dir: game.sides.map(s => !!s.direct), per: game.sides.map(s => !!s.persona), diff: game.diffKey, camx: (camTouched = false, introCamera(1), camTouched = true, cam.x), /* the camera where the intro leaves it */ hq: [hqU(0), hqU(1)], fogMine: viewFog(game) === game.fog[myS()], teams: [TEAM[0].main, TEAM[1].main], pal: game.tc.map(k => PALETTE[k].main), mark: game.tc.map(k => PALETTE[k].mark || PALETTE[k].main), cd: document.querySelector('#cd small') && document.querySelector('#cd small').textContent, you: getComputedStyle(document.documentElement).getPropertyValue('--you').trim() }));
     assert.strictEqual(a.me, me, 'the player plays the chosen side'); assert.strictEqual(a.gme, me ? 1 : undefined, 'g.me only when on the right');
     assert.ok(a.ok, `an allowed pair: ${a.tc}`); if (color !== 'random') assert.strictEqual(a.tc[me], color, 'your colour');
-    assert.deepStrictEqual(a.teams, a.pal, 'the match is drawn in its colours'); assert.strictEqual(a.you.toLowerCase(), a.pal[me].toLowerCase(), 'the HUD carries your colour');
+    assert.deepStrictEqual(a.teams, a.pal, 'the match is drawn in its colours'); assert.strictEqual(a.you.toLowerCase(), a.mark[me].toLowerCase(), 'the HUD carries your colour');
     assert.strictEqual(a.fac[me], fac); assert.strictEqual(a.fac[1 - me], foe);
     assert.ok(a.dir[me] && !a.dir[1 - me], 'your side is under direct control, the AI\'s is not');
     assert.ok(!a.per[me] && a.per[1 - me], 'the AI (with a personality) plays the other side'); assert.strictEqual(a.diff, 'hard');
@@ -106,14 +106,14 @@ test('defeat from the right: the Defeat screen; a save made on the right resumes
   await page.close();
 });
 
-for (const dev of [NARROW, PHONE]) test(`setup at ${dev.width}×${dev.height}: Start (Left / Right / Random) and Your colour beside Play on the battlefield screen, it still fits, both remembered; Left and Random by default`, { skip }, async () => {
+for (const dev of [NARROW, PHONE]) test(`setup at ${dev.width}×${dev.height}: Start (Left / Right / Random) and Your colour beside Play on the battlefield screen, it still fits, both remembered; Left and Faction by default`, { skip }, async () => {
   const { page, errors } = await openPage(browser, dev);
   await page.click('#bPlay'); await page.waitForTimeout(150);
   const d = await page.evaluate(() => { const b = $('box'), inView = el => { const q = el.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth; };
     return { start: [...document.querySelectorAll('#startSeg button')].map(x => x.getAttribute('aria-label') + (x.classList.contains('on') ? '*' : '')), col: $('colorBtn').getAttribute('aria-label'), scroll: b.scrollHeight - b.clientHeight, all: [...document.querySelectorAll('#startSeg button, #colorBtn, #bMapGo, #bMapBack')].every(inView) }; });
-  assert.deepStrictEqual(d.start, ['Start left*', 'Start right', 'Start random']); assert.strictEqual(d.col, 'Your colour: Random');
+  assert.deepStrictEqual(d.start, ['Start left*', 'Start right', 'Start random']); assert.strictEqual(d.col, 'Your colour: Faction');
   assert.ok(d.scroll <= 1, `the battlefield screen scrolls by ${d.scroll}px`); assert.ok(d.all, 'every button on screen');
-  await page.click('#startSeg button[data-k="right"]'); for (let i = 0; i < 5; i++) await page.click('#colorBtn'); // Random → Blue → Red → Green → Gold → Purple
+  await page.click('#startSeg button[data-k="right"]'); for (let i = 0; i < 6; i++) await page.click('#colorBtn'); // Faction (batch 9f) → Random → Blue → Red → Green → Gold → Purple
   await page.reload(); await page.waitForTimeout(300); await page.click('#bPlay'); await page.waitForTimeout(150);
   const e = await page.evaluate(() => ({ s: document.querySelector('#startSeg .on').dataset.k, c: $('colorBtn').dataset.k }));
   assert.deepStrictEqual(e, { s: 'right', c: 'purple' });
@@ -137,7 +137,7 @@ test('10,000 colour rolls: never an excluded pair, never the same colour, every 
     simRnd = sr;
     return { bad: bad.slice(0, 5), n: bad.length, seen: seen.size, same: before === JSON.stringify([g.rs, g.fs, g.os, g.ar]), simCalls, excl: PAL_BAD };
   });
-  assert.strictEqual(r.n, 0, JSON.stringify(r.bad)); assert.strictEqual(r.seen, 8);
+  assert.strictEqual(r.n, 0, JSON.stringify(r.bad)); assert.strictEqual(r.seen, 10 /* batch 9f: and the two faction colours */);
   assert.ok(r.same, 'the match streams are unchanged'); assert.strictEqual(r.simCalls, 0, 'simRnd never called');
   assert.ok(r.excl.some(([a, b]) => (a === 'red' && b === 'green') || (a === 'green' && b === 'red')), 'red and green never together');
   assert.deepStrictEqual(errors, []);

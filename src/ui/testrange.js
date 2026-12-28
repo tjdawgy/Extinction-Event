@@ -207,7 +207,7 @@ function trInfoFill(open) {
   if (!e || e.hp <= 0) { if (!open) setHTML($('infoBody'), '<div class="trinf"><span>Destroyed</span></div>'); TR.info = null; return; }
   if (open) {
     const nm = e.kind === 'u' ? UDEF[e.type].name : bdOf(e).name, fac = e.kind === 'u' ? rangeFac(e.type) : e.fac;
-    $('infoName').textContent = nm; $('infoSub').textContent = `${TR_SIDE[e.side]} · ${factionName(fac)}${TR.games.length > 1 ? ` · row ${I.k + 1}` : ''}`;
+    $('infoName').textContent = nm; $('infoSub').textContent = `${TR_SIDE[e.side]} · ${factionShort(fac)}${TR.games.length > 1 ? ` · row ${I.k + 1}` : ''}`;
     $('info').classList.remove('hide'); document.body.classList.add('info-open');
   }
   const hp = `${Math.ceil(e.hp)} / ${Math.round(e.maxHp)}`, sh = e.maxShp ? `${Math.ceil(e.shp || 0)} / ${Math.round(e.maxShp)}` : '';
@@ -246,7 +246,7 @@ function trSetup() {
   overlay(`<div class="trhd"><h1>Test <span>Range</span></h1><small>The real game engine: place units, then Start</small><button class="ghost" id="trSX">Done</button></div>
     <div class="trg">
       <span class="lbl">Place for</span><div class="trrow">${trSeg('trPs', [[0, 'Left'], [1, 'Right']], side)}${trSeg('trPn', TR_COUNTS.map(c => [c, '×' + c]), P.n)}${cmp ? trSeg('trPr', [[0, 'Tapped row'], [1, 'Every row']], P.all ? 1 : 0) : ''}</div>
-      <span class="lbl">Faction</span>${trSeg('trPf', FACTION_KEYS.map(k => [k, factionName(k)]), fac)}
+      <span class="lbl">Faction</span>${trSeg('trPf', FACTION_KEYS.map(k => [k, factionShort(k)]), fac)}
       <span class="lbl">Units</span><div class="trunits" id="trU">${units.map(t => tile('u', t, UDEF[t].name)).join('')}</div>
       <span class="lbl">Buildings</span><div class="trunits" id="trB">${blds.map(r => tile('b', r, BD(fac, r).name)).join('')}</div>
       <span class="lbl">Quick enemies</span><div class="trrow" id="trQ">${TR_PRESETS.map((p, i) => `<button class="trq" data-i="${i}">${cxEsc(p.name)}<small>${p.n} ${cxEsc(trPl(p.type))}</small></button>`).join('')}</div>
@@ -259,7 +259,7 @@ function trSetup() {
       ${TR_RW.length ? `<span class="lbl trtop">Rework switches</span><div class="trrw trtop">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${TR_RW.map(([key, nm]) => trSeg(`trRw${k}${key}`, [[1, nm + ' on'], [0, 'off']], trRw(k)[key] ? 1 : 0)).join('')}</div>`).join('')}<small class="trn">Each row's switches for this batch's changes (off: the previous version)</small></div>` : ''}
       <span class="lbl">Extinction events</span><div class="trrow" id="trEv">${trSeg('trEm', ev7bMaps().map(k => [k, MAPS[k].display.name]), TR7B.map)}${trSeg('trEs', EV7B_AT, TR7B.at)}<button class="trq" id="trEgo">Watch the event</button><small class="trn">An AI match on that map (the factions placed for left and right), starting just before the stage picked, with row 1's switches</small></div>
       <span class="lbl">Stress test</span><div class="trrow"><button class="trq" id="trStress">Stress test</button><small class="trn">200 units (the three factions mixed) fight on Dust Basin for 30 s; then the average and worst frame rate show on screen</small></div>
-      <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Pairs too alike (and Red with Green) are never used together: the other side is rolled again</small></div>
+      <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Pairs too alike (and most reds with greens) are never used together: the other side is rolled again</small></div>
       <span class="lbl">Setups</span><div class="trrow trsv"><input id="trNm" maxlength="24" placeholder="Name this setup" aria-label="Setup name"><button class="trq" id="trSv">Save</button>
         ${saved.map((x, i) => `<span class="trit"><button class="trq" data-load="${i}">${cxEsc(x.name)}</button><button class="trq trdel" data-del="${i}" aria-label="Delete ${cxEsc(x.name)}">×</button></span>`).join('')}<small class="trn">${saved.length}/${TR_MAX} saved on this device</small></div>
     </div>`);

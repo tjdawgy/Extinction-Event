@@ -70,7 +70,7 @@ AI_TWIN.queen = 'heavy'; AI_TWIN.broodback = 'tank';
 // The names and texts the player sees follow the new-game default (REWORK.b6h): the Chitin Warden, Behemoth Evolution, the Queen's step
 const rw6hText = (o, k, on) => { const d = Object.getOwnPropertyDescriptor(o, k), off = d.get ? d.get() : d.value; Object.defineProperty(o, k, { get: () => on, enumerable: true, configurable: true }); };
 rw6hText(UDEF.bulwark, 'name', 'Chitin Warden');
-rw6hText(UDEF.bulwark, 'desc', 'Armoured chitin guardian that braces when hit, regenerates on its creep and lunges at enemies close by. Bloomhost units near it take much less area damage: bring one wherever shells, flames and blasts land.');
+rw6hText(UDEF.bulwark, 'desc', 'Armoured chitin guardian that braces when hit, regenerates on its creep and lunges at enemies close by. Thrum units near it take much less area damage: bring one wherever shells, flames and blasts land.');
 rw6hText(PLURAL, 'bulwark', 'Chitin Wardens');
 rw6hText(TREES_BH.factory.B, 'name', 'Behemoth Evolution'); rw6hText(TREES_BH.factory.B, 'short', 'BEHEMOTH');
 rw6hText(TREES_BH.factory.B.steps[2], 'short', 'Broodbacks'); rw6hText(TREES_BH.factory.B.steps[2], 'txt', 'Unlocks Broodbacks: lunging beasts that burst into Skitterlings and a Bile Bloom when they die');
@@ -304,7 +304,7 @@ function resurface6h(g, e) { // the Ruinmaw dove or died with it inside: up wher
 // The Tunnel order with b6h: the selection's Bloomhost ground units on their own creep burrow where they stand
 function ctlTunnel6h(g, s, us) {
   const R = tunnelGate(g, s); if (!R) return { ok: false, msg: 'No Ruinmaw is surfaced' };
-  const ok = us.filter(tunnelOk); if (!ok.length) return { ok: false, msg: 'Only Bloomhost ground units can use the tunnel' };
+  const ok = us.filter(tunnelOk); if (!ok.length) return { ok: false, msg: 'Only Thrum ground units can use the tunnel' };
   const go = ok.filter(e => onCreep(g, s, e.u, e.v) && !e.tn && !e.gone), off = ok.length - go.length;
   if (!go.length) return { ok: false, msg: 'Units must stand on your creep to tunnel' };
   for (const e of go) { e.po = { o: 'tunnel', r: R.id }; burrow6h(g, e, R); }

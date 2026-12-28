@@ -42,8 +42,8 @@ function abilityCheck(g, s, k, u, v) {
   const A = ABIL[k], side = g.sides[s];
   if (!A || g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;
-  if (!FACTIONS[facOf(side.faction)].abilities) return { ok: false, msg: `${factionName(side.faction)} commander abilities are coming soon` }; // v2.17
-  if (!abList(side).includes(k)) return { ok: false, msg: `${A.name} is not a ${factionName(side.faction)} ability` }; // v2.20
+  if (!FACTIONS[facOf(side.faction)].abilities) return { ok: false, msg: `${factionShort(side.faction)} commander abilities are coming soon` }; // v2.17
+  if (!abList(side).includes(k)) return { ok: false, msg: `${A.name} is not a ${factionShort(side.faction)} ability` }; // v2.20
   if (!abilUnlocked(g, s, A)) return { ok: false, msg: `${A.name} needs ${A.reqTier ? 'your' : 'a'} ${abilReqText(A, side.faction)}` };
   const wait = side.ab[k] - g.t;
   if (wait > 0) return { ok: false, msg: side.abK && Math.abs(side.ab[k] - side.abEnd) < 1e-6 ? `Shared cooldown: abilities ready in ${Math.ceil(wait)} s` : `${A.name} is ready in ${Math.ceil(wait)} s` };

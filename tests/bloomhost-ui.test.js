@@ -16,13 +16,13 @@ for (const dev of [NARROW, PHONE]) {
     const { page, errors } = await openPage(browser, dev);
     const r = await page.evaluate(() => ({ labels: [...document.querySelectorAll('.setup .lbl')].map(x => x.textContent), me: [...$('meSeg').children].map(b => b.textContent), foe: [...$('foeSeg').children].map(b => b.textContent) }));
     assert.deepStrictEqual(r.labels, ['Difficulty', 'You', 'Opponent']);
-    assert.deepStrictEqual(r.me, ['Last Fist', 'Bloomhost', 'Axiarchs', 'Random']); assert.deepStrictEqual(r.foe, ['Last Fist', 'Bloomhost', 'Axiarchs', 'Random']);
+    assert.deepStrictEqual(r.me, ['Red Oath', 'Thrum', 'Axiarchs', 'Random']); assert.deepStrictEqual(r.foe, ['Red Oath', 'Thrum', 'Axiarchs', 'Random']);
     await page.click('#diffSeg [data-d="hard"]'); await page.click('#meSeg [data-f="bloomhost"]'); await page.click('#foeSeg [data-f="random"]');
     const fit = await page.evaluate(() => { const b = $('box'), inView = el => { const q = el.getBoundingClientRect(); return q.top >= 0 && q.bottom <= innerHeight && q.left >= 0 && q.right <= innerWidth; }; return { scroll: b.scrollHeight - b.clientHeight, all: [...document.querySelectorAll('.setup button, #bPlay')].every(inView) }; });
     assert.ok(fit.scroll <= 1, `box scrolls by ${fit.scroll}px`); assert.ok(fit.all, 'every setup button and Start are on screen');
     await page.reload(); await page.waitForTimeout(300);
     const on = await page.evaluate(() => ['diffSeg', 'meSeg', 'foeSeg'].map(id => $(id).querySelector('.on').textContent));
-    assert.deepStrictEqual(on, ['Hard', 'Bloomhost', 'Random']);
+    assert.deepStrictEqual(on, ['Hard', 'Thrum', 'Random']);
     assert.deepStrictEqual(errors, []);
     await page.close();
   });
@@ -33,7 +33,7 @@ test('a match as Bloomhost: names and cards, Train after a Larva Pit, Larva Pit 
   await page.click('#meSeg [data-f="bloomhost"]'); await page.click('#foeSeg [data-f="lastfist"]');
   await page.click('#bPlay'); await page.click('#bMapGo'); await page.waitForTimeout(300); // v2.65: through map select (Classic, the default)
   const toasts = () => page.evaluate(() => [...$('toasts').children].map(t => t.textContent));
-  assert.ok((await toasts()).some(t => /You command Bloomhost: start with a Larva Pit and a Goremound/.test(t)));
+  assert.ok((await toasts()).some(t => /You command The Thrum: start with a Larva Pit and a Goremound/.test(t)));
   const r = await page.evaluate(() => {
     game.countdown = 0; hideCountdown(); updateIntro(); for (const s of game.sides) { s.aiT = 1e9; s.res.c = s.res.e = 5000; } refreshUI(true);
     return { fac: game.sides.map(s => s.faction), cards: [...$('cards').querySelectorAll('.card .nm')].map(x => x.textContent), abil: [...$('abil').children].map(b => b.dataset.k) };
@@ -86,13 +86,13 @@ test('the enemy faction stays out of the UI during the match (no name, toast or 
     return { said, body: document.body.innerText, aria: [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join(' '), enemyBuilt: game.ents.filter(e => e.side === 1 && e.kind === 'b').length };
   });
   assert.ok(r.enemyBuilt > 3, 'the enemy built its base');
-  const leak = /Bloomhost|Hive|Goremound|Pulse Organ|Hatchery|Larva Pit|Evolution Chamber|Maw\b|Bloomspire|Skitterling|Bulwark|Razorwing/;
+  const leak = /Bloomhost|Thrum|Hive|Goremound|Pulse Organ|Hatchery|Larva Pit|Evolution Chamber|Maw\b|Bloomspire|Skitterling|Bulwark|Razorwing/;
   assert.ok(!r.said.some(m => leak.test(m)), `toasts: ${r.said.filter(m => leak.test(m))}`);
   assert.ok(!leak.test(r.body) && !leak.test(r.aria), 'nothing on screen names the enemy faction');
   await page.evaluate(() => { paused = false; kill(game, game.sides[1].hq, 0); for (const b of game.ents) if (b.side === 1 && b.kind === 'b') b.shielded = false; update(game, 1 / 30); });
   await page.waitForFunction(() => !$('ov').classList.contains('hide') && /Victory|Defeat/.test($('box').textContent), null, { timeout: 8000 });
-  assert.match(await page.textContent('#box p.sub'), /Last Fist vs Bloomhost/);
-  assert.match(await page.evaluate(() => logText(game, { version: VERSION, diff: 'Normal', persona: 'x', result: 'Victory' })), /Factions: you Last Fist, enemy Bloomhost/);
+  assert.match(await page.textContent('#box p.sub'), /The Red Oath vs The Thrum/);
+  assert.match(await page.evaluate(() => logText(game, { version: VERSION, diff: 'Normal', persona: 'x', result: 'Victory' })), /Factions: you The Red Oath, enemy The Thrum/);
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

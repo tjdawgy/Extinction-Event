@@ -16,7 +16,7 @@ const ICON7 = { // the icon paths, in a 16-px box centred on 0
 function badge7(c, t, x, y, owner, dim, s = 1) {
   c.save(); c.translate(x, y); c.scale(s, s);
   c.fillStyle = 'rgba(12,15,24,0.82)'; c.beginPath(); c.arc(0, 0, 9.5, 0, 7); c.fill();
-  c.strokeStyle = owner === null || owner === undefined ? 'rgba(221,210,255,0.8)' : TEAM[owner].main; c.lineWidth = 1.4; c.stroke();
+  c.strokeStyle = owner === null || owner === undefined ? 'rgba(221,210,255,0.8)' : teamMark(owner); c.lineWidth = 1.4; c.stroke();
   const col = dim ? '#6b6f7c' : owner === null || owner === undefined ? '#e6defc' : TEAM[owner].light || TEAM[owner].main;
   c.fillStyle = col; c.strokeStyle = col; ICON7[t](c);
   c.restore();

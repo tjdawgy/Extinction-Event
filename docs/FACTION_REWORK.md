@@ -2547,3 +2547,19 @@ buildings: batch 5d, v2.91, with team colour on their largest surfaces).
    pass (`b6j`; docs/BALANCE_AUDIT.md section 18).
 
 Then: the paused balance pass, with all three factions reworked.
+
+## Batch 9f (v3.29): the factions' names and colours
+
+Names and colours only; no switch, no SIM change. Last Fist is **The Red Oath**, Bloomhost is **The Thrum**; the code keys keep the old names.
+
+| Colour | Main | Light | Hull | Used by |
+| --- | --- | --- | --- | --- |
+| Oath red | #9e1b24 | #f3e2c8 | #3a0d12 | The Red Oath |
+| Thrum green | #6cc414 | #e3ffb0 | #23400a | The Thrum |
+| Gold | #ffb82e | #ffecbe | #6e4f12 | Axiarchs |
+
+- Thrum green is darker than the first proposal (#8be01f, hull #2c4a0c): that one sat too close to the health bars, the acid effects and Gold. Lightness: Oath red 34, Thrum green 71 (of 100).
+- Oath red carries a one-pixel bone line along its upper edges inside the dark outline (`rim`, `teamEdge`), a clearer red (#cf2f38) for minimap dots and readouts (`mark`), and flashes bone when hit (`hit`).
+- Pairs never rolled, added: Oath red with Red, Onyx and Green; Thrum green with Green and Red. Thrum green and Gold meet only as the factions' own colours.
+- Signals: full health #3dffc4 (was #5dff8a) on a darker frame, energy #3df0d8 (was #5dffb0), attack markers and the minimap's alert pings edged in white.
+- A Random opponent is drawn in a neutral taupe (`TEAM_HIDE` #b39a86) everywhere (minimap, nodes it holds, its base's ground, the "DESTROY THE ENEMY HQ" line) until the player sees one of its units or buildings. The mark is a third entry in `g.tc`, saved with the match, never read by the SIM.

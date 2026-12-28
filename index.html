@@ -18,7 +18,7 @@
 :root{
   --bg:#060914;--glass:rgba(10,17,33,.82);--glass2:rgba(20,32,56,.9);--panel3:#1d2e4c;--line:rgba(110,150,210,.22);
   --text:#e8f1ff;--muted:#8a9cc0;--blue:#39c8ff;--red:#ff4d4d;
-  --credit:#ffd34d;--energy:#5dffb0;--pop:#c49bff;--bad:#ff5a6e;--good:#5dff8a;
+  --credit:#ffd34d;--energy:#3df0d8;--pop:#c49bff;--bad:#ff5a6e;--good:#5dff8a;
   --hud:36px;--pan:56px; /* batch 9d: the slimmer bars (46 and 78 before); everything placed against them reads these */
   color-scheme:dark;
   box-sizing:border-box;
@@ -153,7 +153,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .ab::before{content:'';position:absolute;inset:2px;border-radius:50%;border:2px solid var(--bc);background:rgba(14,22,40,.86);pointer-events:none} /* batch 9d: a 40 circle in a 44 tap (50 before) */
 .ab svg{position:relative;width:18px;height:18px;display:block;margin:4px auto 0;pointer-events:none}
 .ab small{position:relative;display:block;font-size:9.5px;line-height:11px;font-weight:700;color:#d6e4ff;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
-.ab small .e{color:#7dffb0} .ab small .no{color:var(--bad)}
+.ab small .e{color:#6df5e2} .ab small .no{color:var(--bad)}
 .ab .ring{position:absolute;inset:4px;border-radius:50%;background:conic-gradient(rgba(0,0,0,.62) calc(var(--p,0) * 1turn),transparent 0);pointer-events:none}
 .ab.ready{--bc:var(--ac)} .ab.cool svg,.ab.poor svg,.ab.lock svg,.ab.wait svg{opacity:.4}
 .ab.on{--bc:#fff} .ab.on::before{box-shadow:0 0 0 2px var(--ac)}
@@ -246,7 +246,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .setup{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:6px 10px;margin-top:10px}
 .setup .lbl{color:var(--muted);font-size:13px}
 .setup .seg button{height:30px}
-.startcol{display:flex;align-items:center;gap:6px;margin-left:auto} .startcol .seg button{height:34px;padding:0 8px} .colbtn{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px} .colbtn i{display:block;width:16px;height:16px;border-radius:50%;background:var(--sw);box-shadow:0 0 0 1.5px rgba(255,255,255,.45)} .colbtn i.rnd{background:conic-gradient(#39c8ff,#14c98a,#ffb82e,#ff4d4d,#ff38b4,#a05cff,#39c8ff)} /* v2.93: the start side and your colour, beside Play */
+.startcol{display:flex;align-items:center;gap:6px;margin-left:auto} .startcol .seg button{height:34px;padding:0 8px} .colbtn{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px} .colbtn i{display:block;width:16px;height:16px;border-radius:50%;background:var(--sw);box-shadow:0 0 0 1.5px rgba(255,255,255,.45)} .colbtn i.fac{background:conic-gradient(#6cc414 0 33%,#ffb82e 0 66%,#9e1b24 0)} .colbtn i.rnd{background:conic-gradient(#39c8ff,#14c98a,#ffb82e,#ff4d4d,#ff38b4,#a05cff,#39c8ff)} /* v2.93: the start side and your colour, beside Play */
 .setup{grid-template-columns:auto auto minmax(0,1fr)}.box .setup p.fdesc{grid-column:3;grid-row:1/span 3;align-self:center;margin:0 0 0 6px;font-size:12px;line-height:1.35;color:var(--muted)} /* v2.30: the picked faction, beside the choices (no extra height) */
 @media (max-height:440px){.box .how{display:none}.box:not(.rep){padding:12px 16px}.box h1{font-size:24px}.box p{margin-top:4px}.setup{margin-top:8px;gap:5px 10px}.setup .seg button{height:28px}.box:not(.rep) .row{margin-top:10px}.box:not(.rep) .big,.box:not(.rep) .ghost{height:42px}} /* phones in landscape: the setup fits without scrolling */
 .big{height:48px;padding:0 26px;border-radius:12px;border:0;background:linear-gradient(#4fd3ff,#1b8fd0);color:#001522;font-weight:800;font-size:16px}
@@ -1132,7 +1132,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.28'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.29'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -1210,12 +1210,12 @@ const COUNTDOWN = 3;
 // abilities: has commander abilities; trees: its production buildings pick upgrade paths (TREES).
 // overview, mech: the Codex's faction overview and signature mechanic (v2.44); every unit and building has a desc for it too.
 const FACTIONS = {
-  lastfist: { name: 'Last Fist', abilities: true, trees: true, abil: ['shield', 'strike', 'repair'],
+  lastfist: { name: 'The Red Oath', short: 'Red Oath', abilities: true, trees: true, abil: ['shield', 'strike', 'repair'],
     overview: 'The last organized human army: combined arms of infantry, armor and aircraft. Straightforward and adaptable, and the easiest faction to learn.',
     mech: { name: 'Salvage', txt: 'When any unit is destroyed near your forces, you recover part of its credit cost. Fight close to your army to keep the money flowing.' } },
-  bloomhost: { name: 'Bloomhost', abilities: true, trees: true, abil: ['frenzy', 'brood', 'corrosive'],
+  bloomhost: { name: 'The Thrum', short: 'Thrum', abilities: true, trees: true, abil: ['frenzy', 'brood', 'corrosive'],
     overview: 'A living swarm: cheap, fast organisms that overwhelm with numbers, with a base that grows like a body.',
-    mech: { name: 'Creep', txt: 'Your Hive, your other buildings and the field nodes you hold spread creep. On their own creep, Bloomhost ground units move faster and heal when out of combat.' } }, // trees: Larva Pit and Evolution Chamber (v2.19), Bloomspire (v2.21); abilities v2.20
+    mech: { name: 'Creep', txt: 'Your Hive, your other buildings and the field nodes you hold spread creep. On their own creep, Thrum ground units move faster and heal when out of combat.' } }, // trees: Larva Pit and Evolution Chamber (v2.19), Bloomspire (v2.21); abilities v2.20
   // Axiarchs (v2.25 framework, docs/AXIARCHS.md): trees on the Genesis Gate and Architectum
   // (v2.27), the Celestial Array v2.29; commander abilities v2.28
   axiarchs: { name: 'Axiarchs', abilities: true, trees: true, abil: ['mwarp', 'overcharge', 'beam'],
@@ -1223,10 +1223,11 @@ const FACTIONS = {
     mech: { name: 'Shields and the power field', txt: 'Every Axiarch unit and building has shields that take damage first and recharge after a few quiet seconds. Inside the power field around the Axis and the nodes you hold, shields recharge much faster and new units warp in.' } },
 }, DEFAULT_FACTION = 'lastfist', FACTION_KEYS = Object.keys(FACTIONS);
 const factionName = k => (FACTIONS[k] || FACTIONS[DEFAULT_FACTION]).name;
+const factionShort = k => { const F = FACTIONS[k] || FACTIONS[DEFAULT_FACTION]; return F.short || F.name; }; // batch 9f: without "The" (narrow buttons, "a Red Oath ability")
 // One line per faction for the setup menu (v2.30). Salvage's numbers come from SALVAGE, defined further down (read at call time).
 const factionDesc = k => k === 'random' ? 'A random faction, revealed when the match starts.' : {
-  lastfist: () => SALVAGE.pct > 0 ? `Last Fist: combined arms. Salvage: any unit destroyed near your forces returns ${Math.round(SALVAGE.pct * 100)}% of its credit cost.` : 'Last Fist: adaptable combined arms, the easiest to learn.',
-  bloomhost: () => 'Bloomhost: a fast swarm: broods, faster in numbers, frenzy on kills; creep heals it.', // v2.88: the swarm pass (batch 5b)
+  lastfist: () => SALVAGE.pct > 0 ? `The Red Oath: combined arms. Salvage: any unit destroyed near your forces returns ${Math.round(SALVAGE.pct * 100)}% of its credit cost.` : 'The Red Oath: adaptable combined arms, the easiest to learn.',
+  bloomhost: () => 'The Thrum: a fast swarm: broods, faster in numbers, frenzy on kills; creep heals it.', // v2.88: the swarm pass (batch 5b)
   axiarchs: () => 'Axiarchs: costly elite units with shields that recharge in their power field.',
 }[facOf(k)]();
 const facOf = k => FACTIONS[k] ? k : DEFAULT_FACTION;
@@ -4120,8 +4121,8 @@ function abilityCheck(g, s, k, u, v) {
   const A = ABIL[k], side = g.sides[s];
   if (!A || g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;
-  if (!FACTIONS[facOf(side.faction)].abilities) return { ok: false, msg: `${factionName(side.faction)} commander abilities are coming soon` }; // v2.17
-  if (!abList(side).includes(k)) return { ok: false, msg: `${A.name} is not a ${factionName(side.faction)} ability` }; // v2.20
+  if (!FACTIONS[facOf(side.faction)].abilities) return { ok: false, msg: `${factionShort(side.faction)} commander abilities are coming soon` }; // v2.17
+  if (!abList(side).includes(k)) return { ok: false, msg: `${A.name} is not a ${factionShort(side.faction)} ability` }; // v2.20
   if (!abilUnlocked(g, s, A)) return { ok: false, msg: `${A.name} needs ${A.reqTier ? 'your' : 'a'} ${abilReqText(A, side.faction)}` };
   const wait = side.ab[k] - g.t;
   if (wait > 0) return { ok: false, msg: side.abK && Math.abs(side.ab[k] - side.abEnd) < 1e-6 ? `Shared cooldown: abilities ready in ${Math.ceil(wait)} s` : `${A.name} is ready in ${Math.ceil(wait)} s` };
@@ -5118,7 +5119,7 @@ function rw2bSpawn(g, e) { if (e.type === 'ruinmaw') { e.hp = e.maxHp = RUIN.hp;
 
 // Texts the player sees follow the new-game default
 for (const [t, on] of [['titan', 'Huge walker that covers nearby infantry from ranged fire and plants beside enemy buildings to breach them. Rooted while planted; Heavies and aircraft wear it down.'],
-  ['ruinmaw', 'Colossal worm that tunnels unseen (its trail shows) and surfaces where you send it. Surfaced, it is a gate: Bloomhost ground units sent into the tunnel pour out of its mouth. It bites and chews what is beside it.'],
+  ['ruinmaw', 'Colossal worm that tunnels unseen (its trail shows) and surfaces where you send it. Surfaced, it is a gate: Thrum ground units sent into the tunnel pour out of its mouth. It bites and chews what is beside it.'],
   ['worldbreaker', 'Orb strider that slams a crack along the ground to its target, hitting everything in the line, and every so often raises a ridge enemy ground units must walk around. Slow, and it can\'t hit aircraft.']]) {
   const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => on, enumerable: true, configurable: true });
 }
@@ -6747,9 +6748,9 @@ rw5bText(TREES_BH.barracks.B.steps[2], 'txt', 'Unlocks Spitters: volleys of acid
 rw5bText(TREES_BH.techlab.A.steps[2], 'txt', 'Unlocks Needlewings: cheap flyers that sting ground units and aircraft, harder in a pack');
 { const B = BDEFS && BDEFS.bloomhost && BDEFS.bloomhost.barracks; if (B && B.tiers) rw5bText(B.tiers, 1, 'Spawns Skitterlings in broods'); }
 // The faction's mechanic, as the Codex, the faction picker and the tutorial explain it (numbers in the Codex's live line)
-{ const m0 = FACTIONS.bloomhost.mech, m5 = { name: 'Creep and the swarm', txt: 'Creep from your buildings and held nodes speeds and heals Bloomhost ground units. The swarm hatches in broods, runs faster in numbers and attacks faster when enemies die nearby.' };
+{ const m0 = FACTIONS.bloomhost.mech, m5 = { name: 'Creep and the swarm', txt: 'Creep from your buildings and held nodes speeds and heals Thrum ground units. The swarm hatches in broods, runs faster in numbers and attacks faster when enemies die nearby.' };
   Object.defineProperty(FACTIONS.bloomhost, 'mech', { get: () => m5, enumerable: true, configurable: true }); }
-const swarmFacts = () => `Broods of ${BROOD.n} for ${broodCost({ rw: REWORK })} credits (${txN(BROOD.time)} s, ${BROOD.hp} health each); swarm surge +${txP(SURGE.per)} speed for every other Bloomhost ground unit within ${SURGE.r}, up to +${txP(SURGE.max)}; kill frenzy: an enemy unit dying within ${KFRENZY.r} makes your organisms attack ${txP(KFRENZY.rate - 1)} faster for ${txN(KFRENZY.dur)} s (refreshed, never stacked).`;
+const swarmFacts = () => `Broods of ${BROOD.n} for ${broodCost({ rw: REWORK })} credits (${txN(BROOD.time)} s, ${BROOD.hp} health each); swarm surge +${txP(SURGE.per)} speed for every other Thrum ground unit within ${SURGE.r}, up to +${txP(SURGE.max)}; kill frenzy: an enemy unit dying within ${KFRENZY.r} makes your organisms attack ${txP(KFRENZY.rate - 1)} faster for ${txN(KFRENZY.dur)} s (refreshed, never stacked).`;
 /* ---------- Faction rework, batch 5c (v2.90): the Needlewing AI fix ----------
    v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    REWORK.b5c, stored per game in g.rw like the earlier batches (rwB5c). Off: everything plays exactly as in v2.89 and nothing below
@@ -7494,7 +7495,7 @@ AI_TWIN.queen = 'heavy'; AI_TWIN.broodback = 'tank';
 // The names and texts the player sees follow the new-game default (REWORK.b6h): the Chitin Warden, Behemoth Evolution, the Queen's step
 const rw6hText = (o, k, on) => { const d = Object.getOwnPropertyDescriptor(o, k), off = d.get ? d.get() : d.value; Object.defineProperty(o, k, { get: () => on, enumerable: true, configurable: true }); };
 rw6hText(UDEF.bulwark, 'name', 'Chitin Warden');
-rw6hText(UDEF.bulwark, 'desc', 'Armoured chitin guardian that braces when hit, regenerates on its creep and lunges at enemies close by. Bloomhost units near it take much less area damage: bring one wherever shells, flames and blasts land.');
+rw6hText(UDEF.bulwark, 'desc', 'Armoured chitin guardian that braces when hit, regenerates on its creep and lunges at enemies close by. Thrum units near it take much less area damage: bring one wherever shells, flames and blasts land.');
 rw6hText(PLURAL, 'bulwark', 'Chitin Wardens');
 rw6hText(TREES_BH.factory.B, 'name', 'Behemoth Evolution'); rw6hText(TREES_BH.factory.B, 'short', 'BEHEMOTH');
 rw6hText(TREES_BH.factory.B.steps[2], 'short', 'Broodbacks'); rw6hText(TREES_BH.factory.B.steps[2], 'txt', 'Unlocks Broodbacks: lunging beasts that burst into Skitterlings and a Bile Bloom when they die');
@@ -7728,7 +7729,7 @@ function resurface6h(g, e) { // the Ruinmaw dove or died with it inside: up wher
 // The Tunnel order with b6h: the selection's Bloomhost ground units on their own creep burrow where they stand
 function ctlTunnel6h(g, s, us) {
   const R = tunnelGate(g, s); if (!R) return { ok: false, msg: 'No Ruinmaw is surfaced' };
-  const ok = us.filter(tunnelOk); if (!ok.length) return { ok: false, msg: 'Only Bloomhost ground units can use the tunnel' };
+  const ok = us.filter(tunnelOk); if (!ok.length) return { ok: false, msg: 'Only Thrum ground units can use the tunnel' };
   const go = ok.filter(e => onCreep(g, s, e.u, e.v) && !e.tn && !e.gone), off = ok.length - go.length;
   if (!go.length) return { ok: false, msg: 'Units must stand on your creep to tunnel' };
   for (const e of go) { e.po = { o: 'tunnel', r: R.id }; burrow6h(g, e, R); }
@@ -8041,7 +8042,7 @@ Object.assign(UDEF, {
   gnatcloud: { name: 'Gnatcloud', desc: 'A buzzing cloud of countless insects that settles over its target: every enemy inside it, on the ground, in the air or a building, is eaten slowly, and clouds stack. Shots barely thin it; blasts and splash tear through it.', fac: 'bloomhost', from: 'techlab', tier: 2, cost: { c: 120, e: 40 }, pop: 2, hp: 220, dmg: B6I.gnat.dps, cd: 1, range: 14, speed: 55, hitsAir: true, armor: 'air', air: true, weapon: 'gnat6', time: 9, h: 10, melee: true, chase: 220, gn6: true },
   blightwing: { name: 'Blightwing', desc: 'Bloated spore moth. Its spore cone hits ground units, aircraft and buildings and blights the units: a blighted enemy that dies bursts into Mites for you. Keep it behind your army.', fac: 'bloomhost', from: 'techlab', tier: 3, cost: { c: 220, e: 90 }, pop: 3, hp: 320, dmg: B6I.blight.dmg, cd: 3, range: B6I.blight.range, speed: 60, hitsAir: true, armor: 'air', air: true, weapon: 'spore6', time: 12, h: 12, cone6: true },
   talonmaw: { name: 'Talonmaw', desc: 'Fast raptor of the swarm. Its claws hit air and ground; it snatches small ground units out of the fight and eats them, healing on the kill, and rends bigger ones so the swarm hits them harder.', fac: 'bloomhost', from: 'techlab', tier: 2, cost: { c: 200, e: 70 }, pop: 3, hp: 480, dmg: 20, cd: 1, range: 40, speed: 90, hitsAir: true, armor: 'air', air: true, weapon: 'claw6', time: 12, h: 14, melee: true, chase: 220, tm6: true },
-  skywyrm: { name: 'Skywyrm', desc: 'Massive serpent of the sky and Bloomhost\'s siege: its lobbed acid spew wrecks buildings and Turrets from far off, its tendrils drag aircraft into its jaws, and its jaws bite anything close. Slow; escort it.', fac: 'bloomhost', from: 'techlab', tier: 3, cost: { c: 480, e: 220 }, pop: 7, hp: 1600, dmg: 45, cd: 2.2, range: 200, speed: 22, hitsAir: false, armor: 'air', air: true, weapon: 'spew6', lob: true, splash: 40, preferB: true, time: 20, h: 20, wyrm6: true },
+  skywyrm: { name: 'Skywyrm', desc: 'Massive serpent of the sky and the Thrum\'s siege: its lobbed acid spew wrecks buildings and Turrets from far off, its tendrils drag aircraft into its jaws, and its jaws bite anything close. Slow; escort it.', fac: 'bloomhost', from: 'techlab', tier: 3, cost: { c: 480, e: 220 }, pop: 7, hp: 1600, dmg: 45, cd: 2.2, range: 200, speed: 22, hitsAir: false, armor: 'air', air: true, weapon: 'spew6', lob: true, splash: 40, preferB: true, time: 20, h: 20, wyrm6: true },
 });
 Object.assign(DMG, {
   talon6:  Object.assign({}, DMG.talon, { air: 1.25 }),                                 // a Razorwing's dive: the talon's table, 1.25× to aircraft
@@ -8932,7 +8933,7 @@ function tunnelIn7(g, e, n) {
 }
 function tunnel7(g, s, us) {
   const n = tunnelRelay7(g, s); if (!n) return null;
-  const ok = us.filter(tunnelOk); if (!ok.length) return { ok: false, msg: 'Only Bloomhost ground units can use the tunnel' };
+  const ok = us.filter(tunnelOk); if (!ok.length) return { ok: false, msg: 'Only Thrum ground units can use the tunnel' };
   const go = ok.filter(e => onCreep(g, s, e.u, e.v) && !e.tn && !e.tn7 && !e.gone), off = ok.length - go.length;
   if (!go.length) return { ok: false, msg: 'Units must stand on your creep to tunnel' };
   for (const e of go) tunnelIn7(g, e, n);
@@ -13519,25 +13520,50 @@ const PALETTE = {
   pink: { name: 'Pink', main: '#ff38b4', light: '#ffcdea', hull: '#6e1a4d', glow: '255,56,180', face: ['#ff78cc', '#dc2896', '#a91d72'] },
   pearl: { name: 'Pearl', main: '#ece2d0', light: '#fffaf0', hull: '#6f6553', glow: '255,240,214', face: ['#f8f1e4', '#d2c4ab', '#a29275'], edgeC: 'rgba(44,38,29,0.85)' },
   onyx: { name: 'Onyx', main: '#25252e', light: '#b6c1da', hull: '#0d0d13', glow: '176,194,232', face: ['#585b6d', '#2a2a34', '#15151c'] }, // v3.06 (batch 6l): graphite with steel trim (lighter solid edges, no bright outline)
+  // batch 9f: the factions' own colours (FAC_COLOR; the Axiarchs use Gold). mark: a clearer shade for tiny marks (minimap dots, readouts); rim: teamEdge's bone line; hit: what a hit unit flashes in (bone, as dark red barely lights up)
+  oath: { name: 'Oath red', main: '#9e1b24', light: '#f3e2c8', hull: '#3a0d12', glow: '222,78,78', face: ['#c23a40', '#8c1720', '#5c0f16'], core: '#f3e2c8', mark: '#cf2f38', rim: '#f3e2c8',
+    hit: { main: '#f3e2c8', light: '#fffaf0', hull: '#a07a68', glow: '243,226,200', face: ['#fff4e2', '#e2cfb2', '#b49c80'], core: '#fffaf0' } },
+  thrum: { name: 'Thrum green', main: '#6cc414', light: '#e3ffb0', hull: '#23400a', glow: '132,214,40', face: ['#97e23c', '#5aa810', '#3c730c'], core: '#e3ffb0' },
 };
+/* Batch 9f: the "Faction" colour choice (the default): each side in its faction's colour. An opponent of the same faction gets a colour no
+   faction owns. An opponent whose faction was rolled (Random in the match setup) is drawn everywhere in TEAM_HIDE, a neutral taupe,
+   until the player has seen one of its units or buildings: the UI marks g.tc with a third entry '?' and teamsNow (every frame) drops it
+   at that moment. Like the rest of g.tc it is saved with the match and never read by the SIM. */
+const FAC_COLOR = { lastfist: 'oath', bloomhost: 'thrum', axiarchs: 'gold' };
+const TEAM_HIDE = { name: 'Enemy', main: '#b39a86', light: '#efe3d8', hull: '#5a4b40', glow: '196,170,148', face: ['#cdb7a5', '#9c8471', '#75614f'] };
+const foeSeen = (g, foe) => g.ents.some(e => e.side === foe && e.hp > 0 && visibleTo(g, 1 - foe, e)) || Object.values(viewFog(g).ghosts).some(gh => gh.side === foe && gh.fac); // the ghost an enemy HQ starts with has no faction until it is seen
+function teamsNow(g) { // the match's colours as the player may know them now: what setTeams takes
+  const tc = g && g.tc; if (!Array.isArray(tc) || tc[2] !== '?') return tc;
+  const foe = 1 - (g.me | 0);
+  if (g.over || foeSeen(g, foe)) { g.tc = tc.slice(0, 2); return g.tc; }
+  return foe ? [tc[0], '?'] : ['?', tc[1]];
+}
 const PAL_KEYS = Object.keys(PALETTE);
 const OUTL_6L = 'rgba(10,12,18,0.85)'; // v3.06 (batch 6l): every team's baked outline (Pearl keeps its warm dark one, edgeC)
-const PAL_BAD = [['blue', 'purple'], ['red', 'pink'], ['pink', 'purple'], ['red', 'green'], ['blue', 'green']]; // blue and green: both cool cyan-leaning at phone size (the colours6c screenshots), and a tritan confusion pair // never rolled together (docs/FACTION_REWORK.md "Batch 6c")
+const PAL_BAD = [['blue', 'purple'], ['red', 'pink'], ['pink', 'purple'], ['red', 'green'], ['blue', 'green'], ['oath', 'red'], ['oath', 'onyx'], ['oath', 'green'], ['thrum', 'green'], ['thrum', 'red']]; // batch 9f: Oath red with Thrum green is allowed: about 37 points of lightness apart. // blue and green: both cool cyan-leaning at phone size (the colours6c screenshots), and a tritan confusion pair // never rolled together (docs/FACTION_REWORK.md "Batch 6c")
 const palOk = (a, b) => !!PALETTE[a] && !!PALETTE[b] && a !== b && !PAL_BAD.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 // [the player's colour, the opponent's]: mine a palette key (or 'random'/null); rnd defaults to Math.random (the UI's own dice)
 function palRoll(mine, rnd = Math.random) {
-  const a = PALETTE[mine] ? mine : PAL_KEYS[Math.floor(rnd() * PAL_KEYS.length)], ok = PAL_KEYS.filter(k => palOk(a, k));
+  const a = PALETTE[mine] ? mine : PAL_KEYS[Math.floor(rnd() * PAL_KEYS.length)], ok = PAL_KEYS.filter(k => palOk(a, k) && !(a === 'gold' && k === 'thrum') && !(a === 'thrum' && k === 'gold')); // batch 9f: those two meet only as the factions' own colours (close for red-green colour-blind players)
+  return [a, ok[Math.floor(rnd() * ok.length)]];
+}
+// Batch 9f: both sides in their factions' colours; the same faction twice (or a pair too alike): the opponent in one no faction owns
+function palFaction(mine, foe, rnd = Math.random) {
+  const a = FAC_COLOR[facOf(mine)], b = FAC_COLOR[facOf(foe)]; if (palOk(a, b)) return [a, b];
+  const own = Object.values(FAC_COLOR), ok = PAL_KEYS.filter(k => palOk(a, k) && !own.includes(k));
   return [a, ok[Math.floor(rnd() * ok.length)]];
 }
 const TEAM_NEUTRAL = TEAM[2], TEAM_SLATE = { main: '#a9b3c2', light: '#eef2f7', hull: '#4a5263', glow: '200,210,224', face: ['#c6cfdb', '#8c97a8', '#69748a'] };
 let TEAM_KEY = 'blue,red';
-function setTeams(tc) { // tc: [side 0's key, side 1's key]; anything else: Blue and Red
-  const k = Array.isArray(tc) && palOk(tc[0], tc[1]) ? tc : ['blue', 'red'], key = k.join();
+const palGet = k => k === '?' ? TEAM_HIDE : PALETTE[k];
+function setTeams(tc) { // tc: [side 0's key, side 1's key] ('?': a hidden opponent, batch 9f); anything else: Blue and Red
+  const k = Array.isArray(tc) && (palOk(tc[0], tc[1]) || (tc[0] === '?' && PALETTE[tc[1]]) || (tc[1] === '?' && PALETTE[tc[0]])) ? tc.slice(0, 2) : ['blue', 'red'], key = k.join();
   if (key === TEAM_KEY) return false;
-  TEAM_KEY = key; TEAM[0] = PALETTE[k[0]]; TEAM[1] = PALETTE[k[1]]; TEAM[2] = k.includes('gold') ? TEAM_SLATE : TEAM_NEUTRAL;
+  TEAM_KEY = key; TEAM[0] = palGet(k[0]); TEAM[1] = palGet(k[1]); TEAM[2] = k.includes('gold') ? TEAM_SLATE : TEAM_NEUTRAL;
   if (typeof teamRebuild === 'function') teamRebuild();
   return true;
 }
+const teamMark = s => TEAM[s].mark || TEAM[s].main; // batch 9f: tiny marks on dark ground (minimap, readouts, graphs)
 const teamName = s => (TEAM[s] && TEAM[s].name) || (s ? 'Red' : 'Blue');
 const M = { d: '#161e2c', m: '#2a3648', l: '#435269', h: '#7c8ba2' };
 const MAT = { metal: ['#66779a', '#3e4b65', '#2a3448'], dark: ['#3a465c', '#262f42', '#1a2131'], light: ['#97a7c1', '#66758f', '#4c5a72'] };
@@ -15235,9 +15261,16 @@ function drawUnitArt(c, u, T) {
 // v2.93 (batch 6c, Part C3): an outline baked into a cached sprite or building body, behind what is drawn. v3.06 (batch 6l):
 // every colour gets the crisp dark one Pearl had (T.edgeC, else OUTL_6L), so no team melts into blasts; Onyx's bright edge is gone
 // (it read as a soft white glow) and live-drawn art no longer outlines through a shadow blur (its own outlines carry it)
+// Batch 9f: T.rim (Oath red): a thin solid line in that colour along the upper edges, inside the dark outline, so dark red reads on any ground
 function teamEdge(cv, T, b) {
   const w = cv.width, h = cv.height, px = Math.max(1, Math.round(b * 0.8));
   const t = document.createElement('canvas'); t.width = w; t.height = h; const k = t.getContext('2d');
+  if (T.rim) {
+    k.drawImage(cv, 0, 0); k.globalCompositeOperation = 'destination-out'; k.drawImage(cv, 0, px); // what has nothing of the body just above it
+    k.globalCompositeOperation = 'source-in'; k.fillStyle = T.rim; k.fillRect(0, 0, w, h);
+    const c = cv.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.drawImage(t, 0, 0); c.restore();
+    k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, w, h);
+  }
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; k.drawImage(cv, Math.round(Math.cos(a) * px), Math.round(Math.sin(a) * px)); }
   k.globalCompositeOperation = 'source-in'; k.fillStyle = T.edgeC || OUTL_6L; k.fillRect(0, 0, w, h);
   const c = cv.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-over'; c.drawImage(t, 0, 0); c.restore();
@@ -19122,7 +19155,7 @@ const ICON7 = { // the icon paths, in a 16-px box centred on 0
 function badge7(c, t, x, y, owner, dim, s = 1) {
   c.save(); c.translate(x, y); c.scale(s, s);
   c.fillStyle = 'rgba(12,15,24,0.82)'; c.beginPath(); c.arc(0, 0, 9.5, 0, 7); c.fill();
-  c.strokeStyle = owner === null || owner === undefined ? 'rgba(221,210,255,0.8)' : TEAM[owner].main; c.lineWidth = 1.4; c.stroke();
+  c.strokeStyle = owner === null || owner === undefined ? 'rgba(221,210,255,0.8)' : teamMark(owner); c.lineWidth = 1.4; c.stroke();
   const col = dim ? '#6b6f7c' : owner === null || owner === undefined ? '#e6defc' : TEAM[owner].light || TEAM[owner].main;
   c.fillStyle = col; c.strokeStyle = col; ICON7[t](c);
   c.restore();
@@ -19957,9 +19990,10 @@ function drawCreep(c, g, F) {
     if (s !== myS()) c.restore();
   }
 }
-function hpColor(f) { return f > 0.6 ? '#5dff8a' : f > 0.3 ? '#ffd34d' : '#ff5a5a'; }
+function hpColor(f) { return f > 0.6 ? '#3dffc4' : f > 0.3 ? '#ffd34d' : '#ff5a5a'; }
+// batch 9f: mint on a near-black frame (it was a green close to Thrum green)
 function bar(c, x, y, w, f, h, lost = f) { // lost: health just lost, shown as a white chunk that drains away
-  c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2);
+  c.fillStyle = 'rgba(0,0,0,0.85)'; c.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2);
   f = clamp(f, 0, 1);
   if (lost > f) { c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(x - w / 2 + w * f, y, w * (Math.min(1, lost) - f), h); }
   c.fillStyle = hpColor(f); c.fillRect(x - w / 2, y, w * f, h);
@@ -20305,7 +20339,7 @@ function drawUnit(c, u) {
   if (ex) c.globalAlpha = 1;
   if (ph) { c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; stamp(c, GLOW.violet, 0, -4, 18, 0.55); c.globalCompositeOperation = 'source-over'; }
   c.globalCompositeOperation = 'lighter';
-  if (u.hitT > 0) { c.globalAlpha = 0.6 * Math.min(1, u.hitT / 0.12); drawUnitArt(c, u, TEAM[u.side]); } // hit: the unit itself flashes
+  if (u.hitT > 0) { c.globalAlpha = 0.6 * Math.min(1, u.hitT / 0.12); drawUnitArt(c, u, TEAM[u.side].hit || TEAM[u.side]); } // hit: the unit itself flashes (batch 9f: Oath red in bone)
   if (u.type === 'sniper' && u.cd > 0 && u.cd < 0.35) stamp(c, GLOW.cyan, MUZ.sniper[0], -MUZ.sniper[1], 2 + (0.35 - u.cd) * 14, 0.9); // rail charging
   if (u.braceT > VFX.lastT && u.type !== 'bulwark') { c.globalAlpha = 0.55; c.strokeStyle = TEAM[u.side].light; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-21, -7); c.bezierCurveTo(-19, -30, 12, -32, 19, -13); c.stroke(); } // a bracing Bulwark: its plates lock and glow
   c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
@@ -21004,7 +21038,7 @@ function drawScrap(c, f) {
   c.fillStyle = '#d98c2b'; c.fillRect(x - 20, y - 8, 8, 2); c.fillStyle = '#2b2d2f'; c.fillRect(x - 19, y - 5, 1.5, 1.5); c.fillRect(x - 14.5, y - 5, 1.5, 1.5);
   c.font = '700 12px -apple-system,system-ui,sans-serif'; c.textAlign = 'left'; c.lineWidth = 3; c.strokeStyle = '#1d1f21';
   c.strokeText('+' + f.n, x - 8, y); c.fillStyle = '#f2d36b'; c.fillText('+' + f.n, x - 8, y);
-  if (f.e) { const tx = x - 6 + c.measureText('+' + f.n).width, et = ' +' + Math.round(f.e); c.strokeText(et, tx, y); c.fillStyle = '#5dffb0'; c.fillText(et, tx, y); } // Salvage Yard T2 (v2.32): the energy
+  if (f.e) { const tx = x - 6 + c.measureText('+' + f.n).width, et = ' +' + Math.round(f.e); c.strokeText(et, tx, y); c.fillStyle = '#3df0d8'; c.fillText(et, tx, y); } // Salvage Yard T2 (v2.32): the energy
   c.globalAlpha = 1;
 }
 function drawPull(c, f) {
@@ -21322,7 +21356,7 @@ function render(c, g, time, sel, selPad) {
 function render0(c, g, time, sel, selPad) {
   const { cw, ch, dpr, S, A } = V;
   if (!cw) return;
-  setTeams(g && g.tc); // v2.93 (batch 6c): this match's team colours (Blue and Red without any)
+  setTeams(teamsNow(g)); // batch 9f: a rolled opponent stays neutral until seen // v2.93 (batch 6c): this match's team colours (Blue and Red without any)
   if (typeof teamCss === 'function') teamCss();
   SPR.budget = 16; BCACHE.budget = 6;
   const hy = (HORIZON - YB()) * S + A;
@@ -21599,17 +21633,17 @@ function drawMinimap(c, g, w, h) {
     for (let i = 0; i < FOG_N; i++) if (a[i] > 0.02) { c.fillStyle = `rgba(${FOG_RGB},${a[i] * 0.9})`; c.fillRect(mx(i * FOG_CELL), 1, k * FOG_CELL + 0.6, h - 2); }
   }
   if (g) for (const n of g.nodes) {
-    c.fillStyle = n.dm7 ? '#7b8494' : n.owner === null ? '#ddd2ff' : TEAM[n.owner].main; // v3.08 (b7b): a dormant node grey
+    c.fillStyle = n.dm7 ? '#7b8494' : n.owner === null ? '#ddd2ff' : teamMark(n.owner); // v3.08 (b7b): a dormant node grey
     const x = mx(n.u), y = mmDeep() ? my(n.v) : h / 2 + (n.x7 ? Math.sign(n.v) * 5 : 0), r = mmDeep() ? 3 : 4; if (n.t7 && n.t7 !== 'ref') { mmNode7(c, n, x, y, r + 1); continue; } /* v3.07 (b7a) */ c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.9, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.9, y); c.closePath(); c.fill();
   }
   if (g) for (const gh of Object.values(F.ghosts)) { // remembered enemy buildings: hollow
     if (cellsLit(F.vis, gh.u, gh.half, gh.v)) continue;
-    c.strokeStyle = TEAM[gh.side].main; c.lineWidth = 1; c.globalAlpha = 0.8; c.strokeRect(mx(gh.u) - 1.5, my(gh.v) - 1, 3, 2); c.globalAlpha = 1;
+    c.strokeStyle = teamMark(gh.side); c.lineWidth = 1; c.globalAlpha = 0.8; c.strokeRect(mx(gh.u) - 1.5, my(gh.v) - 1, 3, 2); c.globalAlpha = 1;
   }
   if (g) for (const x of g.guards || []) if (x.hp > 0 && visibleTo(g, myS(), x)) { c.fillStyle = x.f7h !== undefined ? '#e6dcc4' : TEAM[2].main; /* v3.18 (b7h): Ferals in bone */ c.fillRect(mx(x.u) - 1, my(x.v) - 1, 2, 2); } // v2.71: relic guards
   if (g) for (const e of g.ents) {
     if (e.side !== myS() && !visibleTo(g, myS(), e)) continue;
-    c.fillStyle = TEAM[e.side].main;
+    c.fillStyle = teamMark(e.side);
     if (e.kind === 'b') { c.globalAlpha = e.built ? 0.9 : 0.4; c.fillRect(mx(e.u) - 2, my(e.v) - 1.5, 4, 3); c.globalAlpha = 1; }
     else c.fillRect(mx(e.u) - 1, UDEF[e.type].air ? 3 : my(e.v) - 1, 2, 2);
   }
@@ -21626,8 +21660,8 @@ function drawMinimap(c, g, w, h) {
   if (g && typeof alerts !== 'undefined' && alerts.g === g) for (const p of alerts.pings) { // v2.53: alert pings, expanding rings
     const a = (g.t - p.t) / ALERT.ping; if (a < 0 || a >= 1) continue;
     const x = mx(p.u), y = my(p.v), ph = (a * ALERT.ping * 1.4) % 1;
-    c.strokeStyle = p.kind === 'node' ? '#ffd34d' : '#ff5a6e'; c.lineWidth = 1.5;
-    c.globalAlpha = (1 - ph) * (1 - a * 0.5); c.beginPath(); c.arc(x, y, 3 + ph * 9, 0, 7); c.stroke();
+    const col = p.kind === 'node' ? '#ffd34d' : '#ff5a6e';
+    c.globalAlpha = (1 - ph) * (1 - a * 0.5); c.beginPath(); c.arc(x, y, 3 + ph * 9, 0, 7); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke(); // batch 9f: edged in white, so no team's red reads as an alert
     c.globalAlpha = 1 - a * 0.6; c.beginPath(); c.arc(x, y, 2.5, 0, 7); c.stroke(); c.globalAlpha = 1;
   }
   if (g && g.meteor && g.meteor.at) { const A = g.meteor.at, x = mx(A.u), y = mmDeep() ? my(A.v) : h / 2; c.strokeStyle = `rgba(255,80,60,${0.6 + 0.4 * Math.sin(performance.now() / 90)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 4, 0, 7); c.stroke(); } // v2.72: a meteor about to land
@@ -21734,7 +21768,7 @@ if (window.ResizeObserver) {
 const myS = () => (game && game.me) | 0, foeS = () => 1 - myS();
 // v2.93: the player's and the opponent's team colours as CSS variables (the HQ readout, report legends), refreshed with the teams
 let TEAM_CSS = '';
-function teamCss() { const k = TEAM[myS()].main + TEAM[foeS()].main; if (k === TEAM_CSS) return; TEAM_CSS = k; const r = document.documentElement.style; r.setProperty('--you', TEAM[myS()].main); r.setProperty('--foe', TEAM[foeS()].main); }
+function teamCss() { const k = teamMark(myS()) + teamMark(foeS()); if (k === TEAM_CSS) return; TEAM_CSS = k; const r = document.documentElement.style; r.setProperty('--you', teamMark(myS())); r.setProperty('--foe', teamMark(foeS())); }
 function homeX() {
   const lp = (V.lpad || 0) / V.S0, hw = V.cw / 2 / V.S0, x0 = UMIN - 40 - lp, x1 = UMAX + 40; // v2.74: the base sits right of the army column
   if (myS()) return x1 - x0 < 2 * hw ? (x0 + x1) / 2 : clamp(hqU(1) - hw * 0.55 + 60, x0 + hw, x1 - hw); // v2.93: the right-hand base, looking left into the field
@@ -21831,7 +21865,7 @@ function drawIcon(cvs, kind, type, fac) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), W = 56, H = 32;
   cvs.width = W * dpr; cvs.height = H * dpr;
   const c = cvs.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  setTeams(game && game.tc); // v2.93: in this match's colours (the cards are built before its first frame)
+  setTeams(teamsNow(game)); // v2.93: in this match's colours (the cards are built before its first frame)
   if (kind === 'b') {
     const d = BDEF[type], s = Math.min(54 / (d.half * 3.6), 31 / (d.half * 2 + d.h + 4));
     c.translate(W / 2, H - 1 - d.half * s); c.scale(s, s); drawBOf(fac)[type](c, TEAM[myS()], 1.2, null, 1);
@@ -21868,7 +21902,7 @@ const UNIT_TIPS = {
   get sniper() { const u = UDEF.sniper; return [`Infantry in a line: the round goes through its target and hits up to ${u.pierce?.n} more behind it, weaker each time, and every infantry unit it hits is pinned for ${txN(PIN.dur)} s (it can't move, but still shoots)`, 'Tanks, Gunships, Gorebores; infantry spread out instead of lined up']; }, // v2.37
   tank: ['Infantry, vehicles and buildings', 'Heavies, Gunships'],
   get artillery() { const u = UDEF.artillery; return [`Clumps, dug-in units and buildings from ${txN(u.range)} range: every shot is a salvo of ${u.salvo?.n} shells that blankets the area (minimum range ${txN(u.minRange)})${`; it deploys in ${txN(ART.deploy)} s before firing and packs up in ${txN(ART.pack)} s before moving`}${`; each shell's landing spot is marked on the ground for at least ${txN(ART.fly)} s`}`, 'Flanks, catching it on the move, Gorebores, Gunships; units that keep moving step out of its markers']; }, // v2.37; v2.82: deploy and telegraphed shells
-  get titan() { const u = UDEF.titan; return [`Holding ground with infantry: Last Fist infantry within ${txN(TITAN.coverR)} of it take ${txP(TITAN.cover)} less damage from ranged attacks (several Titans don't add up); next to an enemy building it plants (${txN(TITAN.plant)} s, rooted until it unplants in ${txN(TITAN.unplant)} s) and hits buildings within ${txN(TITAN.breach)} ${txX(TITAN.bmul)} as hard; its cannon reaches ${txN(TITAN.range)}`, 'Heavies, Gunships; killing or scattering its infantry, and hitting it while it is planted']; }, // v2.37
+  get titan() { const u = UDEF.titan; return [`Holding ground with infantry: Red Oath infantry within ${txN(TITAN.coverR)} of it take ${txP(TITAN.cover)} less damage from ranged attacks (several Titans don't add up); next to an enemy building it plants (${txN(TITAN.plant)} s, rooted until it unplants in ${txN(TITAN.unplant)} s) and hits buildings within ${txN(TITAN.breach)} ${txX(TITAN.bmul)} as hard; its cannon reaches ${txN(TITAN.range)}`, 'Heavies, Gunships; killing or scattering its infantry, and hitting it while it is planted']; }, // v2.37
   get aircraft() { return [`Vehicles and Artillery: a salvo of ${SALVO.n} missiles ${txN(SALVO.gap)} s apart (${txN(SALVO.dmg)} each), then ${txN(SALVO.reload)} s to reload; range ${txN(rwShow(null, 'aircraft').range)}, ground and air`, 'Interceptors, Heavies, Turrets; strike while it reloads']; }, // v2.86: salvos (batch 4a)
   get interceptor() { return ['Aircraft only, Wraithwings included (it tracks them through their hops); escorts your Leviathans and Gunships', 'Heavies, Marines, Turrets']; }, // v2.87
   get leviathan() { const u = UDEF.leviathan; { const d = rwShow(null, 'leviathan'); return [`Buildings and slow groups: with a target within ${txN(LEV.reach)} it flies a bombing run straight across it, dropping ${d.carpet.n} bombs ${txN(d.carpet.gap)} apart along its path (${txN(d.dmg)} each), carries on ${txN(LEV.over)} beyond and turns (${txN(LEV.turn)} s, no bombs) for the next pass`, 'Interceptors, Heavies, Hydras, Turrets; anything fast that dodges its line; it can\'t hit aircraft and needs Interceptor escorts']; } }, // v2.37
@@ -21886,7 +21920,7 @@ const UNIT_TIPS = {
   get bilecaster() { const u = UDEF.bilecaster; return [`Packed fights and chokes: every ${txN(BILE.cd)} s it lobs a glob (range ${txN(BILE.range)}, ${txN(BILE.dmg)} damage within ${txN(BILE.splash)}) that leaves an acid pool (radius ${txN(BILE.r)}, ${txN(BILE.life)} s): enemies in it take ${txN(BILE.dps)} a second and ${txP(BILE.corr)} more damage, while inside and for ${txN(BILE.after)} s after; up to ${txN(BILE.max)} pools each`, "Stepping out of the pools, spreading out, units that outrange it; it can't hit aircraft"]; }, // v2.37
   get bilelobber() { const u = UDEF.bilelobber; return [`Softening an army from ${txN(u.range)} range: its splash corrodes everything it hits for ${txN(u.corrode?.dur)} s (minimum range ${txN(u.minRange)})`, 'Anything that gets close, aircraft; weak against buildings on its own']; }, // v2.37
   get gorebore() { return [`Artillery, Snipers and other ranged backlines: it burrows (speed ${txN(BORE.speed)}, can't be hit) and erupts under them for ${txN(BORE.dmg)} damage around it (radius ${txN(BORE.r)}), then fights up close; it can burrow again ${txN(BORE.cd)} s after each eruption`, `Watching for its dirt trail, guards beside the backline, focus fire while it is up (${txN(BORE.expose)} s exposed after each eruption); it can't hit aircraft`]; }, // v2.82
-  get ruinmaw() {  return [`Getting your army behind the enemy: it tunnels unseen (speed ${txN(RUIN.speed)}, can't be hit) and surfaces where you send it; surfaced it is a gate: Bloomhost ground units you send into the Tunnel (at your Hive) come out of its mouth ${txN(RUIN.transit)} s later, one every ${txN(RUIN.every)} s. It bites units beside it for ${txN(RUIN.bite)} and chews a building beside it for ${txN(RUIN.chew)} every ${txN(RUIN.chewCd)} s`, 'Watching for its trail, killing it fast once it surfaces (everyone inside its tunnel dies with it); Heavies, aircraft']; }, // v2.83
+  get ruinmaw() {  return [`Getting your army behind the enemy: it tunnels unseen (speed ${txN(RUIN.speed)}, can't be hit) and surfaces where you send it; surfaced it is a gate: Thrum ground units you send into the Tunnel (at your Hive) come out of its mouth ${txN(RUIN.transit)} s later, one every ${txN(RUIN.every)} s. It bites units beside it for ${txN(RUIN.bite)} and chews a building beside it for ${txN(RUIN.chew)} every ${txN(RUIN.chewCd)} s`, 'Watching for its trail, killing it fast once it surfaces (everyone inside its tunnel dies with it); Heavies, aircraft']; }, // v2.83
   get thornback() { const u = UDEF.thornback; return [`The front line; anyone who hits it up close takes ${txP(u.thorns.frac)} of the damage back`, 'Ranged focus, Tanks, aircraft']; },
   get dreadthorn() { return [`Packed lines: with enemies ${txN(TRAMPLE.min)}-${txN(TRAMPLE.max)} away it charges (speed ${txN(TRAMPLE.speed)}, up to ${txN(TRAMPLE.len)}, every ${txN(TRAMPLE.cd)} s), dealing ${txN(TRAMPLE.dmg)} to every ground unit in its path and knocking it ${txN(TRAMPLE.knock)} aside; buildings and ridges stop it; then it is dazed for ${txN(TRAMPLE.daze)} s. Tap an enemy within ${txN(TRAMPLE.max)} to aim the next charge`, 'Spread out; punish the daze with focused fire, Tanks, aircraft']; },
   get shardling() { return [`Duels: every ${txN(PARRY.cd)} s it parries the next hit completely (splash too) and, if the attacker is in melee with it, strikes back for ${txN(PARRY.mul)}× its damage at once`, 'Ranged fire and splash from outside its reach; small hits to spend the parry first']; }, // v2.85: the parry (batch 3b)
@@ -21916,20 +21950,20 @@ const UNIT_TIPS = {
   const P6 = B6H.pounce, pounce = `Pounce: it lunges at an enemy within ${txN(P6.r)} at ${txX(P6.mul)} speed for ${txN(P6.dur)} s, every ${txN(P6.cd)} s (never on a move order or a retreat)`;
   const def = (k, f) => Object.defineProperty(UNIT_TIPS, k, { get: f, enumerable: true, configurable: true });
   def('mite', () => [`Wearing targets down for free: from the Brood Mound (every ${txN(mnd9c(NEW9C, 'every'))} s) and the Queen; its bite corrodes like Spitter acid (+${txP(rw6hUnit({ rw: REWORK }, 'mite').corrode.amt)} damage taken for ${txN(rw6hUnit({ rw: REWORK }, 'mite').corrode.dur)} s); it lives ${txN(B6H.mite.life)} s, at most ${txN(B6H.mite.cap)} per side`, "Splash, anything at all: very little HP; it can't hit aircraft or capture nodes"]);
-  def('bulwark', () => [`Shielding the swarm from area damage: Bloomhost units within ${txN(B6H.ward.r)} of a Chitin Warden take ${txP(B6H.ward.cut)} less from splash, shells, bombs, flames, beams and blasts (a second Warden doesn't add). It braces, regenerates on its creep, and ${pounce.toLowerCase()}`, ...T0.bulwark().slice(1)]);
+  def('bulwark', () => [`Shielding the swarm from area damage: Thrum units within ${txN(B6H.ward.r)} of a Chitin Warden take ${txP(B6H.ward.cut)} less from splash, shells, bombs, flames, beams and blasts (a second Warden doesn't add). It braces, regenerates on its creep, and ${pounce.toLowerCase()}`, ...T0.bulwark().slice(1)]);
   def('leaper', () => [`The backline: it leaps up to ${txN(B6H.leaper.range)} over everything in between (every ${txN(B6H.leaper.cd)} s), Artillery and deployed siege first, then ranged units, then big ones; landing stuns enemy ground units within ${txN(B6H.leaper.stunR)} for ${txN(B6H.leaper.stun)} s; latched on any ground unit it eats ${txN(latchDps({ rw: REWORK }))} health a second (${txN(B6H.leaper.small)} on small units) and slows it ${txP(LATCH.slow)}`, ...T0.leaper().slice(1)]);
   for (const k of ['ravager', 'gorebore', 'dreadthorn']) def(k, () => [`${T0[k]()[0]}. ${pounce}${k === 'dreadthorn' ? ', only while its charge recovers' : k === 'gorebore' ? ', only while surfaced' : ''}`, ...T0[k]().slice(1)]);
   def('spitter', () => [`${T0.spitter()[0]}. Trained from the start at the Larva Pit: anti-air from minute one`, ...T0.spitter().slice(1)]);
-  def('ruinmaw', () => [`Moving your army unseen: surfacing erupts (${txN(B6H.ruin.eDmg)} to enemy ground units within ${txN(B6H.ruin.eR)}, knocked aside). Tunnel: selected Bloomhost ground units on your creep burrow where they stand and come out of its mouth (${txN(B6H.ruin.speed)} a second underground, at least ${txN(B6H.ruin.min)} s; two a second); Rally sends new units there. Every ${txN(B6H.ruin.swCd)} s it swallows an adjacent enemy (not a huge one) for ${txN(B6H.ruin.swDur)} s at ${txN(B6H.ruin.swDps)} a second. It can dive again ${txN(B6H.ruin.dive)} s after surfacing; diving or dying, the units inside come up where they went down`, ...T0.ruinmaw().slice(1)]);
+  def('ruinmaw', () => [`Moving your army unseen: surfacing erupts (${txN(B6H.ruin.eDmg)} to enemy ground units within ${txN(B6H.ruin.eR)}, knocked aside). Tunnel: selected Thrum ground units on your creep burrow where they stand and come out of its mouth (${txN(B6H.ruin.speed)} a second underground, at least ${txN(B6H.ruin.min)} s; two a second); Rally sends new units there. Every ${txN(B6H.ruin.swCd)} s it swallows an adjacent enemy (not a huge one) for ${txN(B6H.ruin.swDur)} s at ${txN(B6H.ruin.swDps)} a second. It can dive again ${txN(B6H.ruin.dive)} s after surfacing; diving or dying, the units inside come up where they went down`, ...T0.ruinmaw().slice(1)]);
   def('queen', () => [`Holding a fight: her bile bolt hits air and ground (range ${txN(UDEF.queen.range)}) and corrodes; while an enemy is within ${txN(B6H.queen.near)} she births a Mite every ${txN(B6H.queen.every)} s (up to ${txN(B6H.queen.own)} of hers), which fight around her and stay within ${txN(B6H.queen.leash)}`, 'Divers and anything that reaches her: she is slow and fragile; splash kills her Mites']);
   // v2.99 (batch 6i, REWORK.b6i): the Bloomspire's five (numbers read live)
   const I = B6I;
   def('razor6', () => [`Aircraft and raids: one order is a flock of ${I.razor.n} (${I.razor.cost.c} credits, ${I.razor.cost.e} energy); each bird dives on ground units and aircraft (${txX(DMG.talon6.air)} damage to aircraft) and flies ${txP(I.razor.per)} faster for every other Razorwing near it, up to +${txP(I.razor.max)}`, 'Splash anti-air, Turrets and Maws; one bird alone dies fast']);
   def('gnatcloud', () => rwB9d(game || { rw: REWORK }) ? [`Ranged units, Artillery and Turrets: send it at a spot with Attack. It settles there for ${txN(B9D.gnat.set)} s and every enemy within ${txN(B9D.gnat.r)} sees and shoots only half as far. Go in while they are blind. Clouds don't stack: use a second one when the first rests`, `Walk out of it; shoot it in the ${txN(B9D.gnat.rest)} s it rests; splash and flames hurt it at any time`] : [`Clumps and aircraft: it settles over its target and every enemy inside its ${txN(I.gnat.r)} radius (units, aircraft and buildings) takes ${txN(gnat6j(game || { rw: REWORK }, 'dps'))} a second; clouds stack; single-target shots do ${txP(gnat6j(game || { rw: REWORK }, 'cut'))} less to it` /* v3.00: batch 6j's value (gnat6j) */, 'Area damage: splash, flames, blasts, chain beams']);
   def('blightwing', () => [`Behind the army: every ${txN(UDEF.blightwing.cd)} s a spore cone (range ${txN(I.blight.range)}, ${txN(I.blight.deg)}°) does ${txN(I.blight.dmg)} to enemy ground units, aircraft and buildings and blights the units for ${txN(I.blight.dur)} s; a blighted enemy that dies bursts into ${txN(I.blight.mites)} Mites for you (within the cap of ${txN(B6H.mite.cap)})`, 'Fast anti-air that reaches it; it is slow to fire']);
-  def('talonmaw', () => [`Small units and vehicles: Snatch (every ${txN(I.talon.sCd)} s) lifts a small ground unit out of the fight and eats it (${txN(I.talon.sDps)} a second; a kill heals it up to ${txP(I.talon.cap)} of its health; ${txP(I.talon.drop)} of its health in damage makes it drop the prey, stunned); Rend (every ${txN(I.talon.rCd)} s) dives on a bigger unit for ${txN(I.talon.rDmg)} and it takes ${txP(I.talon.amp)} more from Bloomhost for ${txN(I.talon.rDur)} s`, 'Focused anti-air; it must close to claw']);
+  def('talonmaw', () => [`Small units and vehicles: Snatch (every ${txN(I.talon.sCd)} s) lifts a small ground unit out of the fight and eats it (${txN(I.talon.sDps)} a second; a kill heals it up to ${txP(I.talon.cap)} of its health; ${txP(I.talon.drop)} of its health in damage makes it drop the prey, stunned); Rend (every ${txN(I.talon.rCd)} s) dives on a bigger unit for ${txN(I.talon.rDmg)} and it takes ${txP(I.talon.amp)} more from the Thrum for ${txN(I.talon.rDur)} s`, 'Focused anti-air; it must close to claw']);
   def('skywyrm', () => [`Sieges and aircraft: its lobbed acid spew (range ${txN(UDEF.skywyrm.range)}, every ${txN(UDEF.skywyrm.cd)} s) does ${txN(UDEF.skywyrm.dmg)} in a ${txN(UDEF.skywyrm.splash)} radius, ${txX(I.wyrm.bmul)} to buildings and Turrets; every ${txN(I.wyrm.tCd)} s a tendril drags an aircraft within ${txN(I.wyrm.tR)} to its jaws for ${txN(I.wyrm.bite)}; its jaws bite anything beside it for ${txN(I.wyrm.jDmg)} a second`, 'Interceptors and massed anti-air; it is slow: escort it']);
-  def('broodback', () => [`Leading a push: a weak bite and Pounce; when it dies it bursts into ${txN(B6H.brood.n)} Skitterlings that carry on its order and leaves a Bile Bloom for ${txN(B6H.brood.life)} s (enemies inside take ${txN(B6H.brood.dps)} a second; Bloomhost units inside attack ${txP(B6H.brood.atk - 1)} faster and move ${txP(B6H.brood.move - 1)} faster)`, 'Kill it where its brood is no use: at range, and away from your units']);
+  def('broodback', () => [`Leading a push: a weak bite and Pounce; when it dies it bursts into ${txN(B6H.brood.n)} Skitterlings that carry on its order and leaves a Bile Bloom for ${txN(B6H.brood.life)} s (enemies inside take ${txN(B6H.brood.dps)} a second; Thrum units inside attack ${txP(B6H.brood.atk - 1)} faster and move ${txP(B6H.brood.move - 1)} faster)`, 'Kill it where its brood is no use: at range, and away from your units']);
 }
 const pFac = () => game ? game.sides[myS()].faction : DEFAULT_FACTION; // the player's faction (cards, panel and info)
 const stat = (label, val) => `<div><small>${label}</small><b>${val}</b></div>`;
@@ -22453,13 +22487,16 @@ function drawCtlOverlay(c) {
   if (ctlMark && ctlMark.id && now - ctlMark.t < 900) { // v2.77: a target: a red reticle closing on it
     const T = game.ents.concat(game.guards || []).find(e => e.id === ctlMark.id);
     if (T) { const w = P(T.u, T.v), x = (w.x - cam.x) * V.S + V.cw / 2, y = (w.y - YB()) * V.S + V.A, k = (now - ctlMark.t) / 900, r = ((T.kind === 'b' ? T.half * 1.6 : 14) + 18 * (1 - k)) * Math.max(0.7, V.S);
-      c.globalAlpha = 1 - k * 0.7; c.strokeStyle = '#ff5a5a'; c.lineWidth = 2.4; c.beginPath(); c.ellipse(x, y, r, r * 0.5, 0, 0, 7); c.stroke();
-      for (const a of [0, 1, 2, 3]) { const ax = Math.cos(a * Math.PI / 2), ay = Math.sin(a * Math.PI / 2) * 0.5; c.beginPath(); c.moveTo(x + ax * (r - 7), y + ay * (r - 7)); c.lineTo(x + ax * (r + 5), y + ay * (r + 5)); c.stroke(); }
+      c.globalAlpha = 1 - k * 0.7;
+      for (const [col, lw] of [['#fff', 5], ['#ff5a5a', 2.4]]) { // batch 9f: edged in white, clear of Oath red
+        c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(x, y, r, r * 0.5, 0, 0, 7); c.stroke();
+        for (const a of [0, 1, 2, 3]) { const ax = Math.cos(a * Math.PI / 2), ay = Math.sin(a * Math.PI / 2) * 0.5; c.beginPath(); c.moveTo(x + ax * (r - 7), y + ay * (r - 7)); c.lineTo(x + ax * (r + 5), y + ay * (r + 5)); c.stroke(); }
+      }
       c.globalAlpha = 1; }
   }
   if (ctlMark && !ctlMark.id && now - ctlMark.t < 900) {
     const w = P(ctlMark.u, ctlMark.v), x = (w.x - cam.x) * V.S + V.cw / 2, y = (w.y - YB()) * V.S + V.A, k = (now - ctlMark.t) / 900, r = (10 + 16 * k) * Math.max(0.7, V.S);
-    c.globalAlpha = 1 - k; c.strokeStyle = ctlMark.atk ? '#ff6b6b' : '#7fe3ff'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(x, y, r, r * 0.45, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
+    c.globalAlpha = 1 - k; c.beginPath(); c.ellipse(x, y, r, r * 0.45, 0, 0, 7); if (ctlMark.atk) { c.strokeStyle = '#fff'; c.lineWidth = 4.6; c.stroke(); } /* batch 9f */ c.strokeStyle = ctlMark.atk ? '#ff6b6b' : '#7fe3ff'; c.lineWidth = 2.2; c.stroke(); c.globalAlpha = 1;
   }
 }
 // v2.79: control groups. Hold a slot (GRP.holdMs) to save the selection into it (a bar fills, then the slot flashes and a
@@ -22514,9 +22551,9 @@ function ctlStart() { SELN.clear(); grpTap = { t: 0, k: -1 }; ctlMark = null; ct
    captures and the Supply Cache; the layout banner at the start of a match. Every number is read from N7. */
 const capS7 = t => Math.round(CAP7_T * N7[t].cap * 10) / 10;
 const RELAY7_TXT = {
-  lastfist: () => `Last Fist: your production buildings can drop new units here by pod (${N7.relay.pod} s, a marker shows where they land).`,
+  lastfist: () => `The Red Oath: your production buildings can drop new units here by pod (${N7.relay.pod} s, a marker shows where they land).`,
   axiarchs: () => `Axiarchs: units can warp in here (the normal warp-in plus ${N7.relay.warp} s), not while enemies stand on it.`,
-  bloomhost: () => 'Bloomhost: it counts as creep and as a tunnel exit: the Tunnel order brings units on your creep out here (no eruption).',
+  bloomhost: () => 'The Thrum: it counts as creep and as a tunnel exit: the Tunnel order brings units on your creep out here (no eruption).',
 };
 const inc7 = t => N7[t].inc > 0 && N7[t].inc < 1 ? ` It also pays ${N7[t].inc === 0.5 ? 'half' : Math.round(N7[t].inc * 100) + '%'} of a Refinery's income.` : ''; // the share of a Refinery's income a lasting type pays
 const NODE7_TXT = {
@@ -23291,7 +23328,7 @@ function diffSeg() {
   return `<div class="seg" id="diffSeg">${Object.keys(DIFF).map(k => `<button data-d="${k}" class="${k === diffKey ? 'on' : ''}">${DIFF[k].label}</button>`).join('')}</div>`;
 }
 function facSeg(id, who) {
-  return `<div class="seg" id="${id}">${FAC_PICKS.map(k => `<button data-f="${k}" class="${facPick[who] === k ? 'on' : ''}">${k === 'random' ? 'Random' : factionName(k)}</button>`).join('')}</div>`;
+  return `<div class="seg" id="${id}">${FAC_PICKS.map(k => `<button data-f="${k}" class="${facPick[who] === k ? 'on' : ''}">${k === 'random' ? 'Random' : factionShort(k)}</button>`).join('')}</div>`;
 }
 function wireFactions() {
   for (const [id, who] of [['meSeg', 'me'], ['foeSeg', 'foe']]) for (const b of $(id).children) b.addEventListener('click', () => {
@@ -23302,22 +23339,24 @@ function wireFactions() {
   });
 }
 // v2.93 (batch 6c, Part C): the start side (Left = side 0, the side the player has always played; Right = side 1) and the team
-// colour (Random, or a palette colour; the opponent then gets a random colour that pairs with it), remembered like the factions
+// colour (batch 9f: Faction, the default, both sides in their factions' colours; or Random, or a palette colour: the opponent then gets a
+// random colour that pairs with it), remembered like the factions
 const START_KEY = 'extinctionEvent.start', COLOR_KEY = 'extinctionEvent.color', START_PICKS = ['left', 'right', 'random'];
-let startPick = 'left', colorPick = 'random';
-try { const k = localStorage.getItem(START_KEY); if (START_PICKS.includes(k)) startPick = k; const c = localStorage.getItem(COLOR_KEY); if (c === 'random' || PALETTE[c]) colorPick = c; } catch (e) {}
-// On the battlefield screen, beside Play: Start (Left / Right / Random) and a colour button that steps through Random and the palette
+let startPick = 'left', colorPick = 'faction';
+try { const k = localStorage.getItem(START_KEY); if (START_PICKS.includes(k)) startPick = k; const c = localStorage.getItem(COLOR_KEY); if (c === 'random' || c === 'faction' || PALETTE[c]) colorPick = c; } catch (e) {}
+// On the battlefield screen, beside Play: Start (Left / Right / Random) and a colour button that steps through Faction, Random and the palette
 function startSeg() { return `<span class="lbl">Start</span><div class="seg" id="startSeg">${START_PICKS.map(k => `<button data-k="${k}" class="${startPick === k ? 'on' : ''}" aria-label="Start ${k}">${k === 'left' ? 'Left' : k === 'right' ? 'Right' : '?'}</button>`).join('')}</div>`; }
-const colorLbl = () => colorPick === 'random' ? 'Random' : PALETTE[colorPick].name;
-function colorBtn() { return `<button class="ghost colbtn" id="colorBtn" data-k="${colorPick}" style="--sw:${PALETTE[colorPick] ? PALETTE[colorPick].main : 'transparent'}" aria-label="Your colour: ${colorLbl()}"><i class="${colorPick === 'random' ? 'rnd' : ''}"></i><span>Colour</span></button>`; }
+const colorLbl = () => colorPick === 'faction' ? 'Faction' : colorPick === 'random' ? 'Random' : PALETTE[colorPick].name;
+function colorBtn() { return `<button class="ghost colbtn" id="colorBtn" data-k="${colorPick}" style="--sw:${PALETTE[colorPick] ? PALETTE[colorPick].main : 'transparent'}" aria-label="Your colour: ${colorLbl()}"><i class="${colorPick === 'random' ? 'rnd' : colorPick === 'faction' ? 'fac' : ''}"></i><span>Colour</span></button>`; }
 function wireStartColor() {
   for (const b of $('startSeg').children) b.addEventListener('click', () => { startPick = b.dataset.k; try { localStorage.setItem(START_KEY, startPick); } catch (e) {} for (const x of $('startSeg').children) x.classList.toggle('on', x === b); for (const c of document.querySelectorAll('.mapc')) drawMapThumb(c.querySelector('canvas'), MAPS[c.dataset.m]); });
   wireColor();
 }
-function wireColor() { const b = $('colorBtn'); b.addEventListener('click', () => { const all = ['random', ...PAL_KEYS]; colorPick = all[(all.indexOf(colorPick) + 1) % all.length]; try { localStorage.setItem(COLOR_KEY, colorPick); } catch (e) {} b.outerHTML = colorBtn(); wireColor(); toast(`Your colour: ${colorLbl()}`, 'ok'); }); }
+function wireColor() { const b = $('colorBtn'); b.addEventListener('click', () => { const all = ['faction', 'random', ...PAL_KEYS]; colorPick = all[(all.indexOf(colorPick) + 1) % all.length]; try { localStorage.setItem(COLOR_KEY, colorPick); } catch (e) {} b.outerHTML = colorBtn(); wireColor(); toast(`Your colour: ${colorLbl()}`, 'ok'); }); }
 const pickStart = () => startPick === 'right' ? 1 : startPick === 'random' ? (Math.random() < 0.5 ? 0 : 1) : 0; // the UI's own dice, never the match's
 // The match's team colours by side ([side 0, side 1]), from the UI's own dice: the player's colour (picked or random), then a random one that pairs with it
-function pickColors(me) { if (window.EE_FIXED_TEAMS) return null; /* the test kit: Blue and Red, as before (tests/browser-kit.js) */ const [a, b] = palRoll(colorPick); return me ? [b, a] : [a, b]; }
+// Batch 9f: Faction gives both sides their factions' colours; hide: the opponent's faction was rolled, so its colour stays neutral until it is seen (teamsNow)
+function pickColors(me, mine, foe, hide) { if (window.EE_FIXED_TEAMS) return null; /* the test kit: Blue and Red, as before (tests/browser-kit.js) */ const [a, b] = colorPick === 'faction' ? palFaction(mine, foe) : palRoll(colorPick); return [...(me ? [b, a] : [a, b]), ...(hide ? ['?'] : [])]; }
 const pickFaction = k => k === 'random' ? FACTION_KEYS[Math.floor(Math.random() * FACTION_KEYS.length)] : facOf(k);
 /* ---------- Settings (v3.02) ----------
    From the main menu, the pause menu (matches, the tutorial) and the Test Range's top bar (gear). Audio only for now: the
@@ -23607,7 +23646,7 @@ function showMapSelect() {
 const devPick = { a: { f: 'lastfist', ai: 'default', p: 'random' }, b: { f: 'bloomhost', ai: 'default', p: 'random' }, speed: 2 };
 function showDev() {
   const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([k, n]) => `<button data-k="${k}" class="${k === cur ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-  const F = FACTION_KEYS.map(k => [k, factionName(k)]), A = AI_PRESET_KEYS.map(k => [k, AI_PRESETS[k].name]), Pn = [['random', 'Random'], ...PERSONAS.map(k => [k, PERSONA_NAME[k].replace('The ', '')])];
+  const F = FACTION_KEYS.map(k => [k, factionShort(k)]), A = AI_PRESET_KEYS.map(k => [k, AI_PRESETS[k].name]), Pn = [['random', 'Random'], ...PERSONAS.map(k => [k, PERSONA_NAME[k].replace('The ', '')])];
   const side = (w, lbl) => `<span class="lbl">${lbl}</span><div class="dvrow">${seg('dv' + w + 'f', F, devPick[w].f)}${seg('dv' + w + 'a', A, devPick[w].ai)}${seg('dv' + w + 'p', Pn, devPick[w].p)}</div>`;
   overlay(`<span class="ver">v${VERSION}</span><h1>Spectate <small class="dvsub">dev menu: the AI plays both sides</small></h1>
     <div class="setup dev">${side('a', 'Side A (blue)')}${side('b', 'Side B (red)')}<span class="lbl">Speed</span><div class="dvrow">${seg('dvs', [[1, '1×'], [2, '2×'], [4, '4×']], devPick.speed)}<button class="big" id="bSpec">Spectate</button><button class="ghost" id="bDevBack">Back</button></div></div>`);
@@ -23656,7 +23695,7 @@ function startGame() {
   const me = pickFaction(facPick.me), foe = pickFaction(facPick.foe); // the opponent's pick is never shown during the match
   const side = pickStart(); // v2.93: the start side (0 Left, 1 Right); the AI takes the other
   game = newGame(diffKey, { countdown: INTRO_T + COUNTDOWN, factions: side ? [foe, me] : [me, foe], ...(side ? { me: 1 } : {}), map: MAPS[mapPick] ? mapPick : 'classic', cond: condsForMatch(), ...(shuf7 ? { shuffle7: true } : {}) }); // v3.07 (b7a): Shuffle nodes // v2.65: the chosen map; v2.72: its conditions
-  game.tc = pickColors(side); // v2.93: the team colours, from the UI's own dice (never the SIM's)
+  game.tc = pickColors(side, me, foe, facPick.foe === 'random'); if (game.tc) setTeams(game.tc); /* batch 9f: the real colours' ground is drawn now, so the first sighting costs no frame */ // v2.93: the team colours, from the UI's own dice (never the SIM's)
   buildAbil(); ctlStart(); // v2.74: the player's side under direct control (docs/CONTROLS.md)
   hideCountdown(); camTouched = false;
   resize(); introCamera(0); closePanel();
@@ -23780,7 +23819,7 @@ function repSummary(g) {
    and shifts in what it produced). The enemy's side is revealed only here, after the match. */
 const REP_COL = [TEAM[0].main, TEAM[1].main]; // v2.93: [the player's, the opponent's] team colour, set when a report opens (repSides)
 // v2.93 (batch 6c, Part C): a report reads "you" first whichever side the player played: the two sides in that order
-const repSides = (g, a) => { REP_COL[0] = TEAM[myS()].main; REP_COL[1] = TEAM[foeS()].main; return myS() ? [a[1], a[0]] : a; };
+const repSides = (g, a) => { REP_COL[0] = teamMark(myS()); REP_COL[1] = teamMark(foeS()); return myS() ? [a[1], a[0]] : a; };
 function repOverview(g) {
   const L = g.log, M = logMoments(g);
   return `<div class="tbar"><button class="ghost" id="bCopy">Copy match log</button><span class="note" id="copyMsg" style="margin:0">The full log of both sides, as text</span></div>${g.cond && Object.keys(g.cond).length ? `<p class="note">Battlefield conditions: ${Object.keys(g.cond).map(k => COND_UI[k] ? COND_UI[k].name : k).join(', ')}</p>` : ''}${repSummary(g)}
@@ -24530,7 +24569,7 @@ function cxPic(cvs) {
   sc.width = SW; sc.height = SH;
   const c = sc.getContext('2d');
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, SW, SH);
-  setTeams(game && game.tc); // v2.93: the match's colours (Blue and Red from the menu)
+  setTeams(game ? teamsNow(game) : window.EE_FIXED_TEAMS || !FAC_COLOR[fac] ? null : [FAC_COLOR[fac], 'blue']); // v2.93: the match's colours; batch 9f: from the menu, the faction's own
   try {
     if (k === 'b') { c.translate(SW / 2, SH * 0.72); c.scale(Z, Z); drawBOf(fac)[t](c, TEAM[myS()], 1.2, null, 1); }
     else { c.translate(SW / 2, UDEF[t].air ? SH / 2 : SH * 0.72); c.scale(Z, Z); DRAW_U[t](c, TEAM[myS()], { anim: 0, moving: false, recoil: 0 }); }
@@ -24807,7 +24846,7 @@ function trInfoFill(open) {
   if (!e || e.hp <= 0) { if (!open) setHTML($('infoBody'), '<div class="trinf"><span>Destroyed</span></div>'); TR.info = null; return; }
   if (open) {
     const nm = e.kind === 'u' ? UDEF[e.type].name : bdOf(e).name, fac = e.kind === 'u' ? rangeFac(e.type) : e.fac;
-    $('infoName').textContent = nm; $('infoSub').textContent = `${TR_SIDE[e.side]} · ${factionName(fac)}${TR.games.length > 1 ? ` · row ${I.k + 1}` : ''}`;
+    $('infoName').textContent = nm; $('infoSub').textContent = `${TR_SIDE[e.side]} · ${factionShort(fac)}${TR.games.length > 1 ? ` · row ${I.k + 1}` : ''}`;
     $('info').classList.remove('hide'); document.body.classList.add('info-open');
   }
   const hp = `${Math.ceil(e.hp)} / ${Math.round(e.maxHp)}`, sh = e.maxShp ? `${Math.ceil(e.shp || 0)} / ${Math.round(e.maxShp)}` : '';
@@ -24846,7 +24885,7 @@ function trSetup() {
   overlay(`<div class="trhd"><h1>Test <span>Range</span></h1><small>The real game engine: place units, then Start</small><button class="ghost" id="trSX">Done</button></div>
     <div class="trg">
       <span class="lbl">Place for</span><div class="trrow">${trSeg('trPs', [[0, 'Left'], [1, 'Right']], side)}${trSeg('trPn', TR_COUNTS.map(c => [c, '×' + c]), P.n)}${cmp ? trSeg('trPr', [[0, 'Tapped row'], [1, 'Every row']], P.all ? 1 : 0) : ''}</div>
-      <span class="lbl">Faction</span>${trSeg('trPf', FACTION_KEYS.map(k => [k, factionName(k)]), fac)}
+      <span class="lbl">Faction</span>${trSeg('trPf', FACTION_KEYS.map(k => [k, factionShort(k)]), fac)}
       <span class="lbl">Units</span><div class="trunits" id="trU">${units.map(t => tile('u', t, UDEF[t].name)).join('')}</div>
       <span class="lbl">Buildings</span><div class="trunits" id="trB">${blds.map(r => tile('b', r, BD(fac, r).name)).join('')}</div>
       <span class="lbl">Quick enemies</span><div class="trrow" id="trQ">${TR_PRESETS.map((p, i) => `<button class="trq" data-i="${i}">${cxEsc(p.name)}<small>${p.n} ${cxEsc(trPl(p.type))}</small></button>`).join('')}</div>
@@ -24859,7 +24898,7 @@ function trSetup() {
       ${TR_RW.length ? `<span class="lbl trtop">Rework switches</span><div class="trrw trtop">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${TR_RW.map(([key, nm]) => trSeg(`trRw${k}${key}`, [[1, nm + ' on'], [0, 'off']], trRw(k)[key] ? 1 : 0)).join('')}</div>`).join('')}<small class="trn">Each row's switches for this batch's changes (off: the previous version)</small></div>` : ''}
       <span class="lbl">Extinction events</span><div class="trrow" id="trEv">${trSeg('trEm', ev7bMaps().map(k => [k, MAPS[k].display.name]), TR7B.map)}${trSeg('trEs', EV7B_AT, TR7B.at)}<button class="trq" id="trEgo">Watch the event</button><small class="trn">An AI match on that map (the factions placed for left and right), starting just before the stage picked, with row 1's switches</small></div>
       <span class="lbl">Stress test</span><div class="trrow"><button class="trq" id="trStress">Stress test</button><small class="trn">200 units (the three factions mixed) fight on Dust Basin for 30 s; then the average and worst frame rate show on screen</small></div>
-      <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Pairs too alike (and Red with Green) are never used together: the other side is rolled again</small></div>
+      <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Pairs too alike (and most reds with greens) are never used together: the other side is rolled again</small></div>
       <span class="lbl">Setups</span><div class="trrow trsv"><input id="trNm" maxlength="24" placeholder="Name this setup" aria-label="Setup name"><button class="trq" id="trSv">Save</button>
         ${saved.map((x, i) => `<span class="trit"><button class="trq" data-load="${i}">${cxEsc(x.name)}</button><button class="trq trdel" data-del="${i}" aria-label="Delete ${cxEsc(x.name)}">×</button></span>`).join('')}<small class="trn">${saved.length}/${TR_MAX} saved on this device</small></div>
     </div>`);
@@ -25113,7 +25152,7 @@ const TUT_CH = [
       { txt: () => 'Tap a group\'s slot to select that group; tap it again right away to jump the camera there. Its count shows how many are left: new units are never added on their own.', hi: () => tEl('#grps') },
       { txt: () => 'With units selected, tap an enemy unit or building to attack it. They go straight for it, past anything else, and stay where they are once it is destroyed.' },
       { txt: () => 'Retreat brings them back to the rally point without firing. Units heal at the rally point, and at repair depots you hold, but only when you move them there: nothing goes home on its own.', hi: tFlag },
-      { txt: () => `Playing Bloomhost, a Tunnel button joins these while one of your ${UDEF.ruinmaw.name}s is surfaced: the selected ground units standing on your creep burrow where they are and pour out of the ${UDEF.ruinmaw.name}'s mouth, two a second (units off your creep stay). Select the ${UDEF.ruinmaw.name} alone and tap Rally to send new units there too.` }, // v2.83 (v2.98, batch 6h: from the creep, and the Rally)
+      { txt: () => `Playing the Thrum, a Tunnel button joins these while one of your ${UDEF.ruinmaw.name}s is surfaced: the selected ground units standing on your creep burrow where they are and pour out of the ${UDEF.ruinmaw.name}'s mouth, two a second (units off your creep stay). Select the ${UDEF.ruinmaw.name} alone and tap Rally to send new units there too.` }, // v2.83 (v2.98, batch 6h: from the creep, and the Rally)
       { txt: () => 'On a lane map the column on the left lists each lane with its unit count: tap a lane to select the units in it. To attack down a lane, tap Attack and then a spot in that lane.', hi: () => tEl('#lanes') },
     ] },
   { key: 'upgrades', name: 'Upgrades', blurb: 'Upgrade tiers, paths and what they unlock',
@@ -25142,7 +25181,7 @@ const TUT_CH = [
         hi: () => atk7f ? tB(game.sides[1].hq) : SELN.size ? tCmd('attack') : tEl('#lanes [data-k="all"]'), enter: () => { selClear(); }, done: () => game.sides[1].hq.hp <= 0 || (game.over && game.winner === 0) },
       { txt: () => `Victory! Destroying the enemy ${tN('hq')} wins the match. In a real match it stays ${hqShieldTxt(REWORK, 'its').replace(/^Shielded/, 'shielded')}.` },
     ] },
-  { key: 'factions', name: 'Factions', blurb: 'Last Fist, Bloomhost and Axiarchs',
+  { key: 'factions', name: 'Factions', blurb: 'The Red Oath, the Thrum and the Axiarchs',
     setup: () => {},
     steps: [
       { txt: () => 'Before every match you pick a faction. Each one plays very differently and has its own signature mechanic.' },
@@ -25156,7 +25195,7 @@ const tCur = () => TUT.on && TUT_CH[TUT.ch] ? TUT_CH[TUT.ch].steps[TUT.step] : n
 // A fresh practice match: Last Fist against Last Fist, no countdown, the enemy AI off, no storm, never saved
 function tutMatch() {
   clearTimeout(endTimer); endTimer = null; document.body.classList.remove('spectate');
-  game = newGame('normal', { countdown: 0, factions: ['lastfist', 'lastfist'], map: 'classic' }); // v2.65: the tutorial is on Classic
+  game = newGame('normal', { countdown: 0, factions: ['lastfist', 'lastfist'], map: 'classic' }); if (colorPick === 'faction') game.tc = pickColors(0, 'lastfist', 'lastfist', false); /* batch 9f */ // v2.65: the tutorial is on Classic
   game.tut = true; game.noStorm = true; game.sides[1].aiT = 1e9;
   buildAbil(); ctlStart(); hideCountdown(); camTouched = false; applyZoom(1); resize(); closePanel(); hideInfo(); endAim(); // v2.74: ctlStart, the new army controls
   running = true; paused = false; speed = 1; $('bSpeed').textContent = '1×';
@@ -25281,14 +25320,14 @@ $('tutSkipC').addEventListener('click', tutSkipChapter);
 CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>Hands-on lessons in a practice match as ${factionName('lastfist')}. You can't lose, every step can be skipped, and any chapter can be played or replayed at any time.</p>` +
   TUT_CH.map((C, i) => `<div class="cxch${D[C.key] ? ' done' : ''}" id="cx-tut-${C.key}"><span class="ck" aria-label="${D[C.key] ? 'Completed' : 'Not played'}">${D[C.key] ? '✓' : ''}</span><div class="cxct"><b>${i + 1}. ${cxEsc(C.name)}</b><small>${cxEsc(C.blurb)}</small></div><button class="cxplay" data-tut="${i}">Play</button></div>`).join('') +
   `<h3 id="cx-menus">Menus</h3><p>The main menu lists the game's modes: <b>Campaign</b> and <b>Multiplayer</b> (coming soon), <b>Military Command</b>, <b>Solo Op</b> and <b>Settings</b>. <b>Military Command</b> is this strategy game: pick the difficulty, your faction and the opponent's, then <b>Play</b> (the map, start side and colour come next), or open the <b>Test Range</b> or this <b>Codex</b>. A saved match is resumed there too (<b>Resume match</b>).</p>` + // v3.13 (batch 7e)
-  (`<h3 id="cx-gnat9">Blinding clouds</h3><p>A Bloomhost <b>Gnatcloud</b> flies to a spot and settles there for ${B9D.gnat.set} seconds. Enemy units, Turrets and bunkers inside its ring see and shoot only half as far (a struck-out eye marks them); fighting hand to hand and an HQ's gun are not affected. Two clouds on one spot do no more than one. Yours: select it, tap <b>Attack</b>, then the spot. Theirs: walk your units out of the ring, use splash damage, or shoot the cloud while it rests for ${B9D.gnat.rest} seconds afterwards.</p>`) +
+  (`<h3 id="cx-gnat9">Blinding clouds</h3><p>A Thrum <b>Gnatcloud</b> flies to a spot and settles there for ${B9D.gnat.set} seconds. Enemy units, Turrets and bunkers inside its ring see and shoot only half as far (a struck-out eye marks them); fighting hand to hand and an HQ's gun are not affected. Two clouds on one spot do no more than one. Yours: select it, tap <b>Attack</b>, then the spot. Theirs: walk your units out of the ring, use splash damage, or shoot the cloud while it rests for ${B9D.gnat.rest} seconds afterwards.</p>`) +
   (`<h3 id="cx-ai9">AI personalities</h3><p>Each match the computer picks one way to play at random from its faction's list and keeps it. You aren't told which: scout, and the end screen names it (<b>You faced</b>). ${FACTION_KEYS.filter(k => ROSTER9[facOf(k)]).map(k => `<b>${factionName(k)}</b>: ${Object.keys(ROSTER9[facOf(k)]).map(w => WHO9[w].replace('The ', '').replace(' Commander', '')).join(', ')}.`).join(' ')} Its opening varies too: some matches start with the economy, some with units, some with a bit of both, so scout early. Easy and Normal play the same plans, but field smaller armies, upgrade less, react more slowly and make more mistakes. No difficulty gets extra money, stronger units or a view through the fog.</p>`) + // v3.21 (batch 9b)
-  `<h3 id="cx-controls">Army controls</h3><p><b>Select, then command.</b> Tap one of your units to select it; tap more to add them. <b>Double-tap</b> a unit to add every unit of its type that is on screen. <b>Press and hold</b> a unit to select every unit of its type on the whole map. <b>Press</b> on the battlefield until the ring fills, then drag a box from corner to corner: the units inside it are selected. <b>All</b>, at the top of the column on the left, selects your whole army. A tag shows how many are selected; its × clears them. Only your own units can be selected.</p><p>With units selected, the command bar takes the bottom panel's place. The orders are the same on every map:</p><p><b>Move</b>: tap the ground. They go straight there without stopping to fight, each to its own space, and guard it.</p><p><b>Attack</b>, then tap a spot: they fight everything they meet on the way, carry on to the spot and stay there. At the spot they fight what comes into range, follow it no further than about ${B8A.leash} px, and return to that spot. On an open map you can tap the minimap instead of the field. Tap Attack again, or Cancel, to call it off.</p><p><b>Tap an enemy</b> unit or building you can see: they go straight for it, past anything else, and once it is destroyed they stay where they are.</p><p><b>Hold</b>: they stand exactly where they are, never move, and fire at enemies in range. <b>Retreat</b> brings them back to the rally point in the middle of your base, without firing or stopping for enemies. <b>Tunnel</b> (Bloomhost, while one of your ${UDEF.ruinmaw.name}s is surfaced) appears beside them when you have Bloomhost ground units selected: they walk to the tunnel entrance beside your Hive, go in, and ${RUIN.transit} s later pour out of the ${UDEF.ruinmaw.name}'s mouth, one every ${RUIN.every} s. Moving the ${UDEF.ruinmaw.name} sends anyone inside back out at the entrance; if it dies, everyone inside dies with it. The selection clears after an order. Nothing moves on its own.</p><p><b>New units</b> gather at the rally point and guard it; from a forward ${tN('barracks')}, beside it. Units never stack: wherever they gather, each takes its own space. <b>Healing:</b> your units heal ${Math.round(CTRL.heal * 100)}% of their health a second, once unhurt for ${CTRL.calm} s, at the rally point and at repair depots you hold, only where you move them.</p><p><b>Lanes</b> (Two-Lane, Three-Lane): the column on the left lists each lane, north on top, with its unit count. <b>Tap a lane</b> to select the units in it (units in your base count toward All only).</p><p><b>Control groups:</b> three slots at the bottom right. <b>Hold</b> a slot to save the selection into it; <b>tap</b> it to select that group; <b>double-tap</b> it to jump the camera there. Each shows how many are left; the dead drop out and new units are never added. Groups are saved with the match. Aircraft fly straight over the ridge and the walls. On Three-Lane the walls between the lanes each have one gap, at the rich centre node.</p>` +
+  `<h3 id="cx-controls">Army controls</h3><p><b>Select, then command.</b> Tap one of your units to select it; tap more to add them. <b>Double-tap</b> a unit to add every unit of its type that is on screen. <b>Press and hold</b> a unit to select every unit of its type on the whole map. <b>Press</b> on the battlefield until the ring fills, then drag a box from corner to corner: the units inside it are selected. <b>All</b>, at the top of the column on the left, selects your whole army. A tag shows how many are selected; its × clears them. Only your own units can be selected.</p><p>With units selected, the command bar takes the bottom panel's place. The orders are the same on every map:</p><p><b>Move</b>: tap the ground. They go straight there without stopping to fight, each to its own space, and guard it.</p><p><b>Attack</b>, then tap a spot: they fight everything they meet on the way, carry on to the spot and stay there. At the spot they fight what comes into range, follow it no further than about ${B8A.leash} px, and return to that spot. On an open map you can tap the minimap instead of the field. Tap Attack again, or Cancel, to call it off.</p><p><b>Tap an enemy</b> unit or building you can see: they go straight for it, past anything else, and once it is destroyed they stay where they are.</p><p><b>Hold</b>: they stand exactly where they are, never move, and fire at enemies in range. <b>Retreat</b> brings them back to the rally point in the middle of your base, without firing or stopping for enemies. <b>Tunnel</b> (the Thrum, while one of your ${UDEF.ruinmaw.name}s is surfaced) appears beside them when you have Thrum ground units selected: they walk to the tunnel entrance beside your Hive, go in, and ${RUIN.transit} s later pour out of the ${UDEF.ruinmaw.name}'s mouth, one every ${RUIN.every} s. Moving the ${UDEF.ruinmaw.name} sends anyone inside back out at the entrance; if it dies, everyone inside dies with it. The selection clears after an order. Nothing moves on its own.</p><p><b>New units</b> gather at the rally point and guard it; from a forward ${tN('barracks')}, beside it. Units never stack: wherever they gather, each takes its own space. <b>Healing:</b> your units heal ${Math.round(CTRL.heal * 100)}% of their health a second, once unhurt for ${CTRL.calm} s, at the rally point and at repair depots you hold, only where you move them.</p><p><b>Lanes</b> (Two-Lane, Three-Lane): the column on the left lists each lane, north on top, with its unit count. <b>Tap a lane</b> to select the units in it (units in your base count toward All only).</p><p><b>Control groups:</b> three slots at the bottom right. <b>Hold</b> a slot to save the selection into it; <b>tap</b> it to select that group; <b>double-tap</b> it to jump the camera there. Each shows how many are left; the dead drop out and new units are never added. Groups are saved with the match. Aircraft fly straight over the ridge and the walls. On Three-Lane the walls between the lanes each have one gap, at the rich centre node.</p>` +
   `<h3 id="cx-fog8">Fog of war</h3><p>Both sides play in fog, the AI too, on every map. Ground you have <b>never seen</b> is black. Ground you <b>have seen</b> but can't see now is grey: it shows the terrain and enemy buildings as they were when you last saw them, but no units. Ground your units, buildings and nodes <b>see now</b> is clear. A Watchtower sees furthest (${B8A.tower}); most units see ${Math.round(SIGHT.rifle * B8A.sight)} to ${Math.round(SIGHT.interceptor * B8A.sight)}. The Test Range has no fog.</p>` + // v3.19 (batch 8a)
   `<h3 id="cx-beam7">Aiming the Purification Beam</h3><p>The Axiarchs' Purification Beam can start at <b>any spot you can see</b>, on every map (a spot in the fog says "Can't target fog"). Tap its button, then <b>tap a spot</b>: the strip sweeps from there toward the enemy HQ. Or <b>drag from the spot</b> to point the sweep any way you like. Tap inside the strip to fire. After ${ABIL.beam.delay} s it sweeps ${ABIL.beam.len} over ${ABIL.beam.sweep} s: ${ABIL.beam.dmg} damage to everything it crosses.</p>` +
   (`<h3 id="cx-nodes7">Node types</h3><p>Field nodes come in types, each with its own icon: ${N7_KEYS.map(t => `<b>${N7[t].name}</b> (${capS7(t)} s)`).join(', ')}. Your closest node is always a Refinery, which pays full income; every other type pays half of it (a Supply Cache pays once). Tap any node to see what it gives. On The Citadel the fortress holds a <b>Vault</b> (${capS7('vault')} s), which pays ${N7.vault.inc} times a Refinery's income. ${cxLink('tab:nodes', 'Node Types')}</p>`) +
-  `<h3 id="cx-citadel">The Citadel</h3><p>Three lanes. The north and south lanes run around a walled fortress; the centre lane runs straight through it, the shortest way, through a gate on each side. Inside are the map's <b>Gun Emplacement</b>, which covers the courtyard (not the ground outside the gates), and the <b>Vault</b>. Walls stop ground units; aircraft fly over them, and burrowed Bloomhost units (a Gorebore or Ruinmaw underground) pass under them. Walls can't be attacked: in the meteor storm (from ${mmss(EV7B.T.citadel.s1)}) a giant meteor breaks one wall on each side at Stage 2 (the banner says which, ${B7E.ann} s ahead), and at Stage 3 every wall falls.</p>` +
-  `<h3 id="cx-expand7">Expansions (Frontier)</h3><p>Frontier has <b>expansion sites</b>, rings on the ground: two high-ground sites near each base that never flood, and two contested sites on the low ground in the middle. Move a ground unit onto an empty site with no enemy units on it, tap the site's middle and <b>Claim</b> it for ${B7G.ex.cost.c} credits and ${B7G.ex.cost.e} energy: your expansion structure builds over ${BDEF.exp7.time} s and can be attacked while it builds. Once built it gives <b>4 more building pads</b> (no signature buildings); units made there come out at the expansion. Last Fist's <b>Outpost</b> also works as a Relay for drop pods, the Bloomhost <b>Hive Bud</b> spreads creep and is a tunnel exit, and the Axiarch <b>Power Anchor</b> holds a power field where shields recharge ${Math.round((B7G.ex.anchor - 1) * 100)}% faster. If the structure falls its buildings shut down but stand: rebuild it while any of them stand. Once all are gone, anyone can claim the site.</p>` + // v3.17 (batch 7g)
+  `<h3 id="cx-citadel">The Citadel</h3><p>Three lanes. The north and south lanes run around a walled fortress; the centre lane runs straight through it, the shortest way, through a gate on each side. Inside are the map's <b>Gun Emplacement</b>, which covers the courtyard (not the ground outside the gates), and the <b>Vault</b>. Walls stop ground units; aircraft fly over them, and burrowed Thrum units (a Gorebore or Ruinmaw underground) pass under them. Walls can't be attacked: in the meteor storm (from ${mmss(EV7B.T.citadel.s1)}) a giant meteor breaks one wall on each side at Stage 2 (the banner says which, ${B7E.ann} s ahead), and at Stage 3 every wall falls.</p>` +
+  `<h3 id="cx-expand7">Expansions (Frontier)</h3><p>Frontier has <b>expansion sites</b>, rings on the ground: two high-ground sites near each base that never flood, and two contested sites on the low ground in the middle. Move a ground unit onto an empty site with no enemy units on it, tap the site's middle and <b>Claim</b> it for ${B7G.ex.cost.c} credits and ${B7G.ex.cost.e} energy: your expansion structure builds over ${BDEF.exp7.time} s and can be attacked while it builds. Once built it gives <b>4 more building pads</b> (no signature buildings); units made there come out at the expansion. The Red Oath's <b>Outpost</b> also works as a Relay for drop pods, the Thrum <b>Hive Bud</b> spreads creep and is a tunnel exit, and the Axiarch <b>Power Anchor</b> holds a power field where shields recharge ${Math.round((B7G.ex.anchor - 1) * 100)}% faster. If the structure falls its buildings shut down but stand: rebuild it while any of them stand. Once all are gone, anyone can claim the site.</p>` + // v3.17 (batch 7g)
   `<h3 id="cx-feral7">Feral guardians (open maps)</h3><p>On the open maps the richest spots start guarded by <b>Ferals</b>, wild creatures in bone colours that belong to no side: Frontier's two contested expansion sites and its basin Supply Cache, and Dust Basin's crater Cache. A pack holds its spot and attacks any unit of either side that comes within reach. It chases at most ${B7H.f.leash} px from its spot, then walks back and heals ${Math.round(B7H.f.heal * 100)}% of its health a second while no enemy is near. Ferals never come back once killed and hazards don't hurt them. While any Feral of a pack lives, its node can't be captured and its site can't be claimed. Killing the last Feral of a pack pays the side that landed the final blow <b>${B7H.f.bounty} credits</b>. Feral Brutes are tough melee fighters that hit only ground; Feral Howlers shoot ground and air. See the Codex's Neutral page.</p>` + // v3.18 (batch 7h)
   `<h3 id="cx-special">Repair depots and relics (Three-Lane)</h3><p>A <b>repair depot</b> is captured like a node: your units near it heal ${REPAIR.heal}% of their health a second once unhurt for ${REPAIR.calm} s: move damaged units there (or to the rally point) to save them. A <b>relic</b> is a neutral camp off the lanes: its gold guards never move and fire at anyone who comes close. Destroy them and stand on the relic to take it, once, for ${RELIC.reward.c} credits.</p>` +
   `<h3 id="cx-cond">Battlefield conditions</h3><p>On the map screen you can add conditions to a match (or let <b>Random</b> pick one): ${COND_KEYS.map(k => `<b>${COND_UI[k].name}</b>: ${COND_UI[k].line()}`).join(' ')} Each map lists the ones it allows; a match shows its conditions as small icons on the minimap's right edge.</p>` +

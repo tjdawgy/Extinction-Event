@@ -115,7 +115,7 @@ function cxPic(cvs) {
   sc.width = SW; sc.height = SH;
   const c = sc.getContext('2d');
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, SW, SH);
-  setTeams(game && game.tc); // v2.93: the match's colours (Blue and Red from the menu)
+  setTeams(game ? teamsNow(game) : window.EE_FIXED_TEAMS || !FAC_COLOR[fac] ? null : [FAC_COLOR[fac], 'blue']); // v2.93: the match's colours; batch 9f: from the menu, the faction's own
   try {
     if (k === 'b') { c.translate(SW / 2, SH * 0.72); c.scale(Z, Z); drawBOf(fac)[t](c, TEAM[myS()], 1.2, null, 1); }
     else { c.translate(SW / 2, UDEF[t].air ? SH / 2 : SH * 0.72); c.scale(Z, Z); DRAW_U[t](c, TEAM[myS()], { anim: 0, moving: false, recoil: 0 }); }

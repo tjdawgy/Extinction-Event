@@ -6,7 +6,7 @@
    and shifts in what it produced). The enemy's side is revealed only here, after the match. */
 const REP_COL = [TEAM[0].main, TEAM[1].main]; // v2.93: [the player's, the opponent's] team colour, set when a report opens (repSides)
 // v2.93 (batch 6c, Part C): a report reads "you" first whichever side the player played: the two sides in that order
-const repSides = (g, a) => { REP_COL[0] = TEAM[myS()].main; REP_COL[1] = TEAM[foeS()].main; return myS() ? [a[1], a[0]] : a; };
+const repSides = (g, a) => { REP_COL[0] = teamMark(myS()); REP_COL[1] = teamMark(foeS()); return myS() ? [a[1], a[0]] : a; };
 function repOverview(g) {
   const L = g.log, M = logMoments(g);
   return `<div class="tbar"><button class="ghost" id="bCopy">Copy match log</button><span class="note" id="copyMsg" style="margin:0">The full log of both sides, as text</span></div>${g.cond && Object.keys(g.cond).length ? `<p class="note">Battlefield conditions: ${Object.keys(g.cond).map(k => COND_UI[k] ? COND_UI[k].name : k).join(', ')}</p>` : ''}${repSummary(g)}

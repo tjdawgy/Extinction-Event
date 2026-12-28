@@ -920,9 +920,16 @@ function drawUnitArt(c, u, T) {
 // v2.93 (batch 6c, Part C3): an outline baked into a cached sprite or building body, behind what is drawn. v3.06 (batch 6l):
 // every colour gets the crisp dark one Pearl had (T.edgeC, else OUTL_6L), so no team melts into blasts; Onyx's bright edge is gone
 // (it read as a soft white glow) and live-drawn art no longer outlines through a shadow blur (its own outlines carry it)
+// Batch 9f: T.rim (Oath red): a thin solid line in that colour along the upper edges, inside the dark outline, so dark red reads on any ground
 function teamEdge(cv, T, b) {
   const w = cv.width, h = cv.height, px = Math.max(1, Math.round(b * 0.8));
   const t = document.createElement('canvas'); t.width = w; t.height = h; const k = t.getContext('2d');
+  if (T.rim) {
+    k.drawImage(cv, 0, 0); k.globalCompositeOperation = 'destination-out'; k.drawImage(cv, 0, px); // what has nothing of the body just above it
+    k.globalCompositeOperation = 'source-in'; k.fillStyle = T.rim; k.fillRect(0, 0, w, h);
+    const c = cv.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.drawImage(t, 0, 0); c.restore();
+    k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, w, h);
+  }
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; k.drawImage(cv, Math.round(Math.cos(a) * px), Math.round(Math.sin(a) * px)); }
   k.globalCompositeOperation = 'source-in'; k.fillStyle = T.edgeC || OUTL_6L; k.fillRect(0, 0, w, h);
   const c = cv.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-over'; c.drawImage(t, 0, 0); c.restore();

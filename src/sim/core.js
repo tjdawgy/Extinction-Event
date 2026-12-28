@@ -1,5 +1,5 @@
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.28'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.29'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -77,12 +77,12 @@ const COUNTDOWN = 3;
 // abilities: has commander abilities; trees: its production buildings pick upgrade paths (TREES).
 // overview, mech: the Codex's faction overview and signature mechanic (v2.44); every unit and building has a desc for it too.
 const FACTIONS = {
-  lastfist: { name: 'Last Fist', abilities: true, trees: true, abil: ['shield', 'strike', 'repair'],
+  lastfist: { name: 'The Red Oath', short: 'Red Oath', abilities: true, trees: true, abil: ['shield', 'strike', 'repair'],
     overview: 'The last organized human army: combined arms of infantry, armor and aircraft. Straightforward and adaptable, and the easiest faction to learn.',
     mech: { name: 'Salvage', txt: 'When any unit is destroyed near your forces, you recover part of its credit cost. Fight close to your army to keep the money flowing.' } },
-  bloomhost: { name: 'Bloomhost', abilities: true, trees: true, abil: ['frenzy', 'brood', 'corrosive'],
+  bloomhost: { name: 'The Thrum', short: 'Thrum', abilities: true, trees: true, abil: ['frenzy', 'brood', 'corrosive'],
     overview: 'A living swarm: cheap, fast organisms that overwhelm with numbers, with a base that grows like a body.',
-    mech: { name: 'Creep', txt: 'Your Hive, your other buildings and the field nodes you hold spread creep. On their own creep, Bloomhost ground units move faster and heal when out of combat.' } }, // trees: Larva Pit and Evolution Chamber (v2.19), Bloomspire (v2.21); abilities v2.20
+    mech: { name: 'Creep', txt: 'Your Hive, your other buildings and the field nodes you hold spread creep. On their own creep, Thrum ground units move faster and heal when out of combat.' } }, // trees: Larva Pit and Evolution Chamber (v2.19), Bloomspire (v2.21); abilities v2.20
   // Axiarchs (v2.25 framework, docs/AXIARCHS.md): trees on the Genesis Gate and Architectum
   // (v2.27), the Celestial Array v2.29; commander abilities v2.28
   axiarchs: { name: 'Axiarchs', abilities: true, trees: true, abil: ['mwarp', 'overcharge', 'beam'],
@@ -90,10 +90,11 @@ const FACTIONS = {
     mech: { name: 'Shields and the power field', txt: 'Every Axiarch unit and building has shields that take damage first and recharge after a few quiet seconds. Inside the power field around the Axis and the nodes you hold, shields recharge much faster and new units warp in.' } },
 }, DEFAULT_FACTION = 'lastfist', FACTION_KEYS = Object.keys(FACTIONS);
 const factionName = k => (FACTIONS[k] || FACTIONS[DEFAULT_FACTION]).name;
+const factionShort = k => { const F = FACTIONS[k] || FACTIONS[DEFAULT_FACTION]; return F.short || F.name; }; // batch 9f: without "The" (narrow buttons, "a Red Oath ability")
 // One line per faction for the setup menu (v2.30). Salvage's numbers come from SALVAGE, defined further down (read at call time).
 const factionDesc = k => k === 'random' ? 'A random faction, revealed when the match starts.' : {
-  lastfist: () => SALVAGE.pct > 0 ? `Last Fist: combined arms. Salvage: any unit destroyed near your forces returns ${Math.round(SALVAGE.pct * 100)}% of its credit cost.` : 'Last Fist: adaptable combined arms, the easiest to learn.',
-  bloomhost: () => 'Bloomhost: a fast swarm: broods, faster in numbers, frenzy on kills; creep heals it.', // v2.88: the swarm pass (batch 5b)
+  lastfist: () => SALVAGE.pct > 0 ? `The Red Oath: combined arms. Salvage: any unit destroyed near your forces returns ${Math.round(SALVAGE.pct * 100)}% of its credit cost.` : 'The Red Oath: adaptable combined arms, the easiest to learn.',
+  bloomhost: () => 'The Thrum: a fast swarm: broods, faster in numbers, frenzy on kills; creep heals it.', // v2.88: the swarm pass (batch 5b)
   axiarchs: () => 'Axiarchs: costly elite units with shields that recharge in their power field.',
 }[facOf(k)]();
 const facOf = k => FACTIONS[k] ? k : DEFAULT_FACTION;

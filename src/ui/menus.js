@@ -5,7 +5,7 @@ function diffSeg() {
   return `<div class="seg" id="diffSeg">${Object.keys(DIFF).map(k => `<button data-d="${k}" class="${k === diffKey ? 'on' : ''}">${DIFF[k].label}</button>`).join('')}</div>`;
 }
 function facSeg(id, who) {
-  return `<div class="seg" id="${id}">${FAC_PICKS.map(k => `<button data-f="${k}" class="${facPick[who] === k ? 'on' : ''}">${k === 'random' ? 'Random' : factionName(k)}</button>`).join('')}</div>`;
+  return `<div class="seg" id="${id}">${FAC_PICKS.map(k => `<button data-f="${k}" class="${facPick[who] === k ? 'on' : ''}">${k === 'random' ? 'Random' : factionShort(k)}</button>`).join('')}</div>`;
 }
 function wireFactions() {
   for (const [id, who] of [['meSeg', 'me'], ['foeSeg', 'foe']]) for (const b of $(id).children) b.addEventListener('click', () => {
@@ -16,22 +16,24 @@ function wireFactions() {
   });
 }
 // v2.93 (batch 6c, Part C): the start side (Left = side 0, the side the player has always played; Right = side 1) and the team
-// colour (Random, or a palette colour; the opponent then gets a random colour that pairs with it), remembered like the factions
+// colour (batch 9f: Faction, the default, both sides in their factions' colours; or Random, or a palette colour: the opponent then gets a
+// random colour that pairs with it), remembered like the factions
 const START_KEY = 'extinctionEvent.start', COLOR_KEY = 'extinctionEvent.color', START_PICKS = ['left', 'right', 'random'];
-let startPick = 'left', colorPick = 'random';
-try { const k = localStorage.getItem(START_KEY); if (START_PICKS.includes(k)) startPick = k; const c = localStorage.getItem(COLOR_KEY); if (c === 'random' || PALETTE[c]) colorPick = c; } catch (e) {}
-// On the battlefield screen, beside Play: Start (Left / Right / Random) and a colour button that steps through Random and the palette
+let startPick = 'left', colorPick = 'faction';
+try { const k = localStorage.getItem(START_KEY); if (START_PICKS.includes(k)) startPick = k; const c = localStorage.getItem(COLOR_KEY); if (c === 'random' || c === 'faction' || PALETTE[c]) colorPick = c; } catch (e) {}
+// On the battlefield screen, beside Play: Start (Left / Right / Random) and a colour button that steps through Faction, Random and the palette
 function startSeg() { return `<span class="lbl">Start</span><div class="seg" id="startSeg">${START_PICKS.map(k => `<button data-k="${k}" class="${startPick === k ? 'on' : ''}" aria-label="Start ${k}">${k === 'left' ? 'Left' : k === 'right' ? 'Right' : '?'}</button>`).join('')}</div>`; }
-const colorLbl = () => colorPick === 'random' ? 'Random' : PALETTE[colorPick].name;
-function colorBtn() { return `<button class="ghost colbtn" id="colorBtn" data-k="${colorPick}" style="--sw:${PALETTE[colorPick] ? PALETTE[colorPick].main : 'transparent'}" aria-label="Your colour: ${colorLbl()}"><i class="${colorPick === 'random' ? 'rnd' : ''}"></i><span>Colour</span></button>`; }
+const colorLbl = () => colorPick === 'faction' ? 'Faction' : colorPick === 'random' ? 'Random' : PALETTE[colorPick].name;
+function colorBtn() { return `<button class="ghost colbtn" id="colorBtn" data-k="${colorPick}" style="--sw:${PALETTE[colorPick] ? PALETTE[colorPick].main : 'transparent'}" aria-label="Your colour: ${colorLbl()}"><i class="${colorPick === 'random' ? 'rnd' : colorPick === 'faction' ? 'fac' : ''}"></i><span>Colour</span></button>`; }
 function wireStartColor() {
   for (const b of $('startSeg').children) b.addEventListener('click', () => { startPick = b.dataset.k; try { localStorage.setItem(START_KEY, startPick); } catch (e) {} for (const x of $('startSeg').children) x.classList.toggle('on', x === b); for (const c of document.querySelectorAll('.mapc')) drawMapThumb(c.querySelector('canvas'), MAPS[c.dataset.m]); });
   wireColor();
 }
-function wireColor() { const b = $('colorBtn'); b.addEventListener('click', () => { const all = ['random', ...PAL_KEYS]; colorPick = all[(all.indexOf(colorPick) + 1) % all.length]; try { localStorage.setItem(COLOR_KEY, colorPick); } catch (e) {} b.outerHTML = colorBtn(); wireColor(); toast(`Your colour: ${colorLbl()}`, 'ok'); }); }
+function wireColor() { const b = $('colorBtn'); b.addEventListener('click', () => { const all = ['faction', 'random', ...PAL_KEYS]; colorPick = all[(all.indexOf(colorPick) + 1) % all.length]; try { localStorage.setItem(COLOR_KEY, colorPick); } catch (e) {} b.outerHTML = colorBtn(); wireColor(); toast(`Your colour: ${colorLbl()}`, 'ok'); }); }
 const pickStart = () => startPick === 'right' ? 1 : startPick === 'random' ? (Math.random() < 0.5 ? 0 : 1) : 0; // the UI's own dice, never the match's
 // The match's team colours by side ([side 0, side 1]), from the UI's own dice: the player's colour (picked or random), then a random one that pairs with it
-function pickColors(me) { if (window.EE_FIXED_TEAMS) return null; /* the test kit: Blue and Red, as before (tests/browser-kit.js) */ const [a, b] = palRoll(colorPick); return me ? [b, a] : [a, b]; }
+// Batch 9f: Faction gives both sides their factions' colours; hide: the opponent's faction was rolled, so its colour stays neutral until it is seen (teamsNow)
+function pickColors(me, mine, foe, hide) { if (window.EE_FIXED_TEAMS) return null; /* the test kit: Blue and Red, as before (tests/browser-kit.js) */ const [a, b] = colorPick === 'faction' ? palFaction(mine, foe) : palRoll(colorPick); return [...(me ? [b, a] : [a, b]), ...(hide ? ['?'] : [])]; }
 const pickFaction = k => k === 'random' ? FACTION_KEYS[Math.floor(Math.random() * FACTION_KEYS.length)] : facOf(k);
 /* ---------- Settings (v3.02) ----------
    From the main menu, the pause menu (matches, the tutorial) and the Test Range's top bar (gear). Audio only for now: the
@@ -321,7 +323,7 @@ function showMapSelect() {
 const devPick = { a: { f: 'lastfist', ai: 'default', p: 'random' }, b: { f: 'bloomhost', ai: 'default', p: 'random' }, speed: 2 };
 function showDev() {
   const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([k, n]) => `<button data-k="${k}" class="${k === cur ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-  const F = FACTION_KEYS.map(k => [k, factionName(k)]), A = AI_PRESET_KEYS.map(k => [k, AI_PRESETS[k].name]), Pn = [['random', 'Random'], ...PERSONAS.map(k => [k, PERSONA_NAME[k].replace('The ', '')])];
+  const F = FACTION_KEYS.map(k => [k, factionShort(k)]), A = AI_PRESET_KEYS.map(k => [k, AI_PRESETS[k].name]), Pn = [['random', 'Random'], ...PERSONAS.map(k => [k, PERSONA_NAME[k].replace('The ', '')])];
   const side = (w, lbl) => `<span class="lbl">${lbl}</span><div class="dvrow">${seg('dv' + w + 'f', F, devPick[w].f)}${seg('dv' + w + 'a', A, devPick[w].ai)}${seg('dv' + w + 'p', Pn, devPick[w].p)}</div>`;
   overlay(`<span class="ver">v${VERSION}</span><h1>Spectate <small class="dvsub">dev menu: the AI plays both sides</small></h1>
     <div class="setup dev">${side('a', 'Side A (blue)')}${side('b', 'Side B (red)')}<span class="lbl">Speed</span><div class="dvrow">${seg('dvs', [[1, '1×'], [2, '2×'], [4, '4×']], devPick.speed)}<button class="big" id="bSpec">Spectate</button><button class="ghost" id="bDevBack">Back</button></div></div>`);
@@ -370,7 +372,7 @@ function startGame() {
   const me = pickFaction(facPick.me), foe = pickFaction(facPick.foe); // the opponent's pick is never shown during the match
   const side = pickStart(); // v2.93: the start side (0 Left, 1 Right); the AI takes the other
   game = newGame(diffKey, { countdown: INTRO_T + COUNTDOWN, factions: side ? [foe, me] : [me, foe], ...(side ? { me: 1 } : {}), map: MAPS[mapPick] ? mapPick : 'classic', cond: condsForMatch(), ...(shuf7 ? { shuffle7: true } : {}) }); // v3.07 (b7a): Shuffle nodes // v2.65: the chosen map; v2.72: its conditions
-  game.tc = pickColors(side); // v2.93: the team colours, from the UI's own dice (never the SIM's)
+  game.tc = pickColors(side, me, foe, facPick.foe === 'random'); if (game.tc) setTeams(game.tc); /* batch 9f: the real colours' ground is drawn now, so the first sighting costs no frame */ // v2.93: the team colours, from the UI's own dice (never the SIM's)
   buildAbil(); ctlStart(); // v2.74: the player's side under direct control (docs/CONTROLS.md)
   hideCountdown(); camTouched = false;
   resize(); introCamera(0); closePanel();

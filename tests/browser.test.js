@@ -79,7 +79,7 @@ test('HQ readouts: yours in the top bar, the enemy\'s last seen on the minimap',
   assert.strictEqual(r0.cls, 'hqr shielded'); assert.strictEqual(r0.txt, 'Shielded · 1'); assert.strictEqual(r0.hn, '1', 'v2.93 (b6hq): one building holds it up, on the shield');
   assert.strictEqual(r0.hq1, false, 'v2.47: the enemy HQ block left the top bar');
   // v2.47: the minimap bar under the enemy HQ: hidden until scouted, then last-seen health (no leak out of sight)
-  const bar = () => page.evaluate(() => { const fr = []; const orig = CanvasRenderingContext2D.prototype.fillRect, hc = ['#5dff8a', '#ffd34d', '#ff5a5a'];
+  const bar = () => page.evaluate(() => { const fr = []; const orig = CanvasRenderingContext2D.prototype.fillRect, hc = ['#3dffc4', '#ffd34d', '#ff5a5a'];
     const c = mctx; c.fillRect = function (x, y, w, h) { if (h === 2 && w <= 14 && hc.includes(this.fillStyle)) fr.push({ w, a: this.globalAlpha }); return orig.call(this, x, y, w, h); };
     drawMinimapNow(); delete c.fillRect; return fr; });
   assert.deepStrictEqual(await bar(), [], 'not scouted yet: no bar');

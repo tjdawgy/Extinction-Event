@@ -142,7 +142,7 @@ test('the Codex has a Node Types page (icon, effect, capture time, each faction\
   const r = await page.evaluate(() => ({ tab: CX.tab, cards: document.querySelectorAll('#cxBody .cxcard').length, icons: document.querySelectorAll('#cxBody canvas.cxn7').length, txt: $('cxBody').textContent }));
   assert.strictEqual(r.tab, 'nodes'); assert.strictEqual(r.cards, 8); assert.strictEqual(r.icons, 8); // v3.13 (b7e): and the Vault
   assert.ok(r.txt.includes('Vault · capture 25 s'), 'the Vault (b7e)');
-  for (const s of ['Supply Cache · capture 37.5 s', 'Gun Emplacement · capture 25 s', 'Last Fist:', 'Axiarchs:', 'Bloomhost:']) assert.ok(r.txt.includes(s), s);
+  for (const s of ['Supply Cache · capture 37.5 s', 'Gun Emplacement · capture 25 s', 'The Red Oath:', 'Axiarchs:', 'The Thrum:']) assert.ok(r.txt.includes(s), s);
   await snap(page, 'codex');
   assert.deepStrictEqual(errors, []);
   await page.close();

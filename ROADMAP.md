@@ -114,7 +114,7 @@ Map data format: [docs/MAP_FORMAT.md](docs/MAP_FORMAT.md) (approved after Phase 
 
 ## Phase 3 — Strategic depth
 
-- [ ] **Commanders.** Two or three per existing faction, each with different abilities and one passive. These are play styles within the faction (for example, a Last Fist armor commander versus an air commander). Future factions are not commanders.
+- [ ] **Commanders.** Two or three per existing faction, each with different abilities and one passive. These are play styles within the faction (for example, a Red Oath armor commander versus an air commander). Future factions are not commanders.
 - [ ] **Practice mode** with handicaps and AI sliders.
 - [ ] **Extend the sim harness** to cover commanders.
 
@@ -129,7 +129,7 @@ Map data format: [docs/MAP_FORMAT.md](docs/MAP_FORMAT.md) (approved after Phase 
 
 ## Phase 5 — Story campaign
 
-- [ ] **Vance storyline:** three faction perspectives, scripted objectives and unusual conditions, built from Phase 1 parts (maps, node types, conditions, AI).
+- [ ] **Campaign 1: Mars.** Thirteen missions mixing RTS and Solo Op, hero Malachi Crowe.
   - No training campaign; the tutorial covers onboarding.
 
 ## Phase 6 — App Store
@@ -153,9 +153,9 @@ Map data format: [docs/MAP_FORMAT.md](docs/MAP_FORMAT.md) (approved after Phase 
 Full factions, each with its own mechanic:
 
 - Iron Plague — infected humans
-- Infected Axiarch faction — needs a new name before release, because "Blood Angels" is a Warhammer 40K trademark
 - Rusted Legion — a broken-down order that sacrifices its own units for power
-- Templars — needs an identity distinct from the Axiarchs
+- The Penitent (was Blood Angels) — the infected Axiarch faction
+- The Worn
 
 Each new faction raises the number of matchups to balance: 4 factions have 10, 5 have 15, 6 have 21, 7 have 28. Extend the sim harness for every faction added.
 

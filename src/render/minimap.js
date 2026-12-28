@@ -30,17 +30,17 @@ function drawMinimap(c, g, w, h) {
     for (let i = 0; i < FOG_N; i++) if (a[i] > 0.02) { c.fillStyle = `rgba(${FOG_RGB},${a[i] * 0.9})`; c.fillRect(mx(i * FOG_CELL), 1, k * FOG_CELL + 0.6, h - 2); }
   }
   if (g) for (const n of g.nodes) {
-    c.fillStyle = n.dm7 ? '#7b8494' : n.owner === null ? '#ddd2ff' : TEAM[n.owner].main; // v3.08 (b7b): a dormant node grey
+    c.fillStyle = n.dm7 ? '#7b8494' : n.owner === null ? '#ddd2ff' : teamMark(n.owner); // v3.08 (b7b): a dormant node grey
     const x = mx(n.u), y = mmDeep() ? my(n.v) : h / 2 + (n.x7 ? Math.sign(n.v) * 5 : 0), r = mmDeep() ? 3 : 4; if (n.t7 && n.t7 !== 'ref') { mmNode7(c, n, x, y, r + 1); continue; } /* v3.07 (b7a) */ c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.9, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.9, y); c.closePath(); c.fill();
   }
   if (g) for (const gh of Object.values(F.ghosts)) { // remembered enemy buildings: hollow
     if (cellsLit(F.vis, gh.u, gh.half, gh.v)) continue;
-    c.strokeStyle = TEAM[gh.side].main; c.lineWidth = 1; c.globalAlpha = 0.8; c.strokeRect(mx(gh.u) - 1.5, my(gh.v) - 1, 3, 2); c.globalAlpha = 1;
+    c.strokeStyle = teamMark(gh.side); c.lineWidth = 1; c.globalAlpha = 0.8; c.strokeRect(mx(gh.u) - 1.5, my(gh.v) - 1, 3, 2); c.globalAlpha = 1;
   }
   if (g) for (const x of g.guards || []) if (x.hp > 0 && visibleTo(g, myS(), x)) { c.fillStyle = x.f7h !== undefined ? '#e6dcc4' : TEAM[2].main; /* v3.18 (b7h): Ferals in bone */ c.fillRect(mx(x.u) - 1, my(x.v) - 1, 2, 2); } // v2.71: relic guards
   if (g) for (const e of g.ents) {
     if (e.side !== myS() && !visibleTo(g, myS(), e)) continue;
-    c.fillStyle = TEAM[e.side].main;
+    c.fillStyle = teamMark(e.side);
     if (e.kind === 'b') { c.globalAlpha = e.built ? 0.9 : 0.4; c.fillRect(mx(e.u) - 2, my(e.v) - 1.5, 4, 3); c.globalAlpha = 1; }
     else c.fillRect(mx(e.u) - 1, UDEF[e.type].air ? 3 : my(e.v) - 1, 2, 2);
   }
@@ -57,8 +57,8 @@ function drawMinimap(c, g, w, h) {
   if (g && typeof alerts !== 'undefined' && alerts.g === g) for (const p of alerts.pings) { // v2.53: alert pings, expanding rings
     const a = (g.t - p.t) / ALERT.ping; if (a < 0 || a >= 1) continue;
     const x = mx(p.u), y = my(p.v), ph = (a * ALERT.ping * 1.4) % 1;
-    c.strokeStyle = p.kind === 'node' ? '#ffd34d' : '#ff5a6e'; c.lineWidth = 1.5;
-    c.globalAlpha = (1 - ph) * (1 - a * 0.5); c.beginPath(); c.arc(x, y, 3 + ph * 9, 0, 7); c.stroke();
+    const col = p.kind === 'node' ? '#ffd34d' : '#ff5a6e';
+    c.globalAlpha = (1 - ph) * (1 - a * 0.5); c.beginPath(); c.arc(x, y, 3 + ph * 9, 0, 7); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke(); // batch 9f: edged in white, so no team's red reads as an alert
     c.globalAlpha = 1 - a * 0.6; c.beginPath(); c.arc(x, y, 2.5, 0, 7); c.stroke(); c.globalAlpha = 1;
   }
   if (g && g.meteor && g.meteor.at) { const A = g.meteor.at, x = mx(A.u), y = mmDeep() ? my(A.v) : h / 2; c.strokeStyle = `rgba(255,80,60,${0.6 + 0.4 * Math.sin(performance.now() / 90)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 4, 0, 7); c.stroke(); } // v2.72: a meteor about to land

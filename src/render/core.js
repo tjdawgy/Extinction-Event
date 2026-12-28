@@ -23,25 +23,50 @@ const PALETTE = {
   pink: { name: 'Pink', main: '#ff38b4', light: '#ffcdea', hull: '#6e1a4d', glow: '255,56,180', face: ['#ff78cc', '#dc2896', '#a91d72'] },
   pearl: { name: 'Pearl', main: '#ece2d0', light: '#fffaf0', hull: '#6f6553', glow: '255,240,214', face: ['#f8f1e4', '#d2c4ab', '#a29275'], edgeC: 'rgba(44,38,29,0.85)' },
   onyx: { name: 'Onyx', main: '#25252e', light: '#b6c1da', hull: '#0d0d13', glow: '176,194,232', face: ['#585b6d', '#2a2a34', '#15151c'] }, // v3.06 (batch 6l): graphite with steel trim (lighter solid edges, no bright outline)
+  // batch 9f: the factions' own colours (FAC_COLOR; the Axiarchs use Gold). mark: a clearer shade for tiny marks (minimap dots, readouts); rim: teamEdge's bone line; hit: what a hit unit flashes in (bone, as dark red barely lights up)
+  oath: { name: 'Oath red', main: '#9e1b24', light: '#f3e2c8', hull: '#3a0d12', glow: '222,78,78', face: ['#c23a40', '#8c1720', '#5c0f16'], core: '#f3e2c8', mark: '#cf2f38', rim: '#f3e2c8',
+    hit: { main: '#f3e2c8', light: '#fffaf0', hull: '#a07a68', glow: '243,226,200', face: ['#fff4e2', '#e2cfb2', '#b49c80'], core: '#fffaf0' } },
+  thrum: { name: 'Thrum green', main: '#6cc414', light: '#e3ffb0', hull: '#23400a', glow: '132,214,40', face: ['#97e23c', '#5aa810', '#3c730c'], core: '#e3ffb0' },
 };
+/* Batch 9f: the "Faction" colour choice (the default): each side in its faction's colour. An opponent of the same faction gets a colour no
+   faction owns. An opponent whose faction was rolled (Random in the match setup) is drawn everywhere in TEAM_HIDE, a neutral taupe,
+   until the player has seen one of its units or buildings: the UI marks g.tc with a third entry '?' and teamsNow (every frame) drops it
+   at that moment. Like the rest of g.tc it is saved with the match and never read by the SIM. */
+const FAC_COLOR = { lastfist: 'oath', bloomhost: 'thrum', axiarchs: 'gold' };
+const TEAM_HIDE = { name: 'Enemy', main: '#b39a86', light: '#efe3d8', hull: '#5a4b40', glow: '196,170,148', face: ['#cdb7a5', '#9c8471', '#75614f'] };
+const foeSeen = (g, foe) => g.ents.some(e => e.side === foe && e.hp > 0 && visibleTo(g, 1 - foe, e)) || Object.values(viewFog(g).ghosts).some(gh => gh.side === foe && gh.fac); // the ghost an enemy HQ starts with has no faction until it is seen
+function teamsNow(g) { // the match's colours as the player may know them now: what setTeams takes
+  const tc = g && g.tc; if (!Array.isArray(tc) || tc[2] !== '?') return tc;
+  const foe = 1 - (g.me | 0);
+  if (g.over || foeSeen(g, foe)) { g.tc = tc.slice(0, 2); return g.tc; }
+  return foe ? [tc[0], '?'] : ['?', tc[1]];
+}
 const PAL_KEYS = Object.keys(PALETTE);
 const OUTL_6L = 'rgba(10,12,18,0.85)'; // v3.06 (batch 6l): every team's baked outline (Pearl keeps its warm dark one, edgeC)
-const PAL_BAD = [['blue', 'purple'], ['red', 'pink'], ['pink', 'purple'], ['red', 'green'], ['blue', 'green']]; // blue and green: both cool cyan-leaning at phone size (the colours6c screenshots), and a tritan confusion pair // never rolled together (docs/FACTION_REWORK.md "Batch 6c")
+const PAL_BAD = [['blue', 'purple'], ['red', 'pink'], ['pink', 'purple'], ['red', 'green'], ['blue', 'green'], ['oath', 'red'], ['oath', 'onyx'], ['oath', 'green'], ['thrum', 'green'], ['thrum', 'red']]; // batch 9f: Oath red with Thrum green is allowed: about 37 points of lightness apart. // blue and green: both cool cyan-leaning at phone size (the colours6c screenshots), and a tritan confusion pair // never rolled together (docs/FACTION_REWORK.md "Batch 6c")
 const palOk = (a, b) => !!PALETTE[a] && !!PALETTE[b] && a !== b && !PAL_BAD.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 // [the player's colour, the opponent's]: mine a palette key (or 'random'/null); rnd defaults to Math.random (the UI's own dice)
 function palRoll(mine, rnd = Math.random) {
-  const a = PALETTE[mine] ? mine : PAL_KEYS[Math.floor(rnd() * PAL_KEYS.length)], ok = PAL_KEYS.filter(k => palOk(a, k));
+  const a = PALETTE[mine] ? mine : PAL_KEYS[Math.floor(rnd() * PAL_KEYS.length)], ok = PAL_KEYS.filter(k => palOk(a, k) && !(a === 'gold' && k === 'thrum') && !(a === 'thrum' && k === 'gold')); // batch 9f: those two meet only as the factions' own colours (close for red-green colour-blind players)
+  return [a, ok[Math.floor(rnd() * ok.length)]];
+}
+// Batch 9f: both sides in their factions' colours; the same faction twice (or a pair too alike): the opponent in one no faction owns
+function palFaction(mine, foe, rnd = Math.random) {
+  const a = FAC_COLOR[facOf(mine)], b = FAC_COLOR[facOf(foe)]; if (palOk(a, b)) return [a, b];
+  const own = Object.values(FAC_COLOR), ok = PAL_KEYS.filter(k => palOk(a, k) && !own.includes(k));
   return [a, ok[Math.floor(rnd() * ok.length)]];
 }
 const TEAM_NEUTRAL = TEAM[2], TEAM_SLATE = { main: '#a9b3c2', light: '#eef2f7', hull: '#4a5263', glow: '200,210,224', face: ['#c6cfdb', '#8c97a8', '#69748a'] };
 let TEAM_KEY = 'blue,red';
-function setTeams(tc) { // tc: [side 0's key, side 1's key]; anything else: Blue and Red
-  const k = Array.isArray(tc) && palOk(tc[0], tc[1]) ? tc : ['blue', 'red'], key = k.join();
+const palGet = k => k === '?' ? TEAM_HIDE : PALETTE[k];
+function setTeams(tc) { // tc: [side 0's key, side 1's key] ('?': a hidden opponent, batch 9f); anything else: Blue and Red
+  const k = Array.isArray(tc) && (palOk(tc[0], tc[1]) || (tc[0] === '?' && PALETTE[tc[1]]) || (tc[1] === '?' && PALETTE[tc[0]])) ? tc.slice(0, 2) : ['blue', 'red'], key = k.join();
   if (key === TEAM_KEY) return false;
-  TEAM_KEY = key; TEAM[0] = PALETTE[k[0]]; TEAM[1] = PALETTE[k[1]]; TEAM[2] = k.includes('gold') ? TEAM_SLATE : TEAM_NEUTRAL;
+  TEAM_KEY = key; TEAM[0] = palGet(k[0]); TEAM[1] = palGet(k[1]); TEAM[2] = k.includes('gold') ? TEAM_SLATE : TEAM_NEUTRAL;
   if (typeof teamRebuild === 'function') teamRebuild();
   return true;
 }
+const teamMark = s => TEAM[s].mark || TEAM[s].main; // batch 9f: tiny marks on dark ground (minimap, readouts, graphs)
 const teamName = s => (TEAM[s] && TEAM[s].name) || (s ? 'Red' : 'Blue');
 const M = { d: '#161e2c', m: '#2a3648', l: '#435269', h: '#7c8ba2' };
 const MAT = { metal: ['#66779a', '#3e4b65', '#2a3448'], dark: ['#3a465c', '#262f42', '#1a2131'], light: ['#97a7c1', '#66758f', '#4c5a72'] };

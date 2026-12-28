@@ -205,7 +205,7 @@ function tunnelIn7(g, e, n) {
 }
 function tunnel7(g, s, us) {
   const n = tunnelRelay7(g, s); if (!n) return null;
-  const ok = us.filter(tunnelOk); if (!ok.length) return { ok: false, msg: 'Only Bloomhost ground units can use the tunnel' };
+  const ok = us.filter(tunnelOk); if (!ok.length) return { ok: false, msg: 'Only Thrum ground units can use the tunnel' };
   const go = ok.filter(e => onCreep(g, s, e.u, e.v) && !e.tn && !e.tn7 && !e.gone), off = ok.length - go.length;
   if (!go.length) return { ok: false, msg: 'Units must stand on your creep to tunnel' };
   for (const e of go) tunnelIn7(g, e, n);

@@ -373,9 +373,10 @@ function drawCreep(c, g, F) {
     if (s !== myS()) c.restore();
   }
 }
-function hpColor(f) { return f > 0.6 ? '#5dff8a' : f > 0.3 ? '#ffd34d' : '#ff5a5a'; }
+function hpColor(f) { return f > 0.6 ? '#3dffc4' : f > 0.3 ? '#ffd34d' : '#ff5a5a'; }
+// batch 9f: mint on a near-black frame (it was a green close to Thrum green)
 function bar(c, x, y, w, f, h, lost = f) { // lost: health just lost, shown as a white chunk that drains away
-  c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2);
+  c.fillStyle = 'rgba(0,0,0,0.85)'; c.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2);
   f = clamp(f, 0, 1);
   if (lost > f) { c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(x - w / 2 + w * f, y, w * (Math.min(1, lost) - f), h); }
   c.fillStyle = hpColor(f); c.fillRect(x - w / 2, y, w * f, h);
@@ -721,7 +722,7 @@ function drawUnit(c, u) {
   if (ex) c.globalAlpha = 1;
   if (ph) { c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; stamp(c, GLOW.violet, 0, -4, 18, 0.55); c.globalCompositeOperation = 'source-over'; }
   c.globalCompositeOperation = 'lighter';
-  if (u.hitT > 0) { c.globalAlpha = 0.6 * Math.min(1, u.hitT / 0.12); drawUnitArt(c, u, TEAM[u.side]); } // hit: the unit itself flashes
+  if (u.hitT > 0) { c.globalAlpha = 0.6 * Math.min(1, u.hitT / 0.12); drawUnitArt(c, u, TEAM[u.side].hit || TEAM[u.side]); } // hit: the unit itself flashes (batch 9f: Oath red in bone)
   if (u.type === 'sniper' && u.cd > 0 && u.cd < 0.35) stamp(c, GLOW.cyan, MUZ.sniper[0], -MUZ.sniper[1], 2 + (0.35 - u.cd) * 14, 0.9); // rail charging
   if (u.braceT > VFX.lastT && u.type !== 'bulwark') { c.globalAlpha = 0.55; c.strokeStyle = TEAM[u.side].light; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-21, -7); c.bezierCurveTo(-19, -30, 12, -32, 19, -13); c.stroke(); } // a bracing Bulwark: its plates lock and glow
   c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;

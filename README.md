@@ -2,6 +2,8 @@
 
 A single-file mobile real-time strategy game. Open `index.html` in a browser (best in landscape on a phone).
 
+Factions: **The Red Oath** (code key `lastfist`), **The Thrum** (`bloomhost`) and the **Axiarchs**; older notes below call the first two Last Fist and Bloomhost (renamed in v3.29).
+
 ## Test Range (v2.81)
 
 A sandbox on the real game engine, from **Test Range** on the main menu: place units of any faction for blue or red (×1, ×3, ×5, ×10), Turrets and Refineries (each faction's own), or one-tap enemy groups (Infantry blob, Armor, Swarm, Elite, Air); then Start, Pause, Reset (the same setup and seed, replayed exactly), Clear and 0.5× / 1× / 2×. Each side Attacks or Holds; red can be told not to fight back; "Control blue myself" gives blue the game's own controls (docs/CONTROLS.md); Compare splits the field into up to three rows that can't touch (the same enemy, a different attacker in each). Each row reads out damage, kills and when a side was wiped out. Tap a unit for its health, shields and state, and Remove. Up to five setups save by name on the device. Never saved as a match and never recorded in stats or history. Code: `src/sim/testrange.js` (SIM side), `src/ui/testrange.js`. The faction rework it serves: [docs/FACTION_REWORK.md](docs/FACTION_REWORK.md).

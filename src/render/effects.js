@@ -599,7 +599,7 @@ function drawScrap(c, f) {
   c.fillStyle = '#d98c2b'; c.fillRect(x - 20, y - 8, 8, 2); c.fillStyle = '#2b2d2f'; c.fillRect(x - 19, y - 5, 1.5, 1.5); c.fillRect(x - 14.5, y - 5, 1.5, 1.5);
   c.font = '700 12px -apple-system,system-ui,sans-serif'; c.textAlign = 'left'; c.lineWidth = 3; c.strokeStyle = '#1d1f21';
   c.strokeText('+' + f.n, x - 8, y); c.fillStyle = '#f2d36b'; c.fillText('+' + f.n, x - 8, y);
-  if (f.e) { const tx = x - 6 + c.measureText('+' + f.n).width, et = ' +' + Math.round(f.e); c.strokeText(et, tx, y); c.fillStyle = '#5dffb0'; c.fillText(et, tx, y); } // Salvage Yard T2 (v2.32): the energy
+  if (f.e) { const tx = x - 6 + c.measureText('+' + f.n).width, et = ' +' + Math.round(f.e); c.strokeText(et, tx, y); c.fillStyle = '#3df0d8'; c.fillText(et, tx, y); } // Salvage Yard T2 (v2.32): the energy
   c.globalAlpha = 1;
 }
 function drawPull(c, f) {
@@ -917,7 +917,7 @@ function render(c, g, time, sel, selPad) {
 function render0(c, g, time, sel, selPad) {
   const { cw, ch, dpr, S, A } = V;
   if (!cw) return;
-  setTeams(g && g.tc); // v2.93 (batch 6c): this match's team colours (Blue and Red without any)
+  setTeams(teamsNow(g)); // batch 9f: a rolled opponent stays neutral until seen // v2.93 (batch 6c): this match's team colours (Blue and Red without any)
   if (typeof teamCss === 'function') teamCss();
   SPR.budget = 16; BCACHE.budget = 6;
   const hy = (HORIZON - YB()) * S + A;

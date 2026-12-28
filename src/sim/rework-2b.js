@@ -73,7 +73,7 @@ function rw2bSpawn(g, e) { if (e.type === 'ruinmaw') { e.hp = e.maxHp = RUIN.hp;
 
 // Texts the player sees follow the new-game default
 for (const [t, on] of [['titan', 'Huge walker that covers nearby infantry from ranged fire and plants beside enemy buildings to breach them. Rooted while planted; Heavies and aircraft wear it down.'],
-  ['ruinmaw', 'Colossal worm that tunnels unseen (its trail shows) and surfaces where you send it. Surfaced, it is a gate: Bloomhost ground units sent into the tunnel pour out of its mouth. It bites and chews what is beside it.'],
+  ['ruinmaw', 'Colossal worm that tunnels unseen (its trail shows) and surfaces where you send it. Surfaced, it is a gate: Thrum ground units sent into the tunnel pour out of its mouth. It bites and chews what is beside it.'],
   ['worldbreaker', 'Orb strider that slams a crack along the ground to its target, hitting everything in the line, and every so often raises a ridge enemy ground units must walk around. Slow, and it can\'t hit aircraft.']]) {
   const d0 = UDEF[t].desc; Object.defineProperty(UDEF[t], 'desc', { get: () => on, enumerable: true, configurable: true });
 }

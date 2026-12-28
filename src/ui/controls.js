@@ -189,13 +189,16 @@ function drawCtlOverlay(c) {
   if (ctlMark && ctlMark.id && now - ctlMark.t < 900) { // v2.77: a target: a red reticle closing on it
     const T = game.ents.concat(game.guards || []).find(e => e.id === ctlMark.id);
     if (T) { const w = P(T.u, T.v), x = (w.x - cam.x) * V.S + V.cw / 2, y = (w.y - YB()) * V.S + V.A, k = (now - ctlMark.t) / 900, r = ((T.kind === 'b' ? T.half * 1.6 : 14) + 18 * (1 - k)) * Math.max(0.7, V.S);
-      c.globalAlpha = 1 - k * 0.7; c.strokeStyle = '#ff5a5a'; c.lineWidth = 2.4; c.beginPath(); c.ellipse(x, y, r, r * 0.5, 0, 0, 7); c.stroke();
-      for (const a of [0, 1, 2, 3]) { const ax = Math.cos(a * Math.PI / 2), ay = Math.sin(a * Math.PI / 2) * 0.5; c.beginPath(); c.moveTo(x + ax * (r - 7), y + ay * (r - 7)); c.lineTo(x + ax * (r + 5), y + ay * (r + 5)); c.stroke(); }
+      c.globalAlpha = 1 - k * 0.7;
+      for (const [col, lw] of [['#fff', 5], ['#ff5a5a', 2.4]]) { // batch 9f: edged in white, clear of Oath red
+        c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.ellipse(x, y, r, r * 0.5, 0, 0, 7); c.stroke();
+        for (const a of [0, 1, 2, 3]) { const ax = Math.cos(a * Math.PI / 2), ay = Math.sin(a * Math.PI / 2) * 0.5; c.beginPath(); c.moveTo(x + ax * (r - 7), y + ay * (r - 7)); c.lineTo(x + ax * (r + 5), y + ay * (r + 5)); c.stroke(); }
+      }
       c.globalAlpha = 1; }
   }
   if (ctlMark && !ctlMark.id && now - ctlMark.t < 900) {
     const w = P(ctlMark.u, ctlMark.v), x = (w.x - cam.x) * V.S + V.cw / 2, y = (w.y - YB()) * V.S + V.A, k = (now - ctlMark.t) / 900, r = (10 + 16 * k) * Math.max(0.7, V.S);
-    c.globalAlpha = 1 - k; c.strokeStyle = ctlMark.atk ? '#ff6b6b' : '#7fe3ff'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(x, y, r, r * 0.45, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
+    c.globalAlpha = 1 - k; c.beginPath(); c.ellipse(x, y, r, r * 0.45, 0, 0, 7); if (ctlMark.atk) { c.strokeStyle = '#fff'; c.lineWidth = 4.6; c.stroke(); } /* batch 9f */ c.strokeStyle = ctlMark.atk ? '#ff6b6b' : '#7fe3ff'; c.lineWidth = 2.2; c.stroke(); c.globalAlpha = 1;
   }
 }
 // v2.79: control groups. Hold a slot (GRP.holdMs) to save the selection into it (a bar fills, then the slot flashes and a
