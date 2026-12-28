@@ -1,0 +1,12 @@
+
+> extinction-event@3.0.19 test:balance
+> node tests/run.js balance classic
+
+ok   balance/ai-stats.test.js@classic (1778.3 s; 7/7)
+ok   balance/spawn-balance.test.js@classic (2061.8 s; 4/4)
+
+# files 2, 4 at a time
+# tests 11
+# pass 11
+# fail 0
+# wall 34m22s

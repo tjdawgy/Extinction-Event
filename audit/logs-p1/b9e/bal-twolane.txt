@@ -1,0 +1,80 @@
+
+> extinction-event@3.0.19 test:balance
+> node tests/run.js balance twolane
+
+TAP version 13
+# Subtest: Bloomhost AI (Turtle) uses all three of its abilities, under one shared cooldown (rates over N matches)
+not ok 1 - Bloomhost AI (Turtle) uses all three of its abilities, under one shared cooldown (rates over N matches)
+  ---
+  duration_ms: 465236.593231
+  type: 'test'
+  location: '/home/user/Extinction-Event/tests/balance/ai-stats.test.js:43:1'
+  failureType: 'testCodeFailure'
+  error: 'Bloomhost abilities: Corrosive Bloom in 20% of matches (needs ≥ 25%)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    check (/home/user/Extinction-Event/tests/balance/ai-stats.test.js:30:43)
+    TestContext.<anonymous> (/home/user/Extinction-Event/tests/balance/ai-stats.test.js:46:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: Bloomhost AI (Turtle vs a Last Fist Aggressor): economy, Maws, all three base units, nodes and attacks (rates over N matches)
+ok 2 - Bloomhost AI (Turtle vs a Last Fist Aggressor): economy, Maws, all three base units, nodes and attacks (rates over N matches)
+  ---
+  duration_ms: 655053.448402
+  type: 'test'
+  ...
+# Subtest: Bloomhost AI (Economist): the Bloomspire path through its taste and its units (rates over N matches)
+ok 3 - Bloomhost AI (Economist): the Bloomspire path through its taste and its units (rates over N matches)
+  ---
+  duration_ms: 598908.048946
+  type: 'test'
+  ...
+# Subtest: Bloomhost AI (Economist), batch 9d on: the Bloomspire path and its units; a T3 one once a match lasts 12 minutes (rates over N matches)
+ok 4 - Bloomhost AI (Economist), batch 9d on: the Bloomspire path and its units; a T3 one once a match lasts 12 minutes (rates over N matches)
+  ---
+  duration_ms: 487618.665555
+  type: 'test'
+  ...
+# Subtest: Axiarch AI with each personality: economy, base units, nodes and attacks; a Null Lance in some matches (rates over N matches)
+ok 5 - Axiarch AI with each personality: economy, base units, nodes and attacks; a Null Lance in some matches (rates over N matches)
+  ---
+  duration_ms: 239600.680982
+  type: 'test'
+  ...
+# Subtest: Last Fist AI uses its abilities with every personality, under one shared cooldown; the Aggressor strikes defences (rates over N matches)
+ok 6 - Last Fist AI uses its abilities with every personality, under one shared cooldown; the Aggressor strikes defences (rates over N matches)
+  ---
+  duration_ms: 446039.815656
+  type: 'test'
+  ...
+# Subtest: Easy never uses the Orbital Strike (3 seeded matches)
+ok 7 - Easy never uses the Orbital Strike (3 seeded matches)
+  ---
+  duration_ms: 144063.67951
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3036645.95444
+FAIL balance/ai-stats.test.js@twolane (3036.7 s; 6/7)
+ok   balance/spawn-balance.test.js@twolane (3942.1 s; 4/4)
+
+# files 2, 4 at a time
+# tests 11
+# pass 10
+# fail 1
+# wall 65m42s
+# failed files: balance/ai-stats.test.js@twolane
