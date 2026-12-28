@@ -155,7 +155,7 @@ test('b6g (counterpart of axiarchs-field): a trained unit warps in at the safe p
   sim.setStance(g, 0, 'hold'); sim.setStance(g, 1, 'hold'); run(g, 60);
   assert.ok(sim.tryBuild(g, 0, 'barracks').ok); finish(g);
   const c0 = g.sides[0].res.c; assert.ok(sim.tryTrain(g, 0, 'shardling').ok); assert.strictEqual(g.sides[0].res.c, c0 - sim.UDEF.shardling.cost.c);
-  const pop = sim.popUsed(g, 0); run(g, sim.UDEF.shardling.time + 0.1);
+  const pop = sim.popUsed(g, 0); run(g, sim.trainTime(g, 'shardling') + 0.1);
   assert.strictEqual(g.warps.length, 1, 'channelling'); assert.strictEqual(sim.popUsed(g, 0), pop, 'counted in supply');
   const w = g.warps[0], p = sim.warp6g(g, 0); assert.ok(Math.hypot(w.u - p.u, w.v - p.v) < 4 * sim.WARP.step, 'at the safe point'); assert.ok(sim.safe6g(g, 0, w.u, w.v));
   for (let i = 0; i < 60 * 10 && g.warps.length; i++) sim.update(g, sim.TICK);
