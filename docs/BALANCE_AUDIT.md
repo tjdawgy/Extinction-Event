@@ -2483,3 +2483,7 @@ had a Bloomspire and met only one or two long guns. The AI remembers for 180 s (
 | built, by a side that built any | | 11.3 | 6.8 |
 
 It is still a late unit: a Bloomspire stood in 38% of sides' matches (68% over 16:00), and most matches end first.
+
+### 33.6 The balance suite
+
+`npm run test:balance` passes on all four maps (11 of 11 each). On Two-Lane one check failed at first, the Bloomhost Turtle's Corrosive Bloom in 20% of 10 matches against a 25% bar. Over 40 matches it is 17 with the batch on and 16 with it off, so it was seed variance: new seeds, and that file passes 7 of 7 (audit/logs-p1/b9e/bal-*.txt, tri-bloom-*.txt).

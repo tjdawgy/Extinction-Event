@@ -11,7 +11,7 @@ Issues found during testing that are deliberately deferred. Each lists the step 
   - Rushes beat defensive personalities on Classic 50% of 30 (bar 30): the Axiarch Turtle loses 12 of 15, Last Fist's 3 of 15.
   - Difficulty: all 15 personalities in order, Hard beats Normal 79%, Normal beats Easy 80%; under 70: Last Fist's Aggressor (69) and Combined Arms (66), Normal against Easy, 80 matches each.
 - **Flags:** Last Fist wins 62% after 12:00; the Gnatcloud is in 17% of Bloomhost's matches (32% of those over 16:00); a single Artillery is not enough to make its AI want one (two are; `clouds9e`).
-BALLINE
+- **Tests:** `npm test` 1,016/1,016, `npm run test:slow` 70/70, `npm run test:balance` 44/44 over its four maps (11 each). Two-Lane's first run failed one check (Corrosive Bloom in 20% of matches, bar 25%): seed variance (17 of 40 with the batch on, 16 of 40 off), moved to seeds 120-129, that file rerun 7/7.
 - **Not verified on a real iPhone.**
 
 ## The wider view, the blinding Gnatcloud, varied openings, the balance follow-up (v3.27, batch 9d): docs/BALANCE_AUDIT.md section 32, docs/AI_SEARCH.md "9d"
