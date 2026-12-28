@@ -45,5 +45,5 @@ const FPS_V325 = ["74d060bf845eee58dcbe2742","3ffd2155b10d3786a779cd41","3d0a464
 test('batch 9d off: the first 150 s of the seven matches are v3.25\'s exactly', () => { assert.deepStrictEqual(short(...SETS.v325), FPS_V325); });
 const FPS_V327 = ["7da9fcbe5b55150211c67179","58eacd1ae538cd19096c0c69","649551c6135e8ecdab6a9f2b","c817a1ec6f46f23c264e33ef","0a37404f41faec208be1afeb","b0069b5c0f53b7a89bd2744c","373fc6ea1364eb9801eeca2a"]; // v3.27: batch 9d's Gnatcloud, openings and numbers
 test('batch 9e off: the first 150 s of the seven matches are v3.27\'s exactly', () => { assert.deepStrictEqual(short(...SETS.v327), FPS_V327); });
-const FPS_V328 = []; // v3.28: batch 9e's numbers and AI changes
+const FPS_V328 = ["76cd974ced57ba6605ba649d","303af54ce413ecd707b74ca9","af64d84f03eb0e304abf9429","92b2a686caa654ee0a8dc739","832ad360879dfa46cd7a5078","891830f460c905871741de57","248c1dbb53d4fdafda0f478a"]; // v3.28: batch 9e's numbers and AI changes
 test('every switch on: the first 150 s of the seven matches are as recorded', () => { assert.deepStrictEqual(short(...SETS.v328), FPS_V328); });

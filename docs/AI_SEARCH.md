@@ -489,11 +489,12 @@ logs audit/logs-p1/b9e/): 16 candidates each, 12 matches, then 24, then 72 for t
 
 | | shipped setting | best new one | ships |
 |---|---|---|---|
-| Last Fist Turtle | 31.5 of 72 | 38.5 of 72 | the new one (`AI9E`) |
+| Last Fist Turtle | 31.5 of 72 | 38.5 of 72 | the new one, on Hard only (`AI9E`) |
 | Axiarch Trickster | 40 of 72 | 39.5 of 72 | the old one |
 
 **The Turtle's new setting:** one Turret before its army, not two; out for the nodes at 5:00, not 7:30, with an army 1.2 times the enemy's there; waves
-a little smaller (1.1). Its Turret opening won 17 of 32 with it, 8.5 of 32 before. In the final round it won 45% (38-54), 30% in v3.27.
+a little smaller (1.1). Its Turret opening won 17 of 32 with it, 8.5 of 32 before. **Hard only:** at Normal the same setting beat
+its own Easy 28 of 80, the old one 63 of 80, so Normal and Easy keep the old. In the final round it won 45% (38-54), 30% in v3.27.
 
 **The Trickster:** in the search its Hard beat its own Normal 20 of 36. Nothing tried made the gap wider. The final check is in docs/BALANCE_AUDIT.md 33.4.
 

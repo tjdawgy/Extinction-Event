@@ -2431,9 +2431,19 @@ By map, round 2 (round 1's figure after it; bold: outside 35-65%, or draws over 
 | Dust Basin | 59% (49-68); 51 | 49% (39-59); 48 | 42% (32-51); 51 | 2%; 2 |
 | Frontier | 55% (45-64); 54 | 55% (45-65); 51 | 41% (31-50); 45 | **18% (12-24)**; **16** |
 
-RUSHTEXT
+**The scripted rushes on Classic** (180 matches against greedy openers, 30 against the two Turtles; the round's own 42 and four more sets on fresh seeds):
+
+| | v greedy openers | v defensive |
+|---|---|---|
+| Last Fist | 72% (59-81) | 70% (7 of 10) |
+| Bloomhost | 32% (21-44) | 30% (3 of 10) |
+| Axiarchs | 67% (54-77) | 50% (5 of 10) |
+| All (bar: 40 or more; 30 or less) | 57% (49-64) | **50% (33-67)** |
+
+Last Fist's Turtle holds (3 of 15 rushes won); the Axiarchs' does not (12 of 15). The round's own 6 defensive matches said 17%: too few to go by.
 
 **Missed:**
+- **Rushes against defensive personalities on Classic, 50%** (bar 30): all of it the Axiarch Turtle, whose openings lose 12 of 15.
 - **The Axiarchs on Classic, 72%.** They win there at every length (87% before 6:00, 70% from 12:00 to 16:00). Six Axiarch changes were tried on it and moved it by 5 points at most
   within the 15% rule; what fixes Classic alone costs them the big maps, where they are already the weakest.
 - **The Axiarchs on Rift Canyon, 33%** (bar 35; 43% in round 1): round 2's price for Classic and Shattered Isles.
@@ -2446,7 +2456,19 @@ or the AI's last attack from 25:00 when it is far ahead. Classic: a longer walk 
 
 ### 33.4 Easy < Normal < Hard
 
-LADDERTEXT
+480 matches on the final numbers (audit/logs-p1/b9e/ladder; 16 a personality and step; a draw is not won), the Turtle's replayed on the shipped build (ladder-turtle).
+Hard beats Normal 79% (73-83), Normal beats Easy 80% (74-84); bar 70 each. All 15 personalities in order.
+
+| | Hard v Normal | Normal v Easy |
+|---|---|---|
+| Last Fist | 80% (71-87) | **68% (58-76)** |
+| Bloomhost | 84% (74-91) | 95% (87-98) |
+| Axiarchs | 73% (62-81) | 81% (71-88) |
+
+- **A fault found and fixed here:** the Turtle's refreshed settings, good on Hard, let its Easy beat its Normal (28 of 80 won; 63 of 80 with the old ones). They
+  now apply on Hard only: Hard beats Normal 93% (85-97), Normal beats Easy 79% (69-86), 80 matches each. The round-robin is Hard only, so it stands.
+- **Under 70, over 80 matches:** Last Fist's Aggressor 69% and Combined Arms 66%, Normal against Easy. Over 16 matches only (too few to call): the Boomer
+  and the Axiarch Trickster 63%, Hard against Normal; Last Fist's Siege Master and the Axiarch Turtle 69%, Normal against Easy.
 
 ### 33.5 The Gnatcloud in the AI's hands
 
