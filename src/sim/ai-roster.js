@@ -60,7 +60,7 @@ function set9b(X, label, own2) { // own2: a faction's own Normal settings on top
 function pick9b(g, s, named, who) {
   if (!rwB9b(g) || !g.sides[s].persona) return;
   const fac = facOf(g.sides[s].faction), R = ROSTER9[fac], label = aiDiff(g, s).label; if (!R || (named && !who)) return;
-  const [w9, op9] = who ? who.split(':') : [], k = w9 || side6Persona(g, s, () => pickOne(Object.keys(R))); let X = roster9c(g, fac, k); if (!X) throw new Error(`no ${fac} personality ${k}`); // who (v3.27): 'armor', or 'armor:greedy' with its opening named (the harness)
+  const [w9, op9] = who ? who.split(':') : [], k = w9 || side6Persona(g, s, () => pickOne(Object.keys(R))); let X = roster9c(g, fac, k, label); if (!X) throw new Error(`no ${fac} personality ${k}`); // who (v3.27): 'armor', or 'armor:greedy' with its opening named (the harness)
   const op = rwB9d(g) ? op9 || roll9d(g, s, fac, k) : null; if (op) X = open9d(X, op, fac);
   useDials9(g, s, set9b(X, label, rwB9d(g) ? NORM9D : rwB9c(g) ? NORM9C[fac] : null));
   g.sides[s].persona.who9 = k; if (op) g.sides[s].persona.op9 = op;
@@ -105,8 +105,8 @@ function roll9d(g, s, fac, who) {
 const open9d = (X, op, fac) => ({ base: X.base, set: { ...X.set, ...SET9D[op], ...(op === 'army' && fac === 'bloomhost' ? { opening: 'armyB' } : {}) } });
 const NORM9D = { room2: true };
 /* v3.28 (batch 9e, REWORK.b9e): two personalities searched again on the new numbers (audit/sim/refresh9e.js, 912 matches; docs/AI_SEARCH.md "9e").
-   An entry here replaces the personality's settings, at every difficulty. The Axiarch Trickster keeps its own: nothing beat them (39.5 against 40 of 72). */
+   An entry here replaces the personality's settings on Hard only: with it the Turtle's Normal beat its Easy 28 of 80, with the old one 63 of 80. The Axiarch Trickster keeps its own: nothing beat them (39.5 against 40 of 72). */
 const AI9E = {
   lastfist: { turtle: { base: 'turtle', set: { ...ROSTER9.lastfist.turtle.set, turrets: 1, waveSize: 1.1, fieldEdge: 1.2, contestAt: 300 } } }, // one Turret, not two; out for the nodes at 5:00, not 7:30, in smaller waves: 38.5 against 31.5 of 72
 };
-const roster9c = (g, fac, who) => ROSTER9[fac][who] && (rwB9e(g) && AI9E[fac] && AI9E[fac][who] || rwB9c(g) && AI9C[fac][who]) || ROSTER9[fac][who]; // who's settings in this match
+const roster9c = (g, fac, who, label = 'Hard') => ROSTER9[fac][who] && (label === 'Hard' && rwB9e(g) && AI9E[fac] && AI9E[fac][who] || rwB9c(g) && AI9C[fac][who]) || ROSTER9[fac][who]; // who's settings in this match

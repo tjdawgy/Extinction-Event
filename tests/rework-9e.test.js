@@ -2,7 +2,7 @@
 // game's data. Off = v3.27: tests/determinism.test.js, tests/slow/determinism-v327.test.js.
 const test = require('node:test'), assert = require('node:assert');
 const { loadFast } = require('../audit/sim/fast');
-const S = loadFast(1, { keys: false, exports: ['B9E', 'B9D', 'EV7B', 'rwD0', 'rwShow', 'unitCost6', 'damage', 'gun9c', 'mkBuilding', 'BD', 'BDEF', 'spawnUnit', 'FAST', 'trainTime', 'hq7b', 'ev7bText', 'clouds9e', 'gnatPath9e', 'gnat9e', 'aiPickPath', 'rwB9e'] });
+const S = loadFast(1, { keys: false, exports: ['B9E', 'B9D', 'EV7B', 'rwD0', 'rwShow', 'unitCost6', 'damage', 'gun9c', 'mkBuilding', 'BD', 'BDEF', 'spawnUnit', 'FAST', 'trainTime', 'hq7b', 'ev7bText', 'clouds9e', 'gnatPath9e', 'gnat9e', 'aiPickPath', 'rwB9e', 'AI9E', 'roster9c', 'dial9'] });
 S.FAST.on = false; // both kinds of game side by side
 const game = (on, o = {}) => { S.reseed(1); const g = S.newGame('hard', { seed: o.seed || 5, map: o.map || 'classic', autoPlayer: true, autoDiff: 'hard', factions: o.f || ['lastfist', 'axiarchs'], rework: { b9e: on, ...(o.rw || {}) } }); g.countdown = 0; return g; };
 const B = S.B9E;
@@ -42,4 +42,12 @@ test('the Bloomhost AI wants one or two Gnatclouds against long guns or several 
   S.spawnUnit(h, 0, 'gnatcloud', 300, 0); S.gnat9e(h, 0, sc, ty, see('artillery', 1)); assert.ok(sc.gnatcloud < sc.razor6, 'it has the one it wanted');
   h.ents = h.ents.filter(e => e.type !== 'gnatcloud'); S.gnat9e(h, 0, sc, ty, see('artillery', 1)); assert.ok(sc.gnatcloud < sc.razor6, 'a lost one is not replaced at once');
   h.t += K.again + 1; S.gnat9e(h, 0, sc, ty, see('artillery', 1)); assert.ok(sc.gnatcloud > sc.razor6, 'but later');
+});
+test('a refreshed personality plays its new settings on Hard only; Normal and Easy, and the switch off, keep the old ones', () => {
+  for (const f in S.AI9E) for (const w in S.AI9E[f]) {
+    const g = game(true), old = S.roster9c(game(false), f, w); assert.strictEqual(S.roster9c(g, f, w), S.AI9E[f][w]); assert.notStrictEqual(old, S.AI9E[f][w]);
+    for (const d of ['Normal', 'Easy']) assert.strictEqual(S.roster9c(g, f, w, d), old, `${w} ${d}`);
+  }
+  const at = (d, on) => { S.reseed(1); const g = S.newGame(d, { seed: 5, map: 'classic', autoPlayer: true, autoDiff: d, factions: ['lastfist', 'lastfist'], who9: ['turtle', 'turtle'], rework: { b9e: on } }); return JSON.stringify(S.dial9(g, 0)); };
+  assert.notStrictEqual(at('hard', true), at('hard', false)); for (const d of ['normal', 'easy']) assert.strictEqual(at(d, true), at(d, false), d);
 });
