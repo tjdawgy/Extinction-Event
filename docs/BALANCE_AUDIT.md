@@ -2472,8 +2472,9 @@ Hard beats Normal 79% (73-83), Normal beats Easy 80% (74-84); bar 70 each. All 1
 
 ### 33.5 The Gnatcloud in the AI's hands
 
-A Bloomhost AI wants one Gnatcloud when it knows of one long gun (reach 200 or more; an Artillery counts as two) or two Turrets or bunkers, two when it knows of two or four,
-and remembers for 180 s (`clouds9e`). It then takes Swarm Bloom at its Bloomspire (`gnatPath9e`) and replaces a lost cloud only after 150 s (in round 1 at once: 11 a side).
+A Bloomhost AI wants one Gnatcloud when it knows of two Artillery, three other long guns (reach 200 or more) or two Turrets or bunkers, and two when it knows of three, six or four.
+A lone Artillery was meant to be enough and is not: a sighting's weight fades from 1 at once, so it stays just under the mark. Left as measured: 17 of 704 sides
+had a Bloomspire and met only one or two long guns. The AI remembers for 180 s (`clouds9e`). It then takes Swarm Bloom at its Bloomspire (`gnatPath9e`) and replaces a lost cloud only after 150 s (in round 1 at once: 11 a side).
 
 | | before | round 1 | round 2 |
 |---|---|---|---|

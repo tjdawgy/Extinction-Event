@@ -21,7 +21,7 @@ const B9E = {
   hqGun: [0, 5, 48, 54],                         // 2 at tier 1
   turretGun: { lastfist: [0, 19.5, 22, 26] },    // 17 at tier 1: Last Fist against the first wave
   bTime: {}, bHp: {}, sig: {},
-  ai: { gnat: { far: 200, one: 2, two: 5, guns: 2, guns2: 4, keep: 180, again: 150 } }, // far: a long gun's reach (or a dead zone: Artillery); one, two: how many it must know of for one and for two clouds (an Artillery counts as two); guns: the same in Turrets and bunkers; keep: s it remembers; again: s before it replaces a lost one (round 1: at once, 11 a side)
+  ai: { gnat: { far: 200, one: 2, two: 5, guns: 2, guns2: 4, keep: 180, again: 150 } }, // far: a long gun's reach (or a dead zone: Artillery); one, two: how many it must know of for one and for two clouds (an Artillery counts as two); a sighting fades from 1 at once, so in play it takes two Artillery or three long guns for one, three or six for two; guns: the same in Turrets and bunkers; keep: s it remembers; again: s before it replaces a lost one (round 1: at once, 11 a side)
 };
 REWORK.b9e = true; RW_KEYS.push('b9e');
 const rwB9e = g => !!(g && g.rw && g.rw.b9e && g.rw.b9d);

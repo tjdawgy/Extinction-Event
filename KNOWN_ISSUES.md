@@ -10,7 +10,7 @@ Issues found during testing that are deliberately deferred. Each lists the step 
   - Frontier draws 18% (bar 10): the Stage 3 bonus never applies, because the HQs stay shielded by buildings nobody clears (25 of 26 draws end with both at full health). It needs a rule, not a number.
   - Rushes beat defensive personalities on Classic 50% of 30 (bar 30): the Axiarch Turtle loses 12 of 15, Last Fist's 3 of 15.
   - Difficulty: all 15 personalities in order, Hard beats Normal 79%, Normal beats Easy 80%; under 70: Last Fist's Aggressor (69) and Combined Arms (66), Normal against Easy, 80 matches each.
-- **Flags:** Last Fist wins 62% after 12:00; the Gnatcloud is in 17% of Bloomhost's matches (32% of those over 16:00).
+- **Flags:** Last Fist wins 62% after 12:00; the Gnatcloud is in 17% of Bloomhost's matches (32% of those over 16:00); a single Artillery is not enough to make its AI want one (two are; `clouds9e`).
 BALLINE
 - **Not verified on a real iPhone.**
 

@@ -16,7 +16,7 @@ test('b6e: a Riftstalker spawns with 160 shields; a Marine order costs 48', () =
 
 const playRun = (rework, map, secs, fac = ['axiarchs', 'lastfist']) => {
   const s2 = loadSim({ random: (() => { let a = 99; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })() });
-  const g = s2.newGame('hard', { seed: 11, map, autoPlayer: true, autoDiff: 'hard', factions: fac, rework }); g.countdown = 0;
+  const g = s2.newGame('hard', { seed: 14, /* v3.28: 11 → 14 (seed variance: 19 of 20 with b9e on, 20 off; audit/logs-p1/b9e/triage.txt) */ map, autoPlayer: true, autoDiff: 'hard', factions: fac, rework }); g.countdown = 0;
   for (let i = 0; i < 60 * secs && !g.over; i++) { s2.update(g, s2.TICK); g.events.length = 0; }
   return { g, s2 };
 };

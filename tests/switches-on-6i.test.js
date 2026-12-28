@@ -32,18 +32,21 @@ test('on (bh-spire): Swarm Bloom or Apex Bloom at T2 locks the building; T3 deep
   assert.ok(!sim.tryTrain(g, 0, 'gnatcloud').ok);
 });
 
-test('on (bh-spire): the AI trains every unit on its Bloomspire path (a prepared T3 Bloomspire on each path)', () => {
+const SEED = +(process.env.EE_SEED6I || 7);
+for (const on of [false, true]) test(`on (bh-spire): the AI trains every unit on its Bloomspire path (a prepared T3 Bloomspire on each path), ${on ? 'b9e on: the Gnatcloud once it has seen Artillery, never without' : 'b9e off'}`, () => { // v3.28: intended, 20 of 20 seeds (audit/logs-p1/b9e/triage.txt)
   const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  for (const [path, want] of [['A', ['gnatcloud', 'blightwing']], ['B', ['talonmaw', 'skywyrm']]]) {
-    const s = loadSim({ random: mul(7) });
+  for (const [path, want, gun] of [['A', ['gnatcloud', 'blightwing'], true], ['B', ['talonmaw', 'skywyrm']], ...(on ? [['A', ['blightwing']]] : [])]) {
+    const s = loadSim({ random: mul(SEED) }); s.REWORK.b9e = on;
     const st = (g, secs) => { for (let i = 0; i < Math.round(secs * 30); i++) s.update(g, 1 / 30); };
     const g = s.newGame('hard', { factions: ['lastfist', 'bloomhost'], ai: 'default' }); g.countdown = 0; g.sides[0].aiT = 1e9;
     const side = g.sides[1]; side.res.c = side.res.e = 6000;
     const fin = k => { assert.ok(s.tryBuild(g, 1, k).ok, k); const b = g.ents.filter(e => e.side === 1 && e.type === k).at(-1); b.built = true; b.progress = 1; b.hp = b.maxHp; return b; };
     fin('barracks'); fin('habitat'); fin('habitat'); fin('habitat'); const sp = fin('techlab');
     sp.tier = 3; sp.path = path; sp.maxHp = sp.hp = sp.maxHp * 2;
+    if (on && gun) for (const v of [-20, 20]) { const a = s.spawnUnit(g, 0, 'artillery', s.hqU(1) - 330, v); a.hp = a.maxHp = 1e6; } // two: a sighting's weight fades at once, so one alone stays just under the mark
     st(g, 90);
     for (const t of want) assert.ok(side.aiLog.trained[t] > 0, `path ${path}: trained ${JSON.stringify(side.aiLog.trained)}`);
+    if (on && !gun) assert.ok(!side.aiLog.trained.gnatcloud, 'no Gnatcloud without a reason');
   }
 });
 
