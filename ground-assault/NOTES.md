@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.21**
+Version: **GA v0.21.1**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -9,6 +9,19 @@ embedding messages (`{ga:...}`), the link path and these notes, where "Ground As
 **Faction names** (GA v0.21): players see **The Red Oath** (was Last Fist), **The Thrum** (was Bloomhost) and **Axiarchs**. "The" is on the start menu and Practice
 buttons; running text says "Red Oath" or "Thrum" (`FOES[..].name`). The code keys (`lastfist`, `bloomhost`), localStorage keys, file names, unlock ids, code comments and
 the rest of these notes keep the old names. **All new on-screen text uses the new names**; `dev/nametest.js` looks for the old ones.
+
+**Faction colours** (GA v0.21.1): the RTS's own (`src/render/core.js`, `PALETTE` and `FAC_COLOR`; read only). A change there is copied here by hand.
+
+| Faction | Main | Light | Hull | Where |
+|---|---|---|---|---|
+| Red Oath (`oath`) | #9e1b24 | #f3e2c8 | #3a0d12 | `LFC` R, L, R2; `lfRed`; `oathM` (Arcology's stripes); `CUC` 24 "Oath red" |
+| Thrum (`thrum`) | #6cc414 | #e3ffb0 | #23400a | `BH` P, L; `TYPES[..].col`; `poolM`, `tenM` (hull: its dark side) |
+| Axiarchs (`gold`) | #ffb82e | #ffecbe | #6e4f12 | `AX` G, G2; `goldM`, `goldB`; `ringM`. The hull is not used: the obsidian does its job |
+
+- Solo Op's own accents stay: purple-black flesh, bone spines, orange eyes; black armour and bone; the white Medevac; yellow acid on dark creep; obsidian and the blue shield lines.
+- Two shades are changed, only on an enemy drawn from afar (past 18 m, `FARC`): Oath red as #ba202a and its hull as #6e1a22. As they are they sink into Lava Rift's rock; the far
+  art's shading darkens them again, to about #901b21 on screen. The Thrum's green and the gold need no step.
+- Arcology's stripes are unlit, so they show exactly #9e1b24 under every lamp. (The brighter red edges on its roof are that level's own accent.)
 
 ## What it is
 Ground Assault is a separate first-person game mode set in the Extinction Event world.
@@ -332,8 +345,8 @@ Built with the levelled builder (`MAPDEF.arcology`, half the map written once an
 doors, seals, arches and windows (`wl`; every door and seal is a lockdown door), rails, ramps with sloped side rails, boxes
 and tanks; floors as slabs with holes (the atrium, the ramps' slots, the hangar, the pit). The round war room collides as
 rows of boxes (a digital circle) and draws as cylinder arcs.
-- Look: flat panelled metal and tiles, one accent per level (amber ground, teal upper, red roof), the Red Oath's dark
-  red stripe (`oathM`, passed as the map's `D.stripe`; blue before GA v0.21) on ramps and edges, yellow-and-black hazard stripes, glass as flat pale panels; no glow, halos or blur.
+- Look: flat panelled metal and tiles, one accent per level (amber ground, teal upper, red roof), the Red Oath's
+  red stripe (`oathM`, unlit since GA v0.21.1, passed as the map's `D.stripe`; blue before GA v0.21) on ramps and edges, yellow-and-black hazard stripes, glass as flat pale panels; no glow, halos or blur.
 - Draw calls: plain-colour pieces share one vertex-coloured material per chunk (`mergeMeshes`' fourth argument, `D.vc`,
   Arcology only), so a room's dozen colours cost one call. 60 sampled spots × 4 headings (`dev/calls.js`): 56 on average,
   90% under 77, at most 89 (GA v0.7.2's Arcology: 70, 115, 162).
@@ -983,9 +996,9 @@ Shredder; 10: the light gun from all of them; 15: any standard gun.
 Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in the same state with any loadout (`dev/lateperf.js` hash).
 - **The loadout** (`LOOK`) is one small object of whole numbers, saved in localStorage `ga-look` (try/catch) when the player taps Save (GA v0.20.2; before, at every tap):
   `{"v":1,"a":[helmet,chest,shoulders,arms,legs,back],"c":[primary,secondary,trim,visor],"w":camo,"e":emblem}`.
-  Each number is a place in a list: `a` in `CUS` (armour sets: 0 Line Marine, 1 Salvager, 2 Breacher, 3 Pathfinder, then the v0.20 and v0.20.1 sets in the table's order below), `c` in `CUC` (24 colours; 16 before v0.20), `w` in `CUW`
+  Each number is a place in a list: `a` in `CUS` (armour sets: 0 Line Marine, 1 Salvager, 2 Breacher, 3 Pathfinder, then the v0.20 and v0.20.1 sets in the table's order below), `c` in `CUC` (25 colours; 24 before v0.21.1, 16 before v0.20), `w` in `CUW`
   (camos), `e` in `CUE` (emblems). **Only ever add to the end of a list**, so old saves and other players' loadouts keep their meaning.
-  The starter's colours (`LOOK0`, Line Marine's own) are Black, Dark red, Bone and Pale blue since GA v0.21 (`[1,16,15,22]`; before `[0,7,8,10]`, still there as the
+  The starter's colours (`LOOK0`, Line Marine's own) are Black, Oath red, Bone and Pale blue since GA v0.21.1 (`[1,24,15,22]`; in v0.21 `[1,16,15,22]` with the older Dark red; before that `[0,7,8,10]`, still there as the
   "Factory" scheme). Only a player with nothing saved gets them.
   `cuClean(anything)` turns any value into a sound loadout (a bad number becomes the starter's): run it on whatever another player sends in co-op or PvP.
   `cuDress(cuMan(), loadout)` then gives a complete Marine to draw.
@@ -1006,7 +1019,7 @@ Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in t
   material `trimM`, which also marks the turret, the shield wall, discs and grenades.
 - **The screen** (`#bk`, `openBk`, `cuShow`, `cuFrame`) draws its own small scene (`cuS`) on the game's canvas instead of the arena. The small pictures (start
   screen, summary) are drawn into 2D canvases by `cuSnap`, only when something changes; the cards' pictures by the queue below.
-- **Colours** (GA v0.18.1): four slots (primary, secondary, trim, visor) from the 24 in `CUC`, any colour in any slot; schemes `CUSC` and, after them, the own colours of every open set; Random (`cuRandom`) gives four different
+- **Colours** (GA v0.18.1): four slots (primary, secondary, trim, visor) from the 25 in `CUC` (nine to a row since v0.21.1, so they stay three rows; two more fit), any colour in any slot; schemes `CUSC` and, after them, the own colours of every open set; Random (`cuRandom`) gives four different
   ones. `cuPal` works out the panel-line and bare-edge shades (a dark colour's panel lines are lighter instead, so black still reads). The trim also colours the guns and
   the player's equipment through the one material `trimM` (`cuWear`). The tab's small picture shows the arms and rifle as in a match (`cuHand`).
 - **Camos** (GA v0.18.2): `CUW`, each a `draw` of flat shapes on a tile 100 wide that repeats, made into a 512 px texture once when first needed (`camoTex`; its own seeded
@@ -1174,9 +1187,9 @@ Picture only: the same seeded late wave gives the same state on v0.13 and v0.13.
   outline is a slightly bigger inside-out shell in the same mesh. No glow, blur, halo or soft edge.
 - The old parts are gone except the hit parts, which stay hidden (`artOn`). **The art never moves a hit part**: `artPose` only moves its own meshes. New art should cover
   the hit zones: heads in the top 30% (`isHead`), the Queen's sac at (0, 3, -1.15), radii 1.3 × 1.2 × 1.45.
-- Bloomhost (GA v0.21): poison-green chitin (`BH`) over purple-black flesh, bone spines and mandibles, hot orange eyes; the Spitter's bright yellow sac and acid; the Queen's pale orange sac with cream eggs.
+- Bloomhost (GA v0.21): green chitin (`BH`) over purple-black flesh, bone spines and mandibles, hot orange eyes; the Spitter's bright yellow sac and acid; the Queen's pale orange sac with cream eggs.
   Axiarchs: obsidian and gold slabs (`AX`), flat light lines ('S'): blue while the shield is up, dark once it is broken; the Bastion's barrier in a gold frame with
-  a crest. Last Fist (GA v0.21): black powered armour under dark red plates with bone-white fittings (`LFC`; `FARC` swaps the dark ones a step lighter past 18 m), visor slits, pauldrons, power packs; the Medic white with green crosses (chest, pack, mast); the
+  a crest. Last Fist (GA v0.21): black powered armour under dark red plates with bone-white fittings (`LFC`; `FARC` swaps the armour and the reds a step lighter past 18 m), visor slits, pauldrons, power packs; the Medic white with green crosses (chest, pack, mast); the
   Sniper's hood, cape and long rifle; the Heavy's rotary gun; the Titan's scowling visor and clawed feet.
 - Motion (`artPose`, from the enemy's own timers): walk or scuttle, idle sway, wind-up (`artWind`, 0 to 1; `AWU`: 0.42 s before a melee hit, 0.5 s before a shot, 0.4 s
   before a burst; a Marine's throwing arm 0.35 s before a grenade, `artGren`), a lunge or recoil (`a.lu`), a flinch when hit (`a.fl`). It reads game state and never writes it,
@@ -1250,7 +1263,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
   log), `multi.js`, `probe.js` (one enemy and a fixed player), `ctrl.js` (jump while firing),
   `back.js` (backstop timings); GA v0.7.1: `maptest.js` (one map: every enemy type to the
   highest spot, waves 1-3, 6-8 and 10-12 with the bot held there), `perf.js` (frame time),
-  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). GA v0.8.3: `guntest.js` (damage per shot by distance and enemy). GA v0.8.4: `guncheck.js` (the new guns' behaviour with real touch events), `gunshots.js` (gun screenshots). GA v0.8.5: `guncheck5.js` (Disc, Cryo, Charge Pistol), `dps.js` (damage a second per gun), `gunplay.js` (waves with crates and the guns), `gunperf.js` (frame time while firing). GA v0.9: `lftest.js` (one map against the Last Fist: the bot on the map's highest reachable spot shooting only what it sees itself; waves 1-3, 5, 6-8 and 10: done, respawns, stalls, spawn-to-contact, what the soldiers did, every soldier hit checked against the visible geometry; the Titan from the 4 farthest spawns), `lfwaves.js` (wave length by faction, the bot at the start spot). GA v0.9.1: `lfshots.js` (Last Fist screenshots, the picker at 667 x 375), `lfguns.js` (the guns against the soldiers and the Titan). GA v0.9.2: `movetest.js` (sprint and crouch with real touch events and desktop keys; low cover on Scorched Outpost and Arcology against a Marine and a Sniper held across it; the grenade), `movewaves.js` (waves played by a bot that sprints, crouches and shoots through the game's own controls), `moveshots.js` (the button layout at both sizes, a sprint, a crouched view behind cover). GA v0.21: `v21shots.js` (each faction lined up at 9 m and 24 m on any map; creep, acid and a red circle side by side). Needs Node and Playwright with Chromium; run from `dev/`,
+  `shots.js` and `hzshot.js` (screenshots, `hzshot.js` at a hazard state). GA v0.7.2: `locktest.js` (Arcology: the bot roams every floor through the lockdown waves, checks every enemy's route while doors are shut, counts swaps). GA v0.8: `lockslice.js` (the lockdown test spread over frames, checked against the whole test), `calls.js` (draw calls over sampled spots). GA v0.8.1: `navmap.js` (the routing grid as a picture, per level). GA v0.8.3: `guntest.js` (damage per shot by distance and enemy). GA v0.8.4: `guncheck.js` (the new guns' behaviour with real touch events), `gunshots.js` (gun screenshots). GA v0.8.5: `guncheck5.js` (Disc, Cryo, Charge Pistol), `dps.js` (damage a second per gun), `gunplay.js` (waves with crates and the guns), `gunperf.js` (frame time while firing). GA v0.9: `lftest.js` (one map against the Last Fist: the bot on the map's highest reachable spot shooting only what it sees itself; waves 1-3, 5, 6-8 and 10: done, respawns, stalls, spawn-to-contact, what the soldiers did, every soldier hit checked against the visible geometry; the Titan from the 4 farthest spawns), `lfwaves.js` (wave length by faction, the bot at the start spot). GA v0.9.1: `lfshots.js` (Last Fist screenshots, the picker at 667 x 375), `lfguns.js` (the guns against the soldiers and the Titan). GA v0.9.2: `movetest.js` (sprint and crouch with real touch events and desktop keys; low cover on Scorched Outpost and Arcology against a Marine and a Sniper held across it; the grenade), `movewaves.js` (waves played by a bot that sprints, crouches and shoots through the game's own controls), `moveshots.js` (the button layout at both sizes, a sprint, a crouched view behind cover). GA v0.21: `v21shots.js` (each faction lined up at 9 m and 24 m on any map; creep, acid and a red circle side by side; `ring`: each faction 20 m away among red circles). Needs Node and Playwright with Chromium; run from `dev/`,
   e.g. `node stuck.js isle,spire bloomhost 10`.
 
 ## Rules for working on it
@@ -1430,6 +1443,7 @@ the Bloomhost.
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
 ## Version history
+- GA v0.21.1 — colours only: the RTS's official faction colours on every enemy, Arcology's stripes and the default Marine; "Oath red" added to the Barracks (see Faction colours)
 - GA v0.21 — new names and colours only: The Red Oath (Last Fist), The Thrum (Bloomhost); green Thrum, dark red, black and bone Red Oath, stronger Axiarch gold, dark red stripes in Arcology, a black and dark red default Marine
 - GA v0.20.2 — the Barracks only previews; the player's Marine changes on Save alone, with Revert, an "Unsaved changes" note and a question on leaving (see Customization)
 - GA v0.20.1 — the last nine armour sets: one for wave 15 on each map, Oathguard for wave 25, Gilded for owning every other set (see Customization)

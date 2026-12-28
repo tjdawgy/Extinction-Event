@@ -211,7 +211,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 .bkg{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:1;min-height:0}.bkc{position:relative;display:flex;align-items:center;gap:6px;min-height:0;min-width:0;padding:2px 6px 2px 2px;border:1px solid var(--line);border-radius:10px;background:rgba(30,46,76,.6);text-align:left;overflow:hidden}.bkc canvas{width:84px;height:78px;flex:none}.bkc b{font-size:13px;line-height:1.2}
 .bkc.on{background:var(--panel3);border-color:var(--rb);box-shadow:inset 0 0 0 1px var(--rb)}.bkc.pd{transform:scale(.97)}
 .bkr{display:flex;align-items:center;gap:8px}.bkr .lbl{white-space:nowrap;color:var(--muted);font-size:12.5px}.bkr .seg{flex:1}.bkr .seg button{flex:1;padding:0 2px;height:38px;font-size:12px}.bkt{display:grid;grid-template-columns:1fr 144px;gap:8px}.bkq{display:grid;grid-template-columns:1fr 1fr;gap:6px}.bks2{min-height:43px;padding:0 6px!important;gap:6px!important}.bks2 i{width:20px;height:28px;border-radius:5px;border:1px solid rgba(255,255,255,.35);flex:none}.bks2 span{min-width:0;font-size:11px;font-weight:700;line-height:1.2}.bks2 small{display:block;font-size:10.5px;font-weight:500;color:var(--muted);white-space:nowrap}
-.bkf{width:144px;height:92px;background:#313d50;border:1px solid var(--line);border-radius:10px;box-sizing:border-box}.bkw{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;flex:1;min-height:130px;max-height:150px}.bkw button{border:2px solid rgba(255,255,255,.18);border-radius:9px;padding:0;min-height:40px}.bkw button.on{border-color:#fff;box-shadow:inset 0 0 0 2px #0a1222}
+.bkf{width:144px;height:92px;background:#313d50;border:1px solid var(--line);border-radius:10px;box-sizing:border-box}.bkw{display:grid;grid-template-columns:repeat(9,1fr);gap:5px 1px;flex:1;min-height:130px;max-height:150px}.bkw button{border:2px solid rgba(255,255,255,.18);border-radius:9px;padding:0;min-height:40px}.bkw button.on{border-color:#fff;box-shadow:inset 0 0 0 2px #0a1222}
 .bkm{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;flex:none}.bkm .bkc{flex:none;white-space:nowrap;height:42px;justify-content:center;padding:0 6px;font-size:13px;font-weight:700}.bkd{display:flex}.bkd i{width:9px;height:22px}.bkd i:first-child{border-radius:4px 0 0 4px}.bkd i:last-child{border-radius:0 4px 4px 0}
 #bkR{position:absolute;right:8px;top:calc(var(--sa-t) + 10px);font-size:13px;color:var(--text)}
 /* (GA v0.20.2) Save and Revert under the Marine, the note beside them; the question on leaving */
@@ -322,7 +322,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.21';
+const GA_VERSION='GA v0.21.1';
 const $c={},$=id=>{const e=$c[id];return e&&e.isConnected?e:$c[id]=document.getElementById(id)}; // (GA v0.13) looked up once, not every frame
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -413,10 +413,10 @@ const met=new THREE.Mesh(new THREE.SphereGeometry(9,16,12),new THREE.MeshBasicMa
 const halo=new THREE.Mesh(new THREE.SphereGeometry(16,16,12),new THREE.MeshBasicMaterial({color:0xff3d6b,transparent:true,opacity:.25,fog:false}));halo.position.copy(met.position);scene.add(halo);
 // ---------- maps (GA v0.3): each map is built once into its own group, then shown or hidden ----------
 const boxG=new THREE.BoxGeometry(1,1,1),cylG=new THREE.CylinderGeometry(1,1,1,12),rockG=new THREE.DodecahedronGeometry(1,0);
-const conc=M(0x6e6862),scrap=M(0x454b52),stripe=M(0x3d8bff,0x0c2a66),oathM=M(0x7a141c,0x1a0305); // oathM: Arcology's stripes, the Red Oath's dark red
-const hiveM=M(0x2e1c3e,0x140a1e),poolM=new THREE.MeshBasicMaterial({color:0x7fce1c});
+const conc=M(0x6e6862),scrap=M(0x454b52),stripe=M(0x3d8bff,0x0c2a66),oathM=new THREE.MeshBasicMaterial({color:0x9e1b24}); // oathM: Arcology's stripes, the Red Oath's own red; unlit, so it is the same under every lamp
+const hiveM=M(0x2e1c3e,0x140a1e),poolM=new THREE.MeshBasicMaterial({color:0x6cc414});
 // Axiarch look: dark obsidian stone with pale gold team panels, flat shading, no glow
-const stoneM=new THREE.MeshLambertMaterial({color:0x2a2533,flatShading:true}),goldM=new THREE.MeshBasicMaterial({color:0xd8a93a}),goldB=new THREE.MeshBasicMaterial({color:0xf4cf6c});
+const stoneM=new THREE.MeshLambertMaterial({color:0x2a2533,flatShading:true}),goldM=new THREE.MeshBasicMaterial({color:0xffb82e}),goldB=new THREE.MeshBasicMaterial({color:0xffecbe});
 const octG=new THREE.OctahedronGeometry(1,0);
 // (GA v0.19.1) a map's pictures draw from a stream of their own: maps are built whenever there is time, and must not take numbers from Math.random, which the fights use
 let vrS=20190;const vrnd=()=>{let t=vrS=vrS+0x6D2B79F5|0;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -1237,18 +1237,18 @@ const TYPES={
  target:{hp:1e6,spd:0,r:.5,dmg:0,col:0xf2ede2,size:1.4,tgt:1,cd:9}, // (GA v0.11.3) Practice's round targets
  // (GA v0.14) tier: 1 from wave 1, 2 from about wave 4, 3 from about wave 8 (`TIER`, `WAVES`); sm: small, shots and blasts knock it about; leap: leaps up
  // ledges on the way to you; bulk: the Cryo Projector only slows it; fly: moves in the air (`flyL`)
- skitterling:{tier:1,sm:1,leap:1,hp:30,spd:6.3,r:.6,dmg:8,col:0x7fce1c,size:.55,cd:.9},
- spitter:{tier:1,hp:45,spd:3,r:.75,dmg:10,col:0x6fb31a,size:.68,ranged:1},
- warden:{tier:2,bulk:1,hp:240,spd:3.3,r:1.4,dmg:25,col:0x63a016,size:1.35,cd:1.4},
- razorwing:{tier:1,sm:1,fly:1,hp:18,spd:11,r:.6,dmg:7,col:0x7fce1c,size:.42,cd:1},
+ skitterling:{tier:1,sm:1,leap:1,hp:30,spd:6.3,r:.6,dmg:8,col:0x6cc414,size:.55,cd:.9},
+ spitter:{tier:1,hp:45,spd:3,r:.75,dmg:10,col:0x6cc414,size:.68,ranged:1},
+ warden:{tier:2,bulk:1,hp:240,spd:3.3,r:1.4,dmg:25,col:0x6cc414,size:1.35,cd:1.4},
+ razorwing:{tier:1,sm:1,fly:1,hp:18,spd:11,r:.6,dmg:7,col:0x6cc414,size:.42,cd:1},
  // (GA v0.14.2) act: its own turn before the usual walk; own: its own way of standing (`ownPose`); wu: seconds of wind-up before a bite; trn: how fast it turns
- leaper:{tier:2,leap:1,own:1,act:leaperAct,wu:.4,hp:75,spd:4.6,r:.7,dmg:8,col:0x7fce1c,size:.7,cd:1.2,bob:13},
- gorebore:{tier:2,own:1,act:goreAct,wu:.45,hp:150,spd:2.6,r:.95,dmg:13,col:0x63a016,size:.8,cd:1.5,bob:8},
- broodback:{tier:2,own:1,bulk:1,wu:.6,hp:340,spd:2.1,r:1.35,dmg:20,col:0x63a016,size:1.1,cd:1.8,trn:3,bob:5},
- ravager:{tier:3,own:1,act:ravAct,wu:.4,hp:260,spd:4.1,r:1.05,dmg:16,col:0x63a016,size:1.15,cd:1.1,bob:10},
- dreadthorn:{tier:3,own:1,bulk:1,act:dreadAct,wu:.6,hp:650,spd:2.6,r:1.5,dmg:26,col:0x558a14,size:1.5,cd:1.8,trn:2.6,bob:6},
- ruinmaw:{hp:2000,spd:0,r:1.6,dmg:0,col:0x63a016,size:1.5,own:1,act:ruinAct,sink:5,trn:2.4,bob:0,boss:1,eye:3,bname:'Ruinmaw',tip:'Watch the trail and the ring: shoot it while it is above the ground'},
- skywyrm:{hp:1700,spd:8.5,r:1,dmg:0,col:0x7fce1c,size:1,fly:2,fr:.75,long:11,boss:1,eye:1,bname:'Skywyrm',tip:'Step off the line before it dives. Shoot or outrun its tendril'},
+ leaper:{tier:2,leap:1,own:1,act:leaperAct,wu:.4,hp:75,spd:4.6,r:.7,dmg:8,col:0x6cc414,size:.7,cd:1.2,bob:13},
+ gorebore:{tier:2,own:1,act:goreAct,wu:.45,hp:150,spd:2.6,r:.95,dmg:13,col:0x6cc414,size:.8,cd:1.5,bob:8},
+ broodback:{tier:2,own:1,bulk:1,wu:.6,hp:340,spd:2.1,r:1.35,dmg:20,col:0x6cc414,size:1.1,cd:1.8,trn:3,bob:5},
+ ravager:{tier:3,own:1,act:ravAct,wu:.4,hp:260,spd:4.1,r:1.05,dmg:16,col:0x6cc414,size:1.15,cd:1.1,bob:10},
+ dreadthorn:{tier:3,own:1,bulk:1,act:dreadAct,wu:.6,hp:650,spd:2.6,r:1.5,dmg:26,col:0x6cc414,size:1.5,cd:1.8,trn:2.6,bob:6},
+ ruinmaw:{hp:2000,spd:0,r:1.6,dmg:0,col:0x6cc414,size:1.5,own:1,act:ruinAct,sink:5,trn:2.4,bob:0,boss:1,eye:3,bname:'Ruinmaw',tip:'Watch the trail and the ring: shoot it while it is above the ground'},
+ skywyrm:{hp:1700,spd:8.5,r:1,dmg:0,col:0x6cc414,size:1,fly:2,fr:.75,long:11,boss:1,eye:1,bname:'Skywyrm',tip:'Step off the line before it dives. Shoot or outrun its tendril'},
  // Axiarchs: fewer, tougher; every one has a shield (sh) that soaks damage first and recharges 3 s after the last hit
  shardling:{tier:1,sm:1,leap:1,ax:1,hp:30,sh:22,spd:6.9,r:.6,dmg:9,col:0x3a3346,size:.55,cd:.8},
  lancer:{tier:1,ax:1,hp:50,sh:45,spd:3.4,r:.75,dmg:24,col:0x3a3346,size:.7,lancer:1},
@@ -1276,7 +1276,7 @@ const TYPES={
  titan:{hv:1,lf:1,hp:1000,spd:2,r:1.4,dmg:45,col:0x9e1b24,size:1.9,arm:.5,ap:1.25,boss:1,bname:'Titan walker',tip:'Its armour halves every gun but the Gauss Rifle and the Breacher'},
  // (GA v0.10.1) the other two factions' bosses. arm / ap: every gun but the Gauss Rifle and the Breacher / those two; eye: the height it sees
  // and shoots from; shR: how much of the shield comes back a second
- queen:{hp:2000,spd:1.8,r:1.4,dmg:28,col:0x63a016,size:1.5,arm:.8,ap:1.6,boss:1,eye:2.7,bname:'Brood Queen',tip:'Shoot the pale egg sac on her back: double damage'},
+ queen:{hp:2000,spd:1.8,r:1.4,dmg:28,col:0x6cc414,size:1.5,arm:.8,ap:1.6,boss:1,eye:2.7,bname:'Brood Queen',tip:'Shoot the pale egg sac on her back: double damage'},
  sovereign:{ax:1,hp:1000,sh:800,spd:2,r:1.35,dmg:45,col:0x3a3346,size:2.2,arm:.8,ap:1.6,shR:.25,boss:1,eye:2.7,bname:'Sovereign',tip:'Break its shield, then step off the red line before it fires'},
  worldbreaker:{ax:1,xw:1,hp:1150,sh:550,spd:2,r:1.4,dmg:38,col:0x3a3346,size:2.1,arm:.8,ap:1.6,shR:.25,boss:1,eye:3.2,bname:'Worldbreaker',tip:'Step sideways off the red crack line before it erupts'}};
 const SH_WAIT=3,SH_RATE=.6; // shield recharge: after 3 s without a hit, 60% of the shield a second
@@ -1332,7 +1332,7 @@ function artB(){const L=[],put=(g,c,o,m)=>{o=o||{};if(g.index)g=g.toNonIndexed()
    for(let i=0;i<n;i++){const j=(i+1)%n;t([cx,cy,z1],P(F[i],z1),P(F[j],z1));t([cx,cy,z0],P(pts[j],z0),P(pts[i],z0));for(const [A,za,B,zb] of [[pts,z0,pts,zm],[pts,zm,F,z1]]){t(P(A[i],za),P(A[j],za),P(B[j],zb));t(P(A[i],za),P(B[j],zb),P(B[i],zb))}}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(v),3));put(g,c,o,o&&(o.r||o.at)?mat(...(o.at||[0,0,0]),1,1,1,o.r):null)}, // a slab: an outline (anticlockwise, x and y) from z0 to z1, its front edge cut back
  }}
-const S_UP=0x86ccff,S_DN=0x3f4258,FARC={0x2b2540:0x51487a,0x453c62:0x6e6399,0x8e1822:0xaa1f2a,0x64121b:0x8a1a24,0x3b3d45:0x565964,0x7fce1c:0x93e02a}; // FARC: dark stone, dark red, black armour and the Thrum's green a step lighter from afar
+const S_UP=0x86ccff,S_DN=0x3f4258,FARC={0x2b2540:0x51487a,0x453c62:0x6e6399,0x3b3d45:0x565964,0x9e1b24:0xba202a,0x3a0d12:0x6e1a22}; // FARC: dark stone, black armour and the Red Oath's two reds a step lighter from afar (or they sink into Lava Rift's rock)
 // merge a list of drawn shapes: far leaves out outlines and small parts; off: moves a list's shapes (the far version's stride)
 function artGeo(sets,line,ow,far,down){const P=[],N=[],C=[],U=[],col=new THREE.Color(),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3();
  const tri=(p,i,ox,oy,oz)=>{a.set(p[i]-ox,p[i+1]-oy,p[i+2]-oz);b.set(p[i+3]-ox,p[i+4]-oy,p[i+5]-oz);c.set(p[i+6]-ox,p[i+7]-oy,p[i+8]-oz);n.copy(b).sub(a).cross(ABS.copy(c).sub(a)).normalize()};
@@ -1344,7 +1344,8 @@ function artGeo(sets,line,ow,far,down){const P=[],N=[],C=[],U=[],col=new THREE.C
    for(let i=0;i<s.p.length;i+=9){tri(s.p,i,ox,oy,oz);if(!(n.lengthSq()>.5))continue;[a,b,c].forEach((v,j)=>v.add(off.get(key(i+j*3))));for(const v of [c,b,a]){P.push(v.x,v.y,v.z);N.push(-n.x,-n.y,-n.z);C.push(col.r,col.g,col.b);U.push(1)}}}}
  const G=new THREE.BufferGeometry(),A=(k,v,q)=>G.setAttribute(k,new THREE.BufferAttribute(new Float32Array(v),q));A('position',P,3);A('normal',N,3);A('color',C,3);A('un',U,1);G.computeBoundingSphere();G.boundingSphere.radius*=1.15;return G}
 // ---- Bloomhost: poison-green chitin over purple-black flesh, bone spines and mandibles, hot orange eyes, yellow acid
-const BH={F:0x3a2352,D:0x1e112b,P:0x7fce1c,L:0xb4ee55,B:0xefe2c6,A:0xf0ff4a,Y:0xff4a1c,line:0x0d0616};
+// P and L: the RTS's Thrum green, main and light
+const BH={F:0x3a2352,D:0x1e112b,P:0x6cc414,L:0xe3ffb0,B:0xefe2c6,A:0xf0ff4a,Y:0xff4a1c,line:0x0d0616};
 // a Razorwing's wing: three bone fingers with a flat green web between them
 // the Skywyrm's pieces, drawn round their own middle, ahead is +z: a body segment (smaller toward the tail; the last two are the tail's barb), a wing
 function wySeg(b,i){const c=BH,k=[.62,.72,.7,.64,.57,.49,.41,.32,.24][i];b.el(0x5c3a80,0,0,0,k*.92,k*.8,.66,{u:.45});b.el(c.P,0,k*.3,-.04,k,k*.66,.62,{u:.2});if(i<8){b.el(c.L,0,k*.86,0,k*.42,k*.18,.36,{f:0});b.co(c.B,[0,k*.8,-.05],[0,k*1.7,-.6],.1*k/.6,0,{n:4})}
@@ -1354,9 +1355,11 @@ const razorWing=(b,s)=>{const c=BH,w=(p,q,t,o)=>b.pr(c.P,s>0?[p,q,t]:[p,t,q].map
  w([.1,.22],[.12,-.3],[1.02,.12]);w([.14,-.26],[.78,-.42],[1.0,.1]);w([.98,.14],[.8,-.4],[1.62,-.42]);b.co(c.F,[s*.1,.48,.16],[s*1.02,.5,.18],.055,.04);b.co(c.B,[s*1.0,.5,.18],[s*1.72,.48,-.44],.045,0);b.co(c.B,[s*1.0,.5,.16],[s*.8,.48,-.46],.03,0,{f:0});b.co(c.B,[s*1.02,.5,.16],[s*1.16,.52,.42],.045,0,{f:0})};
 const bLeg=(b,sd,h,k,f,r,kn)=>{b.co(BH.F,[sd*h[0],h[1],h[2]],[sd*k[0],k[1],k[2]],r,r*.8);b.co(BH.D,[sd*k[0],k[1]+r*.3,k[2]],[sd*f[0],f[1],f[2]],r*.95,r*.25);if(kn)b.el(BH.P,sd*k[0],k[1],k[2],r*1.35,r*1.3,r*1.35,{f:0})};
 // ---- Axiarchs: floating slabs of obsidian and gold stone, flat light lines
-const AX={O:0x2b2540,O2:0x453c62,G:0xe8bc48,G2:0xffe79a,V:0xa57bff,line:0x0a0812};
+// G and G2: the RTS's gold, main and light
+const AX={O:0x2b2540,O2:0x453c62,G:0xffb82e,G2:0xffecbe,V:0xa57bff,line:0x0a0812};
 // ---- Last Fist: black powered armour under dark red plates, bone-white fittings, visor slits, power packs
-const LFC={A:0x3b3d45,D:0x1a1b20,L:0xd3c8ae,R:0x8e1822,R2:0x64121b,V:0xffd9b8,Y:0xffc52e,W:0xf0f3f6,N:0x22b45a,line:0x0a0c11};
+// R, R2, L: the RTS's Oath red, main, hull and light
+const LFC={A:0x3b3d45,D:0x1a1b20,L:0xf3e2c8,R:0x9e1b24,R2:0x3a0d12,V:0xffd9b8,Y:0xffc52e,W:0xf0f3f6,N:0x22b45a,line:0x0a0c11};
 function lfTorso(b,k,acc,ty){const c=LFC,v=(...a)=>a.map(q=>q*k),B=(m,x,y,z,sx,sy,sz,o)=>b.bx(m,...v(x,y,z,sx,sy,sz),o),E3=(m,x,y,z,sx,sy,sz,o)=>b.el(m,...v(x,y,z,sx,sy,sz),o),hv=ty==='heavy',md=ty==='medic',main=md?c.W:c.A;
  B(c.D,0,.99,0,.4,.17,.27);B(c.L,0,.98,.15,.12,.09,.04,{f:0,o:0});B(c.D,0,1.12,.01,.34,.14,.24,{f:0});B(main,0,1.35,0,.46,.42,.32,{t:[1.18,1.05]});
  B(acc,0,1.41,.17,.44,.28,.1,{t:[1.12,.5]});
@@ -1616,12 +1619,12 @@ let pyJ=null;function*pylJob(M){if(!pyG){pyJ=pyJ||pylGeo();for(;;){const r=pyJ.n
 function pylSolid(e){const s=e.s,h=e.hp>0?4.2:.85;s.b=e.y;s.h=e.y+h;e.cv.position.set(e.x,e.y+h/2,e.z);e.cv.scale.set(s.r,h,s.r);e.cv.updateMatrixWorld();obB(e.cv);const i=e.M.ob.indexOf(e.cv);if(i<0)e.M.ob.push(e.cv)}
 function pylSet(on){for(const e of PY){e.s.b=1e10;e.g.visible=e.r.visible=false;const i=e.M.ob.indexOf(e.cv);if(i>=0)e.M.ob.splice(i,1)}if(PY.length||on)DYK++;PY.length=0;if(on&&PYC.ok){finish('p-'+MAP.id);PY.push(...MAP.PY);pylWave(1)}}
 // a new wave (or a new run, all: 1): the broken ones stand again; a run starts with all whole
-function pylWave(all){for(const e of PY){if(e.hp<=0||all){if(!all){burst(e.x,e.y+2,e.z,0xf0c65a,14,6);PYC.back=(PYC.back||0)+1}e.hp=PYC.hp;e.sh=e.shMax;e.shT=9;if(all)e.nb=0}pylSolid(e);e.g.visible=e.r.visible=true}}
+function pylWave(all){for(const e of PY){if(e.hp<=0||all){if(!all){burst(e.x,e.y+2,e.z,0xffb82e,14,6);PYC.back=(PYC.back||0)+1}e.hp=PYC.hp;e.sh=e.shMax;e.shT=9;if(all)e.nb=0}pylSolid(e);e.g.visible=e.r.visible=true}}
 const inField=e=>{if(AXC.length&&!e.T.carr)for(const c of AXC)if(c.hp>0&&!(c.frz>0)&&Math.hypot(e.x-c.x,e.z-c.z)<NAX.carr.R&&c.y-e.y>-1&&c.y-e.y<NAX.carr.dy)return c;for(const p of PY)if(p.hp>0&&Math.hypot(e.x-p.x,e.z-p.z)<PYC.R&&Math.abs(e.y-p.y)<PYC.dy)return p;return null};
 function pylHurt(e,d,pt,shMul,soft){if(e.hp<=0){HEADQ=false;return}HEADQ=false;e.flash=.08;if(SHOT&&DSRC&&!SHOT.h){SHOT.h=1;RUN.hits++}if(DSRC){hitT=.12;d*=gunMul(DSRC)}let a=0;e.shT=0;
  if(e.sh>0){const m=(shMul||1)*(1+UPN.breaker*U.n('breaker'));a=Math.min(e.sh,d*m);e.sh-=a;d-=a/m;runDmg(a);spark(pt)}
- const h=Math.min(d,e.hp);if(DSRC)hitFx(e,pt,a,h,false,soft);if(h>1e-4){runDmg(h);burst(pt.x,pt.y,pt.z,0x4a4260,2,4);const h0=e.hp;e.hp-=h;if(h0>PYC.hp/2&&e.hp<=PYC.hp/2&&e.hp>0){snd('crack',.5);pieces('shard',e.x,e.y+2.4,e.z,e.y,8,[0x2a2533,0xd8a93a],.2,5)}}
- if(e.hp<=0){e.hp=0;RUN.pyl++;PYC.broke=(PYC.broke||0)+1;pylSolid(e);e.r.visible=false;snd('crack');pieces('shard',e.x,e.y+1.6,e.z,e.y,30,[0x2a2533,0x4a4260,0xd8a93a],.34,8);pieces('shard',e.x,e.y+3.4,e.z,e.y,10,[0x2a2533,0xd8a93a],.22,6);shake(.45,e.x,e.y+2,e.z,20);if(DSRC)killFx(e);banner('Pylon broken',1.6);earn(e);e.nb=1}}
+ const h=Math.min(d,e.hp);if(DSRC)hitFx(e,pt,a,h,false,soft);if(h>1e-4){runDmg(h);burst(pt.x,pt.y,pt.z,0x4a4260,2,4);const h0=e.hp;e.hp-=h;if(h0>PYC.hp/2&&e.hp<=PYC.hp/2&&e.hp>0){snd('crack',.5);pieces('shard',e.x,e.y+2.4,e.z,e.y,8,[0x2a2533,0xffb82e],.2,5)}}
+ if(e.hp<=0){e.hp=0;RUN.pyl++;PYC.broke=(PYC.broke||0)+1;pylSolid(e);e.r.visible=false;snd('crack');pieces('shard',e.x,e.y+1.6,e.z,e.y,30,[0x2a2533,0x4a4260,0xffb82e],.34,8);pieces('shard',e.x,e.y+3.4,e.z,e.y,10,[0x2a2533,0xffb82e],.22,6);shake(.45,e.x,e.y+2,e.z,20);if(DSRC)killFx(e);banner('Pylon broken',1.6);earn(e);e.nb=1}}
 function pylTick(dt){for(const e of PY)if(e.hp>0){e.shT+=dt;if(e.shT>=SH_WAIT&&e.sh<e.shMax)e.sh=Math.min(e.shMax,e.sh+e.shMax*SH_RATE*dt)}}
 // (drawn once a frame) cracked under half health, dark lines while its shield is broken, the simpler version from afar, its cap riding up and down
 function pylDraw(dt){for(const e of PY){const d=Math.hypot(e.x-cam.position.x,e.z-cam.position.z),f=d>ARL.far*1.5*75/cam.fov?1:0,dn=e.sh>0?0:1,k=e.hp<=0?2:e.hp<=PYC.hp/2?1:0,st=k*4+f*2+dn;if(st!==e.st){e.st=st;e.b.geometry=k<2&&f?pyG.w[k][dn]:pyG.b[k][f][dn];if(k<2)e.c.geometry=pyG.c[k][f][dn];e.c.visible=k<2&&!f}e.r.visible=e.hp>0&&d<65;
@@ -1901,7 +1904,7 @@ function burst(x,y,z,col,n,sp){const c=ptCol(col);
  for(let i=0;i<n;i++){PT.push({x,y,z,c,vx:(Math.random()-.5)*sp,vy:Math.random()*sp,vz:(Math.random()-.5)*sp,life:.7})}}
 function spark(pt){burst(pt.x,pt.y,pt.z,0x7cc8ff,5,5)} // a bullet on a shield or barrier: crisp blue chips
 // Axiarch warp-in: a flat, crisp ring on the ground for 1.5 s, then the warrior arrives (at least 15 m from the player)
-const ringG=new THREE.RingGeometry(1.45,1.8,40),ringIG=new THREE.RingGeometry(1.1,1.25,40),ringM=new THREE.MeshBasicMaterial({color:0xf0c65a,side:THREE.DoubleSide});
+const ringG=new THREE.RingGeometry(1.45,1.8,40),ringIG=new THREE.RingGeometry(1.1,1.25,40),ringM=new THREE.MeshBasicMaterial({color:0xffb82e,side:THREE.DoubleSide});
 const WARP_T=1.5,WARP_MIN=15;
 // ---------- Last Fist (GA v0.9): a renegade Last Fist garrison in red. Soldiers arrive by drop pod, take cover, flank and throw
 // grenades. Fair on touch: every shot they fire shows as a tracer, they miss more at range and against a moving or jumping target,
@@ -2227,8 +2230,8 @@ function makeMach(type,x,z,y){const T=TYPES[type],g=new THREE.Group(),mat=M(T.co
  const e=eNew({lf:1,y,born:simT,vy:0,leap:0,type,T,g,mat,hits,legs:[],mfm:mf,mf:0,hp:T.hp,x,z,cd:1,flash:0,t:Math.random()*6,rise:1,side:Math.random()<.5?-1:1,face:Math.atan2(P.x-x,P.z-z),aim:0,cr:0,crT:0,st:T.fly?'orb':'adv',stT:.7,mzp,hh:T.size*2,k:1,see:false,seen:-99,wd:0,dep:0});
  if(!T.hv&&!T.bay)e.hdM=[hits[hits.length-1]];if(T.wk)e.wkO=1;e.tu=e.face;hits.forEach(h=>h.userData.e=e);artOn(e,[g],[mf]);E.push(e);return e}
 // a machine breaks apart: armour plates, a crisp flash of fire, dark smoke chips
-function wreck(e,fl){const T=e.T,s=T.size,big=T.hv||T.fly>1;pieces('chunk',e.x,e.y+s,e.z,fl,big?26:12,[0x3b3d45,0x1a1b20,0x8e1822,0x64121b,0xd3c8ae],big?.34:.15,big?9:6);
- if(T.bay){const a=Math.sin(e.face),c=Math.cos(e.face);for(const k of [-3.4,3.4]){pieces('chunk',e.x+a*k,e.y+s,e.z+c*k,fl,14,[0x3b3d45,0x8e1822,0x1a1b20],.45,8);burst(e.x+a*k,e.y+s,e.z+c*k,0xff9a3d,12,8)}shake(1,e.x,e.y,e.z,60)}
+function wreck(e,fl){const T=e.T,s=T.size,big=T.hv||T.fly>1;pieces('chunk',e.x,e.y+s,e.z,fl,big?26:12,[0x3b3d45,0x1a1b20,0x9e1b24,0x3a0d12,0xf3e2c8],big?.34:.15,big?9:6);
+ if(T.bay){const a=Math.sin(e.face),c=Math.cos(e.face);for(const k of [-3.4,3.4]){pieces('chunk',e.x+a*k,e.y+s,e.z+c*k,fl,14,[0x3b3d45,0x9e1b24,0x1a1b20],.45,8);burst(e.x+a*k,e.y+s,e.z+c*k,0xff9a3d,12,8)}shake(1,e.x,e.y,e.z,60)}
  burst(e.x,e.y+s,e.z,0xff9a3d,big?14:7,big?8:5);burst(e.x,e.y+s,e.z,0x2a1a14,big?10:4,big?7:4);snd('boom',big?1:.5);if(big)shake(.45,e.x,e.y+s,e.z,18)}
 // ---- spotting
 const lkO=new THREE.Vector3();
@@ -2710,7 +2713,7 @@ function bhReset(){P.stT=0;P.stI=0;P.pull=null;CORP.length=0;DRT.length=0;dirtDr
 // ---- held for a moment (the Leaper's pounce): half a second without moving or aiming, the view shakes; then nothing can hold you again for 2.5 s
 function stunP(t,imm){if(simT<(P.stI||0)||P.inv>0||PR.on||state!=='play')return false;P.stT=t;P.stI=simT+t+imm;NBS.stun++;if(SPR.on)sprEnd();if(ZM.on)zoomSet(0);banner('Pinned!',t);return true}
 // ---- what lies on the ground: corpses (for the Ravager) and the dirt the burrowers throw up; one draw call each
-const CORP=[],DRT=[],DRN=110,drG=new THREE.ConeGeometry(.5,.5,6,1),coG=new THREE.IcosahedronGeometry(.42,0),drI=batch(drG,DRN,vcM(),{col:1,lit:1}),coI=batch(coG,64,vcM(),{col:1,lit:1}),drC=[0x3d291c,0x6b4a33,0x6b4a33].map(h=>new THREE.Color(h).toArray()),coC=[0x3a2352,0x1e112b,0xefe2c6,0x7fce1c].map(h=>new THREE.Color(h).toArray());
+const CORP=[],DRT=[],DRN=110,drG=new THREE.ConeGeometry(.5,.5,6,1),coG=new THREE.IcosahedronGeometry(.42,0),drI=batch(drG,DRN,vcM(),{col:1,lit:1}),coI=batch(coG,64,vcM(),{col:1,lit:1}),drC=[0x3d291c,0x6b4a33,0x6b4a33].map(h=>new THREE.Color(h).toArray()),coC=[0x3a2352,0x1e112b,0xefe2c6,0x6cc414].map(h=>new THREE.Color(h).toArray());
 function dirt(x,y,z,s,t){if(DRT.length>=DRN)DRT.shift();const n=DRT.dn=(DRT.dn||0)+1;DRT.push({x,y,z,s,t,T:t,a:n*2.4})}
 let coK=-1;
 function dirtDraw(){let n=0;for(const d of DRT){const k=Math.min(1,(d.T-d.t)/.12+.35,d.t/.5);dbM.compose(dbP.set(d.x,d.y+.2*d.s*k,d.z),dbQ.setFromEuler(dbE.set(Math.sin(d.a)*.25,d.a,Math.cos(d.a)*.25)),dbS.set(d.s*1.5,d.s*k,d.s*1.5));drI.at(n,dbM.elements,...drC[n%3]);n++}drI.show(n);
@@ -2965,7 +2968,7 @@ let rdG=null;
 function rdUp(q){if(!rdG){const L=artB();[[-2.1,1.9,.72,-.12],[-1.05,2.45,.85,.1],[0,2.75,.92,-.05],[1.05,2.3,.84,.12],[2.1,1.8,.7,-.08]].forEach(([x,h,w,t],i)=>{L.pr(i%2?AX.O2:AX.O,[[x-w*.72,-.3],[x+w*.72,-.3],[x+w*.6,h*.6],[x+w*.2+t,h],[x-w*.35+t,h*.86],[x-w*.7,h*.5]],-.62,.62,{b:.2});L.bx(AX.G,x,h*.36,0,w*1.36,.09,1.36,{f:0})});rdG=[0,1].map(f=>artGeo([[L.L||L.a||L,ARZ]],AX.line,.045,f,0))}
  q.up=1;q.t=RDC.hold;q.g=new THREE.Mesh(rdG[0],em(0));q.g.position.set(q.x,q.y-RDC.h,q.z);q.g.rotation.y=q.a;scene.add(q.g);scene.remove(q.mk);q.mk.geometry.dispose();q.mk=null;
  for(const c of q.C)solPut(q.M,c,1);const m=q.cv=new THREE.Mesh(boxG,stoneM);m.scale.set(RDC.gap*(RDC.n-1)+1.1,RDC.h,1.1);m.position.set(q.x,q.y+RDC.h/2,q.z);m.rotation.y=q.a;m.updateMatrixWorld();obB(m);q.M.ob.push(m);DYK++;RDK++;
- snd('crack');shake(.4,q.x,q.y,q.z,18);pieces('shard',q.x,q.y+.4,q.z,q.y,14,[0x2a2533,0x4a4260,0xd8a93a],.26,6)}
+ snd('crack');shake(.4,q.x,q.y,q.z,18);pieces('shard',q.x,q.y+.4,q.z,q.y,14,[0x2a2533,0x4a4260,0xffb82e],.26,6)}
 function solPut(D,s,on){const S=D.sb;for(let j=Math.max(0,Math.floor((s.cz-s.r-2-S.z0)/LVB));j<=Math.min(S.nz-1,Math.floor((s.cz+s.r+2-S.z0)/LVB));j++)for(let i=Math.max(0,Math.floor((s.cx-s.r-2-S.x0)/LVB));i<=Math.min(S.nx-1,Math.floor((s.cx+s.r+2-S.x0)/LVB));i++){const B=S.B[j*S.nx+i];if(on)B.push(s);else{const k=B.indexOf(s);if(k>=0)B.splice(k,1)}}}
 // gone: the rocks sink away; what blocked is off at once
 function rdDrop(q,quiet){const i=RDG.indexOf(q);if(i>=0)RDG.splice(i,1);if(q.mk){scene.remove(q.mk);q.mk.geometry.dispose();q.mk=null}if(!q.up)return;q.up=0;for(const c of q.C)solPut(q.M,c,0);const k=q.M.ob.indexOf(q.cv);if(k>=0)q.M.ob.splice(k,1);DYK++;RDK++;
@@ -3022,7 +3025,7 @@ function ruinPose(e,a,dt,far,W,L,F,V){const m=a.m,t=e.t,b=e.puT>0?Math.sin(Math.
 // ---- Skywyrm: it circles you high up and lobs acid (rings show where), and every third time (every second in the second phase) it hangs still, a line and a ring show
 // its way for 1.1 s, and it dives along it. In the second phase it also reaches for you with a tendril: a thin line for 0.9 s, then it pulls you in until you are
 // 16 m away, something is between you, or 40 damage hit the tendril.
-const wyMk=new THREE.MeshBasicMaterial({color:0xff2a2a}),wyA=new THREE.Vector3(),wyB=new THREE.Vector3(),wyU=new THREE.Vector3(0,1,0),wyF=new THREE.Vector3(0,0,1),wyQ=new THREE.Quaternion(),wyD=new THREE.Vector3(),wyW=new THREE.Vector3(),tenM=M(0x7fce1c,0x2c4a08),tenDk=new THREE.MeshBasicMaterial({color:0x120919,side:THREE.BackSide}),tenG=new THREE.CylinderGeometry(.45,1,1,6,1,true);
+const wyMk=new THREE.MeshBasicMaterial({color:0xff2a2a}),wyA=new THREE.Vector3(),wyB=new THREE.Vector3(),wyU=new THREE.Vector3(0,1,0),wyF=new THREE.Vector3(0,0,1),wyQ=new THREE.Quaternion(),wyD=new THREE.Vector3(),wyW=new THREE.Vector3(),tenM=M(0x6cc414,0x23400a),tenDk=new THREE.MeshBasicMaterial({color:0x120919,side:THREE.BackSide}),tenG=new THREE.CylinderGeometry(.45,1,1,6,1,true);
 // (its end stops 0.9 m short of you, so it never fills the view)
 function wyLine(m,a,b,w){wyD.copy(b).sub(a);const L0=wyD.length()||1,L=Math.max(.5,L0-.9);wyD.multiplyScalar(L/L0);m.position.copy(a).addScaledVector(wyD,.5);m.quaternion.setFromUnitVectors(wyU,wyD.divideScalar(L));m.scale.set(w,L,w)}
 const wyChest=o=>o.set(P.x,P.y+P.eh*.45,P.z),wyHead=(e,o)=>o.set(e.x,e.y+e.T.size,e.z);
@@ -3045,7 +3048,7 @@ function wyrmL(e,dt){const C=NBB.wyrm,s=e.T.size,p=e.ph?1:0,T=C.ten;if(e.a0==nul
  if(e.st==='tl'){e.stT-=dt;hov();e.wd=.6;wyLine(e.wl,wyHead(e,wyA),wyChest(wyB),.035);
   if(e.stT<=0){wyOff(e);if(e.see&&d<T.brk-1&&P.hp>0&&airLine(e.x,e.y+s,e.z,P.x,pyH(1),P.z)){e.st='pull';e.stT=T.t;e.tH=T.hp;P.pull=e;NBT.tenOn++;snd('screech',.7);const o=new THREE.Mesh(tenG,tenM),k=new THREE.Mesh(tenG,tenDk);scene.add(o,k);e.tn=[o,k]}else{e.st='orb';NBT.tenOut++}e.cd=Math.max(e.cd,1)}return}
  if(e.st==='pull'){e.stT-=dt;hov();e.wd=.8;wyHead(e,wyA);wyChest(wyB);wyLine(e.tn[0],wyA,wyB,.09);wyLine(e.tn[1],wyA,wyB,.13);
-  let why='';if(e.tH<=0){why='tenCut';burst(P.x,P.y+1.2,P.z,0x7fce1c,10,6)}else if(d>T.brk||!airLine(e.x,e.y+s,e.z,P.x,pyH(1),P.z))why='tenOut';else if(e.stT<=0||P.hp<=0||d<2.6)why='tenEnd';
+  let why='';if(e.tH<=0){why='tenCut';burst(P.x,P.y+1.2,P.z,0x6cc414,10,6)}else if(d>T.brk||!airLine(e.x,e.y+s,e.z,P.x,pyH(1),P.z))why='tenOut';else if(e.stT<=0||P.hp<=0||d<2.6)why='tenEnd';
   if(why){NBT[why]++;wyOff(e);e.st='orb';e.tC=T.cd;e.cd=Math.max(e.cd,1.2)}return}
  // circling
  e.st='orb';e.wd=0;e.a0+=e.dr*C.w*(p?1.25:1)*dt;if((e.otT=(e.otT||0)-dt)<=0||!e.ot){e.otT=.15;const x=P.x+Math.cos(e.a0)*C.R,z=P.z+Math.sin(e.a0)*C.R,A=flyClip(x,P.y+C.H+Math.sin(simT*.8),z,1.6),B=A[3]<11?flyClip(x,P.y+3,z,1.6):A;e.ot=Math.hypot(B[0]-P.x,B[2]-P.z)>Math.hypot(A[0]-P.x,A[2]-P.z)+1?B:A;
@@ -3105,7 +3108,7 @@ function deathFx(e){const T=e.T,x=e.x,z=e.z,y=e.y,fl=floorL(x,z,y+.2),big=T.boss
  if(T.mach){wreck(e,fl);return}
  if(e.lf){unmark(e);artShow(e.a,0);e.mfm.visible=false;e.mat.emissive.setHex(0);let sl=BODM.findIndex((_,i)=>!BOD.some(b=>b.sl===i));if(sl<0){const b=BOD.shift();scene.remove(b.g);sl=b.sl}
   scene.add(e.g);e.g.rotation.order='YXZ';e.g.position.set(x,y,z);BOD.push({g:e.g,y,fl,vy:0,t:0,sl,big,d:Math.random()<.5?-1:1});if(big){burst(x,y+2.4,z,0xff9a3d,16,9);burst(x,y+2.4,z,0x2a1a14,12,8);snd('boom');shake(.7,x,y,z,26)}return}
- if(e.ax){pieces('shard',x,y+T.size,z,fl,big?70:T.size>1?22:T.size>.6?14:9,[0x2a2533,0x4a4260,0xd8a93a],big?.42:T.size*.2,big?11:7);if(big){snd('boom');shake(.7,x,y,z,26)}return}
+ if(e.ax){pieces('shard',x,y+T.size,z,fl,big?70:T.size>1?22:T.size>.6?14:9,[0x2a2533,0x4a4260,0xffb82e],big?.42:T.size*.2,big?11:7);if(big){snd('boom');shake(.7,x,y,z,26)}return}
  pieces('chunk',x,y+T.size,z,fl,big?60:e.type==='spitter'?11:T.size>1?20:T.size>.6?11:8,[T.col,T.col,0x2a1838,0xf0ff4a],big?.42:T.size*.24,big?10:6);if(!T.fly||y-fl<2)splat(x,fl,z,big?4.5:T.size*2);if(big){snd('boom');shake(.7,x,y,z,26)}}
 function updateFeel(dt){for(const k in DB){const B=DB[k],b=B.b;if(!B.a.length){if(b.n)b.show(0);continue}
   B.a=B.a.filter(p=>(p.t-=dt)>0);let i=0;for(const p of B.a){p.vy-=20*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const r=Math.min(p.sx,p.sz)*.6;if(p.y<p.fl+r&&p.vy<0){p.y=p.fl+r;p.vy*=-.3;p.vx*=.55;p.vz*=.55;p.w*=.4;if(Math.abs(p.vy)<1)p.vy=0}p.rx+=p.w*dt;p.ry+=p.w*.7*dt;
@@ -3211,8 +3214,9 @@ function upTick(dt){if(P.inv>0)P.inv-=dt;if(P.adr>0)P.adr-=dt;if(P.grd>0)P.grd-=
 // The loadout (`LOOK`) is one small object of numbers, described in NOTES.md: {v:1,a:[helmet,chest,shoulders,arms,legs,back],c:[primary,secondary,trim,visor],w:camo,e:emblem}.
 // Every number is a place in a list below; new things go at the END of a list, so a saved or received loadout never changes its meaning.
 const CUSL=[['h','Helmet'],['c','Chest'],['s','Shoulders'],['a','Arms'],['l','Legs'],['b','Back']];
-const CUC=[['Gunmetal',0x59636f],['Black',0x23262d],['White',0xe9edf2],['Sand',0xc9ac78],['Olive',0x6d7440],['Forest',0x2f5d3a],['Navy',0x25407a],['Steel blue',0x5580a6],['Sky blue',0x3d8bff],['Red',0xc92f35],['Orange',0xf07c22],['Gold',0xe2ae32],['Purple',0x7446b0],['Teal',0x1f958f],['Rust',0x99492a],['Bone',0xded2b4],['Dark red',0x7c1c24],['Ash',0x9a968e],['Plum',0x5b3264],['Obsidian',0x2f2c4c],['Brass',0xab843e],['Deep sea',0x2a6272],['Pale blue',0xb7cbd6],['Ember',0xdf521b]];
-const LOOK0=()=>({v:1,a:[0,0,0,0,0,0],c:[1,16,15,22],w:0,e:0});
+// the factions' colours are the RTS's (src/render/core.js, PALETTE oath, thrum, gold): main, light, hull
+const CUC=[['Gunmetal',0x59636f],['Black',0x23262d],['White',0xe9edf2],['Sand',0xc9ac78],['Olive',0x6d7440],['Forest',0x2f5d3a],['Navy',0x25407a],['Steel blue',0x5580a6],['Sky blue',0x3d8bff],['Red',0xc92f35],['Orange',0xf07c22],['Gold',0xe2ae32],['Purple',0x7446b0],['Teal',0x1f958f],['Rust',0x99492a],['Bone',0xded2b4],['Dark red',0x7c1c24],['Ash',0x9a968e],['Plum',0x5b3264],['Obsidian',0x2f2c4c],['Brass',0xab843e],['Deep sea',0x2a6272],['Pale blue',0xb7cbd6],['Ember',0xdf521b],['Oath red',0x9e1b24]];
+const LOOK0=()=>({v:1,a:[0,0,0,0,0,0],c:[1,24,15,22],w:0,e:0});
 // any object into a sound loadout (a saved one, later another player's): a number that isn't in its list becomes the starter's
 function cuClean(o){const L=LOOK0(),ok=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;if(!o||typeof o!=='object')return L;
  for(const [k,n] of [['a',CUS.length],['c',CUC.length]])if(Array.isArray(o[k]))L[k]=L[k].map((d,i)=>ok(o[k][i],n)?o[k][i]:d);if(ok(o.w,CUW.length))L.w=o.w;if(ok(o.e,CUE.length))L.e=o.e;return L}
@@ -4103,7 +4107,7 @@ for(const [id,q] of Object.entries({veteran:[2500,CUS[2].q[1],'total kills','2,5
  hunter:qB('kill the Brood Queen, the Ruinmaw and the Skywyrm','queen','ruinmaw','skywyrm'),shard:qB('kill the Sovereign and the Worldbreaker','sovereign','worldbreaker'),turncoat:qB('kill the Titan and the Leviathan','titan','leviathan'),revenant:[1,()=>STAT.ls,'runs','reach wave 15 in a run where Last Stand saved you'],
   ashwalker:qW(15,'outpost'),magma:qW(15,'rift'),tidebreaker:qW(15,'ruins'),highwire:qW(15,'spire'),lockdown:qW(15,'arcology'),stormcaller:qW(15,'isle'),cliffborn:qW(15,'cliff'),oathguard:qW(25),
   gildset:[21,()=>CUS.filter(S=>S.id!=='gildset'&&cuOpen(S)).length,'armour sets unlocked','unlock every other armour set']}))cuSet(id).q=q;
-[[1,16,15,22],[14,0,11,13],[6,0,11,10],[4,3,14,11]].forEach((c,i)=>{CUS[i].cs=c}); // each set's own colours (the newer sets carry theirs)
+[[1,24,15,22],[14,0,11,13],[6,0,11,10],[4,3,14,11]].forEach((c,i)=>{CUS[i].cs=c}); // each set's own colours (the newer sets carry theirs)
 const cuOpen=it=>!it.q||it.q[1]()>=it.q[0],cuProg=it=>`${Math.min(it.q[1](),it.q[0]).toLocaleString('en-US')} / ${it.q[0].toLocaleString('en-US')} ${it.q[2]}`;
 // ---- weapon camos: flat shapes on a tile 100 wide that repeats, drawn once when first needed. col: how the body, the dark parts and the light parts take it
 const cuRn=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -4724,7 +4728,7 @@ function hurtEnemy(e,d,pt,shMul,soft){if(e.py)return pylHurt(e,d,pt,shMul,soft);
  if(e.shMax){e.shT=0;if(e.sh>0){const m=(shMul||1)*brk,a=Math.min(e.sh,d*m);e.sh-=a;d-=a/m;shD=a;runDmg(a);spark(pt);if(d<=1e-4){if(DSRC)hitFx(e,pt,shD,0,false,soft);HEADQ=false;return}}}
  if(e.st==='pull'&&e.T.long&&pt)tenHurt(e,d,pt);
  {const sc=e.sac?sacHit(e,pt):e.wkO&&weakHit(e,pt);if(sc)d*=BSS.sac,e.sac?BST.sac++:NBS.weak++,weak=true;else if(e.T.arm)d*=(DSRC==='gauss'||DSRC==='breacher'?e.T.ap:e.T.arm)*(e.lf?brk:1)} // (GA v0.9) the Titan's armour: the Gauss Rifle and the Breacher go through it
- if(DSRC)hitFx(e,pt,shD,Math.min(d,e.hp),weak,soft);runDmg(Math.min(d,e.hp));e.hp-=d;if(e.T.tgt)e.hp=e.T.hp;burst(pt.x,pt.y,pt.z,e.T.col,3,4);if(e.ax)burst(pt.x,pt.y,pt.z,0xd9c27a,1,4);
+ if(DSRC)hitFx(e,pt,shD,Math.min(d,e.hp),weak,soft);runDmg(Math.min(d,e.hp));e.hp-=d;if(e.T.tgt)e.hp=e.T.hp;burst(pt.x,pt.y,pt.z,e.T.col,3,4);if(e.ax)burst(pt.x,pt.y,pt.z,0xffb82e,1,4);
  if(e.hp<=0){dropEnemy(e);deathFx(e);if(isBh(e)){if(e.T.act)bhClean(e);bhDeath(e);bhFall(e)}P.kills++;RUN.kills[e.type]=(RUN.kills[e.type]||0)+1;statKill(e,HEADQ);if(EQ[DSRC])RUN.eqK[DSRC]=(RUN.eqK[DSRC]||0)+1;if(DSRC)killFx(e);else snd('kill');earn(e,HEADQ);upKill(e)}HEADQ=false}
 // what the crosshair is on: the first enemy or cover along the centre ray, and on touch
 // the aim assist (an enemy within a small angle, nearer than any cover in the way)
@@ -5300,7 +5304,7 @@ function cuInitH(){cuH=new THREE.Scene();cuHC=new THREE.PerspectiveCamera(34,1,.
  cuGS=new THREE.Scene();cuGC=new THREE.PerspectiveCamera(9.6,1,.05,20);{const q=GM.rifle.clone(),l=new THREE.DirectionalLight(0xffffff,.62);q.visible=true;cuGS.fog=cuFog;l.position.set(-3,5,2);cuGS.add(new THREE.HemisphereLight(0xffffff,0x8a909c,.78),l,q);cuGC.position.set(-3,1.05,-.72);cuGC.lookAt(0,-.045,-.22)}}
 function cuHand(cv,o,w,h){const F=cuFp(o.a[3]);cuHA.forEach((m,i)=>m.geometry=cuUse(F[i],o.c));cuSnap(cv,cuH,cuHC,w,h)}
 // ---- its screen
-const CUCN=['Primary','Secondary','Trim','Visor'],cuHex=i=>'#'+CUC[i][1].toString(16).padStart(6,'0'),CUSC=[['Red Oath',[1,16,15,22]],['Factory',[0,7,8,10]],['Desert',[3,4,14,13]],['Night',[1,6,12,9]],['Arctic',[2,7,10,8]],['Rust',[14,0,11,13]]]; // the colour slots; the ready-made schemes
+const CUCN=['Primary','Secondary','Trim','Visor'],cuHex=i=>'#'+CUC[i][1].toString(16).padStart(6,'0'),CUSC=[['Red Oath',[1,24,15,22]],['Factory',[0,7,8,10]],['Desert',[3,4,14,13]],['Night',[1,6,12,9]],['Arctic',[2,7,10,8]],['Rust',[14,0,11,13]]]; // the colour slots; the ready-made schemes
 const CUDI='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 3v4h4V6zm6 8v4h4v-4zm-2.5-3.500v3h3v-3z"/></svg>';
 // four different colours, and never the same four again
 const cuRandom=old=>{for(;;){const a=CUC.map((_,i)=>i),c=[0,0,0,0].map(()=>a.splice(Math.random()*a.length|0,1)[0]);if(c.join()!==old.join())return c}};
