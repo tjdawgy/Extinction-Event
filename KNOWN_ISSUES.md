@@ -2,6 +2,17 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## Smaller-step balance fixes, Frontier's draws (v3.28, batch 9e): docs/BALANCE_AUDIT.md section 33, docs/AI_SEARCH.md "9e"
+- **Switch:** `REWORK.b9e` (on by default; Test Range "Batch 9e balance"; needs b9d); off = v3.27 exactly.
+- **Met:** every faction 45-55% overall (54 / 49 / 47), Last Fist 39% of the matches under 8:00, Classic rushes.
+- **Open (missed after the two allowed rounds, 1,184 matches):**
+  - The Axiarchs on Classic 72% and on Rift Canyon 33% (bar 35-65). Last Fist on the Citadel (65) and Bloomhost on Classic (35) are at the edge.
+  - Frontier draws 18% (bar 10): the Stage 3 bonus never applies, because the HQs stay shielded by buildings nobody clears (25 of 26 draws end with both at full health). It needs a rule, not a number.
+DIFFLINE
+- **Flags:** Last Fist wins 62% after 12:00; the Gnatcloud is in 17% of Bloomhost's matches (32% of those over 16:00).
+BALLINE
+- **Not verified on a real iPhone.**
+
 ## The wider view, the blinding Gnatcloud, varied openings, the balance follow-up (v3.27, batch 9d): docs/BALANCE_AUDIT.md section 32, docs/AI_SEARCH.md "9d"
 - **Switch:** `REWORK.b9d` (on by default; Test Range "Batch 9d"); off = v3.26 exactly. The view and layout have no switch.
 - **Open (missed after the two allowed rounds, 1,184 matches):**

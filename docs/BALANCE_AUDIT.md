@@ -2363,3 +2363,100 @@ Marine's health, or the Skitterling half way back; Three-Lane pulls the other wa
 | Axiarchs | 75% (65-83) | 83% (73-89) |
 
 14 of 15 personalities in order. The Axiarch Trickster was not (50% / 56%), so it was played again on 128 fresh seeds (audit/logs-p1/b9d/ladder-trickster): Hard beats Normal 47% (35-59), Normal beats Easy 66% (53-76). A real miss, not luck; left as it is, since no change is allowed after round 2.
+
+## 33. Batch 9e: smaller-step balance fixes, Frontier's draws (v3.28)
+
+One switch, `REWORK.b9e` (src/sim/rework-9e.js, `B9E` holds every number, over `B9D`; `AI9E` in src/sim/ai-roster.js the refreshed personality).
+Off: v3.27 exactly (FPS_V327, FP_V327). It acts only with b9d on. Tools: why9e.js (one faction by map, length and opening), try9e.sh (a trial),
+refresh9e.js (the refresh searches), diag9c.js, report9c.js, ladder9c.js. Logs: audit/logs-p1/b9e/ (r1, r2: the two rounds; try: the sizing trials).
+**Round 2 is what ships; no numbers changed after it.**
+
+### 33.1 Why the Axiarchs were strong on Classic and Shattered Isles, weak on Three-Lane (diagnosis, v3.27's logs)
+
+- **The first Shardling wave.** It sets out at 1:49 on Classic. The Axiarchs won 92% of the matches that ended before 6:00 (Classic 91% of 34,
+  Shattered Isles 95% of 21) and 45 to 46% after 12:00. Shardlings were 56% of their early spending and did 288 damage to buildings per 100 spent on
+  Classic and 254 on Shattered Isles, against 46 on Three-Lane.
+- **Three-Lane has no such finish:** 13 of 100 matches ended before 8:00. The enemy took more nodes (11.2 against 6.4 in ten minutes) and had the
+  larger army (2,023 against 1,544), and Riftstalkers, a fifth of the Axiarchs' spending there, traded badly.
+- **Round 1's logs added the Astral Marksman:** 31% of their spending on Classic and 24% on Shattered Isles, 8 to 10% on Frontier and Three-Lane.
+  The Riftstalker is the other way round: 7 and 9%, 20 to 22%.
+
+### 33.2 The changes
+
+| | v3.27 | round 1 | round 2 (ships) | why |
+|---|---|---|---|---|
+| Skitterling health / damage | 72 / 8 | 64 / 7 | 64 / 7 | half of 9d's jump back |
+| Marine, Skitterling, Shardling v buildings | 1.5 | 1.2 | 1.02 | early rushes: half back, then a smaller step |
+| HQ gun, tier 1, damage | 2 | 5 | 5 | half of 9d's cut back |
+| Frontier, Stage 3: extra damage to both HQs | 25% | 75% | 75% | draws |
+| Leviathan price | 480/240 | 410/205 | 410/205 | poor value |
+| Voidcarrier price | 360/170 | 306/145 | 306/145 | poor value |
+| Shardling training time | 5 s | 5.75 s | 6.6 s | the first wave (33.1); round 1's one Axiarch change |
+| Marine training time | 4 s | 4 s | 3.4 s | Last Fist loses the short matches |
+| Last Fist Turret, tier 1, damage | 17 | 17 | 19.5 | the same |
+| Sniper damage | 54 | 54 | 47 | its best late unit; Last Fist won 60% on the Citadel |
+| Astral Marksman damage | 74 | 74 | 63 | strong where the Axiarchs are |
+| Riftstalker damage | 23 | 23 | 26 | used where the Axiarchs are weak |
+
+AI: the Gnatcloud (33.5) and Last Fist's Turtle (docs/AI_SEARCH.md "9e").
+
+**Tried and left out:** Shardling shields, damage or health instead of training time (300 matches each: the Axiarchs 76, 72, 76% on Classic, 69, 61, 63% on
+Shattered Isles; training time 74 and 57%); siege weapons 15% stronger against buildings, for Frontier's draws (22 of 148 against 24: no use).
+
+### 33.3 Results
+
+Hard v Hard, all 8 maps, both sides, 2 matches per pairing per map; a draw counts half; 95% intervals.
+
+| | v3.27 | Round 1 (1,184) | Round 2 (1,184) | target |
+|---|---|---|---|---|
+| Last Fist | **43%** | 48% (45-52) | 54% (50-57) | 45-55 |
+| Bloomhost | 52% | 49% (45-53) | 49% (46-53) | 45-55 |
+| Axiarchs | **56%** | 53% (49-56) | 47% (43-50) | 45-55 |
+| Last Fist v Bloomhost | 43% | 51% (46-56) | 54% (49-58) | |
+| Last Fist v Axiarchs | 43% | 46% (41-50) | 54% (49-58) | |
+| Bloomhost v Axiarchs | 45% | 50% (44-55) | 53% (47-58) | |
+| Last Fist, matches under 8:00 | **16%** | **23% (17-31)** | 39% (30-48) | 35 or more |
+| Draws, all maps | | 3% | 3% (2-4) | |
+
+By map, round 2 (round 1's figure after it; bold: outside 35-65%, or draws over 10%):
+
+| | Last Fist | Bloomhost | Axiarchs | draws |
+|---|---|---|---|---|
+| Classic | 42% (33-52); **32** | 35% (26-46); 42 | **72% (62-79)**; **76** | 1%; 1 |
+| Two-Lane | 43% (34-52); **29** | 52% (42-62); 63 | 56% (46-65); 62 | 0%; 1 |
+| Three-Lane | 52% (43-61); 56 | 58% (48-68); 55 | 41% (32-51); 40 | 1%; 0 |
+| Rift Canyon | 59% (50-68); 61 | 58% (48-68); 44 | **33% (25-43)**; 43 | 0%; 0 |
+| Shattered Isles | 55% (45-64); 43 | 46% (36-56); 52 | 49% (39-58); 56 | 2%; 1 |
+| The Citadel | 65% (55-73); 60 | 41% (31-51); 39 | 42% (33-52); 49 | 0%; 0 |
+| Dust Basin | 59% (49-68); 51 | 49% (39-59); 48 | 42% (32-51); 51 | 2%; 2 |
+| Frontier | 55% (45-64); 54 | 55% (45-65); 51 | 41% (31-50); 45 | **18% (12-24)**; **16** |
+
+RUSHTEXT
+
+**Missed:**
+- **The Axiarchs on Classic, 72%.** They win there at every length (87% before 6:00, 70% from 12:00 to 16:00). Six Axiarch changes were tried on it and moved it by 5 points at most
+  within the 15% rule; what fixes Classic alone costs them the big maps, where they are already the weakest.
+- **The Axiarchs on Rift Canyon, 33%** (bar 35; 43% in round 1): round 2's price for Classic and Shattered Isles.
+- **Frontier's draws, 18%** (27 of 148 in v3.27, 24 in round 1, 26 in round 2). The Stage 3 bonus cannot help: in 25 of the 26 both HQs ended at full health.
+  An HQ takes no damage while another building of its base stands, and it is those buildings nobody clears. One side usually has far the larger army (up to 11,000
+  against 3,300) and does not finish.
+
+**Next levers (for the owner, not done):** Frontier: let Stage 3 drop the HQ shield, or make every base building take the bonus (a rule, not a number);
+or the AI's last attack from 25:00 when it is far ahead. Classic: a longer walk or a stronger tier 1 HQ gun on Classic alone, since no unit number separates it from Rift Canyon.
+
+### 33.4 Easy < Normal < Hard
+
+LADDERTEXT
+
+### 33.5 The Gnatcloud in the AI's hands
+
+A Bloomhost AI wants one Gnatcloud when it knows of one long gun (reach 200 or more; an Artillery counts as two) or two Turrets or bunkers, two when it knows of two or four,
+and remembers for 180 s (`clouds9e`). It then takes Swarm Bloom at its Bloomspire (`gnatPath9e`) and replaces a lost cloud only after 150 s (in round 1 at once: 11 a side).
+
+| | before | round 1 | round 2 |
+|---|---|---|---|
+| Bloomhost sides that built one | 5% | 14% | 17% |
+| the same in matches over 16:00 | | 33% | 32% |
+| built, by a side that built any | | 11.3 | 6.8 |
+
+It is still a late unit: a Bloomspire stood in 38% of sides' matches (68% over 16:00), and most matches end first.

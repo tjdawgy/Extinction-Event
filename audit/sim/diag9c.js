@@ -2,7 +2,7 @@
 //   node audit/sim/diag9c.js rr      every new Hard personality against every one of the other two factions on all eight maps, with the counters of
 //                                    diag9c-inst.js (--both: both seats, 1,184 matches, the rounds' check; without: one seat, alternating, 592)
 //   node audit/sim/diag9c.js none    the rr matches of one seat again with one side never building a signature building (--n matches a faction)
-//   node audit/sim/diag9c.js rush    the scripted rushes (rush9c.js) against the 12 greedy openers and the 2 defensive ones, --maps all|a,b
+//   node audit/sim/diag9c.js rush  [--times n: n times, fresh seeds]    the scripted rushes (rush9c.js) against the 12 greedy openers and the 2 defensive ones, --maps all|a,b
 //   node audit/sim/diag9c.js same    the counters change nothing: 6 matches with and without them
 //   [--out DIR] [--hours 1.9] [--rw k=v,…] [--has faction] [--top n] [--maps a,b: rr on these maps only (batch 9e)]   (batch 9d; EE_CODE='js' in the environment tries settings)
 const fs = require('fs'), path = require('path'), { runJobs } = require('./farm');
@@ -22,7 +22,7 @@ const PARTS = {
   none() { const n = +arg('n', 96), J = shuffle(rr(false)), out = []; for (const f of FA) out.push(...J.filter(j => j.f.includes(f)).slice(0, n).map(j => ({ ...j, tag: `none:${f}|${j.tag}`, sig: j.f.map(x => x === f ? 'none' : null) }))); return out; },
   rush() {
     const J = [], maps = arg('maps', 'all') === 'all' ? MAPS : arg('maps').split(','); let k = 0;
-    for (const m of maps) for (const f of FA) for (const [set, kind] of [[GREEDY, 'greedy'], [FORT, 'fort']]) for (const g of Object.keys(set)) for (const w of set[g]) { k++; const me = k % 2; J.push(job(m, [f, 'combined'], [g, kind === 'greedy' && RW.b9d !== false ? w + ':greedy' : w], me, 1700000 + k, `${f}>${g}:${w}:${m}`, { kind, maxT: 1200, bot: { s: me } })); }
+    for (let q = 0; q < +arg('times', 1); q++) for (const m of maps) for (const f of FA) for (const [set, kind] of [[GREEDY, 'greedy'], [FORT, 'fort']]) for (const g of Object.keys(set)) for (const w of set[g]) { k++; const me = (k + q) % 2; J.push(job(m, [f, 'combined'], [g, kind === 'greedy' && RW.b9d !== false ? w + ':greedy' : w], me, 1700000 + k, `${f}>${g}:${w}:${m}${q ? ':' + q : ''}`, { kind, maxT: 1200, bot: { s: me } })); }
     return shuffle(J);
   },
 };
