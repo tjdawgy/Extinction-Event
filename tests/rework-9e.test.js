@@ -39,4 +39,6 @@ test('the Bloomhost AI wants one or two Gnatclouds against long guns or several 
   assert.strictEqual(S.gnatPath9e(mk(true), 0, see('artillery', 1)), true); assert.strictEqual(S.gnatPath9e(mk(false), 0, see('artillery', 1)), false);
   const h = mk(true), sc = { gnatcloud: 1, razor6: 3 }, ty = ['razor6', 'gnatcloud']; S.gnat9e(h, 0, sc, ty, see('artillery', 1)); assert.ok(sc.gnatcloud > sc.razor6);
   S.spawnUnit(h, 0, 'gnatcloud', 300, 0); S.gnat9e(h, 0, sc, ty, see('artillery', 1)); assert.ok(sc.gnatcloud < sc.razor6, 'it has the one it wanted');
+  h.ents = h.ents.filter(e => e.type !== 'gnatcloud'); S.gnat9e(h, 0, sc, ty, see('artillery', 1)); assert.ok(sc.gnatcloud < sc.razor6, 'a lost one is not replaced at once');
+  h.t += K.again + 1; S.gnat9e(h, 0, sc, ty, see('artillery', 1)); assert.ok(sc.gnatcloud > sc.razor6, 'but later');
 });

@@ -11778,7 +11778,7 @@ const B9E = {
   vsB: { rifle: 1.2, claw: 1.2, blade: 1.2 },    // 1.5 each: half of 9d's step back
   hqGun: [0, 5, 48, 54],                         // 2 at tier 1
   turretGun: {}, bTime: {}, bHp: {}, sig: {},
-  ai: { gnat: { far: 200, one: 2, two: 5, guns: 2, guns2: 4, keep: 180 } }, // far: a long gun's reach (or a dead zone: Artillery); one, two: how many it must know of for one and for two clouds (an Artillery counts as two); guns: the same in Turrets and bunkers; keep: s it remembers
+  ai: { gnat: { far: 200, one: 2, two: 5, guns: 2, guns2: 4, keep: 180, again: 150 } }, // far: a long gun's reach (or a dead zone: Artillery); one, two: how many it must know of for one and for two clouds (an Artillery counts as two); guns: the same in Turrets and bunkers; keep: s it remembers; again: s before it replaces a lost one (round 1: at once, 11 a side)
 };
 REWORK.b9e = true; RW_KEYS.push('b9e');
 const rwB9e = g => !!(g && g.rw && g.rw.b9e && g.rw.b9d);
@@ -11799,10 +11799,14 @@ function clouds9e(g, s, theirs) {
 }
 // Its Bloomspire takes Swarm Bloom, which grows them, when it wants one as the path is picked (aiPickPath)
 const gnatPath9e = (g, s, theirs) => rwB9e(g) && clouds9e(g, s, theirs) > 0;
-// Its next unit is one while it has fewer than it wants; never more than it wants (aiUpdate, after every other score)
+// Its next unit is one while it has fewer than it wants; never more than it wants (aiUpdate, after every other score). side.gh9: [the most it
+// had since, when it last had them]: a lost one is replaced only K.again s later
 function gnat9e(g, s, sc, types, theirs) {
   if (!rwB9e(g) || !types.includes('gnatcloud')) return;
-  sc.gnatcloud = unitCount(g, s, 'gnatcloud') < clouds9e(g, s, theirs) ? Math.max(...types.map(t => sc[t])) + 0.2 : 0.05;
+  const side = g.sides[s], n = unitCount(g, s, 'gnatcloud'), want = clouds9e(g, s, theirs);
+  if (n && !(side.gh9 && n < side.gh9[0] && g.t - side.gh9[1] < B9E.ai.gnat.again)) side.gh9 = [n, Math.round(g.t)];
+  const had = side.gh9 && g.t - side.gh9[1] < B9E.ai.gnat.again ? side.gh9[0] : 0;
+  sc.gnatcloud = Math.max(n, had) < want ? Math.max(...types.map(t => sc[t])) + 0.2 : 0.05;
 }
 /* ---------- Batch 9a (v3.20), step 2: the AI's dials (docs/AI_SEARCH.md) ----------
    Everything that makes one AI player play unlike another, as one flat set of named settings: dialsOf(kind, difficulty) is today's AI
