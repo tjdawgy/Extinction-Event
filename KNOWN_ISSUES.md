@@ -6,6 +6,7 @@ Issues found during testing that are deliberately deferred. Each lists the step 
 - **No switch, no SIM change:** every fingerprint is as v3.28.
 - **Open:** Thrum green and the Axiarchs' Gold are easy to tell apart with normal sight but nearly the same hue for red-green colour-blind players (colour difference about 35 with normal sight, 2 to 9 simulated). They meet only as the two factions' own colours; any other choice on the Colour button avoids it.
 - **Kept on purpose:** the Test Range and the spectate menu keep Blue and Red by default; older docs and notes keep the names Last Fist and Bloomhost.
+- **Tests:** `npm test` 1,024/1,024, `npm run test:slow` 70/70.
 - **Not verified on a real iPhone:** Oath red outdoors at low brightness, Thrum green next to the health bars, the bone line on small units.
 
 ## Smaller-step balance fixes, Frontier's draws (v3.28, batch 9e): docs/BALANCE_AUDIT.md section 33, docs/AI_SEARCH.md "9e"
