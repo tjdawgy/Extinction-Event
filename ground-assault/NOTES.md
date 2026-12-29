@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.25.1**
+Version: **GA v0.26**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -387,6 +387,124 @@ is the same as testing at once: 300 random door sets, the sliced test against GA
 as before; a handful of slices measured 1-4 ms headless, and every one of those was a single 256-node step taking
 that long, which is a garbage-collection pause landing in the slice (the step itself is microseconds: a bare loop
 timed the same way shows the same rare spikes).
+
+## The Clinic (GA v0.26)
+The white hospital of the campaign's "The Lunch" as a normal map: `MAPDEF.clinic`, its globals before "spawn spots on a levelled map". Later the first mission
+plays on it, so **these rooms stay where they are**. No story, no civilians, no mission logic yet; no armour set.
+
+**Coordinates.** The plan is in metres, x west to east 0-75, z north to south 0-42 (the lawn to 56). The game's world is the plan minus (37.5, 21): `X = x - 37.5`,
+`Z = z - 21`. Floors at y 0, 5 and 10; rooms are 4.6 m high. In the generator every helper (`at`, `wl`, `bx`, `inv`, `pt`, `pic`) takes plan numbers.
+
+| Zone (`CLZ`) | Room | x | z |
+|---|---|---|---|
+| 0 | Ambulance bay (roll-up door in the west wall, the ambulance) | 0-19 | 0-14 |
+| 1 | Pharmacy (counter with a shutter to the corridor) | 19-36 | 0-14 |
+| 2 | Break room (the birthday) | 36-54 | 0-14 |
+| 3 | Stair B, ground | 54-75 | 0-14 |
+| 4, 5, 6 | Ground corridor, west, middle, east | 0-75 | 14-22 |
+| 7 | Tithe hall | 0-23 | 22-42 |
+| 8 | Lobby (reception desk, Stair A) | 23-55 | 22-42 |
+| 9 | Waiting room (children's corner in the southeast) | 55-75 | 22-42 |
+| 10 | Ward 1 | 0-25 | 0-14 |
+| 11 | Gideon's room (one bed, a rug, a desk, books) | 25-42 | 0-14 |
+| 12 | Supply room | 42-54 | 0-14 |
+| 13 | Stair B, second floor, and the closet west of it (x 54-58) | 54-75 | 0-14 |
+| 14, 15, 16 | Second corridor | 0-75 | 14-22 |
+| 17 | Ward 2 (Stair C's foot in its southwest) | 0-23 | 22-42 |
+| 18 | Second-floor balcony | 23-55 | 22-42 |
+| 19 | Surgery (glass north and west walls) | 55-75 | 22-42 |
+| 20 | THE COLD ROOM (locked cabinet at 1, 1.2) | 0-33 | 0-18 |
+| 21 | Label room | 33-54 | 0-14 |
+| 22 | Stair B, third floor | 54-75 | 0-14 |
+| 23, 29, 24, 25 | Third corridor: before the freight room, the link, middle, east | 0-23, 23-33, 33-55, 55-75 | 18-26, 18-22, 14-22, 14-22 |
+| 26 | Freight lift room (lift doors in the west wall at z 30.2, Stair C's top) | 0-23 | 26-42 |
+| 27 | Third-floor balcony | 23-55 | 22-42 |
+| 28 | Records room (tight corners) | 55-75 | 22-42 |
+| 30 / 31 | The lawn / everything outside the hedges | 0-75 | 42-56 |
+
+The opening over the lobby is x 28-50, z 25-37 on both upper floors (a metre narrower than planned, so the widest bodies can walk right round the balconies), the
+skylight above it at y 15 with panes missing, where flyers and pods come in.
+
+**Doors** (gaps in the walls, no leaves; every one 3.5 m or wider):
+
+| Floor | In the wall | Gaps |
+|---|---|---|
+| Ground | north row to corridor, z 14 | bay x 10-15, pharmacy 29-33 (and the counter window 20.5-27), break room 43-48, Stair B 55-60 and 66-71 |
+| Ground | corridor to south row, z 22 | Tithe hall x 7-12, lobby arches 25-33 and 45-53, waiting room 62-67 |
+| Ground | between rooms | x 19 z 5-9, x 36 z 4-8, x 54 z 8-12; Tithe hall to lobby x 23 z 30-35; lobby to waiting room x 55 z 24-28 and 34-39 |
+| Ground | to the lawn, z 42 | front doors x 36-42 (glass beside them), side doors x 8-12.5 and 62-66.5 |
+| Second | z 14 | Ward 1 x 3-8 and 17-22, Gideon 31-35, supply 46-50, closet 54.3-57.9, Stair B 70-74 |
+| Second | others | Ward 2 z 22 x 12-17 and x 23 z 27-32; x 25 z 4-9, x 42 z 4-8, x 54 z 8-12; surgery z 22 x 63-68 and x 55 z 27-32 |
+| Third | cold room | z 18 x 14-19 (corridor), x 33 z 5-10 (label room) |
+| Third | others | label room z 14 x 41-46; Stair B z 14 x 54.3-57.9 and x 54 z 1.5-6; freight room z 26 x 9-14 and x 23 z 30-35; records x 55 z 27-32 and z 22 x 65-70 |
+
+**Stairs** (13.5 m long for 5 m up; a steeper one stops the widest bodies at the top step):
+
+| Name | From | To |
+|---|---|---|
+| Stair A | lobby, foot z 38.5, x 36-42 | second-floor balcony, z 25 |
+| Stair B, lower | ground, foot x 56.5, z 0.5-7 | second floor, x 70 |
+| Stair B, upper | second floor, foot x 71.5, z 7.2-13.8 | third floor, x 58 |
+| Stair C | Ward 2, foot x 18.5, z 36-41.5 | freight lift room, x 5 (the mission will lock it) |
+
+**Red line**: x 38.8-39.2 from the lawn to z 39.6, west to x 29.4, north to z 32.3, west into the Tithe hall to x 6.4. **Start**: (44.2, 35) in the lobby, facing the front doors.
+
+**Hiding places for the mission's civilians** (plan x, z; every one clear of routes):
+
+| # | Floor | Spot | x, z |
+|---|---|---|---|
+| 1 | Ground | behind the ambulance, by the north wall | 7.4, 2 |
+| 2 | Ground | between the crates and the roll-up door | 1.5, 3 |
+| 3 | Ground | under the bay's rolling bed | 12.4, 4.3 |
+| 4 | Ground | behind the pharmacy counter | 23.5, 12.4 |
+| 5 | Ground | the pharmacy's back aisle | 27.5, 1.9 |
+| 6 | Ground | behind the red sofa in the break room | 37.8, 13.3 |
+| 7 | Ground | under the birthday table | 45.5, 2.3 |
+| 8 | Ground | the far corner beside Stair B | 73.8, 4 |
+| 9 | Ground | inside the reception desk | 48.5, 31.6 |
+| 10 | Ground | behind the recliners along the Tithe hall's south wall | 15.4, 40.6 |
+| 11 | Ground | the children's corner | 73, 40.6 |
+| 12 | Second | under Ward 1's fourth bed | 13.8, 1.7 |
+| 13 | Second | behind Ward 1's curtain in the south row | 12.2, 13 |
+| 14 | Second | under Gideon's bed | 33, 1.8 |
+| 15 | Second | behind Gideon's armchair | 26.3, 12.8 |
+| 16 | Second | the supply room's south corner, behind the crates | 52, 11.9 |
+| 17 | Second | behind the supply room's long shelf end | 43.8, 9.4 |
+| 18 | Second | the closet by Stair B, behind the linen cart | 55, 1.2 |
+| 19 | Second | behind Ward 2's bed curtain, southwest | 1.8, 30.4 |
+| 20 | Second | the nook under Stair C, beside the shelf | 2.8, 39.4 |
+| 21 | Second | under the surgery's table | 65, 32 |
+| 22 | Second | the surgery's south counter, behind the curtain | 63, 40.9 |
+| 23 | Third | the cold room, by the locked cabinet | 2.3, 2 |
+| 24 | Third | the cold room's blind lane end | 31.9, 14.6 |
+| 25 | Third | under the label room's long table | 38, 3.7 |
+| 26 | Third | behind the freight pallets | 21.2, 39.2 |
+| 27 | Third | behind Stair C's parapet | 19, 38.8 |
+| 28 | Third | the records room, inside the shelf corner | 72.8, 40.2 |
+| 29 | Third | the records room, behind the west shelves | 57, 40 |
+
+**Three things nobody explains**: the "HAPPY 49TH" banner, cake and cups in the break room; the framed photo of opening day on the west side of Stair A (35.9, 27.3), the Czar
+standing in it; the Czar's face on every paper cup. All three draw `CUE`'s Czar portrait into the map's picture sheet.
+
+**How it is drawn.** One picture sheet (signs, bags, boxes, files, the photo) with a white corner: `D.vc = {m, a, u, v, b}` lets `mergeG` put plain colours, unlit parts and
+printed parts into one mesh, so a zone is one draw call for everything solid, one for its small things (chunk + 64, not drawn past 26 m on your floor, 18 m on another), one for its glass.
+`CLPV` says which zones can be seen from which (a bit each); **run `dev/clinicpvs.js out.json` again whenever a wall or a big thing moves** and put the table in, then
+`dev/clinictest.js seen`. Small items have no body; big ones do (`f.s`), and count as cover.
+
+**Glass** (`D.glass`): front doors' side panes, the surgery's walls, the balcony rails. A pane stops bodies, not shots, sight or beams; a player's shot, an enemy's shot or a blast takes it out
+(`glHit`, `glBlast`: its triangles collapse in the zone's one glass mesh, its solid is switched off). `glReset` puts all back at a new run. The routes don't change; whoever is pushed can now fall through.
+
+**Blackout** (`haz:'blackout'`, `BK`, `bkTick`, `H.bk`; from wave 6): a banner and 4 s of flicker (at most 2 a second), one floor dark for 25 s, 1.5 s of light, another floor (never the same twice running; yours
+55% of the time when it can be). Lit and unlit materials of that floor's zones go to a deep blue (`BK.T`), the lamps with them while you stand on it; red strips along the walls and shutters over the windows appear. Enemies, guns, shots, pylons,
+lockers and pickups keep their own brightness. No damage, and nothing about it is told to the enemies.
+
+**Routing.** `D.after`: big bodies keep to nodes with 1.35 m free all round, square, the way bodies meet boxes. `D.lnb`: a body off the routes doesn't aim at a node behind a wall or pillar. Racks,
+stations and lockers are `CLSI` (used as `SITES.clinic`; small things keep away from them), pylons `PYLS.clinic`, arrivals `D.spawns` (46). `dev/sites.js` and `dev/pylons.js` pair far-apart spots on a map that isn't mirrored.
+
+**Tests** (`dev/clinictest.js [parts] [foes]`): `rooms` (every room from every arrival spot, small and big, and each stair by itself), `flow` (one body at a time set down all over: does it get nearer?), `held`
+(the bot at `SPOT`, the wave sets, any `MAP`), `roam`, `glass`, `blackout`, `seen`. Pictures: `dev/clinicshots.js`.
+
+@@RES@@
 
 ## Levels (GA v0.6)
 The new maps (`lvl: 1`) are built from solids instead of the old round and box obstacles
