@@ -1590,7 +1590,7 @@ the Bloomhost.
 
 ## Campaign (GA v0.22 to v0.25)
 The Campaign screen and its story scenes; style, characters, pause and how to change a shot are in **CAMPAIGN.md**. The RTS main menu's Campaign button opens `#camp` ("Campaign 1: Mars", `campShow`)
-through the same frame as Solo Op; Solo Op itself has no button for it. "Watch opening" plays "The Pipeline" (99 s, `cmpOpen`) and straight after it "The Lunch" (82 s, `X.add`; built while the first plays). Their files (`campaign/r7/`, folder name in `CMPV`: a new one for
+through the same frame as Solo Op; Solo Op itself has no button for it. "Watch opening" plays "The Pipeline" (99 s, `cmpOpen`) and straight after it "The Lunch" (82 s, `X.add`; built while the first plays). Their files (`campaign/r8/`, folder name in `CMPV`: a new one for
 every change) load on the first tap, never with the page. While the screen is up (`CMPS`) `frame()` does nothing; while a scene plays, `SCN` is set: `frame()` runs only the scene, `musicTick` plays
 nothing, and the parent gets `match-start` and `match-end`. Saves, loadout, maps and caches are not touched.
 
@@ -1601,7 +1601,7 @@ desert 129/191 → 128/188, drive 126/189 → 125/188, valve 130/165 and 177/231
 leave 158/211 and 190/242 → 115/185 and 135/223, ridge 117/181 → 117/181, line 119/340 → 117/331.
 "The Lunch" (v0.24; the rule: none above "line", 118/333 now): walk 105/261, hall 131/262, arm 73/141, door 117/277, dust and back 47/171, next 69/136 and 121/274, table 89/288, face 41/227, window 64/258.
 v0.25, the most at any moment of a shot (the rule: none above 136 calls, "valve", or 338 thousand triangles, "line"): walk 135/257, hall 131/274, arm 75/152, door 134/266, dust and back 47/172, next 123/288, table 89/300, face 45/251, window 85/307.
-The hall (`campaign/r7/hall.js`) is a file of its own for the playable hospital map.
+The hall (`campaign/r8/hall.js`) is a file of its own for the playable hospital map.
 
 
 ## Missions (GA v0.27)

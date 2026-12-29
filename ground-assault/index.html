@@ -5629,7 +5629,7 @@ function frame(){if(!ASLEEP)requestAnimationFrame(frame);const f0=performance.no
 // the Barracks' shapes and colours to read (cmpG): no map, save, setting or loadout is touched
 // CMPV: the folder of the scene's files. sw.js answers a file it knows from its cache first, so a changed file needs a new address: rename the folder (r2 -> r3) with EVERY change to any of
 // them, and a phone gets all the new files at once, never old and new together
-const CMPV='r7',CMP=['stage','cast','props','pipeline'],CMP2=['head','gideon','hall','lunch']; // CMP2: the second scene of the opening, loaded and built while the first one plays
+const CMPV='r8',CMP=['stage','cast','props','pipeline'],CMP2=['head','gideon','hall','lunch']; // CMP2: the second scene of the opening, loaded and built while the first one plays
 const cmpG=()=>({THREE,cuB,cuGeo,cuPaint,cuPal,cuMix,cuLum,CUS,CUC,CUE,CUN,CUT,CUJ,CUGM,CUH,cuHM,cuSuit,cuArms,cuBadge,cuEp,rifle:()=>GM.rifle,AC:()=>AC,out:()=>SFXB});
 // loads the files of L (of campaign/CMPV) that aren't in yet, one after the other
 const cmpLoad=(L,ok,no,i=0)=>{if(i===L.length)return ok();const n=L[i],go=()=>cmpLoad(L,ok,no,i+1);if(window.GACAMP&&GACAMP['ok_'+n])return go();const s=document.createElement('script');s.src='campaign/'+CMPV+'/'+n+'.js';s.onload=()=>{GACAMP['ok_'+n]=1;go()};s.onerror=()=>{s.remove();no(new Error(s.src+' did not load'))};document.head.append(s)};

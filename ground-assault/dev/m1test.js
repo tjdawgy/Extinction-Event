@@ -41,6 +41,6 @@ async function run(){const b=await kit.chromium.launch();
   // Solo Op afterwards is as before
   r=await E(()=>{document.querySelector('#cpB,#cpBack')&&0;return [GA.LOOK.a.join(),document.body.className,!!document.getElementById('ms'),GA.hemi.intensity]});ok('nothing of the mission stays behind',!/msn/.test(r[1])&&!r[2],r);
   ok('no errors',!g.errs.length,g.errs.slice(0,3));
-  const W=['brother'],hit=[];for(const f of fs.readdirSync(path.join(__dirname,'../campaign/r7')))if(/brother/i.test(fs.readFileSync(path.join(__dirname,'../campaign/r7',f),'utf8')))hit.push(f);if(/brother/i.test(fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')))hit.push('index.html');ok('the word is nowhere in the game',!hit.length,hit)}
+  const W=['brother'],hit=[];for(const f of fs.readdirSync(path.join(__dirname,'../campaign/r8')))if(/brother/i.test(fs.readFileSync(path.join(__dirname,'../campaign/r8',f),'utf8')))hit.push(f);if(/brother/i.test(fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')))hit.push('index.html');ok('the word is nowhere in the game',!hit.length,hit)}
  console.log(bad?bad+' FAILED':'all passed',((Date.now()-T0)/1000|0)+' s');process.exit(bad?1:0)}
 run().catch(e=>{console.error(e);process.exit(1)});
