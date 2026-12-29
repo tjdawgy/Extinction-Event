@@ -14,8 +14,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<script>
-/* v3.32: the iPhone's short page (src/ui/screen.js). Only in the Home Screen app on iOS: which layout version makes the document taller than the short page
+<script id="scrf">
+/* v3.32: the iPhone's short page (src/ui/screen.js). (Its tags are written a little differently: the tests' and tools' loaders take the first plain script tag as the game.) Only in the Home Screen app on iOS: which layout version makes the document taller than the short page
    (A, B, C; Off), set here so it holds from the first paint. style.css has the three versions; Settings' "Screen fix" saves the choice. */
 var SCRF = (function () {
   var n = navigator, on = (/iPhone|iPad|iPod/.test(n.userAgent) || (/Mac/.test(n.platform || '') && n.maxTouchPoints > 1)) && (n.standalone === true || matchMedia('(display-mode: standalone)').matches), v = 'C';
@@ -23,5 +23,5 @@ var SCRF = (function () {
   if (on && v !== 'Off') document.documentElement.setAttribute('data-fix', v);
   return { on: on, v: v };
 })();
-</script>
+</script >
 <style>
