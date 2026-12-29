@@ -1,0 +1,2 @@
+const K=require('./kit.js'),LIB=require('./bodylib.js');(async()=>{const b=await K.chromium.launch(),{page,errs}=await K.open(b);await page.evaluate(LIB);await page.evaluate(()=>GA.cmpOpen('stitches'));await page.waitForFunction(()=>GA.SCN&&GA.SCN.ready,null,{timeout:60000});
+console.log(JSON.stringify(await page.evaluate(()=>{GA.SCN.hold=1;GA.SCN.seek(34);const m=GA.SCN.S.SC.mop,c=GA.SCN.S.SC.crowe;return [Object.keys(m.maps),m.moved,m.pushed,c.moved,c.pushed,Object.keys(m.maps.parts||{}),m.maps.parts.tor&&m.maps.parts.tor.length]})),errs);await b.close();K.close()})()

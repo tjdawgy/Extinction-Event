@@ -13,6 +13,8 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
  const {civilian,soldier,CAST,draw,moved,hand,cloth}=cast,HP=(S.P=C.props(S),C.people(S));yield;
  const JN=['root','pel','tor','hed','uaL','uaR','faL','faR','haL','haR','thL','thR','shL','shR','ftL','ftR','gun'];
  const P0=V(0,.98,0),TO=V(0,1.04,0),HD=V(0,1.575,-.01),AT={pel:P0,tor:TO,hed:HD};
+ // the near end of a held thing, as a few points: for every 4 cm of it the corners of what is there
+ const backOf=L=>{const B={},v=V();for(const [g,m] of L){const p=g.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);if(m)v.applyMatrix4(m);if(v.z>.12)continue;const k=Math.round(v.z/.04),b=B[k]=B[k]||[9,-9,9,-9];b[0]=Math.min(b[0],v.x);b[1]=Math.max(b[1],v.x);b[2]=Math.min(b[2],v.y);b[3]=Math.max(b[3],v.y)}}return Object.entries(B).flatMap(([k,b])=>[[b[0],b[2]],[b[1],b[2]],[b[0],b[3]],[b[1],b[3]]].map(q=>[...q,k*.04]))};
  // the skin: every mesh under every joint, in that joint's own space. ex: more shapes [joint, shapes, palette] (pel, tor, hed: drawn on the standing body)
  const inv=m=>m.clone().invert();
  function join(r,ex=[]){const J=r.J,L=[],js=new Map(JN.map((n,i)=>[J[n],i]));J.root.updateMatrixWorld(true);
@@ -20,7 +22,9 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
   for(const [k,s,pal,ow] of ex)if(s.length){const g=S.geo(AT[k]?moved(s,new M4().makeTranslation(-AT[k].x,-AT[k].y,-AT[k].z)):s,pal||r.pal,ow||.004);L.push([g,I,JN.indexOf(k)])}
   let n=0;for(const [g] of L)n+=g.attributes.position.count;const A=new Float32Array(n*3),N=new Float32Array(n*3),K=new Float32Array(n*3),X=new Float32Array(n),B=new Uint16Array(n*4),W=new Float32Array(n*4),v=V();let j=0;
   for(const [g,m,b] of L){const t=g.attributes,c=t.position.count;for(let i=0;i<c;i++,j++){v.fromBufferAttribute(t.position,i).applyMatrix4(m).toArray(A,j*3);v.fromBufferAttribute(t.normal,i).transformDirection(m).toArray(N,j*3);for(let q=0;q<3;q++)K[j*3+q]=t.color.array[i*3+q];X[j]=t.un?t.un.array[i]:0;B[j*4]=b;W[j*4]=1}g.dispose()}
-  const g=new THREE.BufferGeometry();for(const [k,a,q] of [['position',A,3],['normal',N,3],['color',K,3],['un',X,1],['skinIndex',B,4],['skinWeight',W,4]])g.setAttribute(k,new THREE.BufferAttribute(a,q));g.boundingSphere=new THREE.Sphere(V(0,1,0),1.9);return g}
+  const g=new THREE.BufferGeometry();for(const [k,a,q] of [['position',A,3],['normal',N,3],['color',K,3],['un',X,1],['skinIndex',B,4],['skinWeight',W,4]])g.setAttribute(k,new THREE.BufferAttribute(a,q));g.boundingSphere=new THREE.Sphere(V(0,1,0),1.9);
+  // what the arms must keep out of (cast.js, clear): this body's own parts, with what it wears over them
+  const pt={...r.maps.parts};for(const [k,s] of ex)if(s.length&&AT[k]&&pt[k])pt[k]=pt[k].concat(moved(s,new M4().makeTranslation(-AT[k].x,-AT[k].y,-AT[k].z)));g.maps={parts:pt};g.gp=backOf(L.filter(l=>JN[l[2]]==='gun'));return g}
  // ---- things in hands. All point along +z, held where z is 0
  const RUST='OR',HPAL=o=>({...G.CUN,OR:0xa2431d,...o});
  const print=(b,s=1)=>{const p=(L)=>b.pg(RUST,0,L.map(([x,y])=>[x*s,y*s]));p([[-.034,-.05],[.030,-.05],[.036,-.012],[.034,.008],[-.034,.008],[-.038,-.02]]);for(const [x,h,w] of [[-.027,.052,.0135],[-.0085,.064,.0145],[.0105,.060,.0145],[.028,.018,.013]])p([[x-w/2,.010],[x+w/2,.010],[x+w/2,.010+h-.006],[x,.012+h],[x-w/2,.010+h-.006]]);p([[-.036,-.030],[-.036,-.006],[-.062,.022],[-.070,.012]]);p([[-.012,-.054],[-.004,-.054],[-.006,-.088],[-.010,-.088]]);p([[.014,-.054],[.020,-.054],[.018,-.074]])};
@@ -89,14 +93,14 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
  // the worn rifle the first one drops is the player's own Assault Rifle: its pieces in one shape
  function flatGun(k){const Q=gunGeo(k),n=Q.reduce((a,[g])=>a+g.attributes.position.count,0),A=new Float32Array(n*3),N=new Float32Array(n*3),K=new Float32Array(n*3),v=V();let j=0;for(const [g,m] of Q){const t=g.attributes;for(let i=0;i<t.position.count;i++,j++){v.fromBufferAttribute(t.position,i).applyMatrix4(m).toArray(A,j*3);v.fromBufferAttribute(t.normal,i).transformDirection(m).toArray(N,j*3);for(let c=0;c<3;c++)K[j*3+c]=t.color.array[i*3+c]*(c===2?.8:1.05)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(A,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(K,3));return g}
- const TG={};const thingG=k=>TG[k]||(TG[k]=(()=>{if(k==='arif'){const g=flatGun('rifle');g.computeBoundingSphere();return g}const g=S.geo(thing(k.split('-')[0],k.endsWith('-open')),G.CUN,.004);g.computeBoundingSphere();return g})());
+ const TG={};const thingG=k=>TG[k]||(TG[k]=(()=>{if(k==='arif'){const g=flatGun('rifle');g.computeBoundingSphere();return g}const g=S.geo(thing(k.split('-')[0],k.endsWith('-open')),G.CUN,.004);g.computeBoundingSphere();return g})());const thingB=k=>TB[k]||(TB[k]=backOf([[thingG(k)]])),TB={};
  // ---- a person
  const MG=G.em(0),v1=V(),v2=V(),v3=V(),q1=new THREE.Quaternion();
- function fig(k,o={}){const r=cast.rig({},null,{}),J=r.J,gj=J.gun=new THREE.Group();J.root.add(gj);J.root.rotation.order='YXZ';const g=look(k),m=new THREE.SkinnedMesh(g,MAT[0]);
+ function fig(k,o={}){const g=look(k),r=cast.rig({},null,{maps:g.maps}),J=r.J,gj=J.gun=new THREE.Group();J.root.add(gj);J.root.rotation.order='YXZ';const m=new THREE.SkinnedMesh(g,MAT[0]);
   m.bind(new THREE.Skeleton(JN.map(n=>J[n]),JN.map(()=>I)),I);
-  const f={k,r,J,m,x:0,y:0,z:0,yaw:0,pitch:0,sc:o.sc||1,d:0,t:Math.random()*20,arm:null};if(o.sc)J.root.scale.setScalar(o.sc);
+  const f={gp:g.gp,k,r,J,m,x:0,y:0,z:0,yaw:0,pitch:0,sc:o.sc||1,d:0,t:Math.random()*20,arm:null};m.fig=f;if(o.sc)J.root.scale.setScalar(o.sc);
   // what it holds is a small shape of its own; let go (drop), it stays on the floor
-  f.hold=w=>{if(f.w){gj.remove(f.w);f.w=null}if(w){f.w=new THREE.Mesh(thingG(w),MG);f.wk=w;gj.add(f.w);G.scene.add(f.wm=f.wm||new THREE.Mesh(thingG(w),MG));f.wm.geometry=thingG(w);f.wm.matrixAutoUpdate=false}else if(f.wm){G.scene.remove(f.wm);f.wm=null}return f};
+  f.hold=w=>{if(f.w){gj.remove(f.w);f.w=null}if(w){f.gp=thingB(w);f.w=new THREE.Mesh(thingG(w),MG);f.wk=w;gj.add(f.w);G.scene.add(f.wm=f.wm||new THREE.Mesh(thingG(w),MG));f.wm.geometry=thingG(w);f.wm.matrixAutoUpdate=false}else if(f.wm){G.scene.remove(f.wm);f.wm=null}return f};
   f.put=(x,y,z,yaw)=>{f.x=x;f.y=y;f.z=z;if(yaw!=null)f.yaw=yaw;return f};
   f.pose=()=>{const R=J.root;R.position.set(f.x,f.y,f.z);R.rotation.set(f.pitch,f.yaw,f.roll||0);R.updateMatrixWorld(true);m.position.copy(R.position);m.updateMatrixWorld(true);if(f.wm&&f.w)f.wm.matrixWorld.copy(f.w.matrixWorld),f.wm.matrix.copy(f.w.matrixWorld);return f};
   f.show=v=>{m.visible=v;if(f.wm)f.wm.visible=v};
@@ -114,41 +118,44 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
  // ---- poses. t: seconds, for the small movements. Each sets the whole body
  const L3=(a,b,k)=>a+(b-a)*k,ss=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
  const legs=(r,z=0,w=.12,f=.12)=>{r.foot('L',[w,.12,z],[f,0,1],0,.12);r.foot('R',[-w,.12,-z],[-f,0,1],0,-.12)};
+ // what is held stays out of the one who holds it: moved off along d (the body's way ahead, or the thing's own length) no farther than it has to be. Returns how far
+ const off=(f,d,mx)=>{const j=f.J.gun;let n=0;if(f.gp)for(let i=0;i<12;i++){const p=f.r.heldIn(f.gp,j);if(p<=.008)break;const s=Math.min(mx-n,p*.6+.003);if(s<=0)break;n+=s;j.position.addScaledVector(d,s)}return n},zz=V();
  const P={
   stand(f,t){const r=f.r,s=Math.sin(t*1.7)*.006;r.hips(.012,s-.006,0,[0,0,.015]);r.back(.02+s,0,0);r.head(.03,0,0);legs(r);for(const [k,q] of [['L',1],['R',-1]])r.arm(k,[q*.42,.93+s,.05],[q*.5,-.2,-1])},
   // on a chair or a bed's edge: h the seat's height
-  sit(f,t,h=.45,o={}){const r=f.r,s=Math.sin(t*1.4)*.006;r.hips(0,h+.10-.98,-.05,[-.05,0,0]);r.back(.12+s+(o.lean||0),0,0);r.head(.12+(o.nod||0),0,0);for(const [k,q] of [['L',1],['R',-1]]){r.foot(k,[q*.13,.12,.40],[q*.12,.4,1],0,q*.12);r.arm(k,o.lap?[q*.06,h+.20,.26]:[q*.15,h+.18,.34],[q*.6,-.3,-.7],[0,0,0],{body:1})}},
-  lie(f,t){const r=f.r,s=Math.sin(t*1.3)*.008;f.pitch=-PI/2;r.hips(0,0,0,[0,0,0]);r.back(-.04+s,0,0);r.head(.22,0,0);legs(r,0,.10,.05);for(const [k,q] of [['L',1],['R',-1]])r.arm(k,[q*.10,1.12,.17],[q*1,-.2,-.2],[0,0,0],{body:1})},
+  sit(f,t,h=.45,o={}){const r=f.r,s=Math.sin(t*1.4)*.006;r.hips(0,h+.10-.98,-.05,[-.05,0,0]);r.back(.12+s+(o.lean||0),0,0);r.head(.12+(o.nod||0),0,0);for(const [k,q] of [['L',1],['R',-1]]){r.foot(k,[q*.13,.12,.40],[q*.12,.4,1],0,q*.12);r.arm(k,o.lap?[q*.085,h+.20,.27]:[q*.15,h+.18,.34],[q*.6,-.3,-.7],[0,0,0],{body:1})}},
+  lie(f,t){const r=f.r,s=Math.sin(t*1.3)*.008;f.pitch=-PI/2;r.hips(0,0,0,[0,0,0]);r.back(-.04+s,0,0);r.head(.22,0,0);legs(r,0,.10,.05);for(const [k,q] of [['L',1],['R',-1]])r.arm(k,[q*.145,1.12,.17],[q*1,-.2,-.2],[0,0,0],{body:1})},
   // hands busy at a counter or over a bed
   work(f,t,o={}){const r=f.r,a=Math.sin(t*2.1),c=Math.sin(t*3.3+1),h=o.h||1.12;r.hips(0,-.01,0,[.05,0,0]);r.back(.14,.05*a,0);r.head(.34+.05*c,.08*a,0);legs(r);r.arm('L',[.17+.03*a,h+.02*c,.36],[1,-.5,-.6],[.5,0,0],{body:1});r.arm('R',[-.15+.04*c,h+.03*a,.36],[-1,-.5,-.6],[.5,0,0],{body:1})},
-  arms(f,t){P.stand(f,t);const r=f.r;r.arm('L',[-.09,1.20,.20],[1,-.4,-.4],[0,0,0],{body:1});r.arm('R',[.09,1.15,.215],[-1,-.4,-.4],[0,0,0],{body:1})},
+  arms(f,t){P.stand(f,t);const r=f.r;r.arm('L',[-.035,1.25,.205],[1,-.4,-.4],[0,0,0],{body:1});r.arm('R',[.035,1.095,.265],[-1,-.4,-.4],[0,0,0],{body:1})},
   talk(f,t){P.stand(f,t);const r=f.r,a=Math.sin(t*2.3)*Math.sin(t*.7);r.arm('R',[-.20,1.12+.09*Math.max(0,a),.30],[-1,-.6,-.4],[-.4,0,0],{body:1});r.head(.03+.03*a,.10*a,0)},
   walk(f,t,sp=1.3){f.r.walk(f.d,{step:.62,arms:.8})},
   hurry(f,t){f.r.walk(f.d,{step:.86,arms:1.5,lean:.14})},
   // hiding: v 0 arms over the head, 1 crying into the hands, 2 one hand held up, 3 holding a child, 4 waving on, 5 curled on the side
   hide(f,t,v=0){const r=f.r,sh=Math.sin(t*9)*.006*(v===1?1.7:1);f.roll=v===5?PI/2:0;r.hips(sh,.12-.98,-.06,[-.12,0,0]);r.back(v===0?.62:v===1?.46:.22,0,0);r.head(v===0?.55:v===1?.42+sh*3:.0,0,0);for(const [k,q] of [['L',1],['R',-1]])r.foot(k,[q*.12,.12,.40],[q*.18,1,.5],0,q*.1);
    const B={body:1};if(v===0||v===5){r.arm('L',[.10,.72+sh,.40],[1,.1,.3],[-.9,0,-.6],B);r.arm('R',[-.10,.72-sh,.40],[-1,.1,.3],[-.9,0,.6],B)}
-   else if(v===1){r.arm('L',[.055,.63+sh,.42],[1,-.5,.2],[-.5,0,0],B);r.arm('R',[-.055,.63+sh,.42],[-1,-.5,.2],[-.5,0,0],B)}
-   else if(v===3){r.arm('L',[-.08,.42,.42],[1,-.3,.1],[0,0,0],B);r.arm('R',[.06,.50,.44],[-1,-.3,.1],[0,0,0],B);r.head(.25,-.25,0)}
+   else if(v===1){r.arm('L',[.085,.63+sh,.42],[1,-.5,.2],[-.5,0,0],B);r.arm('R',[-.085,.63+sh,.42],[-1,-.5,.2],[-.5,0,0],B)}
+   else if(v===3){r.arm('L',[-.06,.60,.45],[1,.2,.1],[0,0,0],B);r.arm('R',[.04,.70,.45],[-1,.2,.1],[0,0,0],B);r.head(.25,-.25,0)}
    else{const w=v===4?Math.sin(t*6)*.10:sh;r.arm('L',[.16,.36,.36],[1,-.3,-.2],[0,0,0],B);r.arm('R',[-.24+w,.92,.42],[-1,-.5,-.2],[v===4?-.6:-1.5,0,0],B)}},
   // a rifle held low across the body, up at the shoulder (k 0-1), or worked at the bolt (rl 0-1)
   rifle(f,t,k=0,o={}){const r=f.r,s=Math.sin(t*2)*.005;if(o.walk!=null)r.walk(o.walk,{step:o.run?.82:.6,arms:0,lean:o.run?.16:.05});else{r.hips(0,-.03-(o.low||0),0,[0,0,0]);legs(r,.10,.14,.2)}
    const j=r.J.gun,kk=k*k*(3-2*k),rl=o.rl||0,dn=(o.low||0);r.back((o.walk!=null&&o.run?.18:.06)+.04*kk,-.42*kk-.12,0);r.head(.05-.03*kk,.36*kk+.12,-.10*kk);
    j.position.set(L3(-.10,-.115,kk),L3(1.13,1.475,kk)+s-dn-(rl?.12:0),L3(.24,.27,kk));j.rotation.set(L3(.42,0,kk)+(rl?-.35:0),L3(.72,.0,kk),0);
-   const q=j.rotation,at=(x,y,z)=>v1.set(x,y,z).applyEuler(q).add(j.position).clone(),B={body:1};const w=rl?Math.sin(rl*PI*4)*.05:0;r.arm('R',at(-.005,-.075-(rl?-.10:0),-.105+w),[-1,-.7,-.2],[-1.1,0,0],B);r.arm('L',at(.02,-.10,.215),[.8,-1,.1],[-.6,0,0],B)},
+   j.updateMatrix();const sh=off(f,zz.set(-.5*kk,0,1).normalize(),.32),lg=Math.max(0,sh-.03);
+   const q=j.rotation,at=(x,y,z)=>v1.set(x,y,z).applyEuler(q).add(j.position).clone(),B={body:1};const w=rl?Math.sin(rl*PI*4)*.05:0;r.arm('R',at(-.005,-.075-(rl?-.10:0),-.105+w),[-1,-.7,-.2],[-1.1,0,0],B);r.arm('L',at(.02,-.10,.215-lg),[.8,-1,.1],[-.6,0,0],B)},
   // something heavy in one hand: carried, swung back (k 0-.5) and down (.5-1)
   club(f,t,k=0,o={}){const r=f.r,j=r.J.gun,B={body:1};if(o.walk!=null)r.walk(o.walk,{step:o.run?.88:.6,arms:0,lean:o.run?.2:.05});else{r.hips(0,-.03,0,[0,0,0]);legs(r,.12,.14,.2)}
-   const up=ss(0,.5,k)*(1-ss(.5,.72,k)),dn=ss(.5,.72,k)*(1-ss(.85,1,k)),H=[L3(L3(-.27,-.24,up),-.02,dn),L3(L3(1.22,1.74,up),1.02,dn),L3(L3(.20,-.02,up),.46,dn)];r.back(.10-.18*up+.42*dn,.35*up-.45*dn,0);r.head(.02,-.2*up+.3*dn,0);
-   r.arm('R',H,[-1,-.2,-.5],[-.5,0,0],B);j.position.set(H[0]+.01,H[1]+.03,H[2]+.055);j.rotation.set(L3(L3(-1.0,-2.0,up),.55,dn),L3(0,.3,up),0);r.arm('L',o.walk!=null?[.30,1.16,.18+.10*Math.sin((o.walk||0)*3.6)]:[.26,1.18,.26],[1,-.6,-.6],[-.3,0,0],B)},
+   const up=ss(0,.5,k)*(1-ss(.5,.72,k)),dn=ss(.5,.72,k)*(1-ss(.85,1,k)),H=[L3(L3(-.27,-.275,up),-.02,dn),L3(L3(1.22,1.74,up),1.02,dn),L3(L3(.20,-.02,up),.46,dn)];r.back(.10-.18*up+.42*dn,.35*up-.45*dn,0);r.head(.02,-.2*up+.3*dn,0);
+   r.arm('R',H,[-1,-.2,-.5],[-.5,0,0],B);j.position.set(H[0]+.01,H[1]+.03,H[2]+.055);j.rotation.set(L3(L3(-1.0,-2.0,up),.55,dn),L3(0,.3,up),0);off(f,zz.set(0,0,1).applyQuaternion(j.quaternion),.34);r.arm('L',o.walk!=null?[.30,1.16,.18+.10*Math.sin((o.walk||0)*3.6)]:[.26,1.18,.26],[1,-.6,-.6],[-.3,0,0],B)},
   // hands thrown up over the face, down behind something
-  panic(f,t){const r=f.r,s=Math.sin(t*14)*.008,B={body:1};r.hips(s,-.44,-.05,[.1,0,0]);r.back(.5,0,0);r.head(.4,0,0);r.foot('L',[.15,.12,.18],[.2,.3,1]);r.foot('R',[-.13,.12,-.22],[-.2,.1,1],.5);r.arm('L',[.09,1.16,.34],[1,.2,.2],[-.8,0,-.5],B);r.arm('R',[-.16,.80,.30],[-1,0,0],[-.6,0,0],B);r.J.gun.position.set(-.14,.72,.28);r.J.gun.rotation.set(.5,1.0,0)},
+  panic(f,t){const r=f.r,s=Math.sin(t*14)*.008,B={body:1};r.hips(s,-.44,-.05,[.1,0,0]);r.back(.5,0,0);r.head(.4,0,0);r.foot('L',[.15,.12,.18],[.2,.3,1]);r.foot('R',[-.13,.12,-.22],[-.2,.1,1],.5);r.arm('L',[.09,1.16,.37],[1,.2,.2],[-.8,0,-.5],B);r.arm('R',[-.18,.80,.37],[-1,0,0],[-.6,0,0],B);r.J.gun.position.set(-.14,.72,.28);r.J.gun.rotation.set(.5,1.0,0)},
   // falling and lying dead: k 0-1; v: 0 on the back, 1 on the face, 2 the back, one knee up, 3 slumped to the side
   dead(f,k,v=0){const r=f.r,e=k<1?k*k:1,B={body:1},fw=v===1;f.pitch=(fw?1:-1)*(PI/2-.02)*e;f.dy=(fw?.13:.115)*e;const kn=Math.sin(Math.min(1,k)*PI)*.5;r.hips(0,-.22*kn,0,[0,0,v===3?.18*e:0]);r.back(-.05*e,(v===3?.35:.12)*e,(v===2?.10:-.06)*e);r.head(fw?-.2*e:.1*e,(v===1?.9:v===3?-.7:.5)*e,0);
    r.foot('L',[.16+.06*e,.13+(v===2?.36*e:0),v===2?.04:.04*e],[.3,.2,1],.5*e,.4*e);r.foot('R',[-.15-.08*e,.13+(v===3?.20*e:0),.02*e],[-.4,.1,1],.5*e,-.5*e);
    const z=fw?-.02:.02;r.arm('L',[L3(.35,.62,e),L3(1.1,v===1?1.62:1.18,e),z],[1,-.3,.1],[0,0,0],B);r.arm('R',[L3(-.35,-.55,e),L3(1.1,v===2?1.60:.98,e),z],[-1,-.3,.1],[0,0,0],B)},
   // someone carried across the arms (feet to the carrier's right), and the one who carries
-  carried(f,t){const r=f.r,s=Math.sin(t*1.5)*.006,B={body:1};f.pitch=-PI/2;r.hips(0,0,-.02,[-.12,0,0]);r.back(.30+s,0,0);r.head(.30,.25,0);r.foot('L',[.08,.34,.10],[.1,1,.3],.7);r.foot('R',[-.08,.38,.06],[-.1,1,.3],.7);r.arm('L',[.02,1.10,.20],[1,-.2,.2],[-.3,0,0],B);r.arm('R',[-.04,1.02,.20],[-1,-.2,.2],[-.3,0,0],B)},
-  carrier(f,t,w){const r=f.r,B={body:1};if(w!=null)r.walk(w,{step:.56,arms:0,lean:-.05});else P.stand(f,t);r.back(-.09,0,0);r.head(.05,0,0);r.arm('L',[.34,1.06,.44],[1,-.7,-.3],[-1.3,0,0],B);r.arm('R',[-.34,1.06,.44],[-1,-.7,-.3],[-1.3,0,0],B);r.J.gun.position.set(0,1.16,-.19);r.J.gun.rotation.set(-1.0,PI/2,0)},
+  carried(f,t){const r=f.r,s=Math.sin(t*1.5)*.006,B={body:1};f.pitch=-PI/2;r.hips(0,0,-.02,[-.12,0,0]);r.back(.30+s,0,0);r.head(.30,.25,0);r.foot('L',[.08,.34,.10],[.1,1,.3],.7);r.foot('R',[-.08,.38,.06],[-.1,1,.3],.7);r.arm('L',[.06,1.13,.20],[1,-.2,.2],[-.3,0,0],B);r.arm('R',[-.075,1.00,.20],[-1,-.2,.2],[-.3,0,0],B)},
+  carrier(f,t,w){const r=f.r,B={body:1};if(w!=null)r.walk(w,{step:.56,arms:0,lean:-.05});else P.stand(f,t);r.back(-.09,0,0);r.head(.05,0,0);r.arm('L',[.34,1.06,.44],[1,-.7,-.3],[-1.3,0,0],B);r.arm('R',[-.34,1.06,.44],[-1,-.7,-.3],[-1.3,0,0],B);r.J.gun.position.set(0,1.16,-.235);r.J.gun.rotation.set(-1.0,PI/2,0)},
   // sat down against something, legs out
   slump(f,t){const r=f.r,s=Math.sin(t*1.9)*.012,B={body:1};r.hips(0,.115-.98,0,[-.10,0,0]);r.back(.10+s,0,.03);r.head(.16,0,.03);r.foot('L',[.17,.10,.80],[.2,1,.3],-.5,.3);r.foot('R',[-.16,.12,.52],[-.2,1,.3],0,-.2);r.arm('L',[.26,.31,.30],[1,-.1,-.3],[0,0,0],B);r.arm('R',[-.41,.16,.15],[-1,-.1,-.3],[0,0,0],B)}};
  return {S,cast,fig,look,LOOKS,MK,P,JN,thing,thingG,draw,print,scars,REB:Object.keys(REB),CIV:Object.keys(CIV),MAT,V,gunGeo,join}};
