@@ -241,7 +241,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  // ---- losing and leaving ------------------------------------------------------------------------------------------------------------------------------------------------------
  function lose(why){if(M.lost)return;M.lost=why;(M.losses=M.losses||[]).push(why);G.dropInputs();hush(1);G.state('paused');try{document.exitPointerLock()}catch(e){}$('hurt').style.opacity=0;card(why==='civ'?'You shot a civilian.':'','',[['Try again',()=>M.start(M.cp)],['Leave',()=>M.quit()]])}
  M.died=()=>lose('dead');
- M.quit=()=>{off();G.msnEnd()};
+ M.quit=()=>{off();if(cam.fov!==75){cam.fov=75;cam.updateProjectionMatrix()}G.msnEnd()};
  const hush=v=>{if(SD)SD.mute(v)};
  const watch=()=>{if(SD)hush(document.hidden||G.state()!=='play'?1:0)};let wid=0;
  function clear(){tasks=[];for(const e of [...M.reb,...M.ally])e.free();for(const b of bodies)if(!M.reb.includes(b.f))b.f.free();for(const c of M.civ)free(c);for(const o of M.drops)scene.remove(o.m);if(host){host.r.free();free(host.m);if(host.gun)scene.remove(host.gun)}if(old)old.free();if(gid)gid.free();if(CRT)scene.remove(CRT);if(CR2)scene.remove(CR2);CR2=null;M.lead=0;M.mk=M.pg=null;M.pt=0;if(slv){scene.remove(slv);slv=null}

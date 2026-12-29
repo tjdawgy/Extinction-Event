@@ -1,0 +1,9 @@
+// Nobody sits, lies or leans on air: for everyone in the mission who does (before the attack and while they hide), how far it is from the seat of their trousers to what is under them, and from their back
+// to what is behind them. node dev/m1seats.js
+const kit=require('./kit.js');(async()=>{const b=await kit.chromium.launch(),{page:p,errs}=await kit.open(b);await p.evaluate(()=>GA.msnGo(0));await p.waitForFunction(()=>GA.MSN,null,{timeout:90000});
+ const one=async cp=>{const R=await p.evaluate(cp=>{const M=GA.MSN,T=GA.THREE,G=GA.msnG(),sc=G.scene;M.start(cp);for(let i=0;i<20;i++)GA.step(1,1/30);sc.updateMatrixWorld(true);
+   const F=new Set(),own=f=>f&&f.r&&f.r.g&&f.r.g.traverse(o=>F.add(o));for(const c of M.civ)own(c.f);for(const e of [...M.reb,...M.ally])own(e);own(M.gidF());own(M.oldM());const W=[];sc.traverse(o=>{if(o.isMesh&&!F.has(o)&&!o.isSkinnedMesh&&o.geometry.attributes.position)W.push(o)});
+   const rc=new T.Raycaster(),v=(o,x,y,z)=>o.localToWorld(new T.Vector3(x,y,z)),hit=(a,d,far)=>{rc.set(a,d);rc.far=far;let m=null;for(const o of W){const h=rc.intersectObject(o,false);for(const q of h)if(m==null||q.distance<m)m=q.distance}return m};const out=[];
+   for(const c of M.civ){const f=c.f,J=f.r.J,hip=J.hip||J.hips||J.pel,tor=J.tor;const pw=v(hip||tor,0,0,0),tw=v(tor,0,.25,0),gy=G.floorL(f.x,f.z,f.y+.4,.3),low=pw.y-gy;if(low>.8)continue;const dn=hit(pw.clone().add(new T.Vector3(0,.12,0)),new T.Vector3(0,-1,0),3),fwd=new T.Vector3(Math.sin(f.yaw),0,Math.cos(f.yaw)),bk=hit(tw,fwd.clone().negate(),2);
+    out.push([c.k||c.look||f.k||'',+(f.x+37.5).toFixed(1),+(f.z+21).toFixed(1),+(f.y/5).toFixed(1),'pose '+(c.p||c.pose||c.a),'hips '+low.toFixed(2),'under '+(dn==null?'NOTHING':(dn-.12).toFixed(2)),'behind '+(bk==null?'-':bk.toFixed(2))].join(' '))}return out},cp);console.log('checkpoint',cp,'\n '+R.join('\n '))};
+ await one(0);await one(4);console.log(errs.slice(0,3));process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
