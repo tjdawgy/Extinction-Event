@@ -86,27 +86,9 @@ const WAY=d=>{const l=WSEND-d,a=-7.45,R=.8,S1=STAND-a,S2=S1+R*PI/2;if(l<=S1)retu
 // how he is painted in a shot: 'dim' against the bright doorway, 'dusty' when the picture is of his boots
 const boots=(S,m,all)=>{const c=S.A.crowe;c.g.traverse(o=>{if(!o.isMesh)return;if(o.material===S.M.sh||o.material===S.M.shDoor){o.material=S.M[m==='dim'?'shDoor':'sh'];return}const D=S.M,q=o.material;if(q===D.obj||q===D.dim||q===D.dusty||q===D.dustyS){const J=c.J;let k=m;if(m==='dusty'){k='obj';for(let e=o;e&&e!==c.g;e=e.parent){if(e===J.ftL||e===J.ftR){k='dusty';break}if(e===J.shL||e===J.shR){k='dustyS';break}}}o.material=D[k]}});if(all)return};
 const WSEND=2*WS.st*WS.n+WS.A;
-// his bare head: the skull and the ears are Gideon's own (head.js), the hair is not. In front there is nothing but a smooth blank shape, narrower than the skull. X.bare(1) takes the helmet off
 // the shadow of Crowe's right arm falls inside his cape's in shot 1: not drawn there
 function unseen(A,v){for(const k of ['uaR','faR','haR'])for(const o of A.crowe.J[k].children)if(o.isMesh)for(const e of o.children)if(e.isMesh)e.visible=v}
-const bare=(S,c)=>{const X=S.LU,HE=S.A.head,H=c.J.hed,THREE=S.THREE,pal=S.pal(0xc98558,0x8c4a35,0xe2b190,0x8c4a35,{R:0xc98558,C:0x9c5a40,J:0xbb6847,N:0xe9bd9c,'G-':0x9c5a40,B:0x1c1211,'B-':0x110a0a,wC:0x33221f}),helm=H.children.slice(),g=new THREE.Group(),mv=L=>S.P.draw?L:L,m4=new THREE.Matrix4().makeTranslation(0,-1.575,.01),k=S.rnd(21);
- const geo=f=>{const G=S.geo(S.P.draw(f),pal,.0034);G.applyMatrix4?G.applyMatrix4(m4):G.applyMatrix(m4);return G};
- const E=[],n=26;for(let i=0;i<n;i++){const a=-PI+i/n*2*PI,q=Math.abs(a);E.push([a,q<1.25?262:q<1.75?318:q<2.05?372:q<2.4?424:436+(i%2?10:0)])}
- const body=geo(b=>{HE.back(b,'R');HE.ears(b,[['R','C'],['R','C']]);
-  HE.cap(b,'B',E,{tuft:(i,j)=>j===0?[.1+(i%2)*.35,0,0]:j===3?.6+(i%3)*.4:[.5+k()*.9,(k()-.5)*.12,-6*k()]});
-  // the spikes: big, thick, pointing every way a little, shorter toward the neck
-  for(const [py,m,up,dp,w] of [[405,5,1.3,38,2.1],[345,6,2.4,56,2.8],[275,7,3.2,58,3.2],[200,7,3.6,48,3.3],[130,6,3.6,20,3.2],[104,4,3.4,-14,2.8]])for(let i=0;i<m;i++){const a=PI+(i-(m-1)/2)/m*(py>370?2.0:py>320?2.8:4.8)+(k()-.5)*.2+(py%2?.15:0);HE.clump(b,i%3===1?'wC':'B',a,py+(k()-.5)*16,(k()-.5)*.55,dp*(.8+k()*.5),up*(.75+k()*.5),w*(.9+k()*.25),1.5)}
-  // the sunburn over the neck and the tops of the ears; the scar: short, pale, a little crooked
-  const NK=[[-19,7.0,-1.6,7.0],[-15,6.3,-1.7,6.4],[-11,6.0,-1.9,6.2],[-7,6.0,-2.3,6.3],[-4,5.7,-2.6,6.3]],nl=(y,j)=>HE.lut(NK.map(q=>[q[0],q[j]]),y),nk=(a,y,o)=>HE.U3([Math.sin(a)*(nl(y,1)+o),y,nl(y,2)+Math.cos(a)*(nl(y,3)+o)]);
-  {const v=[];for(let i=0;i<18;i++)for(let j=0;j<4;j++){const a=i/18*2*PI,e=(i+1)/18*2*PI,P=nk(a,NK[j][0],0),Q=nk(e,NK[j][0],0),R2=nk(e,NK[j+1][0],0),T=nk(a,NK[j+1][0],0);v.push(...P,...Q,...R2,...P,...R2,...T)}b.push(v,'R',{o:.7})}
-  {const v=[],A=i=>PI-1.25+i/12*2.5,y0=i=>-8.6-.5*(i%2),y1=-16;for(let i=0;i<12;i++){const a=A(i),e=A(i+1);for(let j=0;j<3;j++){const Y0=q=>y0(q)+(y1-y0(q))*j/3,Y1=q=>y0(q)+(y1-y0(q))*(j+1)/3,P=nk(a,Y0(i),.10),Q=nk(e,Y0(i+1),.10),R2=nk(e,Y1(i+1),.10),T=nk(a,Y1(i),.10);v.push(...P,...T,...R2,...P,...R2,...Q)}}b.push(v,'J',{o:0});b.push(v.map((_,i)=>v[i-i%9+[0,1,2,6,7,8,3,4,5][i%9]]),'J',{o:0})}
-  {const S1=[[PI+.34,-8.3],[PI+.17,-9.0],[PI+.02,-9.4],[PI-.16,-10.3]];for(let i=0;i<3;i++)b.co('N',nk(...S1[i],.02),nk(...S1[i+1],.02),.0018,.0021,{n:6,o:0});for(const t of [.35,1.2,2.1]){const i=t|0,f=t-i,a=S1[i][0]+(S1[i+1][0]-S1[i][0])*f,y=S1[i][1]+(S1[i+1][1]-S1[i][1])*f;b.co('N',nk(a-.055,y-.42,.06),nk(a+.055,y+.42,.06),.0009,.0009,{n:4,o:0})}}
-  b.el('G-',0,1.725,.016,.050,.080,.056,{d:2,o:0})});
- const jg=geo(b=>{b.el('J',0,1.638,-.002,.0630,.030,.024,{d:2,o:.6})});
- const o1=S.mesh(body),jaw=new THREE.Group(),o2=S.mesh(jg);jaw.position.set(0,.09,0);o2.position.set(0,-.09,0);jaw.add(o2);g.add(o1);g.add(jaw);g.visible=false;g.bare=true;H.add(g);X.jaw=jaw;
- // under the scarf the suit has a high dark collar: it is folded down, out of sight, while his neck is bare
- const col=[];for(const o of c.J.tor.children)if(o.isMesh&&o.geometry.attributes.position){const p=o.geometry.attributes.position,L=[];for(let i=0;i<p.count;i++)if(p.getY(i)>.525&&Math.hypot(p.getX(i),p.getZ(i))<.112&&o.material!==S.M.two)L.push([i,p.getY(i)]);if(L.length)col.push([p,L])}let on=false;
- X.bare=v=>{v=!!v;g.visible=v;for(const o of helm)o.visible=!v;if(v!==on){on=v;for(const [p,L] of col){for(const [i,y] of L)p.setY(i,v?.505:y);p.needsUpdate=true}}}};
+const bare=(S,c)=>C.bareHead(S,c,S.LU); // (gideon.js: the closing scene uses it too)
 // standing: weight, a breath
 const standing=(c,t,o={})=>{const w=.012*sin(t*.5),b=.008*sin(t*1.35);c.hips(w,-.012,0,[0,0,0]);c.back(.02+b,0,0);c.head(.02,0,0);c.foot('L',[.135,.12,.0535],[.16,0,1],0,.13);c.foot('R',[-.165,.12,-.03],[-.16,0,1],0,-.22);c.arm('L',[.425,.945,.03],[.55,-.1,-1],[.06,0,0]);c.arm('R',[-.425,.945,.03],[-.55,-.1,-1],[.06,0,0])};
 // Gideon beside the first chair, bent over her arm

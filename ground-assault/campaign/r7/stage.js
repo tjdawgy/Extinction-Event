@@ -123,7 +123,10 @@ vec3 set3(vec2 p,float d){float w=.004+d*.0011;if(p.y>-5.65&&p.x<7.3){vec3 c=vec
  float a=vn(p*vec2(.05,.12))*.6+vn(p*vec2(.2,.45))*.4;w=.03+d*.0016;vec3 c=mix(vec3(.33,.47,.17),vec3(.39,.54,.20),st(.5,a,w*2.));
  if(p.y<-34.){vec2 q=p+vec2(300.,0.),cs=vec2(46.,38.),i=floor(q/cs),f=fract(q/cs)*cs;float h=h21(i+vec2(5.,9.));vec3 k=mix(vec3(.31,.46,.17),vec3(.42,.57,.22),step(.3,h));k=mix(k,vec3(.55,.63,.27),step(.62,h));k=mix(k,vec3(.70,.66,.32),step(.85,h));float l=min(min(f.x,cs.x-f.x),min(f.y,cs.y-f.y));k*=1.-.08*step(.5,fract(f.x/3.))*(1.-smoothstep(60.,220.,d));c=mix(vec3(.60,.60,.40),k,st(.7,l,w));}
  vec2 n=vec2(.8944,-.4472);float u=dot(p-vec2(9.6,-12.),n),k=abs(u);c=mix(c,vec3(.80,.76,.66),1.-st(1.6,k,w));c=mix(c,vec3(.50,.09,.11),1.-st(.13,abs(u+.95),w*.6));return c;}
-vec3 gcol(vec2 p,float d){return uSet<.5?set0(p,d):uSet<1.5?set1(p,d):uSet<2.5?set2(p,d):set3(p,d);}`;
+// Gideon's room (stitches.js): worn boards along x
+vec3 set4(vec2 p,float d){float w=.0022+d*.0010,b=p.y/.17,i=floor(b),h=h21(vec2(i,7.)),x=p.x+h*2.3,j=floor(x/1.7);vec3 c=mix(vec3(.70,.55,.40),vec3(.77,.62,.46),h21(vec2(i,j)));float g=vn(vec2(x*1.6,p.y*46.));c*=1.-.07*st(.60,g,.05+d*.02);
+ float s=min(fract(b),1.-fract(b))*.17,e=min(fract(x/1.7),1.-fract(x/1.7))*1.7;c*=1.-.34*(1.-st(.0032,min(s,e),w));return c;}
+vec3 gcol(vec2 p,float d){return uSet<.5?set0(p,d):uSet<1.5?set1(p,d):uSet<2.5?set2(p,d):uSet<3.5?set3(p,d):set4(p,d);}`;
 const GV=`varying vec3 vW,vN;void main(){vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const GF=`varying vec3 vW,vN;${UNI}${GND}
 void main(){float d=distance(vW,uCam);vec3 c=gcol(vW.xz,d);float a=dot(normalize(vN),uL)/max(.05,uL.y);c*=mix(uShd*(1.-.09*uWin.x),vec3(1.),clamp(a,0.,1.1)*pipeSh(vW));
