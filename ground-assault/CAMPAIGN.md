@@ -1,23 +1,36 @@
 # Solo Op campaign: scenes
 
-Story scenes play inside Solo Op with our own 3D engine and models. They are not video files. First scene (a test of the look): **"The Pipeline"**, 96 seconds, opened with
-"Campaign test" on the start screen.
+Story scenes play inside Solo Op with our own 3D engine and models. They are not video files. First scene: **"The Pipeline"**, 99 seconds, the opening of
+mission 1, played with "Watch opening" on the Campaign screen.
+
+## The Campaign screen
+- The RTS main menu's Campaign button opens it, in the same frame as Solo Op (`gaOpen('campaign')` in src/ui/menus.js). A frame loaded early gets `{ga:'show', screen:'campaign'}`; without one the
+  frame is made with `?campaign`. Either way `campShow()` puts the screen up and the page answers `{ga:'campaign'}`; only then does the RTS show the frame, so Solo Op's menu is never seen first.
+- "Campaign 1: Mars": mission 1, "The Clinic", with Watch opening; missions 2 to 13 are locked rows with a number and "Locked", never a name. Back posts `{ga:'exit'}`: the RTS removes the frame,
+  so Solo Op and Campaign always start fresh.
+- Behind it nothing of the game is drawn or built (`CMPS`, `frame()`). A scene that ends or is skipped returns here; one that could not be loaded says so here.
+- Title music: as with Solo Op, `match-start` when a scene opens, `match-end` when it is over.
 
 ## The style: every scene follows these
 - Shot like an old Western: huge landscapes, tiny people, long holds, quiet.
 - Slow, steady camera moves or none at all. No shaking, no fast cuts.
-- People are mostly seen from behind, far away or as silhouettes. Close shots are for details: hands, a rope, a canteen, a visor. No faces.
+- People are mostly seen from behind, far away or as silhouettes. Close shots are for details: hands, a rope, a canteen, a visor.
+- Faces are rare, and only for characters who need one (so far the tied man). Strong flat planes and hard shadows, like a bold comic drawing. Lips never move.
 - Movement is simple and natural. Fewer, better motions beat many stiff ones. If a motion looks stiff, choose an angle that hides it.
 - Flat, crisp, solid colours. No glow, blur or halos. Late-afternoon light with long, hard shadows.
 - Black bars at the top and bottom.
 - Sound: wind, engines, footsteps, rope, water. No music. Every sound is made in code.
 - Dialogue is subtitles only, inside the lower bar: the speaker's name, one line at a time, easy to read on a phone.
 - Mars, 2352: red desert almost everywhere. Green exists only where there is water.
-- The Red Oath's seal is its existing fist (`CUE[0]`), painted large and worn.
-- One tap shows "Skip", tapping it ends the scene. Everything fits 667x375 and 844x390, inside the phone's safe areas.
+- The Red Oath's seal is its badge (`CUE[0]`, drawn from `OATH` in index.html): bone fist, ring, three thin arcs and a drop on dark red. `seal()` paints it on things, `sealRaw()` on buildings; small
+  ones leave out the arcs.
+- **Pause**: one tap shows Pause and Skip, which fade after 3.5 s. Pause freezes everything (the clock, and with it picture, titles and subtitles; the sound machine is halted) and shows Resume and
+  Skip, which stay. The scene pauses by itself when the app goes to the background or the phone locks, and waits for Resume. On a keyboard: Space or P, Escape skips.
+- Doors open before anyone goes through them, and nothing passes through anything else. Look at close shots frame by frame.
+- Everything fits 667x375 and 844x390, inside the phone's safe areas.
 
 ## The characters
-Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/cast.js` holds them;
+Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r2/cast.js` holds them;
 the player's saved loadout is never read or changed.
 
 | Who | Armour | Colours | Known by |
@@ -26,39 +39,47 @@ the player's saved loadout is never read or changed.
 | Dunn (`dunn()`) | full Breacher | Dark red, Black, Bone, Orange | the widest, boxiest shape |
 | Petrova (`petrova()`) | full Pathfinder | Black, Dark red, Bone, Red | hood, cloak, thin aerial |
 | The guard (`guard()`) | full Line | Black, Dark red, Bone, Pale blue | dusty and plain, stands still, rifle across the waist |
-| The tied man (`civilian({thin, wrap, shawl})`) | none | worn canvas, a scarf | thin, head down |
-| People in line (`civilian({...})`) | none | faded canvas, denim, tan | one sleeve rolled up; no two neighbours alike |
+| The tied man (`tiedMan()`) | none | a torn canvas work shirt with a collar, worn boots | the one with a face: about 45, sunburned, cracked lips, stubble, sunken tired eyes, short dusty hair; rope marks on his wrists |
+| People in line (`civilian({...})`) | none | faded canvas, denim, tan | one sleeve rolled up; no two neighbours alike. `near`: rounder shapes for those beside the camera, `low`: a few plain blocks for afar |
 
 Added for Crowe on top of the Barracks parts: the wide worn brim, the loose end of the scarf, a holster on the right thigh, and the Pathfinder cloak remade as torn cloth that
 moves. The cape and scarf always move a little: `crowe.cape.set(time, wind)`, `crowe.tail.set(time, wind)` (wind 0 to about 1.3).
 
+The tied man's extras: `man.eyes(0-1)` (shut to open), `man.water(k)` (water on his chin), `man.close(face, hands)` (stubble and full hands, for close shots only), `man.mouth` and `man.chin` (spots on
+his head to aim at). Crowe's hands in close shots are drawn on the thing they hold (`canteenHand`, `ropeHand`), so they can't pass through it; his arm then reaches for `gripW` / `fistW`.
+
+People in line are one drawing (`cast.crowd(list)`): each body is baked in two poses and the shader moves between them (weight, looks, folded arms, a rubbed arm, low talk) and walks the shuffle down
+the line (`CROWD` in stage.js). `cast.still(g)` bakes someone who never moves (the guard) into one shape.
+
 ## The files (loaded only when a scene is opened)
-- `campaign/stage.js` — the player: canvas, light, ground, sky, shadows, sounds, bars, titles, subtitles, Skip, the clock.
-- `campaign/cast.js` — the characters. Joints with feet and hands placed by target, so feet don't slide (`walk(metres)`, `foot`, `arm`, `hips`, `back`, `head`).
-- `campaign/props.js` — truck, pipeline, valve wheel, rope, canteen, stones, buttes, grass, dust, drops, the painted seal.
-- `campaign/pipeline.js` — the scene. **`SHOTS`** at its top is the timed list; `ACTS` below it says what moves in each shot.
-- `index.html` holds only the button, the loader (`cmpOpen`) and the list of what the game lends a scene (`cmpG`).
+They are in **`campaign/r2/`**. sw.js answers from its saved copy first, so **every change to any of the four files needs a new folder name** (`r3`, and `CMPV` in index.html): then a phone gets all
+four new files at once, never a mix of old and new.
+- `stage.js` — the player: canvas, light, ground, sky, shadows, sounds, bars, titles, subtitles, Pause and Skip, the clock.
+- `cast.js` — the characters. Joints with feet and hands placed by target, so feet don't slide (`walk(metres)`, `foot`, `arm`, `hips`, `back`, `head`).
+- `props.js` — truck (its door: `truck.door(0-1)`), pipeline, valve wheel, rope, canteen, stones, buttes, grass, dust, drops, the painted seal.
+- `pipeline.js` — the scene. **`SHOTS`** at its top is the timed list; `ACTS` below it says what moves in each shot.
+- `index.html` holds only the Campaign screen (`campShow`), the loader (`cmpOpen`) and the list of what the game lends a scene (`cmpG`).
 
 A scene has its own canvas and WebGL context. The game's renderer, maps, caches, saves and loadout are not touched, and the scene's memory is given back at its end.
 
 ## Changing a shot
-One line in `SHOTS`: `dur` (seconds), `lines` ([from, to, speaker, words]), `titles`, `snd` (wind, engine, pour: 0 to 1), and `cuts`, each with `at` (seconds into the shot) and
+One line in `SHOTS`: `dur` (seconds), `lines` ([from, to, speaker, words]), `titles`, `snd` (wind, engine, pour, murmur: 0 to 1), and `cuts`, each with `at` (seconds into the shot) and
 `cam: [where, what it looks at, width in degrees, and the same three again at the end of the move]`. Leave the last three out for a still camera. Everything is worked out from the
 clock, so any moment can be opened alone and a longer or shorter shot needs no other change, unless something in `ACTS` is timed to it.
 
 ## A new scene
-1. Write `campaign/<name>.js`: `GACAMP.scenes.<name> = {shots, *build(S), at(S, a)}`. `build` makes things once and yields often; `at` places everything for one moment.
+1. Write `campaign/<folder>/<name>.js`: `GACAMP.scenes.<name> = {shots, *build(S), at(S, a)}`. `build` makes things once and yields often; `at` places everything for one moment.
 2. Add the file to the loader's list (`CMP`) and open it with `cmpOpen('<name>')`.
 3. Take a picture of the middle of every shot and look at all of them.
 
 ## Good to know
 - Offline: a scene works offline once it has been opened once with a connection (sw.js keeps files of this folder as they are used).
-- After an update, a phone that has the old scene files plays them once more and gets the new ones the next time. If a change to one of the four files needs the others to change
-  too, rename the files, so that old and new are never mixed.
 - A slow phone gets a coarser picture, not a jerky one: below about 38 frames a second the resolution steps down.
+- v0.23 set what each shot may cost: `node dev/sceneperf.js` against the table in NOTES.md. Leave out what is not in the picture (`J.<part>.visible`), and shadows that fall inside a bigger one.
+- The desert floor is cut finer near the wheel: one huge piece made the shadows on it flicker in close shots.
 - Things lying flat on the ground in a very close shot need the `flat` material, drawn straight after the floor; ordinary ones flicker or vanish.
 
 ## Checking
-- `node dev/scenetest.js`: the whole scene in real time, Skip in every shot and while loading, a missing file, saves unchanged, notches, both sizes, inside the RTS's frame.
+- `node dev/scenetest.js`: the whole scene in real time, Pause, Resume and Skip in every shot, the pause in the background, Skip while loading, the Campaign screen, a missing file, saves unchanged, notches, both sizes, inside the RTS's frame.
 - `node dev/sceneshots.js [folder] [seconds...]`: pictures; without arguments the middle of every shot into `screenshots/scene-pipeline-N.png`.
 - `node dev/sceneperf.js`: what each cut costs beside a late wave.

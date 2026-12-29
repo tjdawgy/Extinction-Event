@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.22**
+Version: **GA v0.23**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -1062,7 +1062,7 @@ Purely cosmetic: nothing here is read by the rules, and a seeded fight ends in t
   | Oathguard armour | reach wave 25 on any map |
   | Gilded armour (`gildset`; the camo is `gilded`) | unlock every other armour set (21, the two starters counted) |
 
-  Starters: Line Marine, Salvager, Factory, Urban, the Red Oath fist. A new boss type raises the number of bosses there are, so change the Gilded camo's 7 with it. A new armour set raises the Gilded armour's 21.
+  Starters: Line Marine, Salvager, Factory, Urban, the Red Oath badge. A new boss type raises the number of bosses there are, so change the Gilded camo's 7 with it. A new armour set raises the Gilded armour's 21.
 - **Lifetime counts** (`STAT`), localStorage `ga-stats` (try/catch): `{"v":1,"bh":kills,"ax":kills,"lf":kills,"hd":head-shot kills,"gb":guns bought,"bo":{"queen":2,...},"bw":{"outpost":9,...}}`.
   Counted from v0.18.2 on at the one place an enemy dies by the player (`statKill` in `hurtEnemy`); an enemy killed by lava doesn't count, as on the summary. Waves in `ga-bests` and
   `ga-unlocks` count from before. Saved as a wave starts, when a boss falls, at a purchase, at the end of a run and when the page is hidden. Practice never counts.
@@ -1245,6 +1245,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
 **Loading it early (GA v0.19.1)**: open the frame hidden with `?preload` (`ground-assault/?preload`), and post `{ga:'show'}` when the player opens the mode.
 - With `?preload` the page does the fast start only (the last-picked map's look, the guns, one frame of the arena), posts `{ga:'ready'}` and sleeps (`ASLEEP`): no
   frames, no background building, no sound. Any way of hiding the frame works (opacity, visibility, display: none, off screen, no size).
+- `{ga:'show', screen:'campaign'}` (GA v0.23) wakes it on the Campaign screen; it answers `{ga:'campaign'}` when that is up. `?campaign` instead of `?preload` starts there
 - `{ga:'show'}` (`showPre`) wakes it: the menu is there at once, without a fade, at the frame's size of that moment, and the background building starts. Post it after
   making the frame visible. It may be sent before `ready` too, once the frame's page has run (its `load` event). Send `insets` as before.
 - The frame shares the parent's main thread: load it while the player is on a menu, not in a match (the start is one piece of work, about 0.25 s here, about 1 s on a CPU four times slower).
@@ -1443,12 +1444,21 @@ the Bloomhost.
   grenade (up to 67 when a second landed within the 3 s counted). Waves 1-3 against the Last Fist on
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
-## Campaign scenes (GA v0.22)
-Story scenes; style, characters and how to change a shot are in **CAMPAIGN.md**. "Campaign test" on the start screen (`#cmpO`) plays "The Pipeline" (96 s). Its four files
-(`campaign/`) load on the first tap, never with the page. While one plays, `SCN` is set: `frame()` runs only the scene, `musicTick` plays nothing, and the parent gets
-`{ga:'match-start'}` / `{ga:'match-end'}` so the RTS's menu music stops and comes back. The start screen's button row has slightly tighter padding so all five buttons fit on one line.
+## Campaign (GA v0.22, v0.23)
+The Campaign screen and its story scenes; style, characters, pause and how to change a shot are in **CAMPAIGN.md**. The RTS main menu's Campaign button opens `#camp` ("Campaign 1: Mars", `campShow`)
+through the same frame as Solo Op; Solo Op itself has no button for it. "Watch opening" plays "The Pipeline" (99 s, `cmpOpen`). Its four files (`campaign/r2/`, folder name in `CMPV`: a new one for
+every change) load on the first tap, never with the page. While the screen is up (`CMPS`) `frame()` does nothing; while a scene plays, `SCN` is set: `frame()` runs only the scene, `musicTick` plays
+nothing, and the parent gets `match-start` and `match-end`. Saves, loadout, maps and caches are not touched.
+
+The Red Oath badge (`OATH`, GA v0.23) replaces the old fist as `CUE[0]` (id `fist` kept, so saves still work): scene, Barracks emblem, shoulder badges. The thin arcs are left out at small sizes.
+
+What each cut costs (`node dev/sceneperf.js`, draw calls / thousand triangles), v0.22 → v0.23:
+desert 129/191 → 128/188, drive 126/189 → 125/188, valve 130/165 and 177/231 → 75/146 and 136/229, talk 148/191 → 94/173, water 85/132, 58/86, 79/125 → 74/132, 44/81, 50/122,
+leave 158/211 and 190/242 → 115/185 and 135/223, ridge 117/181 → 117/181, line 119/340 → 117/331.
+
 
 ## Version history
+- GA v0.23 — the Campaign screen, opened from the RTS main menu; "The Pipeline" polished (the tied man's face, the canteen and the rope, the truck's door, a living line of people); Pause; the new Red Oath badge; "Campaign test" removed. Solo Op plays as before
 - GA v0.22 — "Campaign test" on the start screen: the first story scene, "The Pipeline" (see CAMPAIGN.md). Nothing else changes
 - GA v0.21.1 — colours only: the RTS's official faction colours on every enemy, Arcology's stripes and the default Marine; "Oath red" added to the Barracks (see Faction colours)
 - GA v0.21 — new names and colours only: The Red Oath (Last Fist), The Thrum (Bloomhost); green Thrum, dark red, black and bone Red Oath, stronger Axiarch gold, dark red stripes in Arcology, a black and dark red default Marine

@@ -2,6 +2,10 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## The Campaign button (v3.30): menu and text only, no switch, every fingerprint as v3.29
+- The main menu's Campaign button opens the Campaign screen in ground-assault/ through Solo Op's frame (`gaOpen('campaign')`, `GA.screen`, `gaOn`, `gaLate`; ground-assault/CAMPAIGN.md). The frame is shown only after it answers {ga:'campaign'}. Tests: tests/ga-frame-ui.test.js, tests/rework-7e-ui.test.js.
+- Not checked on a real iPhone: locking the phone during a scene, sound after Resume, the frame rate of the last shot.
+
 ## New faction names and faction colours (v3.29, batch 9f): docs/FACTION_REWORK.md "Batch 9f"
 - **No switch, no SIM change:** every fingerprint is as v3.28.
 - **Open:** Thrum green and the Axiarchs' Gold are easy to tell apart with normal sight but nearly the same hue for red-green colour-blind players (colour difference about 35 with normal sight, 2 to 9 simulated). They meet only as the two factions' own colours; any other choice on the Colour button avoids it.
