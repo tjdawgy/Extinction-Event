@@ -1,5 +1,5 @@
 // GA v0.16.1+: the Axiarch expansion, headless at 844x390 with touch on. node dev/axtest.js [parts] [maps]
-const K=require('./kit.js');const ALL='outpost,rift,ruins,isle,cliff,spire,arcology';
+const K=require('./kit.js');const ALL='outpost,rift,ruins,isle,cliff,spire,arcology,clinic';
 const args=process.argv.slice(2),parts=(args[0]&&args[0]!=='all'?args[0]:'pylon,warp,guns,wing,bolt,rift,grav,carr,para,mark,world,ridges,boss').split(','),maps=(args[1]||ALL).split(',');
 let bad=0;const ok=(c,t)=>{if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)};
 // for the enemy parts: the places a player can stand in front of (racks, stations, the start), and spots round one of them

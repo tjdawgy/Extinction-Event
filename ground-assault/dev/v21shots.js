@@ -1,6 +1,6 @@
 // (GA v0.21) the faction colours as the player sees them: node dev/v21shots.js [folder] [maps] [scenes]   844x390, scale 2 -> <PRE, v0211>-<faction>-<scene>-<map>.png
 // scenes: near, far (a line-up of each faction 9 m and 24 m away), acid (creep, acid pools, a Spitter's globs and a red circle side by side), ring (each faction 20 m away among red circles). Any map, any build (GA_ROOT).
-const K=require('./kit');const out=process.argv[2]||'../screenshots',MP=(process.argv[3]||'outpost,rift,ruins,isle,cliff,spire,arcology').split(','),SC=(process.argv[4]||'near,far').split(',');
+const K=require('./kit');const out=process.argv[2]||'../screenshots',MP=(process.argv[3]||'outpost,rift,ruins,isle,cliff,spire,arcology,clinic').split(','),SC=(process.argv[4]||'near,far').split(',');
 const TY={thrum:['skitterling','spitter','leaper','gorebore','warden','broodback','ravager','razorwing'],oath:['marine','heavy','sniper','medevac','recon','flametank','tank','gunship'],axiarch:['shardling','lancer','wraithwing','bastion','riftstalker','gravemantle','parallax','marksman']};
 const FOE={thrum:'bloomhost',oath:'lastfist',axiarch:'axiarchs'},ONLY=process.env.ONLY,PRE=process.env.PRE||'v0211';
 const PREP=()=>{GA.hold(1);window.wipe=()=>{GA.E.slice().forEach(GA.drop);GA.WP.splice(0).forEach(w=>GA.scene.remove(w.g))};wipe();

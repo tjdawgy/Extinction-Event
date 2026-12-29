@@ -1,7 +1,7 @@
 // GA v0.16: at every stage of every map's hazard (Flooded Ruins' water, the Isle's surge, The Spire's lava, the Rift's widening), is each ammo station dry, and can you walk to one from
 // everywhere that is dry? (rubble and car tops only a jump reaches, up to 30 nodes together, don't count: one step into the water leads off them)   node dev/stationtest.js
 const K=require('./kit');(async()=>{const br=await K.chromium.launch();let bad=0;
- await Promise.all(['outpost','rift','ruins','isle','cliff','spire','arcology'].map(async m=>{const {page,errs}=await K.open(br);await K.deploy(page,m,'bloomhost');
+ await Promise.all(['outpost','rift','ruins','isle','cliff','spire','arcology','clinic'].map(async m=>{const {page,errs}=await K.open(br);await K.deploy(page,m,'bloomhost');
  const R=await page.evaluate(()=>{const NV=GA.map.NV,h=GA.map.haz,H=GA.H,out=[];GA.hold(1);const ST=h==='water'?[H.wl,...(GA.map.watStages||GA.HZ.wat.stages).map(s=>s[1])]:h==='lavarise'?[0,...GA.HZ.lrise.stages.map(s=>s[1])]:h==='lava'?[0,1,2]:[0];
   for(const v of ST){if(h==='water')H.wl=v;else if(h==='lavarise')H.lr=H.lr1=v;else if(h==='lava'&&v){H.lv.st='on';H.lv.t=99;H.lv.ch=v-1}
    GA.step(20);if(h==='lavarise')H.lr=H.lr1=v;GA.navF(.4);const hz=NV.hz,S=GA.SITE.filter(n=>n.k==='s'),wet=S.filter(s=>GA.hzAtL(s.sx,s.sz,s.y)).length,D=new Uint8Array(NV.n),q=[];for(const s of S){const a=GA.nodeOf(s.sx,s.sz,s.y);if(!hz[a]&&!D[a]){D[a]=1;q.push(a)}}

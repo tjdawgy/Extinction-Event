@@ -2,7 +2,7 @@
 // Static pass: the tops of every solid (and the ground) sampled every quarter metre where the player's body fits. A spot counts as reached when
 // the routes (small bodies, from the spawn spots) come within melee reach of it, or a Skitterling or Shardling can leap to it. The rest are
 // grouped into patches. stalltest.js plays real waves on the worst spots.
-const K=require('./kit');const MAPS=(process.argv[2]||'outpost,rift,ruins,isle,cliff,spire,arcology').split(',');
+const K=require('./kit');const MAPS=(process.argv[2]||'outpost,rift,ruins,isle,cliff,spire,arcology,clinic').split(',');
 const SCAN=STP=>{const M=GA.map,NV=M.NV,P=GA.P,TH=+STP,[x0,x1,z0,z1]=M.ext,g=[],key=(i,j)=>i*4096+j,by=new Map();
  // nodes an enemy can get to from any spawn spot (forward)
  const R=new Uint8Array(NV.n),q=[];for(const s of [...M.spawns,...M.spawnDry]){const n=GA.nodeOf(s[0],s[1],s[2]);if(n>=0&&!R[n]){R[n]=1;q.push(n)}}

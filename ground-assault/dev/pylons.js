@@ -24,11 +24,12 @@ const FIND=()=>{const M=GA.map,NV=GA.NV(),H=GA.H,nx=n=>NV.x0+(NV.cell[n]%NV.nx),
   if(!ok)continue;for(let k=0;k<16;k++){const a=k*Math.PI/8,f=GA.floorL(x+Math.cos(a)*8,z+Math.sin(a)*8,h+.6);if(Math.abs(f-h)<.7&&!GA.solidAt(x+Math.cos(a)*8,h+1,z+Math.sin(a)*8))op++}
   C.push({x,z,h:+h.toFixed(2),op})}
  const sy={rot:o=>[-o.x,-o.z],mx:o=>[-o.x,o.z],mz:o=>[o.x,-o.z]},has=new Set();for(let n=0;n<NV.n;n++)has.add(Math.round(nx(n))+','+Math.round(nz(n))+','+NV.H[n].toFixed(1));
- let bs='',bk=-1;for(const s in sy){let c=0;for(let n=0;n<NV.n;n++){const [x,z]=sy[s]({x:nx(n),z:nz(n)});if(has.has(Math.round(x)+','+Math.round(z)+','+NV.H[n].toFixed(1)))c++}if(c>bk){bk=c;bs=s}}
- const D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,(a.h-b.h)*2),P=[];for(const c of C){if(c.u)continue;const [x,z]=sy[bs](c),m=C.find(o=>Math.hypot(o.x-x,o.z-z)<.1&&Math.abs(o.h-c.h)<.1);if(!m||m===c)continue;c.u=m.u=1;if(D(c,m)<18)continue;P.push([c,m])}
+ let bs='',bk=-1;const ow=()=>bk/NV.n<.9; // (GA v0.26) a map that is no mirror of itself: any two spots 30 m apart make a pair
+ for(const s in sy){let c=0;for(let n=0;n<NV.n;n++){const [x,z]=sy[s]({x:nx(n),z:nz(n)});if(has.has(Math.round(x)+','+Math.round(z)+','+NV.H[n].toFixed(1)))c++}if(c>bk){bk=c;bs=s}}
+ const D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,(a.h-b.h)*2),P=[];for(const c of C){if(c.u)continue;const [x,z]=sy[bs](c),m=ow()?C.filter(o=>!o.u&&D(o,c)>30).sort((a,b)=>D(a,c)-D(b,c))[0]:C.find(o=>Math.hypot(o.x-x,o.z-z)<.1&&Math.abs(o.h-c.h)<.1);if(!m||m===c)continue;c.u=m.u=1;if(D(c,m)<18)continue;P.push([c,m])}
  const lost=ch=>{const a=Uint8Array.from(none),b=Uint8Array.from(NV.wall);for(const c of ch){for(const n of at(c.x,c.z,c.h,1.4))a[n]=1;for(const n of at(c.x,c.z,c.h,2.35))b[n]=1}const A=both(a,S0),B=both(b,sb);let l=0,L=0;for(let n=0;n<NV.n;n++){if(main[n]&&!a[n]&&!A[n])l++;if(mainB[n]&&!b[n]&&!B[n])L++}return [l,L]};
  const ch=[];const cx=0;for(let g=0;g<2;g++){const sc=P.map(p=>{const d=Math.min(30,D(p[0],p[1]),...ch.map(c=>D(p[0],c)));const far=Math.hypot(p[0].x,p[0].z);return [d+p[0].op*.9+(ch.length&&Math.abs(ch[0].h-p[0].h)>2?14:0)-Math.abs(p[0].h-M.start[2])*.8-Math.max(0,far-(M.ext[1]-M.ext[0])*.32)*.6,p]}).sort((a,b)=>b[0]-a[0]);
   for(const [s,p] of sc.slice(0,60)){if(ch.length&&Math.min(...ch.map(c=>D(p[0],c)))<16)continue;const l=lost([...ch,...p]);if(l[0]+l[1]===0){ch.push(...p);break}}}
  return {sym:bs,cands:C.length,pairs:P.length,lost:lost(ch),op:ch.map(c=>c.op),ext:M.ext,res:ch.map(c=>[c.x,c.z,c.h])}};
-(async()=>{const b=await K.chromium.launch();const maps=(process.argv[2]||'outpost,rift,cliff,ruins,isle,spire,arcology').split(',');
+(async()=>{const b=await K.chromium.launch();const maps=(process.argv[2]||'outpost,rift,cliff,ruins,isle,spire,arcology,clinic').split(',');
  await Promise.all(maps.map(async m=>{const {page}=await K.open(b);await K.deploy(page,m,'bloomhost');await page.evaluate(()=>GA.freeze(1));const {res,...o}=await page.evaluate(FIND);console.log(m,JSON.stringify(o));console.log(' '+m+':'+JSON.stringify(res)+',');await page.close()}));await b.close();K.close()})();

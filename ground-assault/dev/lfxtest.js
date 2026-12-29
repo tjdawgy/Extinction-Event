@@ -1,5 +1,5 @@
 // GA v0.17.1+: the Last Fist expansion, headless at 844x390 with touch on. node dev/lfxtest.js [parts] [maps]
-const K=require('./kit.js');const ALL='outpost,rift,ruins,isle,cliff,spire,arcology';
+const K=require('./kit.js');const ALL='outpost,rift,ruins,isle,cliff,spire,arcology,clinic';
 const args=process.argv.slice(2),parts=(args[0]&&args[0]!=='all'?args[0]:'drone,cancel,barrage,artil,marine,air,gun,med,flame,tank,high,rear,lev,levdmg').split(','),maps=(args[1]||ALL).split(',');
 let bad=0;const ok=(c,t)=>{if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)};
 // posts: the places a player can stand in front of (racks, stations, the start) and the map's highest spot; the player is held there

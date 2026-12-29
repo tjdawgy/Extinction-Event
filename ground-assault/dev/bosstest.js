@@ -3,7 +3,7 @@
 //   bot shoots what it can see within 60 m at 60 a second, the boss last so its phases show): done, seconds until the boss first attacks,
 //   (once the boss is dead the bot also digs out the ones waiting right under a ledge they can't climb), boss attacks by kind, second phase at what health, boss moves, backstop respawns, stalls.  ttk: seconds of fire to kill each boss
 //   with real shots from each gun at 14 m, body and weak spot.  dodge: a bot that walks out of every marker and off every line (7 m/s, no sprint, not shooting), 60 s a phase: hits taken by kind.  tele: every hit has its marker or line first (seconds), both phases.
-const K=require('./kit');const [pt,mp,fo]=process.argv.slice(2);const PARTS=(pt||'high,siege,ttk,tele,dodge,reward').split(','),MAPS=(mp||'outpost,rift,ruins,isle,cliff,spire,arcology').split(','),FOES=(fo||'bloomhost,axiarchs').split(',');
+const K=require('./kit');const [pt,mp,fo]=process.argv.slice(2);const PARTS=(pt||'high,siege,ttk,tele,dodge,reward').split(','),MAPS=(mp||'outpost,rift,ruins,isle,cliff,spire,arcology,clinic').split(','),FOES=(fo||'bloomhost,axiarchs').split(',');
 const HIQ=`(()=>{const M=GA.map,NV=M.NV;Object.assign(GA.P,{x:M.start[0],z:M.start[1],y:M.start[2]});const F=GA.navFieldL(.6);let b=null,bh=-1e9;
  for(let n=0;n<NV.n;n++){if(F.dist[n]>=32767||NV.ramp[n]||NV.edge[n]||NV.wall[n])continue;const c=NV.cell[n],x=NV.x0+c%NV.nx,z=NV.z0+(c-c%NV.nx)/NV.nx,h=NV.H[n];if(h<=bh)continue;
   if(![[1,0],[-1,0],[0,1],[0,-1]].every(([a,q])=>Math.abs(GA.floorL(x+a,z+q,h+.3)-h)<.05))continue;bh=h;b=[x,z,h]}return b})()`;

@@ -1,6 +1,6 @@
 // GA v0.15.2: nothing puts you under a floor or outside the walls: node dev/falltest.js [maps]
 // fall: from 1 to 14 m over 400 spots of every map, at 20 steps a second (the slowest the game runs); throw: a 3 m slam in 16 directions from spots by a wall
-const K=require('./kit');const M=(process.argv[2]||'outpost,rift,cliff,ruins,isle,spire,arcology').split(',');let bad=0;
+const K=require('./kit');const M=(process.argv[2]||'outpost,rift,cliff,ruins,isle,spire,arcology,clinic').split(',');let bad=0;
 (async()=>{const br=await K.chromium.launch();let i=0;await Promise.all([0,1,2].map(async()=>{while(i<M.length){const m=M[i++],{page:p,errs,ctx}=await K.open(br,{dsf:1});await K.deploy(p,m,'bloomhost');
  const r=await p.evaluate(()=>{GA.freeze(true);GA.hold(1);GA.E.slice().forEach(GA.drop);const NV=GA.map.NV,o={fall:0,fbad:0,thr:0,tbad:0,ex:[]},P=GA.P,ok=()=>{for(const [a,b] of [[0,0],[.6,0],[-.6,0],[0,.6],[0,-.6]]){const n=GA.nodeOf(P.x+a,P.z+b,P.y);if(n>=0&&Math.abs(NV.H[n]-P.y)<1.3)return !GA.solidAt(P.x,P.y+1,P.z)&&GA.floorL(P.x,P.z,P.y+.1,.02)>=P.y-.7}return false}; // on ground the routes know, with nothing round the head
   for(let k=0;k<400;k++){const n=(k*7919)%NV.n,c=NV.cell[n],x=NV.x0+c%NV.nx,z=NV.z0+(c/NV.nx|0),h=NV.H[n],up=Math.min(GA.ceilL(x,z,h)-2,h+1+k%14);if(up<h+.8||NV.hz[n]||!GA.freeAt(x,z,up,.5))continue;Object.assign(P,{x,z,y:up,vy:0,ground:false,hp:1e6,inv:9});let g=0;while(!P.ground&&g++<80){GA.step(1,.05);GA.E.slice().forEach(GA.drop)}o.fall++;if(!ok()){o.fbad++;o.ex.push(['f',x,z,h,up,P.x,P.y,P.z].map(v=>+v?+v.toFixed(1):v))}}

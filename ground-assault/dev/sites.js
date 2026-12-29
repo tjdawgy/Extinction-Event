@@ -28,7 +28,10 @@ const FIND=()=>{const M=GA.map,NV=GA.NV(),H=GA.H,out={};const nx=n=>NV.x0+(n2c(n
  const sy={rot:o=>[-o.x,-o.z],mx:o=>[-o.x,o.z],mz:o=>[o.x,-o.z]},has=new Set();for(let n=0;n<NV.n;n++)has.add(Math.round(nx(n))+','+Math.round(nz(n))+','+NV.H[n].toFixed(1));
  let bs='',bk=-1;const sc={};for(const s in sy){let c=0;for(let n=0;n<NV.n;n++){const [x,z]=sy[s]({x:nx(n),z:nz(n)});if(has.has(Math.round(x)+','+Math.round(z)+','+NV.H[n].toFixed(1)))c++}sc[s]=+(c/NV.n).toFixed(3);if(c>bk){bk=c;bs=s}}
  const im=c=>{const [x,z]=sy[bs](c),dx=bs==='mz'?c.dx:-c.dx,dz=bs==='mx'?c.dz:-c.dz;return C.find(o=>Math.hypot(o.x-x,o.z-z)<.3&&Math.abs(o.h-c.h)<.1&&o.dx===dx&&o.dz===dz)};
- const P=[];for(const c of C){if(c.u)continue;const m=im(c);if(!m||m===c||Math.hypot(m.x-c.x,m.z-c.z)<10)continue;c.u=m.u=1;P.push([c,m])}
+ // (GA v0.26) The Clinic is not mirrored: two spots about 45 m apart make a pair, only before a whole wall (no glass, no shelf)
+ const own=sc[bs]<.9;if(own)for(let i=C.length-1;i>=0;i--){const c=C[i];if(!c.hi||GA.ceilL(c.x,c.z,c.h)>c.h+9||!GA.solidAt(c.x-c.dx*.1,c.h+2.8,c.z-c.dz*.1)||M.SL.some(s=>s.nr&&s.b<c.h+2&&s.h>c.h&&c.x>s.x0-1&&c.x<s.x1+1&&c.z>s.z0-1&&c.z<s.z1+1))C.splice(i,1)}
+ const D0=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,(a.h-b.h)*3),im2=c=>C.filter(o=>!o.u&&o!==c&&D0(o,c)>30).sort((a,b)=>Math.abs(D0(a,c)-45)-Math.abs(D0(b,c)-45))[0];
+ const P=[];for(const c of C){if(c.u)continue;const m=own?im2(c):im(c);if(!m||m===c||Math.hypot(m.x-c.x,m.z-c.z)<10)continue;c.u=m.u=1;P.push([c,m])}
  const D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,(a.h-b.h)*3),lv={};for(const [c] of P)lv[c.h]=(lv[c.h]||0)+1;
  // eight pairs, each the farthest from those chosen (a wall that covers the whole rack, and a level not used yet, count for more)
  const want=8,ch=[],used={};while(ch.length<want){let b=null,s0=-1;for(const p of P){let d=Math.min(45,...ch.flatMap(q=>[D(p[0],q[0]),D(p[0],q[1])]),D(p[0],p[1]));d*=(p[0].ed?.75:p[0].hi?1:.9)*(1.6/(1+.6*(used[Math.round(p[0].h/2)]||0)));if(d>s0){s0=d;b=p}}if(!b||s0<7)break;ch.push(b);used[Math.round(b[0].h/2)]=(used[Math.round(b[0].h/2)]||0)+1}
@@ -37,6 +40,6 @@ const FIND=()=>{const M=GA.map,NV=GA.NV(),H=GA.H,out={};const nx=n=>NV.x0+(n2c(n
  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)for(let k=0;k<n;k++)for(let l=k+1;l<n;l++){if(new Set([i,j,k,l]).size<4)continue;const s=[ch[i],ch[j]],e=[ch[k],ch[l]],g=ch.filter((q,t)=>![i,j,k,l].includes(t)),v=mn(s)*1.5+mn(e)+mn(g)+new Set(g.map(q=>Math.round(q[0].h))).size*6;if(v>bv){bv=v;best={g,s,e}}}
  if(M.doors)GA.H.x=0;const f=a=>a.flat().map(c=>[c.x,c.z,c.h,c.dx>0?1:c.dx<0?3:c.dz>0?0:2]);
  return {sym:bs,sc,cands:C.length,pairs:P.length,lv,res:best&&{g:f(best.g),s:f(best.s),e:f(best.e)},hi:ch.map(c=>c[0].ed?'e':c[0].hi)}};
-(async()=>{const b=await K.chromium.launch();const maps=(process.argv[2]||'outpost,rift,cliff,ruins,isle,spire,arcology').split(',');const R={};
+(async()=>{const b=await K.chromium.launch();const maps=(process.argv[2]||'outpost,rift,cliff,ruins,isle,spire,arcology,clinic').split(',');const R={};
  await Promise.all(maps.map(async m=>{const {page}=await K.open(b);await page.evaluate(()=>{GA.freeze&&GA.freeze(1)});await K.deploy(page,m,'axiarchs');R[m]=await page.evaluate(FIND);await page.close()}));
  for(const m of maps){const {res,...o}=R[m];console.log(m,JSON.stringify(o));console.log(' '+m+':'+JSON.stringify(res).replace(/"/g,'')+',')}await b.close();K.close()})();

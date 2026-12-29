@@ -3,7 +3,7 @@
 // what it can see from there or what sees it, 60 a second. Every wave must end within 240 s of game time. Reports the longest time with nothing to shoot
 // BOSS=ruinmaw (or skywyrm, queen; worldbreaker, sovereign): that boss on its faction's 5th waves.
 // (dry), how often the 15 s rule acted (walk / shot / mel) and backstop respawns.
-const K=require('./kit');const [mp,fo,wv]=process.argv.slice(2);const MAPS=(mp||'outpost,rift,ruins,isle,cliff,spire,arcology').split(','),FOES=(fo||'bloomhost,axiarchs,lastfist').split(','),WAVES=(wv||'1,4,5,8').split(',').map(Number);
+const K=require('./kit');const [mp,fo,wv]=process.argv.slice(2);const MAPS=(mp||'outpost,rift,ruins,isle,cliff,spire,arcology,clinic').split(','),FOES=(fo||'bloomhost,axiarchs,lastfist').split(','),WAVES=(wv||'1,4,5,8').split(',').map(Number);
 const SPOTS={ruins:[[19,-48,6],[-50,28,1.6],[-20,24,.8]],isle:[[14.8,6,9.4]],outpost:[[17.8,24.8,2.4]],arcology:[[19.8,-46.2,5],[0,1,.7],[-20,11.4,5.8]]};
 const HIGH=()=>{const M=GA.map,[x0,x1,z0,z1]=M.ext;let b=null;for(let x=x0;x<=x1;x+=.5)for(let z=z0;z<=z1;z+=.5){if(!M.inArena(x,z,.5))continue;for(const s of M.SL){if(s.nw||s.k==='r'||(b&&s.h<=b[2])||!(s.k==='c'?Math.hypot(x-s.cx,z-s.cz)<s.r:x>s.x0&&x<s.x1&&z>s.z0&&z<s.z1))continue;if(Math.abs(GA.floorL(x,z,s.h)-s.h)<.01&&GA.freeAt(x,z,s.h,.5))b=[x,z,s.h]}}return b};
 (async()=>{const br=await K.chromium.launch();let bad=0;const jobs=[];

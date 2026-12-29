@@ -1,5 +1,5 @@
 // (GA v0.14) the Bloomhost expansion: node dev/bloomtest.js [parts] [maps]   parts: rot, fly, creep, burn, rules, leap, gore, brood, rav, dread, ruin, wyrm, pull
-const K=require('./kit');const [pt,mp]=process.argv.slice(2);const ALL='outpost,rift,ruins,isle,cliff,spire,arcology',MAPS=(mp||ALL).split(',');
+const K=require('./kit');const [pt,mp]=process.argv.slice(2);const ALL='outpost,rift,ruins,isle,cliff,spire,arcology,clinic',MAPS=(mp||ALL).split(',');
 const LIB=()=>{window.V=new GA.THREE.Vector3();window.wipe=()=>{GA.E.slice().forEach(GA.drop);GA.WP.length=0;GA.W.q.length=0;GA.W.brk=1e9;GA.W.spawnT=1e9;GA.P.hp=100;GA.P.lastHurt=0;GA.P.st=0};
  window.at=(x,z,y)=>Object.assign(GA.P,{x,z,y,vy:0,vx:0,vz:0,ground:true});
  // spots a player can stand on: spread over the map, every level, the highest included

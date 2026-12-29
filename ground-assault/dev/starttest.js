@@ -3,7 +3,7 @@
 // cache: a cold start, a warm one, then damaged records, no database, a refused one, one that never answers and an old version's records.
 // preload: ?preload in a hidden frame (opacity 0, visibility, display: none, off screen): ready, silent and still until {ga:'show'}, then the menu at once.
 const K=require('./kit');const [what='maps',shots]=process.argv.slice(2),CPU=+process.env.CPU||4;let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',m)};
-const all=f=>f.waitForFunction(()=>GA.BG.all,null,{timeout:60000}),ca=f=>f.evaluate(()=>[GA.CA.hit,GA.CA.miss,GA.CA.err,GA.CA.pic||0]),IDS=['outpost','rift','ruins','isle','cliff','spire','arcology'];
+const all=f=>f.waitForFunction(()=>GA.BG.all,null,{timeout:60000}),ca=f=>f.evaluate(()=>[GA.CA.hit,GA.CA.miss,GA.CA.err,GA.CA.pic||0]),IDS=['outpost','rift','ruins','isle','cliff','spire','arcology','clinic'];
 (async()=>{const b=await K.chromium.launch(),t0=Date.now();
  if(what==='maps'){if(shots){const o=await K.frame(b,{q:'test'});await o.page.waitForTimeout(900);await o.page.screenshot({path:shots+'/start-menu.png'});await o.ctx.close()}
   for(const [i,m] of [...IDS,'practice'].entries()){const foe=['bloomhost','axiarchs','lastfist'][i%3],o=await K.frame(b,{q:'test',cpu:4,init:`localStorage.setItem('ga-settings',JSON.stringify({map:'${m==='rift'?'outpost':'rift'}'}))`}),f=o.f;
