@@ -30,7 +30,7 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 - Everything fits 667x375 and 844x390, inside the phone's safe areas.
 
 ## The characters
-Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r6/cast.js` holds them;
+Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r7/cast.js` holds them;
 the player's saved loadout is never read or changed.
 
 | Who | Armour | Colours | Known by |
@@ -61,7 +61,7 @@ bread are drawn on the thing they hold (`cupHand`, `breadHand`) and the arm reac
 The line in shot 1 of "The Lunch" has a third baked pose (`crowd(list, true)`): head down, arms at the sides, half a step back, each at their own moment as Crowe comes level (`REACT` in stage.js).
 
 ## The files (loaded only when a scene is opened)
-They are in **`campaign/r6/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r7`, and `CMPV` in index.html): then a phone gets all
+They are in **`campaign/r7/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r7`, and `CMPV` in index.html): then a phone gets all
 the new files at once, never a mix of old and new.
 - `stage.js` — the player: canvas, light, ground, sky, shadows, sounds, bars, titles, subtitles, Pause and Skip, the clock. `X.add(name)` puts a second scene behind the first: it is built, and every cut of it drawn once out of sight, in small pieces while the first plays.
 - `cast.js` — the characters. Joints with feet and hands placed by target, so feet don't slide (`walk(metres)`, `foot`, `arm`, `hips`, `back`, `head`).
@@ -119,7 +119,7 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
 
 ## Mission 1, "The Clinic" (GA v0.27)
 It plays after "The Lunch" and from the Campaign screen: Play (the first time with both scenes), Continue and Start over once a checkpoint is saved, Watch opening, a check mark when finished.
-Three files in `campaign/r6/`, loaded only for it:
+Three files in `campaign/r7/`, loaded only for it:
 
 | File | What is in it |
 |---|---|
