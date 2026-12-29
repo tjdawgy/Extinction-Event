@@ -77,7 +77,7 @@ test('served under /Extinction-Event/: the service worker installs, then the gam
 test('v3.31: a phone with the old version saved gets the new pictures and icons, both pictures offline, Solo Op\'s saved files kept', { skip }, async () => {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg' };
   let old = true; // first an older version: its worker keeps the old picture and icons in 'extinction-event-v2'
-  const OLD = "self.addEventListener('install',e=>e.waitUntil(caches.open('extinction-event-v2').then(async c=>{for(const u of ['./assets/title-screen.jpg','./icons/apple-touch-icon.png','./ground-assault/index.html','./ground-assault/three.min.js'])await c.put(u,new Response('old '+u))}).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));";
+  const OLD = "self.addEventListener('install',e=>e.waitUntil(caches.open('extinction-event-v2').then(async c=>{for(const u of ['./assets/title-screen.jpg','./icons/apple-touch-icon.png','./ground-assault/index.html','./ground-assault/three.min.js'])await c.put(u,new Response('old '+u))}).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(!/mp3/.test(e.request.url))e.respondWith(fetch(e.request))});";
   const server = http.createServer((req, res) => {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/Extinction-Event\//, '') || 'index.html', f = path.join(ROOT, p);
     if (old) { res.writeHead(200, { 'Content-Type': p === 'sw.js' ? 'text/javascript' : 'text/html' }); return res.end(p === 'sw.js' ? OLD : '<!DOCTYPE html>old'); }
@@ -89,10 +89,15 @@ test('v3.31: a phone with the old version saved gets the new pictures and icons,
   try {
     const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } }), page = await ctx.newPage();
     await page.goto(base); await page.evaluate(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready));
-    await page.waitForFunction(() => caches.has('extinction-event-v2'));
     old = false; await page.goto(base);
-    await page.waitForFunction(async () => !(await caches.has('extinction-event-v2')) && await caches.has('extinction-event-v3'), null, { timeout: 15000 });
-    await page.waitForFunction(async () => { const g = await navigator.serviceWorker.getRegistration(); return g.active && g.active.state === 'activated' && !g.installing && !g.waiting; }); // the old cache goes a moment before the new worker takes over
+    await page.evaluate(async () => { // until the new worker has taken over
+      for (let i = 0; i < 150; i++) {
+        const g = await navigator.serviceWorker.getRegistration();
+        if (g && !g.installing && !g.waiting && g.active && g.active.state === 'activated' && await caches.has('extinction-event-v3') && !await caches.has('extinction-event-v2')) return;
+        await new Promise(r => setTimeout(r, 100));
+      }
+      throw new Error('the new worker never took over');
+    });
     await ctx.setOffline(true); await page.reload(); // offline, and served by the new worker
     const r = await page.evaluate(async () => { const n = async u => { const x = await caches.match(u); return x ? (await x.blob()).size : 0; }, pic = async u => { const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, i.naturalHeight]; };
       return { gone: await n('./assets/title-screen.jpg'), icon: await n('./icons/apple-touch-icon.png'), ga: await n('./ground-assault/three.min.js'), wide: await pic('assets/title-wide-clean.jpg'), tall: await pic('assets/title-tall-clean.jpg') }; });
