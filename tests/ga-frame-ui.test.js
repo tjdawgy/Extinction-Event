@@ -5,6 +5,7 @@
 // the RTS's frame loop draws nothing while the frame is open. The messages are checked with a stub page at ground-assault/;
 // the last tests use the real one (tests/screenshots/ga-frame.png, solo-op-menu.png; docs/screenshots with EE_DOC_SHOTS=1).
 // v3.26: the frame is loaded early, hidden, about 1 s after the main menu comes into view, and removed when the field does.
+// v3.30: the Campaign button opens the Campaign screen of the same page through the same frame (the last tests).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -245,4 +246,76 @@ test('the real Solo Op loaded early: ready before the tap, on screen and awake r
   await page.waitForFunction(() => !GA.el && !!document.getElementById('bGA'), null, { timeout: 2000 });
   assert.deepStrictEqual(errors, []);
   await page.close();
+});
+
+// ---------- v3.30: Campaign ----------
+test('Campaign goes through the same frame: asked for its screen, shown only once that is up, with or without the early frame', { skip }, async () => {
+  for (const early of [true, false]) {
+    const { page, errors } = await openPage(browser, NARROW, { menu: 'main' });
+    await stub(page, true);
+    await page.evaluate(e => { gaDrop(); if (e) gaArm(); else GA_FRAME.idle = 1e6; }, early);
+    if (early) await waitPre(page);
+    await page.click('#bCampaign');
+    await page.waitForFunction(() => GA.el && GA.el.contentWindow && GA.el.contentWindow.say && GA.ready);
+    const f = page.frames().find(x => /ground-assault\/\?/.test(x.url()));
+    assert.ok(f.url().endsWith(early ? '?preload' : '?campaign'), f.url());
+    await f.waitForFunction(() => got.some(m => m.ga === 'show' && m.screen === 'campaign'), null, { timeout: 2000 });
+    assert.ok(!(await page.evaluate(() => GA.el.classList.contains('on'))), 'not shown before its screen is up');
+    await f.evaluate(() => say({ ga: 'campaign' }));
+    await page.waitForFunction(() => GA.el.classList.contains('on'), null, { timeout: 1000 });
+    await f.evaluate(() => say({ ga: 'exit' }));
+    await page.waitForFunction(() => !GA.el && GA.screen === '' && !!document.getElementById('bCampaign'));
+    // then Solo Op: asked for as always, no screen named
+    await page.click('#bGA');
+    const g = await frameOf(page);
+    await g.waitForFunction(() => got.some(m => m.ga === 'show'), null, { timeout: 2000 });
+    assert.ok(await g.evaluate(() => got.every(m => !m.screen)), 'Solo Op names no screen');
+    assert.deepStrictEqual(errors, []);
+    await page.close();
+  }
+});
+
+test('Campaign tapped with an early frame that never gets ready: after 4 s a fresh one with ?campaign, on screen', { skip }, async () => {
+  const { page, errors } = await openPage(browser, NARROW, { menu: 'main' });
+  await stub(page, false);
+  await page.evaluate(() => { gaDrop(); gaArm(); });
+  await page.waitForFunction(() => GA.el);
+  await page.click('#bCampaign');
+  await page.waitForFunction(() => GA.el.src.endsWith('?campaign') && GA.el.classList.contains('on'), null, { timeout: 6000 });
+  assert.strictEqual(await page.evaluate(() => document.querySelectorAll('iframe').length), 1);
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});
+
+test('the real pages at 667x375 and 844x390: Campaign, Watch opening, pause, resume, skip, Back; Solo Op, Back; and the other way around', { skip }, async () => {
+  for (const [w, h] of [[667, 375], [844, 390]]) {
+    const { page, errors } = await openPage(browser, { ...NARROW, width: w, height: h }, { title: true, menu: 'main' });
+    await page.setViewportSize({ width: w, height: h });
+    await real(page);
+    await start(page);
+    await waitPre(page);
+    // every state the frame is ever seen in: Solo Op's menu must not be one of them on the way to Campaign
+    await page.evaluate(() => { window.seen = []; const look = () => { const f = GA.el; if (f && f.classList.contains('on')) { const d = f.contentDocument, v = id => { const e = d.getElementById(id); return !!e && getComputedStyle(e).display !== 'none'; }; window.seen.push((v('camp') ? 'camp ' : '') + (v('ov') ? 'solo' : '')); } requestAnimationFrame(look); }; look(); });
+    const open = async (btn, sel) => { await page.click(btn); await page.waitForFunction(() => GA.el && GA.el.classList.contains('on'), null, { timeout: 8000 }); const f = page.frames().find(x => /ground-assault\//.test(x.url())); await f.waitForSelector(sel, { state: 'visible' }); return f; };
+    const back = async (f, sel) => { await f.click(sel); await page.waitForFunction(() => !GA.el && !!document.getElementById('bGA'), null, { timeout: 2000 }); };
+    let f = await open('#bCampaign', '#cpW');
+    assert.ok(await page.evaluate(() => MUSIC.title.live && !MUSIC.title.el.paused), 'the title music plays under Campaign');
+    await f.click('#cpW');
+    await page.waitForFunction(() => MUSIC.title.el.paused, null, { timeout: 5000 });
+    await f.waitForFunction(() => { const c = document.querySelector('#cmp canvas'), l = document.querySelector('#cmp .ld'); return c && !l; }, null, { timeout: 60000 });
+    await page.waitForTimeout(700);
+    await f.click('#cmp', { position: { x: 200, y: 200 } });
+    await f.click('#cmp .pa'); assert.strictEqual(await f.textContent('#cmp .pa'), 'Resume');
+    await f.click('#cmp .pa'); await f.click('#cmp', { position: { x: 200, y: 200 } }); await f.click('#cmp .sk');
+    await f.waitForFunction(() => !document.getElementById('cmp') && document.getElementById('camp').style.display !== 'none');
+    await page.waitForFunction(() => MUSIC.title.live && !MUSIC.title.el.paused, null, { timeout: 5000 });
+    await back(f, '#cpB');
+    assert.ok(await page.evaluate(() => window.seen.length > 5 && window.seen.every(s => !/solo/.test(s))), 'never Solo Op under Campaign: ' + await page.evaluate(() => [...new Set(window.seen)].join('|')));
+    await page.evaluate(() => { window.seen.length = 0; });
+    f = await open('#bGA', '#go'); assert.ok(!(await f.isVisible('#camp'))); await back(f, '#back');
+    assert.ok(await page.evaluate(() => window.seen.every(s => !/camp/.test(s))), 'never Campaign under Solo Op');
+    f = await open('#bCampaign', '#cpW'); assert.ok(!(await f.isVisible('#go'))); await back(f, '#cpB');
+    assert.deepStrictEqual(errors, []);
+    await page.close();
+  }
 });

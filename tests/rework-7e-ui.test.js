@@ -1,4 +1,4 @@
-// v3.13 (batch 7e) in a real browser at 667×375: the new main menu (Campaign and Multiplayer "Coming soon", Military Command,
+// v3.13 (batch 7e) in a real browser at 667×375: the new main menu (Campaign opens its screen in ground-assault/, Multiplayer "Coming soon", Military Command,
 // Solo Op, Settings), the Military Command menu (Play, Test Range, Codex, Back; a saved match still resumes), The Citadel on
 // the map select (with its preview), a match start, a gate siege, aircraft and burrowers inside the walls, the Stage 2 breach, the
 // Stage 3 collapse, the 10 s ripple line and high-tide banner on Shattered Isles, and the Test Range's Batch 7e switch.
@@ -36,13 +36,14 @@ test('the main menu: Campaign, Multiplayer, Military Command, Solo Op, Settings,
   assert.match(await page.textContent('#box h1'), /Extinction\s*Event/, 'the title kept');
   const f = await fits(page); assert.ok(f.sh <= f.ch + 1 && f.sw <= f.w && f.inView, 'no scrolling: ' + JSON.stringify(f)); assert.ok(f.minH >= 40, 'easy to tap: ' + f.minH);
   await snap(page, 'menu');
-  for (const id of ['bCampaign', 'bMulti']) {
+  assert.ok(await page.evaluate(() => { const b = document.getElementById('bCampaign'); return !b.querySelector('.tag') && !b.hasAttribute('aria-disabled') && parseFloat(getComputedStyle(b).opacity) === 1; }), 'v3.30: Campaign is open (tests/ga-frame-ui.test.js)');
+  for (const id of ['bMulti']) {
     const r = await page.evaluate(id => { const b = document.getElementById(id); return { dim: parseFloat(getComputedStyle(b).opacity) < 0.8, tag: b.querySelector('.tag') && b.querySelector('.tag').textContent }; }, id);
     assert.ok(r.dim && r.tag === 'Coming soon', JSON.stringify(r));
     await page.click('#' + id, { force: true }); await page.waitForTimeout(150); // (aria-disabled: Playwright would wait for it to be enabled; a tap still works)
     const s = await page.evaluate(() => ({ toast: document.getElementById('toasts').textContent, menu: !!document.getElementById('bMC'), game: !!game, url: location.href }));
     assert.match(s.toast, /coming soon/i); assert.ok(s.menu && !s.game, 'still on the main menu, no match'); assert.ok(!/ground-assault/.test(s.url));
-    if (id === 'bCampaign') await snap(page, 'soon');
+    await snap(page, 'soon');
     await page.evaluate(() => { document.getElementById('toasts').innerHTML = ''; });
   }
   // Settings unchanged: opens and comes back to the main menu

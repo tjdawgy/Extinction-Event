@@ -91,7 +91,8 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function peekSave() {
   try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s); const m = (o && o.map) || { id: 'classic', v: 1 }; return o && SAVE_OK.includes(o.v) && MAPS[m.id] && MAPS[m.id].v === m.v ? { t: o.t, diffKey: o.diffKey, map: m.id } : null; } catch (e) { return null; } // v2.65: and its map
 }
-// v3.13 (batch 7e): the main menu is the game's modes, in order: Campaign and Multiplayer (coming soon: a tap only says so), Military
+// v3.13 (batch 7e): the main menu is the game's modes, in order: Campaign (v3.30: its screen is in ground-assault/, opened like Solo
+// Op: gaOpen('campaign')), Multiplayer (coming soon: a tap only says so), Military
 // Command (the RTS: showMC), Solo Op (its own page, ground-assault/index.html, by a relative link) and Settings. Everything the
 // v3.12 main menu held for the RTS (resume, the match setup, Codex, Test Range) is on the Military Command screen.
 function menuReset() {
@@ -106,7 +107,7 @@ function showStart() {
   menuReset();
   overlay(`<span class="ver">v${VERSION}</span><h1>Extinction <span>Event</span></h1>
     <div class="mmenu">
-      <button class="ghost soon" id="bCampaign" aria-disabled="true">Campaign<span class="tag">${SOON}</span></button>
+      <button class="ghost" id="bCampaign">Campaign</button>
       <button class="ghost soon" id="bMulti" aria-disabled="true">Multiplayer<span class="tag">${SOON}</span></button>
       <button class="big" id="bMC">Military Command</button>
       <button class="ghost" id="bGA">Solo Op</button>
@@ -114,9 +115,10 @@ function showStart() {
     </div>`);
   $('box').classList.add('mm');
   wireSettings(showStart); // v3.02: Settings replaces the Sound switch
-  for (const id of ['bCampaign', 'bMulti']) $(id).addEventListener('click', () => toast(`${$(id).firstChild.textContent}: ${SOON.toLowerCase()}`, 'ok'));
+  $('bCampaign').addEventListener('click', () => gaOpen('campaign')); // v3.30
+  $('bMulti').addEventListener('click', () => toast(`Multiplayer: ${SOON.toLowerCase()}`, 'ok'));
   $('bMC').addEventListener('click', showMC);
-  $('bGA').addEventListener('click', gaOpen); // v3.15: Solo Op in a frame on top of this page, so the title music carries on
+  $('bGA').addEventListener('click', () => gaOpen()); // v3.15: Solo Op in a frame on top of this page, so the title music carries on
   $('box').querySelector('.ver').addEventListener('click', showDev); // the dev menu (v2.38): tap the version
   if (!TUT.prompted && !tutLoad().seen) tutFirstPrompt(); // v2.46: first launch only
   gaArm(); // v3.26: Solo Op is loaded early
@@ -132,9 +134,13 @@ const GA_HREF = 'ground-assault/'; // its start page, ground-assault/index.html 
    MUSIC.fade s), {ga:'match-end'} fades it back in where it was, {ga:'exit'} removes the frame and shows the main menu (the music
    still playing). The page sends {ga:'insets', t, r, b, l} (its safe-area insets in px) on load, on opening and on every resize or
    rotation. While the frame is open (GA.open) the RTS draws nothing and runs no loop (frame()); the music runs as always, under
-   every music setting. Offline: sw.js serves the frame's page from its own cached copy (the "ga" lines). */
+   every music setting. Offline: sw.js serves the frame's page from its own cached copy (the "ga" lines).
+   v3.30: the Campaign screen is a page of the same frame: gaOpen('campaign') uses the frame loaded early, or makes one with
+   ?campaign. It posts {ga:'show', screen:'campaign'} and shows the frame only once that has answered {ga:'campaign'} (its Campaign
+   screen is up), so Solo Op's menu is never seen on the way. A frame loaded early that isn't ready within GA_FRAME.wait is replaced
+   by one with ?campaign, which never shows that menu. Leaving either screen removes the frame, so the next one starts fresh. */
 const GA_FRAME = { wait: 4000, idle: 1000 };
-const GA = { el: null, open: false, ready: false, match: false, t: 0, pt: 0 }; // open: the player tapped the button; ready: the frame said so
+const GA = { el: null, open: false, ready: false, match: false, t: 0, pt: 0, screen: '' }; // open: the player tapped the button; ready: the frame said so; screen: 'campaign' or '' (Solo Op)
 function gaInsets() {
   const p = document.createElement('div');
   p.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
@@ -145,7 +151,11 @@ function gaPost(m) { if (GA.el && GA.el.contentWindow) try { GA.el.contentWindow
 function gaSendInsets() { if (GA.el) gaPost(gaInsets()); }
 function gaShow() { // shown and woken ({ga:'show'} means nothing to a frame loaded without ?preload, or already awake)
   if (!GA.el || !GA.open) return;
-  clearTimeout(GA.t); GA.el.classList.add('on'); gaPost({ ga: 'show' });
+  if (GA.screen) { gaPost({ ga: 'show', screen: GA.screen }); return; } // shown when it answers (gaOn)
+  gaOn(); gaPost({ ga: 'show' });
+}
+function gaOn() {
+  clearTimeout(GA.t); GA.el.classList.add('on');
   try { GA.el.contentWindow.focus(); } catch (_) {}
 }
 const gaOut = href => { try { const u = new URL(href, GA.el.contentWindow.location.href); return u.origin === location.origin && !u.pathname.includes('/ground-assault/'); } catch (_) { return false; } };
@@ -155,9 +165,10 @@ function gaLinks(f) {
 }
 // the frame navigated out of ground-assault/ some other way: the same as {ga:'exit'}
 function gaLeft(f) { try { const p = f.contentWindow.location.pathname; if (p && !p.includes('/ground-assault/') && f.contentWindow.location.href !== 'about:blank') { if (GA.open) gaClose(); else gaDrop(); return true; } } catch (_) {} return false; }
-function gaMake(pre) {
+function gaMake(q) { // q: '' or what follows the address (?preload, ?campaign)
+  const pre = q === '?preload';
   const f = document.createElement('iframe');
-  f.id = 'gaFrame'; f.src = GA_HREF + (pre ? '?preload' : ''); f.title = 'Solo Op'; f.setAttribute('allow', 'fullscreen; autoplay');
+  f.id = 'gaFrame'; f.src = GA_HREF + q; f.title = 'Solo Op'; f.setAttribute('allow', 'fullscreen; autoplay');
   if (pre) f.className = 'pre';
   f.addEventListener('load', () => {
     if (GA.el !== f || gaLeft(f)) return;
@@ -170,18 +181,23 @@ function gaArm() { clearTimeout(GA.pt); GA.pt = setTimeout(gaPreload, GA_FRAME.i
 function gaPreload() { // only with the main menu in view: not under the title screen, on another screen or in a match
   const t = $('title');
   if (GA.el || game || TR.on || !$('bGA') || $('ov').classList.contains('hide') || (t && !t.classList.contains('out'))) return;
-  gaMake(true);
+  gaMake('?preload');
 }
-function gaOpen() {
+function gaOpen(screen = '') {
   if (GA.open) return;
-  clearTimeout(GA.pt); GA.open = true;
-  if (!GA.el) gaMake(false);
+  clearTimeout(GA.pt); GA.open = true; GA.screen = screen;
+  if (!GA.el) gaMake(screen ? '?' + screen : '');
   GA.el.classList.remove('pre'); gaSendInsets();
-  if (GA.ready) gaShow(); else GA.t = setTimeout(gaShow, GA_FRAME.wait);
+  if (GA.ready) gaShow(); else GA.t = setTimeout(screen ? gaLate : gaShow, GA_FRAME.wait);
+}
+function gaLate() { // the Campaign screen still isn't ready: a dark page until it is
+  if (!GA.el || !GA.open) return;
+  if (!GA.el.src.endsWith('?campaign')) { GA.el.remove(); gaMake('?campaign'); }
+  gaOn();
 }
 function gaDrop() { // the frame goes, whatever its state
   clearTimeout(GA.t); clearTimeout(GA.pt); if (GA.el) GA.el.remove();
-  Object.assign(GA, { el: null, open: false, ready: false, match: false });
+  Object.assign(GA, { el: null, open: false, ready: false, match: false, screen: '' });
 }
 function gaClose() {
   if (!GA.el) return;
@@ -193,6 +209,7 @@ window.addEventListener('message', e => {
   const m = e.data && e.data.ga;
   if (m === 'ready') { GA.ready = true; gaShow(); }
   else if (!GA.open) return; // loaded early: nothing else counts until it is opened
+  else if (m === 'campaign') { if (GA.screen) gaOn(); }
   else if (m === 'match-start') { GA.match = true; musicTick(); }
   else if (m === 'match-end') { GA.match = false; musicTick(); }
   else if (m === 'exit') gaClose();

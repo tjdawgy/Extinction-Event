@@ -499,7 +499,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .box p.anote{margin:2px 0 0;font-size:11.5px}
 @media (max-width:560px){.aset{grid-template-columns:1fr}}
 @media (max-height:400px){.box.settings{padding:6px 14px 4px}.aset{margin-top:0}.aset .kicker{margin:0}.acol{gap:1px}.sethd .ghost{height:36px}.sethd h1{font-size:20px}.ashd{min-height:26px}.ashd .seg button{height:26px}.arng{height:20px}.atrk button{height:34px}.anow{min-height:36px;margin-top:2px}.anow .ghost{height:36px}.atrk button{padding:0 7px;gap:6px}}
-/* v3.13 (batch 7e): the main menu: the game's modes in one column (Campaign and Multiplayer dimmed, coming soon) */
+/* v3.13 (batch 7e): the main menu: the game's modes in one column (Multiplayer dimmed, coming soon) */
 .box.mm{width:min(460px,100%);text-align:center}
 .box.mm h1{margin-right:34px;margin-left:34px}
 .mmenu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px} /* v3.13: in order, two a row, Military Command across both */
@@ -1132,7 +1132,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.29'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.30'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -23414,7 +23414,8 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function peekSave() {
   try { const s = localStorage.getItem(SAVE_KEY); if (!s) return null; const o = JSON.parse(s); const m = (o && o.map) || { id: 'classic', v: 1 }; return o && SAVE_OK.includes(o.v) && MAPS[m.id] && MAPS[m.id].v === m.v ? { t: o.t, diffKey: o.diffKey, map: m.id } : null; } catch (e) { return null; } // v2.65: and its map
 }
-// v3.13 (batch 7e): the main menu is the game's modes, in order: Campaign and Multiplayer (coming soon: a tap only says so), Military
+// v3.13 (batch 7e): the main menu is the game's modes, in order: Campaign (v3.30: its screen is in ground-assault/, opened like Solo
+// Op: gaOpen('campaign')), Multiplayer (coming soon: a tap only says so), Military
 // Command (the RTS: showMC), Solo Op (its own page, ground-assault/index.html, by a relative link) and Settings. Everything the
 // v3.12 main menu held for the RTS (resume, the match setup, Codex, Test Range) is on the Military Command screen.
 function menuReset() {
@@ -23429,7 +23430,7 @@ function showStart() {
   menuReset();
   overlay(`<span class="ver">v${VERSION}</span><h1>Extinction <span>Event</span></h1>
     <div class="mmenu">
-      <button class="ghost soon" id="bCampaign" aria-disabled="true">Campaign<span class="tag">${SOON}</span></button>
+      <button class="ghost" id="bCampaign">Campaign</button>
       <button class="ghost soon" id="bMulti" aria-disabled="true">Multiplayer<span class="tag">${SOON}</span></button>
       <button class="big" id="bMC">Military Command</button>
       <button class="ghost" id="bGA">Solo Op</button>
@@ -23437,9 +23438,10 @@ function showStart() {
     </div>`);
   $('box').classList.add('mm');
   wireSettings(showStart); // v3.02: Settings replaces the Sound switch
-  for (const id of ['bCampaign', 'bMulti']) $(id).addEventListener('click', () => toast(`${$(id).firstChild.textContent}: ${SOON.toLowerCase()}`, 'ok'));
+  $('bCampaign').addEventListener('click', () => gaOpen('campaign')); // v3.30
+  $('bMulti').addEventListener('click', () => toast(`Multiplayer: ${SOON.toLowerCase()}`, 'ok'));
   $('bMC').addEventListener('click', showMC);
-  $('bGA').addEventListener('click', gaOpen); // v3.15: Solo Op in a frame on top of this page, so the title music carries on
+  $('bGA').addEventListener('click', () => gaOpen()); // v3.15: Solo Op in a frame on top of this page, so the title music carries on
   $('box').querySelector('.ver').addEventListener('click', showDev); // the dev menu (v2.38): tap the version
   if (!TUT.prompted && !tutLoad().seen) tutFirstPrompt(); // v2.46: first launch only
   gaArm(); // v3.26: Solo Op is loaded early
@@ -23455,9 +23457,13 @@ const GA_HREF = 'ground-assault/'; // its start page, ground-assault/index.html 
    MUSIC.fade s), {ga:'match-end'} fades it back in where it was, {ga:'exit'} removes the frame and shows the main menu (the music
    still playing). The page sends {ga:'insets', t, r, b, l} (its safe-area insets in px) on load, on opening and on every resize or
    rotation. While the frame is open (GA.open) the RTS draws nothing and runs no loop (frame()); the music runs as always, under
-   every music setting. Offline: sw.js serves the frame's page from its own cached copy (the "ga" lines). */
+   every music setting. Offline: sw.js serves the frame's page from its own cached copy (the "ga" lines).
+   v3.30: the Campaign screen is a page of the same frame: gaOpen('campaign') uses the frame loaded early, or makes one with
+   ?campaign. It posts {ga:'show', screen:'campaign'} and shows the frame only once that has answered {ga:'campaign'} (its Campaign
+   screen is up), so Solo Op's menu is never seen on the way. A frame loaded early that isn't ready within GA_FRAME.wait is replaced
+   by one with ?campaign, which never shows that menu. Leaving either screen removes the frame, so the next one starts fresh. */
 const GA_FRAME = { wait: 4000, idle: 1000 };
-const GA = { el: null, open: false, ready: false, match: false, t: 0, pt: 0 }; // open: the player tapped the button; ready: the frame said so
+const GA = { el: null, open: false, ready: false, match: false, t: 0, pt: 0, screen: '' }; // open: the player tapped the button; ready: the frame said so; screen: 'campaign' or '' (Solo Op)
 function gaInsets() {
   const p = document.createElement('div');
   p.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
@@ -23468,7 +23474,11 @@ function gaPost(m) { if (GA.el && GA.el.contentWindow) try { GA.el.contentWindow
 function gaSendInsets() { if (GA.el) gaPost(gaInsets()); }
 function gaShow() { // shown and woken ({ga:'show'} means nothing to a frame loaded without ?preload, or already awake)
   if (!GA.el || !GA.open) return;
-  clearTimeout(GA.t); GA.el.classList.add('on'); gaPost({ ga: 'show' });
+  if (GA.screen) { gaPost({ ga: 'show', screen: GA.screen }); return; } // shown when it answers (gaOn)
+  gaOn(); gaPost({ ga: 'show' });
+}
+function gaOn() {
+  clearTimeout(GA.t); GA.el.classList.add('on');
   try { GA.el.contentWindow.focus(); } catch (_) {}
 }
 const gaOut = href => { try { const u = new URL(href, GA.el.contentWindow.location.href); return u.origin === location.origin && !u.pathname.includes('/ground-assault/'); } catch (_) { return false; } };
@@ -23478,9 +23488,10 @@ function gaLinks(f) {
 }
 // the frame navigated out of ground-assault/ some other way: the same as {ga:'exit'}
 function gaLeft(f) { try { const p = f.contentWindow.location.pathname; if (p && !p.includes('/ground-assault/') && f.contentWindow.location.href !== 'about:blank') { if (GA.open) gaClose(); else gaDrop(); return true; } } catch (_) {} return false; }
-function gaMake(pre) {
+function gaMake(q) { // q: '' or what follows the address (?preload, ?campaign)
+  const pre = q === '?preload';
   const f = document.createElement('iframe');
-  f.id = 'gaFrame'; f.src = GA_HREF + (pre ? '?preload' : ''); f.title = 'Solo Op'; f.setAttribute('allow', 'fullscreen; autoplay');
+  f.id = 'gaFrame'; f.src = GA_HREF + q; f.title = 'Solo Op'; f.setAttribute('allow', 'fullscreen; autoplay');
   if (pre) f.className = 'pre';
   f.addEventListener('load', () => {
     if (GA.el !== f || gaLeft(f)) return;
@@ -23493,18 +23504,23 @@ function gaArm() { clearTimeout(GA.pt); GA.pt = setTimeout(gaPreload, GA_FRAME.i
 function gaPreload() { // only with the main menu in view: not under the title screen, on another screen or in a match
   const t = $('title');
   if (GA.el || game || TR.on || !$('bGA') || $('ov').classList.contains('hide') || (t && !t.classList.contains('out'))) return;
-  gaMake(true);
+  gaMake('?preload');
 }
-function gaOpen() {
+function gaOpen(screen = '') {
   if (GA.open) return;
-  clearTimeout(GA.pt); GA.open = true;
-  if (!GA.el) gaMake(false);
+  clearTimeout(GA.pt); GA.open = true; GA.screen = screen;
+  if (!GA.el) gaMake(screen ? '?' + screen : '');
   GA.el.classList.remove('pre'); gaSendInsets();
-  if (GA.ready) gaShow(); else GA.t = setTimeout(gaShow, GA_FRAME.wait);
+  if (GA.ready) gaShow(); else GA.t = setTimeout(screen ? gaLate : gaShow, GA_FRAME.wait);
+}
+function gaLate() { // the Campaign screen still isn't ready: a dark page until it is
+  if (!GA.el || !GA.open) return;
+  if (!GA.el.src.endsWith('?campaign')) { GA.el.remove(); gaMake('?campaign'); }
+  gaOn();
 }
 function gaDrop() { // the frame goes, whatever its state
   clearTimeout(GA.t); clearTimeout(GA.pt); if (GA.el) GA.el.remove();
-  Object.assign(GA, { el: null, open: false, ready: false, match: false });
+  Object.assign(GA, { el: null, open: false, ready: false, match: false, screen: '' });
 }
 function gaClose() {
   if (!GA.el) return;
@@ -23516,6 +23532,7 @@ window.addEventListener('message', e => {
   const m = e.data && e.data.ga;
   if (m === 'ready') { GA.ready = true; gaShow(); }
   else if (!GA.open) return; // loaded early: nothing else counts until it is opened
+  else if (m === 'campaign') { if (GA.screen) gaOn(); }
   else if (m === 'match-start') { GA.match = true; musicTick(); }
   else if (m === 'match-end') { GA.match = false; musicTick(); }
   else if (m === 'exit') gaClose();
@@ -25319,7 +25336,7 @@ $('tutSkipC').addEventListener('click', tutSkipChapter);
 // The How to Play tab: the chapter list
 CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>Hands-on lessons in a practice match as ${factionName('lastfist')}. You can't lose, every step can be skipped, and any chapter can be played or replayed at any time.</p>` +
   TUT_CH.map((C, i) => `<div class="cxch${D[C.key] ? ' done' : ''}" id="cx-tut-${C.key}"><span class="ck" aria-label="${D[C.key] ? 'Completed' : 'Not played'}">${D[C.key] ? '✓' : ''}</span><div class="cxct"><b>${i + 1}. ${cxEsc(C.name)}</b><small>${cxEsc(C.blurb)}</small></div><button class="cxplay" data-tut="${i}">Play</button></div>`).join('') +
-  `<h3 id="cx-menus">Menus</h3><p>The main menu lists the game's modes: <b>Campaign</b> and <b>Multiplayer</b> (coming soon), <b>Military Command</b>, <b>Solo Op</b> and <b>Settings</b>. <b>Military Command</b> is this strategy game: pick the difficulty, your faction and the opponent's, then <b>Play</b> (the map, start side and colour come next), or open the <b>Test Range</b> or this <b>Codex</b>. A saved match is resumed there too (<b>Resume match</b>).</p>` + // v3.13 (batch 7e)
+  `<h3 id="cx-menus">Menus</h3><p>The main menu lists the game's modes: <b>Campaign</b> (its missions; the first opening can be watched), <b>Multiplayer</b> (coming soon), <b>Military Command</b>, <b>Solo Op</b> and <b>Settings</b>. <b>Military Command</b> is this strategy game: pick the difficulty, your faction and the opponent's, then <b>Play</b> (the map, start side and colour come next), or open the <b>Test Range</b> or this <b>Codex</b>. A saved match is resumed there too (<b>Resume match</b>).</p>` + // v3.13 (batch 7e)
   (`<h3 id="cx-gnat9">Blinding clouds</h3><p>A Thrum <b>Gnatcloud</b> flies to a spot and settles there for ${B9D.gnat.set} seconds. Enemy units, Turrets and bunkers inside its ring see and shoot only half as far (a struck-out eye marks them); fighting hand to hand and an HQ's gun are not affected. Two clouds on one spot do no more than one. Yours: select it, tap <b>Attack</b>, then the spot. Theirs: walk your units out of the ring, use splash damage, or shoot the cloud while it rests for ${B9D.gnat.rest} seconds afterwards.</p>`) +
   (`<h3 id="cx-ai9">AI personalities</h3><p>Each match the computer picks one way to play at random from its faction's list and keeps it. You aren't told which: scout, and the end screen names it (<b>You faced</b>). ${FACTION_KEYS.filter(k => ROSTER9[facOf(k)]).map(k => `<b>${factionName(k)}</b>: ${Object.keys(ROSTER9[facOf(k)]).map(w => WHO9[w].replace('The ', '').replace(' Commander', '')).join(', ')}.`).join(' ')} Its opening varies too: some matches start with the economy, some with units, some with a bit of both, so scout early. Easy and Normal play the same plans, but field smaller armies, upgrade less, react more slowly and make more mistakes. No difficulty gets extra money, stronger units or a view through the fog.</p>`) + // v3.21 (batch 9b)
   `<h3 id="cx-controls">Army controls</h3><p><b>Select, then command.</b> Tap one of your units to select it; tap more to add them. <b>Double-tap</b> a unit to add every unit of its type that is on screen. <b>Press and hold</b> a unit to select every unit of its type on the whole map. <b>Press</b> on the battlefield until the ring fills, then drag a box from corner to corner: the units inside it are selected. <b>All</b>, at the top of the column on the left, selects your whole army. A tag shows how many are selected; its × clears them. Only your own units can be selected.</p><p>With units selected, the command bar takes the bottom panel's place. The orders are the same on every map:</p><p><b>Move</b>: tap the ground. They go straight there without stopping to fight, each to its own space, and guard it.</p><p><b>Attack</b>, then tap a spot: they fight everything they meet on the way, carry on to the spot and stay there. At the spot they fight what comes into range, follow it no further than about ${B8A.leash} px, and return to that spot. On an open map you can tap the minimap instead of the field. Tap Attack again, or Cancel, to call it off.</p><p><b>Tap an enemy</b> unit or building you can see: they go straight for it, past anything else, and once it is destroyed they stay where they are.</p><p><b>Hold</b>: they stand exactly where they are, never move, and fire at enemies in range. <b>Retreat</b> brings them back to the rally point in the middle of your base, without firing or stopping for enemies. <b>Tunnel</b> (the Thrum, while one of your ${UDEF.ruinmaw.name}s is surfaced) appears beside them when you have Thrum ground units selected: they walk to the tunnel entrance beside your Hive, go in, and ${RUIN.transit} s later pour out of the ${UDEF.ruinmaw.name}'s mouth, one every ${RUIN.every} s. Moving the ${UDEF.ruinmaw.name} sends anyone inside back out at the entrance; if it dies, everyone inside dies with it. The selection clears after an order. Nothing moves on its own.</p><p><b>New units</b> gather at the rally point and guard it; from a forward ${tN('barracks')}, beside it. Units never stack: wherever they gather, each takes its own space. <b>Healing:</b> your units heal ${Math.round(CTRL.heal * 100)}% of their health a second, once unhurt for ${CTRL.calm} s, at the rally point and at repair depots you hold, only where you move them.</p><p><b>Lanes</b> (Two-Lane, Three-Lane): the column on the left lists each lane, north on top, with its unit count. <b>Tap a lane</b> to select the units in it (units in your base count toward All only).</p><p><b>Control groups:</b> three slots at the bottom right. <b>Hold</b> a slot to save the selection into it; <b>tap</b> it to select that group; <b>double-tap</b> it to jump the camera there. Each shows how many are left; the dead drop out and new units are never added. Groups are saved with the match. Aircraft fly straight over the ridge and the walls. On Three-Lane the walls between the lanes each have one gap, at the rich centre node.</p>` +
