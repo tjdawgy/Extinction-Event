@@ -92,7 +92,8 @@ test('v3.31: a phone with the old version saved gets the new pictures and icons,
     await page.waitForFunction(() => caches.has('extinction-event-v2'));
     old = false; await page.goto(base);
     await page.waitForFunction(async () => !(await caches.has('extinction-event-v2')) && await caches.has('extinction-event-v3'), null, { timeout: 15000 });
-    await ctx.setOffline(true);
+    await page.waitForFunction(async () => { const g = await navigator.serviceWorker.getRegistration(); return g.active && g.active.state === 'activated' && !g.installing && !g.waiting; }); // the old cache goes a moment before the new worker takes over
+    await ctx.setOffline(true); await page.reload(); // offline, and served by the new worker
     const r = await page.evaluate(async () => { const n = async u => { const x = await caches.match(u); return x ? (await x.blob()).size : 0; }, pic = async u => { const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, i.naturalHeight]; };
       return { gone: await n('./assets/title-screen.jpg'), icon: await n('./icons/apple-touch-icon.png'), ga: await n('./ground-assault/three.min.js'), wide: await pic('assets/title-wide-clean.jpg'), tall: await pic('assets/title-tall-clean.jpg') }; });
     assert.strictEqual(r.gone, 0); assert.strictEqual(r.icon, fs.statSync(path.join(ROOT, 'icons/apple-touch-icon.png')).size); assert.ok(r.ga > 0, 'Solo Op still opens offline');
