@@ -119,7 +119,7 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
  const L3=(a,b,k)=>a+(b-a)*k,ss=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
  const legs=(r,z=0,w=.12,f=.12)=>{r.foot('L',[w,.12,z],[f,0,1],0,.12);r.foot('R',[-w,.12,-z],[-f,0,1],0,-.12)};
  // what is held stays out of the one who holds it: moved off along d (the body's way ahead, or the thing's own length) no farther than it has to be. Returns how far
- const off=(f,d,mx)=>{const j=f.J.gun;let n=0;if(f.gp)for(let i=0;i<12;i++){const p=f.r.heldIn(f.gp,j);if(p<=.008)break;const s=Math.min(mx-n,p*.6+.003);if(s<=0)break;n+=s;j.position.addScaledVector(d,s)}return n},zz=V();
+ const off=(f,d,mx)=>{const j=f.J.gun;let n=0;if(f.gp)for(let i=0;i<18;i++){const p=f.r.heldIn(f.gp,j);if(p<=.004)break;const s=Math.min(mx-n,p*.8+.004);if(s<=0)break;n+=s;j.position.addScaledVector(d,s)}return n},zz=V();
  const P={
   stand(f,t){const r=f.r,s=Math.sin(t*1.7)*.006;r.hips(.012,s-.006,0,[0,0,.015]);r.back(.02+s,0,0);r.head(.03,0,0);legs(r);for(const [k,q] of [['L',1],['R',-1]])r.arm(k,[q*.42,.93+s,.05],[q*.5,-.2,-1])},
   // on a chair or a bed's edge: h the seat's height
@@ -141,7 +141,7 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
   rifle(f,t,k=0,o={}){const r=f.r,s=Math.sin(t*2)*.005;if(o.walk!=null)r.walk(o.walk,{step:o.run?.82:.6,arms:0,lean:o.run?.16:.05});else{r.hips(0,-.03-(o.low||0),0,[0,0,0]);legs(r,.10,.14,.2)}
    const j=r.J.gun,kk=k*k*(3-2*k),rl=o.rl||0,dn=(o.low||0);r.back((o.walk!=null&&o.run?.18:.06)+.04*kk,-.42*kk-.12,0);r.head(.05-.03*kk,.36*kk+.12,-.10*kk);
    j.position.set(L3(-.10,-.115,kk),L3(1.13,1.475,kk)+s-dn-(rl?.12:0),L3(.24,.27,kk));j.rotation.set(L3(.42,0,kk)+(rl?-.35:0),L3(.72,.0,kk),0);
-   j.updateMatrix();const sh=off(f,zz.set(-.5*kk,0,1).normalize(),.32),lg=Math.max(0,sh-.03);
+   j.updateMatrix();const sh=off(f,zz.set(-.5*kk,0,1).normalize(),.32),lg=Math.max(0,sh-.03)*.6;
    const q=j.rotation,at=(x,y,z)=>v1.set(x,y,z).applyEuler(q).add(j.position).clone(),B={body:1};const w=rl?Math.sin(rl*PI*4)*.05:0;r.arm('R',at(-.005,-.075-(rl?-.10:0),-.105+w),[-1,-.7,-.2],[-1.1,0,0],B);r.arm('L',at(.02,-.10,.215-lg),[.8,-1,.1],[-.6,0,0],B)},
   // something heavy in one hand: carried, swung back (k 0-.5) and down (.5-1)
   club(f,t,k=0,o={}){const r=f.r,j=r.J.gun,B={body:1};if(o.walk!=null)r.walk(o.walk,{step:o.run?.88:.6,arms:0,lean:o.run?.2:.05});else{r.hips(0,-.03,0,[0,0,0]);legs(r,.12,.14,.2)}

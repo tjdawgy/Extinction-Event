@@ -80,8 +80,8 @@ function*build(S){const {THREE,V,U,M}=S,A=S.A={},cast=C.cast(S),P=S.P=C.props(S)
   // kind: 0 stands (weight, looks), 1 folds the arms, 2 rubs a bare arm, 3 turns to the one behind and speaks low, 4 leans in to the one ahead
   const pose=(q,f,kind,g)=>(r,w)=>{const e=r.roll==='L'?1:-1,b=r.roll,a=b==='L'?'R':'L',A1=(kk,T,p,h)=>r.arm(kk,T,p,h||[.12,0,0]),z=w?-q:q,side=(kk,s,x=.05)=>A1(kk,[s*.30,.915,x],[s*.5,-.2,-1]);
    r.hips(.040*z,-.018-.006*w,0,[0,.09*z,.045*z]);r.back(.04+g[0]*.10,-.05*z,-.05*z);r.head(.12+g[1]*.28-(w?.08:0),w?.12+g[2]*.55:-.04+g[2]*.12,(g[3]-.5)*.1);r.foot('L',[.12,.12,.03+.07*g[4]],[.2,0,1],0,.2+g[5]*.2);r.foot('R',[-.12,.12,-.04+.07*g[5]],[-.2,0,1],0,-.2-g[4]*.2);
-   const fold=()=>{A1('L',[-.13,1.185,.185],[.7,-1,.1],[.1,0,0]);A1('R',[.13,1.215,.205],[-.7,-1,.1],[.1,0,0])};
-   if(kind===1){if(w)fold();else{side('L',1);side('R',-1)}}else if(kind===2){A1(b,[e*.02,1.10,.26],[e*.8,-.8,-.3]);A1(a,w?[e*.21,1.09,.235]:[e*.09,1.115,.285],[-e*.7,-.8,-.2])}
+   const fold=()=>{A1('L',[-.055,1.235,.205],[.7,-1,.1],[.1,0,0]);A1('R',[.055,1.10,.265],[-.7,-1,.1],[.1,0,0])};
+   if(kind===1){if(w)fold();else{A1('L',[.25,.955,.21],[.5,-.5,-.6]);A1('R',[-.25,.94,.21],[-.5,-.5,-.6])}}else if(kind===2){A1(b,[e*.02,1.10,.26],[e*.8,-.8,-.3]);A1(a,w?[e*.21,1.09,.235]:[e*.09,1.115,.285],[-e*.7,-.8,-.2])}
    else if(kind===3){r.back(.06,.42+.08*w,0);r.head(.16-.06*w,.72+.14*w,.05);if(w)A1('L',[.26,1.10,.20],[.8,-.7,-.4]);else side('L',1);side('R',-1)}else if(kind===4){r.hips(.03,-.02,.02,[.05,.03,.02]);r.back(.17+.03*w,.06,.03);r.head(.02+.08*w,.16,.10);side('L',1,.08);side('R',-1,.02)}
    else if(f<.4){A1(b,[e*.21,1.09-.01*w,.27],[e*.5,-.6,-.6]);A1(a,[e*.10,1.06,.25],[-e*.6,-.5,-.5])}else if(f<.55)fold();else{side(b,e,.05+.05*w);side(a,-e,.02+.06*w)}};
   const pool=[];for(let i=0;i<24;i++){pool.push(one(i<5?2:i<12?1:0));if(i%3===2)yield}const L1=[];let x=-23.4;for(let i=0;i<86;i++){const j=i<14?i:14+(i*7)%10,g=[k(),k(),k(),k(),k(),k()],kind=[0,0,2,3,4,1,0,0,2,0,3,4,0,1,0,0,3,4][i]??(k()<.62?0:k()<.5?1:2);
@@ -102,14 +102,14 @@ const seat=(A,t,k=1)=>{const {crowe,dunn,pet,truck}=A;if(crowe.g.parent!==truck.
  crowe.hips(0,0,0,[-.10,0,0]);crowe.back(.06,.04*sin(t*.4),.02*sin(t*2.9)*k);crowe.head(.04,-.10+.10*sin(t*.31),-.02*sin(t*2.9)*k);for(const [q,s] of [['L',1],['R',-1]])crowe.foot(q,[s*.15,.90,.62],[s*.1,1,.2],.3,0);crowe.arm('L',[.05,1.41,.62],[.6,-.7,-.2],[.35,0,0],{body:1});crowe.arm('R',[-.40,1.285,.44],[-1,-.2,-.5],[.15,0,.1],{body:1});crowe.tail.set(t,.55*k);
  // asleep: chins down, heads rolling with the road, a slow breath
  const b=sin(t*1.5)*.012,r=k*(sin(t*2.9+2)*.035+sin(t*1.7)*.03);dunn.hips(0,0,0,[-.22,0,.03]);dunn.back(.05+b,0,-.03+r*.4);dunn.head(.42+k*sin(t*3.7)*.03,.12,.16+r);dunn.arm('L',[.10,1.10,.27],[1,-.5,-.2],[.2,0,0]);dunn.arm('R',[-.08,1.03,.29],[-1,-.5,-.2],[.2,0,0]);
- pet.hips(0,0,0,[-.30,0,-.04]);pet.back(.04+b,0,.05-r*.4);pet.head(.36+k*sin(t*3.7+1)*.03,-.35,-.22-r);pet.arm('L',[.22,.98,.30],[1,-.3,-.3],[.2,0,0]);pet.arm('R',[-.16,.96,.30],[-1,-.3,-.3],[.2,0,0])};
+ pet.hips(0,0,0,[-.30,0,-.04]);pet.back(.04+b,0,.05-r*.4);pet.head(.36+k*sin(t*3.7+1)*.03,-.35,-.22-r);pet.arm('L',[.27,.98,.31],[1,-.3,-.3],[.2,0,0]);pet.arm('R',[-.22,.99,.32],[-1,-.3,-.3],[.2,0,0])};
 const drive=(A,x,z,t,o={})=>{const g=A.truck.g;g.visible=true;g.position.set(x,o.y||0,z);g.rotation.set(o.p||0,o.yaw==null?PI/2:o.yaw,0,'YXZ');A.truck.roll(x);A.truck.bob(t,o.bob==null?1:o.bob)};
 const walker=(S,x,z,yaw,d,t,w,o)=>{const c=S.A.crowe;if(c.g.parent!==S.A.des)S.A.des.add(c.g);c.g.visible=true;c.cape.g.visible=true;c.g.position.set(x,0,z);c.g.rotation.set(0,yaw,0);c.g.scale.setScalar(1);c.walk(d,o);c.cape.set(t,w);c.tail.set(t,w)};
 const steps=(S,a,f)=>{if(a.last<a.u&&Math.floor(f(a.last)/.66+.02)<Math.floor(f(a.u)/.66+.02))S.snd.hit('step',.8)};
 const once=(S,a,T,k,v)=>{if(a.last<T&&a.u>=T)S.snd.hit(k,v)};
 const SUNA=[-.62,.34,.55],SUNB=[-.90,.32,.10];
 // the man: sitting against the wheel, wrists behind him. up: how far his head is lifted, turn: toward whom
-const tied=(S,t,up=0,turn=0,eyes=.5)=>{const {man}=S.A,b=sin(t*1.25)*.012;man.hips(0,-.845,-.02,[-.20+b,0,.02]);man.back(.40+b-.26*up,.04,.02);man.head(.70-.80*up,.10*(1-up)+turn,.05-.04*up);man.eyes(t%5.3<.14?0:eyes);man.foot('L',[.17,.115,.80],[.3,1,.1],-.45,.3);man.foot('R',[-.16,.115,.52],[-.35,1,.1],0,-.25);man.g.updateMatrixWorld(true);for(const [k,s] of [['L',1],['R',-1]]){const w=man.g.worldToLocal(S.V(-.115,.425,VZ+s*.062));man.arm(k,w,[s*.15,-1,-.55],[.25,0,s*-.1],{body:1})}};
+const tied=(S,t,up=0,turn=0,eyes=.5)=>{const {man}=S.A,b=sin(t*1.25)*.012;man.hips(0,-.845,-.02,[-.20+b,0,.02]);man.back(.40+b-.26*up,.04,.02);man.head(.70-.80*up,.10*(1-up)+turn,.05-.04*up);man.eyes(t%5.3<.14?0:eyes);man.foot('L',[.17,.115,.80],[.3,1,.1],-.45,.3);man.foot('R',[-.16,.115,.52],[-.35,1,.1],0,-.25);man.g.updateMatrixWorld(true);for(const [k,s] of [['L',1],['R',-1]]){const w=man.g.worldToLocal(S.V(-.115,.425+(s<0?.045:0),VZ+s*.068));man.arm(k,w,[s*.15,-1,-.55],[.25,0,s*-.1],{body:1})}};
 // Crowe getting out of the truck, in its own space (ahead +z, his door on -x). s: 0 in his seat, 1 on the ground beside it; aside: 0-1, out of the door's way behind it; out: how far he turns to the
 // outside on the way (all of it when he gets out, little when he gets in). Everything passes over the sill and behind the open door, never through them
 const KS=[0,.30,.66,1],key=(s,L)=>{let i=0;while(i<2&&s>KS[i+1])i++;const k=ss(KS[i],KS[i+1],s);return L[i].map((v,j)=>mx(v,L[i+1][j],k))};
@@ -119,7 +119,7 @@ const board=(S,s,aside,t,out=1,door=0)=>{const A=S.A,c=A.crowe;if(c.g.parent!==A
  c.foot('L',[L[0]-.62*fl+.16*fl,L[1]+.10*sin(PI*fl),L[2]-.46*fl],[d[0]+.15,d[1],d[2]],0,y+.15);c.foot('R',[R[0]-.62*fr-.08*fr,R[1]+.10*sin(PI*fr),R[2]-.40*fr],[d[0]-.15,d[1],d[2]],0,y-.15);c.g.updateMatrixWorld(true);
  const pl=o=>{const v=c.J.pel.localToWorld(S.V(o[0],o[1],o[2]));return c.g.worldToLocal(v)};
  // the hands: one on the door while it is near, the other loose
- const th=door*1.22,ed=S.V(A.truck.HX-1.40*sin(th),1.42,A.truck.HZ-1.40*Math.cos(th)),sh=pl([.30,.47,0]),near=1-ss(.50,.72,ed.distanceTo(sh)),hl=pl([.40,-.03,.06]),hr=pl([-.40,-.03,.04]);if(s<.25){hl.lerp(S.V(-.10,1.60,1.42),1-s/.25);hr.lerp(S.V(-.62,1.60,1.42),1-s/.25)}if(near>0&&aside>.4)hl.lerp(ed,near*.95);c.arm('L',hl,[.6,-.4,-.8],[.1,0,0],{body:1});c.arm('R',hr,[-.6,-.4,-.8],[.1,0,0],{body:1});
+ const th=door*1.22,ed=S.V(A.truck.HX-1.40*sin(th),1.42,A.truck.HZ-1.40*Math.cos(th)),sh=pl([.30,.47,0]),near=1-ss(.50,.72,ed.distanceTo(sh)),hl=pl([.40,-.03,.06]),hr=pl([-.46,.03,0]);if(s<.25){hl.lerp(S.V(-.10,1.60,1.42),1-s/.25);hr.lerp(S.V(-.62,1.60,1.42),1-s/.25)}if(near>0&&aside>.4)hl.lerp(ed,near*.95);c.arm('L',hl,[.6,-.4,-.8],[.1,0,0],{body:1});c.arm('R',hr,[-.6,-.4,-.8],[.1,0,0],{body:1});
  c.cape.g.visible=s>.55;c.cape.set(t,.55*ss(.5,1,s));c.tail.set(t,.5);A.truck.door(door)};
 const ACTS={
  title(S,a){ACTS.desert(S,a)},
@@ -143,8 +143,8 @@ const ACTS={
   if(!a.n){c.J.ftL.visible=c.J.ftR.visible=false;// kneeling before him: the right hand holds the canteen by its foot (cast.js canteenHand, made on the canteen itself), the left rests on his raised knee
    c.g.position.set(-1.44,0,7.16);c.g.rotation.set(0,PI/2+.06,0);c.hips(0,-.50,0,[.10,0,0]);c.back(.40,.10,0);c.head(-.02,0,0);c.foot('L',[.16,.12,.34],[.2,.5,1],0,.1);c.foot('R',[-.15,.10,-.42],[-.1,-.6,1],1.1,0);
    const mo=man.J.hed.localToWorld(man.mouth.clone()),ch=man.J.hed.localToWorld(man.chin.clone()),in_=ss(.3,1.6,u)*(1-ss(6.3,7.2,u)),ti=ss(1.5,2.3,u)*(1-ss(5.7,6.3,u))*(.85+.15*ss(2.5,5,u)),an=mx(-.22,.40,ti),Y=V(Math.cos(an),-sin(an),0),Z=V(0,0,-1),X=V().crossVectors(Y,Z);
-   can.position.copy(mo).add(V(-.044-.24*(1-in_),.050-.19*(1-in_),0));can.quaternion.setFromRotationMatrix(new S.THREE.Matrix4().makeBasis(X,Y,Z));can.updateMatrixWorld(true);c.g.updateMatrixWorld(true);
-   c.arm('R',c.g.worldToLocal(can.localToWorld(A.gripW.clone())),[-.35,-1,-.25],[0,0,0],{body:1});c.arm('L',[.20,.635,.27],[1,.1,-.4],[1.0,0,0],{body:1});c.cape.set(a.t,.35);c.tail.set(a.t,.3);
+   can.position.copy(mo).add(V(-.044-.14*(1-in_),.050-.08*(1-in_),0));can.quaternion.setFromRotationMatrix(new S.THREE.Matrix4().makeBasis(X,Y,Z));can.updateMatrixWorld(true);c.g.updateMatrixWorld(true);
+   c.arm('R',c.g.worldToLocal(can.localToWorld(A.gripW.clone())),[-.35,-1,-.25],[0,0,0],{body:1});c.arm('L',[.19,.69,.40],[1,.1,-.4],[.5,0,0],{body:1});c.cape.set(a.t,.35);c.tail.set(a.t,.3);
    // the water: a thin, unbroken stream from the spout into his mouth, runs down his chin with a bead at the end of each, and drops that swell and let go
    const T=A.pour,H=man.J.hed;T.g.visible=dr>.05||u>2.3&&u<7.4;T.begin();man.g.updateMatrixWorld(true);
    if(dr>.05){const f=can.localToWorld(V(0,-.002,.0125)),d=V(Y.x,Y.y,0).multiplyScalar(.030),g=mo.clone().add(V(.006,-.004,0)),e=ss(1.9,2.15,u),P=[];for(let i=0;i<=16;i++){const k=i/16*e,a1=(1-k)*(1-k),b1=2*k*(1-k),c1=k*k;P.push(V(f.x*a1+(f.x+d.x)*b1+g.x*c1,f.y*a1+(f.y+d.y+.004)*b1+g.y*c1,f.z*a1+f.z*b1+g.z*c1+.0006*sin(a.t*31+i*.8)*k))}
