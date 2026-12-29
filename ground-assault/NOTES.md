@@ -512,7 +512,20 @@ stations and lockers are `CLSI` (used as `SITES.clinic`; small things keep away 
 **Tests** (`dev/clinictest.js [parts] [foes]`): `rooms` (every room from every arrival spot, small and big, and each stair by itself), `flow` (one body at a time set down all over: does it get nearer?), `held`
 (the bot at `SPOT`, the wave sets, any `MAP`), `roam`, `glass`, `blackout`, `seen`. Pictures: `dev/clinicshots.js`.
 
-@@RES@@
+**Measured (GA v0.26)**, waves 1-3, 6-8 and 10-12, all three factions, the bot unhurt:
+
+| | Runs | Came back in | Stuck over 8 s |
+|---|---|---|---|
+| The Clinic, held in the cold room | 9 | 11 | 3 |
+| held on the third-floor balcony | 9 | 5 | 3 |
+| held in the lobby | 9 | 4 | 5 |
+| Arcology, held at 0, -6, 5 | 9 | 21 | 18 |
+| The Clinic, roaming | 9 | 14 | 9 |
+| Arcology, roaming | 9 | 80 | 27 |
+
+Nearly all of what comes back is the Red Oath's slow machines that lost sight of you, not stuck ones. Every run ended. The held bot shoots out to 45 m (30 before): a Marksman in the label room snipes
+into the cold room from 34 m, and a bot that couldn't answer waited for ever. Drawing: the empty map 50 draw calls on average, 99 at worst (Arcology 66, 104); a late wave with a boss at most 135 (Arcology 153),
+1.7 ms a frame in both. More triangles than Arcology (66,000 on average against 19,000). Start to menu at 4x slower: 1.27-1.31 s, before 1.24-1.28 s. Not measured on a phone.
 
 ## Levels (GA v0.6)
 The new maps (`lvl: 1`) are built from solids instead of the old round and box obstacles
