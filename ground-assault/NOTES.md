@@ -1396,6 +1396,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
 - `three.min.js` — three.js r128, bundled locally.
 - `campaign/` — story scenes, loaded only when opened (GA v0.22, CAMPAIGN.md); `dev/scenetest.js`, `sceneshots.js`, `sceneperf.js` check them.
 - `screenshots/` — headless-browser screenshots.
+- `dev/` GA v0.27.1: `opentest.js [map]` (every start with every saved map and faction; run it after any change to what runs while the page starts).
 - `dev/` GA v0.27: `m1bot.js` (plays the mission), `m1test.js` (bot | cps | edge | all), `m1shots.js` (pictures of every moment), `m1perf.js` (draw calls and step time).
 - `dev/` GA v0.26: `clinictest.js` (rooms, flow, held, roam, glass, blackout, seen), `clinicshots.js`, `clinicpvs.js` (which zones see which); see The Clinic.
 - `dev/` GA v0.19: `nametest.js` (the name on every screen). GA v0.19.1: `startprof.js` (where the start's time goes, any build), `starttest.js` (`maps`: every map right after launch; `cache`: cold, warm, damaged, none; `preload`), `buildtest.js` (routing and grids against another build, number for number). `kit.open` waits until everything is built.
@@ -1608,6 +1609,7 @@ waves, `shoot` (the player's bullets), `died`, `quit`, `slot`, `clamp` (after th
 mission's files may use. Progress is `localStorage` `ga-camp` = `{m1:{cp,done,over,seen,t,best,ph,...}}` (`ph` 1: the player looked at the opening day photo). Everything about the mission itself is in CAMPAIGN.md.
 
 ## Version history
+- GA v0.27.1 — fix: with The Clinic as the saved map, Solo Op and the Campaign screen opened blank (`shotInk` ran from `showMap` before its materials existed; it now waits for the end of the start, `INKR`). `dev/opentest.js`: every map and faction saved, both screens, directly, preloaded and from the RTS's main menu, first and second launch (288 starts)
 - GA v0.27 — the campaign's first mission can be played: "The Clinic" (CAMPAIGN.md, "Mission 1"). Solo Op itself is unchanged.
 - GA v0.26 — a new map, The Clinic: the white hospital of "The Lunch", three floors, 27 rooms and halls, glass that breaks, the blackout; dark edges on the interface everywhere; `dev/clinictest.js`, `clinicshots.js`, `clinicpvs.js`. No armour set of its own; every save, record and unlock as before
 - GA v0.25.1 — "The Lunch", shot 7: the next man's arm rests out on the armrest and his other hand comes round in front of his chest to push the sleeve up; `dev/sleevetest.js`. Scene files in `campaign/r6/`. Solo Op plays as before

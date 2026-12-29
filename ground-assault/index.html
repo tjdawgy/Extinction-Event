@@ -335,7 +335,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.27';
+const GA_VERSION='GA v0.27.1';
 const $c={},$=id=>{const e=$c[id];return e&&e.isConnected?e:$c[id]=document.getElementById(id)}; // (GA v0.13) looked up once, not every frame
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -1518,7 +1518,8 @@ function bgRun(ms){if(ASLEEP||PREP||BG.all||state==='play'||state==='paused'||st
  BG.n++;BG.max=Math.max(BG.max,t-t0);if(MAP.id!==SET.map&&MAPC[SET.map]&&state==='menu')pickMap()}
 function useMap(id){finish('m-'+id);showMap(id)}
 // (GA v0.26) enemy beams and lines that are nearly white elsewhere (the Axiarchs' and the Lancer's) are deep orange and red between The Clinic's white walls
-let INKD=false;function shotInk(on){if(on===INKD)return;INKD=on;for(const [m,a,b] of [[axGM,0xfff3c8,0xd96a00],[axFM,0xfff3c8,0xd96a00],[axLM,0xffe08a,0xe07a00],[beamM,0xffd0c8,0xe0261a],[tracerM,0xbfe6ff,0x2f8fe0]])m.color.setHex(on?b:a)}
+// (GA v0.27.1) INKR: showMap runs while the page still starts, before the shots' materials exist (the saved map a white one: The Clinic). Nothing is inked until the start is through
+let INKD=false,INKR=false;function shotInk(on){if(!INKR||on===INKD)return;INKD=on;for(const [m,a,b] of [[axGM,0xfff3c8,0xd96a00],[axFM,0xfff3c8,0xd96a00],[axLM,0xffe08a,0xe07a00],[beamM,0xffd0c8,0xe0261a],[tracerM,0xbfe6ff,0x2f8fe0]])m.color.setHex(on?b:a)}
 function showMap(id){for(const k in MAPC)MAPC[k].G.visible=k===id;MAP=MAPC[id];shotInk(!!MAP.lnb);OB=MAP.OB;obMeshes=MAP.ob;HIVES=MAP.hives;
  scene.background.setHex(MAP.sky);scene.fog.color.setHex(MAP.sky);[scene.fog.near,scene.fog.far]=MAP.fog||[18,75];hemi.color.setHex(MAP.hemi[0]);hemi.groundColor.setHex(MAP.hemi[1]);sun.color.setHex(MAP.sunC);showSpawners(SET.foe)}
 // a map picked on the menu: shown at once if its look is there, else as soon as it is (it goes to the front of the queue)
@@ -5787,7 +5788,7 @@ $('bkQS').addEventListener('click',()=>{if(cuSave())askEnd(1)});$('bkQD').addEve
 addEventListener('keydown',e=>{if(CU.on&&e.code==='Escape'){if($('bkQ').style.display==='grid')askEnd(0);else if($('rec').style.display==='grid')recShow(0);else leaveBk()}});addEventListener('resize',()=>{if(CU.on)cuSize()});
 PYC.ok=1;showSpawners(SET.foe);
 for(const m of [pyRM,axVR,rdM,rdK,ringM,lgM,podMkM,metRingM,metDiscM,blastM,...SPL.map(s=>s.o.material)])Object.assign(m,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); // flat marks on the ground
-showLoad();frame();if(/[?&]campaign\b/.test(location.search))campShow();
+INKR=true;shotInk(!!MAP.lnb);showLoad();frame();if(/[?&]campaign\b/.test(location.search))campShow();
 // the first frame is drawn: the menu and the arena fade in together, and the parent page is told so it can show them. Loaded early (?preload) nothing is waited for (a hidden
 // frame may get no animation frames at all): the page stands ready, without a fade, and sleeps until {ga:'show'}
 const lit=()=>{document.body.classList.add('ready');READY=true;onReady()};if(PRE){document.body.classList.add('now');setTimeout(lit,0)}else requestAnimationFrame(lit);
