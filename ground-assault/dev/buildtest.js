@@ -2,7 +2,7 @@
 // node dev/buildtest.js <folder of the other build> [cpu slowdown]
 const K=require('./kit'),path=require('path');const cpu=+process.argv[3]||4;
 const DUMP=async()=>{const out={},hs=a=>{const b=a.BYTES_PER_ELEMENT===4?new Int32Array(a.buffer,a.byteOffset,a.length):a;let h=b.length;for(let i=0;i<b.length;i++)h=Math.imul(h,31)+b[i]|0;return h};
- for(const m of ['practice','outpost','rift','ruins','isle','cliff','spire','arcology','clinic'])for(const foe of ['bloomhost','axiarchs']){GA.SET.foe=foe;GA.useMap(m);const M=GA.map,o=out[m+' '+foe]={};
+ for(const m of ['practice','outpost','rift','ruins','isle','cliff','spire','arcology','clinic'].filter(m=>m==='practice'||document.querySelector('#pMap button[data-v='+m+']')))for(const foe of ['bloomhost','axiarchs']){GA.SET.foe=foe;GA.useMap(m);const M=GA.map,o=out[m+' '+foe]={};
   if(foe==='bloomhost'){for(const k of ['cs','H','ramp','cell','es','ed','dg','rs','rd','wall','edge'])o[k]=hs(M.NV[k]);o.n=[M.NV.n,M.NV.nx,M.NV.nz,M.NV.x0,M.NV.z0].join();if(M.lG)o.lava=hs(M.lG.g)+','+M.lG.max;o.doors=JSON.stringify((M.doors||[]).map(d=>d.nd));
    o.solids=JSON.stringify(M.SL.map(s=>Object.keys(s).filter(k=>typeof s[k]==='number').sort().map(k=>[k,s[k]])));o.solids=o.solids.length+':'+hs(new TextEncoder().encode(o.solids));o.ob=M.ob.length;let v=0;M.G.traverse(x=>{if(x.geometry&&x.geometry.attributes.position)v+=x.geometry.attributes.position.count});o.verts=v}
   M.FV=null;for(const b of [0,1]){const G=GA.flyGrid(b);o['fly'+b]=[G.nx,G.ny,G.nz,hs(G.bl),JSON.stringify(G.dr.map(d=>d[1].length)),G===(M.FP||[])[b]?'':''].join();if(M.FP)o['_ahead'+b]=G===M.FP[b]}}
