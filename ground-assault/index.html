@@ -5642,7 +5642,7 @@ function cmpOpen(name,then,over){if(SCN||PREP||CU.on||!over&&state!=='menu')retu
   if(name==='pipeline')cmpLoad(CMP2,()=>{if(SCN===x)x.add('lunch');if(then)msnPrep()},e=>console.warn('campaign: '+e.message))},end)} // (the second scene missing: the opening ends after the first)
 // ---------- a mission (GA v0.27): its files load when it starts, and everything it needs is built a few milliseconds a frame while the opening plays (PREM), else behind black.
 // The game asks MSN at a few places (its shots, a death, the pause screen's Quit, the step of a frame) and is otherwise the same; null = no mission, and nothing changes
-const CMPM=['stage','cast','props','head','gideon','folk','clinicset','mission'],CMPE=['stage','cast','props','head','gideon','stitches']; // CMPE: the closing scene (SCW: made ready out of sight during the last fight, warmEnd)
+const CMPM=['stage','cast','props','head','gideon','dark','folk','clinicset','mission'],CMPE=['stage','cast','props','head','gideon','stitches']; // CMPE: the closing scene (SCW: made ready out of sight during the last fight, warmEnd)
 const SAV={get(){try{const o=JSON.parse(localStorage.getItem('ga-camp')||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}},set(o){try{localStorage.setItem('ga-camp',JSON.stringify(o))}catch(e){}}};
 function msnPrep(){if(PREM)return PREM;const J=PREM={ok:0,err:null,made:null,run(ms){if(J.ok||J.err)return;const t=performance.now();try{do{if(J.it.next().done){J.ok=1;return}}while(performance.now()-t<ms)}catch(e){J.err=e}}};
  let in1=0;cmpLoad(CMPM,()=>{in1=1},e=>{J.err=e});

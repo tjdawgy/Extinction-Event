@@ -1,0 +1,10 @@
+// "Lights out" by itself: node dev/m1dark.js [runs]. A slow player who looks about and shoots late: how long the section takes, and how long before he can do harm each rebel is seen or heard (at least a
+// second); that no civilian ever stands between the player and a rebel who shoots; that each of the 7 rebels and 6 civilians came. god: the player cannot die here, so that every rebel gets to do harm
+const kit=require('./kit.js'),BOT=require('./m1bot.js');(async()=>{const b=await kit.chromium.launch(),N=+process.argv[2]||3;let bad=0;await Promise.all([...Array(N).keys()].map(async i=>{const g=await kit.open(b),p=g.page;await p.evaluate(BOT);await p.evaluate(()=>GA.msnGo(5));await p.waitForFunction(()=>GA.MSN,null,{timeout:90000});
+ const r=await p.evaluate(()=>{const M=GA.MSN,P=GA.P;let t=0,cross=0,seen=new Set(),end=0,r='go',harm={};
+  // he waits until the rebel has done harm once, then shoots; between them he stands and looks about for a while
+  for(let i=0;i<9000&&!end;i++){const D=M.dkR&&M.dkR();for(const e of (D||[]))if(e.hp>0&&e.no!=null){if(e.har!=null)harm[e.no]=1}const up=(D||[]).filter(e=>e.hp>0&&e.aw);r=mbot(1/30,{god:1,hold:up.some(e=>e.har==null)||t%6<2.4,past:up.some(e=>e.har==null)?()=>1:null});if(r!=='go')break;t+=1/30;
+   for(const e of up)if(e.mode==='up'||e.sw>0)for(const c of M.dkC()||[]){const f=c.f,dx=P.x-e.x,dz=P.z-e.z,l=Math.hypot(dx,dz),x=f.x-e.x,z=f.z-e.z,k=(x*dx+z*dz)/l;if(f.m.visible&&k>.3&&k<l&&Math.abs(x*dz-z*dx)/l<.5){cross++;(harm.x=harm.x||new Set()).add([e.no,c.f.k,e.x+37.5|0,e.z+21|0,P.x+37.5|0,P.z+21|0].join())}}
+   if(!GA.MSN.DK.on&&t>5)end=t}
+  return {r,t:+t.toFixed(0),cues:M.cues,ck:M.ck,cross,dead:M.reb.filter(e=>e.no!=null&&e.hp<=0).length,p:[P.x+37.5,P.z+21].map(v=>+v.toFixed(1)),stood:MB.maxStuck,who:[...(harm.x||[])]}});
+ const good=r.r==='go'&&r.dead===7&&r.ck%6===0&&!r.cross&&r.cues.every(c=>c[1]>=1)&&!g.errs.length;if(!good)bad++;console.log(good?'ok  ':'FAIL',JSON.stringify(r),g.errs.slice(0,2));await g.ctx.close()}));console.log(bad?bad+' FAILED':'all passed');process.exit(bad?1:0)})();

@@ -4,7 +4,7 @@
 (()=>{
 const C=window.GACAMP=window.GACAMP||{scenes:{}};
 C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),M4=THREE.Matrix4,PI=Math.PI,I=new M4();
- const MO=new THREE.MeshBasicMaterial(),S={G,THREE,V,M:{obj:MO},geos:[],hex:h=>new THREE.Color(h),A:{},
+ const DK=C.dark(G),MO=new THREE.MeshBasicMaterial(),S={G,THREE,V,M:{obj:MO},geos:[],hex:h=>new THREE.Color(h),A:{},
   mesh:g=>new THREE.Mesh(g,MO),
   geo(L,pal,ow=.0055){const g=G.cuGeo(L,ow);G.cuPaint(g,pal);const ln=G.CUT.indexOf('ln'),I=[];g.userData.tg.forEach((t,i)=>{if(t!==ln)I.push(i)});if(I.length<g.userData.tg.length)g.userData.in=I;return g},
   pal(P,Q,T,W,o={}){const r={...G.CUN},mix=G.cuMix;for(const [k,v] of [['P',P],['Q',Q],['T',T],['V',W]]){const d=G.cuLum(v)<.2;r[k]=v;r[k+'-']=d?mix(v,0xffffff,.14):mix(v,0x0a0c11,.34);r[k+'+']=mix(v,0xffffff,d?.3:.24)}r.X=r.Z=0xe8e6dc;return Object.assign(r,o)},
@@ -83,7 +83,7 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
  // a rifle as the game holds it, turned to point along +z
  function gunGeo(k){const g=G.GM[k];g.updateMatrixWorld(true);const i=inv(g.matrixWorld),t=new M4().makeRotationY(PI),L=[],vis=g.visible;
   g.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position||!o.material.color)return;const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(),n=q.attributes.position.count,c=o.material.color,K=new Float32Array(n*3);for(let j=0;j<n;j++){K[j*3]=c.r*.9;K[j*3+1]=c.g*.9;K[j*3+2]=c.b*.9}q.setAttribute('color',new THREE.BufferAttribute(K,3));L.push([q,t.clone().multiply(i).multiply(o.matrixWorld)])});g.visible=vis;return L}
- const LOOKS={},MAT=[0,0x6a2a1c].map(h=>{const m=new THREE.MeshLambertMaterial({vertexColors:true,skinning:true,emissive:h});m.onBeforeCompile=G.emSh;return m});
+ const LOOKS={},MAT=[0,0x6a2a1c].map(h=>{const m=new THREE.MeshLambertMaterial({vertexColors:true,skinning:true,emissive:h});return DK.patch(m,G.emSh,'s')});
  // what each look is made of, made when first asked for (or ahead of time, one at a time)
  const MK={old:()=>rebel(OLD,[['faL',draw(scars),{...G.CUN,wA:0x7a3b2c,C:0x8f4f3a,J:0x5e1c16},.0015],['gun',thing('rifle'),G.CUN]])};
  for(const k in REB)MK[k]=()=>rebel(REB[k]);
@@ -96,7 +96,7 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(A,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(K,3));return g}
  const TG={};const thingG=k=>TG[k]||(TG[k]=(()=>{if(k==='arif'){const g=flatGun('rifle');g.computeBoundingSphere();return g}const g=S.geo(thing(k.split('-')[0],k.endsWith('-open')),G.CUN,.004);g.computeBoundingSphere();return g})());const thingB=k=>TB[k]||(TB[k]=backOf([[thingG(k)]])),TB={};
  // ---- a person
- const MG=G.em(0),v1=V(),v2=V(),v3=V(),q1=new THREE.Quaternion();
+ const MG=DK.em,v1=V(),v2=V(),v3=V(),q1=new THREE.Quaternion();
  function fig(k,o={}){const g=look(k),r=cast.rig({},null,{maps:g.maps}),J=r.J,gj=J.gun=new THREE.Group();J.root.add(gj);J.root.rotation.order='YXZ';const m=new THREE.SkinnedMesh(g,MAT[0]);
   m.bind(new THREE.Skeleton(JN.map(n=>J[n]),JN.map(()=>I)),I);
   const f={gp:g.gp,k,r,J,m,x:0,y:0,z:0,yaw:0,pitch:0,sc:o.sc||1,d:0,t:Math.random()*20,arm:null};m.fig=f;if(o.sc)J.root.scale.setScalar(o.sc);
@@ -150,6 +150,10 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
    r.arm('R',H,[-1,-.2,-.5],[-.5,0,0],B);j.position.set(H[0]+.01,H[1]+.03,H[2]+.055);j.rotation.set(L3(L3(-1.0,-2.0,up),.55,dn),L3(0,.3,up),0);off(f,zz.set(0,0,1).applyQuaternion(j.quaternion),.34);r.arm('L',o.walk!=null?[.30,1.16,.18+.10*Math.sin((o.walk||0)*3.6)]:[.26,1.18,.26],[1,-.6,-.6],[-.3,0,0],B)},
   // hands thrown up over the face, down behind something
   panic(f,t){const r=f.r,s=Math.sin(t*14)*.008,B={body:1};r.hips(s,-.44,-.05,[.1,0,0]);r.back(.5,0,0);r.head(.4,0,0);r.foot('L',[.15,.12,.18],[.2,.3,1]);r.foot('R',[-.13,.12,-.22],[-.2,.1,1],.5);r.arm('L',[.09,1.16,.37],[1,.2,.2],[-.8,0,-.5],B);r.arm('R',[-.18,.80,.37],[-1,0,0],[-.6,0,0],B);r.J.gun.position.set(-.14,.72,.28);r.J.gun.rotation.set(.5,1.0,0)},
+  // up from behind something with both hands raised: k 0 crouched, 1 on his feet
+  yield(f,t,k=1){const r=f.r,s=Math.sin(t*11)*.006,B={body:1},q=1-k;r.hips(s,-.02-.44*q,-.05*q,[.1*q,0,0]);r.back(.02+.40*q,0,0);r.head(-.02+.25*q,0,0);r.foot('L',[.14,.12,.04+.14*q],[.15,.2*q,1]);r.foot('R',[-.14,.12,-.03-.19*q],[-.15,.1*q,1],.5*q);r.arm('L',[.40+s,L3(1.20,1.74,k),.24],[1,-.5,-.2],[-1.0,0,0],B);r.arm('R',[-.40+s,L3(1.20,1.74,k),.24],[-1,-.5,-.2],[-1.0,0,0],B)},
+  // sat on a chair with his back to you, both hands busy in a cabinet; u 0-1: he gets up
+  rummage(f,t,u=0){const r=f.r,a=Math.sin(t*2.6),c=Math.sin(t*3.7+1),B={body:1},q=1-ss(0,1,u);r.hips(0,(.46+.10-.98)*q-.02,-.05*q,[-.05*q,0,0]);r.back(.12+.16*Math.sin(Math.min(1,u)*PI)+.10*q,.05*a*q,0);r.head(.16*q+.06*c*q,.10*a*q,0);for(const [k,w] of [['L',1],['R',-1]])r.foot(k,[w*.13,.12,.38*q+w*.05*(1-q)],[w*.12,.4*q,1],0,w*.12);r.arm('L',[.19+.05*a*q,L3(1.02,1.16+.06*c,q),.22+.24*q],[1,-.6,-.4],[-.3,0,0],B);r.arm('R',[-.18+.05*c*q,L3(1.02,1.08+.07*a,q),.22+.24*q],[-1,-.6,-.4],[-.3,0,0],B)},
   // falling and lying dead: k 0-1; v: 0 on the back, 1 on the face, 2 the back, one knee up, 3 slumped to the side
   dead(f,k,v=0){const r=f.r,e=k<1?k*k:1,B={body:1},fw=v===1;f.pitch=(fw?1:-1)*(PI/2-.02)*e;f.dy=(fw?.13:.115)*e;const kn=Math.sin(Math.min(1,k)*PI)*.5;r.hips(0,-.22*kn,0,[0,0,v===3?.18*e:0]);r.back(-.05*e,(v===3?.35:.12)*e,(v===2?.10:-.06)*e);r.head(fw?-.2*e:.1*e,(v===1?.9:v===3?-.7:.5)*e,0);
    r.foot('L',[.16+.06*e,.13+(v===2?.36*e:0),v===2?.04:.04*e],[.3,.2,1],.5*e,.4*e);r.foot('R',[-.15-.08*e,.13+(v===3?.20*e:0),.02*e],[-.4,.1,1],.5*e,-.5*e);
