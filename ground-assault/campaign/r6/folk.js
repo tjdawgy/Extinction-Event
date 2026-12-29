@@ -98,7 +98,7 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
   // what it holds is a small shape of its own; let go (drop), it stays on the floor
   f.hold=w=>{if(f.w){gj.remove(f.w);f.w=null}if(w){f.w=new THREE.Mesh(thingG(w),MG);f.wk=w;gj.add(f.w);G.scene.add(f.wm=f.wm||new THREE.Mesh(thingG(w),MG));f.wm.geometry=thingG(w);f.wm.matrixAutoUpdate=false}else if(f.wm){G.scene.remove(f.wm);f.wm=null}return f};
   f.put=(x,y,z,yaw)=>{f.x=x;f.y=y;f.z=z;if(yaw!=null)f.yaw=yaw;return f};
-  f.pose=()=>{const R=J.root;R.position.set(f.x,f.y,f.z);R.rotation.set(f.pitch,f.yaw,0);R.updateMatrixWorld(true);m.position.copy(R.position);m.updateMatrixWorld(true);if(f.wm&&f.w)f.wm.matrixWorld.copy(f.w.matrixWorld),f.wm.matrix.copy(f.w.matrixWorld);return f};
+  f.pose=()=>{const R=J.root;R.position.set(f.x,f.y,f.z);R.rotation.set(f.pitch,f.yaw,f.roll||0);R.updateMatrixWorld(true);m.position.copy(R.position);m.updateMatrixWorld(true);if(f.wm&&f.w)f.wm.matrixWorld.copy(f.w.matrixWorld),f.wm.matrix.copy(f.w.matrixWorld);return f};
   f.show=v=>{m.visible=v;if(f.wm)f.wm.visible=v};
   f.flash=v=>{m.material=MAT[v?1:0]};
   f.head=(out=V())=>out.set(0,.115,.012).applyMatrix4(J.hed.matrixWorld);
@@ -126,7 +126,7 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
   walk(f,t,sp=1.3){f.r.walk(f.d,{step:.62,arms:.8})},
   hurry(f,t){f.r.walk(f.d,{step:.86,arms:1.5,lean:.14})},
   // hiding: v 0 arms over the head, 1 crying into the hands, 2 one hand held up, 3 holding a child, 4 waving on, 5 curled on the side
-  hide(f,t,v=0){const r=f.r,sh=Math.sin(t*9)*.006*(v===1?1.7:1);if(v===5){f.pitch=-PI/2;}r.hips(sh,.12-.98,-.06,[-.12,0,0]);r.back(v===0?.62:v===1?.46:.22,0,0);r.head(v===0?.55:v===1?.42+sh*3:.0,0,0);for(const [k,q] of [['L',1],['R',-1]])r.foot(k,[q*.12,.12,.40],[q*.18,1,.5],0,q*.1);
+  hide(f,t,v=0){const r=f.r,sh=Math.sin(t*9)*.006*(v===1?1.7:1);f.roll=v===5?PI/2:0;r.hips(sh,.12-.98,-.06,[-.12,0,0]);r.back(v===0?.62:v===1?.46:.22,0,0);r.head(v===0?.55:v===1?.42+sh*3:.0,0,0);for(const [k,q] of [['L',1],['R',-1]])r.foot(k,[q*.12,.12,.40],[q*.18,1,.5],0,q*.1);
    const B={body:1};if(v===0||v===5){r.arm('L',[.10,.72+sh,.40],[1,.1,.3],[-.9,0,-.6],B);r.arm('R',[-.10,.72-sh,.40],[-1,.1,.3],[-.9,0,.6],B)}
    else if(v===1){r.arm('L',[.055,.63+sh,.42],[1,-.5,.2],[-.5,0,0],B);r.arm('R',[-.055,.63+sh,.42],[-1,-.5,.2],[-.5,0,0],B)}
    else if(v===3){r.arm('L',[-.08,.42,.42],[1,-.3,.1],[0,0,0],B);r.arm('R',[.06,.50,.44],[-1,-.3,.1],[0,0,0],B);r.head(.25,-.25,0)}
