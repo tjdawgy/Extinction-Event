@@ -19,7 +19,7 @@ body.msnc #xh i{display:none}body.msnc #xh{box-sizing:border-box;width:30px;heig
 const css=()=>{if(!document.getElementById('msS')){const s=document.createElement('style');s.id='msS';s.textContent=CSS;document.head.append(s)}};
 C.mission=function*(G){if(C.m1)return C.m1;css();
  const F=yield*C.folk(G),A=yield*C.clinicSet(G,F),{THREE,P,L,cam,scene,SAV,MAPC}=G,{fig,P:PO,V}=F,D=MAPC.clinic,X=x=>x-37.5,Z=z=>z-21,ZV=['#0'],$=id=>document.getElementById(id),rnd=(a=1,b=0)=>b+Math.random()*(a-b),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ss=(a,b,x)=>{const k=cl((x-a)/(b-a),0,1);return k*k*(3-2*k)};
- for(const k of ['old','gideon','dunn','petrova',...F.REB,...F.CIV]){F.look(k);yield}
+ for(const k of ['old','gideon','dunn','petrova',...F.REB,...F.CIV]){F.look(k);yield;yield*F.measure(k)}
  // ---- who and where ----------------------------------------------------------------------------------------------------------------------------------------------------------------
  // the hospital on an ordinary day: [look, x, z, floor, which way he faces (degrees, 0 = +z, 90 = +x), pose, seat height or a walk's far end]
  const DAY=[['late',46.6,35.0,0,20,'talk'],['clerk',49.0,31.4,0,340,'work'],['med1',12.2,33.6,0,250,'work'],['man2',8.4,38.2,0,180,'sit',.46],['wom3',14.2,37.9,0,180,'sit',.46],
@@ -449,7 +449,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   else if(!h.m.run){h.m.up=1;m.J.root.scale.setScalar(1);const near=P.x<r.x-3;runOff(h.m,[X(8),Z(9.5),5],4.9)}else h.m.run(h.m,dt)}
  function*shouts(){yield*say('Rebel','Come closer and I\'ll shoot!',3);let t=0;yield()=>(t+=.0166)>10||!host||host.shot;if(host&&!host.shot)yield*say('Rebel','I\'ll do it! I will!',2.6)}
  // ---- the end --------------------------------------------------------------------------------------------------------------------------------------------------------------------
- function oldMan(){old=person('old',OLDP.x,OLDP.z,OLDP.f,OLDP.yaw);old.hp=1;old.on=0;old.low=1;old.st=0;old.arm=0;old.lookAt=0;PO.slump(old,0);old.pose();const g=new THREE.Mesh(F.thingG('rifle'),MAT);lay(g,old.x+.72,old.z-.55,old.y,.48,0,PI/2,.045);scene.add(g);M.drops.push({m:g,x:0,z:0,y:-99});
+ function oldMan(){old=person('old',OLDP.x,OLDP.z,OLDP.f,OLDP.yaw);old.r.fast=0;old.hp=1;old.on=0;old.low=1;old.st=0;old.arm=0;old.lookAt=0;PO.slump(old,0);old.pose();const g=new THREE.Mesh(F.thingG('rifle'),MAT);lay(g,old.x+.72,old.z-.55,old.y,.48,0,PI/2,.045);scene.add(g);M.drops.push({m:g,x:0,z:0,y:-99});
   // his left sleeve, which he pulls back himself
   slv=new THREE.Mesh(F.S.geo(F.draw(b=>cloth(b,'P','P-',.27,.062,.050)),F.S.pal(0x8a8171,0x55504a,0x6d5a45,0),.004),MAT);slv.matrixAutoUpdate=false;slv.frustumCulled=false;scene.add(slv)}
  // o.arm 0-1: the forearm held out, palm up; o.pull 0-1: the sleeve drawn back to the elbow. The right hand takes the cuff from outside and above and goes back along the arm with it, never through it
@@ -508,7 +508,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   if(cough>0&&old&&old.hp>0&&!endK&&(cough-=dt)<=0){cough=rnd(3.6,2.4);SF.cough(.45+.55*far(old.x,old.z,old.y));old.cg=.9}
   // a look at the photo from close by, for a second
   if(!M.atk&&!M.photo){v1.set(X(PHOTO[0])-cam.position.x,2.05-cam.position.y,Z(PHOTO[1])-cam.position.z);const d=v1.length();cam.getWorldDirection(v2);photoT=d<3.4&&P.x<X(PHOTO[0])&&v1.angleTo(v2)<.42?photoT+dt:0;if(photoT>1)M.photo=1}
-  if(DK.on)dkTick(dt);
+  if(DK.on)dkTick(dt);else if(dkO){const v=P.y<9&&P.x<X(56);for(const k in dkO){const o=dkO[k]&&(dkO[k].m||dkO[k]);if(o&&o.isMesh)o.visible=v}}
   // far off: shots through the walls, a click on the radio
   if(amb&&!quiet&&(ambT-=dt)<=0){ambT=rnd(13,5)/amb;const q=Math.random();if(M.cp<4||q<.42)SF.muffle();else if(q<.62)SF.afar(1);else if(q<.82){for(let i=0;i<3;i++)go((function*(k){yield k;SF.drip(1)})(i*1.1+rnd(.3)))}else{SF.cry(.7);go((function*(){yield 1.3;SF.cry(.6)})())}if(amb===1&&!M.rad&&M.cp>=4&&Math.random()<.6){M.rad=1;go((function*(){yield 2;SF.radio()})())}}
   // the crosshair: an open circle on anyone who must not be shot; slower near the hostage's man

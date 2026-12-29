@@ -97,7 +97,7 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
  const TG={};const thingG=k=>TG[k]||(TG[k]=(()=>{if(k==='arif'){const g=flatGun('rifle');g.computeBoundingSphere();return g}const g=S.geo(thing(k.split('-')[0],k.endsWith('-open')),G.CUN,.004);g.computeBoundingSphere();return g})());const thingB=k=>TB[k]||(TB[k]=backOf([[thingG(k)]])),TB={};
  // ---- a person
  const MG=DK.em,v1=V(),v2=V(),v3=V(),q1=new THREE.Quaternion();
- function fig(k,o={}){const g=look(k),r=cast.rig({},null,{maps:g.maps}),J=r.J,gj=J.gun=new THREE.Group();J.root.add(gj);J.root.rotation.order='YXZ';const m=new THREE.SkinnedMesh(g,MAT[0]);
+ function fig(k,o={}){const g=look(k),r=cast.rig({},null,{maps:g.maps}),J=r.J,gj=J.gun=new THREE.Group();r.fast=1;J.root.add(gj);J.root.rotation.order='YXZ';const m=new THREE.SkinnedMesh(g,MAT[0]);
   m.bind(new THREE.Skeleton(JN.map(n=>J[n]),JN.map(()=>I)),I);
   const f={gp:g.gp,k,r,J,m,x:0,y:0,z:0,yaw:0,pitch:0,sc:o.sc||1,d:0,t:Math.random()*20,arm:null};m.fig=f;if(o.sc)J.root.scale.setScalar(o.sc);
   // what it holds is a small shape of its own; let go (drop), it stays on the floor
@@ -120,7 +120,7 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
  const L3=(a,b,k)=>a+(b-a)*k,ss=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
  const legs=(r,z=0,w=.12,f=.12)=>{r.foot('L',[w,.12,z],[f,0,1],0,.12);r.foot('R',[-w,.12,-z],[-f,0,1],0,-.12)};
  // what is held stays out of the one who holds it: moved off along d (the body's way ahead, or the thing's own length) no farther than it has to be. Returns how far
- const off=(f,d,mx)=>{const j=f.J.gun;let n=0;if(f.gp)for(let i=0;i<18;i++){const p=f.r.heldIn(f.gp,j);if(p<=.004)break;const s=Math.min(mx-n,p*.8+.004);if(s<=0)break;n+=s;j.position.addScaledVector(d,s)}return n},zz=V();
+ const off=(f,d,mx)=>{const j=f.J.gun;let n=0;if(f.gp&&f.ow>.002){const w=f.ow;for(const q of [.95,1]){j.position.addScaledVector(d,w*q);if(f.r.heldIn(f.gp,j)<=.0055)return f.ow=w*q;j.position.addScaledVector(d,-w*q)}}if(f.gp)for(let i=0;i<18;i++){const p=f.r.heldIn(f.gp,j);if(p<=.004)break;const s=Math.min(mx-n,p*.8+.004);if(s<=0)break;n+=s;j.position.addScaledVector(d,s)}return f.ow=n},zz=V();
  const P={
   stand(f,t){const r=f.r,s=Math.sin(t*1.7)*.006;r.hips(.012,s-.006,0,[0,0,.015]);r.back(.02+s,0,0);r.head(.03,0,0);legs(r);for(const [k,q] of [['L',1],['R',-1]])r.arm(k,[q*.42,.93+s,.05],[q*.5,-.2,-1])},
   // on a chair or a bed's edge: h the seat's height
@@ -163,5 +163,5 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
   carrier(f,t,w){const r=f.r,B={body:1};if(w!=null)r.walk(w,{step:.56,arms:0,lean:-.05});else P.stand(f,t);r.back(-.09,0,0);r.head(.05,0,0);r.arm('L',[.34,1.06,.44],[1,-.7,-.3],[-1.3,0,0],B);r.arm('R',[-.34,1.06,.44],[-1,-.7,-.3],[-1.3,0,0],B);r.J.gun.position.set(0,1.16,-.235);r.J.gun.rotation.set(-1.0,PI/2,0)},
   // sat down against something, legs out
   slump(f,t){const r=f.r,s=Math.sin(t*1.9)*.012,B={body:1};r.hips(0,.115-.98,0,[-.10,0,0]);r.back(.10+s,0,.03);r.head(.16,0,.03);r.foot('L',[.17,.10,.80],[.2,1,.3],-.5,.3);r.foot('R',[-.16,.12,.52],[-.2,1,.3],0,-.2);r.arm('L',[.27,.36,.30],[1,-.1,-.3],[0,0,0],B);r.arm('R',[-.41,.16,.15],[-1,-.1,-.3],[0,0,0],B)}};
- return {S,cast,fig,look,LOOKS,MK,P,JN,thing,thingG,draw,print,scars,REB:Object.keys(REB),CIV:Object.keys(CIV),MAT,V,gunGeo,join}};
+ return {S,cast,fig,look,measure:k=>cast.rig({},null,{maps:look(k).maps}).measure(),LOOKS,MK,P,JN,thing,thingG,draw,print,scars,REB:Object.keys(REB),CIV:Object.keys(CIV),MAT,V,gunGeo,join}};
 })();
