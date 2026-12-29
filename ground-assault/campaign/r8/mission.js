@@ -167,7 +167,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   if(sp&&ds>.5&&!(e.see&&e.see<9)){const s=step(e,RB.walk*1.35,dt,sp);e.ns=s<.2?(e.ns||0)+dt:0;if(e.ns>1.5)e.spot=null;PO.rifle(e,e.t,0,{walk:e.d,run:1});if(e.see&&e.mt<=-1.6&&room()){e.mode='up';e.mt=RB.RA}return}
   if(e.see&&!farS||e.duck&&e.mt>0){face();e.kn=cl((e.kn||0)+(e.duck&&e.mt>.35?dt:-dt)*3.5,0,1);PO.rifle(e,e.t,.12,{low:.42*e.kn});if(e.mt<=.1)e.duck=0;if(e.mt<=0&&e.see&&e.see<34&&room()){e.mode='up';e.mt=RB.RA}return}
   if(!sp){const v=e.adv?RB.run*.9:RB.walk;step(e,v,dt);PO.rifle(e,e.t,0,{walk:e.d,run:e.adv?1:0});return}face();PO.rifle(e,e.t,.1)}
- const FARB=23;
+ const FARB=20;
  const vis=e=>zoneBit(e.x,e.y,e.z);
  // ---- the fallen. Before a body falls a place is found for it: 1.8 m of even floor, level or along a stair's slope (it then lies along the slope), with no wall, furniture or loose thing in it.
  // It turns and slides there while it falls. So does the gun, and whatever else is dropped
@@ -501,7 +501,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   if(host){poseHost(dt);host.r.pose();host.r.show(vis(host.r)&&near2(host.r,P)<40);const f=host.m.f;f.pose();f.show(vis(f));if(host.m.gone&&host.done){f.free();const h=host;host=null;M.reb.push(Object.assign(h.r,{dead:1,hp:0,dk:1,fy:h.r.fy}));if(h.gun)M.drops.push({m:h.gun,x:0,z:0,y:-99})}}
   if(old){poseOld(dt);old.show(vis(old))}
   // things on the floor and on the walls
-  for(const o of M.drops.slice()){o.m.visible=zoneBit(o.m.position.x,o.m.position.y,o.m.position.z)&&(o.kind||near2(o.m.position,P)<13);if(!o.kind||Math.abs(P.y-o.y)>1.2||Math.hypot(P.x-o.x,P.z-o.z)>1.25)continue;if(o.kind==='rifle'){if(!M.rf){giveRifle();L.swapTo=1;L.swapT=.45;snd('swap')}}else{if(!M.rf||L.res.rifle>=90)continue;L.res.rifle+=8;snd('tink')}scene.remove(o.m);M.drops.splice(M.drops.indexOf(o),1)}
+  for(const o of M.drops.slice()){o.m.visible=zoneBit(o.m.position.x,o.m.position.y,o.m.position.z)&&near2(o.m.position,P)<(o.kind?20:11);if(!o.kind||Math.abs(P.y-o.y)>1.2||Math.hypot(P.x-o.x,P.z-o.z)>1.25)continue;if(o.kind==='rifle'){if(!M.rf){giveRifle();L.swapTo=1;L.swapT=.45;snd('swap')}}else{if(!M.rf||L.res.rifle>=90)continue;L.res.rifle+=8;snd('tink')}scene.remove(o.m);M.drops.splice(M.drops.indexOf(o),1)}
   if(M.atk)for(const a of A.aids)if(!a.used&&P.hp<100&&Math.abs(P.y-a.y)<1.2&&Math.hypot(P.x-a.x,P.z-a.z)<1.35){A.use(a);P.hp=Math.min(100,P.hp+60);snd('reload',.6);(M.stats.aid=(M.stats.aid||0)+1)}
   A.tick(M.time,cam.position,(x,y,z)=>{G.burst(x,y,z,0xffd36b,5,2.2);SF.spit(.9*far(x,z,y));if(DK.on){dkSp=.16;spP.set(x,y-.2,z)}});
   if(Math.abs(dark-darkT)>.002){dark+=cl(darkT-dark,-dt*.45,dt*.9);light()}hidT=M.reb.some(e=>e.adv&&e.hp>0&&e.see)?0:hidT+dt;

@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.28**
+Version: **GA v0.29**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -489,7 +489,11 @@ standing in it; the Czar's face on every paper cup. All three draw `CUE`'s Czar 
 **How it is drawn.** One picture sheet (signs, bags, boxes, files, the photo) with a white corner: `D.vc = {m, a, u, v, b}` lets `mergeG` put plain colours, unlit parts and
 printed parts into one mesh, so a zone is one draw call for everything solid, one for its small things (chunk + 64, not drawn past 26 m on your floor, 18 m on another), one for its glass.
 `CLPV` says which zones can be seen from which (a bit each); **run `dev/clinicpvs.js out.json` again whenever a wall or a big thing moves** and put the table in, then
-`dev/clinictest.js seen`. Small items have no body; big ones do (`f.s`), and count as cover.
+`dev/clinictest.js seen`. The table is several passes joined (`OFF` and `N` move the eye spots, `JOIN` joins). Small items have no body; big ones do (`f.s`), and count as cover.
+
+**Walls that meet, things that float** (GA v0.29): `node dev/gaptest.js` looks at every 5 cm of every room's edge, at eleven heights (a million looks), for a place that is open though it is no door, window or planned opening, also with the walls of
+"Lights out" broken open, and lists every piece that touches nothing. Run it when a wall or furniture moves. Two inner walls that end at the same corner need the square between them filled (it was open at plan (23,26), (55,22) and
+(33,18) on the third floor and (23,22) on the second). `node dev/wallshots.js [folder]` takes the pictures.
 
 **Glass** (`D.glass`): front doors' side panes, the surgery's walls, the balcony rails. A pane stops bodies, not shots, sight or beams; a player's shot, an enemy's shot or a blast takes it out
 (`glHit`, `glBlast`: its triangles collapse in the zone's one glass mesh, its solid is switched off). `glReset` puts all back at a new run. The routes don't change; whoever is pushed can now fall through.
@@ -1396,6 +1400,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
 - `three.min.js` — three.js r128, bundled locally.
 - `campaign/` — story scenes, loaded only when opened (GA v0.22, CAMPAIGN.md); `dev/scenetest.js`, `sceneshots.js`, `sceneperf.js` check them.
 - `screenshots/` — headless-browser screenshots.
+- `dev/` GA v0.29: `bodycheck.js` (arms and held things inside bodies: CAMPAIGN.md), `bodylib.js`, `bodymission.js` (its parts), `m1dark.js` (Lights out), `darkshots.js`, `m1old.js` (the old man), `gaptest.js` (gaps in walls, floating things), `wallshots.js`; `m1perf.js [checkpoint]`.
 - `dev/` GA v0.28: `m1new.js <folder> [doors,floor,lobby,back,smoke,ending] [dsf]` (pictures of the new moments), `m1walk.js [folder]` (the walk: how far ahead Gideon is, when the marker shows), `m1arms.js` (Crowe's arms),
   `m1bodies.js` (hundreds of falls on every floor and stair, how deep), `m1sleeve.js` (the old man's arms, every tenth of a second), `m1seats.js` (what is under everyone who sits or lies), `m1spots.js`, `stitchshots.js`, `stitchtest.js` (the closing scene).
 - `dev/` GA v0.27.1: `opentest.js [map]` (every start with every saved map and faction; run it after any change to what runs while the page starts).
@@ -1612,9 +1617,12 @@ mission's files may use. Progress is `localStorage` `ga-camp` = `{m1:{cp,done,ov
 
 GA v0.28, what it costs (`node dev/m1perf.js`, at most, draw calls / thousand triangles / step ms at the 95th percentile): walk 84/227/1.8, attack 66/96/1.5, second floor 95/145/1.3, lobby 118/224/1.8, after 127/233/1.4, way back 137/204/1.3,
 cold room 121/227/1.4. A late boss wave on The Clinic: 141 draw calls. Ten rebels at once are therefore not too heavy.
+GA v0.29, the same, most of three runs: walk 90/235/1.5, attack 66/102/1.0, second floor 123/178/0.7, lobby 139/249/4.3, after 139/249/3.2, Lights out 118/175/1.6, after the hostage 138/233/1.0, cold room 118/259/4.7 ("Stitches" is
+being prepared then). The lobby's step is dearer than in v0.28 because every arm is now kept out of its body. Late boss wave: still 141.
 After the last shot `msnG().sceneOver(name, then)` plays a scene over the mission (`cmpOpen(name, then, 1)`); the end card comes when it is over, skipped or could not be loaded. `quit` puts the camera's width back to 75.
 
 ## Version history
+- GA v0.29 — "The Clinic", last changes: a new section, "Lights out", with the light on Crowe's helmet; the old man's moment can't be missed; "Stitches" shots 1 and 5, and half a second of black before it; Gideon's half smile in "The Lunch"; arms kept out of bodies in every scene (`dev/bodycheck.js`, a rule in CAMPAIGN.md). On the map, in Solo Op too: four open wall corners closed, brackets on the fire extinguishers, blood bags on their shelves, small things that floated set down, the table of rooms seen from rooms made again. Campaign files in `campaign/r8/`. Solo Op otherwise plays as before
 - GA v0.28 — "The Clinic" after the owner played it: Gideon leads the walk, a marker that stands on real places, Crowe's armour on both arms everywhere, a lobby fight of 21 with Dunn and Petrova doing about a third of it, eleven rebels on the way back, the rebels at the front doors, bodies that lie on the stairs, an ending of 3 seconds, and the closing scene "Stitches" with "Watch ending". Details in CAMPAIGN.md. Solo Op itself is unchanged.
 - GA v0.27.1 — fix: with The Clinic as the saved map, Solo Op and the Campaign screen opened blank (`shotInk` ran from `showMap` before its materials existed; it now waits for the end of the start, `INKR`). `dev/opentest.js`: every map and faction saved, both screens, directly, preloaded and from the RTS's main menu, first and second launch (288 starts)
 - GA v0.27 — the campaign's first mission can be played: "The Clinic" (CAMPAIGN.md, "Mission 1"). Solo Op itself is unchanged.

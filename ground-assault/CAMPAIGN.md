@@ -102,6 +102,7 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
 1. Write `campaign/<folder>/<name>.js`: `GACAMP.scenes.<name> = {shots, *build(S), at(S, a)}`. `build` makes things once and yields often; `at` places everything for one moment.
 2. Add the file to the loader's list (`CMP`; `CMP2` for one that follows another) and open it with `cmpOpen('<name>')`, or let it follow with `x.add('<name>')`.
 3. Take a picture of the middle of every shot and look at all of them.
+4. Run the body check (below). **No new scene or pose is finished until it passes.**
 
 ## Good to know
 - Offline: a scene works offline once it has been opened once with a connection (sw.js keeps files of this folder as they are used).
@@ -110,11 +111,20 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
 - The desert floor is cut finer near the wheel, and the hospital's ground near its doors: one huge piece made the shadows on it flicker in close shots.
 - Things lying flat on the ground in a very close shot need the `flat` material, drawn straight after the floor; ordinary ones flicker or vanish.
 
+## The body check (the rule since GA v0.29)
+**No new scene, shot or pose is finished until `node dev/bodycheck.js all` reports 0 findings.** It looks at every person on screen in "The Pipeline", "The Lunch", the whole mission (played by the bot from every checkpoint) and "Stitches",
+ten times a second: hands, forearms, upper arms and held things against that person's own chest, belly, head, thighs and other arm. It works from the real joints and shapes, not from pictures. Allowed: 1.5 cm of light contact, 2 cm for sleeves and the other arm.
+- Parts: `node dev/bodycheck.js opening | stitches | poses | mission`. `poses` puts every pose of `folk.js` on thin, broad, coated and plain bodies; a new pose goes into its list. `SH=water` one shot, `CPN=3,4` some checkpoints, `STEP=.1`, `V=1` every finding with its time.
+- The rig helps: `arm()` (cast.js) swings the elbow round, and if needed moves the hand off the body, when the arm asked for would go through it. `exact:1`: the hand stays where it is, `free:1`: as asked for. That is a net, not a pose: a big correction looks odd.
+  **Look at the picture as well**: ask for an arm that needs little or no correction.
+- People in the mission are posed every frame, so there the correction found is remembered (`r.fast`). Dunn's chest is so wide that he can't fold his arms.
+
 ## Checking
+- `node dev/bodycheck.js all`: see above.
 - `node dev/scenetest.js`: both scenes in real time, the second one ready before it is due, Pause, Resume and Skip in every shot of both, the pause in the background, Skip while loading, the Campaign screen, a missing file, saves unchanged, notches, both sizes, inside the RTS's frame.
 - `node dev/sceneshots.js [folder] [moments...]`: pictures; a moment is seconds from the start, or `s3_4.5` (shot 3 of "The Lunch", 4.5 s in), `p3_4.5` ("The Pipeline"); without arguments the middle of every shot into
   `screenshots/scene-pipeline-N.png` and `scene-lunch-N.png`.
-- `node dev/sleevetest.js [folder]`: shot 7 of "The Lunch", every tenth of a second: nothing of the next man's arms, hands or sleeve inside his body (15 s).
+- `node dev/sleevetest.js [folder]` (older than the body check, which covers it): shot 7 of "The Lunch", every tenth of a second: nothing of the next man's arms, hands or sleeve inside his body (15 s).
 - `node dev/sceneperf.js`: what each cut costs beside a late wave.
 
 ## "Stitches", the closing scene (GA v0.28)
@@ -122,29 +132,32 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
 
 | Shot | s | What |
 |---|---|---|
-| 1 | 7 | Close: Gideon's scarred hands sew a cut on an arm without a scar. Nobody mentions it |
+| 1 | 7 | Crowe's bare arm lies across the picture, his armour at the shoulder; Gideon's scarred hands and forearms come in from the other side, white cuffs rolled, and sew the cut. White, soft light: whose arm is whose must be clear at phone size. Crowe's arm has no scar. Nobody mentions it |
 | 2 | 9 | From behind Crowe, on the bed, helmet beside him. "That all of them?" "Yeah." More blood on the coat, one cracked lens |
 | 3 | 5 | Gideon looks a moment too long, then goes back to the thread |
 | 4 | 8 | The lobby: the line forms again, someone mops, the woman from the desk steps over the glass |
-| 5 | 6 | The sleeve comes down over the stitches, the hand takes the helmet |
+| 5 | 6 | The bare arm stays out in front, away from the chest; the other hand comes across, pulls the sleeve down over the stitches and takes the helmet |
 
 - Crowe's head without the helmet is `C.bareHead` (gideon.js): built for the back only. Never move a camera round to its front.
-- `Gideon.face(smile, chew, grave)`: `grave` is new. The first two never showed before v0.28 (a wrong argument); they show only for a Gideon with `g.live=1`. "The Lunch" leaves it off, so it looks as it was approved; `g.live=1` in lunch.js would give him the almost-smile.
+- `Gideon.face(smile, chew, grave)`: `grave` is new. The first two show only for a Gideon with `g.live=1`. "The Lunch" sets it in shot 9 alone (GA v0.29): the chewing and the half smile, one corner of the mouth.
 - `node dev/stitchshots.js [folder] [s4_3.5 ...]` pictures, `node dev/stitchtest.js` Pause, Resume and Skip in every shot, "Watch ending", and that the head is only ever seen from behind.
 
-## Mission 1, "The Clinic" (GA v0.27, reworked in v0.28)
+- It is prepared during the cold room fight (`msnG().warmEnd`, `SCW`), so the black before it lasts about half a second instead of 1.4.
+
+## Mission 1, "The Clinic" (GA v0.27, reworked in v0.28 and v0.29)
 It plays after "The Lunch" and from the Campaign screen: Play (the first time with both scenes), Continue and Start over once a checkpoint is saved, Watch opening, a check mark when finished.
-Three files in `campaign/r8/`, loaded only for it:
+Four files in `campaign/r8/`, loaded only for it:
 
 | File | What is in it |
 |---|---|
 | `folk.js` | the people: `fig(look)`, one mesh each; the rebels' ten looks (`REB`) and the old man, the civilians (`CIV`), Gideon, Dunn, Petrova; the poses (`P`) and what is held (`THINGS`) |
-| `clinicset.js` | what changes in the building, `SETS`: `b` (the chain on Stair C, the bags on the table), `attack`, `bay` (the truck), `late` (desk, party, photo), `red` (the cold room); small fires, sparks, ash; first-aid boxes |
+| `clinicset.js` | what changes in the building, `SETS`: `b` (the chain on Stair C, the bags on the table), `attack`, `bay` (the truck), `late` (desk, party, photo), `red` (the cold room), `dark`, `gate`, `open`, `hole`, `shut`, `whole` (Lights out). From Lights out on `BASE` is joined into one mesh a room; small fires, sparks, ash; first-aid boxes |
+| `dark.js` | the light of "Lights out": every material gets a dark twin with the helmet's beam and up to four small lights in it; no lamp of the engine, no extra draw call |
 | `mission.js` | the story. "who and where" at the top holds every person's place; `STAGES` is the story in order, one per checkpoint; `RB` the rebels' numbers |
 
 Places are the plan's metres (x 0-75, z 0-42) and a floor (0-2). In `STAGES`, `yield 2` waits two seconds and `yield()=>x` waits for x.
 
-- **Checkpoints** (`CPS`): 0 the walk, 1 the attack, 2 second floor, 3 lobby, 4 after the lobby, 5 after the hostage, 6 the cold room door. Each gives back at least its own ammunition.
+- **Checkpoints** (`CPS`): 0 the walk, 1 the attack, 2 second floor, 3 lobby, 4 after the lobby, 5 Lights out, 6 after the hostage, 7 the cold room door. Each gives back at least its own ammunition (32 rounds at 5). Saves carry `v:2`; an older one from 5 up moves on by one.
 - **Rebels**: `RB.hp` 46 (farmhand) and `hpR` 58 (rifleman): three pistol shots or one to the head. A rifleman raises the gun `RA` 0.95 s before each shot, ducks now and then (`duck`) and reloads in the open after five. They are not in the game's list of enemies (`E`).
 - **Civilians**: `DAY` (the ordinary day), `HIDE` (19 hiding spots). A bullet that meets one ends the mission; the touch help never picks a line with one on it.
 - **The hostage**: `HOST`; `poseHost` keeps his head beside hers. `dev/m1test.js edge` checks her, him, waiting and walking.
@@ -152,11 +165,18 @@ Places are the plan's metres (x 0-75, z 0-42) and a floor (0-2). In `STAGES`, `y
 - **The marker**: stands on a real place (a door, the foot of a stair, a room) and jumps to the next when that is reached. Small, with metres, faint near the crosshair. In the walk only after 8 s of standing still or going the wrong way.
 - **The front doors**: rebels hold them for the patients and one carries an old woman. "Go on. Get out." They leave with them and shoot only if shot at; then the fight starts.
 - **The lobby**: 21 rebels in three pushes of seven, at most 10 alive. Dunn (heavy shotgun) takes the middle, Petrova (marksman rifle) a side. They get 6 to 8 of the 21 (`share()` steers it; it counts from the first push).
-- **The way back**: 11 rebels in short close fights, with an alarm, dripping, crying and far gunfire between them.
+- **The way back**: two rebels come down Stair A, then Lights out with its seven, then the last short fights to the cold room, with an alarm, dripping, crying and far gunfire between them.
+- **Lights out** (`lightsOut`, checkpoint 5): at the top of Stair A the power fails. The corridor to Stair B is blocked by the ceiling; the way is Ward 1, Gideon's room, the supply room, through holes in the walls (`FILL`, `HOLES` in clinicset.js: plain wall from the start of the mission, broken open here).
+  - Seven rebels (`REB.dark`), one or two at a time. Each is seen or heard first and can't do harm for at least a second (measured: 2 to 5 s). They don't shoot while a civilian is on the line (`civLine`).
+  - Six civilians: one runs across the corridor, a patient behind a curtain, hands up behind beds, white coats in the supply room. White, raised arms, still for a moment: readable in the beam within half a second.
+  - Gideon's room has nobody in it: the desk lamp flickers over half a sandwich in its paper. No text and no marker there.
+  - The brightness: `DARK` in mission.js (the deep blue), `DK.level(k, beam)`, the beam's edge in dark.js. Walking speed `M.sp=.54`. No music.
+  - `node dev/m1dark.js [runs]` checks all of it; `node dev/darkshots.js <folder>` takes ten pictures.
 - **No smoke**: every version of flat puffs under the ceiling still read as blobs, so there are small fires, sparks and drifting ash.
 - **Falls**: a body lies along a stair or slides to a flat floor (`dev/m1bodies.js`).
+- **The old man**: he sits out of sight behind the crates until the last four rebels are dead. Bullets never hurt him. A shot at him, or coming within 4 m, starts his moment at once; from farther away Crowe lowers the gun and walks up to him by himself in about 2 s (`node dev/m1old.js`).
 - **The ending**: control ends at about 4 m, the shot comes 3 s later, 2 s more, black, "Stitches", the end card. Times are at the top of `ending()`.
 - `ph` in the save says whether the player looked at the opening day photo.
 - The words on screen are only the script's. Never say or show that Gideon and Crowe are related, and never show Crowe's face.
 
-Check with `node dev/m1test.js all` (about a minute), `dev/m1perf.js`, and look at `node dev/m1shots.js <folder>` and `node dev/m1new.js <folder>`. The last run's pictures are in `ground-assault/screenshots/m1-*.png`.
+Check with `node dev/m1test.js all` (some minutes), `dev/bodycheck.js mission`, `dev/m1dark.js`, `dev/m1old.js`, `dev/gaptest.js`, `dev/m1perf.js`, and look at `node dev/m1shots.js <folder>` and `node dev/m1new.js <folder>`. The last run's pictures are in `ground-assault/screenshots/m1-*.png`.

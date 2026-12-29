@@ -121,6 +121,10 @@ C.clinicSet=function*(G,F){const {THREE,MAPC}=G,D=MAPC.clinic,{draw,S}=F,DK=C.da
   for(const q of FILL[k]||[]){const [x,a,b,l,r]=q;for(const s of [-1,1]){const m=new THREE.Mesh(fillGeo(q,s),DK.twin(D.vc.m));m.userData.ck=G.clZone(x+s*.6-OX,5.5,(a+b)/2-OZ);m.matrixAutoUpdate=false;M.push(m)}const so=(z0,z1,lo,hi)=>SO.push({k:'b',x0:x-.2-OX,x1:x+.2-OX,z0:z0-OZ,z1:z1-OZ,b:5+lo,h:5+hi,nw:1});if(l){so(a,Math.min(...l.slice(0,6).map(p=>p[1])),0,3);so(Math.max(...r.slice(0,6).map(p=>p[1])),b,0,3);so(l[0][1],r[0][1],2.5,3)}else so(a,b,0,3);yield}
   st[k]={M,SO,on:0}}
  SETS.shut=[];SETS.whole=[];for(const k in SETS)yield* make(k);
+ // from Lights out on these five always lie about together: joined, one mesh a room instead of five
+ const BASE=['b','attack','bay','late','dark'],join=[];let joined=false;{const Z={};for(const k of BASE)for(const m of st[k].M)if(m.material===DK.em)(Z[m.userData.ck]=Z[m.userData.ck]||[]).push(m.geometry);
+  for(const key in Z){const L=Z[key],g=new THREE.BufferGeometry(),a0=L[0].attributes;for(const n in a0){const z=a0[n].itemSize,C=a0[n].array.constructor;let len=0;for(const q of L)len+=q.attributes[n].array.length;const A=new C(len);let o=0;for(const q of L){A.set(q.attributes[n].array,o);o+=q.attributes[n].array.length}g.setAttribute(n,new THREE.BufferAttribute(A,z,a0[n].normalized))}
+   if(L.some(q=>q.index))throw new Error('join: indexed');g.computeBoundingSphere();const m=new THREE.Mesh(g,DK.em);m.userData.ck=+key;m.matrixAutoUpdate=false;join.push(m);yield}}
  const aidG=['aid','aidU'].map(k=>S.geo(draw(K[k][0]),PAL,.004)),aids=AID.map(([x,z,f,r])=>{const m=new THREE.Mesh(aidG[0],DK.em);m.position.set(x-OX,f*5+1.35,z-OZ);m.rotation.y=r;m.updateMatrix();m.matrixAutoUpdate=false;m.userData.ck=G.clZone(x-OX,f*5+.5,z-OZ);return {m,x:x-OX,z:z-OZ,y:f*5,used:0}});
  // ---- putting it in and taking it out. Solids: into the buckets the bodies ask, a hidden box for every shot, and shut on the routing grid
  const A0={};const doors0=D.doors;let door=null;
@@ -135,7 +139,7 @@ C.clinicSet=function*(G,F){const {THREE,MAPC}=G,D=MAPC.clinic,{draw,S}=F,DK=C.da
 
  const A=Object.assign(A0,{K,st,aids,AID,SETS,FILL,HOLES,PAL,OX,OZ,lamps:0,
   // on: which states lie about
-  set(on){if(!door){door={cl:1,nd:[],mis:1};D.doorsM=door}for(const k in st){const q=st[k],v=on.includes(k);if(v===!!q.on)continue;q.on=v;for(const m of q.M)v?D.G.add(m):D.G.remove(m);for(const s of q.SO){bk(s,v);if(v){s.m=box(s);D.ob.push(s.m)}else{const n=D.ob.indexOf(s.m);if(n>=0)D.ob.splice(n,1)}}}
+  set(on){if(!door){door={cl:1,nd:[],mis:1};D.doorsM=door}const J=BASE.every(k=>on.includes(k));if(joined!==J){joined=J;for(const k of BASE)if(st[k].on)for(const m of st[k].M)if(m.material===DK.em)J?D.G.remove(m):D.G.add(m);for(const m of join)J?D.G.add(m):D.G.remove(m)}for(const k in st){const q=st[k],v=on.includes(k);if(v===!!q.on)continue;q.on=v;for(const m of q.M)if(!(J&&m.material===DK.em&&BASE.includes(k)))v?D.G.add(m):D.G.remove(m);for(const s of q.SO){bk(s,v);if(v){s.m=box(s);D.ob.push(s.m)}else{const n=D.ob.indexOf(s.m);if(n>=0)D.ob.splice(n,1)}}}
    nav();D.cz=-9},
   smoke(v){for(const f of fires)if(f.fl)v?D.G.add(f.fl):D.G.remove(f.fl);for(const m of [emb,ash])v?G.scene.add(m):G.scene.remove(m);A.on=v;D.cz=-9},
   // c: where the eyes are. spark(x,y,z): a lamp spits (mission.js makes the burst and the sound)
