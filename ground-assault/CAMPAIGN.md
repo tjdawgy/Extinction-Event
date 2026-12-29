@@ -1,7 +1,7 @@
 # Solo Op campaign: scenes
 
-Story scenes play inside Solo Op with our own 3D engine and models. They are not video files. First scene: **"The Pipeline"**, 99 seconds, the opening of
-mission 1, played with "Watch opening" on the Campaign screen.
+Story scenes play inside Solo Op with our own 3D engine and models. They are not video files. The opening of mission 1 is two scenes, played with "Watch opening"
+on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, **"The Lunch"** (82 seconds). Skip skips all that is left of both.
 
 ## The Campaign screen
 - The RTS main menu's Campaign button opens it, in the same frame as Solo Op (`gaOpen('campaign')` in src/ui/menus.js). A frame loaded early gets `{ga:'show', screen:'campaign'}`; without one the
@@ -15,7 +15,7 @@ mission 1, played with "Watch opening" on the Campaign screen.
 - Shot like an old Western: huge landscapes, tiny people, long holds, quiet.
 - Slow, steady camera moves or none at all. No shaking, no fast cuts.
 - People are mostly seen from behind, far away or as silhouettes. Close shots are for details: hands, a rope, a canteen, a visor.
-- Faces are rare, and only for characters who need one (so far the tied man). Strong flat planes and hard shadows, like a bold comic drawing. Lips never move.
+- Faces are rare, and only for characters who need one (so far the tied man and Gideon). Strong flat planes and hard shadows, like a bold comic drawing. Lips never move.
 - Movement is simple and natural. Fewer, better motions beat many stiff ones. If a motion looks stiff, choose an angle that hides it.
 - Flat, crisp, solid colours. No glow, blur or halos. Late-afternoon light with long, hard shadows.
 - Black bars at the top and bottom.
@@ -30,7 +30,7 @@ mission 1, played with "Watch opening" on the Campaign screen.
 - Everything fits 667x375 and 844x390, inside the phone's safe areas.
 
 ## The characters
-Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r2/cast.js` holds them;
+Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r3/cast.js` holds them;
 the player's saved loadout is never read or changed.
 
 | Who | Armour | Colours | Known by |
@@ -40,6 +40,9 @@ the player's saved loadout is never read or changed.
 | Petrova (`petrova()`) | full Pathfinder | Black, Dark red, Bone, Red | hood, cloak, thin aerial |
 | The guard (`guard()`) | full Line | Black, Dark red, Bone, Pale blue | dusty and plain, stands still, rifle across the waist |
 | The tied man (`tiedMan()`) | none | a torn canvas work shirt with a collar, worn boots | the one with a face: about 45, sunburned, cracked lips, stubble, sunken tired eyes, short dusty hair; rope marks on his wrists |
+| Gideon (`C.people(S).gideon()`, gideon.js) | none: slim, a white coat with one small blood spot, teal shirt, sleeves rolled up | white, teal | late 20s, messy brown hair with a fringe, round glasses, pale teal mask; old needle scars on both forearms. His face is first seen when he pulls the mask down in shot 9 |
+| The old woman, the next donor, the medic, mother and child (`elder`, `next`, `medic`, `mother`, `child`) | none | faded | made like the people in line, with jointed hands; a sleeve can roll (`.sleeve(0-1)`) |
+| The Czar | - | dark red on white | only ever a small printed portrait, on the paper cups |
 | People in line (`civilian({...})`) | none | faded canvas, denim, tan | one sleeve rolled up; no two neighbours alike. `near`: rounder shapes for those beside the camera, `low`: a few plain blocks for afar |
 
 Added for Crowe on top of the Barracks parts: the wide worn brim, the loose end of the scarf, a holster on the right thigh, and the Pathfinder cloak remade as torn cloth that
@@ -51,16 +54,40 @@ his head to aim at). Crowe's hands in close shots are drawn on the thing they ho
 People in line are one drawing (`cast.crowd(list)`): each body is baked in two poses and the shader moves between them (weight, looks, folded arms, a rubbed arm, low talk) and walks the shuffle down
 the line (`CROWD` in stage.js). `cast.still(g)` bakes someone who never moves (the guard) into one shape.
 
+Gideon: `.setMask(0-1)` (worn to under the chin; `.maskAt(u, v)` is a spot on it, `.cords` draws the ear loops), `.face(smile, chew)`, `.eyes('down' | 'ahead' | 'up' | 'glad' | 'shut')`,
+`.hand('L' | 'R', 'rest' | 'pinch' | 'press' | 'hold')`, `.sit(0 | 1)`. `people.reach(body, side, wrist, direction, back of the hand, elbow)` puts a hand exactly somewhere in the room. Hands that hold a cup or
+bread are drawn on the thing they hold (`cupHand`, `breadHand`) and the arm reaches for them.
+
+The line in shot 1 of "The Lunch" has a third baked pose (`crowd(list, true)`): head down, arms at the sides, half a step back, each at their own moment as Crowe comes level (`REACT` in stage.js).
+
 ## The files (loaded only when a scene is opened)
-They are in **`campaign/r2/`**. sw.js answers from its saved copy first, so **every change to any of the four files needs a new folder name** (`r3`, and `CMPV` in index.html): then a phone gets all
-four new files at once, never a mix of old and new.
-- `stage.js` — the player: canvas, light, ground, sky, shadows, sounds, bars, titles, subtitles, Pause and Skip, the clock.
+They are in **`campaign/r3/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r4`, and `CMPV` in index.html): then a phone gets all
+the new files at once, never a mix of old and new.
+- `stage.js` — the player: canvas, light, ground, sky, shadows, sounds, bars, titles, subtitles, Pause and Skip, the clock. `X.add(name)` puts a second scene behind the first: it is built, and every cut of it drawn once out of sight, in small pieces while the first plays.
 - `cast.js` — the characters. Joints with feet and hands placed by target, so feet don't slide (`walk(metres)`, `foot`, `arm`, `hips`, `back`, `head`).
-- `props.js` — truck (its door: `truck.door(0-1)`), pipeline, valve wheel, rope, canteen, stones, buttes, grass, dust, drops, the painted seal.
-- `pipeline.js` — the scene. **`SHOTS`** at its top is the timed list; `ACTS` below it says what moves in each shot.
+- `props.js` — truck (its door: `truck.door(0-1)`), pipeline, valve wheel, rope, canteen, stones, buttes, grass, dust (puffs in flat colours that roll, drift, thin out and settle), water (stream, runs, drops, splashes, the wet patch), the painted seal.
+- `pipeline.js`, `lunch.js` — the scenes. **`SHOTS`** at the top is the timed list; `ACTS` below it says what moves in each shot.
+- `hall.js` — the Tithe hall, by itself, for the playable hospital map to reuse. `GACAMP.HALL` holds its plan in metres (walls, doors, windows, mat, chairs, table, red line); `GACAMP.hall(S)` gives `g` (the
+  room, x -7 to 7, z -5.5 to 5.5), `build()` (a generator) and `light()` (late sun through the windows, worked out from the plan).
+- `gideon.js` — Gideon, the other people of the hall, the cup and the sandwich.
 - `index.html` holds only the Campaign screen (`campShow`), the loader (`cmpOpen`) and the list of what the game lends a scene (`cmpG`).
 
 A scene has its own canvas and WebGL context. The game's renderer, maps, caches, saves and loadout are not touched, and the scene's memory is given back at its end.
+
+## "The Lunch", shot by shot
+| | Shot | Seconds | What we see |
+|---|---|---|---|
+| 1 | walk | 11 | outside, low beside the line: Crowe walks to the doors; the talk stops, people look down and step back; a mother turns her child's head away |
+| 2 | hall | 9 | the whole hall, still; a medic at the far end, the line passing the lobby door |
+| 3 | arm | 9 | over Gideon's shoulder: his scarred forearms, the old woman's arm, the needle, blood rising to the A+ bag |
+| 4 | door | 8 | Gideon works; Crowe stops in the bright doorway |
+| 5, 6 | dust, back | 6 + 5 | the boots, the red dust, "You're tracking dust."; two steps back onto the mat |
+| 7 | next | 9 | the cotton, the sleeve, the cup; she walks away along the line, the next one rolls up a sleeve |
+| 8 | table | 8 | the sandwich torn, half of it slid across |
+| 9 | face | 8 | the mask comes down; a bite, a look up, almost a smile |
+| 10 | window | 9 | behind Crowe, eating on his feet; the line outside; black |
+
+Its only words are Gideon's. Crowe's face is never seen, and nobody calls the two anything but their names.
 
 ## Changing a shot
 One line in `SHOTS`: `dur` (seconds), `lines` ([from, to, speaker, words]), `titles`, `snd` (wind, engine, pour, murmur: 0 to 1), and `cuts`, each with `at` (seconds into the shot) and
@@ -69,7 +96,7 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
 
 ## A new scene
 1. Write `campaign/<folder>/<name>.js`: `GACAMP.scenes.<name> = {shots, *build(S), at(S, a)}`. `build` makes things once and yields often; `at` places everything for one moment.
-2. Add the file to the loader's list (`CMP`) and open it with `cmpOpen('<name>')`.
+2. Add the file to the loader's list (`CMP`; `CMP2` for one that follows another) and open it with `cmpOpen('<name>')`, or let it follow with `x.add('<name>')`.
 3. Take a picture of the middle of every shot and look at all of them.
 
 ## Good to know
@@ -80,6 +107,7 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
 - Things lying flat on the ground in a very close shot need the `flat` material, drawn straight after the floor; ordinary ones flicker or vanish.
 
 ## Checking
-- `node dev/scenetest.js`: the whole scene in real time, Pause, Resume and Skip in every shot, the pause in the background, Skip while loading, the Campaign screen, a missing file, saves unchanged, notches, both sizes, inside the RTS's frame.
-- `node dev/sceneshots.js [folder] [seconds...]`: pictures; without arguments the middle of every shot into `screenshots/scene-pipeline-N.png`.
+- `node dev/scenetest.js`: both scenes in real time, the second one ready before it is due, Pause, Resume and Skip in every shot of both, the pause in the background, Skip while loading, the Campaign screen, a missing file, saves unchanged, notches, both sizes, inside the RTS's frame.
+- `node dev/sceneshots.js [folder] [moments...]`: pictures; a moment is seconds from the start, or `s3_4.5` (shot 3 of "The Lunch", 4.5 s in), `p3_4.5` ("The Pipeline"); without arguments the middle of every shot into
+  `screenshots/scene-pipeline-N.png` and `scene-lunch-N.png`.
 - `node dev/sceneperf.js`: what each cut costs beside a late wave.

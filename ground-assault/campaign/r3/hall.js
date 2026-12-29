@@ -14,7 +14,7 @@ C.HALL={w:14,d:11,h:5.2,x0:-7,x1:7,z0:-5.5,z1:5.5,
 C.hall=S=>{const {THREE,V,U,M}=S,H=C.HALL,P=S.P||C.props(S),g=new THREE.Group(),PI=Math.PI,add=o=>{g.add(o);return o};
  // the light of the room: sun through the glass, and a soft brightness from the windows' side on everything else. Call it for every moment that plays in here
  const light=()=>{S.sun(...H.sun);U.uSet.value=3;U.uPl.value.set(0,1,0,0);U.uPipe.value.w=0;U.uWin.value.set(1,H.z0-.12,H.win.y0,H.win.y1);U.uWinB.value.set(H.win.x0,H.win.step,H.win.hw,H.win.n);U.uWinC.value.set(H.x0-.02,H.x1,H.win.bar,0);
-  U.uSun.value.set(1.10,1.06,.97);U.uShd.value.set(.845,.85,.885);U.uFill.value.set(.10,.30,-.95,.07);U.uFog.value.set(60,700,.62,0)};
+  U.uSun.value.set(1.10,1.06,.97);U.uShd.value.set(.905,.90,.915);U.uFill.value.set(.10,.30,-.95,.035);U.uFog.value.set(60,700,.62,0)};
  const pal=S.pal(0xdfe6e3,0xa4aeb1,0x690e17,0xf6f4ee,{R:0xc9a184,A:0,D:0x8b969a,G:0xc3ccce,'G-':0x98a3a7,B:0xb08d63,'B-':0x86684a,W:0xf7f5ef,S:0x566066,N:0x6f7a7f,K:0x2c3336,M:0xcdd4d6});
  function*build(){
   // ---- walls, ceiling, window frames: flat pieces without outlines

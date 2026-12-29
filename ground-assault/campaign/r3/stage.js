@@ -57,7 +57,14 @@ void main(){vec3 n=normalize(vN);
 if(!gl_FrontFacing)n=-n;
 #endif
 float a=dot(n,uL),l=smoothstep(0.,.05,a)*(.74+.26*a)*pipeSh(vW);
-vec3 c=vC*mix(uShd*(1.+.16*n.y+uFill.w*dot(n,uFill.xyz)),uSun,l);c=mix(c,vC,step(.95,vU));
+vec3 k=vC;
+#ifdef DUSTY
+{float q=fract(sin(dot(floor(vW.xz*118.)+floor(vW.y*131.)*7.,vec2(12.9,78.2)))*43758.5),h=1.-smoothstep(.012,.17,vW.y);k=mix(k,vec3(.70,.40,.27),.62*step(q,h*h*1.05));}
+#endif
+#ifdef DIM
+k*=.36;
+#endif
+vec3 c=k*mix(uShd*(1.+.16*n.y+uFill.w*dot(n,uFill.xyz)),uSun,l);c=mix(c,vC,step(.95,vU));
 c=mix(c,uFogC,fogOf(distance(vW,uCam)));gl_FragColor=vec4(c,1.);}`;
 // the ground's colour at a spot; each set has its own (uSet). d: how far away it is, so that small patches fade into their average instead of flickering
 const GND=`${NOISE}
@@ -97,7 +104,7 @@ vec3 set3(vec2 p,float d){float w=.004+d*.0011;if(p.y>-5.65&&p.x<7.3){vec3 c=vec
 vec3 gcol(vec2 p,float d){return uSet<.5?set0(p,d):uSet<1.5?set1(p,d):uSet<2.5?set2(p,d):set3(p,d);}`;
 const GV=`varying vec3 vW,vN;void main(){vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const GF=`varying vec3 vW,vN;${UNI}${GND}
-void main(){float d=distance(vW,uCam);vec3 c=gcol(vW.xz,d);float a=dot(normalize(vN),uL)/max(.05,uL.y);c*=mix(uShd,vec3(1.),clamp(a,0.,1.1)*pipeSh(vW));
+void main(){float d=distance(vW,uCam);vec3 c=gcol(vW.xz,d);float a=dot(normalize(vN),uL)/max(.05,uL.y);c*=mix(uShd*(1.-.09*uWin.x),vec3(1.),clamp(a,0.,1.1)*pipeSh(vW));
 c=mix(c,uFogC,fogOf(d));gl_FragColor=vec4(c,1.);}`;
 // a shadow: the object itself laid flat on the ground plane (uPl) along the light, in the ground's own colour in shade. Hard edges at any size
 const SV=`uniform vec3 uL;uniform vec4 uPl;varying vec3 vW;
@@ -110,7 +117,7 @@ p=crowd(p,uT);
 #endif
 vec4 w=modelMatrix*vec4(p,1.);float t=max(0.,(dot(uPl.xyz,w.xyz)-uPl.w)/dot(uPl.xyz,uL));w.xyz-=uL*t;w.xyz+=uPl.xyz*.012;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const SF=`varying vec3 vW;${UNI}${GND}
-void main(){float d=distance(vW,uCam);vec3 c=gcol(vW.xz,d)*uShd;c=mix(c,uFogC,fogOf(d));gl_FragColor=vec4(c,1.);}`;
+void main(){float d=distance(vW,uCam);vec3 c=gcol(vW.xz,d)*uShd*(1.-.09*uWin.x);c=mix(c,uFogC,fogOf(d));gl_FragColor=vec4(c,1.);}`;
 const KV=`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`;
 const KF=`varying vec3 vD;${UNI}uniform vec3 uK0,uK1,uK2,uK3,uK4;${NOISE}
 void main(){vec3 d=normalize(vD);float e=d.y,a=atan(d.z,d.x),w=.0016;vec3 c=mix(uFogC,uK0,st(.035,e,w));c=mix(c,uK1,st(.085,e,w));c=mix(c,uK2,st(.155,e,w));c=mix(c,uK3,st(.26,e,w));c=mix(c,uK4,st(.42,e,w));
@@ -122,7 +129,7 @@ C.stage=G=>{const {THREE}=G,V=(...a)=>new THREE.Vector3(...a),hex=h=>{const c=ne
   uSet:{value:0},uT:{value:0},uWin:{value:new THREE.Vector4()},uWinB:{value:new THREE.Vector4(0,1,1,1)},uWinC:{value:new THREE.Vector4()},uFill:{value:new THREE.Vector4()},uRe:{value:new THREE.Vector4(99,.26,0,0)},uCr:{value:0},uPl:{value:new THREE.Vector4(0,1,0,0)},uK0:{value:hex(0xe6b182)},uK1:{value:hex(0xdca477)},uK2:{value:hex(0xcf946d)},uK3:{value:hex(0xbf8466)},uK4:{value:hex(0xab7461)}};
  const mk=(v,f,o={})=>new THREE.ShaderMaterial({uniforms:U,vertexShader:v,fragmentShader:f,...o});
  const M={obj:mk(OV,OF),crowd:mk(OV,OF,{defines:{CROWDS:1}}),crowdSh:mk(SV,SF,{defines:{CROWDS:1},side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),crowd3:mk(OV,OF,{defines:{CROWDS:1,REACT:1}}),crowd3Sh:mk(SV,SF,{defines:{CROWDS:1,REACT:1},side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),deck:mk(OV,OF,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false}),two:mk(OV,OF,{defines:{TWO:1},side:THREE.DoubleSide}),sway:mk(OV,OF,{defines:{SWAY:1}}),grass:mk(OV,OF,{defines:{TWO:1,SWAY:1,GRASS:1},side:THREE.DoubleSide}),
-  flat:mk(OV,OF,{depthTest:false,depthWrite:false}),gnd:mk(GV,GF),sh:mk(SV,SF,{side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),sky:mk(KV,KF,{side:THREE.BackSide,depthWrite:false}),
+  dim:mk(OV,OF,{defines:{DIM:1}}),dusty:mk(OV,OF,{defines:{DUSTY:1}}),flat:mk(OV,OF,{depthTest:false,depthWrite:false}),gnd:mk(GV,GF),sh:mk(SV,SF,{side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),sky:mk(KV,KF,{side:THREE.BackSide,depthWrite:false}),
   dust:new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),wet:new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,depthTest:false,depthWrite:false})};
  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(20,2,.1,9000);{const s=new THREE.Mesh(new THREE.SphereGeometry(10,48,32),M.sky);s.frustumCulled=false;s.renderOrder=5;scene.add(s)} // drawn last: only where nothing else is
  // a shape without its outline, for its shadow: the same corners, half as many to draw
@@ -219,7 +226,7 @@ C.play=(G,name,done)=>{const T=G.THREE,def=C.scenes[name];if(!document.getElemen
   s.def.at(S,{name:s.name,n,u,v:u-c.at,k,t,last,cut:c});return n}
  function set(t,jump){if(X.next&&!X.next.ready&&t>=X.next.t0)X.next.run(1e9);let i=sh.findIndex(s=>t<s.t0+s.dur);if(i<0)i=sh.length-1;const s=sh[i],u=Math.min(s.dur,t-s.t0);let n=0;s.cuts.forEach((q,j)=>{if(u>=q.at)n=j});const id=i*10+n;
   X.t=t;X.u=u;if(id!==X.i||jump){X.i=id;X.last=u;if(!X.ready)X.last=1e9}pose(s,u,t,X.last);X.last=u;
-  let bl=s.black?1:0;const fi=s.fin||0,fo=s.fout||0;if(fi&&u<fi)bl=1-u/fi;if(fo&&u>s.dur-fo)bl=Math.max(bl,(u-s.dur+fo)/fo);bk.style.opacity=X.ready?bl:1;
+  let bl=s.black?1:0;const fi=s.fin||0,fo=s.fout||0;if(fi&&u<fi)bl=1-u/fi;if(s.cut&&u>=s.cut)bl=1;if(fo&&u>s.dur-fo)bl=Math.max(bl,(u-s.dur+fo)/fo);bk.style.opacity=X.ready?bl:1;
   const lt=(s.titles||[]);while(tt.children.length<lt.length)el('',tt);[...tt.children].forEach((q,j)=>{const w=lt[j];if(!w){q.style.opacity=0;return}if(q.textContent!==w[2])q.textContent=w[2];q.style.opacity=Math.max(0,Math.min(1,(u-w[0])/.7,(w[1]-u)/.7))});
   const w=(s.lines||[]).find(q=>u>=q[0]&&u<q[1]),x=w?w[2]+'|'+w[3]:'';if(x!==X.sub){X.sub=x;sb.style.opacity=w?1:0;if(w){sb.textContent='';el('',sb,'b').textContent=w[2];sb.append(w[3])}}
   for(const q of ['wind','engine','pour','murmur','room']){const v=(s.snd||{})[q],r=typeof v==='function'?v(u):v||0;if(X.ready)S.snd.set(q,...(Array.isArray(r)?r:[r]))}}
