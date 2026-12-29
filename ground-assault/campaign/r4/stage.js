@@ -35,7 +35,14 @@ attribute vec2 sw;
 uniform float uT;
 #ifdef CROWDS
 ${CROWD}#endif
-varying vec3 vC,vN,vW;varying float vU;void main(){vC=color;vU=un;vec3 p=position;
+varying vec3 vC,vN,vW;varying float vU;
+#ifdef DUSTY
+varying vec3 vO;
+#endif
+void main(){vC=color;vU=un;vec3 p=position;
+#ifdef DUSTY
+vO=position;
+#endif
 #ifdef SWAY
 p.x+=sin(uT*.8+sw.x)*sw.y*.012;p.z+=sin(uT*.53+sw.x*1.7)*sw.y*.012;
 #endif
@@ -52,19 +59,32 @@ nn=normalize(nn+1e-4);
 #endif
 vN=mat3(modelMatrix)*nn;vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const OF=`varying vec3 vC,vN,vW;varying float vU;${UNI}
+#ifdef DUSTY
+varying vec3 vO;
+float dh(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
+float dn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(0.,1.);return mix(mix(mix(dh(i),dh(i+e.yxx),f.x),mix(dh(i+e.xyx),dh(i+e.yyx),f.x),f.y),mix(mix(dh(i+e.xxy),dh(i+e.yxy),f.x),mix(dh(i+e.xyy),dh(i+e.yyy),f.x),f.y),f.z);}
+#endif
 void main(){vec3 n=normalize(vN);
 #ifdef TWO
 if(!gl_FrontFacing)n=-n;
 #endif
 float a=dot(n,uL),l=smoothstep(0.,.05,a)*(.74+.26*a)*pipeSh(vW);
 vec3 k=vC;
+#ifdef FACE
+l=.45+.55*l;
+#endif
 #ifdef DUSTY
-{float q=fract(sin(dot(floor(vW.xz*118.)+floor(vW.y*131.)*7.,vec2(12.9,78.2)))*43758.5),h=1.-smoothstep(.012,.17,vW.y);k=mix(k,vec3(.70,.40,.27),.62*step(q,h*h*1.05));}
+// dust on the boots: soft-edged flat patches, a coat of it at the soles, less and less up the boot. In the boot's own space, so that it goes with it. DUSTY: how far its middle is off the sole
+{float y=vO.y+DUSTY,h=1.-smoothstep(.01,.30,y),q=dn(vO*vec3(24.,17.,24.)+3.)*.62+dn(vO*vec3(55.,42.,55.))*.38;float e=smoothstep(-.05,.05,q-1.02+h*.92);k=mix(k,vec3(.72,.42,.28),e*(.42+.42*h));k=mix(k,vec3(.80,.52,.36),.55*smoothstep(-.04,.04,q-1.22+h*.80)*h);}
 #endif
 #ifdef DIM
 k*=.36;
 #endif
 vec3 c=k*mix(uShd*(1.+.16*n.y+uFill.w*dot(n,uFill.xyz)),uSun,l);c=mix(c,vC,step(.95,vU));
+#ifdef FACE
+// a painted face (head.js): its light and shade are in its colours already, so the room only tints them
+c=mix(vC*mix(vec3(1.0,.95,.94),vec3(1.10,1.05,1.0),l),vC,step(.95,vU));
+#endif
 c=mix(c,uFogC,fogOf(distance(vW,uCam)));gl_FragColor=vec4(c,1.);}`;
 // the ground's colour at a spot; each set has its own (uSet). d: how far away it is, so that small patches fade into their average instead of flickering
 const GND=`${NOISE}
@@ -93,6 +113,8 @@ vec3 set1(vec2 p,float d){if(p.x<330.)return desert(p,d)*(1.-.10*smoothstep(0.,2
 vec3 set2(vec2 p,float d){float w=.02+d*.0012;float a=vn(p*vec2(.05,.12))*.6+vn(p*vec2(.2,.45))*.4;vec3 c=mix(vec3(.31,.44,.16),vec3(.37,.51,.19),st(.5,a,w*2.));c*=1.-.10*(1.-smoothstep(8.,50.,d))*st(.72,vn(p*vec2(5.,3.)),.05+d*.01);
  float r=abs(p.y);c=mix(c,vec3(.71,.60,.44),1.-st(4.1,r+(vn(p*.6)-.5)*.3,w));c=mix(c,vec3(.63,.52,.38),(1.-st(.3,abs(r-1.),w))*(1.-smoothstep(60.,160.,d)));
  float k=abs(p.y-uLeak.z);c=mix(c,vec3(.80,.76,.66),(1.-st(1.7,k,w)));c*=1.-.13*(1.-st(1.7,k,w))*(1.-st(.03,abs(fract(p.x/2.4)-.5)*2.4,.01+d*.0012))*(1.-smoothstep(25.,70.,d));
+ // the yard before the entrance: paved from the road to the walk, in big slabs
+ {float y=(1.-st(0.,max(max(39.-p.x,p.x-62.),max(p.y+2.,-7.4-p.y)),w));c=mix(c,vec3(.77,.72,.61),y);c*=1.-.10*y*(1.-st(.03,min(abs(fract(p.x/2.4)-.5),abs(fract(p.y/2.4+.3)-.5))*2.4,.01+d*.0012))*(1.-smoothstep(25.,70.,d));}
  // the painted line people follow to the door, scuffed
  float q=abs(p.y-uLeak.z+.95);if(p.x>-60.&&p.x<62.)c=mix(c,vec3(.50,.09,.11),(1.-st(.13,q,.012+d*.0008))*(1.-.55*st(.70,vn(p*vec2(3.,9.)),.05+d*.01)));return c;}
 // the Tithe hall (hall.js): a pale stone floor in big slabs, the dark red line down the middle; outside its windows mown green, a paved walk that comes from far off, fields to the horizon
@@ -117,7 +139,12 @@ p=crowd(p,uT);
 #endif
 vec4 w=modelMatrix*vec4(p,1.);float t=max(0.,(dot(uPl.xyz,w.xyz)-uPl.w)/dot(uPl.xyz,uL));w.xyz-=uL*t;w.xyz+=uPl.xyz*.012;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const SF=`varying vec3 vW;${UNI}${GND}
-void main(){float d=distance(vW,uCam);vec3 c=gcol(vW.xz,d)*uShd*(1.-.09*uWin.x);c=mix(c,uFogC,fogOf(d));gl_FragColor=vec4(c,1.);}`;
+void main(){float d=distance(vW,uCam);vec3 c=gcol(vW.xz,d)*uShd*(1.-.09*uWin.x);
+#ifdef DOORSH
+// a shadow thrown by the lobby's own light (it has an uL of its own): in the room it falls only where that light comes in through the open door (hall.js, HALL.door), on a floor already in shade
+if(vW.x>-7.){vec3 q=vW+uL*((-7.-vW.x)/uL.x);if(abs(q.z)>.95||q.y>2.6)discard;}c*=.80;
+#endif
+c=mix(c,uFogC,fogOf(d));gl_FragColor=vec4(c,1.);}`;
 const KV=`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`;
 const KF=`varying vec3 vD;${UNI}uniform vec3 uK0,uK1,uK2,uK3,uK4;${NOISE}
 void main(){vec3 d=normalize(vD);float e=d.y,a=atan(d.z,d.x),w=.0016;vec3 c=mix(uFogC,uK0,st(.035,e,w));c=mix(c,uK1,st(.085,e,w));c=mix(c,uK2,st(.155,e,w));c=mix(c,uK3,st(.26,e,w));c=mix(c,uK4,st(.42,e,w));
@@ -129,7 +156,7 @@ C.stage=G=>{const {THREE}=G,V=(...a)=>new THREE.Vector3(...a),hex=h=>{const c=ne
   uSet:{value:0},uT:{value:0},uWin:{value:new THREE.Vector4()},uWinB:{value:new THREE.Vector4(0,1,1,1)},uWinC:{value:new THREE.Vector4()},uFill:{value:new THREE.Vector4()},uRe:{value:new THREE.Vector4(99,.26,0,0)},uCr:{value:0},uPl:{value:new THREE.Vector4(0,1,0,0)},uK0:{value:hex(0xe6b182)},uK1:{value:hex(0xdca477)},uK2:{value:hex(0xcf946d)},uK3:{value:hex(0xbf8466)},uK4:{value:hex(0xab7461)}};
  const mk=(v,f,o={})=>new THREE.ShaderMaterial({uniforms:U,vertexShader:v,fragmentShader:f,...o});
  const M={obj:mk(OV,OF),crowd:mk(OV,OF,{defines:{CROWDS:1}}),crowdSh:mk(SV,SF,{defines:{CROWDS:1},side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),crowd3:mk(OV,OF,{defines:{CROWDS:1,REACT:1}}),crowd3Sh:mk(SV,SF,{defines:{CROWDS:1,REACT:1},side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),deck:mk(OV,OF,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false}),two:mk(OV,OF,{defines:{TWO:1},side:THREE.DoubleSide}),sway:mk(OV,OF,{defines:{SWAY:1}}),grass:mk(OV,OF,{defines:{TWO:1,SWAY:1,GRASS:1},side:THREE.DoubleSide}),
-  dim:mk(OV,OF,{defines:{DIM:1}}),dusty:mk(OV,OF,{defines:{DUSTY:1}}),flat:mk(OV,OF,{depthTest:false,depthWrite:false}),gnd:mk(GV,GF),sh:mk(SV,SF,{side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),sky:mk(KV,KF,{side:THREE.BackSide,depthWrite:false}),
+  dim:mk(OV,OF,{defines:{DIM:1}}),face:mk(OV,OF,{defines:{FACE:1}}),cloth:mk(OV,OF,{defines:{FACE:1,TWO:1},side:THREE.DoubleSide}),dusty:mk(OV,OF,{defines:{DUSTY:'.12'}}),dustyS:mk(OV,OF,{defines:{DUSTY:'.534'}}),flat:mk(OV,OF,{depthTest:false,depthWrite:false}),gnd:mk(GV,GF),sh:mk(SV,SF,{side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),shDoor:mk(SV,SF,{defines:{DOORSH:1},uniforms:{...U,uL:{value:V(-.50,.42,.62).normalize()}},side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),sky:mk(KV,KF,{side:THREE.BackSide,depthWrite:false}),
   dust:new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),wet:new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,depthTest:false,depthWrite:false})};
  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(20,2,.1,9000);{const s=new THREE.Mesh(new THREE.SphereGeometry(10,48,32),M.sky);s.frustumCulled=false;s.renderOrder=5;scene.add(s)} // drawn last: only where nothing else is
  // a shape without its outline, for its shadow: the same corners, half as many to draw
@@ -174,6 +201,9 @@ C.sound=(AC,out)=>{if(!AC||!out)return {set(){},hit(){},mute(){},end(){}};const 
    else if(k==='bite'){pop(1800,1,.12*v,.06,'bandpass');pop(900,1.4,.10*v,.09,'bandpass',.05)}
    else if(k==='door'){pop(190,1,.7*v,.24);pop(900,2,.2*v,.09,'bandpass',.02)}
    else if(k==='open'){pop(1300,3,.30*v,.05,'bandpass');pop(520,6,.34*v,.32,'bandpass',.06);pop(760,9,.20*v,.28,'bandpass',.18)}
+   else if(k==='clasp'){pop(2600,6,.30*v,.035,'bandpass');pop(1250,8,.26*v,.07,'bandpass',.012);pop(3600,9,.10*v,.12,'bandpass',.02)} // a metal clasp thrown open
+   else if(k==='hiss'){pop(5200,.6,.16*v,.55,'highpass');pop(2600,.8,.10*v,.38,'bandpass',.02)}
+   else if(k==='helmet'){pop(230,1,.85*v,.17);pop(980,5,.22*v,.13,'bandpass',.008);pop(2100,7,.08*v,.16,'bandpass',.012);pop(300,1.2,.30*v,.10,'lowpass',.13)} // set down on a wooden table: it rocks once
    else if(k==='cloth')pop(1500,.6,.07*v,.3,'bandpass');
    else if(k==='drip'){const o=AC.createOscillator(),g=AC.createGain(),f=900+Math.random()*500;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.7,t+.05);g.gain.setValueAtTime(.05*v,t);g.gain.exponentialRampToValueAtTime(.0005,t+.09);o.connect(g);g.connect(M);o.start(t);o.stop(t+.1);pop(420,1,.10*v,.06)}
    else if(k==='rope'){// fibres catching and slipping: a run of tiny clicks, closer together as the pull grows, through a woody filter

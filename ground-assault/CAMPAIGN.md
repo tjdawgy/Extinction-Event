@@ -30,7 +30,7 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 - Everything fits 667x375 and 844x390, inside the phone's safe areas.
 
 ## The characters
-Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r3/cast.js` holds them;
+Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r4/cast.js` holds them;
 the player's saved loadout is never read or changed.
 
 | Who | Armour | Colours | Known by |
@@ -40,9 +40,9 @@ the player's saved loadout is never read or changed.
 | Petrova (`petrova()`) | full Pathfinder | Black, Dark red, Bone, Red | hood, cloak, thin aerial |
 | The guard (`guard()`) | full Line | Black, Dark red, Bone, Pale blue | dusty and plain, stands still, rifle across the waist |
 | The tied man (`tiedMan()`) | none | a torn canvas work shirt with a collar, worn boots | the one with a face: about 45, sunburned, cracked lips, stubble, sunken tired eyes, short dusty hair; rope marks on his wrists |
-| Gideon (`C.people(S).gideon()`, gideon.js) | none: slim, a white coat with one small blood spot, teal shirt, sleeves rolled up | white, teal | late 20s, messy brown hair with a fringe, round glasses, pale teal mask; old needle scars on both forearms. His face is first seen when he pulls the mask down in shot 9 |
+| Gideon (`C.people(S).gideon()`, gideon.js) | none: slim, a white coat with one small blood spot, teal shirt, sleeves rolled up | white, teal | late 20s, warm tan skin, a long solid face with a wide flat chin, dark brown hair with a jagged fringe, thick dark brows, gray-blue eyes, big round dark glasses, pale teal mask; rows of old needle scars inside both forearms. The approved drawing is `dev/gideon.svg`; his head (`head.js`) is built from it. His face is first seen when he pulls the mask down in shot 9 |
 | The old woman, the next donor, the medic, mother and child (`elder`, `next`, `medic`, `mother`, `child`) | none | faded | made like the people in line, with jointed hands; a sleeve can roll (`.sleeve(0-1)`) |
-| The Czar | - | dark red on white | only ever a small printed portrait, on the paper cups |
+| The Czar | - | dark red on white | only ever a small printed portrait, on the paper cups: no beard. The approved drawing is `dev/czar.svg` |
 | People in line (`civilian({...})`) | none | faded canvas, denim, tan | one sleeve rolled up; no two neighbours alike. `near`: rounder shapes for those beside the camera, `low`: a few plain blocks for afar |
 
 Added for Crowe on top of the Barracks parts: the wide worn brim, the loose end of the scarf, a holster on the right thigh, and the Pathfinder cloak remade as torn cloth that
@@ -61,7 +61,7 @@ bread are drawn on the thing they hold (`cupHand`, `breadHand`) and the arm reac
 The line in shot 1 of "The Lunch" has a third baked pose (`crowd(list, true)`): head down, arms at the sides, half a step back, each at their own moment as Crowe comes level (`REACT` in stage.js).
 
 ## The files (loaded only when a scene is opened)
-They are in **`campaign/r3/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r4`, and `CMPV` in index.html): then a phone gets all
+They are in **`campaign/r4/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r5`, and `CMPV` in index.html): then a phone gets all
 the new files at once, never a mix of old and new.
 - `stage.js` — the player: canvas, light, ground, sky, shadows, sounds, bars, titles, subtitles, Pause and Skip, the clock. `X.add(name)` puts a second scene behind the first: it is built, and every cut of it drawn once out of sight, in small pieces while the first plays.
 - `cast.js` — the characters. Joints with feet and hands placed by target, so feet don't slide (`walk(metres)`, `foot`, `arm`, `hips`, `back`, `head`).
@@ -69,6 +69,7 @@ the new files at once, never a mix of old and new.
 - `pipeline.js`, `lunch.js` — the scenes. **`SHOTS`** at the top is the timed list; `ACTS` below it says what moves in each shot.
 - `hall.js` — the Tithe hall, by itself, for the playable hospital map to reuse. `GACAMP.HALL` holds its plan in metres (walls, doors, windows, mat, chairs, table, red line); `GACAMP.hall(S)` gives `g` (the
   room, x -7 to 7, z -5.5 to 5.5), `build()` (a generator) and `light()` (late sun through the windows, worked out from the plan).
+- `head.js` — the skull, eyes, ears and hair clumps, by itself, because another character shares the bones (`HE`).
 - `gideon.js` — Gideon, the other people of the hall, the cup and the sandwich.
 - `index.html` holds only the Campaign screen (`campShow`), the loader (`cmpOpen`) and the list of what the game lends a scene (`cmpG`).
 
@@ -77,15 +78,18 @@ A scene has its own canvas and WebGL context. The game's renderer, maps, caches,
 ## "The Lunch", shot by shot
 | | Shot | Seconds | What we see |
 |---|---|---|---|
-| 1 | walk | 11 | outside, low beside the line: Crowe walks to the doors; the talk stops, people look down and step back; a mother turns her child's head away |
+| 1 | walk | 12 | outside, low behind the line: Crowe shuts the truck's door and walks past the line to the hospital; the talk stops, people step back, a mother turns her child's head away. Dunn climbs down and leans on the truck, Petrova sits on its back. The glass doors slide apart (7.7 to 8.7 s) and close behind him (10.1 to 11.05 s) |
 | 2 | hall | 9 | the whole hall, still; a medic at the far end, the line passing the lobby door |
 | 3 | arm | 9 | over Gideon's shoulder: his scarred forearms, the old woman's arm, the needle, blood rising to the A+ bag |
-| 4 | door | 8 | Gideon works; Crowe stops in the bright doorway |
-| 5, 6 | dust, back | 6 + 5 | the boots, the red dust, "You're tracking dust."; two steps back onto the mat |
+| 4 | door | 8.8 | only the line behind the doorway; boots, then the nearest people look and make room, a shadow slides across the floor, and Crowe comes round the corner (`WAY`), takes two steps in and stops. Gideon doesn't look up |
+| 5, 6 | dust, back | 4 + 3.5 | the boots, the soft red dust, "You're tracking dust."; a short pause, two steps back onto the mat |
 | 7 | next | 9 | the cotton, the sleeve, the cup; she walks away along the line, the next one rolls up a sleeve |
-| 8 | table | 8 | the sandwich torn, half of it slid across |
-| 9 | face | 8 | the mask comes down; a bite, a look up, almost a smile |
-| 10 | window | 9 | behind Crowe, eating on his feet; the line outside; black |
+| 8 | table | 8 | helmet still on; the sandwich torn, half of it slid across |
+| 9 | face | 9 | Gideon only: the mask comes down, a bite; off screen two clasps, a hiss, the helmet set down on the table; he looks up at that, and almost smiles |
+| 10 | window | 10 | behind Crowe, bare-headed for the first time, the helmet beside him; he eats on his feet; the camera goes past his shoulder to the line outside; black at 9.5 s |
+
+Crowe's bare head (`bare()` in lunch.js) has no face at all: only hair, ears, neck, scar and the back of the jaw. **The camera must stay behind him**; look at shot 10 frame by frame after any change to it.
+In shot 1 the truck is drawn mirrored (`scale.x = -1`), so that its driver's side is toward the line. The hospital's doors: `A.doors(0-1)` in pipeline.js; the building is the same one in both scenes.
 
 Its only words are Gideon's. Crowe's face is never seen, and nobody calls the two anything but their names.
 
@@ -103,7 +107,7 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
 - Offline: a scene works offline once it has been opened once with a connection (sw.js keeps files of this folder as they are used).
 - A slow phone gets a coarser picture, not a jerky one: below about 38 frames a second the resolution steps down.
 - v0.23 set what each shot may cost: `node dev/sceneperf.js` against the table in NOTES.md. Leave out what is not in the picture (`J.<part>.visible`), and shadows that fall inside a bigger one.
-- The desert floor is cut finer near the wheel: one huge piece made the shadows on it flicker in close shots.
+- The desert floor is cut finer near the wheel, and the hospital's ground near its doors: one huge piece made the shadows on it flicker in close shots.
 - Things lying flat on the ground in a very close shot need the `flat` material, drawn straight after the floor; ordinary ones flicker or vanish.
 
 ## Checking

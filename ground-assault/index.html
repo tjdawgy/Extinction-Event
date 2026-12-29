@@ -333,7 +333,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.24';
+const GA_VERSION='GA v0.25';
 const $c={},$=id=>{const e=$c[id];return e&&e.isConnected?e:$c[id]=document.getElementById(id)}; // (GA v0.13) looked up once, not every frame
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -5266,7 +5266,7 @@ function frame(){if(!ASLEEP)requestAnimationFrame(frame);const f0=performance.no
 // the Barracks' shapes and colours to read (cmpG): no map, save, setting or loadout is touched
 // CMPV: the folder of the scene's files. sw.js answers a file it knows from its cache first, so a changed file needs a new address: rename the folder (r2 -> r3) with EVERY change to any of
 // them, and a phone gets all the new files at once, never old and new together
-const CMPV='r3',CMP=['stage','cast','props','pipeline'],CMP2=['gideon','hall','lunch']; // CMP2: the second scene of the opening, loaded and built while the first one plays
+const CMPV='r4',CMP=['stage','cast','props','pipeline'],CMP2=['head','gideon','hall','lunch']; // CMP2: the second scene of the opening, loaded and built while the first one plays
 const cmpG=()=>({THREE,cuB,cuGeo,cuPaint,cuPal,cuMix,cuLum,CUS,CUC,CUE,CUN,CUT,CUJ,CUGM,CUH,cuHM,cuSuit,cuArms,cuBadge,cuEp,rifle:()=>GM.rifle,AC:()=>AC,out:()=>SFXB});
 function cmpOpen(name){if(SCN||PREP||CU.on||state!=='menu')return;initAudio();$('cpN').textContent='';const wt=document.createElement('div');wt.style.cssText='position:fixed;inset:0;z-index:8;background:#000';document.body.append(wt);
  const end=e=>{if(!SCN)return;SCN=null;wt.remove();clock.getDelta();toParent('match-end');if(e){console.error('campaign: '+(e.message||e));$('cpN').textContent='The scene could not be loaded. Check your connection and try again.'}};SCN={frame(){},stop:end};toParent('match-start');
