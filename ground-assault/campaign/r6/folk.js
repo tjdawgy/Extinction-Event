@@ -59,7 +59,7 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
   hood:[{shirt:0x64594a,legs:0x3f4650,scarf:0x59503f,skin:SK[1],hat:'hood',coat:1},{hed:X.dust,faR:brace},['tor',[.07,1.22,.128],[0,0,.3],1.25]],
   jacket:[{shirt:0x86603a,legs:0x3d4a5c,scarf:0xa89a7c,skin:SK[4],hair:0x120d0a,vest:'P'},{hed:b=>{b.tu('T',[[.093,1.745],[.096,1.775]],{n:12,sz:1.1})},tor:b=>X.belt(b),shL:shin},['tor',[0,1.33,.142],[0,0,-.18],1.3]]};
  const OLD=[{shirt:0x8a8171,legs:0x55504a,scarf:0x6d5a45,skin:0xb98a66,hair:0xb9b4aa,thin:1,coat:1,roll:'L',fine:1},{hed:b=>{b.el('B',0,1.628,.054,.066,.058,.060,{d:1})},tor:b=>X.pad(b,-1)},['tor',[.07,1.20,.126],[0,0,.2],1.2]];
- const scars=b=>{const c=['wA','C','wA'];for(let i=0;i<17;i++){const y=-.030-.0118*i,a=(i*2.4%1-.5)*1.5,r=.0375-.0004*i;b.at([Math.sin(a)*r,y,Math.cos(a)*r],[0,a,0],()=>{b.q(c[i%3],0,0,.0012,.0085,.0060,i);if(i%3===0)b.q('J',0,0,.0016,.0032,.0030,0)})}};
+ const scars=b=>{const c=['wA','C','wA'];for(let i=0;i<17;i++){const y=-.030-.0118*i,a=(i*2.4%1-.5)*1.5,r=.0378-.0004*i;b.at([Math.sin(a)*r,y,Math.cos(a)*r],[0,a,0],()=>{b.q(c[i%3],0,0,.0012,.0150,.0085,i);if(i%3===0)b.q('J',0,0,.0018,.0060,.0050,0)})}};
  const print1=([k,p,r,s])=>[k,draw(b=>b.at(p,r,()=>print(b,s))),HPAL(),.002];
  // plain faces: eyes, brows, a mouth and a shaded cheek, flat on the head (none under a mask). o.fr: brows drawn up
  const face=(o,mask)=>b=>{const Y=1.70;for(const s of [1,-1]){b.at([s*.034,Y+.012,.103],[-.06,s*.32,0],()=>{b.q('W',0,0,.004,.026,.013);b.q('K',-s*.001,-.0005,.0050,.011,.013)});b.at([s*.036,Y+.037,.101],[-.1,s*.32,0],()=>b.q('B',0,0,.006,.034,.0075,s*(o.fr?-.30:.10)))}if(!mask)b.q('C',0,Y-.062,.1005,.036,.006)};
