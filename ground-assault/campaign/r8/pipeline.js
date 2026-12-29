@@ -143,7 +143,7 @@ const ACTS={
   if(!a.n){c.J.ftL.visible=c.J.ftR.visible=false;// kneeling before him: the right hand holds the canteen by its foot (cast.js canteenHand, made on the canteen itself), the left rests on his raised knee
    c.g.position.set(-1.44,0,7.16);c.g.rotation.set(0,PI/2+.06,0);c.hips(0,-.50,0,[.10,0,0]);c.back(.40,.10,0);c.head(-.02,0,0);c.foot('L',[.16,.12,.34],[.2,.5,1],0,.1);c.foot('R',[-.15,.10,-.42],[-.1,-.6,1],1.1,0);
    const mo=man.J.hed.localToWorld(man.mouth.clone()),ch=man.J.hed.localToWorld(man.chin.clone()),in_=ss(.3,1.6,u)*(1-ss(6.3,7.2,u)),ti=ss(1.5,2.3,u)*(1-ss(5.7,6.3,u))*(.85+.15*ss(2.5,5,u)),an=mx(-.22,.40,ti),Y=V(Math.cos(an),-sin(an),0),Z=V(0,0,-1),X=V().crossVectors(Y,Z);
-   can.position.copy(mo).add(V(-.044-.14*(1-in_),.050-.08*(1-in_),0));can.quaternion.setFromRotationMatrix(new S.THREE.Matrix4().makeBasis(X,Y,Z));can.updateMatrixWorld(true);c.g.updateMatrixWorld(true);
+   can.position.copy(mo).add(V(-.044-.12*(1-in_),.050-.08*(1-in_),0));can.quaternion.setFromRotationMatrix(new S.THREE.Matrix4().makeBasis(X,Y,Z));can.updateMatrixWorld(true);c.g.updateMatrixWorld(true);
    c.arm('R',c.g.worldToLocal(can.localToWorld(A.gripW.clone())),[-.35,-1,-.25],[0,0,0],{body:1});c.arm('L',[.19,.69,.40],[1,.1,-.4],[.5,0,0],{body:1});c.cape.set(a.t,.35);c.tail.set(a.t,.3);
    // the water: a thin, unbroken stream from the spout into his mouth, runs down his chin with a bead at the end of each, and drops that swell and let go
    const T=A.pour,H=man.J.hed;T.g.visible=dr>.05||u>2.3&&u<7.4;T.begin();man.g.updateMatrixWorld(true);

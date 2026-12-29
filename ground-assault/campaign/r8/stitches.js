@@ -7,11 +7,11 @@ const cl=x=>x<0?0:x>1?1:x,ss=(a,b,x)=>{const k=cl((x-a)/(b-a));return k*k*(3-2*k
 const at=(L,u)=>{if(u<=L[0][0])return L[0].slice(1);for(let i=1;i<L.length;i++)if(u<L[i][0]){const k=ss(L[i-1][0],L[i][0],u);return L[i].slice(1).map((v,j)=>mx(L[i-1][j+1],v,k))}return L[L.length-1].slice(1)};
 const IN={room:.7,wind:.05};
 const SHOTS=[
- {name:'sew',dur:7,fin:.5,snd:IN,cuts:[{at:0,near:.05,cam:[[.37,1.36,-.67],[.065,.895,-.29],64,[.34,1.33,-.65],[.065,.900,-.285],60]}]},
+ {name:'sew',dur:7,fin:.5,snd:IN,cuts:[{at:0,near:.05,cam:[[.80,1.42,-.12],[.03,.94,-.34],55,[.76,1.39,-.14],[.03,.94,-.34],53]}]},
  {name:'two',dur:9,snd:IN,lines:[[1.7,3.7,'Gideon','That all of them?'],[6.1,7.7,'Crowe','Yeah.']],cuts:[{at:0,near:.05,cam:[[-1.72,1.50,-.10],[.50,1.045,-.30],60,[-1.66,1.49,-.12],[.50,1.055,-.30],58]}]},
  {name:'look',dur:5,snd:IN,cuts:[{at:0,near:.05,cam:[[-.12,1.32,.10],[.40,1.135,-.64],62,[-.10,1.31,.07],[.40,1.14,-.64],60]}]},
  {name:'line',dur:8,snd:{room:.6,murmur:u=>[.10+.10*ss(0,6,u)],wind:.12},cuts:[{at:0,cam:[[-5.1,1.62,3.35],[-.6,.92,-.75],66,[-4.8,1.62,3.35],[-.4,.94,-.75],66]}]},
- {name:'sleeve',dur:6,cut:5.6,snd:IN,cuts:[{at:0,near:.05,cam:[[1.42,1.10,.16],[.0,.77,.16],54,[1.38,1.08,.22],[.0,.78,.24],54]}]}];
+ {name:'sleeve',dur:6,cut:5.6,snd:IN,cuts:[{at:0,near:.05,cam:[[1.27,1.36,.40],[.06,.93,.02],59,[1.23,1.30,.46],[.05,.91,.08],59]}]}];
 
 const SEAT=.46,GPOS=[.44,-.66,-.62],HELM=[-.12,.47,.68],WA=.10,WY=-.150,ST=5; // the bed's height; Gideon on his stool: x, z, which way he faces; the helmet; the cut on the upper arm: which way it looks, how far down; how many stitches
 const SKIN=0xc98558;
@@ -113,7 +113,7 @@ function*lobby(S,X,B,pal){const {THREE,V,M}=S,P=S.P,cast=S.A.cast,add=(g,o)=>{g.
  const LK=[[{shirt:0x8a96a0,legs:0x6b6258,skin:0x5d3c2a,hair:0x15110f,hat:'cap',scarf:0x5f6f6a},2],[{shirt:0xb8a584,legs:0x4d5866,skin:0xb98360,hair:0x6f665e,long:1},0],[{shirt:0xa86f56,legs:0x8b7a5e,skin:0x8a5a3e,hair:0x1f1713,shawl:1,scarf:0x9c9078},1],[{shirt:0x7f8a72,legs:0x5b6a7c,skin:0x74492f,hair:0x3a2618,wide:1},3],[{shirt:0xc9bfa5,legs:0x6b6258,skin:0xc79a78,hair:0x8d857c,hat:'wide',scarf:0xa98a52,thin:1},0],[{shirt:0x9aa7ad,legs:0x77694f,skin:0x4a3024,hair:0x15110f,bun:1},4],[{shirt:0xb79a6d,legs:0x4d5866,skin:0x8a5a3e,hair:0x3a2618,hat:'wrap',scarf:0x8a4a34},1]];
  // (kinds as in "The Pipeline": 0 stands, 1 folds the arms, 2 rubs a bare arm, 3 looks round, 4 leans to see)
  const pose=(q,kind,g)=>(r,w)=>{const b=r.roll||'L',e=b==='L'?1:-1,z=w?-q:q,sd=(kk,s,x=.05)=>r.arm(kk,[s*.30,.915,x],[s*.5,-.2,-1],[.12,0,0]);r.hips(.040*z,-.018-.006*w,0,[0,.09*z,.045*z]);r.back(.05+g*.08,-.05*z,-.05*z);r.head(.16+g*.2-(w?.06:0),w?.10:-.04,(g-.5)*.1);r.foot('L',[.12,.12,.05],[.2,0,1],0,.3);r.foot('R',[-.12,.12,-.02],[-.2,0,1],0,-.3);if(kind===1&&!w){r.arm('L',[.25,.955,.21],[.5,-.5,-.6],[.12,0,0]);r.arm('R',[-.25,.94,.21],[-.5,-.5,-.6],[.12,0,0])}else{sd('L',1);sd('R',-1,.02)}
-  if(kind===1&&w){r.arm('L',[-.055,1.235,.205],[.7,-1,.1],[.1,0,0]);r.arm('R',[.055,1.10,.265],[-.7,-1,.1],[.1,0,0])}else if(kind===2){r.arm(b,[e*.02,1.10,.26],[e*.8,-.8,-.3],[.12,0,0]);r.arm(b==='L'?'R':'L',w?[e*.21,1.09,.235]:[e*.09,1.115,.285],[-e*.7,-.8,-.2],[.12,0,0])}else if(kind===3){r.back(.06,.30+.06*w,0);r.head(.12,.40+.12*w,.05)}else if(kind===4){r.back(.10,.05,.10);r.head(.04+.06*w,.10,.12)}};
+  if(kind===1&&w){r.arm('L',[-.055,1.235,.205],[.7,-1,.1],[.1,0,0]);r.arm('R',[.055,1.10,.265],[-.7,-1,.1],[.1,0,0])}else if(kind===2){r.arm(b,[e*.02,1.10,.26],[e*.8,-.8,-.3],[.12,0,0]);r.arm(b==='L'?'R':'L',w?[e*.21,1.09,.235]:[e*.09,1.115,.285],[-e*.7,-.8,-.2],[.12,0,0])}else if(kind===3){r.back(.06,.30+.06*w,0);r.head(.12,.40+.12*w,.05)}else if(kind===4){r.back(.10,.05,.10);r.head(.04+.06*w,.10,.12);r.arm('R',[-.33,.925,.06],[-.5,-.2,-1],[.12,0,0]);r.arm('L',[.30,.915,.05],[.5,-.2,-1],[.12,0,0])}};
  {const L=[];let x=4.75;for(let i=0;i<LK.length;i++){const [o,kd]=LK[i],r=cast.civilian({near:1,ow:.0045,roll:i%3?'L':'R',...o});r.roll=i%3?'L':'R';L.push([r,pose(i%2?1:-1,kd,k()),[x,0,(k()-.5)*.24,PI/2+(k()-.5)*.24,.95+k()*.09],[1e5,kd>2?1.6:.5+k()*.4,k()*6.28,kd===2?1:kd>2?2:0]]);x-=.80+k()*.12;yield}X.lineX=x;X.lined=add(B,yield*cast.crowd(L))}yield;
  // the woman from the desk (folk.js: wom1), one more who has come in after her, and the one with the mop
  const wo=X.wom=p2(S,X,{shirt:0xb06a4e,legs:0x4c5563,skin:0x8a5a3e,hair:0x1c130d,bun:1});add(B,wo.g);yield;const mn=X.man=p2(S,X,{shirt:0x7f8f9f,legs:0x6b5a4a,skin:0xb98360,hair:0x3a2618,hat:'cap',scarf:0x59483c});add(B,mn.g);yield;
@@ -152,8 +152,10 @@ const sew=(S,a,v,n,o={})=>{const X=S.SC,g=X.gid,V=S.V,w=X.cut,st=X.st[Math.min(S
  g.hand('L','press');{const dir=tx.clone().negate().multiplyScalar(.86).addScaledVector(nz,-.22).addScaledVector(up,.20).normalize(),tip=cp.clone().addScaledVector(nz,.021).addScaledVector(tx,-.012);X.p.reach(g,'L',tip.clone().addScaledVector(dir,-.150),dir,nz.toArray(),[.65,-.85,-.2])}
  X.wetB.forEach((q,i)=>{q.visible=!o.still&&cy>-.030-i*.018-.004&&v<1.65});X.runs.visible=!o.still&&v<.95;
  if(!o.still)cords(S)};
+const ARM1=[.17,.74,-.53];
+const ARM=[.465,.890,-.215];
 const ACTS={
- sew(S,a){const X=S.SC,u=a.u;sit(S,a.t);X.sleeve(0);X.crowe.J.hed.visible=false;const g=gid(S,a.t,{lean:.20,nod:.4});g.J.hed.visible=false;for(const j of [g.J.uaL,g.J.tor])j.children.forEach(o=>{if(o.isMesh)o.visible=false});X.cords.g.visible=false;sew(S,a,u,3);X.cords.g.visible=false;once(S,a,.75,'cloth',.9);once(S,a,1.3,'cloth',.7);once(S,a,2.5,'tick',.5);once(S,a,4.0,'cloth',.35);once(S,a,5.1,'rope',.08);once(S,a,5.6,'rope',.10)},
+ sew(S,a){const X=S.SC,u=a.u;sit(S,a.t);X.p.reach(X.crowe,'L',ARM1,[.55,-.40,-.72],[.55,.80,.10],[-.5,-.45,-1]);X.sleeve(0);X.crowe.J.hed.visible=false;const g=gid(S,a.t,{lean:.20,nod:.4});g.J.hed.visible=false;for(const j of [g.J.tor])j.children.forEach(o=>{if(o.isMesh)o.visible=false});X.cords.g.visible=false;sew(S,a,u,3);X.cords.g.visible=false;once(S,a,.75,'cloth',.9);once(S,a,1.3,'cloth',.7);once(S,a,2.5,'tick',.5);once(S,a,4.0,'cloth',.35);once(S,a,5.1,'rope',.08);once(S,a,5.6,'rope',.10)},
  // he asks without looking up; the needle stops; the answer; it goes on
  two(S,a){const X=S.SC,u=a.u;const c=sit(S,a.t);X.sleeve(0);X.jaw.rotation.x=u>6.15&&u<6.6?.08*sin((u-6.15)/.45*PI):0;c.head(.10+.05*ss(3.9,4.8,u)*(1-ss(5.7,6.2,u))+.02*sin(a.t*.6),.10,.02);
   const k=ss(3.9,4.3,u)*(1-ss(7.9,8.4,u)),g=gid(S,a.t,{lean:.24,turn:-.22,look:.12,nod:.30-.10*k});sew(S,a,u<4?mx(1.4,2.0,ss(0,4,u)):2.0,4,{still:1});g.face(0,u>1.75&&u<3.3?Math.max(0,sin((u-1.75)*11))*.42:0,.8);g.eyes(u%3.7<.12?'shut':'down');cords(S)},
@@ -173,17 +175,19 @@ const ACTS={
   {const n=Math.floor(a.t*2.1/PI);if(a.last<u&&Math.floor((a.t-(u-a.last))*2.1/PI)<n)S.snd.hit('cloth',1.4)}
   X.stain.forEach((o,i)=>{const s=mx(1,i?.35:.62,ss(0,8,u)),cx=i?.62+.40*.95:.35+.62*.95;o.scale.set(s,1,1);o.position.x=cx*(1-s)})},
  // the sleeve comes down over it; the glove goes over to the helmet and takes it
- sleeve(S,a){const X=S.SC,u=a.u,V=S.V,c=sit(S,a.t);X.gid.g.visible=false;c.J.hed.visible=false;X.th.g.visible=X.needle.visible=X.rag.visible=false;X.st.forEach(o=>{o.visible=true});X.open.visible=X.runs.visible=false;X.wetB.forEach(o=>{o.visible=false});
-  const k=ss(.75,2.15,u);X.sleeve(k);c.J.uaL.updateMatrixWorld(true);const J=c.J.uaL,W=e=>J.localToWorld(V(...e)),ax=e=>V(...e).transformDirection(J.matrixWorld);
-  const up=ax([0,1,0]),cf=W([0,-X.sl-.004,0]),T=cf.clone().add(V(.088,.006,-.012)),dr=V(-.30,.02,-.95).normalize(),kn=V(.300,.700,.235),h=X.helm;
-  const lf=ss(3.75,5.3,u);h.position.set(HELM[0]+.40*lf,HELM[1]-.02+.20*lf,HELM[2]-.12*lf);h.rotation.set(-.16*lf,PI/2+.10,-.20*lf);h.updateMatrixWorld(true);
+ sleeve(S,a){const X=S.SC,u=a.u,V=S.V,c=sit(S,a.t);
+  // the bare arm is held out in front, clear of his chest; he turns to it, so that the other hand comes across in front of him
+  const tn=mx(.12,.04,ss(2.4,3.6,u));c.back(.10+.007*sin(a.t*1.25),tn,0);c.head(.10,.10,0);X.p.reach(c,'L',ARM,[.93,-.10,.12],[.15,.95,-.05],[0,-.6,-1]);X.gid.g.visible=false;c.J.hed.visible=false;X.th.g.visible=X.needle.visible=X.rag.visible=false;X.st.forEach(o=>{o.visible=true});X.open.visible=X.runs.visible=false;X.wetB.forEach(o=>{o.visible=false});
+  const k=mx(.40,1,ss(.75,2.15,u));X.sleeve(k);c.J.uaL.updateMatrixWorld(true);const J=c.J.uaL,W=e=>J.localToWorld(V(...e)),ax=e=>V(...e).transformDirection(J.matrixWorld);
+  const up=ax([0,1,0]),cf=W([0,-X.sl-.004,0]),nr=V(.1,.80,.60).addScaledVector(up,-V(.1,.80,.60).dot(up)).normalize(),kk=(k-.40)/.60,T=cf.clone().addScaledVector(nr,.062).add(V(.110-.040*kk,.070,.102)),dr=V(mx(-.86,-.42,kk),-.12,mx(-.50,-.90,kk)).normalize(),kn=V(.300,.700,.235),h=X.helm;
+  const lf=ss(3.75,5.3,u);h.position.set(HELM[0]+.45*lf,HELM[1]-.02+.20*lf,HELM[2]-.08*lf);h.rotation.set(-.16*lf,PI/2+.10,-.20*lf);h.updateMatrixWorld(true);
   const gW=h.localToWorld(X.gW.clone()),gD=V(-1,-.04,0).transformDirection(h.matrixWorld),on=u>=3.55;X.grip.visible=on;c.skin.haR.visible=!on;
   // from his knee to the cuff, down with it, off, over to the helmet
-  const go=ss(0,.62,u),of=ss(2.25,3.5,u),w0=T.clone().addScaledVector(dr,-.115);let w=kn.clone().lerp(w0,go).add(V(.05*sin(PI*go),.06*sin(PI*go),0));if(of>0)w=w0.clone().lerp(gW,of).add(V(.12*sin(PI*of),.13*sin(PI*of),0));
-  const d=(of>0?dr.clone().lerp(gD,of):V(.9,-.4,-.1).lerp(dr,go)).normalize(),bk=of>0?V(.94,.20,-.28).lerp(V(0,1,0),of):V(.3,.9,.2).lerp(V(.94,.20,-.28),go);X.p.reach(c,'R',w,d,bk,V(.1,-1,.55).lerp(V(-.75,-.45,.55),of).toArray());
+  const go=ss(0,.62,u),of=ss(2.25,3.5,u),w0=T.clone().addScaledVector(dr,-.150);let w=kn.clone().lerp(w0,go).add(V(.12*sin(PI*go),.06*sin(PI*go),0));if(of>0)w=w0.clone().lerp(gW,of).add(V(.20*sin(PI*Math.pow(of,.6)),.10*sin(PI*of),0));
+  const d=(of>0?dr.clone().lerp(gD,of):V(.9,-.4,-.1).lerp(dr,go)).normalize(),bk=of>0?nr.clone().lerp(V(0,1,0),of):V(.3,.9,.2).lerp(nr,go);X.p.reach(c,'R',w,d,bk,V(1,-.3,.9).lerp(V(-.75,-.45,.55),of).toArray());
   once(S,a,.8,'cloth',1.4);once(S,a,1.4,'cloth',1);once(S,a,3.5,'clasp',.35);once(S,a,3.8,'soft',.5)}};
 C.scenes.stitches={shots:SHOTS,build,at(S,a){const X=S.SC,U=S.U,L=a.name==='line';X.room.visible=!L;X.lob.visible=L;U.uPipe.value.w=0;U.uPl.value.set(0,1,0,0);
  if(L){U.uSet.value=3;S.sun(.30,.30,-.86);U.uWin.value.set(1,LW.z-.12,LW.y0,LW.y1);U.uWinB.value.set(LW.x0,LW.step,LW.hw,LW.n);U.uWinC.value.set(-9.8,5.9,.02,0);U.uSun.value.set(1.12,.94,.72);U.uShd.value.set(.80,.76,.78);U.uFill.value.set(.10,.30,-.95,.05);U.uFog.value.set(40,500,.7,0)}
  else{const [x,h,y0,y1,z,x0,x1]=X.win;U.uSet.value=4;S.sun(.30,.36,-.85);U.uWin.value.set(1,z-.10,y0,y1);U.uWinB.value.set(x,9,h,1);U.uWinC.value.set(x0-.3,x1+.3,.022,0);U.uSun.value.set(1.16,.93,.68);U.uShd.value.set(.76,.70,.72);U.uFill.value.set(.10,.30,-.95,.07);U.uFog.value.set(40,500,.7,0)}
- for(const j of [X.gid.J.uaL,X.gid.J.tor])j.children.forEach(o=>{if(o.isMesh)o.visible=true});X.gid.g.visible=X.crowe.g.visible=true;X.gid.J.hed.visible=X.crowe.J.hed.visible=true;X.crowe.skin.haR.visible=true;X.grip.visible=false;X.needle.visible=true;X.helm.position.set(HELM[0],HELM[1]-.02,HELM[2]);X.helm.rotation.set(0,PI/2+.10,0);ACTS[a.name](S,a)}};
+ for(const j of [X.gid.J.uaL,X.gid.J.tor])j.children.forEach(o=>{if(o.isMesh)o.visible=true});X.gid.g.visible=X.crowe.g.visible=true;X.gid.J.hed.visible=X.crowe.J.hed.visible=true;X.crowe.skin.haR.visible=true;X.grip.visible=false;X.needle.visible=true;X.helm.position.set(HELM[0],HELM[1]-.02,HELM[2]);X.helm.rotation.set(0,PI/2+.10,0);if(a.name==='sew'){U.uSun.value.set(1.06,1.02,.97);U.uShd.value.set(.84,.83,.86)}ACTS[a.name](S,a)}};
 })();

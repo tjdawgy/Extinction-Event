@@ -14,7 +14,8 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
  const JN=['root','pel','tor','hed','uaL','uaR','faL','faR','haL','haR','thL','thR','shL','shR','ftL','ftR','gun'];
  const P0=V(0,.98,0),TO=V(0,1.04,0),HD=V(0,1.575,-.01),AT={pel:P0,tor:TO,hed:HD};
  // the near end of a held thing, as a few points: for every 4 cm of it the corners of what is there
- const backOf=L=>{const B={},v=V();for(const [g,m] of L){const p=g.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);if(m)v.applyMatrix4(m);if(v.z>.12)continue;const k=Math.round(v.z/.04),b=B[k]=B[k]||[9,-9,9,-9];b[0]=Math.min(b[0],v.x);b[1]=Math.max(b[1],v.x);b[2]=Math.min(b[2],v.y);b[3]=Math.max(b[3],v.y)}}return Object.entries(B).flatMap(([k,b])=>[[b[0],b[2]],[b[1],b[2]],[b[0],b[3]],[b[1],b[3]]].map(q=>[...q,k*.04]))};
+ const backOf=L=>{const B={},a=V(),c=V(),v=V(),put=v=>{if(v.z>.12)return;const k=Math.round(v.z/.04),b=B[k]=B[k]||[9,-9,9,-9];b[0]=Math.min(b[0],v.x);b[1]=Math.max(b[1],v.x);b[2]=Math.min(b[2],v.y);b[3]=Math.max(b[3],v.y)};
+  for(const [g,m] of L){const p=g.attributes.position;for(let i=0;i<p.count;i++){a.fromBufferAttribute(p,i);c.fromBufferAttribute(p,i%3===2?i-2:i+1);if(m){a.applyMatrix4(m);c.applyMatrix4(m)}const n=Math.max(1,Math.ceil(Math.abs(a.z-c.z)/.03));for(let k=0;k<n;k++)put(v.copy(a).lerp(c,k/n))}}return Object.entries(B).flatMap(([k,b])=>[[b[0],b[2]],[b[1],b[2]],[b[0],b[3]],[b[1],b[3]]].map(q=>[...q,k*.04]))};
  // the skin: every mesh under every joint, in that joint's own space. ex: more shapes [joint, shapes, palette] (pel, tor, hed: drawn on the standing body)
  const inv=m=>m.clone().invert();
  function join(r,ex=[]){const J=r.J,L=[],js=new Map(JN.map((n,i)=>[J[n],i]));J.root.updateMatrixWorld(true);
@@ -141,11 +142,11 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
   rifle(f,t,k=0,o={}){const r=f.r,s=Math.sin(t*2)*.005;if(o.walk!=null)r.walk(o.walk,{step:o.run?.82:.6,arms:0,lean:o.run?.16:.05});else{r.hips(0,-.03-(o.low||0),0,[0,0,0]);legs(r,.10,.14,.2)}
    const j=r.J.gun,kk=k*k*(3-2*k),rl=o.rl||0,dn=(o.low||0);r.back((o.walk!=null&&o.run?.18:.06)+.04*kk,-.42*kk-.12,0);r.head(.05-.03*kk,.36*kk+.12,-.10*kk);
    j.position.set(L3(-.10,-.115,kk),L3(1.13,1.475,kk)+s-dn-(rl?.12:0),L3(.24,.27,kk));j.rotation.set(L3(.42,0,kk)+(rl?-.35:0),L3(.72,.0,kk),0);
-   j.updateMatrix();const sh=off(f,zz.set(-.5*kk,0,1).normalize(),.32),lg=Math.max(0,sh-.03)*.6;
+   j.updateMatrix();const sh=off(f,zz.set(-.5*kk,0,1).normalize(),.40),lg=Math.max(0,sh-.03)*.4;
    const q=j.rotation,at=(x,y,z)=>v1.set(x,y,z).applyEuler(q).add(j.position).clone(),B={body:1};const w=rl?Math.sin(rl*PI*4)*.05:0;r.arm('R',at(-.005,-.075-(rl?-.10:0),-.105+w),[-1,-.7,-.2],[-1.1,0,0],B);r.arm('L',at(.02,-.10,.215-lg),[.8,-1,.1],[-.6,0,0],B)},
   // something heavy in one hand: carried, swung back (k 0-.5) and down (.5-1)
   club(f,t,k=0,o={}){const r=f.r,j=r.J.gun,B={body:1};if(o.walk!=null)r.walk(o.walk,{step:o.run?.88:.6,arms:0,lean:o.run?.2:.05});else{r.hips(0,-.03,0,[0,0,0]);legs(r,.12,.14,.2)}
-   const up=ss(0,.5,k)*(1-ss(.5,.72,k)),dn=ss(.5,.72,k)*(1-ss(.85,1,k)),H=[L3(L3(-.27,-.275,up),-.02,dn),L3(L3(1.22,1.74,up),1.02,dn),L3(L3(.20,-.02,up),.46,dn)];r.back(.10-.18*up+.42*dn,.35*up-.45*dn,0);r.head(.02,-.2*up+.3*dn,0);
+   const up=ss(0,.5,k)*(1-ss(.5,.72,k)),dn=ss(.5,.72,k)*(1-ss(.85,1,k)),H=[L3(L3(-.27,-.30,up),-.02,dn),L3(L3(1.22,1.74,up),1.02,dn),L3(L3(.20,-.02,up),.46,dn)];r.back(.10-.18*up+.42*dn,.35*up-.45*dn,0);r.head(.02,-.2*up+.3*dn,0);
    r.arm('R',H,[-1,-.2,-.5],[-.5,0,0],B);j.position.set(H[0]+.01,H[1]+.03,H[2]+.055);j.rotation.set(L3(L3(-1.0,-2.0,up),.55,dn),L3(0,.3,up),0);off(f,zz.set(0,0,1).applyQuaternion(j.quaternion),.34);r.arm('L',o.walk!=null?[.30,1.16,.18+.10*Math.sin((o.walk||0)*3.6)]:[.26,1.18,.26],[1,-.6,-.6],[-.3,0,0],B)},
   // hands thrown up over the face, down behind something
   panic(f,t){const r=f.r,s=Math.sin(t*14)*.008,B={body:1};r.hips(s,-.44,-.05,[.1,0,0]);r.back(.5,0,0);r.head(.4,0,0);r.foot('L',[.15,.12,.18],[.2,.3,1]);r.foot('R',[-.13,.12,-.22],[-.2,.1,1],.5);r.arm('L',[.09,1.16,.37],[1,.2,.2],[-.8,0,-.5],B);r.arm('R',[-.18,.80,.37],[-1,0,0],[-.6,0,0],B);r.J.gun.position.set(-.14,.72,.28);r.J.gun.rotation.set(.5,1.0,0)},
