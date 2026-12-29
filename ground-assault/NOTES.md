@@ -498,8 +498,16 @@ printed parts into one mesh, so a zone is one draw call for everything solid, on
 55% of the time when it can be). Lit and unlit materials of that floor's zones go to a deep blue (`BK.T`), the lamps with them while you stand on it; red strips along the walls and shutters over the windows appear. Enemies, guns, shots, pylons,
 lockers and pickups keep their own brightness. No damage, and nothing about it is told to the enemies.
 
-**Routing.** `D.after`: big bodies keep to nodes with 1.35 m free all round, square, the way bodies meet boxes. `D.lnb`: a body off the routes doesn't aim at a node behind a wall or pillar. Racks,
-stations and lockers are `CLSI` (used as `SITES.clinic`; small things keep away from them), pylons `PYLS.clinic`, arrivals `D.spawns` (46). `dev/sites.js` and `dev/pylons.js` pair far-apart spots on a map that isn't mirrored.
+**Routing** (`D.lnb:1`; every rule below only where it is set, the other maps' routes are number for number as before, `dev/buildtest.js`):
+- `D.after`: big bodies keep to nodes with 1.35 m free all round, square, the way bodies meet boxes.
+- `wideL`: every body wider than .72 m (Heavy, Lancer, Spitter) takes those wide lanes too; pushed into a pocket off them, it takes a small body's way out for 2.5 s (`e.nwT`).
+- A body off the routes doesn't aim at a node behind a wall or pillar (`flowL`), and looks 4 m round, not 2; nobody aims two nodes ahead past a corner.
+- The routes lead to you from the spots with nothing standing between (`navSeed`): through Stair A's thin side wall two Shardlings once waited for ever.
+- A Red Oath soldier takes no cover or perch a stair away (`lfReach`: 34 steps, and not 12 farther from you by foot), and is only "lost" after 35% longer: the floors are wide.
+- `shotInk`: the Axiarchs' and the Lancer's nearly white beams and lines are deep orange and red here.
+
+Racks,
+stations and lockers are `CLSI` (used as `SITES.clinic`; small things keep away from them), pylons `PYLS.clinic`, arrivals `D.spawns` (47, every one on a wide lane). `dev/sites.js` and `dev/pylons.js` pair far-apart spots on a map that isn't mirrored.
 
 **Tests** (`dev/clinictest.js [parts] [foes]`): `rooms` (every room from every arrival spot, small and big, and each stair by itself), `flow` (one body at a time set down all over: does it get nearer?), `held`
 (the bot at `SPOT`, the wave sets, any `MAP`), `roam`, `glass`, `blackout`, `seen`. Pictures: `dev/clinicshots.js`.
@@ -1375,6 +1383,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
 - `three.min.js` — three.js r128, bundled locally.
 - `campaign/` — story scenes, loaded only when opened (GA v0.22, CAMPAIGN.md); `dev/scenetest.js`, `sceneshots.js`, `sceneperf.js` check them.
 - `screenshots/` — headless-browser screenshots.
+- `dev/` GA v0.26: `clinictest.js` (rooms, flow, held, roam, glass, blackout, seen), `clinicshots.js`, `clinicpvs.js` (which zones see which); see The Clinic.
 - `dev/` GA v0.19: `nametest.js` (the name on every screen). GA v0.19.1: `startprof.js` (where the start's time goes, any build), `starttest.js` (`maps`: every map right after launch; `cache`: cold, warm, damaged, none; `preload`), `buildtest.js` (routing and grids against another build, number for number). `kit.open` waits until everything is built.
 - `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js`, `equiptest.js` (v0.12), `lateperf.js` (v0.13), `arttest.js`, `artshots.js` (v0.13.1) (each has its section above).
 - `dev/` (GA v0.7) — the headless test bot, not part of the game: `kit.js` (serves this folder,
@@ -1579,6 +1588,7 @@ The hall (`campaign/r5/hall.js`) is a file of its own for the playable hospital 
 
 
 ## Version history
+- GA v0.26 — a new map, The Clinic: the white hospital of "The Lunch", three floors, 27 rooms and halls, glass that breaks, the blackout; dark edges on the interface everywhere; `dev/clinictest.js`, `clinicshots.js`, `clinicpvs.js`. No armour set of its own; every save, record and unlock as before
 - GA v0.25.1 — "The Lunch", shot 7: the next man's arm rests out on the armrest and his other hand comes round in front of his chest to push the sleeve up; `dev/sleevetest.js`. Scene files in `campaign/r5/`. Solo Op plays as before
 - GA v0.25 — "The Lunch" after the first viewing: Gideon's head built from the approved drawing, a real medic's coat, the Czar without a beard, Crowe gets out of the truck and walks to a rebuilt hospital entrance with sliding doors, comes round the corner in shot 4, takes his helmet off to eat; shorter boot shots, soft dust. The hospital in "The Pipeline" is the same new building. Solo Op plays as before
 - GA v0.24 — "The Lunch", the second scene of the opening, right after "The Pipeline" (CAMPAIGN.md); in "The Pipeline" new water and new dust. Solo Op plays as before

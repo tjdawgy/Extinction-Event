@@ -581,9 +581,11 @@ function hzRefreshL(){const NV=MAP.NV,hk=hazKey();if(NV.hk===hk)return;NV.hk=hk;
 // every body uses a node beside a drop only to drop off it)
 const FBR=8;
 // the plain routes: distances from the player's own node and the few round it, over every node not blocked; returns how many nodes it reached
+const SEEDE={x:0,y:0,z:0,T:{r:.12}};
 function navSeed(NV,dist,bl){const q=NV.q;dist.fill(NOPATH);let h=0,tl=0;const pn=nodeOf(P.x,P.z,P.y),py=pn>=0?NV.H[pn]:P.y,pi=Math.round(P.x-NV.x0),pj=Math.round(P.z-NV.z0);
   if(pn>=0&&!bl[pn]){dist[pn]=0;q[tl++]=pn}
-  for(let rr=1;rr<=4&&tl<3;rr++)for(let dj=-rr;dj<=rr;dj++)for(let di=-rr;di<=rr;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==rr)continue;const i=pi+di,j=pj+dj;if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;
+  for(let ps=MAP.lnb?0:1;ps<2;ps++)for(let rr=1;rr<=4&&(ps||!MAP.lnb?tl<(MAP.lnb?1:3):tl<3);rr++)for(let dj=-rr;dj<=rr;dj++)for(let di=-rr;di<=rr;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==rr)continue;const i=pi+di,j=pj+dj;if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;
+   if(!ps&&(SEEDE.x=P.x,SEEDE.y=P.y,SEEDE.z=P.z,lineHit(SEEDE,NV.x0+i,NV.z0+j)))continue; // (GA v0.26) lnb: first only the spots with no wall between them and you (a stair's side wall), any of them if there is none
    for(let n=NV.cs[c];n<NV.cs[c+1];n++)if(!bl[n]&&dist[n]&&!(WL.length&&wallCut(P.x,P.z,NV.x0+i,NV.z0+j,0,P.y))&&Math.abs(NV.H[n]-py)<1.2){dist[n]=rr;q[tl++]=n}}
   while(h<tl){const v=q[h++],d=dist[v]+1;for(let k=NV.rs[v];k<NV.rs[v+1];k++){const u=NV.rd[k];if(bl[u]||dist[u]<=d||(NV.edge[u]&&NV.H[u]-NV.H[v]<=STEP))continue;dist[u]=d;q[tl++]=u}}
  return tl}
@@ -1413,7 +1415,7 @@ const MAPDEF={
    for(const [a,b,c,d] of [[24,31,50.6,51.1],[47,54,50.6,51.1],[5,9,51.6,52.1],[66,70,51.6,52.1]]){bx(a,b,c,d,0,.95,M(0xe7e4dc),NW);pt(sk,b-a+.12,.09,d-c+.12,(a+b)/2,.98,(c+d)/2);pt(hd2,b-a-.3,.35,.3,(a+b)/2,1.15,(c+d)/2)}
    const tree=(x,z,s,so)=>{const f=at(x,z,rv(0,3),0);f.sh(3.2*s,3.2*s);f.c(M(0x6b4a34),.2*s,2.6*s,0,1.3*s,0,8);for(const [a,b,c,r] of [[0,3.4,0,1.5],[.9,2.9,.3,1.0],[-.8,3,-.4,1.1],[.1,4.3,.1,1.0]]){const o=B.mesh(icG,[M(0x3f6028),M(0x4e7230),M(0x5a8036)][(b*3|0)%3],x+a*s-OX,b*s,z+c*s-OZ,a);o.scale.setScalar(r*s)}if(so)inv(x-.25*s,x+.25*s,z-.25*s,z+.25*s,0,3*s,NW)};const icG=new THREE.IcosahedronGeometry(1,1);
    tree(17.5,52.4,1,1);tree(57.5,52.6,1.1,1);tree(4,45.4,.9,1);tree(71,45.2,.9,1);bench(30,49.5,0,0,wood);bench(48.6,49.5,0,0,wood);bench(20,45.4,0,0,wood);bench(56,45.4,0,0,wood);wch(43.6,45.2,.4,0);bed(33.6,45.2,-.5,0,{r:1});bag(37.6,46,0);cup(40.7,44.2,0,1);cup(40.2,49.8,0,1);paper(41,51,0,6,1.5);slip(37.4,50.6,.3,0);laun(24.6,43.3,0);
-   for(const x of [27.8,50.2]){bx(x-1.6,x+1.6,43,44,0,.6,M(0xe7e4dc),NW);for(let i=0;i<9;i++){const f=at(x-1.4+i*.35,43.5,i,.55);f.l(grn[i%3],.1,.5,.1,0,.25,0,.2,0,.2);f(i%3?red:sht,.13,.12,.13,.05,.52,.05)}}
+   for(const x of [27.8,50.2]){inv(x-1.6,x+1.6,42.1,43,0,.6,NW);bx(x-1.6,x+1.6,43,44,0,.6,M(0xe7e4dc),NW);for(let i=0;i<9;i++){const f=at(x-1.4+i*.35,43.5,i,.55);f.l(grn[i%3],.1,.5,.1,0,.25,0,.2,0,.2);f(i%3?red:sht,.13,.12,.13,.05,.52,.05)}}
    // the front of the house: white over all three floors, its windows' frames, the roof edge, the canopy, the step
    
 
@@ -1473,9 +1475,9 @@ const MAPDEF={
    table(56.6,25.2,Q,y,1.6,.8,.78,wodD);chair(57.6,25.6,-1.8,y,wodD);{const f=at(56.6,25,1.2,y+.78);f(sht,.22,.04,.3,0,.03,0);f(dk,.05,.4,.05,.4,.2,.2);f(teaD,.3,.12,.18,.36,.42,.2)}paper(63,31.4,y,14,1.6);paper(68.6,35.6,y,12,1.4);paper(57.6,30,y,6);for(const [x,z] of [[62.6,27.8],[68.4,34.9],[73,39.6],[57.2,38.6]])crate(x,z,rv(-.3,.3),y,.6,.42,.45);{const f=at(68.8,27.6,.3,y);for(const s of [-1,1]){f.l(wood,.05,2.3,.07,s*.24,1.1,0,.2);f.l(wood,.05,2.1,.05,s*.24,1.0,.45,-.24)}for(let i=0;i<6;i++)f(wood,.5,.04,.12,0,.3+i*.34,-.2+i*.07)}cup(61.2,30.4,y,1);clock(55.23,13.4,24.5,Q);bin(56,40.7,y);chair(58,36.8,2.2,y,wodD,1)}
   for(const [x,y,z,a] of [[2,3.9,13.77,Pi],[37.6,3.9,.53,0],[18.77,3.9,1.8,-Q],[2,8.9,13.77,Pi],[40,8.9,13.77,Pi],[1.8,13.9,17.77,Pi],[73,3.9,14.23,0],[73,8.9,21.77,Pi],[57,8.9,41.45,Pi],[21,13.9,26.23,0],[74.47,13.9,40,-Q],[35,13.9,13.77,Pi]])vent(x,y,z,a);
   yield; // where things come from: corners, closets, vents, the stairwells, the lift, the lawn's ends (k 1: no hive mound), never used while you can see them
-  D.spawns=[[3.5,5,0],[17.6,1.8,0],[21,2.9,0],[52,10.8,0],[37.5,2,0],[73,9,0],[72.5,12.6,0],[2,18,0],[73,18,0],[4.4,38.8,0],[5,25.3,0],[72.6,37.6,0],[57.8,33.2,0],[3,49,0],[72,49,0],[18,53.5,0],[60,53.5,0],
-   [2,11.5,5],[22,4.5,5],[40,12.4,5],[47.3,12.6,5],[55.8,7,5],[56,6,5],[2,18,5],[73,18,5],[2,33.5,5],[21,39.5,5],[71.5,26.5,5],[70,38.5,5],[58,36.5,5],[39,40,5],
-   [29.5,10.8,10],[7,15.6,10],[29,3.4,10],[36,9.5,10],[52,12.2,10],[73,3.5,10],[2,22,10],[73,18,10],[5,34,10],[20,29,10],[19.8,37.4,10],[2.5,39,10],[69.4,23.8,10],[55.8,33.5,10],[66.5,28,10],[39,40,10]].map(([x,z,y])=>[x-OX,z-OZ,y,1]);D.spawnDry=D.spawns;
+  D.spawns=[[2.5,5,0],[16.6,2.8,0],[21,2.9,0],[52,10.8,0],[38,2.5,0],[72.5,9,0],[72.5,11.6,0],[2,18,0],[72.5,18,0],[5.4,38.8,0],[5,25.3,0],[72.6,36.6,0],[57.8,33.2,0],[3,49,0],[72,49,0],[19,53.5,0],[60,53.5,0],
+   [3,11.5,5],[22,4.5,5],[39.5,11.9,5],[47.3,12.6,5],[56.3,7,5],[56,6,5],[2,18,5],[72.5,18,5],[2,33.5,5],[20.5,38.5,5],[71.5,26.5,5],[68.5,38.5,5],[58,35.5,5],[39,39.5,5],
+   [29.5,10.8,10],[7,15.6,10],[29,3.4,10],[34.5,8.5,10],[51.5,11.7,10],[72.5,3.5,10],[2,22,10],[72.5,18,10],[5,34,10],[20,29,10],[19.8,37.4,10],[2.5,38.5,10],[68.9,23.8,10],[57.3,33.5,10],[66.5,27.5,10],[39,39.5,10]].map(([x,z,y])=>[x-OX,z-OZ,y,1]);D.spawnDry=D.spawns;
   D.pvp={a:[[-26,-14,0],[-26,-14,5],[-26,-3,10]],b:[[26,12,0],[26,12,5],[26,10,10]],ffa:[[0,28,0],[8,14,0],[-26,-14,5],[27,11,5],[-20,-12,10],[27,11,10],[8,-14,5],[8,-14,10]]};
   D.chunk=m=>{if(SHX.has(m))return 99;const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();const c=g.boundingBox.getCenter(new THREE.Vector3()).multiply(m.scale).applyAxisAngle(clY,m.rotation.y).add(m.position);return clZone(c.x,c.y,c.z)+(m.userData.sm?64:0)};
   // the widest bodies' routes keep to where one of them truly fits (1.35 m free all round, square, as bodies meet boxes; the routing grid alone asks for .55): never the gap between a pillar and a post
@@ -2172,7 +2174,7 @@ function meleeSpot(e){const leaper=e.T.leap;
    if(Math.abs(y-P.y)<1.2?walkLine(q,br/.8):leaper&&r<5.4&&P.y-y>LEAP.lo&&P.y-y<=LEAP.hi&&leapOk(q))return [x,z,y]}}
  return null}
 // a spot with a clear line to you, within its range (near: one it can walk to, the nearest first)
-function shotSpot(e,near){const NV=MAP.NV,rr=e.T.ranged?[7,16]:e.T.lancer?[10,21]:[8,26],eye=e.T.ranged?e.T.size:e.T.lancer?e.T.size*1.9:1.4,C=[],F=navFieldL(.6);
+function shotSpot(e,near){const NV=MAP.NV,rr=e.T.ranged?[7,16]:e.T.lancer?[10,21]:[8,26],eye=e.T.ranged?e.T.size:e.T.lancer?e.T.size*1.9:1.4,C=[],F=navFieldL(MAP.lnb?e.T.r:.6);
  for(let k=0;k<700&&C.length<90;k++){const a=Math.random()*6.283,r=rr[0]+Math.random()*(rr[1]-rr[0]),i=Math.round(P.x+Math.cos(a)*r-NV.x0),j=Math.round(P.z+Math.sin(a)*r-NV.z0);if(i<0||j<0||i>=NV.nx||j>=NV.nz)continue;const c=j*NV.nx+i;
   for(let n=NV.cs[c];n<NV.cs[c+1];n++){if(NV.edge[n]||NV.ramp[n]||NV.hz[n]||F.bl[n])continue;const x=NV.x0+i,z=NV.z0+j,h=NV.H[n];if(Math.abs(h-P.y)>rr[1]*.8||hzAtL(x,z,h)||hzSoonL(x,z,h)||!freeAt(x,z,h,e.T.hv?1.9:e.lf?1:e.T.r))continue;C.push([near?Math.hypot(x-e.x,z-e.z,h-e.y):k,n,x,z,h])}}
  C.sort((a,b)=>a[0]-b[0]);let rq=0;for(const [,n,x,z,h] of C){if(!lfSees(x,h+eye,z,0))continue;if(near){if(++rq>5)break;if(!lfReach(e,n,false))continue}return {n,x,z,h}}return null}
