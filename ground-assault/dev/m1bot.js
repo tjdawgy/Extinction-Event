@@ -9,7 +9,7 @@ window.mbot=function(sec,o){o=o||{};const G=window.MG||(window.MG=GA.msnG()),K=G
   if(B.cp!==M.cp){B.cp=M.cp;B.log.push([M.cp,Math.round(M.time)])}
   for(const k of ['KeyW','KeyS','KeyA','KeyD'])K[k]=0;GA.setFire(false);let tg=null,bd=1e9,pt=null;const eye=GA.cam.position;
   const host=M.host(),old=M.oldM();
-  if(!M.hold&&!M.still&&!(o.past&&o.past(P,M))){for(const e of M.reb){if(e.hp<=0||e.leave||e.wv||!e.m.visible)continue;e.head(v);const dd=v.distanceTo(eye);if(dd<34&&dd<bd){for(const y of [-.4,0]){d.copy(v);d.y+=y;if(M.sees(d.x,d.y,d.z)){bd=dd;tg=e;pt=d.clone();break}}}}
+  if(!M.hold&&!M.still&&!(o.past&&o.past(P,M))){for(const e of M.reb){if(e.hp<=0||e.leave||e.wv||!e.m.visible)continue;e.head(v);const dd=v.distanceTo(eye)*(e===B.tg?.7:1);if(dd<34&&dd<bd){for(const y of [-.4,0]){d.copy(v);d.y+=y;if(M.sees(d.x,d.y,d.z)){bd=dd;tg=e;pt=d.clone();break}}}}
    if(host&&!host.done&&!o.waitHost){host.r.head(v);const dd=v.distanceTo(eye);if(dd<14&&M.sees(v.x,v.y,v.z)){tg=host.r;pt=v.clone();bd=dd}}}
   let yaw=null,pit=0,mv=0;
   if(tg){if(B.tg!==tg){B.tg=tg;B.acq=rnd(.7,1.3);B.jx=rnd(-.09,.09);B.jy=rnd(-.05,.05)}B.wt=(B.wt||0)+dt;const j=Math.max(0,B.acq)+(tg.gun===undefined?0:.22*Math.sin(B.wt*2.1)+.18*Math.sin(B.wt*5.3));const dx=pt.x-eye.x,dz=pt.z-eye.z;yaw=Math.atan2(-dx,-dz)+B.jx*j;pit=Math.atan2(pt.y-eye.y,Math.hypot(dx,dz))+B.jy*j;B.acq-=dt;
