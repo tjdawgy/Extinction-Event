@@ -133,7 +133,7 @@ C.clinicSet=function*(G,F){const {THREE,MAPC}=G,D=MAPC.clinic,{draw,S}=F,DK=C.da
  // the loose pieces that are no cover but in the way of a fallen body: [x, z, half its size, floor height]
  const LOOSE={chair:.42,stool:.45,seat:.34,rubble:.85,tile:.8,ember:.45,shelf:.98,cabinet:.95,tray:.45};A0.loose=(x,z,y)=>{const L=[];for(const k in SETS)if(st[k].on)for(const [n,px,pz,f] of SETS[k])if(LOOSE[n]&&Math.abs(f*5-y)<1&&Math.hypot(px-OX-x,pz-OZ-z)<4)L.push([px-OX,pz-OZ,LOOSE[n]]);return L};
 
- const A=Object.assign(A0,{K,st,aids,AID,SETS,FILL,HOLES,OX,OZ,lamps:0,
+ const A=Object.assign(A0,{K,st,aids,AID,SETS,FILL,HOLES,PAL,OX,OZ,lamps:0,
   // on: which states lie about
   set(on){if(!door){door={cl:1,nd:[],mis:1};D.doorsM=door}for(const k in st){const q=st[k],v=on.includes(k);if(v===!!q.on)continue;q.on=v;for(const m of q.M)v?D.G.add(m):D.G.remove(m);for(const s of q.SO){bk(s,v);if(v){s.m=box(s);D.ob.push(s.m)}else{const n=D.ob.indexOf(s.m);if(n>=0)D.ob.splice(n,1)}}}
    nav();D.cz=-9},

@@ -335,7 +335,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.28';
+const GA_VERSION='GA v0.29';
 const $c={},$=id=>{const e=$c[id];return e&&e.isConnected?e:$c[id]=document.getElementById(id)}; // (GA v0.13) looked up once, not every frame
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -706,7 +706,7 @@ const CLZ=[[0,0,19,0,14],[0,19,36,0,14],[0,36,54,0,14],[0,54,75,0,14],[0,0,25,14
  [1,0,25,0,14],[1,25,42,0,14],[1,42,54,0,14],[1,54,75,0,14],[1,0,25,14,22],[1,25,52,14,22],[1,52,75,14,22],[1,0,23,22,42],[1,23,55,22,42],[1,55,75,22,42],
  [2,0,33,0,18],[2,33,54,0,14],[2,54,75,0,14],[2,0,23,18,26],[2,33,55,14,22],[2,55,75,14,22],[2,0,23,26,42],[2,23,55,22,42],[2,55,75,22,42],[2,23,33,18,22]];
 // zone by zone, a bit for each zone that can be seen from somewhere in it (written by dev/clinicpvs.js: run it again whenever walls or big things move)
-const CLPV=[0xd23c23ff,0xdd9fe3ff,0xc84fa3ff,0xdfffbfff,0xd81e23ff,0xdc4e33ff,0xcc0e33ff,0xdb5ff7ff,0xffffffff,0xec96e3ff,0xde1ffd88,0xdcdffd08,0xdf4ffde8,0xff7fffff,0xdc9fff82,0xdc8fff8e,0xcc6ffd8e,0xff7ffffe,0xffffffff,0xedfffdff,0xfffe6f9b,0xffff2109,0xffff39ac,0xfffccb0a,0xfffe318a,0xfff63589,0xffffff6a,0xfffffffe,0xfff6fdbb,0xfffe2300,0xffffffff,0xffffffff];
+const CLPV=[0xda3c2bff,0xdddfe3ff,0xc84fa3ff,0xdfffbfff,0xd81e27ff,0xdc5e33ff,0xcc0e33ff,0xdb5fffff,0xffffffff,0xecf6e3ff,0xde5ffd98,0xdcdffd89,0xdf4ffde8,0xffffffff,0xdc9fff82,0xdcafff8e,0xcc6ffd8e,0xff7ffffe,0xffffffff,0xedfffdff,0xfffe6fbb,0xffffa309,0xffff3fae,0xfffceb0a,0xfffe318a,0xfff63589,0xffffff6a,0xffffffff,0xfff6fdbb,0xfffe2300,0xffffffff,0xffffffff];
 // its gun racks (g), ammo stations (s) and equipment lockers (e), as in SITES; small things keep clear of them
 const CLSI={g:[[-30.6,-7.2,0,2],[-2.5,-6.8,0,0],[22.1,1.2,0,0],[-14.7,7,0,3],[-14.3,17.4,5,1],[-0.1,-6.8,5,0],[17.7,13.6,10,1],[-33.7,5.2,10,0]],s:[[-14.3,4.4,0,1],[14.7,-6.8,5,0],[15.1,-6.8,10,0],[-4.7,-8.6,10,3]],e:[[-1.7,-10.8,0,3],[16.7,-14.6,0,1],[-12.3,-18.4,5,1],[-14.3,18.4,10,1]]};
 const clY=new THREE.Vector3(0,1,0),clGlM=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}),clEmM=new THREE.MeshBasicMaterial({color:0xff2e2e});

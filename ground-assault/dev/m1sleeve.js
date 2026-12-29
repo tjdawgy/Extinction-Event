@@ -1,6 +1,6 @@
 // The old man opens his sleeve: node dev/m1sleeve.js [folder]. Every tenth of a second from losing control to the shot: his arms, hands, sleeve, body and legs checked against each other as rounded
 // rods and corner by corner; pictures from the player's eyes and from one side with a folder
-const kit=require('./kit.js'),fs=require('fs');(async()=>{const out=process.argv[2],b=await kit.chromium.launch(),{page:p,errs}=await kit.open(b);if(out)fs.mkdirSync(out,{recursive:true});await p.evaluate(()=>GA.msnGo(6));await p.waitForFunction(()=>GA.MSN,null,{timeout:90000});
+const kit=require('./kit.js'),fs=require('fs');(async()=>{const out=process.argv[2],b=await kit.chromium.launch(),{page:p,errs}=await kit.open(b);if(out)fs.mkdirSync(out,{recursive:true});await p.evaluate(()=>GA.msnGo(7));await p.waitForFunction(()=>GA.MSN,null,{timeout:90000});
  await p.evaluate(()=>{const P=GA.P,M=GA.MSN;const put=()=>{P.x=12.6-37.5;P.z=11.2-21;P.y=10;P.yaw=Math.PI;P.pitch=-.2};for(let i=0;i<20;i++)GA.step(1,1/30);put();for(let i=0;i<40;i++){P.hp=100;P.x=16.6-37.5;P.z=20-21;GA.step(1,1/30)}for(let i=0;i<60;i++){P.z=17.4-21;P.hp=100;for(const e of M.reb)if(e.hp>0)M.kill(e,0);GA.step(1,1/30)}
   for(let i=0;i<200&&!document.body.classList.contains('msne');i++){put();P.z+=.2;P.hp=100;GA.step(1,1/60)}});
  const V=[];for(let i=0;i<=48;i++){await p.evaluate(()=>GA.msnG().state('paused'));const r=await p.evaluate(()=>{const M=GA.MSN,o=M.oldM(),T=GA.THREE,J=o.J,g=k=>new T.Vector3().setFromMatrixPosition(J[k].matrixWorld);
