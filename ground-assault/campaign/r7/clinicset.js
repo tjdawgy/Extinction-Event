@@ -16,6 +16,8 @@ C.clinicSet=function*(G,F){const {THREE,MAPC}=G,D=MAPC.clinic,{draw,S}=F,OX=37.5
   bench:[b=>{b.bx('J',0,.27,-.02,1.70,.50,.10);b.bx('J',0,.06,.25,1.70,.09,.44);for(const x of [-.6,.6])b.bx('N',x,.30,-.17,.08,.42,.20)},[.88,.26,.62]],
   shelf:[b=>{for(let i=0;i<4;i++)b.bx('G-',0,.10+i*.0,-.70+i*.46,1.9,.40,.035);for(const x of [-.95,.95]){b.bx('N',x,.10,0,.05,.06,1.75);b.bx('N',x,.32,0,.05,.06,1.75)}for(let i=0;i<9;i++)b.bx(['W','C','G-','J'][i%4],-.8+.21*i,.09,.95+.18*(i%3),.18,.16,.13,{r:[0,i*1.3,0]})},[.98,.90,.40]],
   chair:[b=>{b.at([0,.22,0],[0,0,1.45],()=>{b.bx('J',0,.0,0,.42,.05,.42);b.bx('J',0,.30,-.20,.42,.40,.05);for(const x of [-.18,.18])for(const z of [-.18,.18])b.co('N',[x,0,z],[x,-.42,z],.014,.014,{n:5})})}],
+  // the same chair on its feet, for whoever sits where the building has no seat (its front along +z, the seat .46 high)
+  seat:[b=>{b.bx('J',0,.435,-.02,.44,.05,.44);b.bx('J',0,.74,-.235,.42,.38,.045,{r:[-.08,0,0]});for(const x of [-.18,.18])for(const z of [-.20,.17])b.co('N',[x,z<0?.60:.42,z],[x*1.08,.0,z*1.06],.015,.015,{n:6})}],
   stool:[b=>{b.co('J',[-.2,.17,0],[-.12,.17,0],.17,.17,{n:10});b.co('N',[-.12,.17,0],[.34,.13,0],.022,.022,{n:6});b.co('S',[.34,.14,0],[.37,.14,0],.15,.15,{n:8})}],
   papers:[b=>{const q=S.rnd(5);for(let i=0;i<12;i++)quad(b,i%4?'W':'wA',(q()-.5)*2.6,(q()-.5)*2.0,.21,.30,q()*6,.010+i*.0006)}],
   glass:[b=>{const q=S.rnd(9);for(let i=0;i<30;i++){const x=(q()-.5)*2.8,z=(q()-.5)*1.5,s=.04+.10*q(),a=q()*6;b.at([x,.012+i*.0002,z],[-PI/2,0,a],()=>b.pg(i%3?'G+':'M',0,[[-s,-s*.4],[s*.9,-s*.2],[s*.1,s*.8]]))}}],
@@ -49,7 +51,7 @@ C.clinicSet=function*(G,F){const {THREE,MAPC}=G,D=MAPC.clinic,{draw,S}=F,OX=37.5
  K.bagAt=(b,x,z,r)=>{b.bx('J',x,.030,z,.15,.040,.21,{r:[0,r,0],t:[.8,.8],o:.5});b.q&&b.at([x,.052,z],[-PI/2,0,r],()=>b.q('W',0,.01,0,.09,.08))};
  // ---- where. [piece, x, z, floor, turned (quarter turns are best for the solid ones), what the piece asks for, height above the floor]
  const H=PI/2,SETS={
-  b:[['bags',28.35,12.05,2,.1,1,.86],['chain',18.75,38.75,1,0]],
+  b:[['bags',28.35,12.05,2,.1,1,.86],['chain',18.75,38.75,1,0],['seat',61.0,21.0,1,200*PI/180],['seat',8.4,38.2,0,PI],['seat',14.2,37.9,0,PI],['seat',32,40,0,80*PI/180]],
   attack:[
    // third floor: the corridor from the cold room to Stair B
    ['cart',24.6,20.4,2,0],['table',36.0,18.2,2,H],['bed',45.5,20.6,2,H],['shelf',50.8,16.0,2,0],['tile',31,22.5,2,.5],['lamp',40,20,2,.2],['glass',21,24.8,2,0],['papers',29,20,2,.4],['papers',47,17.4,2,1.9],['rubble',34,24.2,2,1],['chair',38.5,23.6,2,.8],['glass',62,21,2,.5],['drip',53,19,2,1.2,4],
