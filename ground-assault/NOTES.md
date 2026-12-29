@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.21.1**
+Version: **GA v0.22**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -1254,6 +1254,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
 - `index.html` — the whole game (HTML, CSS and JavaScript in one file). With `?test` in the
   address it exposes `window.GA` (test hooks for the headless bot; not used in play).
 - `three.min.js` — three.js r128, bundled locally.
+- `campaign/` — story scenes, loaded only when opened (GA v0.22, CAMPAIGN.md); `dev/scenetest.js`, `sceneshots.js`, `sceneperf.js` check them.
 - `screenshots/` — headless-browser screenshots.
 - `dev/` GA v0.19: `nametest.js` (the name on every screen). GA v0.19.1: `startprof.js` (where the start's time goes, any build), `starttest.js` (`maps`: every map right after launch; `cache`: cold, warm, damaged, none; `preload`), `buildtest.js` (routing and grids against another build, number for number). `kit.open` waits until everything is built.
 - `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js`, `equiptest.js` (v0.12), `lateperf.js` (v0.13), `arttest.js`, `artshots.js` (v0.13.1) (each has its section above).
@@ -1442,7 +1443,13 @@ the Bloomhost.
   grenade (up to 67 when a second landed within the 3 s counted). Waves 1-3 against the Last Fist on
   both maps, the bot sprinting, crouching and shooting: done, no shot fired while sprinting, no console errors.
 
+## Campaign scenes (GA v0.22)
+Story scenes; style, characters and how to change a shot are in **CAMPAIGN.md**. "Campaign test" on the start screen (`#cmpO`) plays "The Pipeline" (96 s). Its four files
+(`campaign/`) load on the first tap, never with the page. While one plays, `SCN` is set: `frame()` runs only the scene, `musicTick` plays nothing, and the parent gets
+`{ga:'match-start'}` / `{ga:'match-end'}` so the RTS's menu music stops and comes back. The start screen's button row has slightly tighter padding so all five buttons fit on one line.
+
 ## Version history
+- GA v0.22 — "Campaign test" on the start screen: the first story scene, "The Pipeline" (see CAMPAIGN.md). Nothing else changes
 - GA v0.21.1 — colours only: the RTS's official faction colours on every enemy, Arcology's stripes and the default Marine; "Oath red" added to the Barracks (see Faction colours)
 - GA v0.21 — new names and colours only: The Red Oath (Last Fist), The Thrum (Bloomhost); green Thrum, dark red, black and bone Red Oath, stronger Axiarch gold, dark red stripes in Arcology, a black and dark red default Marine
 - GA v0.20.2 — the Barracks only previews; the player's Marine changes on Save alone, with Revert, an "Unsaved changes" note and a question on leaving (see Customization)

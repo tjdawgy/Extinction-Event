@@ -1,0 +1,163 @@
+// Solo Op campaign: the stage. Plays a scene written as a list of timed shots (see CAMPAIGN.md). Loaded only when a scene is opened.
+// It has a canvas and a WebGL context of its own, so nothing here can change the game's renderer, maps, caches or saves.
+(()=>{
+const C=window.GACAMP=window.GACAMP||{scenes:{}};
+// ---- the look: one lit material for every object, one for the ground, one for shadows on the ground, one for the sky. Flat colours, hard edges, no glow
+const NOISE=`float h21(vec2 p){p=fract(p*vec2(.12334,.45621));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float st(float e,float x,float w){return smoothstep(e-w,e+w,x);}`;
+const UNI=`uniform vec3 uL,uSun,uShd,uFogC,uCam;uniform vec4 uFog,uPipe,uLeak;uniform float uSet,uT;
+float fogOf(float d){return uFog.z*(1.-exp(-max(0.,d-uFog.x)/uFog.y));}
+// the shadow of the pipeline (a cylinder along x: uPipe is y, z, radius, on): worked out exactly, so it falls on people and ground alike
+float pipeSh(vec3 w){if(uPipe.w<.5)return 1.;vec2 q=vec2(uPipe.x-w.y,uPipe.y-w.z),l=uL.yz;float n=length(l);if(dot(q,l)<uPipe.z*n*.9)return 1.;return step(uPipe.z,abs(q.x*l.y-q.y*l.x)/n);}`;
+const OV=`attribute vec3 color;attribute float un;
+#ifdef SWAY
+attribute vec2 sw;
+#endif
+uniform float uT;varying vec3 vC,vN,vW;varying float vU;void main(){vC=color;vU=un;vec3 p=position;
+#ifdef SWAY
+p.x+=sin(uT*.8+sw.x)*sw.y*.012;p.z+=sin(uT*.53+sw.x*1.7)*sw.y*.012;
+#endif
+#ifdef GRASS
+p.x+=sin(uT*1.9+position.x*.7+position.z)*sw.y*.1+sw.y*.12;
+#endif
+vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const OF=`varying vec3 vC,vN,vW;varying float vU;${UNI}
+void main(){vec3 n=normalize(vN);
+#ifdef TWO
+if(!gl_FrontFacing)n=-n;
+#endif
+float a=dot(n,uL),l=smoothstep(0.,.05,a)*(.74+.26*a)*pipeSh(vW);
+vec3 c=vC*mix(uShd*(1.+.16*n.y),uSun,l);c=mix(c,vC,step(.95,vU));
+c=mix(c,uFogC,fogOf(distance(vW,uCam)));gl_FragColor=vec4(c,1.);}`;
+// the ground's colour at a spot; each set has its own (uSet). d: how far away it is, so that small patches fade into their average instead of flickering
+const GND=`${NOISE}
+vec3 desert(vec2 p,float d){float w=.012+d*.0006;float a=vn(p*vec2(.013,.034)+3.)*.65+vn(p*vec2(.055,.13))*.35;
+ vec3 c=mix(vec3(.655,.290,.165),vec3(.735,.350,.200),st(.46,a,w));c=mix(c,vec3(.800,.415,.250),st(.63,a,w));
+ float k=1.-smoothstep(25.,110.,d);float r=vn(p*vec2(.5,2.3)+vn(p*.4)*3.);c*=1.-.10*k*st(.66,r,.02+d*.004);
+ float q=1.-smoothstep(8.,45.,d);c*=1.-.16*q*st(.80,vn(p*4.1+7.),.03+d*.01);c*=1.+.10*q*st(.82,vn(p*vec2(2.3,5.)+31.),.03+d*.01);return c;}
+vec3 set0(vec2 p,float d){vec3 c=desert(p,d);
+ // two wheel tracks along the pipeline (uLeak.z: where), as they are driven
+ float t=min(abs(p.y-uLeak.z-.98),abs(p.y-uLeak.z+.98))+(vn(p*vec2(.3,1.))-.5)*.16;c*=1.-.17*(1.-st(.24,t,.02+d*.0009));
+ // under the leak (uLeak.xy: where): wet ground, then a thin strip of green as far as the water runs
+ float x=p.x-uLeak.x,z=p.y-uLeak.y+sin(p.x*.13)*.35,e=(vn(p*vec2(.7,1.1))-.5)*1.5+(vn(p*3.)-.5)*.5,g=smoothstep(-7.,-1.,x)*(1.-smoothstep(uLeak.w*.45,uLeak.w,x));
+ float wet=1.-st(2.8*g,abs(z)+e*.8,.03+d*.0012);if(g>.001){c=mix(c,vec3(.43,.20,.13),wet);float gr=1.-st(1.75*g,abs(z)+e,.03+d*.0012);c=mix(c,mix(vec3(.30,.40,.13),vec3(.38,.49,.17),st(.5,vn(p*1.7),.1)),gr);
+  float po=1.-st(.55*smoothstep(-1.5,0.,x)*(1.-smoothstep(6.,13.,x)),abs(z)+e*.2,.02);c=mix(c,vec3(.55,.60,.56),po);}
+ return c;}
+// the valley: red desert down to one straight line, then fields, water, the town's ground
+vec3 set1(vec2 p,float d){if(p.x<330.)return desert(p,d)*(1.-.10*smoothstep(0.,200.,p.x));
+ vec2 q=vec2(p.x-330.,p.y+400.);vec2 cs=vec2(92.,150.),i=floor(q/cs),f=fract(q/cs)*cs;float h=h21(i+vec2(17.,3.)),w=.6+d*.0011;
+ vec3 c=mix(vec3(.27,.42,.15),vec3(.36,.52,.19),step(.25,h));c=mix(c,vec3(.50,.60,.24),step(.55,h));c=mix(c,vec3(.70,.66,.30),step(.78,h));c=mix(c,vec3(.23,.36,.16),step(.9,h));
+ float ro=step(.5,fract((h>.5?f.x:f.y)/9.));c*=1.-.07*ro*(1.-smoothstep(300.,900.,d));
+ float lane=min(min(f.x,cs.x-f.x),min(f.y,cs.y-f.y));c=mix(vec3(.62,.60,.40),c,st(1.4,lane,w));
+ float cy=mod(i.x,3.);float ca=cy<.5?f.x:1e3;c=mix(vec3(.50,.68,.70),c,st(4.,ca,w));
+ float rz=-40.+p.x*.10+95.*sin(p.x*.0052);float rw=34.+p.x*.018;float r=abs(p.y-rz);c=mix(vec3(.22,.36,.15),c,st(rw+11.,r,w*1.5));c=mix(vec3(.58,.75,.77),c,st(rw,r,w));
+ float tw=smoothstep(1180.,1230.,p.x);c=mix(c,mix(vec3(.55,.56,.44),vec3(.40,.50,.26),step(.55,h21(floor(p/46.)))),tw*step(rw+16.,r));return c;}
+// the hospital's front: mown green, a pale road along x and a paved walk beside it
+vec3 set2(vec2 p,float d){float w=.02+d*.0012;float a=vn(p*vec2(.05,.12))*.6+vn(p*vec2(.2,.45))*.4;vec3 c=mix(vec3(.31,.44,.16),vec3(.37,.51,.19),st(.5,a,w*2.));c*=1.-.10*(1.-smoothstep(8.,50.,d))*st(.72,vn(p*vec2(5.,3.)),.05+d*.01);
+ float r=abs(p.y);c=mix(c,vec3(.71,.60,.44),1.-st(4.1,r+(vn(p*.6)-.5)*.3,w));c=mix(c,vec3(.63,.52,.38),(1.-st(.3,abs(r-1.),w))*(1.-smoothstep(60.,160.,d)));
+ float k=abs(p.y-uLeak.z);c=mix(c,vec3(.80,.76,.66),(1.-st(1.7,k,w)));c*=1.-.13*(1.-st(1.7,k,w))*(1.-st(.03,abs(fract(p.x/2.4)-.5)*2.4,.01+d*.0012))*(1.-smoothstep(25.,70.,d));return c;}
+vec3 gcol(vec2 p,float d){return uSet<.5?set0(p,d):uSet<1.5?set1(p,d):set2(p,d);}`;
+const GV=`varying vec3 vW,vN;void main(){vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const GF=`varying vec3 vW,vN;${UNI}${GND}
+void main(){float d=distance(vW,uCam);vec3 c=gcol(vW.xz,d);float a=dot(normalize(vN),uL)/max(.05,uL.y);c*=mix(uShd,vec3(1.),clamp(a,0.,1.1)*pipeSh(vW));
+c=mix(c,uFogC,fogOf(d));gl_FragColor=vec4(c,1.);}`;
+// a shadow: the object itself laid flat on the ground plane (uPl) along the light, in the ground's own colour in shade. Hard edges at any size
+const SV=`uniform vec3 uL;uniform vec4 uPl;varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);float t=max(0.,(dot(uPl.xyz,w.xyz)-uPl.w)/dot(uPl.xyz,uL));w.xyz-=uL*t;w.xyz+=uPl.xyz*.012;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const SF=`varying vec3 vW;${UNI}${GND}
+void main(){float d=distance(vW,uCam);vec3 c=gcol(vW.xz,d)*uShd;c=mix(c,uFogC,fogOf(d));gl_FragColor=vec4(c,1.);}`;
+const KV=`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`;
+const KF=`varying vec3 vD;${UNI}uniform vec3 uK0,uK1,uK2,uK3,uK4;${NOISE}
+void main(){vec3 d=normalize(vD);float e=d.y,a=atan(d.z,d.x),w=.0016;vec3 c=mix(uFogC,uK0,st(.035,e,w));c=mix(c,uK1,st(.085,e,w));c=mix(c,uK2,st(.155,e,w));c=mix(c,uK3,st(.26,e,w));c=mix(c,uK4,st(.42,e,w));
+ float s=vn(vec2(a*7.,e*95.))*.6+vn(vec2(a*19.+4.,e*210.))*.4;c=mix(c,uK0*1.03,st(.70,s,.012)*smoothstep(.03,.06,e)*(1.-smoothstep(.2,.3,e)));
+ c=mix(c,vec3(1.,.95,.82),st(.99955,dot(d,uL),.00004));gl_FragColor=vec4(c,1.);}`;
+
+C.stage=G=>{const {THREE}=G,V=(...a)=>new THREE.Vector3(...a),hex=h=>{const c=new THREE.Color(h);return V(c.r,c.g,c.b)};
+ const U={uL:{value:V(0,1,0)},uSun:{value:V(1.24,1.06,.86)},uShd:{value:V(.47,.37,.43)},uFogC:{value:hex(0xe9bd8c)},uFog:{value:new THREE.Vector4(60,1500,.93,0)},uCam:{value:V()},uPipe:{value:new THREE.Vector4(0,0,1,0)},uLeak:{value:new THREE.Vector4(0,0,0,1)},
+  uSet:{value:0},uT:{value:0},uPl:{value:new THREE.Vector4(0,1,0,0)},uK0:{value:hex(0xe6b182)},uK1:{value:hex(0xdca477)},uK2:{value:hex(0xcf946d)},uK3:{value:hex(0xbf8466)},uK4:{value:hex(0xab7461)}};
+ const mk=(v,f,o={})=>new THREE.ShaderMaterial({uniforms:U,vertexShader:v,fragmentShader:f,...o});
+ const M={obj:mk(OV,OF),two:mk(OV,OF,{defines:{TWO:1},side:THREE.DoubleSide}),sway:mk(OV,OF,{defines:{SWAY:1}}),grass:mk(OV,OF,{defines:{TWO:1,SWAY:1,GRASS:1},side:THREE.DoubleSide}),
+  flat:mk(OV,OF,{depthTest:false,depthWrite:false}),gnd:mk(GV,GF),sh:mk(SV,SF,{side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),sky:mk(KV,KF,{side:THREE.BackSide,depthWrite:false}),
+  dust:new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})};
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(20,2,.1,9000);{const s=new THREE.Mesh(new THREE.SphereGeometry(10,48,32),M.sky);s.frustumCulled=false;s.renderOrder=5;scene.add(s)} // drawn last: only where nothing else is
+ // a shape without its outline, for its shadow: the same corners, half as many to draw
+ const inner=g=>{if(!g.userData.in)return g;if(!g.userData.sh2){const q=g.userData.sh2=new THREE.BufferGeometry();q.setAttribute('position',g.attributes.position);q.setIndex(g.userData.in);q.boundingSphere=g.boundingSphere}return g.userData.sh2};
+ const S={G,THREE,V,U,M,inner,scene,cam,hex,geos:[],
+  // an object with its shadow on the ground
+  mesh(g,mat,shadow=true){const m=new THREE.Mesh(g,mat||M.obj);if(shadow){const s=new THREE.Mesh(inner(g),M.sh);s.frustumCulled=false;s.renderOrder=2;m.add(s)}return m},
+  // a finished shape from the Barracks' builder (cuB): colours by letter from a palette
+  geo(L,pal,ow=.0055){const g=G.cuGeo(L,ow);G.cuPaint(g,pal);const ln=G.CUT.indexOf('ln'),I=[];g.userData.tg.forEach((t,i)=>{if(t!==ln)I.push(i)});if(I.length<g.userData.tg.length)g.userData.in=I;return g},
+  // four colours of one's own as a Barracks palette (as cuPal makes from its list); more letters in o
+  pal(P,Q,T,W,o={}){const r={...G.CUN},mix=G.cuMix;for(const [k,v] of [['P',P],['Q',Q],['T',T],['V',W]]){const d=G.cuLum(v)<.2;r[k]=v;r[k+'-']=d?mix(v,0xffffff,.14):mix(v,0x0a0c11,.34);r[k+'+']=mix(v,0xffffff,d?.3:.24)}r.X=r.Z=0xe8e6dc;return Object.assign(r,o)}};
+ // a random stream of its own, the same every time: a scene always looks the same
+ S.rnd=(s=1)=>()=>{s=s+0x6d2b79f5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ S.sun=(x,y,z)=>U.uL.value.set(x,y,z).normalize();
+ return S};
+
+// ---- the sounds, all made here: wind, an engine, footsteps, rope, water. s.set(name, 0-1, pitch) steers the steady ones
+C.sound=(AC,out)=>{if(!AC||!out)return {set(){},hit(){},mute(){},end(){}};const t0=AC.currentTime,M=AC.createGain();M.gain.value=1;M.connect(out);
+ const nb=AC.createBuffer(1,AC.sampleRate*4,AC.sampleRate),d=nb.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=(b+.04*w)/1.04;d[i]=w*.5+b*4}for(let i=0;i<4000;i++){const k=i/4000;d[i]=d[i]*k+d[d.length-4000+i]*(1-k)}
+ const L=[],nz=(ty,f,q,to,rate=1)=>{const s=AC.createBufferSource(),F=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nb;s.loop=true;s.loopEnd=(d.length-4000)/AC.sampleRate;s.playbackRate.value=rate;F.type=ty;F.frequency.value=f;F.Q.value=q;g.gain.value=0;s.connect(F);F.connect(g);g.connect(to);s.start(t0,Math.random()*3);L.push(s);return {F,g}};
+ const os=(ty,f,to)=>{const o=AC.createOscillator();o.type=ty;o.frequency.value=f;o.connect(to);o.start(t0);L.push(o);return o};
+ // wind: a low body and a thin whistle, each swelling at its own slow pace
+ const wg=AC.createGain();wg.gain.value=0;wg.connect(M);const w1=nz('lowpass',330,.4,wg),w2=nz('bandpass',620,2.2,wg,.8);w1.g.gain.value=.5;w2.g.gain.value=.10;for(const [r,a,p] of [[.11,.2,w1.g.gain],[.17,.06,w2.g.gain],[.07,190,w2.F.frequency],[.13,90,w1.F.frequency]]){const g=AC.createGain();g.gain.value=a;os('sine',r,g);g.connect(p)}
+ // the engine: a slow diesel, two saws and a rattle through one filter
+ const eg=AC.createGain(),ef=AC.createBiquadFilter();eg.gain.value=0;ef.type='lowpass';ef.frequency.value=260;ef.connect(eg);eg.connect(M);const eA=AC.createGain();eA.gain.value=.36;eA.connect(ef);const e1=os('sawtooth',31,eA),e2=os('square',62.4,eA);const er=nz('lowpass',420,.7,eg);er.g.gain.value=.34;const ea=AC.createGain();ea.gain.value=.14;const e3=os('sine',15.5,ea);ea.connect(eA.gain);
+ const pr=nz('bandpass',1500,1.1,M);
+ const ramp=(p,v,s=.18)=>{try{p.setTargetAtTime(v,AC.currentTime,s)}catch(e){}};
+ const pop=(f,q,v,l,ty='lowpass',at=0)=>{const s=AC.createBufferSource(),F=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime+at;s.buffer=nb;F.type=ty;F.frequency.value=f;F.Q.value=q;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+l);s.connect(F);F.connect(g);g.connect(M);s.start(t,Math.random()*3);s.stop(t+l+.02)};
+ return {set(k,v,p){if(k==='wind')ramp(wg.gain,v*.8,.5);else if(k==='engine'){ramp(eg.gain,v*.5);if(p){ramp(e1.frequency,31*p);ramp(e2.frequency,62.4*p);ramp(e3.frequency,15.5*p);ramp(ef.frequency,150+150*p)}}else if(k==='pour')ramp(pr.g.gain,v*.05,.08)},
+  hit(k,v=1){const t=AC.currentTime;if(k==='step'){pop(620,.8,.34*v,.13);pop(2300,.7,.10*v,.10,'bandpass',.035);pop(1700,.7,.06*v,.12,'bandpass',.09)}
+   else if(k==='door'){pop(190,1,.7*v,.24);pop(900,2,.2*v,.09,'bandpass',.02)}
+   else if(k==='cloth')pop(1500,.6,.07*v,.3,'bandpass');
+   else if(k==='drip'){const o=AC.createOscillator(),g=AC.createGain(),f=900+Math.random()*500;o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.7,t+.05);g.gain.setValueAtTime(.05*v,t);g.gain.exponentialRampToValueAtTime(.0005,t+.09);o.connect(g);g.connect(M);o.start(t);o.stop(t+.1);pop(420,1,.10*v,.06)}
+   else if(k==='rope'){// fibres catching and slipping: a run of tiny clicks, closer together as the pull grows, through a woody filter
+    const F=AC.createBiquadFilter(),g=AC.createGain();F.type='bandpass';F.frequency.setValueAtTime(520,t);F.frequency.linearRampToValueAtTime(840,t+.7*v);F.Q.value=7;g.gain.value=.8;F.connect(g);g.connect(M);let a=t;for(let i=0;i<46*v;i++){const s=AC.createBufferSource(),q=AC.createGain();s.buffer=nb;q.gain.setValueAtTime(.55*(.5+Math.random()*.5),a);q.gain.exponentialRampToValueAtTime(.001,a+.014);s.connect(q);q.connect(F);s.start(a,Math.random()*3);s.stop(a+.02);a+=.012+Math.random()*.014}}},
+  mute(m){ramp(M.gain,m?0:1,.05)},
+  end(){ramp(M.gain,0,.08);setTimeout(()=>{for(const s of L)try{s.stop()}catch(e){}try{M.disconnect()}catch(e){}},500)}}};
+
+// ---- the player: black bars, titles, subtitles, Skip, the clock
+const CSS=`#cmp{position:fixed;inset:0;z-index:8;background:#000;color:#fff;font:17px/1.25 var(--font);touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+#cmp canvas{position:absolute;left:0;display:block}#cmp .bk{position:absolute;inset:0;background:#000}#cmp .bt,#cmp .bb{position:absolute;left:0;right:0;background:#000}#cmp .bt{top:0}#cmp .bb{bottom:0;display:flex;justify-content:center;align-items:flex-start;text-align:center}
+#cmp .sb{padding:0 calc(var(--sa-r) + 12px) 0 calc(var(--sa-l) + 12px);white-space:nowrap;opacity:0}#cmp .sb b{color:#e6b182;font-weight:800;margin-right:10px}
+#cmp .tt{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none}#cmp .tt div{opacity:0;color:#fff;font-weight:700;font-size:25px;letter-spacing:.14em}#cmp .tt div+div{margin-top:12px;font-size:19px;font-weight:500;letter-spacing:.04em}
+#cmp .ld{position:absolute;left:0;right:0;top:50%;margin-top:-10px;text-align:center;font-size:15px;color:#8d857c;opacity:0;animation:cmpL .3s .7s forwards}@keyframes cmpL{to{opacity:1}}
+#cmp .sk{position:absolute;right:calc(var(--sa-r) + 16px);top:calc(var(--sa-t) + 12px);min-width:84px;height:46px;padding:0 20px;border:2px solid #fff;border-radius:0;background:#14100e;color:#fff;font:800 17px var(--font);display:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:manipulation}`;
+const el=(c,p,t)=>{const e=document.createElement(t||'div');if(c)e.className=c;if(p)p.appendChild(e);return e};
+// G: what the game lends (index.html, `cmpG`), name: which scene, done(err): called once, when it has ended or was skipped
+C.play=(G,name,done)=>{const T=G.THREE,def=C.scenes[name];if(!document.getElementById('cmpS')){const s=document.createElement('style');s.id='cmpS';s.textContent=CSS;document.head.appendChild(s)}
+ const D=el('',document.body);D.id='cmp';let R,over=false;
+ try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){D.remove();done(e);return null}
+ D.appendChild(R.domElement);const bk=el('bk',D),bt=el('bt',D),bb=el('bb',D),sb=el('sb',bb),tt=el('tt',D),ld=el('ld',D),sk=el('sk',D,'button');sk.textContent='Skip';ld.textContent='Loading';R.autoClear=true;R.setClearColor(0,1);
+ const S=C.stage(G);S.snd=C.sound(G.AC(),G.out());const cam=S.cam,U=S.U;let W=1,H=1,ph=1,dpr=Math.min(devicePixelRatio||1,2);
+ const size=()=>{W=innerWidth||844;H=innerHeight||390;  const t=Math.round(H*.095),low=Math.round(Math.max(H*.15,40+(parseFloat(getComputedStyle(pad).paddingBottom)||0)));ph=H-t-low;bt.style.height=t+'px';bb.style.height=low+'px';bb.style.paddingTop=Math.round((low-(parseFloat(getComputedStyle(pad).paddingBottom)||0)-22)/2)+'px';bb.style.boxSizing='border-box';
+  R.setPixelRatio(dpr);R.setSize(W,ph);R.domElement.style.top=t+'px';cam.aspect=W/ph};
+ const pad=el('',D);pad.style.cssText='position:absolute;visibility:hidden;padding-bottom:var(--sa-b)';
+ let sh=[],at=0;for(const s of def.shots){sh.push({...s,t0:at});at+=s.dur}const X={S,sh,len:at,t:0,i:-1,ready:0,hold:0,D,R,fps:[],get pr(){return dpr}};
+ const stop=e=>{if(over)return;over=true;removeEventListener('resize',size);document.removeEventListener('visibilitychange',vis);removeEventListener('keydown',key);clearTimeout(skT);S.snd.end();
+  try{S.scene.traverse(o=>{if(o.geometry)o.geometry.dispose()});for(const m of Object.values(S.M))m.dispose();R.dispose();R.forceContextLoss()}catch(x){}D.remove();done(e)};
+ const vis=()=>S.snd.mute(document.hidden),key=e=>{if(e.code==='Escape')stop()};let skT=0;
+ D.addEventListener('pointerup',e=>{e.preventDefault();if(e.target===sk)return;sk.style.display='block';clearTimeout(skT);skT=setTimeout(()=>{sk.style.display='none'},3500)});for(const k of ['click','pointerdown'])D.addEventListener(k,e=>e.stopPropagation());sk.addEventListener('click',e=>{e.stopPropagation();stop()});
+ addEventListener('resize',size);document.addEventListener('visibilitychange',vis);addEventListener('keydown',key);size();
+ // everything is built behind the black opening, a few milliseconds a frame; then every shot is drawn once out of sight, so none of them stutters when it comes
+ const job=(function*(){yield*def.build(S);R.compile(S.scene,cam);yield;for(const s of sh)for(const c of s.cuts){set(s.t0+c.at+.05,true);draw();yield}X.i=-1;set(0,true)})();
+ // the state of the whole scene at a time: everything is worked out from the clock, so any moment can be jumped to
+ const L3=(a,b,k)=>a+(b-a)*k,EA={in:k=>k*k,out:k=>1-(1-k)*(1-k),io:k=>k*k*(3-2*k),lin:k=>k};
+ function set(t,jump){let i=sh.findIndex(s=>t<s.t0+s.dur);if(i<0)i=sh.length-1;const s=sh[i],u=Math.min(s.dur,t-s.t0);let c=s.cuts[0],n=0;s.cuts.forEach((q,j)=>{if(u>=q.at){c=q;n=j}});const e=s.cuts[n+1]?s.cuts[n+1].at:s.dur,id=i*10+n;
+  X.t=t;X.u=u;U.uT.value=t;if(id!==X.i||jump){X.i=id;X.last=u;if(!X.ready)X.last=1e9}
+  const k=EA[c.ease||'io'](Math.max(0,Math.min(1,(u-c.at-(c.wait||0))/((c.move||e-c.at)-(c.wait||0))))),[a,b,f,a2,b2,f2]=c.cam,m=(p,q)=>q?p.map((v,j)=>L3(v,q[j],k)):p;
+  const p=c.path?c.path(k,u):m(a,a2),l=c.look?c.look(k,u):m(b,b2);cam.position.set(...p);cam.fov=2*Math.atan(Math.tan((f2?L3(f,f2,k):f)*Math.PI/360)/cam.aspect)*180/Math.PI;cam.near=c.near||.3;cam.updateProjectionMatrix();cam.lookAt(...l);cam.updateMatrixWorld();U.uCam.value.copy(cam.position);
+  def.at(S,{name:s.name,n,u,v:u-c.at,k,t,last:X.last,cut:c});X.last=u;
+  let bl=s.black?1:0;const fi=s.fin||0,fo=s.fout||0;if(fi&&u<fi)bl=1-u/fi;if(fo&&u>s.dur-fo)bl=Math.max(bl,(u-s.dur+fo)/fo);bk.style.opacity=X.ready?bl:1;
+  const lt=(s.titles||[]);while(tt.children.length<lt.length)el('',tt);[...tt.children].forEach((q,j)=>{const w=lt[j];if(!w){q.style.opacity=0;return}if(q.textContent!==w[2])q.textContent=w[2];q.style.opacity=Math.max(0,Math.min(1,(u-w[0])/.7,(w[1]-u)/.7))});
+  const w=(s.lines||[]).find(q=>u>=q[0]&&u<q[1]),x=w?w[2]+'|'+w[3]:'';if(x!==X.sub){X.sub=x;sb.style.opacity=w?1:0;if(w){sb.textContent='';el('',sb,'b').textContent=w[2];sb.append(w[3])}}
+  for(const q of ['wind','engine','pour']){const v=(s.snd||{})[q],r=typeof v==='function'?v(u):v||0;if(X.ready)S.snd.set(q,...(Array.isArray(r)?r:[r]))}}
+ function draw(){R.render(S.scene,cam)}
+ // one frame, from the game's own loop. Slow phones: the picture gets a little coarser instead of jerky
+ X.frame=()=>{if(over)return;const now=performance.now(),dt=Math.min(.05,(now-(X.now||now))/1000);X.now=now;
+  if(!X.ready){const a=now;try{while(performance.now()-a<14)if(job.next().done){X.ready=1;ld.remove();X.now=performance.now();break}}catch(e){console.error(e);stop(e)}return}
+  if(X.hold||W<H&&matchMedia('(pointer:coarse)').matches)return;
+  X.fps.push(dt);if(X.fps.length>90){const m=X.fps.reduce((a,b)=>a+b)/X.fps.length;X.fps.length=0;if(m>.026&&dpr>1.01){dpr=Math.max(1,dpr-.5);size()}}
+  if(X.t+dt>=X.len)return stop();try{set(X.t+dt);if(!sh[X.i/10|0].black)draw()}catch(e){console.error(e);stop(e)}};
+ X.seek=t=>{X.hold=1;X.i=-1;set(t,true);draw()};X.stop=stop;return X};
+})();
