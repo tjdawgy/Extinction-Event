@@ -42,12 +42,14 @@ C.clinicSet=function*(G,F){const {THREE,MAPC}=G,D=MAPC.clinic,{draw,S}=F,OX=37.5
   tracks:[(b,n)=>{for(let i=0;i<n;i++)b.at([i%2?.13:-.13,.012,-i*.42],[-PI/2,0,(i%2?-.12:.12)],()=>{b.q('OR',0,.05,0,.10,.17);b.q('OR',0,-.09,0,.085,.08)})}],
   // shelves swept bare: dark bays over the bags of a row's face, a few bags left hanging out, and what ran down. Local +z is out of the shelf
   bare:[(b,n)=>{const q=S.rnd(n);for(let i=0;i<4;i++){const w=1.0+1.3*q(),x=(q()-.5)*1.5,y=.36+i*.50;b.bx('O',x,y,.012,w,.40,.024,{o:.3});b.bx('N',x,y-.19,.03,w,.03,.05,{o:.4});for(let j=0;j<2;j++){const u=x+(q()-.5)*w*.8,h=.12+.30*q();b.at([u,y-.20-h/2,.058],[0,0,0],()=>b.q('OR',0,0,0,.02+.04*q(),h))}if(q()<.6)b.bx('J',x+(q()-.5)*w*.7,y-.10,.06,.16,.20,.05,{r:[0,0,.5-q()],o:.6})}}],
+  // the bags Gideon is sticking labels on
+  bags:[b=>{for(const [x,z,r] of [[-.35,-.08,.2],[-.12,.05,1.5],[.10,-.06,.4],[.30,.10,2.2],[-.30,.16,1.0]])K.bagAt(b,x,z,r)}],
   burst:[(b,n)=>{const q=S.rnd(n);for(let i=0;i<16;i++)K.bagAt(b,(q()-.5)*3.2,(q()-.5)*2.2,q()*6);for(let i=0;i<14;i++){const x=(q()-.5)*3,z=(q()-.5)*2,s=.05+.09*q();b.at([x,.03,z],[-PI/2,0,q()*6],()=>b.pg('G+',0,[[-s,-s*.4],[s,0],[0,s]]))}}],
   splash:[(b,n)=>{const q=S.rnd(n),P=[...Array(12)].map((_,i)=>{const a=i/12*2*PI,k=.30+.38*q();return [Math.cos(a)*k,Math.sin(a)*k]});b.pg('OR',0,P);for(let i=0;i<6;i++){const x=(q()-.5)*1.0,h=.3+.7*q();b.q('OR',x,-h/2,.001,.030+.02*q(),h)}for(let i=0;i<7;i++){const a=q()*6.3,d=.7+.4*q();b.q('OR',Math.cos(a)*d,Math.sin(a)*d,0,.05,.06)}}]};
  K.bagAt=(b,x,z,r)=>{b.bx('J',x,.030,z,.15,.040,.21,{r:[0,r,0],t:[.8,.8],o:.5});b.q&&b.at([x,.052,z],[-PI/2,0,r],()=>b.q('W',0,.01,0,.09,.08))};
  // ---- where. [piece, x, z, floor, turned (quarter turns are best for the solid ones), what the piece asks for, height above the floor]
  const H=PI/2,SETS={
-  b:[['chain',18.75,38.75,1,0]],
+  b:[['bags',28.35,12.05,2,.1,1,.86],['chain',18.75,38.75,1,0]],
   attack:[
    // third floor: the corridor from the cold room to Stair B
    ['cart',24.6,20.4,2,0],['table',36.0,18.2,2,H],['bed',45.5,20.6,2,H],['shelf',50.8,16.0,2,0],['tile',31,22.5,2,.5],['lamp',40,20,2,.2],['glass',21,24.8,2,0],['papers',29,20,2,.4],['papers',47,17.4,2,1.9],['rubble',34,24.2,2,1],['chair',38.5,23.6,2,.8],['glass',62,21,2,.5],['drip',53,19,2,1.2,4],

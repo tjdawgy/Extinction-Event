@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.26**
+Version: **GA v0.27**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -1396,6 +1396,7 @@ reports zero safe areas. Only messages from the parent window and our origin are
 - `three.min.js` — three.js r128, bundled locally.
 - `campaign/` — story scenes, loaded only when opened (GA v0.22, CAMPAIGN.md); `dev/scenetest.js`, `sceneshots.js`, `sceneperf.js` check them.
 - `screenshots/` — headless-browser screenshots.
+- `dev/` GA v0.27: `m1bot.js` (plays the mission), `m1test.js` (bot | cps | edge | all), `m1shots.js` (pictures of every moment), `m1perf.js` (draw calls and step time).
 - `dev/` GA v0.26: `clinictest.js` (rooms, flow, held, roam, glass, blackout, seen), `clinicshots.js`, `clinicpvs.js` (which zones see which); see The Clinic.
 - `dev/` GA v0.19: `nametest.js` (the name on every screen). GA v0.19.1: `startprof.js` (where the start's time goes, any build), `starttest.js` (`maps`: every map right after launch; `cache`: cold, warm, damaged, none; `preload`), `buildtest.js` (routing and grids against another build, number for number). `kit.open` waits until everything is built.
 - `dev/` test scripts of GA v0.11: `reachtest.js`, `stalltest.js`, `fix11test.js`, `musictest.js`, `sumtest.js`, `practest.js`, `unlocktest.js`, `equiptest.js` (v0.12), `lateperf.js` (v0.13), `arttest.js`, `artshots.js` (v0.13.1) (each has its section above).
@@ -1586,7 +1587,7 @@ the Bloomhost.
 
 ## Campaign (GA v0.22 to v0.25)
 The Campaign screen and its story scenes; style, characters, pause and how to change a shot are in **CAMPAIGN.md**. The RTS main menu's Campaign button opens `#camp` ("Campaign 1: Mars", `campShow`)
-through the same frame as Solo Op; Solo Op itself has no button for it. "Watch opening" plays "The Pipeline" (99 s, `cmpOpen`) and straight after it "The Lunch" (82 s, `X.add`; built while the first plays). Their files (`campaign/r5/`, folder name in `CMPV`: a new one for
+through the same frame as Solo Op; Solo Op itself has no button for it. "Watch opening" plays "The Pipeline" (99 s, `cmpOpen`) and straight after it "The Lunch" (82 s, `X.add`; built while the first plays). Their files (`campaign/r6/`, folder name in `CMPV`: a new one for
 every change) load on the first tap, never with the page. While the screen is up (`CMPS`) `frame()` does nothing; while a scene plays, `SCN` is set: `frame()` runs only the scene, `musicTick` plays
 nothing, and the parent gets `match-start` and `match-end`. Saves, loadout, maps and caches are not touched.
 
@@ -1597,12 +1598,19 @@ desert 129/191 → 128/188, drive 126/189 → 125/188, valve 130/165 and 177/231
 leave 158/211 and 190/242 → 115/185 and 135/223, ridge 117/181 → 117/181, line 119/340 → 117/331.
 "The Lunch" (v0.24; the rule: none above "line", 118/333 now): walk 105/261, hall 131/262, arm 73/141, door 117/277, dust and back 47/171, next 69/136 and 121/274, table 89/288, face 41/227, window 64/258.
 v0.25, the most at any moment of a shot (the rule: none above 136 calls, "valve", or 338 thousand triangles, "line"): walk 135/257, hall 131/274, arm 75/152, door 134/266, dust and back 47/172, next 123/288, table 89/300, face 45/251, window 85/307.
-The hall (`campaign/r5/hall.js`) is a file of its own for the playable hospital map.
+The hall (`campaign/r6/hall.js`) is a file of its own for the playable hospital map.
 
+
+## Missions (GA v0.27)
+A mission runs on Solo Op's engine through one object, `MSN` (null outside a mission, and then nothing in the game changes). index.html asks it at a few places: `MSN.tick(dt)` instead of the
+waves, `shoot` (the player's bullets), `died`, `quit`, `slot`, `clamp` (after the walls), `cam`, `gun`, and the fields `hold` (no shooting, jumping, reloading), `still`, `sp` (walking speed), `aim`
+(look speed). `msnPrep` loads and builds everything a few milliseconds a frame behind the scenes, `msnGo(checkpoint)` starts it, `msnEnd` goes back to the Campaign screen, `msnG` is what the
+mission's files may use. Progress is `localStorage` `ga-camp` = `{m1:{cp,done,over,seen,t,best,ph,...}}` (`ph` 1: the player looked at the opening day photo). Everything about the mission itself is in CAMPAIGN.md.
 
 ## Version history
+- GA v0.27 — the campaign's first mission can be played: "The Clinic" (CAMPAIGN.md, "Mission 1"). Solo Op itself is unchanged.
 - GA v0.26 — a new map, The Clinic: the white hospital of "The Lunch", three floors, 27 rooms and halls, glass that breaks, the blackout; dark edges on the interface everywhere; `dev/clinictest.js`, `clinicshots.js`, `clinicpvs.js`. No armour set of its own; every save, record and unlock as before
-- GA v0.25.1 — "The Lunch", shot 7: the next man's arm rests out on the armrest and his other hand comes round in front of his chest to push the sleeve up; `dev/sleevetest.js`. Scene files in `campaign/r5/`. Solo Op plays as before
+- GA v0.25.1 — "The Lunch", shot 7: the next man's arm rests out on the armrest and his other hand comes round in front of his chest to push the sleeve up; `dev/sleevetest.js`. Scene files in `campaign/r6/`. Solo Op plays as before
 - GA v0.25 — "The Lunch" after the first viewing: Gideon's head built from the approved drawing, a real medic's coat, the Czar without a beard, Crowe gets out of the truck and walks to a rebuilt hospital entrance with sliding doors, comes round the corner in shot 4, takes his helmet off to eat; shorter boot shots, soft dust. The hospital in "The Pipeline" is the same new building. Solo Op plays as before
 - GA v0.24 — "The Lunch", the second scene of the opening, right after "The Pipeline" (CAMPAIGN.md); in "The Pipeline" new water and new dust. Solo Op plays as before
 - GA v0.23 — the Campaign screen, opened from the RTS main menu; "The Pipeline" polished (the tied man's face, the canteen and the rope, the truck's door, a living line of people); Pause; the new Red Oath badge; "Campaign test" removed. Solo Op plays as before

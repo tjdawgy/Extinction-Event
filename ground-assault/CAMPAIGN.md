@@ -30,7 +30,7 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 - Everything fits 667x375 and 844x390, inside the phone's safe areas.
 
 ## The characters
-Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r5/cast.js` holds them;
+Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r6/cast.js` holds them;
 the player's saved loadout is never read or changed.
 
 | Who | Armour | Colours | Known by |
@@ -61,7 +61,7 @@ bread are drawn on the thing they hold (`cupHand`, `breadHand`) and the arm reac
 The line in shot 1 of "The Lunch" has a third baked pose (`crowd(list, true)`): head down, arms at the sides, half a step back, each at their own moment as Crowe comes level (`REACT` in stage.js).
 
 ## The files (loaded only when a scene is opened)
-They are in **`campaign/r5/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r6`, and `CMPV` in index.html): then a phone gets all
+They are in **`campaign/r6/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r7`, and `CMPV` in index.html): then a phone gets all
 the new files at once, never a mix of old and new.
 - `stage.js` — the player: canvas, light, ground, sky, shadows, sounds, bars, titles, subtitles, Pause and Skip, the clock. `X.add(name)` puts a second scene behind the first: it is built, and every cut of it drawn once out of sight, in small pieces while the first plays.
 - `cast.js` — the characters. Joints with feet and hands placed by target, so feet don't slide (`walk(metres)`, `foot`, `arm`, `hips`, `back`, `head`).
@@ -116,3 +116,25 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
   `screenshots/scene-pipeline-N.png` and `scene-lunch-N.png`.
 - `node dev/sleevetest.js [folder]`: shot 7 of "The Lunch", every tenth of a second: nothing of the next man's arms, hands or sleeve inside his body (15 s).
 - `node dev/sceneperf.js`: what each cut costs beside a late wave.
+
+## Mission 1, "The Clinic" (GA v0.27)
+It plays after "The Lunch" and from the Campaign screen: Play (the first time with both scenes), Continue and Start over once a checkpoint is saved, Watch opening, a check mark when finished.
+Three files in `campaign/r6/`, loaded only for it:
+
+| File | What is in it |
+|---|---|
+| `folk.js` | the people: `fig(look)`, one mesh each; the rebels' ten looks (`REB`) and the old man, the civilians (`CIV`), Gideon, Dunn, Petrova; the poses (`P`) and what is held (`THINGS`) |
+| `clinicset.js` | what changes in the building, `SETS`: `b` (the chain on Stair C, the bags on the table), `attack`, `bay` (the truck), `late` (desk, party, photo), `red` (the cold room); smoke; first-aid boxes |
+| `mission.js` | the story. "who and where" at the top holds every person's place; `STAGES` is the story in order, one per checkpoint; `RB` the rebels' numbers |
+
+Places are the plan's metres (x 0-75, z 0-42) and a floor (0-2). In `STAGES`, `yield 2` waits two seconds and `yield()=>x` waits for x.
+
+- **Checkpoints** (`CPS`): 0 the walk, 1 the attack, 2 second floor, 3 lobby, 4 after the lobby, 5 after the hostage, 6 the cold room door. Each gives back at least its own ammunition.
+- **Rebels**: `RB.hp` 46 (farmhand) and `hpR` 58 (rifleman): three pistol shots or one to the head. A rifleman raises the gun `RA` 0.95 s before each shot, ducks now and then (`duck`) and reloads in the open after five. They are not in the game's list of enemies (`E`).
+- **Civilians**: `DAY` (the ordinary day), `HIDE` (19 hiding spots). A bullet that meets one ends the mission; the touch help never picks a line with one on it.
+- **The hostage**: `HOST`; `poseHost` keeps his head beside hers. `dev/m1test.js edge` checks her, him, waiting and walking.
+- **The closing scene** (next build): the marked line in `ending()`, "the closing scene of the next build goes here", before the end card.
+- `ph` in the save says whether the player looked at the opening day photo.
+- The words on screen are only the script's. Never say or show that Gideon and Crowe are related, and never show Crowe's face.
+
+Check with `node dev/m1test.js all` (about a minute), `dev/m1perf.js`, and look at `node dev/m1shots.js <folder>`. The last run's pictures are in `ground-assault/shots/m1-*.png`.

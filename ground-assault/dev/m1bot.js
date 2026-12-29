@@ -9,13 +9,13 @@ window.mbot=function(sec,o){o=o||{};const G=window.MG||(window.MG=GA.msnG()),K=G
   if(B.cp!==M.cp){B.cp=M.cp;B.log.push([M.cp,Math.round(M.time)])}
   for(const k of ['KeyW','KeyS','KeyA','KeyD'])K[k]=0;GA.setFire(false);let tg=null,bd=1e9,pt=null;const eye=GA.cam.position;
   const host=M.host(),old=M.oldM();
-  if(!M.hold&&!M.still){for(const e of M.reb){if(e.hp<=0||e.leave||e.wv||!e.m.visible)continue;e.head(v);const dd=v.distanceTo(eye);if(dd<34&&dd<bd){for(const y of [-.4,0]){d.copy(v);d.y+=y;if(M.sees(d.x,d.y,d.z)){bd=dd;tg=e;pt=d.clone();break}}}}
+  if(!M.hold&&!M.still&&!(o.past&&o.past(P,M))){for(const e of M.reb){if(e.hp<=0||e.leave||e.wv||!e.m.visible)continue;e.head(v);const dd=v.distanceTo(eye);if(dd<34&&dd<bd){for(const y of [-.4,0]){d.copy(v);d.y+=y;if(M.sees(d.x,d.y,d.z)){bd=dd;tg=e;pt=d.clone();break}}}}
    if(host&&!host.done&&!o.waitHost){host.r.head(v);const dd=v.distanceTo(eye);if(dd<14&&M.sees(v.x,v.y,v.z)){tg=host.r;pt=v.clone();bd=dd}}}
   let yaw=null,pit=0,mv=0;
   if(tg){if(B.tg!==tg){B.tg=tg;B.acq=rnd(.7,1.3);B.jx=rnd(-.09,.09);B.jy=rnd(-.05,.05)}B.wt=(B.wt||0)+dt;const j=Math.max(0,B.acq)+(tg.gun===undefined?0:.22*Math.sin(B.wt*2.1)+.18*Math.sin(B.wt*5.3));const dx=pt.x-eye.x,dz=pt.z-eye.z;yaw=Math.atan2(-dx,-dz)+B.jx*j;pit=Math.atan2(pt.y-eye.y,Math.hypot(dx,dz))+B.jy*j;B.acq-=dt;
    GA.cam.updateMatrixWorld();GA.cam.getWorldDirection(d);const h=M.trace(eye,d);if(B.acq<=0&&h.e===tg&&(B.ft=(B.ft||0)-dt)<=0){GA.setFire(true);B.ft=GA.L.cur?0:.24}
    if(tg!==(host&&host.r)&&!o.stand){if(!tg.gun&&bd<4)K.KeyS=1;else if(tg.mode==='up')K[(B.side=(B.sT=(B.sT||0)-dt)<=0?(B.sT=rnd(.7,1.6),Math.random()<.5?'KeyA':'KeyD'):B.side)]=1}}
-  else{B.tg=null;let g=M.goal();if(old&&old.hp>0&&!M.reb.some(e=>e.hp>0))g=[old.x+.4,old.z+2.2,10];if(host&&!host.done)g=[host.r.x-2,host.r.z,5];if(!g){let r=null,q=1e9;for(const e of M.reb)if(e.hp>0&&!e.leave&&!e.wv){const s=Math.hypot(e.x-P.x,e.z-P.z)+Math.abs(e.y-P.y)*6;if(s<q){q=s;r=e}}if(r&&!M.hold)g=[r.x,r.z,r.y]}
+  else{B.tg=null;let g=M.goal();if(old&&old.hp>0&&!M.reb.some(e=>e.hp>0))g=[old.x+.4,old.z+2.2,10];if(host&&!host.done)g=[host.r.x-2,host.r.z,5];if(o.past&&o.past(P,M))g=g||[39-37.5,24.4-21,5];if(!g){let r=null,q=1e9;for(const e of M.reb)if(e.hp>0&&!e.leave&&!e.wv){const s=Math.hypot(e.x-P.x,e.z-P.z)+Math.abs(e.y-P.y)*6;if(s<q){q=s;r=e}}if(r&&!M.hold)g=[r.x,r.z,r.y]}
    if(!M.hold&&P.hp<45&&!o.god){const a=M.A.aids.filter(a=>!a.used).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)+Math.abs(a.y-P.y)*9-Math.hypot(b.x-P.x,b.z-P.z)-Math.abs(b.y-P.y)*9)[0];if(a&&Math.hypot(a.x-P.x,a.z-P.z)<18&&Math.abs(a.y-P.y)<2)g=[a.x,a.z,a.y]}
    if(g&&!M.still&&!o.hold){const u=G.nodeOf(P.x,P.z,P.y),n=G.nodeOf(g[0],g[1],g[2]),l=Math.hypot(g[0]-P.x,g[1]-P.z);let tx=g[0],tz=g[1],go=l>.7||Math.abs(P.y-g[2])>1.5;if(l>2||Math.abs(P.y-g[2])>1){const F=G.goalField(n,false);P.T=P.T||{r:.4};const q=G.flowL(P,F,u);if(q){tx=P.x+q[0];tz=P.z+q[1]}else B.no=(B.no||0)+1}
     if(go){yaw=Math.atan2(P.x-tx,P.z-tz);mv=1}}}

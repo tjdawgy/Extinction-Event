@@ -241,7 +241,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 #cpL{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none;display:grid;grid-template-columns:1fr 1fr;gap:7px;align-content:start}#cpL::-webkit-scrollbar{display:none}
 #cpL>div{display:flex;align-items:center;gap:12px;min-height:46px;box-sizing:border-box;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.25);color:var(--muted);font-size:14px;font-weight:700}
 #cpL>div>b{font-size:17px;font-weight:800;min-width:22px;font-variant-numeric:tabular-nums}#cpL>div>svg{width:14px;height:14px;margin-left:auto}
-#cpL>.m1{grid-column:1/-1;min-height:76px;background:#14213c;border-color:rgba(57,200,255,.55);color:var(--text)}#cpL>.m1>b{font-size:26px;color:var(--rb)}#cpL .m1 strong{flex:1;font-size:19px;font-weight:800}#cpL .m1 small{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:2px}
+#cpL>.m1{grid-column:1/-1;min-height:76px;background:#14213c;border-color:rgba(57,200,255,.55);color:var(--text)}#cpL>.m1>b{font-size:26px;color:var(--rb)}#cpL .m1 strong{flex:1;font-size:19px;font-weight:800}#cpL .m1 .ck{width:19px;height:19px;margin-left:10px;vertical-align:-3px;color:var(--rb)}#cpL .m1 small{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:2px}
 #cpN{margin:0;font-size:13px;color:#ffd24a}#cpN:empty{display:none}
 @media (max-height:440px){.box{padding:12px 16px}.box h1{font-size:23px}.setup{margin-top:8px;gap:5px 10px}.seg button{height:30px}.box .row{margin-top:10px}.mbig,.ghost{height:42px}.tag{margin-top:8px}}
 @media (max-width:720px){.box .row{gap:6px}.mbig{padding:0 18px}.ghost{padding:0 10px;font-size:13px}.seg button{padding:0 7px;font-size:12.5px}}
@@ -335,7 +335,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.26';
+const GA_VERSION='GA v0.27';
 const $c={},$=id=>{const e=$c[id];return e&&e.isConnected?e:$c[id]=document.getElementById(id)}; // (GA v0.13) looked up once, not every frame
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
