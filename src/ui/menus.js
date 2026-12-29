@@ -55,7 +55,8 @@ function showSettings(back) {
         <div class="anow"><span class="lbl">Now playing</span><b id="npName">${cxEsc(musicNow() || (AUD.musicOn ? 'Nothing' : 'Music is off'))}</b><button class="ghost" id="bSkip"${live ? '' : ' disabled'} aria-label="Skip track">Skip ▸▸</button></div>
         ${live ? '' : '<p class="anote">Battle songs (and Skip) play in matches and the Test Range.</p>'}
       </div>
-    </div>`);
+    </div>
+    <p class="scrinf" id="scrInf">${scrInfo()}</p>`);
   $('box').classList.add('settings');
   for (const [k, tog] of [['master'], ['music', 'musicOn'], ['sfx', 'sfxOn']]) {
     const s = $('s_' + k);

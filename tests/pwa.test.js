@@ -73,3 +73,29 @@ test('served under /Extinction-Event/: the service worker installs, then the gam
     await ctx.close();
   } finally { await browser.close(); server.close(); }
 });
+
+test('v3.31: a phone with the old version saved gets the new pictures and icons, both pictures offline, Solo Op\'s saved files kept', { skip }, async () => {
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg' };
+  let old = true; // first an older version: its worker keeps the old picture and icons in 'extinction-event-v2'
+  const OLD = "self.addEventListener('install',e=>e.waitUntil(caches.open('extinction-event-v2').then(async c=>{for(const u of ['./assets/title-screen.jpg','./icons/apple-touch-icon.png','./ground-assault/index.html','./ground-assault/three.min.js'])await c.put(u,new Response('old '+u))}).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));";
+  const server = http.createServer((req, res) => {
+    const p = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/Extinction-Event\//, '') || 'index.html', f = path.join(ROOT, p);
+    if (old) { res.writeHead(200, { 'Content-Type': p === 'sw.js' ? 'text/javascript' : 'text/html' }); return res.end(p === 'sw.js' ? OLD : '<!DOCTYPE html>old'); }
+    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}/Extinction-Event/`, browser = await pw.chromium.launch();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } }), page = await ctx.newPage();
+    await page.goto(base); await page.evaluate(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready));
+    await page.waitForFunction(() => caches.has('extinction-event-v2'));
+    old = false; await page.goto(base);
+    await page.waitForFunction(async () => !(await caches.has('extinction-event-v2')) && await caches.has('extinction-event-v3'), null, { timeout: 15000 });
+    await ctx.setOffline(true);
+    const r = await page.evaluate(async () => { const n = async u => { const x = await caches.match(u); return x ? (await x.blob()).size : 0; }, pic = async u => { const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, i.naturalHeight]; };
+      return { gone: await n('./assets/title-screen.jpg'), icon: await n('./icons/apple-touch-icon.png'), ga: await n('./ground-assault/three.min.js'), wide: await pic('assets/title-wide-clean.jpg'), tall: await pic('assets/title-tall-clean.jpg') }; });
+    assert.strictEqual(r.gone, 0); assert.strictEqual(r.icon, fs.statSync(path.join(ROOT, 'icons/apple-touch-icon.png')).size); assert.ok(r.ga > 0, 'Solo Op still opens offline');
+    assert.deepStrictEqual([r.wide, r.tall], [[2796, 1290], [1290, 2796]]);
+  } finally { await browser.close(); server.close(); }
+});

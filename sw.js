@@ -3,14 +3,19 @@
 // offline, the cached copy plays. Icons, the manifest and the title art are served from the cache and refreshed in the
 // background. Only same-origin GET requests are touched. Paths are relative, so it works under a GitHub Pages project
 // path (https://<user>.github.io/<repo>/) as well as at a site root.
-const CACHE = 'extinction-event-v2'; // v2.97: renamed so every installed copy drops the old cache once
-const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './assets/title-screen.jpg'];
+const CACHE = 'extinction-event-v3'; // renamed (v2.97, v3.31: the new title pictures and icons) so every installed copy drops the old cache once
+const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './assets/title-wide-clean.jpg', './assets/title-tall-clean.jpg'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))) /* v3.31: past the phone's own HTTP cache: the icons kept their names */.then(() => self.skipWaiting()));
 });
+// v3.31: Solo Op's saved files move to the new cache, so it still opens offline after an update
+async function keepGa(k) {
+  const a = await caches.open(k), b = await caches.open(CACHE);
+  for (const q of await a.keys()) if (new URL(q.url).pathname.includes('/ground-assault/') && !await b.match(q)) await b.put(q, await a.match(q));
+}
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => keepGa(k).catch(() => {}).then(() => caches.delete(k))))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);

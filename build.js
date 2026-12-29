@@ -29,7 +29,7 @@ const PARTS = [
   'render/backdrop.js', 'render/effects.js', 'render/minimap.js',
   // UI: HUD, input, menus, report, sound, main loop, Codex, tutorial
   'ui/core.js', 'ui/hud.js', 'ui/army-abilities.js', 'ui/controls.js', 'ui/nodes-7a.js', 'ui/events-7b.js', 'ui/panel-alerts-input.js', 'ui/open-7f.js', 'ui/b7f2.js', 'ui/expansions-7g.js', 'ui/ferals-7h.js', 'ui/menus.js', 'ui/report.js', 'ui/sound.js',
-  'ui/main.js', 'ui/codex.js', 'ui/testrange.js', 'ui/tutorial.js', // v2.81: the Test Range (before tutorial.js, which starts the frame loop)
+  'ui/main.js', 'ui/codex.js', 'ui/testrange.js', 'ui/tutorial.js', 'ui/screen.js', // v3.31: screen.js last: the iPhone's short page (the strip at the bottom). v2.81: the Test Range (before tutorial.js, which starts the frame loop)
   'end.html', // </script></body></html>
 ];
 

@@ -2,6 +2,12 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## Title pictures, app icon, the iPhone's short page (v3.31): UI only, no switch, every fingerprint as v3.30
+- **Unconfirmed:** whether src/ui/screen.js makes iOS lay the page out again. WebKit bugs 336512 and 313800 can't be reproduced on a desktop; the logic is tested with faked sizes (tests/screen-ui.test.js). Settings' "Screen info" line says what happened on the phone. If iOS stays short, the title picture fades into the strip.
+- **On purpose:** during a match or Solo Op the try hides only the RTS's own layer (`#app`); elsewhere the whole page.
+- **On purpose:** the maskable icon (Android only) adds bands of the picture's sky colours above and to the right, so the whole helmet is inside the safe circle.
+- An icon already on the Home Screen may keep the old picture until it is removed and added again.
+
 ## The Campaign button (v3.30): menu and text only, no switch, every fingerprint as v3.29
 - The main menu's Campaign button opens the Campaign screen in ground-assault/ through Solo Op's frame (`gaOpen('campaign')`, `GA.screen`, `gaOn`, `gaLate`; ground-assault/CAMPAIGN.md). The frame is shown only after it answers {ga:'campaign'}. Tests: tests/ga-frame-ui.test.js, tests/rework-7e-ui.test.js.
 - Not checked on a real iPhone: locking the phone during a scene, sound after Resume, the frame rate of the last shot.

@@ -216,13 +216,23 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .dot.p{background:var(--pop);border-radius:50%}
 #ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(3,6,14,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:10;padding:calc(env(safe-area-inset-top,0px) + 10px) calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 10px) calc(env(safe-area-inset-left,0px) + 16px)}
 #ov.hide{display:none}
-#title{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:#05070d url('assets/title-screen.jpg') center/cover no-repeat;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 7vh);cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;transition:opacity .35s}
+/* v3.31: the title pictures: the wide one in landscape, the tall one in portrait (only the one in use is loaded). The dead Marine's head is
+   72% across the wide picture, just right of the tank, and 64% down the tall one, so the position keeps it in view where a screen of another
+   shape crops the picture. .strip (src/ui/screen.js): iOS laid the page out short: the picture's bottom fades into the page's background,
+   the colour of the empty strip under it. */
+#title{position:fixed;inset:0;z-index:60;background:#05070d url('assets/title-wide-clean.jpg') 50% 50%/cover no-repeat;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;transition:opacity .35s}
 #title.out{opacity:0;pointer-events:none}
+#title>*{z-index:1}
+.strip #title::after{content:'';position:absolute;left:0;right:0;bottom:0;height:22%;background:linear-gradient(rgba(6,9,20,0),rgba(6,9,20,.72) 62%,var(--bg) 96%);pointer-events:none}
 #title .tver{position:absolute;right:calc(env(safe-area-inset-right,0px) + 3vw);bottom:calc(env(safe-area-inset-bottom,0px) + 1.5vh);font-style:normal;font-size:11px;color:rgba(255,255,255,.6);text-shadow:0 1px 4px rgba(0,0,0,.9);font-variant-numeric:tabular-nums;pointer-events:none} /* v3.00: the build's version */
 #title h1{position:absolute;top:calc(env(safe-area-inset-top,0px) + 1.5vh);left:calc(env(safe-area-inset-left,0px) + 3vw);margin:0;font-size:clamp(20px,6vmin,44px);line-height:1;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#fff;text-shadow:0 3px 14px rgba(0,0,0,.95),0 0 28px rgba(255,60,40,.5)}
 #title h1 span{color:#ff5a3c}
-@media (orientation:portrait){#title{background-position:82% center}#title h1{top:calc(env(safe-area-inset-top,0px) + 3vh);left:0;right:0;text-align:center;font-size:clamp(30px,11vw,56px);line-height:.95}#title h1 span{display:block}}
-#title b{font-size:clamp(18px,4.4vmin,30px);font-weight:900;letter-spacing:.22em;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.9),0 0 22px rgba(255,80,60,.55);animation:tapPulse 2.4s ease-in-out infinite}
+#title b{position:absolute;left:26%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 6vh);white-space:nowrap;font-size:clamp(18px,4.4vmin,30px);line-height:1.2;font-weight:900;letter-spacing:.22em;margin-right:-.22em;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.9),0 0 22px rgba(255,80,60,.55);animation:tapPulse 2.4s ease-in-out infinite}
+@media (orientation:landscape) and (max-aspect-ratio:3/2){#title b{left:23%;bottom:calc(env(safe-area-inset-bottom,0px) + 2.5vh)}}
+@media (orientation:landscape) and (max-aspect-ratio:5/4){#title{background-position:72% 50%}}
+@media (orientation:portrait){#title{background:linear-gradient(rgba(5,7,13,.82),rgba(5,7,13,.66) 14%,rgba(5,7,13,0) 32%),#05070d url('assets/title-tall-clean.jpg') 50% 62%/cover no-repeat}
+#title h1{top:calc(env(safe-area-inset-top,0px) + 3vh);left:0;right:0;text-align:center;font-size:clamp(30px,11vw,56px);line-height:.95}#title h1 span{display:block}
+#title b{left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 1vh)}}
 @keyframes tapPulse{0%,100%{opacity:1}50%{opacity:.25}}
 .box{position:relative;width:min(620px,100%);max-height:100%;overflow:auto;background:linear-gradient(#111c33,#0a1222);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .box h1{margin:0;font-size:28px;line-height:1.05;font-weight:900;letter-spacing:.02em;color:var(--text)}
@@ -523,6 +533,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .mapc b small.exp{color:#ffcf7a;border:1px solid rgba(255,207,122,.55);border-radius:5px;padding:0 4px;margin-left:4px;font-size:9.5px}
 #gaFrame{position:fixed;inset:0;width:100%;height:100%;border:0;margin:0;padding:0;z-index:2147483000;background:#000;opacity:0;pointer-events:none}
 #gaFrame.on{opacity:1;pointer-events:auto} #gaFrame.pre{visibility:hidden} /* v3.26: .pre = loaded early, not opened yet */
+.box .scrinf{max-width:none;margin:4px 0 0;font-size:9.5px;line-height:1.25;color:var(--muted);font-variant-numeric:tabular-nums} /* v3.31: Settings, Screen info */
 </style>
 </head>
 <body>
@@ -1132,7 +1143,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.30'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.31'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -23378,7 +23389,8 @@ function showSettings(back) {
         <div class="anow"><span class="lbl">Now playing</span><b id="npName">${cxEsc(musicNow() || (AUD.musicOn ? 'Nothing' : 'Music is off'))}</b><button class="ghost" id="bSkip"${live ? '' : ' disabled'} aria-label="Skip track">Skip ▸▸</button></div>
         ${live ? '' : '<p class="anote">Battle songs (and Skip) play in matches and the Test Range.</p>'}
       </div>
-    </div>`);
+    </div>
+    <p class="scrinf" id="scrInf">${scrInfo()}</p>`);
   $('box').classList.add('settings');
   for (const [k, tog] of [['master'], ['music', 'musicOn'], ['sfx', 'sfxOn']]) {
     const s = $('s_' + k);
@@ -25394,6 +25406,70 @@ requestAnimationFrame(frame);
 // Offline play for the home-screen app (v2.54, Phase 0 item 7): sw.js caches the page. Only over http(s); any failure
 // (file://, private mode, the test kit's page) is ignored and the game plays as before.
 try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/__phone\.html$/.test(location.pathname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); } catch (e) {}
+/* ---------- The iPhone's short page (v3.31) ----------
+   In the Home Screen app, iOS sometimes lays the page out short by the status bar's height, at launch or on coming back to it (WebKit
+   bugs 336512 and 313800), leaving an empty strip at the bottom. Only there (scrOn), the page's height is compared with the screen's for
+   the way the phone is held (scrGap). When it is short: scrNudge makes iOS lay the page out again (a full-height element to display none
+   and back, a layout forced in between, then resize()). A run is SCR.at.length checks, spaced out, started by launch, pageshow, coming back
+   to the front and a rotation; then it stops. A check that finds the page right changes nothing. The strip shows as class .strip on
+   <html> (style.css: the title picture's bottom fades into it). When the size changes, scrRefit fits everything again.
+   Not provable on a desktop: tests/screen-ui.test.js fakes the sizes. Settings shows scrInfo(). */
+const SCR = { at: [0, 150, 450, 1000, 1800, 3000], turn: [250, 500, 900, 1500, 2500], min: 8, max: 140, T: [], runs: 0, tries: 0, last: -1e9, res: '', key: '', touch: false }; // tries: since the page opened; last: when the last one was made
+function scrOn() { // the Home Screen app on an iPhone or iPad (an iPad calls itself a Mac with a touch screen)
+  const n = navigator, ios = /iPhone|iPad|iPod/.test(n.userAgent) || (/Mac/.test(n.platform || '') && n.maxTouchPoints > 1);
+  return ios && (n.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches);
+}
+const scrLand = () => innerWidth > innerHeight;
+function scrGap() { // how many points the page is short by; 0: right, or not a full-screen page (an iPad window)
+  const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), l = scrLand(); // iOS may not swap the two when the phone turns
+  const g = (l ? a : b) - innerHeight;
+  return Math.abs(innerWidth - (l ? b : a)) <= 2 && g >= SCR.min && g <= SCR.max ? g : 0;
+}
+function scrNudge() {
+  // During a match or in Solo Op only the RTS's own layer is touched; on the title and the menus the whole page
+  const el = (running || GA.open) ? $('app') : document.body, act = document.activeElement;
+  const sc = [...el.querySelectorAll('*')].filter(e => e.scrollTop || e.scrollLeft).map(e => [e, e.scrollTop, e.scrollLeft]);
+  const an = document.getAnimations ? document.getAnimations().filter(a => a.animationName && a.effect && a.effect.target).map(a => [a.effect.target, a.animationName, a.currentTime]) : [];
+  const d = el.style.display;
+  el.style.display = 'none'; void document.documentElement.offsetHeight; el.style.display = d; void el.offsetHeight;
+  for (const [e, t, l] of sc) { e.scrollTop = t; e.scrollLeft = l; } // hiding drops scrolling, animations and focus: put back
+  for (const [e, n, t] of an) for (const a of e.getAnimations()) if (a.animationName === n) a.currentTime = t;
+  if (act && act !== document.body && act !== document.activeElement && act.focus) act.focus({ preventScroll: true });
+  resize();
+}
+function scrRefit() { // everything that fits itself to the page listens for resize: the battlefield, both minimaps, Solo Op's insets
+  window.dispatchEvent(new Event('resize'));
+  if (GA.el) try { GA.el.contentWindow.dispatchEvent(new Event('resize')); } catch (_) {}
+}
+function scrSee() { // the strip's class, and the refit once per real change
+  const g = scrOn() ? scrGap() : 0, k = [innerWidth, innerHeight, g].join();
+  document.documentElement.classList.toggle('strip', g > 0);
+  if (SCR.key && SCR.key !== k) { SCR.key = k; scrRefit(); }
+  SCR.key = k;
+  if (SCR.tries && g) SCR.res = `ran, still ${g} short`;
+  else if (/short/.test(SCR.res) || (SCR.tries && !SCR.res)) SCR.res = performance.now() - SCR.last < 1600 ? 'ran, worked' : 'ran, no help; right again since'; // a rotation may have done it: no credit
+  const s = $('scrInf'); if (s) s.textContent = scrInfo();
+  return g;
+}
+function scrRun(at) { // a new run replaces one still going, so they never pile up
+  if (!scrOn()) return;
+  SCR.T.forEach(clearTimeout); SCR.runs++;
+  SCR.T = at.map(ms => setTimeout(() => {
+    if (document.hidden || !scrSee() || SCR.touch) return; // never under a finger: the next check tries again
+    SCR.tries++; SCR.last = performance.now(); scrNudge(); scrSee();
+  }, ms));
+}
+function scrInfo() {
+  const i = gaInsets(), v = window.visualViewport;
+  return `Screen info: inner ${innerWidth}×${innerHeight} · visual ${v ? Math.round(v.height) : '?'} · screen ${screen.width}×${screen.height} · ${scrLand() ? 'landscape' : 'portrait'} · safe area T${i.t} R${i.r} B${i.b} L${i.l} · correction ${!scrOn() ? 'off (Home Screen app only)' : SCR.res ? `${SCR.res} (${SCR.tries}×)` : scrGap() ? `waiting, ${scrGap()} short` : 'not needed'}`;
+}
+for (const [t, on] of [['touchstart', true], ['touchend', false], ['touchcancel', false]]) window.addEventListener(t, e => { SCR.touch = on || (e.touches && e.touches.length > 0); }, { capture: true, passive: true });
+window.addEventListener('resize', () => { if (scrOn() && SCR.key) scrSee(); }); // iOS put it right itself, or a rotation: no try from here, so it can't loop
+window.addEventListener('pageshow', () => scrRun(SCR.at));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) scrRun(SCR.at); else SCR.T.forEach(clearTimeout); });
+window.addEventListener('orientationchange', () => { SCR.last = -1e9; scrRun(SCR.turn); });
+if (scrOn()) scrSee();
+scrRun(SCR.at); // launch
 </script>
 </body>
 </html>

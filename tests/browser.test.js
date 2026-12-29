@@ -19,15 +19,16 @@ test('title screen: name and version', { skip }, async () => {
   await page.close();
 });
 
-test('title image: shows first, covers the screen uncropped-centered, tap goes to the main menu', { skip }, async () => {
+test('title image: shows first, covers the screen, tap goes to the main menu', { skip }, async () => {
   for (const dev of [PHONE, { width: 396, height: 858, insets: { top: 59, bottom: 34, left: 0, right: 0 } }]) { // landscape and portrait
     const { page, errors } = await openPage(browser, dev, { title: true, menu: 'main' });
-    await page.waitForFunction(() => { const i = new Image(); i.src = 'assets/title-screen.jpg'; return i.decode().then(() => i.naturalWidth > 0, () => false); });
+    await page.waitForFunction(() => { const i = new Image(); i.src = `assets/title-${innerWidth > innerHeight ? 'wide' : 'tall'}-clean.jpg`; return i.decode().then(() => i.naturalWidth > 0, () => false); });
     const r = await page.evaluate(() => { const t = $('title'), cs = getComputedStyle(t), b = t.getBoundingClientRect(), hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
       return { size: cs.backgroundSize, pos: cs.backgroundPosition, img: cs.backgroundImage, w: b.width, h: b.height, top: hit === t || t.contains(hit), text: t.textContent, anim: getComputedStyle(t.querySelector('b')).animationName }; });
-    assert.strictEqual(r.size, 'cover');
-    assert.strictEqual(r.pos, dev.height > dev.width ? '82% 50%' : '50% 50%', 'portrait centers the fallen soldier by the rock');
-    assert.match(r.img, /assets\/title-screen\.jpg/);
+    const tall = dev.height > dev.width;
+    assert.strictEqual(r.size, tall ? 'auto, cover' : 'cover');
+    assert.strictEqual(r.pos, tall ? '0% 0%, 50% 62%' : '50% 50%', 'v3.31: placed for the Marine (tests/screen-ui.test.js)');
+    assert.match(r.img, tall ? /assets\/title-tall-clean\.jpg/ : /assets\/title-wide-clean\.jpg/); // v3.31
     assert.deepStrictEqual([r.w, r.h], [dev.width, dev.height]);
     assert.ok(r.top, 'title screen is on top of the menu');
     assert.strictEqual(r.text, 'Extinction EventTAP TO PLAY' + await page.evaluate(() => 'v' + VERSION)); // v3.00 (batch 6j): the version in the corner
