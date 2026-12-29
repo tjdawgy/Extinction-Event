@@ -35,7 +35,7 @@ the player's saved loadout is never read or changed.
 
 | Who | Armour | Colours | Known by |
 |---|---|---|---|
-| Malachi Crowe (`crowe()`) | Veteran, Veteran, Line, Veteran, Line, Pathfinder | Gunmetal, Black, Dark red, Gold | a gunslinger: wide brim, red scarf, torn black cape. His LEFT forearm is a plain dark cloth sleeve, no armour |
+| Malachi Crowe (`crowe()`) | Veteran, Veteran, Line, Veteran, Line, Pathfinder | Gunmetal, Black, Dark red, Gold | a gunslinger: wide brim, red scarf, torn black cape. Full armour on BOTH arms, plates over hands and fingers (GA v0.28). His left arm is bare only in "Stitches", where it is sewn |
 | Dunn (`dunn()`) | full Breacher | Dark red, Black, Bone, Orange | the widest, boxiest shape |
 | Petrova (`petrova()`) | full Pathfinder | Black, Dark red, Bone, Red | hood, cloak, thin aerial |
 | The guard (`guard()`) | full Line | Black, Dark red, Bone, Pale blue | dusty and plain, stands still, rifle across the waist |
@@ -117,14 +117,29 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
 - `node dev/sleevetest.js [folder]`: shot 7 of "The Lunch", every tenth of a second: nothing of the next man's arms, hands or sleeve inside his body (15 s).
 - `node dev/sceneperf.js`: what each cut costs beside a late wave.
 
-## Mission 1, "The Clinic" (GA v0.27)
+## "Stitches", the closing scene (GA v0.28)
+35 seconds, 5 shots, `stitches.js`, right after the mission's cut to black and with "Watch ending" on the Campaign screen (once the mission is finished).
+
+| Shot | s | What |
+|---|---|---|
+| 1 | 7 | Close: Gideon's scarred hands sew a cut on an arm without a scar. Nobody mentions it |
+| 2 | 9 | From behind Crowe, on the bed, helmet beside him. "That all of them?" "Yeah." More blood on the coat, one cracked lens |
+| 3 | 5 | Gideon looks a moment too long, then goes back to the thread |
+| 4 | 8 | The lobby: the line forms again, someone mops, the woman from the desk steps over the glass |
+| 5 | 6 | The sleeve comes down over the stitches, the hand takes the helmet |
+
+- Crowe's head without the helmet is `C.bareHead` (gideon.js): built for the back only. Never move a camera round to its front.
+- `Gideon.face(smile, chew, grave)`: `grave` is new. The first two never showed before v0.28 (a wrong argument); they show only for a Gideon with `g.live=1`. "The Lunch" leaves it off, so it looks as it was approved; `g.live=1` in lunch.js would give him the almost-smile.
+- `node dev/stitchshots.js [folder] [s4_3.5 ...]` pictures, `node dev/stitchtest.js` Pause, Resume and Skip in every shot, "Watch ending", and that the head is only ever seen from behind.
+
+## Mission 1, "The Clinic" (GA v0.27, reworked in v0.28)
 It plays after "The Lunch" and from the Campaign screen: Play (the first time with both scenes), Continue and Start over once a checkpoint is saved, Watch opening, a check mark when finished.
 Three files in `campaign/r7/`, loaded only for it:
 
 | File | What is in it |
 |---|---|
 | `folk.js` | the people: `fig(look)`, one mesh each; the rebels' ten looks (`REB`) and the old man, the civilians (`CIV`), Gideon, Dunn, Petrova; the poses (`P`) and what is held (`THINGS`) |
-| `clinicset.js` | what changes in the building, `SETS`: `b` (the chain on Stair C, the bags on the table), `attack`, `bay` (the truck), `late` (desk, party, photo), `red` (the cold room); smoke; first-aid boxes |
+| `clinicset.js` | what changes in the building, `SETS`: `b` (the chain on Stair C, the bags on the table), `attack`, `bay` (the truck), `late` (desk, party, photo), `red` (the cold room); small fires, sparks, ash; first-aid boxes |
 | `mission.js` | the story. "who and where" at the top holds every person's place; `STAGES` is the story in order, one per checkpoint; `RB` the rebels' numbers |
 
 Places are the plan's metres (x 0-75, z 0-42) and a floor (0-2). In `STAGES`, `yield 2` waits two seconds and `yield()=>x` waits for x.
@@ -133,8 +148,15 @@ Places are the plan's metres (x 0-75, z 0-42) and a floor (0-2). In `STAGES`, `y
 - **Rebels**: `RB.hp` 46 (farmhand) and `hpR` 58 (rifleman): three pistol shots or one to the head. A rifleman raises the gun `RA` 0.95 s before each shot, ducks now and then (`duck`) and reloads in the open after five. They are not in the game's list of enemies (`E`).
 - **Civilians**: `DAY` (the ordinary day), `HIDE` (19 hiding spots). A bullet that meets one ends the mission; the touch help never picks a line with one on it.
 - **The hostage**: `HOST`; `poseHost` keeps his head beside hers. `dev/m1test.js edge` checks her, him, waiting and walking.
-- **The closing scene** (next build): the marked line in `ending()`, "the closing scene of the next build goes here", before the end card.
+- **The walk**: Gideon takes a box and leads: the player's speed, about 3 m ahead, waits and looks back when the player falls behind, never stops in a door or on a stair. People nod to him and look away from Crowe.
+- **The marker**: stands on a real place (a door, the foot of a stair, a room) and jumps to the next when that is reached. Small, with metres, faint near the crosshair. In the walk only after 8 s of standing still or going the wrong way.
+- **The front doors**: rebels hold them for the patients and one carries an old woman. "Go on. Get out." They leave with them and shoot only if shot at; then the fight starts.
+- **The lobby**: 21 rebels in three pushes of seven, at most 10 alive. Dunn (heavy shotgun) takes the middle, Petrova (marksman rifle) a side. They get 6 to 8 of the 21 (`share()` steers it; it counts from the first push).
+- **The way back**: 11 rebels in short close fights, with an alarm, dripping, crying and far gunfire between them.
+- **No smoke**: every version of flat puffs under the ceiling still read as blobs, so there are small fires, sparks and drifting ash.
+- **Falls**: a body lies along a stair or slides to a flat floor (`dev/m1bodies.js`).
+- **The ending**: control ends at about 4 m, the shot comes 3 s later, 2 s more, black, "Stitches", the end card. Times are at the top of `ending()`.
 - `ph` in the save says whether the player looked at the opening day photo.
 - The words on screen are only the script's. Never say or show that Gideon and Crowe are related, and never show Crowe's face.
 
-Check with `node dev/m1test.js all` (about a minute), `dev/m1perf.js`, and look at `node dev/m1shots.js <folder>`. The last run's pictures are in `ground-assault/shots/m1-*.png`.
+Check with `node dev/m1test.js all` (about a minute), `dev/m1perf.js`, and look at `node dev/m1shots.js <folder>` and `node dev/m1new.js <folder>`. The last run's pictures are in `ground-assault/screenshots/m1-*.png`.

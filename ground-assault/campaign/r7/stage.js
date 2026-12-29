@@ -227,7 +227,7 @@ const el=(c,p,t)=>{const e=document.createElement(t||'div');if(c)e.className=c;i
 C.play=(G,name,done)=>{const T=G.THREE,def=C.scenes[name];if(!document.getElementById('cmpS')){const s=document.createElement('style');s.id='cmpS';s.textContent=CSS;document.head.appendChild(s)}
  const D=el('',document.body);D.id='cmp';let R,over=false;
  try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){D.remove();done(e);return null}
- D.appendChild(R.domElement);const bk=el('bk',D),bt=el('bt',D),bb=el('bb',D),sb=el('sb',bb),tt=el('tt',D),ld=el('ld',D),ct=el('ct',D),pa=el('pa',ct,'button'),sk=el('sk',ct,'button');pa.textContent='Pause';sk.textContent='Skip';ld.textContent='Loading';R.autoClear=true;R.setClearColor(0,1);
+ D.appendChild(R.domElement);const bk=el('bk',D),bt=el('bt',D),bb=el('bb',D),sb=el('sb',bb),tt=el('tt',D),ld=el('ld',D),ct=el('ct',D),pa=el('pa',ct,'button'),sk=el('sk',ct,'button');pa.textContent='Pause';sk.textContent='Skip';ld.textContent='Loading';if(name==='stitches')ld.style.animationDelay='4s';R.autoClear=true;R.setClearColor(0,1);
  const S=C.stage(G);S.snd=C.sound(G.AC(),G.out());const cam=S.cam,U=S.U;let W=1,H=1,ph=1,dpr=Math.min(devicePixelRatio||1,2);
  const size=()=>{W=innerWidth||844;H=innerHeight||390;  const t=Math.round(H*.095),low=Math.round(Math.max(H*.15,40+(parseFloat(getComputedStyle(pad).paddingBottom)||0)));ph=H-t-low;bt.style.height=t+'px';bb.style.height=low+'px';bb.style.paddingTop=Math.round((low-(parseFloat(getComputedStyle(pad).paddingBottom)||0)-22)/2)+'px';bb.style.boxSizing='border-box';
   R.setPixelRatio(dpr);R.setSize(W,ph);R.domElement.style.top=t+'px';cam.aspect=W/ph;dirty=1};

@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.27**
+Version: **GA v0.28**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -1396,6 +1396,8 @@ reports zero safe areas. Only messages from the parent window and our origin are
 - `three.min.js` — three.js r128, bundled locally.
 - `campaign/` — story scenes, loaded only when opened (GA v0.22, CAMPAIGN.md); `dev/scenetest.js`, `sceneshots.js`, `sceneperf.js` check them.
 - `screenshots/` — headless-browser screenshots.
+- `dev/` GA v0.28: `m1new.js <folder> [doors,floor,lobby,back,smoke,ending] [dsf]` (pictures of the new moments), `m1walk.js [folder]` (the walk: how far ahead Gideon is, when the marker shows), `m1arms.js` (Crowe's arms),
+  `m1bodies.js` (hundreds of falls on every floor and stair, how deep), `m1sleeve.js` (the old man's arms, every tenth of a second), `m1seats.js` (what is under everyone who sits or lies), `m1spots.js`, `stitchshots.js`, `stitchtest.js` (the closing scene).
 - `dev/` GA v0.27.1: `opentest.js [map]` (every start with every saved map and faction; run it after any change to what runs while the page starts).
 - `dev/` GA v0.27: `m1bot.js` (plays the mission), `m1test.js` (bot | cps | edge | all), `m1shots.js` (pictures of every moment), `m1perf.js` (draw calls and step time).
 - `dev/` GA v0.26: `clinictest.js` (rooms, flow, held, roam, glass, blackout, seen), `clinicshots.js`, `clinicpvs.js` (which zones see which); see The Clinic.
@@ -1588,7 +1590,7 @@ the Bloomhost.
 
 ## Campaign (GA v0.22 to v0.25)
 The Campaign screen and its story scenes; style, characters, pause and how to change a shot are in **CAMPAIGN.md**. The RTS main menu's Campaign button opens `#camp` ("Campaign 1: Mars", `campShow`)
-through the same frame as Solo Op; Solo Op itself has no button for it. "Watch opening" plays "The Pipeline" (99 s, `cmpOpen`) and straight after it "The Lunch" (82 s, `X.add`; built while the first plays). Their files (`campaign/r6/`, folder name in `CMPV`: a new one for
+through the same frame as Solo Op; Solo Op itself has no button for it. "Watch opening" plays "The Pipeline" (99 s, `cmpOpen`) and straight after it "The Lunch" (82 s, `X.add`; built while the first plays). Their files (`campaign/r7/`, folder name in `CMPV`: a new one for
 every change) load on the first tap, never with the page. While the screen is up (`CMPS`) `frame()` does nothing; while a scene plays, `SCN` is set: `frame()` runs only the scene, `musicTick` plays
 nothing, and the parent gets `match-start` and `match-end`. Saves, loadout, maps and caches are not touched.
 
@@ -1599,7 +1601,7 @@ desert 129/191 → 128/188, drive 126/189 → 125/188, valve 130/165 and 177/231
 leave 158/211 and 190/242 → 115/185 and 135/223, ridge 117/181 → 117/181, line 119/340 → 117/331.
 "The Lunch" (v0.24; the rule: none above "line", 118/333 now): walk 105/261, hall 131/262, arm 73/141, door 117/277, dust and back 47/171, next 69/136 and 121/274, table 89/288, face 41/227, window 64/258.
 v0.25, the most at any moment of a shot (the rule: none above 136 calls, "valve", or 338 thousand triangles, "line"): walk 135/257, hall 131/274, arm 75/152, door 134/266, dust and back 47/172, next 123/288, table 89/300, face 45/251, window 85/307.
-The hall (`campaign/r6/hall.js`) is a file of its own for the playable hospital map.
+The hall (`campaign/r7/hall.js`) is a file of its own for the playable hospital map.
 
 
 ## Missions (GA v0.27)
@@ -1608,7 +1610,12 @@ waves, `shoot` (the player's bullets), `died`, `quit`, `slot`, `clamp` (after th
 (look speed). `msnPrep` loads and builds everything a few milliseconds a frame behind the scenes, `msnGo(checkpoint)` starts it, `msnEnd` goes back to the Campaign screen, `msnG` is what the
 mission's files may use. Progress is `localStorage` `ga-camp` = `{m1:{cp,done,over,seen,t,best,ph,...}}` (`ph` 1: the player looked at the opening day photo). Everything about the mission itself is in CAMPAIGN.md.
 
+GA v0.28, what it costs (`node dev/m1perf.js`, at most, draw calls / thousand triangles / step ms at the 95th percentile): walk 84/227/1.8, attack 66/96/1.5, second floor 95/145/1.3, lobby 118/224/1.8, after 127/233/1.4, way back 137/204/1.3,
+cold room 121/227/1.4. A late boss wave on The Clinic: 141 draw calls. Ten rebels at once are therefore not too heavy.
+After the last shot `msnG().sceneOver(name, then)` plays a scene over the mission (`cmpOpen(name, then, 1)`); the end card comes when it is over, skipped or could not be loaded. `quit` puts the camera's width back to 75.
+
 ## Version history
+- GA v0.28 — "The Clinic" after the owner played it: Gideon leads the walk, a marker that stands on real places, Crowe's armour on both arms everywhere, a lobby fight of 21 with Dunn and Petrova doing about a third of it, eleven rebels on the way back, the rebels at the front doors, bodies that lie on the stairs, an ending of 3 seconds, and the closing scene "Stitches" with "Watch ending". Details in CAMPAIGN.md. Solo Op itself is unchanged.
 - GA v0.27.1 — fix: with The Clinic as the saved map, Solo Op and the Campaign screen opened blank (`shotInk` ran from `showMap` before its materials existed; it now waits for the end of the start, `INKR`). `dev/opentest.js`: every map and faction saved, both screens, directly, preloaded and from the RTS's main menu, first and second launch (288 starts)
 - GA v0.27 — the campaign's first mission can be played: "The Clinic" (CAMPAIGN.md, "Mission 1"). Solo Op itself is unchanged.
 - GA v0.26 — a new map, The Clinic: the white hospital of "The Lunch", three floors, 27 rooms and halls, glass that breaks, the blackout; dark edges on the interface everywhere; `dev/clinictest.js`, `clinicshots.js`, `clinicpvs.js`. No armour set of its own; every save, record and unlock as before

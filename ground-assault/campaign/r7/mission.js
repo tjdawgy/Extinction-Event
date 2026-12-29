@@ -156,9 +156,10 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   const room=()=>{let n=0;for(const o of M.reb)if(o.mode==='up'&&!o.at)n++;return n<3||(e.mt=rnd(.7,.3),false)};
   if(e.adv){if((e.cvT=(e.cvT||0)-dt)<=0&&P.y<3)covPick(e);if(hidT>3.2&&!e.quit&&P.y<3){e.quit=1;e.spot=null;e.cvT=rnd(6,4)}
    if(e.mt<=0&&(!e.see||Math.random()<.02)&&(e.aT=(e.aT||0)-dt)<=0){e.aT=.6;const q=M.ally.find(a=>Math.random()<.7&&seesOne(e,a));if(q&&Math.random()<.6){e.at=q;e.mode='up';e.mt=RB.RA;return}}}
+  const farS=e.see>32;if(farS&&!e.adv&&e.spot){e.spot=null;e.quit=1} // he sees you from too far to shoot: he comes closer
   e.lost=e.see?0:e.lost+dt;const sp=e.spot&&e.lost<4.5&&!e.quit?e.spot:null,ds=sp?Math.hypot(sp[0]-e.x,sp[1]-e.z):0;if(e.spot&&e.lost>=4.5)e.quit=1;
   if(sp&&ds>.5&&!(e.see&&e.see<9)){const s=step(e,RB.walk*1.35,dt,sp);e.ns=s<.2?(e.ns||0)+dt:0;if(e.ns>1.5)e.spot=null;PO.rifle(e,e.t,0,{walk:e.d,run:1});if(e.see&&e.mt<=-1.6&&room()){e.mode='up';e.mt=RB.RA}return}
-  if(e.see||e.duck&&e.mt>0){face();e.kn=cl((e.kn||0)+(e.duck&&e.mt>.35?dt:-dt)*3.5,0,1);PO.rifle(e,e.t,.12,{low:.42*e.kn});if(e.mt<=.1)e.duck=0;if(e.mt<=0&&e.see&&e.see<34&&room()){e.mode='up';e.mt=RB.RA}return}
+  if(e.see&&!farS||e.duck&&e.mt>0){face();e.kn=cl((e.kn||0)+(e.duck&&e.mt>.35?dt:-dt)*3.5,0,1);PO.rifle(e,e.t,.12,{low:.42*e.kn});if(e.mt<=.1)e.duck=0;if(e.mt<=0&&e.see&&e.see<34&&room()){e.mode='up';e.mt=RB.RA}return}
   if(!sp){const v=e.adv?RB.run*.9:RB.walk;step(e,v,dt);PO.rifle(e,e.t,0,{walk:e.d,run:e.adv?1:0});return}face();PO.rifle(e,e.t,.1)}
  const FARB=23;
  const vis=e=>zoneBit(e.x,e.y,e.z);
@@ -310,7 +311,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  // 3: the lobby
  function*(fresh){if(fresh)check(3);markTo();const d=ally('dunn',47.6,30.1,0,250),p=ally('petrova',48.7,31.9,0,280);objective('Clear the lobby.');yield*doors();markTo();d.auto=p.auto=1;d.mvT=.2;p.mvT=.9;M.front=[39,36.5];SF.gun(.3);SF.scream(.5);
   // the first push: the front doors
-  yield*push('lobby1',.28);yield()=>alive()<=2;M.front=[39,29];d.mvT=p.mvT=0;yield 3.2;
+  M.dead0=M.dead||0;M.klOff=-(d.kl+p.kl)||0;yield*push('lobby1',.28);yield()=>alive()<=2;M.front=[39,29];d.mvT=p.mvT=0;yield 3.2;
   // the second: the other truck, in the ambulance bay; they come by both doors of the corridor
   SF.crash();G.shake(.9);A.set([...CPS[3].on,'bay']);go(flicker(.8));yield 1.0;M.front=[37,25.5];yield*push('lobby2',.3);yield()=>alive()<=4;yield .6;
   // the third: the front and the Tithe hall together

@@ -1,3 +1,4 @@
+// the ending and the lobby fight: dev/m1new.js; the closing scene: dev/stitchshots.js
 // Pictures of the mission's moments at 844x390: node dev/m1shots.js <folder> [names, comma separated] [pixels per point]
 const {chromium}=require('playwright'),kit=require('./kit.js'),BOT=require('./m1bot.js'),fs=require('fs');
 const HELP=`window.mk=()=>{const G=window.MG=window.MG||GA.msnG(),P=GA.P,X=x=>x-37.5,Z=z=>z-21;const q={G,P,
@@ -33,14 +34,11 @@ const S={
  '25-hostage-after':[4,q=>{host(q,9);q.M.host().shot=1;q.run(1.5)}],
  '26-empty-pistol':[4,q=>{host(q,9);q.M.host().shot=1;q.until(()=>q.M.cp===5,20);q.at(69.4,17.4,1,71.4,15.8,.1);q.run(.3)}],
  '27-red-room':[6,q=>{q.run(.3);q.at(16.4,17.2,2,14,5,1.0);q.run(.9)}],'28-red-floor':[6,q=>{q.run(.3);q.killAll();q.at(27.2,12.6,2,12,9.4,.4);q.run(.3)}],
- '29-old-man':[6,q=>{q.run(.3);q.killAll();q.run(1.4);q.at(12.2,9.9,2,7,8.7,.8);q.run(.15)}],
 };
-const E1=q=>{q.run(.3);q.killAll();q.run(1.4);q.at(9.2,10.2,2,7,8.7,.8);q.o=q.M.oldM()};
-Object.assign(S,{'30-ending-1':[6,q=>{E1(q);q.run(2.9)}],'31-ending-2':[6,q=>{E1(q);q.until(()=>q.o.dn>.44);q.run(.8)}],'32-ending-3':[6,q=>{E1(q);q.until(()=>q.o.pull===1);q.run(.7)}],'33-ending-4':[6,q=>{E1(q);q.until(()=>q.M.ally.length);q.run(2.2);q.until(()=>q.M.gunLow===0,3);q.run(.05)}],'34-ending-5':[6,q=>{E1(q);q.until(()=>q.o.fallen);q.run(2.6)}],
- '35-end-card':[6,q=>{E1(q);q.until(()=>q.M.done,40)}],'36-civilian-shot':[4,q=>{q.run(.3);q.at(44.2,5.0,0,45.5,2.3,.42);q.run(.2);q.M.shoot({dmg:22})}],'37-circle':[4,q=>{q.run(.3);q.at(44.2,5.0,0,45.5,2.3,.42);q.run(.2)}]});
+Object.assign(S,{'36-civilian-shot':[4,q=>{q.run(.3);q.at(44.2,5.0,0,45.5,2.3,.42);q.run(.2);q.M.shoot({dmg:22})}],'37-circle':[4,q=>{q.run(.3);q.at(44.2,5.0,0,45.5,2.3,.42);q.run(.2)}]});
 Object.assign(S,{'40-bodies':[2,q=>{q.run(.3);q.at(63,17.4,1,57,17.4,1);q.run(.6);const E=q.M.reb.filter(e=>e.hp>0);q.at(E[0].x+37.5+3,E[0].z+21+.6,1,E[0].x+37.5,E[0].z+21,1);for(const e of E){const h=e.head();q.P.yaw=Math.atan2(-(h.x-q.P.x),-(h.z-q.P.z));q.P.pitch=Math.atan2(h.y-q.P.y-1.6,Math.hypot(h.x-q.P.x,h.z-q.P.z));for(let i=0;i<8;i++){GA.step(1,1/60);q.M.shoot({dmg:22})}}q.run(1.4);q.at(E[0].x+37.5+3,E[0].z+21+.6,1,E[0].x+37.5,E[0].z+21,.2)}],'41-lobby-fight':[3,q=>{q.at(34.4,33,0,25,31,1.2);q.run(3.6)}],'42-lobby-fight2':[3,q=>{q.at(38,28,0,28,33,1.2);q.run(6)}],'43-six-rebels':[3,q=>{q.run(.2);q.killAll();q.run(.1);const F=q.M.F,K=['cap','miner','wrap','weld','plate','hood'];q.at(13,30.4,0,13,26,1.05);K.forEach((k,i)=>{const f=F.fig(k),g=['rifle','pipe','rifle','shovel','rifle','pipe'][i];f.hold(g);f.put(11-37.5+i*.82,0,27.2-21+Math.abs(i-2.5)*.12,.1*(2.5-i));F.P[g==='rifle'?'rifle':'club'](f,i,i===2?1:i===3?.3:0);f.pose()});GA.gun.visible=false;q.run(.04);GA.gun.visible=false}]});
 const HOST=`window.host=(q,d)=>{q.run(.1);q.at(46.5,17.6,1,60,17.6);q.until(()=>{q.killAll();if(q.P.x<20)q.at(39.4,22.6,1,45,18);return q.M.host()},3)||(q.at(39,31.5,.6,39,24),q.run(.3),q.at(39,23.8,1,44,18),q.run(.6),q.killAll(),q.run(1.6),q.at(44.6,18,1,50,18),q.run(.3),q.at(46.2,18,1,50,18),q.until(()=>{q.killAll();return q.M.host()},12));const h=q.M.host();q.at(72-Math.sqrt(d*d-1.7*1.7),17.4,1,72,15.7,1.5);q.run(1.2)}`;
-(async()=>{const out=process.argv[2],only=(process.argv[3]||'').split(',').filter(Boolean),dsf=+process.argv[4]||1;fs.mkdirSync(out,{recursive:true});const b=await kit.chromium.launch();const {page:p,errs}=await kit.open(b,{dsf});await p.evaluate(HELP);await p.evaluate('window.E1='+E1);await p.evaluate(HOST);await p.evaluate(BOT);
+(async()=>{const out=process.argv[2],only=(process.argv[3]||'').split(',').filter(Boolean),dsf=+process.argv[4]||1;fs.mkdirSync(out,{recursive:true});const b=await kit.chromium.launch();const {page:p,errs}=await kit.open(b,{dsf});await p.evaluate(HELP);await p.evaluate(HOST);await p.evaluate(BOT);
  await p.evaluate(()=>GA.msnGo(0));await p.waitForFunction(()=>GA.MSN,null,{timeout:60000});
  for(const k in S){if(only.length&&!only.some(o=>k.startsWith(o)))continue;const [cp,f]=S[k];try{await p.evaluate(([cp,f])=>{const q=mk();q.M.start(cp);(0,eval)('('+f+')')(q);q.G.state('paused')},[cp,f.toString()]);await p.waitForTimeout(220);await p.screenshot({path:out+'/'+k+'.png'})}catch(e){console.log(k,String(e).slice(0,300))}}
  console.log(errs.slice(0,4));process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
