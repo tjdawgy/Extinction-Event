@@ -19,6 +19,15 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* The battlefield fills the whole screen, including the strip behind the viewer's top bar */
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}
 #app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;pointer-events:none;padding:0 calc(env(safe-area-inset-right,0px) + 6px) 0 calc(env(safe-area-inset-left,0px) + 6px)}
+/* v3.32: iOS keeps a Home Screen page short while its document is no taller than that short page, so the document asks for more (data-fix, set in
+   the head on those phones only). A: the full screen height. B: the page plus the status bar, with hidden overflow on the layers. C: both.
+   In all three the document is an empty sheet and every layer is fixed over it, so nothing on the screen can move with it. */
+html[data-fix]{padding:0;overscroll-behavior:none;touch-action:none} html[data-fix] body{touch-action:none}
+html[data-fix] #app{position:fixed;inset:0;height:auto;overflow:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html[data-fix="A"],html[data-fix="A"] body,html[data-fix="C"],html[data-fix="C"] body{height:100vh}
+html[data-fix="B"],html[data-fix="C"]{min-height:calc(100% + env(safe-area-inset-top,0px));overflow:visible}
+html[data-fix="B"] body,html[data-fix="C"] body{overflow:visible}
+html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-behavior:contain}
 #hud,#panel,#bp{pointer-events:auto}
 /* The top bar sits just below the viewer's own strip: that strip swallows taps, so nothing interactive goes there */
 #hud{position:fixed;z-index:2;top:calc(env(safe-area-inset-top,0px) + 3px);
@@ -518,3 +527,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #gaFrame.on{opacity:1;pointer-events:auto} #gaFrame.pre{visibility:hidden} /* v3.26: .pre = loaded early, not opened yet */
 .box .scrinf{max-width:none;margin:4px 0 0;font-size:9.5px;line-height:1.25;color:var(--muted);font-variant-numeric:tabular-nums} /* v3.31: Settings, Screen info */
 @media (max-height:400px){.box .scrinf{position:fixed;left:calc(env(safe-area-inset-left,0px) + 16px);right:calc(env(safe-area-inset-right,0px) + 16px);bottom:4px;margin:0;font-size:9px;text-align:center;pointer-events:none}} /* a short screen: under the box, so Settings still fits without scrolling */
+/* v3.32: Settings on an iPhone's Home Screen app: Screen fix beside Screen info; on a short screen both sit under the box */
+.scrrow{display:flex;align-items:center;gap:8px;margin-top:6px}.scrrow .lbl{color:var(--muted);font-size:12px;white-space:nowrap}.scrrow .seg button{height:26px;min-width:32px;font-size:12px}.scrrow>div:last-child{min-width:0;flex:1}.scrrow b{font-size:11px}.scrrow .scrinf{margin:0}
+@media (max-width:560px){.scrrow{flex-wrap:wrap}.scrrow>div:last-child{flex:1 1 100%}}
+@media (max-height:440px){.box .scrrow{margin-top:2px}.box .scrrow .scrinf{position:static;text-align:left}}

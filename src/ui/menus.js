@@ -56,8 +56,8 @@ function showSettings(back) {
         ${live ? '' : '<p class="anote">Battle songs (and Skip) play in matches and the Test Range.</p>'}
       </div>
     </div>
-    <p class="scrinf" id="scrInf">${scrInfo()}</p>`);
-  $('box').classList.add('settings');
+    ${scrRow()}`);
+  $('box').classList.add('settings'); scrWire();
   for (const [k, tog] of [['master'], ['music', 'musicOn'], ['sfx', 'sfxOn']]) {
     const s = $('s_' + k);
     s.addEventListener('input', () => { const v = +s.value / 100; s.style.setProperty('--p', s.value + '%'); $('n_' + k).textContent = pct(v); audSet({ [k]: v }); });

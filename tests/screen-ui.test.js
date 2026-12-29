@@ -1,6 +1,6 @@
 // v3.31: the title pictures, and the iPhone's short page (src/ui/screen.js, WebKit bugs 336512 and 313800) with faked sizes: a phone that
-// says it is an iPhone in the Home Screen app, a page 59 points shorter than its screen. iOS's own answer can't be tested here: `heal`
-// plays it (the page grows to the full height after the n-th try). Screenshots title31-*.png (docs/screenshots with EE_DOC_SHOTS=1).
+// says it is an iPhone in the Home Screen app, a page 59 points shorter than its screen. iOS's own answer can't be tested here: the test
+// plays it (the page grows to the full height). v3.32: the document taller than the page (Screen fix A, B, C, Off). Screenshots title31-*.png (docs/screenshots with EE_DOC_SHOTS=1).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -20,7 +20,11 @@ const dev = (width, height, insets = height > width ? TALL : WIDE) => ({ width, 
 const iphone = (w, h, app = true) => `(() => { const g = (o, k, v) => Object.defineProperty(o, k, { get: () => v, configurable: true });
   g(Navigator.prototype, 'userAgent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)'); g(Navigator.prototype, 'standalone', ${app});
   g(Screen.prototype, 'width', ${w}); g(Screen.prototype, 'height', ${h}); })();`;
-const info = page => page.evaluate(() => ({ strip: document.documentElement.classList.contains('strip'), gap: scrGap(), tries: SCR.tries, res: SCR.res, txt: scrInfo(), h: innerHeight }));
+const info = page => page.evaluate(() => ({ strip: document.documentElement.classList.contains('strip'), gap: scrGap(), fix: document.documentElement.dataset.fix || 'Off', on: SCRF.on, txt: scrInfo(), h: innerHeight, doc: document.documentElement.offsetHeight }));
+const saved = v => `localStorage.setItem('extinctionEvent.screenFix', '${v}');`;
+// a finger dragged across the page, as real touch events
+async function dragger(page) { const cdp = await page.context().newCDPSession(page), T = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  return async (x, y, dx, dy) => { await T('touchStart', x, y); for (let i = 1; i <= 10; i++) { await T('touchMove', x + dx * i / 10, y + dy * i / 10); await page.waitForTimeout(16); } await T('touchEnd'); await page.waitForTimeout(150); }; }
 
 const LOOK = [[667, 375], [844, 390], [932, 430], [430, 932], [1024, 768], [768, 1024], [1000, 900], [720, 760], [360, 800], [1000, 400]];
 test('title: the right picture alone, the text in place, the Marine\'s head in view and uncovered on every shape', { skip }, async () => {
@@ -52,38 +56,57 @@ test('title: the right picture alone, the text in place, the Marine\'s head in v
   }
 });
 
-test('short page: tries, stops, stays quiet; works when iOS answers; nothing runs outside the Home Screen app', { skip }, async () => {
-  for (const [w, h] of [[430, 873], [932, 371]]) { // iOS never answers
-    const { page, errors } = await openPage(browser, dev(w, h), { title: true, menu: 'main', init: iphone(430, 932) });
-    await page.waitForTimeout(3600);
-    const a = await info(page); assert.ok(a.strip && a.gap === 59 && a.res === 'ran, still 59 short' && a.tries >= 3 && a.tries <= 12, JSON.stringify(a));
-    await page.waitForTimeout(1500); assert.strictEqual((await info(page)).tries, a.tries, 'the tries stop');
+test('screen fix: C at first, set before the first paint, a taller document, nowhere but the Home Screen app', { skip }, async () => {
+  for (const v of ['', 'A', 'B', 'C', 'Off', 'junk']) for (const [w, h] of [[430, 873], [932, 371]]) {
+    const { page, errors } = await openPage(browser, dev(w, h), { title: true, menu: 'main', init: iphone(430, 932) + (v ? saved(v) : '') + "document.addEventListener('DOMContentLoaded', () => { window.early = document.documentElement.dataset.fix; }); new MutationObserver((m, o) => { if (document.body) { window.atBody = document.documentElement.dataset.fix; o.disconnect(); } }).observe(document, { childList: true, subtree: true });" });
+    const a = await info(page), want = /^[ABC]$|Off/.test(v) ? v : 'C', L = `${v} ${w} ${JSON.stringify(a)}`;
+    assert.ok(a.strip && a.gap === 59 && a.fix === want, L); assert.ok(a.txt.endsWith(`screen fix ${want}, still 59 short`), L);
+    assert.strictEqual(await page.evaluate(() => window.atBody || 'Off'), want, 'there when <body> begins');
+    if (/[BC]/.test(want) && h > w) assert.strictEqual(a.doc, 932, 'the document asks for the whole screen ' + L); // (A: iOS alone says what 100vh is there)
+    // everything as without the fix: the same places on the screen
+    const at = () => page.evaluate(() => ['cv', 'app', 'hud', 'field', 'panel', 'title', 'ov', 'box'].map(k => { const b = $(k).getBoundingClientRect(); return [k, b.left, b.top, b.width, b.height].map(x => typeof x === 'number' ? Math.round(x) : x).join(); }).filter(t => !t.startsWith('app')).join(' '));
+    const x = await at(); await page.evaluate(() => { document.documentElement.removeAttribute('data-fix'); }); assert.strictEqual(x, await at(), 'the layout is the same');
     assert.deepStrictEqual(errors, []); await page.close();
   }
-  const { page } = await openPage(browser, dev(430, 873), { menu: 'main', init: iphone(430, 932) }); // it answers the next try
-  const before = (await info(page)).tries;
-  await page.waitForFunction(n => SCR.tries > n, before); await page.setViewportSize({ width: 430, height: 932 }); await page.waitForTimeout(300);
-  let s = await info(page); assert.ok(!s.strip && s.gap === 0 && s.res === 'ran, worked', JSON.stringify(s));
-  const n = s.tries; await page.waitForTimeout(3200); assert.strictEqual((await info(page)).tries, n, 'right: no more tries');
-  // short again after coming back to the app: a new run; put right by a rotation: no credit for the correction
-  await page.setViewportSize({ width: 430, height: 873 }); await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow'))); await page.waitForTimeout(400);
-  s = await info(page); assert.ok(s.strip && s.tries > n, 'pageshow runs it ' + JSON.stringify(s));
-  await page.setViewportSize({ width: 932, height: 430 }); await page.evaluate(() => window.dispatchEvent(new Event('orientationchange'))); await page.waitForTimeout(400);
-  s = await info(page); assert.ok(!s.strip && s.gap === 0, 'landscape read against the unswapped screen ' + JSON.stringify(s)); await page.close();
-  for (const [init, w, h] of [[iphone(430, 932, false), 430, 780], [null, 844, 390], [iphone(430, 932), 430, 932], [iphone(1024, 1366), 700, 1300]]) { // Safari, a desktop, a page that is right, an iPad window
-    const { page: p } = await openPage(browser, dev(w, h), { menu: 'main', init }); await p.waitForTimeout(700);
-    const q = await info(p); assert.ok(!q.strip && q.tries === 0, JSON.stringify(q)); await p.close();
+  for (const [init, w, h, on] of [[iphone(430, 932, false), 430, 780], [null, 844, 390], [iphone(1024, 1366), 700, 1300, true]]) { // Safari, a desktop, an iPad window
+    const { page } = await openPage(browser, dev(w, h), { menu: 'main', init }); await page.click('#bSettings', { force: true }).catch(() => {}); await page.evaluate(() => showSettings(showStart));
+    const q = await info(page); assert.ok(!q.strip && q.on === !!on && q.fix === (on ? 'C' : 'Off'), JSON.stringify(q)); assert.strictEqual(await page.evaluate(() => !!$('t_scr')), !!on, 'Screen fix only there'); await page.close();
   }
 });
 
-test('a match: a try changes nothing in it, and a corrected size refits the battlefield, the minimap and Solo Op', { skip }, async () => {
+test('screen fix: when iOS grows the page the fade goes and the title fits; it never scrolls; lists still do', { skip }, async () => {
+  for (const v of ['A', 'B', 'C']) for (const [w, h] of [[430, 932], [932, 430]]) {
+    const { page, errors } = await openPage(browser, dev(w, h - 59, h > w ? TALL : WIDE), { title: true, menu: 'main', init: iphone(430, 932) + saved(v) });
+    assert.ok((await info(page)).strip); await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(300);
+    const s = await info(page), t = await page.evaluate(() => [$('title').getBoundingClientRect().height, getComputedStyle($('title'), '::after').content, cv.getBoundingClientRect().height, V.ch]);
+    assert.ok(!s.strip && /was 59 short, full after \d+\.\d s$/.test(s.txt), JSON.stringify(s)); assert.deepStrictEqual(t, [h, 'none', h, h]);
+    const drag = await dragger(page);
+    const still = async m => { const r = await page.evaluate(() => [scrollX, scrollY, document.body.scrollTop, $('cv').getBoundingClientRect().top]); assert.deepStrictEqual(r, [0, 0, 0, 0], `${v} ${w} ${m}`); };
+    await drag(w / 2, h / 2, 0, -200); await still('a drag on the title'); await page.mouse.move(w / 2, h / 2); await page.mouse.wheel(0, 200); await page.waitForTimeout(150); await still('a wheel');
+    await page.evaluate(() => { scrollTo(0, 50); }); await page.waitForTimeout(100); await still('a jump');
+    await page.evaluate(() => { $('title').remove(); $('rotate').remove(); openCodex('stats'); }); await page.waitForTimeout(200);
+    await page.evaluate(() => { openCodex('lastfist'); }); await page.waitForTimeout(200);
+    await drag(w / 2, h * 0.7, 0, -200); const c = await page.evaluate(() => $('cxBody').scrollTop); assert.ok(c > 100, `${v} ${w}: the Codex scrolls (${c})`); await still('the Codex list');
+    await page.evaluate(() => { $('cxBody').scrollTop = 1e6; }); await drag(w / 2, h * 0.7, 0, -200); await still('past the end of the list');
+    assert.deepStrictEqual(errors, []); await page.close();
+  }
+});
+
+test('screen fix: the same finger does scroll a taller page that has neither the touch rules nor the guard (so the check above means something)', { skip }, async () => {
+  const { page } = await openPage(browser, dev(430, 932), { menu: 'main', init: iphone(430, 932) + saved('Off') });
+  await page.addStyleTag({ content: 'html{min-height:calc(100% + 59px)}html,body{overflow:visible!important}' });
+  await page.evaluate(() => { $('ov').remove(); $('rotate').remove(); $('cv').remove(); $('app').remove(); }); await (await dragger(page))(215, 700, 0, -200);
+  assert.ok(await page.evaluate(() => scrollY) > 20); await page.close();
+});
+
+test('a match, the minimap and Solo Op refit when the page grows', { skip }, async () => {
   const { page, errors } = await openPage(browser, dev(932, 371), { init: iphone(430, 932) });
   await page.click('#bPlay'); await page.click('#bMapGo'); await page.waitForTimeout(3300);
-  const r = await page.evaluate(() => { const c = $('cards'); c.scrollLeft = 40; const f = () => [c.scrollLeft, game.t, running, paused, cv.width, cv.height, mm.width, cam.x, V.fb].join(), a = f(); scrNudge(); return [a, f(), $('app').style.display, document.body.style.display]; });
-  assert.strictEqual(r[0], r[1], 'the match is as it was'); assert.deepStrictEqual(r.slice(2), ['', '']);
   await page.setViewportSize({ width: 932, height: 430 }); await page.waitForTimeout(400);
   const m = await page.evaluate(() => ({ ch: V.ch, cv: cv.height / V.dpr, panel: $('panel').getBoundingClientRect().bottom, mm: Math.abs(mm.width / V.dpr - mm.getBoundingClientRect().width) < 1, running, paused, strip: document.documentElement.classList.contains('strip') }));
   assert.ok(m.ch === 430 && m.cv === 430 && m.panel > 400 && m.mm && m.running && !m.paused && !m.strip, JSON.stringify(m));
+  const c = await page.evaluate(() => { const c = $('cards'); return c.scrollWidth > c.clientWidth; });
+  if (c) { const b = await page.locator('#cards').boundingBox(); await (await dragger(page))(b.x + b.width * 0.7, b.y + b.height / 2, -120, 0); assert.ok(await page.evaluate(() => $('cards').scrollLeft > 20), 'the cards scroll'); }
   await page.close();
   const { page: q, errors: e2 } = await openPage(browser, dev(932, 371), { menu: 'main', init: iphone(430, 932) });
   await q.route('**/ground-assault/**', x => x.fulfill({ contentType: 'text/html', body: "<body><script>window.sz=0;window.ins=0;addEventListener('resize',()=>sz=innerHeight);addEventListener('message',e=>{if(e.data.ga==='insets')ins++});parent.postMessage({ga:'ready'},location.origin)</script>" }));
@@ -93,15 +116,14 @@ test('a match: a try changes nothing in it, and a corrected size refits the batt
   assert.deepStrictEqual([...errors, ...e2], []); await q.close();
 });
 
-test('a try on the title and in Settings keeps scrolling and the pulse; Settings shows Screen info without a scroll bar', { skip }, async () => {
-  const { page, errors } = await openPage(browser, dev(932, 371), { title: true, menu: 'main', init: iphone(430, 932) });
-  const p = await page.evaluate(() => { const a = () => $('title').querySelector('b').getAnimations()[0]; a().currentTime = 1000; scrNudge(); return a().currentTime; });
-  assert.ok(p >= 1000 && p < 1200, 'the pulse goes on: ' + p); await page.close();
-  for (const [w, h] of [[667, 375], [932, 430]]) {
-    const { page: q } = await openPage(browser, dev(w, h), { menu: 'main', init: iphone(430, 932) });
-    await q.click('#bSettings'); const s = await q.evaluate(() => ({ t: $('scrInf').textContent, over: $('box').scrollHeight - $('box').clientHeight }));
-    assert.match(s.t, /^Screen info: inner \d+×\d+ · visual \d+ · screen 430×932 · landscape · safe area T0 R59 B21 L59 · correction (not needed|waiting|ran)/); assert.ok(s.over <= 1, `${w}: ${JSON.stringify(s)}`);
-    await q.screenshot({ path: path.join(w === 667 ? OUT : path.join(__dirname, 'screenshots'), `title31-settings-${w}x${h}.png`) }); await q.close();
+test('Settings: Screen fix saves the choice for the next launch, beside Screen info, without a scroll bar', { skip }, async () => {
+  for (const [w, h] of [[667, 375], [844, 390], [932, 430]]) {
+    const { page: q, errors } = await openPage(browser, dev(w, h), { menu: 'main', init: iphone(430, 932) });
+    await q.click('#bSettings'); const s = await q.evaluate(() => ({ t: $('scrInf').textContent, on: $('t_scr').querySelector('.on').textContent, say: $('box').textContent.includes('Close the app fully and open it again to test'), over: $('box').scrollHeight - $('box').clientHeight }));
+    assert.match(s.t, /^Screen info: inner \d+×\d+ · visual \d+ · screen 430×932 · document \d+ · landscape · safe area T0 R59 B21 L59 · screen fix C, /); assert.ok(s.over <= 1 && s.on === 'C' && s.say, `${w}: ${JSON.stringify(s)}`);
+    await q.screenshot({ path: path.join(w === 667 ? OUT : path.join(__dirname, 'screenshots'), `title32-settings-${w}x${h}.png`) });
+    if (w === 932) { for (const v of ['B', 'Off', 'A']) { await q.click(`#t_scr [data-v="${v}"]`); assert.deepStrictEqual(await q.evaluate(() => [localStorage.getItem('extinctionEvent.screenFix'), document.documentElement.dataset.fix, $('t_scr').querySelector('.on').textContent]), [v, 'C', v]); }
+      await q.reload(); await q.waitForTimeout(300); assert.strictEqual((await info(q)).fix, 'A', 'after opening again'); }
+    assert.deepStrictEqual(errors, []); await q.close();
   }
-  assert.deepStrictEqual(errors, []);
 });
