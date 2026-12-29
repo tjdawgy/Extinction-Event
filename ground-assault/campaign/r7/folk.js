@@ -59,7 +59,7 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
   hood:[{shirt:0x64594a,legs:0x3f4650,scarf:0x59503f,skin:SK[1],hat:'hood',coat:1},{hed:X.dust,faR:brace},['tor',[.07,1.22,.128],[0,0,.3],1.25]],
   jacket:[{shirt:0x86603a,legs:0x3d4a5c,scarf:0xa89a7c,skin:SK[4],hair:0x120d0a,vest:'P'},{hed:b=>{b.tu('T',[[.093,1.745],[.096,1.775]],{n:12,sz:1.1})},tor:b=>X.belt(b),shL:shin},['tor',[0,1.33,.142],[0,0,-.18],1.3]]};
  const OLD=[{shirt:0x8a8171,legs:0x55504a,scarf:0x6d5a45,skin:0xb98a66,hair:0xb9b4aa,thin:1,coat:1,roll:'L',fine:1},{hed:b=>{b.el('B',0,1.628,.054,.066,.058,.060,{d:1})},tor:b=>X.pad(b,-1)},['tor',[.07,1.20,.126],[0,0,.2],1.2]];
- const scars=b=>{const c=['wA','C','wA'];for(let i=0;i<17;i++){const y=-.030-.0118*i,a=(i*2.4%1-.5)*1.5,r=.0378-.0004*i;b.at([Math.sin(a)*r,y,Math.cos(a)*r],[0,a,0],()=>{b.q(c[i%3],0,0,.0012,.0150,.0085,i);if(i%3===0)b.q('J',0,0,.0018,.0060,.0050,0)})}};
+ const scars=b=>{const c=['wA','C','wA'];for(let i=0;i<34;i++){const y=-.028-.0061*i,a=(i*.618%1-.5)*2.3,r=.0378-.0002*i;b.at([Math.sin(a)*r,y,Math.cos(a)*r],[0,a,0],()=>{b.q(c[i%3],0,0,.0012,.0165,.0105,i);if(i%2===0)b.q('J',0,0,.0018,.0075,.0065,0)})}};
  const print1=([k,p,r,s])=>[k,draw(b=>b.at(p,r,()=>print(b,s))),HPAL(),.002];
  // plain faces: eyes, brows, a mouth and a shaded cheek, flat on the head (none under a mask). o.fr: brows drawn up
  const face=(o,mask)=>b=>{const Y=1.70;for(const s of [1,-1]){b.at([s*.034,Y+.012,.103],[-.06,s*.32,0],()=>{b.q('W',0,0,.004,.026,.013);b.q('K',-s*.001,-.0005,.0050,.011,.013)});b.at([s*.036,Y+.037,.101],[-.1,s*.32,0],()=>b.q('B',0,0,.006,.034,.0075,s*(o.fr?-.30:.10)))}if(!mask)b.q('C',0,Y-.062,.1005,.036,.006)};
@@ -84,7 +84,7 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
  for(const k in REB)MK[k]=()=>rebel(REB[k]);
  for(const k in CIV)MK[k]=()=>{const [o,m]=CIV[k],r=civilian(o);return join(r,[['hed',draw(face({fr:1})),{...G.CUN,B:G.cuMix(r.pal.B,0,.3),C:G.cuMix(o.skin,0x2a0d08,.45)},.001],...(m?[['tor',draw(drop),{...G.CUN,OR:0xb3202c}]]:[])])};
  MK.gideon=()=>join(HP.gideon());
- for(const k of ['dunn','petrova'])MK[k]=()=>{const r=soldier(CAST[k]),gj=new THREE.Group();r.J.root.add(gj);r.J.gun=gj;for(const [q,m] of gunGeo('rifle')){const h=new THREE.Mesh(q,MO);h.matrixAutoUpdate=false;h.matrix.copy(m);gj.add(h)}return join(r)};
+ for(const [k,w] of [['dunn','scatter'],['petrova','longshot']])MK[k]=()=>{const r=soldier(CAST[k]),gj=new THREE.Group();r.J.root.add(gj);r.J.gun=gj;for(const [q,m] of gunGeo(w)){const h=new THREE.Mesh(q,MO);h.matrixAutoUpdate=false;h.matrix.copy(m);gj.add(h)}return join(r)};
  const look=k=>LOOKS[k]||(LOOKS[k]=MK[k]());
  // the worn rifle the first one drops is the player's own Assault Rifle: its pieces in one shape
  function flatGun(k){const Q=gunGeo(k),n=Q.reduce((a,[g])=>a+g.attributes.position.count,0),A=new Float32Array(n*3),N=new Float32Array(n*3),K=new Float32Array(n*3),v=V();let j=0;for(const [g,m] of Q){const t=g.attributes;for(let i=0;i<t.position.count;i++,j++){v.fromBufferAttribute(t.position,i).applyMatrix4(m).toArray(A,j*3);v.fromBufferAttribute(t.normal,i).transformDirection(m).toArray(N,j*3);for(let c=0;c<3;c++)K[j*3+c]=t.color.array[i*3+c]*(c===2?.8:1.05)}}
@@ -146,7 +146,10 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
   dead(f,k,v=0){const r=f.r,e=k<1?k*k:1,B={body:1},fw=v===1;f.pitch=(fw?1:-1)*(PI/2-.02)*e;f.dy=(fw?.13:.115)*e;const kn=Math.sin(Math.min(1,k)*PI)*.5;r.hips(0,-.22*kn,0,[0,0,v===3?.18*e:0]);r.back(-.05*e,(v===3?.35:.12)*e,(v===2?.10:-.06)*e);r.head(fw?-.2*e:.1*e,(v===1?.9:v===3?-.7:.5)*e,0);
    r.foot('L',[.16+.06*e,.13+(v===2?.36*e:0),v===2?.04:.04*e],[.3,.2,1],.5*e,.4*e);r.foot('R',[-.15-.08*e,.13+(v===3?.20*e:0),.02*e],[-.4,.1,1],.5*e,-.5*e);
    const z=fw?-.02:.02;r.arm('L',[L3(.35,.62,e),L3(1.1,v===1?1.62:1.18,e),z],[1,-.3,.1],[0,0,0],B);r.arm('R',[L3(-.35,-.55,e),L3(1.1,v===2?1.60:.98,e),z],[-1,-.3,.1],[0,0,0],B)},
+  // someone carried across the arms (feet to the carrier's right), and the one who carries
+  carried(f,t){const r=f.r,s=Math.sin(t*1.5)*.006,B={body:1};f.pitch=-PI/2;r.hips(0,0,-.02,[-.12,0,0]);r.back(.30+s,0,0);r.head(.30,.25,0);r.foot('L',[.08,.34,.10],[.1,1,.3],.7);r.foot('R',[-.08,.38,.06],[-.1,1,.3],.7);r.arm('L',[.02,1.10,.20],[1,-.2,.2],[-.3,0,0],B);r.arm('R',[-.04,1.02,.20],[-1,-.2,.2],[-.3,0,0],B)},
+  carrier(f,t,w){const r=f.r,B={body:1};if(w!=null)r.walk(w,{step:.56,arms:0,lean:-.05});else P.stand(f,t);r.back(-.09,0,0);r.head(.05,0,0);r.arm('L',[.34,1.06,.44],[1,-.7,-.3],[-1.3,0,0],B);r.arm('R',[-.34,1.06,.44],[-1,-.7,-.3],[-1.3,0,0],B);r.J.gun.position.set(0,1.16,-.19);r.J.gun.rotation.set(-1.0,PI/2,0)},
   // sat down against something, legs out
-  slump(f,t){const r=f.r,s=Math.sin(t*1.9)*.012,B={body:1};r.hips(0,.115-.98,0,[-.10,0,0]);r.back(.10+s,0,.03);r.head(.16,0,.03);r.foot('L',[.17,.10,.80],[.2,1,.3],-.5,.3);r.foot('R',[-.16,.12,.52],[-.2,1,.3],0,-.2);r.arm('L',[.26,.16,.30],[1,-.1,-.3],[0,0,0],B);r.arm('R',[-.30,.14,.22],[-1,-.1,-.3],[0,0,0],B)}};
+  slump(f,t){const r=f.r,s=Math.sin(t*1.9)*.012,B={body:1};r.hips(0,.115-.98,0,[-.10,0,0]);r.back(.10+s,0,.03);r.head(.16,0,.03);r.foot('L',[.17,.10,.80],[.2,1,.3],-.5,.3);r.foot('R',[-.16,.12,.52],[-.2,1,.3],0,-.2);r.arm('L',[.26,.31,.30],[1,-.1,-.3],[0,0,0],B);r.arm('R',[-.41,.16,.15],[-1,-.1,-.3],[0,0,0],B)}};
  return {S,cast,fig,look,LOOKS,MK,P,JN,thing,thingG,draw,print,scars,REB:Object.keys(REB),CIV:Object.keys(CIV),MAT,V,gunGeo,join}};
 })();

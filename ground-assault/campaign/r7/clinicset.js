@@ -18,6 +18,12 @@ C.clinicSet=function*(G,F){const {THREE,MAPC}=G,D=MAPC.clinic,{draw,S}=F,OX=37.5
   chair:[b=>{b.at([0,.22,0],[0,0,1.45],()=>{b.bx('J',0,.0,0,.42,.05,.42);b.bx('J',0,.30,-.20,.42,.40,.05);for(const x of [-.18,.18])for(const z of [-.18,.18])b.co('N',[x,0,z],[x,-.42,z],.014,.014,{n:5})})}],
   // the same chair on its feet, for whoever sits where the building has no seat (its front along +z, the seat .46 high)
   seat:[b=>{b.bx('J',0,.435,-.02,.44,.05,.44);b.bx('J',0,.74,-.235,.42,.38,.045,{r:[-.08,0,0]});for(const x of [-.18,.18])for(const z of [-.20,.17])b.co('N',[x,z<0?.60:.42,z],[x*1.08,.0,z*1.06],.015,.015,{n:6})}],
+  // a folding screen, somebody behind it
+  screen:[b=>{for(const [x,a] of [[-.62,.22],[0,-.22],[.62,.22]])b.at([x,0,0],[0,a,0],()=>{b.bx('wA',0,1.05,0,.60,1.62,.022);for(const y of [.6,1.05,1.5])b.bx('wB',0,y,0,.60,.012,.028,{o:0});for(const s of [-.31,.31])b.co('M',[s,.05,0],[s,1.92,0],.018,.018,{n:6});b.bx('M',0,1.90,0,.62,.03,.03);b.bx('M',0,.24,0,.62,.03,.03)})},[.95,.14,1.9]],
+  // crates of bags on top of each other, by the cold room's door: the old man leans on them
+  stack:[b=>{const c=(x,y,z,w,h,d,r)=>b.at([x,y,z],[0,r,0],()=>{b.bx('W',0,h/2,0,w,h,d);b.bx('wA',0,h-.02,0,w+.02,.05,d+.02);b.bx('J',0,h*.5,0,w+.006,.045,d+.006,{o:0});for(const s of [-1,1])b.bx('N',s*(w/2+.005),h*.6,0,.02,.05,.15)});c(-.31,0,.05,.58,.42,.60,0);c(.31,0,.05,.58,.42,.60,0);c(-.29,.42,.06,.56,.40,.56,.03);c(.30,.42,.07,.56,.40,.54,-.04);c(.02,.82,.08,.56,.38,.52,.05)},[1.2,.74,1.1]],
+  // where something still burns: a little heap of black (the flames and the smoke: FIRES below)
+  ember:[b=>{const q=S.rnd(31);for(let i=0;i<11;i++){const s=.05+.07*q();b.bx(i%4?'K':'S',(q()-.5)*.55,s*.5,(q()-.5)*.42,s*2.2,s,s*1.5,{r:[q()*.5,q()*3,q()*.5]})}for(let i=0;i<4;i++)b.co('K',[(q()-.5)*.5,.04,(q()-.5)*.4],[(q()-.5)*.6,.20+.12*q(),(q()-.5)*.5],.018,.012,{n:5});quad(b,'K',0,0,.85,.7,.4,.009)}],
   stool:[b=>{b.co('J',[-.2,.17,0],[-.12,.17,0],.17,.17,{n:10});b.co('N',[-.12,.17,0],[.34,.13,0],.022,.022,{n:6});b.co('S',[.34,.14,0],[.37,.14,0],.15,.15,{n:8})}],
   papers:[b=>{const q=S.rnd(5);for(let i=0;i<12;i++)quad(b,i%4?'W':'wA',(q()-.5)*2.6,(q()-.5)*2.0,.21,.30,q()*6,.010+i*.0006)}],
   glass:[b=>{const q=S.rnd(9);for(let i=0;i<30;i++){const x=(q()-.5)*2.8,z=(q()-.5)*1.5,s=.04+.10*q(),a=q()*6;b.at([x,.012+i*.0002,z],[-PI/2,0,a],()=>b.pg(i%3?'G+':'M',0,[[-s,-s*.4],[s*.9,-s*.2],[s*.1,s*.8]]))}}],
@@ -67,11 +73,20 @@ C.clinicSet=function*(G,F){const {THREE,MAPC}=G,D=MAPC.clinic,{draw,S}=F,OX=37.5
    ['papers',45.0,30.6,0,0],['papers',46.4,34.4,0,1.2],['papers',44.6,28.2,0,2.4],['stool',44.8,31.2,0,.4],['blood',45.0,32.6,0,0,2],['glass',45.4,29.4,0,H],['rubble',48.6,26.6,0,.9],
    ['cake',44.4,4.5,0,.3],['chair',43.2,3.4,0,.9],['chair',47.8,3.8,0,2.6],['chair',45.4,5.4,0,4],['papers',46.6,5.8,0,.5],['blood',47.2,6.8,0,0,6],['drip',46,10,0,.2,3],['table',42.4,9.0,0,.3],
    ['photo',35.86,27.3,0,0],['glass',35.1,27.3,0,H],['blood',33.6,33.4,0,0,4],['blood',28.6,37.4,0,0,5],['smear',31.4,24.0,0,.4,2],['blood',38.4,40.2,0,0,7],
-   ['blood',33,18.4,1,0,1],['smear',24,20.6,1,1.5,3],['blood',70,18.8,1,0,9],['drip',66,17,1,1.4,8],['papers',69,20,1,.4],['drip',60,11.5,2,1.5,2],['blood',44,23,2,0,5],['rubble',56,22.4,2,.5]],
-  red:[['red',16.5,9,2,0],['bare',4.6,3.91,2,0,20],['bare',8.6,3.91,2,0,21],['bare',5.4,7.09,2,PI,22],['bare',9.6,7.09,2,PI,23],['bare',4.4,7.91,2,0,24],['bare',10.0,7.91,2,0,25],['bare',5.0,11.09,2,PI,26],['bare',8.8,11.09,2,PI,27],['bare',6.4,11.91,2,0,28],['bare',18.2,3.91,2,0,29],['bare',22.2,3.91,2,0,30],['bare',17.6,7.09,2,PI,31],['bare',21.6,7.09,2,PI,32],['bare',18.6,7.91,2,0,33],['bare',22.6,7.91,2,0,34],['bare',17.8,11.09,2,PI,35],['bare',21.4,11.09,2,PI,36],['bare',19.4,11.91,2,0,37],['bare',22.8,11.91,2,0,38],['lift',.62,30.2,2,0],['burst',4.8,5.6,2,.3,11],['burst',12.8,9.6,2,1.4,12],['burst',17.4,5.6,2,.2,13],['burst',25.6,9.4,2,2,14],['burst',27.4,3.6,2,.8,15],['burst',8.6,14.2,2,.5,16],['burst',21.6,14.4,2,1,17],['shelf',14.4,3.6,2,.35],['cart',27.6,8.4,2,.5],['glass',14.4,7.2,2,.2],['glass',29.6,14.6,2,1],
+   ['blood',33,18.4,1,0,1],['smear',24,20.6,1,1.5,3],['blood',70,18.8,1,0,9],['drip',66,17,1,1.4,8],['papers',69,20,1,.4],['screen',53.5,16.4,1,H],['drip',60,11.5,2,1.5,2],['blood',44,23,2,0,5],['rubble',56,22.4,2,.5]],
+  red:[['red',16.5,9,2,0],['stack',12.2,15.30,2,0],['bare',4.6,3.91,2,0,20],['bare',8.6,3.91,2,0,21],['bare',5.4,7.09,2,PI,22],['bare',9.6,7.09,2,PI,23],['bare',4.4,7.91,2,0,24],['bare',10.0,7.91,2,0,25],['bare',5.0,11.09,2,PI,26],['bare',8.8,11.09,2,PI,27],['bare',6.4,11.91,2,0,28],['bare',18.2,3.91,2,0,29],['bare',22.2,3.91,2,0,30],['bare',17.6,7.09,2,PI,31],['bare',21.6,7.09,2,PI,32],['bare',18.6,7.91,2,0,33],['bare',22.6,7.91,2,0,34],['bare',17.8,11.09,2,PI,35],['bare',21.4,11.09,2,PI,36],['bare',19.4,11.91,2,0,37],['bare',22.8,11.91,2,0,38],['lift',.62,30.2,2,0],['burst',4.8,5.6,2,.3,11],['burst',12.8,9.6,2,1.4,12],['burst',17.4,5.6,2,.2,13],['burst',25.6,9.4,2,2,14],['burst',27.4,3.6,2,.8,15],['burst',8.6,14.2,2,.5,16],['burst',21.6,14.4,2,1,17],['shelf',14.4,3.6,2,.35],['cart',27.6,8.4,2,.5],['glass',14.4,7.2,2,.2],['glass',29.6,14.6,2,1],
    ['splash',16.4,.32,2,0,3,1.7],['splash',5.2,.32,2,0,8,1.5],['splash',26,.32,2,0,5,1.8],['splash',.32,8.4,2,H,6,1.6],['splash',32.7,13.4,2,-H,9,1.5],
    ['tracks',16.0,24.6,2,0,16],['tracks',17.4,22.6,2,-.35,10],['tracks',11.6,30.4,2,.25,15],['tracks',19.0,22.2,2,H,12],['smear',13.5,24.4,2,.5,3],['blood',18.4,20,2,0,4]]};
  const AID=[[24.35,23.7,2,0],[42.36,24.6,2,0],[60.4,14.4,1,0],[33.2,22.35,1,0],[23.4,28.6,0,H],[54.6,31.6,0,-H],[40.6,14.35,0,0]];
+ // ---- small fires and broken lamps: [x, z, floor, 1 a fire on the floor or 0 a lamp hanging by its wires]. All stand by a wall, off everybody's way. No smoke: round puffs under a ceiling looked like
+ // stones hung in the air, see-through ones like glass. Instead sparks climb from the fires and fall from the lamps, and flakes of ash drift down everywhere
+ const FIRES=[[31.3,23.9,2,1],[53.0,24.8,2,1],[24.0,15.2,2,1],[73.9,20.9,1,1],[33.9,14.7,1,1],[24.1,15.0,1,1],[42.6,41.2,1,1],[24.1,33.6,0,1],[53.9,24.0,0,1],[34.9,24.0,0,1],[74.0,14.8,0,1],[73.9,3.4,2,1],[40,20,2,0],[55,18,1,0],[30,27.5,0,0],[47.5,31.8,0,0]];
+ const flM=new THREE.MeshBasicMaterial({vertexColors:true}),
+  flG=(()=>{const P=[],K=[],q=S.rnd(8),cone=(x,z,r,h,col)=>{const c=new THREE.Color(col),n=5,a0=q()*3,tx=x+(q()-.5)*r,tz=z+(q()-.5)*r,R=i=>[x+Math.cos(a0+i/n*2*PI)*r,h*.34,z+Math.sin(a0+i/n*2*PI)*r];for(let i=0;i<n;i++){P.push(...R(i+1),...R(i),tx,h,tz,...R(i),...R(i+1),x,.02,z);for(let j=0;j<6;j++)c.toArray(K,K.length)}};cone(0,0,.16,.56,0xe0572f);cone(.14,.05,.085,.29,0xe0572f);cone(-.13,.07,.09,.33,0xe0572f);cone(.02,-.12,.08,.25,0xe0572f);cone(.03,.115,.075,.27,0xffb52e);cone(-.10,.145,.045,.17,0xffd97a);cone(.13,.125,.045,.16,0xffd97a);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(K),3));return g})();
+ const fires=FIRES.map(([x,z,f,k],i)=>{let fl=null;if(k){fl=new THREE.Mesh(flG,flM);fl.position.set(x-OX,f*5+.05,z-OZ);fl.userData.ck=G.clZone(x-OX,f*5+.5,z-OZ)}return {fl,k,x:x-OX,z:z-OZ,y:f*5,sp:i*.7}});
+ // sparks and ash: two shapes for the whole building, put where the player is
+ const NS=60,NA=90,emb=new THREE.InstancedMesh(new THREE.BoxGeometry(.022,.022,.022),new THREE.MeshBasicMaterial({color:0xffa033}),NS),ash=new THREE.InstancedMesh(new THREE.PlaneGeometry(.045,.030),new THREE.MeshBasicMaterial({color:0x5b534c,side:2}),NA);for(const m of [emb,ash])m.frustumCulled=false;const AR=(()=>{const q=S.rnd(77);return [...Array(NA)].map(()=>[q(),q(),q(),q()])})();
+ for(const [x,z,f,k] of FIRES)if(k)SETS.attack.push(['ember',x,z,f,0]);
  // one shape per area; the solids of the pieces that have them, in the game's own terms
  const st={};function* make(k){const Z={},SO=[];for(const [n,x,z,f,r=0,a=1,y=0] of SETS[k]){const [fn,so]=K[n],key=G.clZone(x-OX,f*5+.5,z-OZ);(Z[key]=Z[key]||[]).push(b=>b.at([x-OX,f*5+y,z-OZ],[0,r,0],()=>fn(b,a)));
    if(so){let [w,d,h]=so;const q=Math.abs(Math.sin(r)),c=Math.abs(Math.cos(r)),W=w*c+d*q,E=w*q+d*c;SO.push({k:'b',x0:x-OX-W,x1:x-OX+W,z0:z-OZ-E,z1:z-OZ+E,b:f*5-.05,h:f*5+h,nw:1})}}
@@ -79,22 +94,30 @@ C.clinicSet=function*(G,F){const {THREE,MAPC}=G,D=MAPC.clinic,{draw,S}=F,OX=37.5
   st[k]={M,SO,on:0}}
  for(const k in SETS)yield* make(k);
  const aidG=['aid','aidU'].map(k=>S.geo(draw(K[k][0]),PAL,.004)),aids=AID.map(([x,z,f,r])=>{const m=new THREE.Mesh(aidG[0],G.em(0));m.position.set(x-OX,f*5+1.35,z-OZ);m.rotation.y=r;m.updateMatrix();m.matrixAutoUpdate=false;m.userData.ck=G.clZone(x-OX,f*5+.5,z-OZ);return {m,x:x-OX,z:z-OZ,y:f*5,used:0}});
- // smoke: big flat-sided puffs under the ceilings, thin enough to see through; they turn slowly
- const smM=new THREE.MeshLambertMaterial({color:0x6f6a66,transparent:true,opacity:.20,depthWrite:false}),smG=new THREE.DodecahedronGeometry(1,0),SMK=[[30,19,2],[46,22,2],[60,18,2],[66,18,1],[52,18,1],[36,18,1],[22,20,1],[38,39,0],[30,33,0],[27,18,0],[58,34,0],[60,9,1]],puffs=SMK.map(([x,z,f],i)=>{const g=new THREE.InstancedMesh(smG,smM,7),q=S.rnd(i+40),m=new THREE.Matrix4(),e=new THREE.Euler();for(let j=0;j<7;j++){m.makeRotationFromEuler(e.set(q()*3,q()*3,q()*3)).scale(new THREE.Vector3(1+q()*1.3,.45+q()*.3,1+q()));m.setPosition((q()-.5)*6,3.75+q()*.6,(q()-.5)*3);g.setMatrixAt(j,m)}g.position.set(x-OX,f*5,z-OZ);g.userData.ck=G.clZone(x-OX,f*5+.5,z-OZ);g.frustumCulled=false;return g});
  // ---- putting it in and taking it out. Solids: into the buckets the bodies ask, a hidden box for every shot, and shut on the routing grid
- const doors0=D.doors;let door=null;
+ const A0={};const doors0=D.doors;let door=null;
  const hidden=new THREE.Mesh();const box=s=>{const m=new THREE.Mesh(G.boxG);m.position.set((s.x0+s.x1)/2,(s.b+s.h)/2,(s.z0+s.z1)/2);m.scale.set(s.x1-s.x0,s.h-s.b,s.z1-s.z0);m.updateMatrixWorld(true);return m};
  const bk=(s,add)=>{const B=D.sb;for(let j=Math.floor((s.z0-2-B.z0)/4);j<=Math.floor((s.z1+2-B.z0)/4);j++)for(let i=Math.floor((s.x0-2-B.x0)/4);i<=Math.floor((s.x1+2-B.x0)/4);i++){if(i<0||j<0||i>=B.nx||j>=B.nz)continue;const L=B.B[j*B.nx+i];if(add)L.push(s);else{const n=L.indexOf(s);if(n>=0)L.splice(n,1)}}};
  // the routing grid: every node a body can't stand on because of these solids is shut (NV.hz, kept shut by the map's own rule for shut doors)
  function nav(){const NV=D.NV,nd=[];for(const k in st)if(st[k].on)for(const s of st[k].SO)for(let n=0;n<NV.n;n++){const h=NV.H[n];if(h<s.b-.3||h>s.h-.2)continue;const x=G.ncx(n),z=G.ncz(n);if(x>s.x0-.42&&x<s.x1+.42&&z>s.z0-.42&&z<s.z1+.42)nd.push(n)}
   door.nd=nd;NV.hk=null;G.GFC.clear();for(const k in NV.F){NV.F[k].t=-9;NV.F[k].hk=NV.F[k].hk2=null;NV.F[k].pk=''}}
- const ob0=D.ob;
- const A={K,st,aids,AID,SETS,OX,OZ,
+ const ob0=D.ob,sm4=new THREE.Matrix4(),sE=new THREE.Euler(),sQ=new THREE.Quaternion(),sV=new THREE.Vector3(),sS=new THREE.Vector3();
+ // the loose pieces that are no cover but in the way of a fallen body: [x, z, half its size, floor height]
+ const LOOSE={chair:.42,stool:.45,seat:.34,rubble:.85,tile:.8,ember:.45,shelf:.98};A0.loose=(x,z,y)=>{const L=[];for(const k in SETS)if(st[k].on)for(const [n,px,pz,f] of SETS[k])if(LOOSE[n]&&Math.abs(f*5-y)<1&&Math.hypot(px-OX-x,pz-OZ-z)<4)L.push([px-OX,pz-OZ,LOOSE[n]]);return L};
+
+ const A=Object.assign(A0,{K,st,aids,AID,SETS,OX,OZ,
   // on: which states lie about
   set(on){if(!door){door={cl:1,nd:[],mis:1};D.doorsM=door}for(const k in st){const q=st[k],v=on.includes(k);if(v===!!q.on)continue;q.on=v;for(const m of q.M)v?D.G.add(m):D.G.remove(m);for(const s of q.SO){bk(s,v);if(v){s.m=box(s);D.ob.push(s.m)}else{const n=D.ob.indexOf(s.m);if(n>=0)D.ob.splice(n,1)}}}
    nav();D.cz=-9},
-  smoke(v){for(const g of puffs)v?D.G.add(g):D.G.remove(g);D.cz=-9},tick(t){for(const g of puffs)if(g.visible)g.rotation.y=t*.03},
+  smoke(v){for(const f of fires)if(f.fl)v?D.G.add(f.fl):D.G.remove(f.fl);for(const m of [emb,ash])v?G.scene.add(m):G.scene.remove(m);A.on=v;D.cz=-9},
+  // c: where the eyes are. spark(x,y,z): a lamp spits (mission.js makes the burst and the sound)
+  tick(t,c,spark){if(!A.on)return;const L=[];for(const f of fires){const d=Math.hypot(f.x-c.x,f.z-c.z),near=Math.abs(f.y+1.6-c.y)<4;if(near&&f.k&&d<26)L.push([d,f]);if(f.fl){const w=Math.sin(t*11+f.x)*.12+Math.sin(t*17+f.z)*.09;f.fl.scale.set(1.15+w*.4,1.1+w,1.15-w*.3);f.fl.rotation.y=Math.floor(t*6+f.x)*1.3}
+    if(spark&&!f.k&&t>f.sp){f.sp=t+1.5+Math.random()*4.5;if(near&&d<24)spark(f.x,f.y+3.4,f.z)}}
+   L.sort((a,b)=>a[0]-b[0]);const nf=Math.min(4,L.length),per=nf?NS/nf|0:0;
+   for(let i=0;i<NS;i++){const j=per?i/per|0:9;if(j>=nf){emb.setMatrixAt(i,sm4.makeScale(0,0,0));continue}const f=L[j][1],[a,b,q,e]=AR[i],l=1.6+1.6*a,k=((t+b*l)%l)/l,n=Math.floor((t+b*l)/l),r=(n*.618+q)%1,s=(1-k*k)*(.7+.6*e);sE.set(t*3+a*6,t*2+b*6,0);emb.setMatrixAt(i,sm4.compose(sV.set(f.x+(r-.5)*.24+Math.sin(t*2.4+a*20)*.10*k+(q-.5)*.7*k,f.y+.25+k*(1.1+1.3*e),f.z+(e-.5)*.24+Math.cos(t*1.9+b*20)*.10*k+(r-.5)*.7*k),sQ.setFromEuler(sE),sS.setScalar(s)))}
+   const W=13,H2=4.4,fr=(v,m)=>v-Math.floor(v/m)*m;for(let i=0;i<NA;i++){const [a,b,q,e]=AR[i],x=c.x-W/2+fr(a*W+t*.10+Math.sin(t*.7+b*9)*.18-c.x+W/2,W),z=c.z-W/2+fr(b*W+t*.05+Math.cos(t*.6+a*9)*.18-c.z+W/2,W),y0=Math.round((c.y-1.6)/5*4)/4*5,y=y0+fr(q*H2-t*(.16+.16*e),H2),d=Math.hypot(x-c.x,z-c.z);sE.set(t*(.6+a)+b*6,t*(.5+b)+a*6,q*6);ash.setMatrixAt(i,sm4.compose(sV.set(x,y,z),sQ.setFromEuler(sE),sS.setScalar(d<1.4?0:Math.min(1,(d-1.4)*.8)*Math.min(1,(W/2-d)*.9+.2>0?1:0)*(.6+.8*e))))}
+   emb.instanceMatrix.needsUpdate=ash.instanceMatrix.needsUpdate=true},
   aid(v){for(const a of aids){v?D.G.add(a.m):D.G.remove(a.m);if(!v||v===2){a.used=0;a.m.geometry=aidG[0]}}D.cz=-9},use(a){a.used=1;a.m.geometry=aidG[1]},
-  off(){A.set([]);A.smoke(0);A.aid(0);D.doorsM=null;door=null;const NV=D.NV;NV.hk=null;G.GFC.clear();for(const k in NV.F){NV.F[k].t=-9;NV.F[k].hk=NV.F[k].hk2=null}}};
+  off(){A.set([]);A.smoke(0);A.aid(0);D.doorsM=null;door=null;const NV=D.NV;NV.hk=null;G.GFC.clear();for(const k in NV.F){NV.F[k].t=-9;NV.F[k].hk=NV.F[k].hk2=null}}});
  return A};
 })();
