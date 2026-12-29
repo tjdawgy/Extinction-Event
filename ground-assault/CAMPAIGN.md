@@ -30,7 +30,7 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 - Everything fits 667x375 and 844x390, inside the phone's safe areas.
 
 ## The characters
-Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r4/cast.js` holds them;
+Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r5/cast.js` holds them;
 the player's saved loadout is never read or changed.
 
 | Who | Armour | Colours | Known by |
@@ -61,7 +61,7 @@ bread are drawn on the thing they hold (`cupHand`, `breadHand`) and the arm reac
 The line in shot 1 of "The Lunch" has a third baked pose (`crowd(list, true)`): head down, arms at the sides, half a step back, each at their own moment as Crowe comes level (`REACT` in stage.js).
 
 ## The files (loaded only when a scene is opened)
-They are in **`campaign/r4/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r5`, and `CMPV` in index.html): then a phone gets all
+They are in **`campaign/r5/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r6`, and `CMPV` in index.html): then a phone gets all
 the new files at once, never a mix of old and new.
 - `stage.js` — the player: canvas, light, ground, sky, shadows, sounds, bars, titles, subtitles, Pause and Skip, the clock. `X.add(name)` puts a second scene behind the first: it is built, and every cut of it drawn once out of sight, in small pieces while the first plays.
 - `cast.js` — the characters. Joints with feet and hands placed by target, so feet don't slide (`walk(metres)`, `foot`, `arm`, `hips`, `back`, `head`).
@@ -114,4 +114,5 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
 - `node dev/scenetest.js`: both scenes in real time, the second one ready before it is due, Pause, Resume and Skip in every shot of both, the pause in the background, Skip while loading, the Campaign screen, a missing file, saves unchanged, notches, both sizes, inside the RTS's frame.
 - `node dev/sceneshots.js [folder] [moments...]`: pictures; a moment is seconds from the start, or `s3_4.5` (shot 3 of "The Lunch", 4.5 s in), `p3_4.5` ("The Pipeline"); without arguments the middle of every shot into
   `screenshots/scene-pipeline-N.png` and `scene-lunch-N.png`.
+- `node dev/sleevetest.js [folder]`: shot 7 of "The Lunch", every tenth of a second: nothing of the next man's arms, hands or sleeve inside his body (15 s).
 - `node dev/sceneperf.js`: what each cut costs beside a late wave.
