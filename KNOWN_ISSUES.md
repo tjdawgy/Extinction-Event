@@ -6,6 +6,7 @@ Issues found during testing that are deliberately deferred. Each lists the step 
 - **Unconfirmed:** whether src/ui/screen.js makes iOS lay the page out again. WebKit bugs 336512 and 313800 can't be reproduced on a desktop; the logic is tested with faked sizes (tests/screen-ui.test.js). Settings' "Screen info" line says what happened on the phone. If iOS stays short, the title picture fades into the strip.
 - **On purpose:** during a match or Solo Op the try hides only the RTS's own layer (`#app`); elsewhere the whole page.
 - **On purpose:** the maskable icon (Android only) adds bands of the picture's sky colours above and to the right, so the whole helmet is inside the safe circle.
+- **Not run to the end:** `npm run test:slow` was stopped at 8 of 15 files on the owner's word (no SIM change); those 8, six fingerprint files among them, passed.
 - An icon already on the Home Screen may keep the old picture until it is removed and added again.
 
 ## The Campaign button (v3.30): menu and text only, no switch, every fingerprint as v3.29
