@@ -6,16 +6,27 @@ const C=window.GACAMP=window.GACAMP||{scenes:{}};
 const NOISE=`float h21(vec2 p){p=fract(p*vec2(.12334,.45621));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float st(float e,float x,float w){return smoothstep(e-w,e+w,x);}`;
-const UNI=`uniform vec3 uL,uSun,uShd,uFogC,uCam;uniform vec4 uFog,uPipe,uLeak;uniform float uSet,uT;
+const UNI=`uniform vec3 uL,uSun,uShd,uFogC,uCam;uniform vec4 uFog,uPipe,uLeak;uniform float uSet,uT;uniform vec4 uWin,uWinB,uWinC,uFill;
 float fogOf(float d){return uFog.z*(1.-exp(-max(0.,d-uFog.x)/uFog.y));}
 // the shadow of the pipeline (a cylinder along x: uPipe is y, z, radius, on): worked out exactly, so it falls on people and ground alike
-float pipeSh(vec3 w){if(uPipe.w<.5)return 1.;vec2 q=vec2(uPipe.x-w.y,uPipe.y-w.z),l=uL.yz;float n=length(l);if(dot(q,l)<uPipe.z*n*.9)return 1.;return step(uPipe.z,abs(q.x*l.y-q.y*l.x)/n);}`;
+// a room (hall.js): the sun comes in only through its windows, so every spot looks along the light to the window wall and asks whether it meets glass. uWin: on, the wall's z, sill, top;
+// uWinB: the first window's middle, from one to the next, half a width, how many; uWinC: the room from x to x, half a bar's width
+float winSh(vec3 w){if(w.z<uWin.y||w.x<uWinC.x||w.x>uWinC.y)return 1.;vec3 q=w+uL*((uWin.y-w.z)/uL.z);float e=.003+.0016*distance(w,uCam),i=clamp(floor((q.x-uWinB.x)/uWinB.y+.5),0.,uWinB.w-1.),x=abs(q.x-uWinB.x-i*uWinB.y),v=(q.y-uWin.z)/(uWin.w-uWin.z);
+ float b=smoothstep(uWinC.z-e,uWinC.z+e,x)*smoothstep(uWinC.z-e,uWinC.z+e,abs(v-.64)*(uWin.w-uWin.z));return b*(1.-smoothstep(uWinB.z-e,uWinB.z+e,x))*smoothstep(uWin.z-e,uWin.z+e,q.y)*(1.-smoothstep(uWin.w-e,uWin.w+e,q.y));}
+float pipeSh(vec3 w){if(uWin.x>.5)return winSh(w);if(uPipe.w<.5)return 1.;vec2 q=vec2(uPipe.x-w.y,uPipe.y-w.z),l=uL.yz;float n=length(l);if(dot(q,l)<uPipe.z*n*.9)return 1.;return step(uPipe.z,abs(q.x*l.y-q.y*l.x)/n);}`;
 // a living crowd (cast.js, crowd): p2, n2 a second pose; who: how late the shuffle reaches this one, its pace, its phase, its kind (0 slow changes, 1 rubs an arm, 2 talks); leg: how far down which
 // leg, so the feet step one after the other and the body follows. uCr: seconds into the shot
 const CROWD=`attribute vec3 p2,n2;attribute vec4 who;attribute float leg;uniform float uCr;
 float ck(float t){if(who.w>1.5)return .5+.5*sin(t*who.y+who.z)*sin(t*.71+who.z*2.);if(who.w>.5)return (.5+.5*sin(t*3.3+who.z))*smoothstep(-.2,.3,sin(t*.5+who.z));return smoothstep(.22,.78,.5+.5*sin(t*who.y+who.z));}
 vec3 shuf(vec3 p,float t0){float a=(uCr-t0-who.x)/1.45;if(a<=0.)return p;float b=smoothstep(.12,.88,a),f=leg>0.?smoothstep(0.,.46,a):smoothstep(.5,.96,a),h=leg>0.?a/.46:(a-.5)/.46,w=abs(leg);p.x+=.38*mix(b,f,w);p.y+=w*.055*sin(3.1416*clamp(h,0.,1.))-(1.-w)*.010*sin(3.1416*clamp(a,0.,1.));return p;}
+// REACT: a third pose (p3) they fall into one after another (who.x: when, seconds into the shot), with half a step to the side (-z), one foot after the other. uRe.x: when they begin to ease again
+#ifdef REACT
+attribute vec3 p3,n3;uniform vec4 uRe;
+float rk(){return smoothstep(0.,.75,uCr-who.x)*(1.-.45*smoothstep(0.,1.3,uCr-uRe.x-who.z*.16));}
+vec3 crowd(vec3 a,float t){vec3 p=mix(mix(a,p2,ck(t)),p3,rk());float k=(uCr-who.x-.12)/.95;if(k<=0.)return p;float b=smoothstep(.1,.9,k),f=leg>0.?smoothstep(0.,.48,k):smoothstep(.48,.98,k),h=leg>0.?k/.48:(k-.48)/.5,w=abs(leg);p.z-=uRe.y*mix(b,f,w);p.y+=w*.045*sin(3.1416*clamp(h,0.,1.))-(1.-w)*.012*sin(3.1416*clamp(k,0.,1.));return p;}
+#else
 vec3 crowd(vec3 a,float t){return shuf(shuf(mix(a,p2,ck(t)),-4.),1.7);}
+#endif
 `;
 const OV=`attribute vec3 color;attribute float un;
 #ifdef SWAY
@@ -33,7 +44,11 @@ p.x+=sin(uT*1.9+position.x*.7+position.z)*sw.y*.1+sw.y*.12;
 #endif
 vec3 nn=normal;
 #ifdef CROWDS
-p=crowd(p,uT);nn=normalize(mix(normal,n2,ck(uT))+1e-4);
+p=crowd(p,uT);nn=mix(normal,n2,ck(uT));
+#ifdef REACT
+nn=mix(nn,n3,rk());
+#endif
+nn=normalize(nn+1e-4);
 #endif
 vN=mat3(modelMatrix)*nn;vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const OF=`varying vec3 vC,vN,vW;varying float vU;${UNI}
@@ -42,7 +57,7 @@ void main(){vec3 n=normalize(vN);
 if(!gl_FrontFacing)n=-n;
 #endif
 float a=dot(n,uL),l=smoothstep(0.,.05,a)*(.74+.26*a)*pipeSh(vW);
-vec3 c=vC*mix(uShd*(1.+.16*n.y),uSun,l);c=mix(c,vC,step(.95,vU));
+vec3 c=vC*mix(uShd*(1.+.16*n.y+uFill.w*dot(n,uFill.xyz)),uSun,l);c=mix(c,vC,step(.95,vU));
 c=mix(c,uFogC,fogOf(distance(vW,uCam)));gl_FragColor=vec4(c,1.);}`;
 // the ground's colour at a spot; each set has its own (uSet). d: how far away it is, so that small patches fade into their average instead of flickering
 const GND=`${NOISE}
@@ -73,7 +88,13 @@ vec3 set2(vec2 p,float d){float w=.02+d*.0012;float a=vn(p*vec2(.05,.12))*.6+vn(
  float k=abs(p.y-uLeak.z);c=mix(c,vec3(.80,.76,.66),(1.-st(1.7,k,w)));c*=1.-.13*(1.-st(1.7,k,w))*(1.-st(.03,abs(fract(p.x/2.4)-.5)*2.4,.01+d*.0012))*(1.-smoothstep(25.,70.,d));
  // the painted line people follow to the door, scuffed
  float q=abs(p.y-uLeak.z+.95);if(p.x>-60.&&p.x<62.)c=mix(c,vec3(.50,.09,.11),(1.-st(.13,q,.012+d*.0008))*(1.-.55*st(.70,vn(p*vec2(3.,9.)),.05+d*.01)));return c;}
-vec3 gcol(vec2 p,float d){return uSet<.5?set0(p,d):uSet<1.5?set1(p,d):set2(p,d);}`;
+// the Tithe hall (hall.js): a pale stone floor in big slabs, the dark red line down the middle; outside its windows mown green, a paved walk that comes from far off, fields to the horizon
+vec3 set3(vec2 p,float d){float w=.004+d*.0011;if(p.y>-5.65&&p.x<7.3){vec3 c=vec3(.965,.950,.910);vec2 f=abs(fract(p/vec2(1.4,1.4)+vec2(.0,.5))-.5)*1.4;float j=min(.7-f.x,.7-f.y);c*=1.-.075*(1.-st(.007,j,w));c*=1.-.018*step(.5,h21(floor(p/1.4+vec2(0.,.5))));
+  float q=abs(p.y);if(p.x>-10.5&&p.x<6.86)c=mix(c,vec3(.40,.045,.065),1.-st(.085,q,w));return c;}
+ float a=vn(p*vec2(.05,.12))*.6+vn(p*vec2(.2,.45))*.4;w=.03+d*.0016;vec3 c=mix(vec3(.33,.47,.17),vec3(.39,.54,.20),st(.5,a,w*2.));
+ if(p.y<-34.){vec2 q=p+vec2(300.,0.),cs=vec2(46.,38.),i=floor(q/cs),f=fract(q/cs)*cs;float h=h21(i+vec2(5.,9.));vec3 k=mix(vec3(.31,.46,.17),vec3(.42,.57,.22),step(.3,h));k=mix(k,vec3(.55,.63,.27),step(.62,h));k=mix(k,vec3(.70,.66,.32),step(.85,h));float l=min(min(f.x,cs.x-f.x),min(f.y,cs.y-f.y));k*=1.-.08*step(.5,fract(f.x/3.))*(1.-smoothstep(60.,220.,d));c=mix(vec3(.60,.60,.40),k,st(.7,l,w));}
+ vec2 n=vec2(.8944,-.4472);float u=dot(p-vec2(9.6,-12.),n),k=abs(u);c=mix(c,vec3(.80,.76,.66),1.-st(1.6,k,w));c=mix(c,vec3(.50,.09,.11),1.-st(.13,abs(u+.95),w*.6));return c;}
+vec3 gcol(vec2 p,float d){return uSet<.5?set0(p,d):uSet<1.5?set1(p,d):uSet<2.5?set2(p,d):set3(p,d);}`;
 const GV=`varying vec3 vW,vN;void main(){vN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const GF=`varying vec3 vW,vN;${UNI}${GND}
 void main(){float d=distance(vW,uCam);vec3 c=gcol(vW.xz,d);float a=dot(normalize(vN),uL)/max(.05,uL.y);c*=mix(uShd,vec3(1.),clamp(a,0.,1.1)*pipeSh(vW));
@@ -98,9 +119,9 @@ void main(){vec3 d=normalize(vD);float e=d.y,a=atan(d.z,d.x),w=.0016;vec3 c=mix(
 
 C.stage=G=>{const {THREE}=G,V=(...a)=>new THREE.Vector3(...a),hex=h=>{const c=new THREE.Color(h);return V(c.r,c.g,c.b)};
  const U={uL:{value:V(0,1,0)},uSun:{value:V(1.24,1.06,.86)},uShd:{value:V(.47,.37,.43)},uFogC:{value:hex(0xe9bd8c)},uFog:{value:new THREE.Vector4(60,1500,.93,0)},uCam:{value:V()},uPipe:{value:new THREE.Vector4(0,0,1,0)},uLeak:{value:new THREE.Vector4(0,0,0,1)},
-  uSet:{value:0},uT:{value:0},uCr:{value:0},uPl:{value:new THREE.Vector4(0,1,0,0)},uK0:{value:hex(0xe6b182)},uK1:{value:hex(0xdca477)},uK2:{value:hex(0xcf946d)},uK3:{value:hex(0xbf8466)},uK4:{value:hex(0xab7461)}};
+  uSet:{value:0},uT:{value:0},uWin:{value:new THREE.Vector4()},uWinB:{value:new THREE.Vector4(0,1,1,1)},uWinC:{value:new THREE.Vector4()},uFill:{value:new THREE.Vector4()},uRe:{value:new THREE.Vector4(99,.26,0,0)},uCr:{value:0},uPl:{value:new THREE.Vector4(0,1,0,0)},uK0:{value:hex(0xe6b182)},uK1:{value:hex(0xdca477)},uK2:{value:hex(0xcf946d)},uK3:{value:hex(0xbf8466)},uK4:{value:hex(0xab7461)}};
  const mk=(v,f,o={})=>new THREE.ShaderMaterial({uniforms:U,vertexShader:v,fragmentShader:f,...o});
- const M={obj:mk(OV,OF),crowd:mk(OV,OF,{defines:{CROWDS:1}}),crowdSh:mk(SV,SF,{defines:{CROWDS:1},side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),two:mk(OV,OF,{defines:{TWO:1},side:THREE.DoubleSide}),sway:mk(OV,OF,{defines:{SWAY:1}}),grass:mk(OV,OF,{defines:{TWO:1,SWAY:1,GRASS:1},side:THREE.DoubleSide}),
+ const M={obj:mk(OV,OF),crowd:mk(OV,OF,{defines:{CROWDS:1}}),crowdSh:mk(SV,SF,{defines:{CROWDS:1},side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),crowd3:mk(OV,OF,{defines:{CROWDS:1,REACT:1}}),crowd3Sh:mk(SV,SF,{defines:{CROWDS:1,REACT:1},side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),deck:mk(OV,OF,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,depthWrite:false}),two:mk(OV,OF,{defines:{TWO:1},side:THREE.DoubleSide}),sway:mk(OV,OF,{defines:{SWAY:1}}),grass:mk(OV,OF,{defines:{TWO:1,SWAY:1,GRASS:1},side:THREE.DoubleSide}),
   flat:mk(OV,OF,{depthTest:false,depthWrite:false}),gnd:mk(GV,GF),sh:mk(SV,SF,{side:THREE.DoubleSide,depthFunc:THREE.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),sky:mk(KV,KF,{side:THREE.BackSide,depthWrite:false}),
   dust:new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),wet:new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,depthTest:false,depthWrite:false})};
  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(20,2,.1,9000);{const s=new THREE.Mesh(new THREE.SphereGeometry(10,48,32),M.sky);s.frustumCulled=false;s.renderOrder=5;scene.add(s)} // drawn last: only where nothing else is
@@ -128,13 +149,22 @@ C.sound=(AC,out)=>{if(!AC||!out)return {set(){},hit(){},mute(){},end(){}};const 
  // the engine: a slow diesel, two saws and a rattle through one filter
  const eg=AC.createGain(),ef=AC.createBiquadFilter();eg.gain.value=0;ef.type='lowpass';ef.frequency.value=260;ef.connect(eg);eg.connect(M);const eA=AC.createGain();eA.gain.value=.36;eA.connect(ef);const e1=os('sawtooth',31,eA),e2=os('square',62.4,eA);const er=nz('lowpass',420,.7,eg);er.g.gain.value=.34;const ea=AC.createGain();ea.gain.value=.14;const e3=os('sine',15.5,ea);ea.connect(eA.gain);
  const pr=nz('bandpass',1500,1.1,M);
+ // a quiet room: a soft low air, a hum of something plugged in
+ const rg=AC.createGain();rg.gain.value=0;rg.connect(M);nz('lowpass',210,.5,rg).g.gain.value=.5;const rh=AC.createGain();rh.gain.value=.010;rh.connect(rg);os('sine',100,rh);os('sine',151,rh);
  // a murmur of many tired voices, far off and wordless: a few hummed pitches through two vowel-like filters, each coming and going by itself. Made when first asked for
  let mg=null;const murmur=()=>{mg=AC.createGain();mg.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=850;lp.connect(mg);mg.connect(M);for(let i=0;i<6;i++){const f=[98,112,131,176,203,148][i],o=os('sawtooth',f,AC.createGain()),v=AC.createGain(),a=AC.createGain();o.disconnect();v.gain.value=.10;for(const [ff,q,g] of [[430+i*37,5,1],[980+i*61,7,.4]]){const F=AC.createBiquadFilter(),G2=AC.createGain();F.type='bandpass';F.frequency.value=ff;F.Q.value=q;G2.gain.value=g;o.connect(F);F.connect(G2);G2.connect(v);const w=AC.createGain();w.gain.value=ff*.16;os('sine',1.3+i*.23,w);w.connect(F.frequency)}
   for(const [r2,am] of [[2.7+i*.31,.07],[4.3-i*.27,.05],[.23+i*.05,.08]]){const g=AC.createGain();g.gain.value=am;os('sine',r2,g);g.connect(v.gain)}const w=AC.createGain();w.gain.value=f*.05;os('sine',.4+i*.11,w);w.connect(o.frequency);v.connect(lp)}const n=nz('bandpass',620,.8,mg);n.g.gain.value=.05};
  const ramp=(p,v,s=.18)=>{try{p.setTargetAtTime(v,AC.currentTime,s)}catch(e){}};
  const pop=(f,q,v,l,ty='lowpass',at=0)=>{const s=AC.createBufferSource(),F=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime+at;s.buffer=nb;F.type=ty;F.frequency.value=f;F.Q.value=q;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+l);s.connect(F);F.connect(g);g.connect(M);s.start(t,Math.random()*3);s.stop(t+l+.02)};
- return {set(k,v,p){if(k==='murmur'){if(v>0&&!mg)murmur();if(mg)ramp(mg.gain,v*.55,.4)}else if(k==='wind')ramp(wg.gain,v*.8,.5);else if(k==='engine'){ramp(eg.gain,v*.5);if(p){ramp(e1.frequency,31*p);ramp(e2.frequency,62.4*p);ramp(e3.frequency,15.5*p);ramp(ef.frequency,150+150*p)}}else if(k==='pour')ramp(pr.g.gain,v*.05,.08)},
+ return {set(k,v,p){if(k==='murmur'){if(v>0&&!mg)murmur();if(mg)ramp(mg.gain,v*.55,.4)}else if(k==='wind')ramp(wg.gain,v*.8,.5);else if(k==='room')ramp(rg.gain,v*.42,.3);else if(k==='engine'){ramp(eg.gain,v*.5);if(p){ramp(e1.frequency,31*p);ramp(e2.frequency,62.4*p);ramp(e3.frequency,15.5*p);ramp(ef.frequency,150+150*p)}}else if(k==='pour')ramp(pr.g.gain,v*.05,.08)},
   hit(k,v=1){const t=AC.currentTime;if(k==='step'){pop(620,.8,.34*v,.13);pop(2300,.7,.10*v,.10,'bandpass',.035);pop(1700,.7,.06*v,.12,'bandpass',.09)}
+   else if(k==='soft'){pop(340,.8,.24*v,.12);pop(1500,.7,.045*v,.07,'bandpass',.03)} // a shoe on stone, indoors
+   else if(k==='tick'){pop(2100,7,.10*v,.030,'bandpass');pop(900,5,.05*v,.05,'bandpass',.012)}
+   else if(k==='slide'){pop(700,.8,.16*v,.75,'bandpass');pop(260,1,.18*v,.7)}
+   else if(k==='creak'){pop(420,9,.22*v,.16,'bandpass');pop(560,11,.16*v,.22,'bandpass',.09);pop(240,1,.18*v,.14)}
+   else if(k==='paper'){for(let i=0;i<9;i++)pop(2600+Math.random()*2600,1.2,(.05+.09*Math.random())*v,.035+.05*Math.random(),'bandpass',i*.045+Math.random()*.03)}
+   else if(k==='tear'){for(let i=0;i<14;i++)pop(1300+i*60,1.5,(.05+.06*Math.random())*v,.05,'bandpass',i*.03)}
+   else if(k==='bite'){pop(1800,1,.12*v,.06,'bandpass');pop(900,1.4,.10*v,.09,'bandpass',.05)}
    else if(k==='door'){pop(190,1,.7*v,.24);pop(900,2,.2*v,.09,'bandpass',.02)}
    else if(k==='open'){pop(1300,3,.30*v,.05,'bandpass');pop(520,6,.34*v,.32,'bandpass',.06);pop(760,9,.20*v,.28,'bandpass',.18)}
    else if(k==='cloth')pop(1500,.6,.07*v,.3,'bandpass');
@@ -162,7 +192,7 @@ C.play=(G,name,done)=>{const T=G.THREE,def=C.scenes[name];if(!document.getElemen
  const size=()=>{W=innerWidth||844;H=innerHeight||390;  const t=Math.round(H*.095),low=Math.round(Math.max(H*.15,40+(parseFloat(getComputedStyle(pad).paddingBottom)||0)));ph=H-t-low;bt.style.height=t+'px';bb.style.height=low+'px';bb.style.paddingTop=Math.round((low-(parseFloat(getComputedStyle(pad).paddingBottom)||0)-22)/2)+'px';bb.style.boxSizing='border-box';
   R.setPixelRatio(dpr);R.setSize(W,ph);R.domElement.style.top=t+'px';cam.aspect=W/ph;dirty=1};
  const pad=el('',D);pad.style.cssText='position:absolute;visibility:hidden;padding-bottom:var(--sa-b)';
- let sh=[],at=0;for(const s of def.shots){sh.push({...s,t0:at});at+=s.dur}const X={S,sh,len:at,t:0,i:-1,ready:0,hold:0,paused:false,D,R,fps:[],get pr(){return dpr}};
+ let sh=[],at=0;const put=d=>{for(const s of d.shots){sh.push({...s,def:d,t0:at});at+=s.dur}};put(def);const X={S,sh,len:at,next:null,t:0,i:-1,ready:0,hold:0,paused:false,D,R,fps:[],get pr(){return dpr}};
  const stop=e=>{if(over)return;over=true;removeEventListener('resize',size);document.removeEventListener('visibilitychange',vis);removeEventListener('pagehide',away);removeEventListener('keydown',key);clearTimeout(skT);if(X.paused){X.paused=false;S.snd.mute(true);ac('resume')}S.snd.end();
   try{S.scene.traverse(o=>{if(o.geometry)o.geometry.dispose()});for(const m of Object.values(S.M))m.dispose();R.dispose();R.forceContextLoss()}catch(x){}D.remove();done(e)};
  // one tap: Pause and Skip, for a few seconds. Paused: the clock stands still, and with it picture, titles and subtitles (all worked out from it); the sound machine itself is halted, so every sound stops
@@ -176,17 +206,23 @@ C.play=(G,name,done)=>{const T=G.THREE,def=C.scenes[name];if(!document.getElemen
  addEventListener('resize',size);document.addEventListener('visibilitychange',vis);addEventListener('pagehide',away);addEventListener('keydown',key);size();
  // everything is built behind the black opening, a few milliseconds a frame; then every shot is drawn once out of sight, so none of them stutters when it comes
  const job=(function*(){yield*def.build(S);R.compile(S.scene,cam);yield;for(const s of sh)for(const c of s.cuts){set(s.t0+c.at+.05,true);draw();yield}X.i=-1;set(0,true)})();
+ // a second scene that follows straight on: built and drawn once out of sight (into a tiny picture nobody sees) a few milliseconds a frame while the first one plays, most of it behind the black
+ // titles. From then on it is simply more shots. If its time comes sooner than it is ready, the rest is done at once; if it can't be made, the opening ends where the first scene ends
+ X.add=n=>{const d=C.scenes[n];if(over||X.next||!d)return;const k=sh.length,t0=at;put(d);X.len=at;const rt=new T.WebGLRenderTarget(64,32),N=X.next={t0,ready:0,most:0};N.job=(function*(){yield*d.build(S);for(let i=k;i<sh.length;i++)for(const c of sh[i].cuts){pose(sh[i],c.at+.05,sh[i].t0+c.at+.05,1e9);R.setRenderTarget(rt);R.render(S.scene,cam);R.setRenderTarget(null);yield}})();
+  N.run=ms=>{const a=performance.now();try{do{const b=performance.now(),e=N.job.next().done;N.most=Math.max(N.most,performance.now()-b);if(e){N.ready=1;rt.dispose();return}}while(performance.now()-a<ms)}catch(e){console.error(e);R.setRenderTarget(null);sh.length=k;X.len=at=t0;N.ready=1}}};
  // the state of the whole scene at a time: everything is worked out from the clock, so any moment can be jumped to
  const L3=(a,b,k)=>a+(b-a)*k,EA={in:k=>k*k,out:k=>1-(1-k)*(1-k),io:k=>k*k*(3-2*k),lin:k=>k};
- function set(t,jump){let i=sh.findIndex(s=>t<s.t0+s.dur);if(i<0)i=sh.length-1;const s=sh[i],u=Math.min(s.dur,t-s.t0);let c=s.cuts[0],n=0;s.cuts.forEach((q,j)=>{if(u>=q.at){c=q;n=j}});const e=s.cuts[n+1]?s.cuts[n+1].at:s.dur,id=i*10+n;
-  X.t=t;X.u=u;U.uT.value=t;if(id!==X.i||jump){X.i=id;X.last=u;if(!X.ready)X.last=1e9}
+ // the picture of one moment: the camera, and whatever the scene does
+ function pose(s,u,t,last){let c=s.cuts[0],n=0;s.cuts.forEach((q,j)=>{if(u>=q.at){c=q;n=j}});const e=s.cuts[n+1]?s.cuts[n+1].at:s.dur;U.uT.value=t;U.uWin.value.x=0;U.uFill.value.w=0;
   const k=EA[c.ease||'io'](Math.max(0,Math.min(1,(u-c.at-(c.wait||0))/((c.move||e-c.at)-(c.wait||0))))),[a,b,f,a2,b2,f2]=c.cam,m=(p,q)=>q?p.map((v,j)=>L3(v,q[j],k)):p;
   const p=c.path?c.path(k,u):m(a,a2),l=c.look?c.look(k,u):m(b,b2);cam.position.set(...p);cam.fov=2*Math.atan(Math.tan((f2?L3(f,f2,k):f)*Math.PI/360)/cam.aspect)*180/Math.PI;cam.near=c.near||.3;cam.updateProjectionMatrix();cam.lookAt(...l);cam.updateMatrixWorld();U.uCam.value.copy(cam.position);
-  def.at(S,{name:s.name,n,u,v:u-c.at,k,t,last:X.last,cut:c});X.last=u;
+  s.def.at(S,{name:s.name,n,u,v:u-c.at,k,t,last,cut:c});return n}
+ function set(t,jump){if(X.next&&!X.next.ready&&t>=X.next.t0)X.next.run(1e9);let i=sh.findIndex(s=>t<s.t0+s.dur);if(i<0)i=sh.length-1;const s=sh[i],u=Math.min(s.dur,t-s.t0);let n=0;s.cuts.forEach((q,j)=>{if(u>=q.at)n=j});const id=i*10+n;
+  X.t=t;X.u=u;if(id!==X.i||jump){X.i=id;X.last=u;if(!X.ready)X.last=1e9}pose(s,u,t,X.last);X.last=u;
   let bl=s.black?1:0;const fi=s.fin||0,fo=s.fout||0;if(fi&&u<fi)bl=1-u/fi;if(fo&&u>s.dur-fo)bl=Math.max(bl,(u-s.dur+fo)/fo);bk.style.opacity=X.ready?bl:1;
   const lt=(s.titles||[]);while(tt.children.length<lt.length)el('',tt);[...tt.children].forEach((q,j)=>{const w=lt[j];if(!w){q.style.opacity=0;return}if(q.textContent!==w[2])q.textContent=w[2];q.style.opacity=Math.max(0,Math.min(1,(u-w[0])/.7,(w[1]-u)/.7))});
   const w=(s.lines||[]).find(q=>u>=q[0]&&u<q[1]),x=w?w[2]+'|'+w[3]:'';if(x!==X.sub){X.sub=x;sb.style.opacity=w?1:0;if(w){sb.textContent='';el('',sb,'b').textContent=w[2];sb.append(w[3])}}
-  for(const q of ['wind','engine','pour','murmur']){const v=(s.snd||{})[q],r=typeof v==='function'?v(u):v||0;if(X.ready)S.snd.set(q,...(Array.isArray(r)?r:[r]))}}
+  for(const q of ['wind','engine','pour','murmur','room']){const v=(s.snd||{})[q],r=typeof v==='function'?v(u):v||0;if(X.ready)S.snd.set(q,...(Array.isArray(r)?r:[r]))}}
  function draw(){R.render(S.scene,cam)}
  // one frame, from the game's own loop. Slow phones: the picture gets a little coarser instead of jerky
  X.frame=()=>{if(over)return;const now=performance.now(),dt=Math.min(.05,(now-(X.now||now))/1000);X.now=now;
@@ -194,6 +230,6 @@ C.play=(G,name,done)=>{const T=G.THREE,def=C.scenes[name];if(!document.getElemen
   if(X.hold||W<H&&matchMedia('(pointer:coarse)').matches)return;
   if(X.paused){if(dirty){dirty=0;set(X.t);if(!sh[X.i/10|0].black)draw()}return}dirty=0; // resized or back from the background: the still picture once more
   X.fps.push(dt);if(X.fps.length>90){const m=X.fps.reduce((a,b)=>a+b)/X.fps.length;X.fps.length=0;if(m>.026&&dpr>1.01){dpr=Math.max(1,dpr-.5);size()}}
-  if(X.t+dt>=X.len)return stop();try{set(X.t+dt);if(!sh[X.i/10|0].black)draw()}catch(e){console.error(e);stop(e)}};
+  if(X.t+dt>=X.len)return stop();try{set(X.t+dt);const bl=sh[X.i/10|0].black;if(!bl)draw();if(X.next&&!X.next.ready)X.next.run(bl?9:2)}catch(e){console.error(e);stop(e)}};
  X.seek=t=>{X.hold=1;X.i=-1;set(t,true);draw()};X.stop=stop;return X};
 })();
