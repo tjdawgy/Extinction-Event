@@ -224,16 +224,17 @@ const CSS=`#cmp{position:fixed;inset:0;z-index:8;background:#000;color:#fff;font
 #cmp .ct button{min-width:104px;height:48px;padding:0 20px;border:2px solid #fff;border-radius:0;background:#14100e;color:#fff;font:800 17px var(--font);-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:manipulation}#cmp .ct button:active{background:#fff;color:#14100e}`;
 const el=(c,p,t)=>{const e=document.createElement(t||'div');if(c)e.className=c;if(p)p.appendChild(e);return e};
 // G: what the game lends (index.html, `cmpG`), name: which scene, done(err): called once, when it has ended or was skipped
-C.play=(G,name,done)=>{const T=G.THREE,def=C.scenes[name];if(!document.getElementById('cmpS')){const s=document.createElement('style');s.id='cmpS';s.textContent=CSS;document.head.appendChild(s)}
+// warm: made ready out of sight while the game goes on: nothing shown, heard or listened to, built by X.run(ms) a little at a time; X.go(done) then shows it
+C.play=(G,name,done,warm)=>{const T=G.THREE,def=C.scenes[name];if(!document.getElementById('cmpS')){const s=document.createElement('style');s.id='cmpS';s.textContent=CSS;document.head.appendChild(s)}
  const D=el('',document.body);D.id='cmp';let R,over=false;
  try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){D.remove();done(e);return null}
  D.appendChild(R.domElement);const bk=el('bk',D),bt=el('bt',D),bb=el('bb',D),sb=el('sb',bb),tt=el('tt',D),ld=el('ld',D),ct=el('ct',D),pa=el('pa',ct,'button'),sk=el('sk',ct,'button');pa.textContent='Pause';sk.textContent='Skip';ld.textContent='Loading';if(name==='stitches')ld.style.animationDelay='4s';R.autoClear=true;R.setClearColor(0,1);
- const S=C.stage(G);S.snd=C.sound(G.AC(),G.out());const cam=S.cam,U=S.U;let W=1,H=1,ph=1,dpr=Math.min(devicePixelRatio||1,2);
- const size=()=>{W=innerWidth||844;H=innerHeight||390;  const t=Math.round(H*.095),low=Math.round(Math.max(H*.15,40+(parseFloat(getComputedStyle(pad).paddingBottom)||0)));ph=H-t-low;bt.style.height=t+'px';bb.style.height=low+'px';bb.style.paddingTop=Math.round((low-(parseFloat(getComputedStyle(pad).paddingBottom)||0)-22)/2)+'px';bb.style.boxSizing='border-box';
+ if(warm)D.style.display='none';const S=C.stage(G);S.snd=warm?null:C.sound(G.AC(),G.out());const cam=S.cam,U=S.U;let W=1,H=1,ph=1,dpr=Math.min(devicePixelRatio||1,2);
+ const size=()=>{if(warm){R.setPixelRatio(1);R.setSize(64,32);cam.aspect=2;return}W=innerWidth||844;H=innerHeight||390;  const t=Math.round(H*.095),low=Math.round(Math.max(H*.15,40+(parseFloat(getComputedStyle(pad).paddingBottom)||0)));ph=H-t-low;bt.style.height=t+'px';bb.style.height=low+'px';bb.style.paddingTop=Math.round((low-(parseFloat(getComputedStyle(pad).paddingBottom)||0)-22)/2)+'px';bb.style.boxSizing='border-box';
   R.setPixelRatio(dpr);R.setSize(W,ph);R.domElement.style.top=t+'px';cam.aspect=W/ph;dirty=1};
  const pad=el('',D);pad.style.cssText='position:absolute;visibility:hidden;padding-bottom:var(--sa-b)';
  let sh=[],at=0;const put=d=>{for(const s of d.shots){sh.push({...s,def:d,t0:at});at+=s.dur}};put(def);const X={S,sh,len:at,next:null,t:0,i:-1,ready:0,hold:0,paused:false,D,R,fps:[],get pr(){return dpr}};
- const stop=e=>{if(over)return;over=true;removeEventListener('resize',size);document.removeEventListener('visibilitychange',vis);removeEventListener('pagehide',away);removeEventListener('keydown',key);clearTimeout(skT);if(X.paused){X.paused=false;S.snd.mute(true);ac('resume')}S.snd.end();
+ const stop=e=>{if(over)return;over=true;removeEventListener('resize',size);document.removeEventListener('visibilitychange',vis);removeEventListener('pagehide',away);removeEventListener('keydown',key);clearTimeout(skT);if(X.paused){X.paused=false;S.snd.mute(true);ac('resume')}if(S.snd)S.snd.end();
   try{S.scene.traverse(o=>{if(o.geometry)o.geometry.dispose()});for(const m of Object.values(S.M))m.dispose();R.dispose();R.forceContextLoss()}catch(x){}D.remove();done(e)};
  // one tap: Pause and Skip, for a few seconds. Paused: the clock stands still, and with it picture, titles and subtitles (all worked out from it); the sound machine itself is halted, so every sound stops
  // where it is and goes on from there. The buttons stay (Resume, Skip). Leaving the app or locking the phone pauses too, and it stays paused until Resume
@@ -243,9 +244,9 @@ C.play=(G,name,done)=>{const T=G.THREE,def=C.scenes[name];if(!document.getElemen
  const away=()=>pause(true),vis=()=>{if(document.hidden){S.snd.mute(true);away()}else{S.snd.mute(false);dirty=1}},key=e=>{if(e.code==='Escape')stop();else if((e.code==='Space'||e.code==='KeyP')&&!e.repeat){e.preventDefault();pause(!X.paused)}};X.pause=pause;
  D.addEventListener('pointerup',e=>{e.preventDefault();if(!ct.contains(e.target))show()});for(const k of ['click','pointerdown'])D.addEventListener(k,e=>e.stopPropagation());
  sk.addEventListener('click',e=>{e.stopPropagation();stop()});pa.addEventListener('click',e=>{e.stopPropagation();if(X.ready)pause(!X.paused)});R.domElement.addEventListener('webglcontextrestored',()=>{dirty=1});
- addEventListener('resize',size);document.addEventListener('visibilitychange',vis);addEventListener('pagehide',away);addEventListener('keydown',key);size();
+ const listen=()=>{addEventListener('resize',size);document.addEventListener('visibilitychange',vis);addEventListener('pagehide',away);addEventListener('keydown',key)};if(!warm)listen();size();R.domElement.addEventListener('webglcontextlost',()=>{X.dead=1});
  // everything is built behind the black opening, a few milliseconds a frame; then every shot is drawn once out of sight, so none of them stutters when it comes
- const job=(function*(){yield*def.build(S);R.compile(S.scene,cam);yield;for(const s of sh)for(const c of s.cuts){set(s.t0+c.at+.05,true);draw();yield}X.i=-1;set(0,true)})();
+ const job=(function*(){yield*def.build(S);R.compile(S.scene,cam);yield;if(warm){const a=performance.now();while(warm&&performance.now()-a<900)yield 'w'}for(const s of sh)for(const c of s.cuts){set(s.t0+c.at+.05,true);draw();yield}X.i=-1;set(0,true)})();
  // a second scene that follows straight on: built and drawn once out of sight (into a tiny picture nobody sees) a few milliseconds a frame while the first one plays, most of it behind the black
  // titles. From then on it is simply more shots. If its time comes sooner than it is ready, the rest is done at once; if it can't be made, the opening ends where the first scene ends
  X.add=n=>{const d=C.scenes[n];if(over||X.next||!d)return;const k=sh.length,t0=at;put(d);X.len=at;const rt=new T.WebGLRenderTarget(64,32),N=X.next={t0,ready:0,most:0};N.job=(function*(){yield*d.build(S);for(let i=k;i<sh.length;i++)for(const c of sh[i].cuts){pose(sh[i],c.at+.05,sh[i].t0+c.at+.05,1e9);R.setRenderTarget(rt);R.render(S.scene,cam);R.setRenderTarget(null);yield}})();
@@ -271,5 +272,7 @@ C.play=(G,name,done)=>{const T=G.THREE,def=C.scenes[name];if(!document.getElemen
   if(X.paused){if(dirty){dirty=0;set(X.t);if(!sh[X.i/10|0].black)draw()}return}dirty=0; // resized or back from the background: the still picture once more
   X.fps.push(dt);if(X.fps.length>90){const m=X.fps.reduce((a,b)=>a+b)/X.fps.length;X.fps.length=0;if(m>.026&&dpr>1.01){dpr=Math.max(1,dpr-.5);size()}}
   if(X.t+dt>=X.len)return stop();try{set(X.t+dt);const bl=sh[X.i/10|0].black;if(!bl)draw();if(X.next&&!X.next.ready)X.next.run(bl?9:2)}catch(e){console.error(e);stop(e)}};
+ X.name=name;X.most=0;X.run=ms=>{if(over||X.ready)return;const a=performance.now();try{do{const b=performance.now(),q=job.next();X.most=Math.max(X.most,performance.now()-b);if(q.done){X.ready=1;ld.remove();return}if(q.value==='w')return}while(performance.now()-a<ms)}catch(e){console.error(e);X.dead=1}};
+ X.go=f=>{done=f;warm=0;S.snd=C.sound(G.AC(),G.out());D.style.display='';listen();size();X.now=performance.now();if(X.ready){X.i=-1;set(0,true)}};
  X.seek=t=>{X.hold=1;X.i=-1;set(t,true);draw()};X.stop=stop;return X};
 })();

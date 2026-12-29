@@ -62,7 +62,7 @@ function*build(S){const {THREE,V,U,M}=S,A=S.A={},cast=A.cast=C.cast(S),P=S.P=C.p
   for(const [pts,w] of [[[O,[-.35,.10],[-1.35,.35],[-2.05,.80]],.055],[[O,[.30,.55],[.55,1.25],[.35,2.15]],.055],[[O,[1.35,-.20],[2.12,.10]],.05],[[O,[.95,-1.30],[1.05,-1.90]],.05],[[O,[-.15,-1.20],[-.55,-2.05]],.05],[[[-.35,.10],[-.30,1.0],[-.75,1.95]],.04],[[[.30,.55],[1.15,.85],[1.75,1.15]],.04],[[[-.15,-1.20],[-1.15,-1.15]],.035]])for(let i=0;i<pts.length-1;i++)ln(pts[i],pts[i+1],w*(1-i*.15),0xffffff);
   for(let i=0;i<7;i++){const a=i/7*2*PI,e=(i+1)/7*2*PI;W.tri(q(O[0],O[1],.07),q(O[0]+cos(a)*.17,O[1]+sin(a)*.14,.07),q(O[0]+cos(e)*.17,O[1]+sin(e)*.14,.07),0xe6eef0)}add(g.J.hed,new THREE.Mesh(W.geo(),M.face))}yield;
  // ---- Crowe: his own armour, the left arm's taken off
- const CW=cast.CAST.crowe,c=X.crowe=cast.soldier({...CW,noL:1,badge:false,cape:null,tail:null,ow:.004});add(R,c.g);yield;C.bareHead(S,c,X);X.bare(1);yield;
+ const CW=cast.CAST.crowe,c=X.crowe=cast.soldier({...CW,noL:1,padL:1,badge:false,cape:null,tail:null,ow:.004});add(R,c.g);yield;C.bareHead(S,c,X);X.bare(1);c.pad.visible=false;yield;
  {const cp={...c.pal,R:SKIN,O:0xb0704a,H:0xe6b490,J:0xb4543c,C:0xa0623f,B:0x2b2d33,'B-':0x1c1d22,P:0x34363d,'P-':0x24262b,'P+':0x44474f,W:0xe9e2d2};X.cpal=cp;
   // the arm: whole, brown from the sun to where a sleeve ends, not one mark on it
   add(c.J.uaL,S.mesh(S.geo(P.draw(b=>{b.el('B',0,.012,0,.066,.060,.066,{d:3,o:.8});b.tu('R',[[.0405,-.302],[.0415,-.270],[.0465,-.225],[.0520,-.175],[.0535,-.130],[.0525,-.085],[.0520,-.030]],{n:24,o:.8});b.el('R',0,-.29,0,.0405,.0405,.0405,{d:2,o:.6})}),cp,.0032)));
@@ -128,7 +128,7 @@ const PIN={L:[-.030,-.124,-.060],R:[.030,-.124,-.060]};
 const frame=(S,dir,back)=>{const y=S.V(...dir).normalize().negate(),z=S.V(...back);z.addScaledVector(y,-z.dot(y)).normalize();return [S.V().crossVectors(y,z),y,z]};
 const pin=(S,r,k,T,dir,back,pole,q=PIN[k])=>{const [x,y,z]=frame(S,dir,back),w=T.clone().addScaledVector(x,-q[0]).addScaledVector(y,-q[1]).addScaledVector(z,-q[2]);S.SC.p.reach(r,k,w,dir,back,pole)};
 // Crowe on the edge of the bed, his left hand on his knee, the bare upper arm hanging free
-const sit=(S,t)=>{const X=S.SC,c=X.crowe,b=.007*sin(t*1.25);c.g.position.set(-.06,0,0);c.g.rotation.set(0,PI/2,0);c.hips(0,-.395,0,[-.05,0,0]);c.back(.10+b,0,0);c.head(.06,-.06,0);c.foot('L',[.17,.12,.44],[.18,.6,1],0,.18);c.foot('R',[-.19,.12,.40],[-.22,.6,1],0,-.24);
+const sit=(S,t)=>{const X=S.SC,c=X.crowe,b=.007*sin(t*1.25);c.pad.visible=false;c.g.position.set(-.06,0,0);c.g.rotation.set(0,PI/2,0);c.hips(0,-.395,0,[-.05,0,0]);c.back(.10+b,0,0);c.head(.06,-.06,0);c.foot('L',[.17,.12,.44],[.18,.6,1],0,.18);c.foot('R',[-.19,.12,.40],[-.22,.6,1],0,-.24);
  X.p.reach(c,'L',[.330,.690,-.215],[.90,-.42,.10],[.25,.9,-.35],[-.55,-1,-.55]);X.handL('flat');X.p.reach(c,'R',[.300,.700,.235],[.90,-.40,-.10],[.30,.9,.2],[-.6,-1,.5]);c.g.updateMatrixWorld(true);return c};
 // Gideon on his stool beside him, bent over the arm
 const gid=(S,t,o={})=>{const X=S.SC,g=X.gid,b=.008*sin(t*1.5+1);g.g.position.set(GPOS[0],0,GPOS[1]);g.g.rotation.set(0,GPOS[2],0);g.sit(1);g.hips(0,-.425,-.04,[.10,0,0]);g.back((o.lean==null?.26:o.lean)+b,o.turn||0,0);g.head(o.nod==null?.32:o.nod,o.look||0,o.tilt||0);g.foot('L',[.20,.12,.24],[.35,.5,1],0,.3);g.foot('R',[-.20,.12,.18],[-.35,.5,1],0,-.3);g.setMask(1);g.face(0,0);g.eyes('down');cords(S);return g};
@@ -155,7 +155,7 @@ const sew=(S,a,v,n,o={})=>{const X=S.SC,g=X.gid,V=S.V,w=X.cut,st=X.st[Math.min(S
 const ARM1=[.17,.74,-.53];
 const ARM=[.465,.890,-.215];
 const ACTS={
- sew(S,a){const X=S.SC,u=a.u;sit(S,a.t);X.p.reach(X.crowe,'L',ARM1,[.55,-.40,-.72],[.55,.80,.10],[-.5,-.45,-1]);X.sleeve(0);X.crowe.J.hed.visible=false;const g=gid(S,a.t,{lean:.20,nod:.4});g.J.hed.visible=false;for(const j of [g.J.tor])j.children.forEach(o=>{if(o.isMesh)o.visible=false});X.cords.g.visible=false;sew(S,a,u,3);X.cords.g.visible=false;once(S,a,.75,'cloth',.9);once(S,a,1.3,'cloth',.7);once(S,a,2.5,'tick',.5);once(S,a,4.0,'cloth',.35);once(S,a,5.1,'rope',.08);once(S,a,5.6,'rope',.10)},
+ sew(S,a){const X=S.SC,u=a.u;sit(S,a.t);X.crowe.pad.visible=true;X.crowe.pad.position.set(-.030,.045,0);X.p.reach(X.crowe,'L',ARM1,[.55,-.40,-.72],[.55,.80,.10],[-.5,-.45,-1]);X.sleeve(0);X.crowe.J.hed.visible=false;const g=gid(S,a.t,{lean:.20,nod:.4});g.J.hed.visible=false;for(const j of [g.J.tor])j.children.forEach(o=>{if(o.isMesh)o.visible=false});X.cords.g.visible=false;sew(S,a,u,3);X.cords.g.visible=false;once(S,a,.75,'cloth',.9);once(S,a,1.3,'cloth',.7);once(S,a,2.5,'tick',.5);once(S,a,4.0,'cloth',.35);once(S,a,5.1,'rope',.08);once(S,a,5.6,'rope',.10)},
  // he asks without looking up; the needle stops; the answer; it goes on
  two(S,a){const X=S.SC,u=a.u;const c=sit(S,a.t);X.sleeve(0);X.jaw.rotation.x=u>6.15&&u<6.6?.08*sin((u-6.15)/.45*PI):0;c.head(.10+.05*ss(3.9,4.8,u)*(1-ss(5.7,6.2,u))+.02*sin(a.t*.6),.10,.02);
   const k=ss(3.9,4.3,u)*(1-ss(7.9,8.4,u)),g=gid(S,a.t,{lean:.24,turn:-.22,look:.12,nod:.30-.10*k});sew(S,a,u<4?mx(1.4,2.0,ss(0,4,u)):2.0,4,{still:1});g.face(0,u>1.75&&u<3.3?Math.max(0,sin((u-1.75)*11))*.42:0,.8);g.eyes(u%3.7<.12?'shut':'down');cords(S)},

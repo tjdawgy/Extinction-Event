@@ -81,7 +81,9 @@ C.cast=S=>{const {G,THREE,V}=S,{CUS,CUC,CUJ,cuB}=G,Q=THREE.Quaternion,M4=THREE.M
   for(const [k,s,i] of [['L',1,1],['R',-1,0]]){if(o.noL&&k==='L')continue; /* noL: that arm's armour is off (stitches.js draws the arm) */to('ua'+k,draw(b=>{b.co('S',[0,0,0],[0,-LU,0],.064,.05,{n:8});b.el('S',0,-LU,0,.05,.05,.05);const n=b.L.length;T[3].up(b,LU,i);if(o.gl)steel(b,n)}));
    to('fa'+k,draw(b=>{b.co('S',[0,0,0],[0,-LF,0],.048,.044,{n:8});const n=b.L.length;T[3].fo(b,LF,i);if(o.gl)steel(b,n)}));to('ha'+k,draw(b=>hand(b,s,o.fist||.42,o.gl||T[3].gl.slice(0,3))))}
   const r=rig(P,pal,o);r.pal=pal;if(o.badge!==false){const g=G.cuBadge(a[2],0),c2=new THREE.BufferGeometry();for(const k of ['position','normal','un','color'])c2.setAttribute(k,g.attributes[k].clone());c2.userData=g.userData;G.cuPaint(c2,pal);c2.computeBoundingSphere();const m=S.mesh(c2,null,false);m.position.copy(TO).negate();r.J.tor.add(m)}
-  if(o.cape){r.cape=cape(pal,o.cape);r.J.tor.add(r.cape.g)}if(o.tail){r.tail=scarfTail(pal);r.J.tor.add(r.tail.g)}return r}
+  if(o.cape){r.cape=cape(pal,o.cape);r.J.tor.add(r.cape.g)}if(o.tail){r.tail=scarfTail(pal);r.J.tor.add(r.tail.g)}
+  // the left shoulder's plate as a thing of its own, a little smaller and up on the shoulder, for the one shot that shows it beside the bare arm (stitches.js)
+  if(o.padL){const g=r.pad=new THREE.Group(),k=.60,p=r.J.uaL.position,m=S.mesh(S.geo(moved(draw(b=>T[2].s(b)).filter(s=>mid(s)[0]>=.05),rest.tor),pal,.004));m.scale.setScalar(k);m.position.copy(p).multiplyScalar(1-k);g.add(m);r.J.tor.add(g)}return r}
  // a plain cloth sleeve: folds stacked down the forearm, a turned cuff
  function cloth(b,c,d,n,r0=.062,r1=.047){const N=6,y=i=>-.0-(n-.035)*i/N,r=i=>(r0+(r1-r0)*i/N)*(1+(i%2?.07:-.03));b.el(c,0,0,0,r0*1.02,r0,r0*1.02,{o:0});for(let i=0;i<N;i++){const s=(i%3-1)*.004;b.co(c,[s,y(i),0],[-s,y(i+1),0],r(i),r(i+1),{n:9,o:.5})}b.co(c,[0,-n+.045,0],[0,-n+.005,0],r1*1.13,r1*1.1,{n:9});b.co(d,[0,-n+.040,0],[0,-n+.036,0],r1*1.145,r1*1.145,{n:9,o:0})}
  // ---- cloth that moves in the wind, worked out from the clock. A sheet of flat facets: P(u,v,t) gives a spot, cut(u) how long that thread is
