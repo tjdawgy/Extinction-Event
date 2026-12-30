@@ -30,7 +30,7 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 - Everything fits 667x375 and 844x390, inside the phone's safe areas.
 
 ## The characters
-Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r9/cast.js` holds them;
+Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r10/cast.js` holds them;
 the player's saved loadout is never read or changed.
 
 | Who | Armour | Colours | Known by |
@@ -61,7 +61,7 @@ bread are drawn on the thing they hold (`cupHand`, `breadHand`) and the arm reac
 The line in shot 1 of "The Lunch" has a third baked pose (`crowd(list, true)`): head down, arms at the sides, half a step back, each at their own moment as Crowe comes level (`REACT` in stage.js).
 
 ## The files (loaded only when a scene is opened)
-They are in **`campaign/r9/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r9`, and `CMPV` in index.html): then a phone gets all
+They are in **`campaign/r10/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r10`, and `CMPV` in index.html): then a phone gets all
 the new files at once, never a mix of old and new.
 - `stage.js` — the player: canvas, light, ground, sky, shadows, sounds, bars, titles, subtitles, Pause and Skip, the clock. `X.add(name)` puts a second scene behind the first: it is built, and every cut of it drawn once out of sight, in small pieces while the first plays.
 - `cast.js` — the characters. Joints with feet and hands placed by target, so feet don't slide (`walk(metres)`, `foot`, `arm`, `hips`, `back`, `head`).
@@ -159,7 +159,7 @@ The tools, each for a batch that changed what it looks at:
 
 ## Mission 1, "The Clinic" (GA v0.27, reworked in v0.28 and v0.29)
 It plays after "The Lunch" and from the Campaign screen: Play (the first time with both scenes), Continue and Start over once a checkpoint is saved, Watch opening, a check mark when finished.
-Four files in `campaign/r9/`, loaded only for it:
+Four files in `campaign/r10/`, loaded only for it:
 
 | File | What is in it |
 |---|---|
@@ -173,7 +173,10 @@ Places are the plan's metres (x 0-75, z 0-42) and a floor (0-2). In `STAGES`, `y
 - **Checkpoints** (`CPS`): 0 the walk, 1 the attack, 2 second floor, 3 lobby, 4 after the lobby, 5 Lights out, 6 after the hostage, 7 the cold room door. Each gives back at least its own ammunition (32 rounds at 5). Saves carry `v:2`; an older one from 5 up moves on by one.
 - **Rebels**: `RB.hp` 46 (farmhand) and `hpR` 58 (rifleman): three pistol shots or one to the head. A rifleman raises the gun `RA` 0.95 s before each shot, ducks now and then (`duck`) and reloads in the open after five. They are not in the game's list of enemies (`E`).
 - **Nobody ignores the player** (GA v0.30; `notice`, `alarm`): above every script, `wait`, `idle`, `walkTo` and `range`, a rebel wakes when the player is within 7 m in his sight, within 2.5 m on any side (no wall between), fires within 15 m on the same floor, or holds the helmet's light on him for .7 s within 12 m. His cue is then skipped (`onw`: what comes with it) and the story goes on. Not: those at the front doors, the hostage taker, the old man. The one at the cabinet has his back turned (`blind`); a drawn curtain hides what is behind it (`veil`). It takes him at least .8 s to do harm.
-- **How they move** (the comments in `think` and below it): a rifleman changes place after one or two shots (`move`), backs away under 6 m (`away`), swings the gun under 2 m (`PO.butt`, a pipe's damage), steps aside when a civilian or a rebel is on his line (`onLine`, `aside`; he never shoots with a civilian on it), ducks only behind real cover (`hides`). At most two guns aim at the player at once (`room`), counting the living only: until v0.30 it was three, but one shot dead while aiming kept his turn for ever, and after three such deaths nobody fired any more. A farmhand held up for a second takes another way (`detour`). The player's damage was kept as it was by how long they wait between shots, never by their health, damage or hit chance.
+- **How they move** (the comments in `think` and below it): a rifleman changes place after one or two shots (`move`), backs away under 6 m (`away`), swings the gun under 2 m (`PO.butt`, a pipe's damage), steps aside when a civilian or a rebel is on his line (`onLine`, `aside`; he never shoots with a civilian on it), ducks only behind real cover (`hides`). A farmhand held up for a second takes another way (`detour`).
+- **How many guns at once: a setting for each mission** (GA v0.31; `AIM` at the top of mission.js, read by `room`): how many living rebels may aim at the player at the same time. `all` is the mission's number, a checkpoint may have its own. Mission 1: 4, and 5 in the lobby (`{all:4,3:5}`). **`AIM=null` is no limit, and from mission 3 on there is none.** Every new mission sets its own.
+- **Fairness** (GA v0.31; `GAP`, `turnOk`, `hurt`, `swing`): two different rebels never hurt the player within 0.25 s of each other, bullets and blows alike. Whoever is ready too early holds his shot or his swing until then. This stays in every mission, also in those without a limit. All harm by a rebel goes through `hurt(e, damage)`.
+- The owner wants it hard (GA v0.31): the player's damage is not to be held down any more by longer pauses or fewer guns.
 - **Civilians**: `DAY` (the ordinary day), `HIDE` (19 hiding spots). A bullet that meets one ends the mission; the touch help never picks a line with one on it.
 - **The hostage**: `HOST`; `poseHost` keeps his head beside hers. `dev/m1test.js edge` checks her, him, waiting and walking.
 - **The walk**: Gideon takes a box and leads: the player's speed, about 3 m ahead, waits and looks back when the player falls behind, never stops in a door or on a stair. People nod to him and look away from Crowe.

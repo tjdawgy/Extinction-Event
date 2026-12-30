@@ -125,6 +125,11 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   e.x+=mx;e.z+=mz;G.pushOutL(e,.34);const fy=G.floorL(e.x,e.z,e.y,.3);e.y=fy>e.y?Math.min(fy,e.y+6*dt):Math.max(fy,e.y-9*dt);const m=Math.hypot(e.x-x0,e.z-z0);e.d+=m;if(m>1e-4){e.stk=m<sp*dt*.25?(e.stk||0)+dt:0;turn(e,Math.atan2(d[0],d[1]),dt*5)}return m/dt}
  // ---- the rebels ---------------------------------------------------------------------------------------------------------------------------------------------------------------
  // farmhand: runs at you, swings after a clear wind-up. Rifleman: raises the gun (RA s), fires, works the bolt; five shots, then reloads where he stands
+ // How many rebels may aim at the player at the same time in this mission: `all`, or a checkpoint's own number (3: the lobby). null: no limit (from mission 3 on)
+ const AIM={all:4,3:5},aimMax=()=>AIM?AIM[M.cp]||AIM.all:1/0;
+ // Fairness: two different rebels never hurt the player within GAP seconds. Whoever is ready too early holds his shot or his swing until then (turnOk)
+ const GAP=.25,turnOk=e=>!M.hitE||M.hitE===e||M.time-M.hitT>=GAP,hurt=(e,d)=>{if(M.hitE&&M.hitE!==e)M.hitGap=Math.min(M.hitGap||9,M.time-M.hitT);M.hitE=e;M.hitT=M.time;G.hurtPlayer(d,{x:e.x,z:e.z})};
+ const swing=(e,dt,d,same)=>{const n=e.sw+dt/1.05;if(n<.62||e.sd||e.at||d>=2.15||!same||turnOk(e))e.sw=n};
  const RB={hp:46,hpR:58,run:4.7,walk:2.9,melee:13,ball:17,RA:.95,BO:.95,MAG:5,RL:2.6,see:24};
  function rebel(g,o={}){const [k,w,x,z,f,sp]=g,e=person(k,x,z,f,rnd(360));const gun=w==='rifle'||w==='arif';e.hold(w);Object.assign(e,{T:{r:.38},hp:gun?RB.hpR:RB.hp,gun,wp:w,spot:sp?[X(sp[0]),Z(sp[1]),(f%1?Math.ceil(f):f)*5]:null,st:'idle',ai:0,aw:0,n:RB.MAG,mode:'low',mt:0,lt:0,lost:0,flT:0,hurt:0,d:0,t:rnd(9),...o});if(sp&&!(f%1)&&!o.run)e.yaw=Math.atan2(P.x-e.x,P.z-e.z);M.reb.push(e);PO[gun?'rifle':'club'](e,e.t,0);e.pose();return e}
  const squad=(n,o)=>REB[n].map(g=>rebel(g,o)),alive=L2=>(L2||M.reb).filter(e=>e.hp>0&&!e.leave&&!e.wv).length;
@@ -149,7 +154,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  // in the lobby they go from cover to cover, each time nearer, to different sides; those who carry a pipe or a shovel go for the player or for Dunn
  const covPick=e=>{let b=null,bs=1e9;e.want=Math.max(5,(e.want||14)-3.2);for(const c of COV){const x=X(c[0]),z=Z(c[1]),dp=Math.hypot(x-P.x,z-P.z);if(dp<4||M.reb.some(o=>o!==e&&o.hp>0&&(o.cv===c||near2(o,{x,z})<1.1))||M.ally.some(a=>near2(a,{x,z})<1.6))continue;const de=Math.hypot(x-e.x,z-e.z),s=Math.abs(dp-e.want)*1.2+de*.45+rnd(4);if(s<bs){bs=s;b=c}}e.cv=b;e.spot=b?[X(b[0]),Z(b[1]),0]:null;e.quit=0;e.lost=Math.min(e.lost,0);e.cvT=rnd(7.5,4)};
  function shot(e){if(e.at){shotAt(e,e.at);return}const mz=new THREE.Vector3(0,.02,.82).applyMatrix4(e.J.gun.matrixWorld),d=Math.hypot(P.x-e.x,P.z-e.z),mv=Math.min(1,(P.sp||0)/5),p=cl(.80-.017*d,.24,.72)*(1-.45*mv)*(P.cr?.8:1)*(e.easy?.35:1)*(e.miss?1:.35);e.miss=1;const ok=los(e)&&Math.random()<p,to=new THREE.Vector3(P.x,P.y+P.eh-.25,P.z);
-  if(!ok){to.x+=rnd(.9,.35)*(Math.random()<.5?-1:1);to.y+=rnd(.7,-.3)}SF.gun(.25+.6*far(e.x,e.z,e.y));harm(e);flashAt(mz);v2.copy(to).sub(mz).normalize();const L2=Math.min(60,G.coverDist(mz,v2,60));if(!ok||L2<to.distanceTo(mz)-.4){const h=mz.clone().addScaledVector(v2,L2);tracer(mz,h);if(L2<59)G.burst(h.x,h.y,h.z,0xd8d0c4,4,2.4);if(D.glass)G.glHit(mz,h)}else{to.y-=.25;v2.copy(mz).sub(to).normalize();tracer(mz,to.addScaledVector(v2,Math.min(4,d*.5)));G.hurtPlayer(RB.ball,{x:e.x,z:e.z})}G.burst(mz.x,mz.y,mz.z,0xffd36b,3,2)}
+  if(!ok){to.x+=rnd(.9,.35)*(Math.random()<.5?-1:1);to.y+=rnd(.7,-.3)}SF.gun(.25+.6*far(e.x,e.z,e.y));harm(e);flashAt(mz);v2.copy(to).sub(mz).normalize();const L2=Math.min(60,G.coverDist(mz,v2,60));if(!ok||L2<to.distanceTo(mz)-.4){const h=mz.clone().addScaledVector(v2,L2);tracer(mz,h);if(L2<59)G.burst(h.x,h.y,h.z,0xd8d0c4,4,2.4);if(D.glass)G.glHit(mz,h)}else{to.y-=.25;v2.copy(mz).sub(to).normalize();tracer(mz,to.addScaledVector(v2,Math.min(4,d*.5)));hurt(e,RB.ball)}G.burst(mz.x,mz.y,mz.z,0xffd36b,3,2)}
  function think(e,dt){e.t+=dt;e.hurt-=dt;if(e.hp<=0){if(e.dk<1){e.dk=Math.min(1,e.dk+dt*1.9);lie(e,e.dk);e.pose()}return}
   if(e.at&&(!M.ally.includes(e.at)||near2(e,P)<4.5&&Math.abs(e.y-P.y)<2))e.at=null;const Q=e.at||P,dx=Q.x-e.x,dz=Q.z-e.z,d=Math.hypot(dx,dz),same=Math.abs(Q.y-e.y)<1.4;e.pitch=0;if((e.lt-=dt)<=0){e.lt=.22+rnd(.1);e.see=e.veil&&e.veil()?0:los(e)}
   if(!e.aw){if(notice(e,dt))alarm(e);if((e.old1=(e.old1||0)+dt)>60&&!e.wv){wake(e);e.quit=1}if(e.see&&e.see<(e.range||RB.see)){wake(e);for(const o of M.reb)if(near2(o,e)<9&&Math.abs(o.y-e.y)<2)wake(o)}
@@ -157,7 +162,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   if(e.upT>0){e.upT-=dt;PO.rummage(e,e.t,1-Math.max(0,e.upT)/1.15);if(e.upT<.55&&!e.w){e.hold(e.wp)}if(e.w){e.J.gun.position.set(-.27,1.10,.34);e.J.gun.rotation.set(-1.0,0,0)}turn(e,Math.atan2(dx,dz),e.upT<.75?dt*3:0);return}
   if(e.leave){const s=step(e,3.4,dt,e.leave);PO.rifle(e,e.t,0,{walk:e.d,run:1});if(s<.1||!zoneBit(e.x,e.y,e.z)&&(e.lost+=dt)>1.2)e.gone=1;return}
   if(!e.gun){// ---- a farmhand
-   if(e.sw>0){e.sw+=dt/1.05;if(d<4&&same)turn(e,Math.atan2(dx,dz),dt*3);if(e.sw>=.62&&!e.sd){e.sd=1;harm(e);pop(700,.12,.18,0,'bandpass',1.2);if(d<2.15&&same&&!e.at){G.hurtPlayer(RB.melee,{x:e.x,z:e.z});pop(180,.5,.12);G.shake(.35)}}if(e.sw>=1){e.sw=0;e.cd=.55}PO.club(e,e.t,e.sw||0);return}
+   if(e.sw>0){swing(e,dt,d,same);if(d<4&&same)turn(e,Math.atan2(dx,dz),dt*3);if(e.sw>=.62&&!e.sd){e.sd=1;harm(e);pop(700,.12,.18,0,'bandpass',1.2);if(d<2.15&&same&&!e.at){hurt(e,RB.melee);pop(180,.5,.12);G.shake(.35)}}if(e.sw>=1){e.sw=0;e.cd=.55}PO.club(e,e.t,e.sw||0);return}
    e.cd=(e.cd||0)-dt;if(d<1.75&&same){e.fs=0;turn(e,Math.atan2(dx,dz),dt*5);if(e.cd<=0&&!M.still&&M.time-(e.wkT||0)>.25){e.sw=.001;e.sd=0}PO.club(e,e.t,0);return}
    if(e.pen&&e.pen()){turn(e,Math.atan2(dx,dz),dt*4);PO.club(e,e.t,0);return} // the ward's doors are shut between them: he waits for him
    // held up for a second: another way round, for a moment
@@ -168,16 +173,16 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   // reload, or down behind something that really hides him. e.idl: how long he has stood about
   e.mt-=dt;const face=()=>turn(e,Math.atan2(dx,dz),dt*4.5),mine=e.see&&!e.at&&same;
   if(e.mode==='panic'){PO.panic(e,e.t);if(e.mt<=0){e.mode='low';e.mt=.35;if(e.see)move(e,d,1)}return}
-  if(e.sw>0){e.sw+=dt/1.05;if(d<4&&same)turn(e,Math.atan2(dx,dz),dt*3);if(e.sw>=.62&&!e.sd){e.sd=1;harm(e);pop(700,.12,.18,0,'bandpass',1.2);if(d<2.15&&same&&!e.at){G.hurtPlayer(RB.melee,{x:e.x,z:e.z});pop(180,.5,.12);G.shake(.35)}}PO.butt(e,e.t,Math.min(1,e.sw));if(e.sw>=1){e.sw=0;e.cd=1.1;e.idl=0;if(e.mode!=='rl')e.mt=Math.max(e.mt,.3)}return}
+  if(e.sw>0){swing(e,dt,d,same);if(d<4&&same)turn(e,Math.atan2(dx,dz),dt*3);if(e.sw>=.62&&!e.sd){e.sd=1;harm(e);pop(700,.12,.18,0,'bandpass',1.2);if(d<2.15&&same&&!e.at){hurt(e,RB.melee);pop(180,.5,.12);G.shake(.35)}}PO.butt(e,e.t,Math.min(1,e.sw));if(e.sw>=1){e.sw=0;e.cd=1.1;e.idl=0;if(e.mode!=='rl')e.mt=Math.max(e.mt,.3)}return}
   e.cd=(e.cd||0)-dt;if(mine&&d<2&&e.cd<=0&&!M.still&&M.time-(e.wkT||0)>.25){e.sw=.001;e.sd=0;e.mv=null;e.duck=0;if(e.mode==='rl')e.mt+=1.05;else{e.mode='low';e.mt=1.3}PO.butt(e,e.t,0);return}
   if(e.mode==='rl'){face();PO.rifle(e,e.t,0,{rl:cl(1-e.mt/RB.RL,.01,1)});if(e.mt<=0){e.mode='low';e.n=RB.MAG;e.mt=.4}return}
-  if(e.mode==='up'){face();const k=cl(1-e.mt/RB.RA,0,1),u=ss(0,.55,k);if(mine&&d<6&&away(e,1.15,dt)>.3)PO.backoff(e,e.t,u,e.bk);else PO.rifle(e,e.t,u);if(M.still||!e.see&&!e.at&&k<.5||onLine(e,Q)){e.mode='low';e.mt=.3;return}if(e.mt<=0){e.pose();shot(e);e.n--;e.shs=(e.shs||0)+1;e.mode='bolt';e.mt=RB.BO}return}
-  if(e.mode==='bolt'){const k=1-e.mt/RB.BO;PO.rifle(e,e.t,1-ss(.05,.3,k)*.75,{rl:k>.2&&k<.8?.3+k*.3:0});if(k<.1)e.J.tor.rotation.x-=.12;if(e.mt<=0){e.at=null;e.mode=e.n>0?'low':'rl';e.idl=0;e.duck=0;if(e.n<=0){e.mt=RB.RL;return}if(e.see&&e.shs>=(e.shN||1)&&move(e,d,0))return;e.duck=e.spot&&Math.random()<.55&&hides(e.x,e.y,e.z);e.mt=e.duck?rnd(2.6,1.3):rnd(1.1,.6)}return}
+  if(e.mode==='up'){face();const k=cl(1-e.mt/RB.RA,0,1),u=ss(0,.55,k);if(mine&&d<6&&away(e,1.15,dt)>.3)PO.backoff(e,e.t,u,e.bk);else PO.rifle(e,e.t,u);if(M.still||!e.see&&!e.at&&k<.5||onLine(e,Q)){e.mode='low';e.mt=.3;return}if(e.mt<=0&&(e.at||turnOk(e))){e.pose();shot(e);e.n--;e.shs=(e.shs||0)+1;e.mode='bolt';e.mt=RB.BO}return}
+  if(e.mode==='bolt'){const k=1-e.mt/RB.BO;PO.rifle(e,e.t,1-ss(.05,.3,k)*.75,{rl:k>.2&&k<.8?.3+k*.3:0});if(k<.1)e.J.tor.rotation.x-=.12;if(e.mt<=0){e.at=null;e.mode=e.n>0?'low':'rl';e.idl=0;e.duck=0;if(e.n<=0){e.mt=RB.RL;return}if(e.see&&e.shs>=(e.shN||1)&&move(e,d,0))return;e.duck=e.spot&&Math.random()<.55&&hides(e.x,e.y,e.z);e.mt=e.duck?rnd(2.6,1.3):rnd(.8,.2)}return}
   // on his way to the place he picked: in a hurry, not steady
-  if(e.mv){const l=Math.hypot(e.mv[0]-e.x,e.mv[1]-e.z),s=step(e,RB.walk*(1.3+.25*Math.sin(e.t*6)),dt,e.mv);PO.rifle(e,e.t,0,{walk:e.d,run:1});e.mvs=s<.4?(e.mvs||0)+dt:0;if(l<.3||(e.mvT-=dt)<=0||e.mvs>.35){e.mv=null;e.mvs=e.idl=0;e.mt=rnd(1.1,.5)}return}
+  if(e.mv){const l=Math.hypot(e.mv[0]-e.x,e.mv[1]-e.z),s=step(e,RB.walk*(1.3+.25*Math.sin(e.t*6)),dt,e.mv);PO.rifle(e,e.t,0,{walk:e.d,run:1});e.mvs=s<.4?(e.mvs||0)+dt:0;if(l<.3||(e.mvT-=dt)<=0||e.mvs>.35){e.mv=null;e.mvs=e.idl=0;e.mt=Math.min(Math.max(e.mt,.05),.35)}return}
   // low: to his spot, or after you when he has not seen you for a while
-  // not more than two guns up at a time (the living: one who died with his gun up used to keep his place for ever, and after three of them nobody shot any more). Some of them shoot at Dunn and Petrova instead
-  const room=()=>{let n=0;for(const o of M.reb)if(o.mode==='up'&&!o.at&&o.hp>0)n++;return n<2&&!M.still||(e.mt=rnd(.7,.3),false)};
+  // not more guns up at a time than AIM says (the living only). Some of them shoot at Dunn and Petrova instead
+  const room=()=>{let n=0;for(const o of M.reb)if(o.mode==='up'&&!o.at&&o.hp>0)n++;return n<aimMax()&&!M.still||(e.mt=rnd(.7,.3),false)};
   if(e.adv){if((e.cvT=(e.cvT||0)-dt)<=0&&P.y<3)covPick(e);if(hidT>3.2&&!e.quit&&P.y<3){e.quit=1;e.spot=null;e.cvT=rnd(6,4)}
    if(e.mt<=0&&(!e.see||Math.random()<.02)&&(e.aT=(e.aT||0)-dt)<=0){e.aT=.6;const q=M.ally.find(a=>Math.random()<.7&&seesOne(e,a));if(q&&Math.random()<.6&&!onLine(e,q)){e.at=q;e.mode='up';e.mt=RB.RA;return}}}
   const farS=e.see>32;if(farS&&!e.adv&&e.spot){e.spot=null;e.quit=1} // he sees you from too far to shoot: he comes closer
@@ -187,7 +192,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   if(sp&&ds>.5&&!(e.see&&e.see<9)){const s=step(e,RB.walk*1.35,dt,sp);e.ns=s<.2?(e.ns||0)+dt:0;if(e.ns>1)e.spot=null;PO.rifle(e,e.t,0,{walk:e.d,run:1});if(e.see&&e.mt<=-1.6&&room()){e.mode='up';e.mt=RB.RA}return}
   if(e.see&&!farS||e.duck&&e.mt>0){face();if(d<6)e.duck=0;if(e.mt<=.1)e.duck=0;if(e.mt<=0&&e.see&&e.see<34&&room()){e.mode='up';e.mt=RB.RA;return}
    e.kn=cl((e.kn||0)+(e.duck&&e.mt>.35?dt:-dt)*3.5,0,1);if(mine&&d<6&&!e.kn&&away(e,1.6,dt)>.4){e.idl=0;PO.backoff(e,e.t,.12,e.bk);return}
-   if(!e.duck&&(e.idl=(e.idl||0)+dt)>1.15){if(!move(e,d,0)&&aside(e,dt)){PO.aside(e,e.t,.12,e.ad);if(e.idl>1.7)e.idl=0;return}}PO.rifle(e,e.t,.12,{low:.42*e.kn});return}
+   if(!e.duck&&(e.idl=(e.idl||0)+dt)>.75){if(!move(e,d,0)&&aside(e,dt)){PO.aside(e,e.t,.12,e.ad);if(e.idl>1.3)e.idl=0;return}}PO.rifle(e,e.t,.12,{low:.42*e.kn});return}
   if(!sp){const v=e.adv?RB.run*.9:RB.walk,s=step(e,v,dt);PO.rifle(e,e.t,0,{walk:e.d,run:e.adv?1:0});if((e.fs=s<.4?(e.fs||0)+dt:0)>.9){e.fs=0;if(e.mv=detour(e))e.mvT=1.1}return}face();PO.rifle(e,e.t,.1)}
  // ---- where a rifleman goes
  // who stands between him and the one he aims at: 1 a civilian (he never shoots then), 2 another rebel
@@ -204,7 +209,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  // a new place: a few steps to the side, or cover close by. hide: he wants cover
  function move(e,d,hide){const a0=Math.atan2(e.x-P.x,e.z-P.z),want=hide||d<6||Math.random()<.4;let b=null,bs=1e9;for(let i=0;i<14;i++){const a=i<8?a0+(i%2?1:-1)*(PI/2+rnd(.5,-.6)):a0+rnd(PI,-PI),r=i<8?rnd(2.8,1.2):rnd(5,1.8),x=e.x+Math.sin(a)*r,z=e.z+Math.cos(a)*r,dp=Math.hypot(x-P.x,z-P.z);if(dp<4.5&&dp<d+.6||dp>30||!open(e,x,z))continue;
    v1.set(P.x,P.y+P.eh-.1,P.z);v2.set(x,e.y+1.45,z).sub(v1);const l=v2.length(),see=G.coverDist(v1,v2.divideScalar(l),l)>=l-.3,s=rnd(2)+r*.25+(see?0:want?2:4)+(hides(x,e.y,z)?(want?-4:-1):0)+(onLine({x,z,y:e.y},P)?3:0);if(s<bs){bs=s;b=[x,z,e.y]}}
-  if(!b)return false;e.mv=b;e.mvT=2;e.mvs=0;e.shs=0;e.shN=Math.random()<.35?1:2;e.idl=0;if(e.spot){e.spot=b;e.cv=null}return true}
+  if(!b)return false;e.mv=b;e.mvT=2;e.mvs=0;e.shs=0;e.shN=Math.random()<.5?1:2;e.idl=0;if(e.spot){e.spot=b;e.cv=null}return true}
  // round whatever holds him up
  function detour(e){for(let i=0;i<14;i++){const a=rnd(PI,-PI),r=rnd(3.4,1.4),x=e.x+Math.sin(a)*r,z=e.z+Math.cos(a)*r;if(open(e,x,z))return [x,z,e.y]}return null}
  const FARB=20;
@@ -294,7 +299,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  const hush=v=>{if(SD)SD.mute(v)};
  const watch=()=>{if(SD)hush(document.hidden||G.state()!=='play'?1:0)};let wid=0;
  function clear(){tasks=[];dkEnd();for(const e of [...M.reb,...M.ally])e.free();for(const b of bodies)if(!M.reb.includes(b.f))b.f.free();for(const c of M.civ)free(c);for(const o of M.drops)scene.remove(o.m);if(host){host.r.free();free(host.m);if(host.gun)scene.remove(host.gun)}if(old)old.free();if(gid)gid.free();if(CRT)scene.remove(CRT);if(CR2)scene.remove(CR2);CR2=null;M.lead=0;M.mk=M.pg=null;M.pt=0;if(slv){scene.remove(slv);slv=null}
-  blA.array.fill(0);blA.needsUpdate=true;bln=0;for(const f of M.extra)f.free();M.extra=[];M.reb=[];M.ally=[];M.two=null;M.civ=[];M.drops=[];bodies=[];host=old=gid=CRT=cam2=null;M.door=null;for(const t of TR){t.t=0;t.m.visible=false}for(const m of MKS)m.style.display='none';for(const e of [oB,pR,sB])e.classList.remove('on');M.obj='';prT=objT=subT=0;goalP=null;endK=0;carry.visible=false;G.gun.visible=true;document.body.classList.remove('msnc','msne')}
+  blA.array.fill(0);blA.needsUpdate=true;bln=0;for(const f of M.extra)f.free();M.extra=[];M.reb=[];M.ally=[];M.two=null;M.civ=[];M.drops=[];bodies=[];host=old=gid=CRT=cam2=null;M.hitE=null;M.door=null;for(const t of TR){t.t=0;t.m.visible=false}for(const m of MKS)m.style.display='none';for(const e of [oB,pR,sB])e.classList.remove('on');M.obj='';prT=objT=subT=0;goalP=null;endK=0;carry.visible=false;G.gun.visible=true;document.body.classList.remove('msnc','msne')}
  function off(){clear();A.off();document.body.classList.remove('msn','msnh','msn1','msnc','msne');ui.remove();bl.remove();cd.remove();G.hemi.intensity=hem0;G.sun.intensity=sun0;hem0=0;clearInterval(wid);if(SD){SD.end();SD=null}if(M.lbl)M.lbl.textContent=M.lbl0;M.lost=0;cam.remove(carry);scene.remove(blM);for(const t of TR)scene.remove(t.m)}
  const light=()=>{G.hemi.intensity=hem0*(1-.27*mood)*(1-lamp)*(1-dark);G.sun.intensity=sun0*(1-.35*mood)*(1-lamp)*(1-dark)};
  const setMood=v=>{mood=v;light();const m=D;scene.fog.color.setHex(v?0xb9aea2:m.sky);[scene.fog.near,scene.fog.far]=v?[16,70]:m.fog||[18,75];scene.background.setHex(v?0xb9aea2:m.sky)};

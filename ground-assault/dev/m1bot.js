@@ -1,11 +1,11 @@
 // The Clinic mission's test bot, run in the page (dev/m1test.js, dev/m1shots.js): walks the marked way, turns at a person's speed, waits a moment before it shoots, never shoots through a civilian.
 // mbot(seconds,{god,hold,stop}): plays on; stop(M) true ends it early. window.MB: what happened (log of checkpoints and losses, the longest time it stood still with somewhere to go)
-module.exports=`window.MB={t:0,rt:0,log:[],tries:0,stuck:0,maxStuck:0,acq:0,fails:[],hp:100,dmg:0,low:100,lines:[]};
+module.exports=`window.MB={t:0,rt:0,log:[],tries:0,stuck:0,maxStuck:0,acq:0,fails:[],hp:100,dmg:0,dc:{},up:{},low:100,lines:[]};
 window.mbot=function(sec,o){o=o||{};const G=window.MG||(window.MG=GA.msnG()),K=G.keys,P=GA.P,B=MB,dt=1/30,T=GA.THREE,v=new T.Vector3(),d=new T.Vector3(),rnd=(a,b)=>a+Math.random()*(b-a);
  for(let i=0;i<sec*30;i++){const M=GA.MSN;if(!M)return 'out';const card=document.getElementById('msc');
-  if(card&&card.style.display==='grid'){const q=card.querySelector('button');if(q.textContent==='Continue')return 'end';B.tries++;B.fails.push([card.querySelector('h2')?card.querySelector('h2').textContent:'died',M.cp,Math.round(P.x+37.5),Math.round(P.z+21),+P.y.toFixed(1)]);if(o.keep)return 'lost';q.click();continue}
+  if(card&&card.style.display==='grid'){const q=card.querySelector('button');if(q.textContent==='Continue')return 'end';if(M.lost==='dead'){B.dmg+=B.hp;B.dc[M.cp]=(B.dc[M.cp]||0)+B.hp}B.hp=100;B.tries++;B.fails.push([card.querySelector('h2')?card.querySelector('h2').textContent:'died',M.cp,Math.round(P.x+37.5),Math.round(P.z+21),+P.y.toFixed(1)]);if(o.keep)return 'lost';q.click();continue}
   if(o.stop&&o.stop(M))return 'stop';if(GA.state!=='play')return GA.state;
-  if(o.god)P.hp=100;if(P.hp<B.hp-.5)B.dmg+=B.hp-P.hp;B.hp=P.hp;if(P.hp<B.low)B.low=P.hp;
+  if(o.god)P.hp=100;if(P.hp<B.hp-.5){B.dmg+=B.hp-P.hp;B.dc[M.cp]=(B.dc[M.cp]||0)+B.hp-P.hp}B.hp=P.hp;if(P.hp<B.low)B.low=P.hp;
   if(B.cp!==M.cp){B.cp=M.cp;B.log.push([M.cp,Math.round(M.time)])}
   for(const k of ['KeyW','KeyS','KeyA','KeyD'])K[k]=0;GA.setFire(false);let tg=null,bd=1e9,pt=null;const eye=GA.cam.position;
   const host=M.host(),old=M.oldM();
@@ -22,5 +22,5 @@ window.mbot=function(sec,o){o=o||{};const G=window.MG||(window.MG=GA.msnG()),K=G
   if(yaw!=null){let a=yaw-P.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));P.yaw+=Math.max(-5*dt,Math.min(5*dt,a*.35));P.pitch+=Math.max(-3*dt,Math.min(3*dt,(pit-P.pitch)*.35));if(mv&&Math.abs(a)<.9)K.KeyW=1}
   if(GA.L.cur===1&&GA.L.ammo.rifle+GA.L.res.rifle<=0)G.L.swapTo!==0&&(GA.selectSlot?GA.selectSlot(0):0);
   const x=P.x,z=P.z;GA.step(1,dt);B.t+=dt;const m=Math.hypot(P.x-x,P.z-z);if(mv&&K.KeyW&&m<.01){B.stuck+=dt;if(B.stuck>B.maxStuck){B.maxStuck=B.stuck;B.at=[+(P.x+37.5).toFixed(1),+(P.z+21).toFixed(1),+P.y.toFixed(1)]}}else B.stuck=0;
-  const mm=GA.MSN;if(mm){if(mm.say&&mm.say!==B.say){B.say=mm.say;B.lines.push(Math.round(mm.time)+' '+mm.say)}if((B.al=mm.reb.filter(e=>e.hp>0&&!e.leave).length)>(B.maxA||0))B.maxA=B.al}}
+  const mm=GA.MSN;if(mm){const u=mm.reb.filter(e=>e.hp>0&&e.mode==='up'&&!e.at).length;if(u>(B.up[mm.cp]||0))B.up[mm.cp]=u;if(mm.say&&mm.say!==B.say){B.say=mm.say;B.lines.push(Math.round(mm.time)+' '+mm.say)}if((B.al=mm.reb.filter(e=>e.hp>0&&!e.leave).length)>(B.maxA||0))B.maxA=B.al}}
  return 'go'}`;

@@ -1612,7 +1612,7 @@ desert 129/191 → 128/188, drive 126/189 → 125/188, valve 130/165 and 177/231
 leave 158/211 and 190/242 → 115/185 and 135/223, ridge 117/181 → 117/181, line 119/340 → 117/331.
 "The Lunch" (v0.24; the rule: none above "line", 118/333 now): walk 105/261, hall 131/262, arm 73/141, door 117/277, dust and back 47/171, next 69/136 and 121/274, table 89/288, face 41/227, window 64/258.
 v0.25, the most at any moment of a shot (the rule: none above 136 calls, "valve", or 338 thousand triangles, "line"): walk 135/257, hall 131/274, arm 75/152, door 134/266, dust and back 47/172, next 123/288, table 89/300, face 45/251, window 85/307.
-The hall (`campaign/r9/hall.js`) is a file of its own for the playable hospital map.
+The hall (`campaign/r10/hall.js`) is a file of its own for the playable hospital map.
 
 
 ## Missions (GA v0.27)
@@ -1628,6 +1628,7 @@ being prepared then). The lobby's step is dearer than in v0.28 because every arm
 After the last shot `msnG().sceneOver(name, then)` plays a scene over the mission (`cmpOpen(name, then, 1)`); the end card comes when it is over, skipped or could not be loaded. `quit` puts the camera's width back to 75.
 
 ## Version history
+- GA v0.31 — "The Clinic" is harder: four rebels may aim at once instead of two, five in the lobby (`AIM`, a setting for each mission, null for no limit), the shorter pauses are back, and two rebels never hit within 0.25 s of each other (CAMPAIGN.md). Health, damage, hit chance, numbers and ammunition as before. `dev/m1test.js bot` tells the damage for each checkpoint (`byCp`), the most guns up (`up`) and the shortest time between two rebels' hits (`gap`). Campaign files in `campaign/r10/`.
 - GA v0.30 — "The Clinic": nobody ignores the player any more, riflemen move, back away, swing the gun and step aside, no script waits for ever for one rebel, and rebels shot dead while aiming no longer keep the others from shooting (CAMPAIGN.md, "Nobody ignores the player"). Health, damage, hit chance, numbers and ammunition as before. `dev/m1react.js`, `dev/m1reactshots.js`. A new rule: test only what the batch changed. Campaign files in `campaign/r9/`.
 - GA v0.29 — "The Clinic", last changes: a new section, "Lights out", with the light on Crowe's helmet; the old man's moment can't be missed; "Stitches" shots 1 and 5, and half a second of black before it; Gideon's half smile in "The Lunch"; arms kept out of bodies in every scene (`dev/bodycheck.js`, a rule in CAMPAIGN.md). On the map, in Solo Op too: four open wall corners closed, brackets on the fire extinguishers, blood bags on their shelves, small things that floated set down, the table of rooms seen from rooms made again. Campaign files in `campaign/r8/`. Solo Op otherwise plays as before
 - GA v0.28 — "The Clinic" after the owner played it: Gideon leads the walk, a marker that stands on real places, Crowe's armour on both arms everywhere, a lobby fight of 21 with Dunn and Petrova doing about a third of it, eleven rebels on the way back, the rebels at the front doors, bodies that lie on the stairs, an ending of 3 seconds, and the closing scene "Stitches" with "Watch ending". Details in CAMPAIGN.md. Solo Op itself is unchanged.
