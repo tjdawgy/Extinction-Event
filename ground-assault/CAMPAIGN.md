@@ -30,7 +30,7 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 - Everything fits 667x375 and 844x390, inside the phone's safe areas.
 
 ## The characters
-Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r8/cast.js` holds them;
+Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r9/cast.js` holds them;
 the player's saved loadout is never read or changed.
 
 | Who | Armour | Colours | Known by |
@@ -61,7 +61,7 @@ bread are drawn on the thing they hold (`cupHand`, `breadHand`) and the arm reac
 The line in shot 1 of "The Lunch" has a third baked pose (`crowd(list, true)`): head down, arms at the sides, half a step back, each at their own moment as Crowe comes level (`REACT` in stage.js).
 
 ## The files (loaded only when a scene is opened)
-They are in **`campaign/r8/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r8`, and `CMPV` in index.html): then a phone gets all
+They are in **`campaign/r9/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r9`, and `CMPV` in index.html): then a phone gets all
 the new files at once, never a mix of old and new.
 - `stage.js` — the player: canvas, light, ground, sky, shadows, sounds, bars, titles, subtitles, Pause and Skip, the clock. `X.add(name)` puts a second scene behind the first: it is built, and every cut of it drawn once out of sight, in small pieces while the first plays.
 - `cast.js` — the characters. Joints with feet and hands placed by target, so feet don't slide (`walk(metres)`, `foot`, `arm`, `hips`, `back`, `head`).
@@ -101,8 +101,8 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
 ## A new scene
 1. Write `campaign/<folder>/<name>.js`: `GACAMP.scenes.<name> = {shots, *build(S), at(S, a)}`. `build` makes things once and yields often; `at` places everything for one moment.
 2. Add the file to the loader's list (`CMP`; `CMP2` for one that follows another) and open it with `cmpOpen('<name>')`, or let it follow with `x.add('<name>')`.
-3. Take a picture of the middle of every shot and look at all of them.
-4. Run the body check (below). **No new scene or pose is finished until it passes.**
+3. Take a picture of the middle of every shot of the new scene and look at them.
+4. Run the body check on that scene and its new poses (below). **They are not finished until it passes.**
 
 ## Good to know
 - Offline: a scene works offline once it has been opened once with a connection (sw.js keeps files of this folder as they are used).
@@ -112,7 +112,13 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
 - Things lying flat on the ground in a very close shot need the `flat` material, drawn straight after the floor; ordinary ones flicker or vanish.
 
 ## The body check (the rule since GA v0.29)
-**No new scene, shot or pose is finished until `node dev/bodycheck.js all` reports 0 findings.** It looks at every person on screen in "The Pipeline", "The Lunch", the whole mission (played by the bot from every checkpoint) and "Stitches",
+**Test only what the batch changed and what directly uses it** (the owner's rule since GA v0.30; it comes before every older line that asks for more):
+- A finished scene, map or feature that was not touched is not tested, photographed or improved again.
+- New poses: check those poses only. A changed scene: that scene only.
+- If a real bug turns up elsewhere, fix it if it is small and safe, otherwise report it. Don't go looking for more.
+- A failed test is run again alone once before anything is changed because of it.
+
+**No new scene, shot or pose is finished until `node dev/bodycheck.js` reports 0 findings for it**, and only for it: `ONLY=butt,aside node dev/bodycheck.js poses` for new poses, `SH=water node dev/bodycheck.js opening` for a changed shot. It can look at every person on screen in "The Pipeline", "The Lunch", the whole mission (played by the bot from every checkpoint) and "Stitches",
 ten times a second: hands, forearms, upper arms and held things against that person's own chest, belly, head, thighs and other arm. It works from the real joints and shapes, not from pictures. Allowed: 1.5 cm of light contact, 2 cm for sleeves and the other arm.
 - Parts: `node dev/bodycheck.js opening | stitches | poses | mission`. `poses` puts every pose of `folk.js` on thin, broad, coated and plain bodies; a new pose goes into its list. `SH=water` one shot, `CPN=3,4` some checkpoints, `STEP=.1`, `V=1` every finding with its time.
 - The rig helps: `arm()` (cast.js) swings the elbow round, and if needed moves the hand off the body, when the arm asked for would go through it. `exact:1`: the hand stays where it is, `free:1`: as asked for. That is a net, not a pose: a big correction looks odd.
@@ -120,7 +126,14 @@ ten times a second: hands, forearms, upper arms and held things against that per
 - People in the mission are posed every frame, so there the correction found is remembered (`r.fast`). Dunn's chest is so wide that he can't fold his arms.
 
 ## Checking
-- `node dev/bodycheck.js all`: see above.
+**Test only what the batch changed and what directly uses it** (the owner's rule since GA v0.30; it comes before every older line that asks for more):
+- A finished scene, map or feature that was not touched is not tested, photographed or improved again.
+- New poses: check those poses only. A changed scene: that scene only.
+- If a real bug turns up elsewhere, fix it if it is small and safe, otherwise report it. Don't go looking for more.
+- A failed test is run again alone once before anything is changed because of it.
+
+The tools, each for a batch that changed what it looks at:
+- `node dev/bodycheck.js`: see above.
 - `node dev/scenetest.js`: both scenes in real time, the second one ready before it is due, Pause, Resume and Skip in every shot of both, the pause in the background, Skip while loading, the Campaign screen, a missing file, saves unchanged, notches, both sizes, inside the RTS's frame.
 - `node dev/sceneshots.js [folder] [moments...]`: pictures; a moment is seconds from the start, or `s3_4.5` (shot 3 of "The Lunch", 4.5 s in), `p3_4.5` ("The Pipeline"); without arguments the middle of every shot into
   `screenshots/scene-pipeline-N.png` and `scene-lunch-N.png`.
@@ -146,7 +159,7 @@ ten times a second: hands, forearms, upper arms and held things against that per
 
 ## Mission 1, "The Clinic" (GA v0.27, reworked in v0.28 and v0.29)
 It plays after "The Lunch" and from the Campaign screen: Play (the first time with both scenes), Continue and Start over once a checkpoint is saved, Watch opening, a check mark when finished.
-Four files in `campaign/r8/`, loaded only for it:
+Four files in `campaign/r9/`, loaded only for it:
 
 | File | What is in it |
 |---|---|
@@ -159,6 +172,8 @@ Places are the plan's metres (x 0-75, z 0-42) and a floor (0-2). In `STAGES`, `y
 
 - **Checkpoints** (`CPS`): 0 the walk, 1 the attack, 2 second floor, 3 lobby, 4 after the lobby, 5 Lights out, 6 after the hostage, 7 the cold room door. Each gives back at least its own ammunition (32 rounds at 5). Saves carry `v:2`; an older one from 5 up moves on by one.
 - **Rebels**: `RB.hp` 46 (farmhand) and `hpR` 58 (rifleman): three pistol shots or one to the head. A rifleman raises the gun `RA` 0.95 s before each shot, ducks now and then (`duck`) and reloads in the open after five. They are not in the game's list of enemies (`E`).
+- **Nobody ignores the player** (GA v0.30; `notice`, `alarm`): above every script, `wait`, `idle`, `walkTo` and `range`, a rebel wakes when the player is within 7 m in his sight, within 2.5 m on any side (no wall between), fires within 15 m on the same floor, or holds the helmet's light on him for .7 s within 12 m. His cue is then skipped (`onw`: what comes with it) and the story goes on. Not: those at the front doors, the hostage taker, the old man. The one at the cabinet has his back turned (`blind`); a drawn curtain hides what is behind it (`veil`). It takes him at least .8 s to do harm.
+- **How they move** (the comments in `think` and below it): a rifleman changes place after one or two shots (`move`), backs away under 6 m (`away`), swings the gun under 2 m (`PO.butt`, a pipe's damage), steps aside when a civilian or a rebel is on his line (`onLine`, `aside`; he never shoots with a civilian on it), ducks only behind real cover (`hides`). At most two guns aim at the player at once (`room`), counting the living only: until v0.30 it was three, but one shot dead while aiming kept his turn for ever, and after three such deaths nobody fired any more. A farmhand held up for a second takes another way (`detour`). The player's damage was kept as it was by how long they wait between shots, never by their health, damage or hit chance.
 - **Civilians**: `DAY` (the ordinary day), `HIDE` (19 hiding spots). A bullet that meets one ends the mission; the touch help never picks a line with one on it.
 - **The hostage**: `HOST`; `poseHost` keeps his head beside hers. `dev/m1test.js edge` checks her, him, waiting and walking.
 - **The walk**: Gideon takes a box and leads: the player's speed, about 3 m ahead, waits and looks back when the player falls behind, never stops in a door or on a stair. People nod to him and look away from Crowe.
@@ -166,8 +181,9 @@ Places are the plan's metres (x 0-75, z 0-42) and a floor (0-2). In `STAGES`, `y
 - **The front doors**: rebels hold them for the patients and one carries an old woman. "Go on. Get out." They leave with them and shoot only if shot at; then the fight starts.
 - **The lobby**: 21 rebels in three pushes of seven, at most 10 alive. Dunn (heavy shotgun) takes the middle, Petrova (marksman rifle) a side. They get 6 to 8 of the 21 (`share()` steers it; it counts from the first push).
 - **The way back**: two rebels come down Stair A, then Lights out with its seven, then the last short fights to the cold room, with an alarm, dripping, crying and far gunfire between them.
+- **Lights out** waits only by `when()`: until the rebels who are awake and near, or see the player, are down (`calm`), and never more than 8 s. Whoever ran past them all is followed out of it (`tail`).
 - **Lights out** (`lightsOut`, checkpoint 5): at the top of Stair A the power fails. The corridor to Stair B is blocked by the ceiling; the way is Ward 1, Gideon's room, the supply room, through holes in the walls (`FILL`, `HOLES` in clinicset.js: plain wall from the start of the mission, broken open here).
-  - Seven rebels (`REB.dark`), one or two at a time. Each is seen or heard first and can't do harm for at least a second (measured: 2 to 5 s). They don't shoot while a civilian is on the line (`civLine`).
+  - Seven rebels (`REB.dark`), one or two at a time at the script's pace; a shot or coming close wakes them sooner. They don't shoot while a civilian is on the line (`civLine`).
   - Six civilians: one runs across the corridor, a patient behind a curtain, hands up behind beds, white coats in the supply room. White, raised arms, still for a moment: readable in the beam within half a second.
   - Gideon's room has nobody in it: the desk lamp flickers over half a sandwich in its paper. No text and no marker there.
   - The brightness: `DARK` in mission.js (the deep blue), `DK.level(k, beam)`, the beam's edge in dark.js. Walking speed `M.sp=.54`. No music.
@@ -179,4 +195,11 @@ Places are the plan's metres (x 0-75, z 0-42) and a floor (0-2). In `STAGES`, `y
 - `ph` in the save says whether the player looked at the opening day photo.
 - The words on screen are only the script's. Never say or show that Gideon and Crowe are related, and never show Crowe's face.
 
-Check with `node dev/m1test.js all` (some minutes), `dev/bodycheck.js mission`, `dev/m1dark.js`, `dev/m1old.js`, `dev/gaptest.js`, `dev/m1perf.js`, and look at `node dev/m1shots.js <folder>` and `node dev/m1new.js <folder>`. The last run's pictures are in `ground-assault/screenshots/m1-*.png`.
+### Checking the mission
+**Test only what the batch changed and what directly uses it** (the owner's rule since GA v0.30; it comes before every older line that asks for more):
+- A finished scene, map or feature that was not touched is not tested, photographed or improved again.
+- New poses: check those poses only. A changed scene: that scene only.
+- If a real bug turns up elsewhere, fix it if it is small and safe, otherwise report it. Don't go looking for more.
+- A failed test is run again alone once before anything is changed because of it.
+
+The tools: rebels `node dev/m1react.js`; the whole mission `node dev/m1test.js bot 2` (`cps`, `edge` for checkpoints and special cases); Lights out `dev/m1dark.js`; the old man `dev/m1old.js`; walls `dev/gaptest.js`; cost `dev/m1perf.js`; pictures `dev/m1reactshots.js`, `dev/m1shots.js <folder>`, `dev/m1new.js <folder>`. The last run's pictures are in `ground-assault/screenshots/m1-*.png`.

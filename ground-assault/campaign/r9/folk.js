@@ -148,6 +148,12 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
   club(f,t,k=0,o={}){const r=f.r,j=r.J.gun,B={body:1};if(o.walk!=null)r.walk(o.walk,{step:o.run?.88:.6,arms:0,lean:o.run?.2:.05});else{r.hips(0,-.03,0,[0,0,0]);legs(r,.12,.14,.2)}
    const up=ss(0,.5,k)*(1-ss(.5,.72,k)),dn=ss(.5,.72,k)*(1-ss(.85,1,k)),H=[L3(L3(-.27,-.30,up),-.02,dn),L3(L3(1.22,1.74,up),1.02,dn),L3(L3(.20,-.02,up),.46,dn)];r.back(.10-.18*up+.42*dn,.35*up-.45*dn,0);r.head(.02,-.2*up+.3*dn,0);
    r.arm('R',H,[-1,-.2,-.5],[-.5,0,0],B);j.position.set(H[0]+.01,H[1]+.03,H[2]+.055);j.rotation.set(L3(L3(-1.0,-2.0,up),.55,dn),L3(0,.3,up),0);off(f,zz.set(0,0,1).applyQuaternion(j.quaternion),.34);r.arm('L',o.walk!=null?[.30,1.16,.18+.10*Math.sin((o.walk||0)*3.6)]:[.26,1.18,.26],[1,-.6,-.6],[-.3,0,0],B)},
+  // a rifleman who backs away, the gun coming up (k): d how far he has gone; and one who shuffles to the side, his face to you
+  backoff(f,t,k=0,d=0){P.rifle(f,t,k,{walk:1.2-(d%1.2)})},
+  aside(f,t,k=0,d=0){P.rifle(f,t,k);const r=f.r,a=d/.55*2*PI,s=Math.sin(a),c=Math.cos(a);r.hips(0,-.05,0,[0,0,.03*s]);r.foot('L',[.17+.09*s,.12+.05*Math.max(0,c),.10],[.2,0,1],0,.12);r.foot('R',[-.17+.09*s,.12+.05*Math.max(0,-c),-.10],[-.2,0,1],0,-.12)},
+  // the rifle swung with both hands, like a club: back over the shoulder (k 0-.5), down and across (.5-.72)
+  butt(f,t,k=0){const r=f.r,j=r.J.gun,B={body:1},up=ss(0,.42,k)*(1-ss(.52,.70,k)),dn=ss(.52,.70,k)*(1-ss(.86,1,k)),M3=(a,u,d)=>L3(L3(a,u,up),d,dn);r.hips(0,-.03-.05*dn,0,[0,0,0]);legs(r,.12,.14,.2);r.back(.06-.16*up+.34*dn,-.12-.22*up+.10*dn,0);r.head(.05-.1*up+.05*dn,.12+.2*up-.1*dn,0);
+   j.position.set(M3(-.10,-.27,-.02),M3(1.13,1.36,1.10),M3(.24,.20,.50));j.rotation.set(M3(.42,-1.55,.30),M3(.72,.12,.55),0);j.updateMatrix();off(f,zz.set(-.35*up,0,1).normalize(),.40);const q=j.rotation,at=(x,y,z)=>v1.set(x,y,z).applyEuler(q).add(j.position).clone();r.arm('R',at(-.005,-.075,-.105),[-1,-.7,-.2],[-1.1,0,0],B);r.arm('L',at(.02,-.10,.19),[.8,-1,.1],[-.6,0,0],B)},
   // hands thrown up over the face, down behind something
   panic(f,t){const r=f.r,s=Math.sin(t*14)*.008,B={body:1};r.hips(s,-.44,-.05,[.1,0,0]);r.back(.5,0,0);r.head(.4,0,0);r.foot('L',[.15,.12,.18],[.2,.3,1]);r.foot('R',[-.13,.12,-.22],[-.2,.1,1],.5);r.arm('L',[.09,1.16,.37],[1,.2,.2],[-.8,0,-.5],B);r.arm('R',[-.18,.80,.37],[-1,0,0],[-.6,0,0],B);r.J.gun.position.set(-.14,.72,.28);r.J.gun.rotation.set(.5,1.0,0)},
   // up from behind something with both hands raised: k 0 crouched, 1 on his feet
@@ -163,5 +169,6 @@ C.folk=function*(G){const {THREE,cuB}=G,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z
   carrier(f,t,w){const r=f.r,B={body:1};if(w!=null)r.walk(w,{step:.56,arms:0,lean:-.05});else P.stand(f,t);r.back(-.09,0,0);r.head(.05,0,0);r.arm('L',[.34,1.06,.44],[1,-.7,-.3],[-1.3,0,0],B);r.arm('R',[-.34,1.06,.44],[-1,-.7,-.3],[-1.3,0,0],B);r.J.gun.position.set(0,1.16,-.235);r.J.gun.rotation.set(-1.0,PI/2,0)},
   // sat down against something, legs out
   slump(f,t){const r=f.r,s=Math.sin(t*1.9)*.012,B={body:1};r.hips(0,.115-.98,0,[-.10,0,0]);r.back(.10+s,0,.03);r.head(.16,0,.03);r.foot('L',[.17,.10,.80],[.2,1,.3],-.5,.3);r.foot('R',[-.16,.12,.52],[-.2,1,.3],0,-.2);r.arm('L',[.27,.36,.30],[1,-.1,-.3],[0,0,0],B);r.arm('R',[-.41,.16,.15],[-1,-.1,-.3],[0,0,0],B)}};
+ {const K=[],D=[];for(let k=0;k<=1.001;k+=.05)K.push([k]);for(const k of [0,.12,.5,1])for(let d=0;d<1.2;d+=.1)D.push([k,d]);P.butt.bc=K;P.backoff.bc=D;P.aside.bc=D} // dev/bodycheck.js
  return {S,cast,fig,look,measure:k=>cast.rig({},null,{maps:look(k).maps}).measure(),LOOKS,MK,P,JN,thing,thingG,draw,print,scars,REB:Object.keys(REB),CIV:Object.keys(CIV),MAT,V,gunGeo,join}};
 })();

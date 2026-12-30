@@ -128,7 +128,16 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  const RB={hp:46,hpR:58,run:4.7,walk:2.9,melee:13,ball:17,RA:.95,BO:.95,MAG:5,RL:2.6,see:24};
  function rebel(g,o={}){const [k,w,x,z,f,sp]=g,e=person(k,x,z,f,rnd(360));const gun=w==='rifle'||w==='arif';e.hold(w);Object.assign(e,{T:{r:.38},hp:gun?RB.hpR:RB.hp,gun,wp:w,spot:sp?[X(sp[0]),Z(sp[1]),(f%1?Math.ceil(f):f)*5]:null,st:'idle',ai:0,aw:0,n:RB.MAG,mode:'low',mt:0,lt:0,lost:0,flT:0,hurt:0,d:0,t:rnd(9),...o});if(sp&&!(f%1)&&!o.run)e.yaw=Math.atan2(P.x-e.x,P.z-e.z);M.reb.push(e);PO[gun?'rifle':'club'](e,e.t,0);e.pose();return e}
  const squad=(n,o)=>REB[n].map(g=>rebel(g,o)),alive=L2=>(L2||M.reb).filter(e=>e.hp>0&&!e.leave&&!e.wv).length;
- const wake=e=>{if(!e.aw&&e.hp>0&&!e.wait){e.aw=1;e.mt=rnd(.5,.1);e.lt=0}};
+ const wake=e=>{if(!e.aw&&e.hp>0&&!e.wait){e.aw=1;e.wkT=M.time;e.mt=rnd(.5,.1);e.lt=0;if(e.onw){const f=e.onw;e.onw=null;f(e)}}};
+ // THE RULE ABOVE EVERY SCRIPT (GA v0.30): nobody ignores the player. Whoever he comes within 7 m of in plain sight, or within 2.5 m of from any side (no wall between), or on whom he holds the helmet's
+ // light for .7 s within 12 m, wakes, whatever `wait`, `idle`, `walkTo` or `range` say; so does everyone within 15 m on his floor when he fires (M.shoot). His cue is then skipped and the story goes on.
+ // Not those at the front doors (wv, leave). `blind`: his back is turned, so he does not see. `veil()`: a drawn curtain is between them. `onw`: what else happens when he wakes
+ const alarm=e=>{if(e.aw||e.hp<=0||e.wv||e.leave)return;e.wait=0;e.walkTo=e.idle=null;cue(e);wake(e);e.mt=rnd(.14,.04)};
+ function notice(e,dt){const l=near2(e,P);if(l>12.5)return false;
+  if(l<2.5&&Math.abs(e.y-P.y)<1.5){if(e.see)return true;v1.set(e.x,e.y+1.95,e.z);v2.set(P.x,e.y+1.95,P.z).sub(v1).normalize();if(G.coverDist(v1,v2,l)>=l-.1)return true}
+  if(e.see&&e.see<7&&!e.blind)return true;
+  let lit=0;if(DK.on&&DK.U.dkA.value.y>.5&&!(e.veil&&e.veil())){e.head(v3);v3.y-=.12;v2.copy(v3).sub(cam.position).normalize();cam.getWorldDirection(v1);if(v1.dot(v2)>.90&&sees(v3.x,v3.y,v3.z,12))lit=1}
+  return (e.lit=lit?(e.lit||0)+dt:0)>.65}
  const eye=(e,o)=>o.set(e.x,e.y+(e.mode==='panic'?.8:1.45),e.z);
  function los(e){eye(e,v1);v2.set(P.x,P.y+P.eh-.12,P.z).sub(v1);const d=v2.length();if(d>45)return 0;v2.divideScalar(d);return G.coverDist(v1,v2,d)>=d-.35?d:0}
  const TR=[];for(let i=0;i<5;i++){const m=new THREE.Mesh(G.boxG,new THREE.MeshBasicMaterial({color:0xffe7a8}));m.visible=false;scene.add(m);TR.push({m,t:0})}
@@ -142,31 +151,62 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  function shot(e){if(e.at){shotAt(e,e.at);return}const mz=new THREE.Vector3(0,.02,.82).applyMatrix4(e.J.gun.matrixWorld),d=Math.hypot(P.x-e.x,P.z-e.z),mv=Math.min(1,(P.sp||0)/5),p=cl(.80-.017*d,.24,.72)*(1-.45*mv)*(P.cr?.8:1)*(e.easy?.35:1)*(e.miss?1:.35);e.miss=1;const ok=los(e)&&Math.random()<p,to=new THREE.Vector3(P.x,P.y+P.eh-.25,P.z);
   if(!ok){to.x+=rnd(.9,.35)*(Math.random()<.5?-1:1);to.y+=rnd(.7,-.3)}SF.gun(.25+.6*far(e.x,e.z,e.y));harm(e);flashAt(mz);v2.copy(to).sub(mz).normalize();const L2=Math.min(60,G.coverDist(mz,v2,60));if(!ok||L2<to.distanceTo(mz)-.4){const h=mz.clone().addScaledVector(v2,L2);tracer(mz,h);if(L2<59)G.burst(h.x,h.y,h.z,0xd8d0c4,4,2.4);if(D.glass)G.glHit(mz,h)}else{to.y-=.25;v2.copy(mz).sub(to).normalize();tracer(mz,to.addScaledVector(v2,Math.min(4,d*.5)));G.hurtPlayer(RB.ball,{x:e.x,z:e.z})}G.burst(mz.x,mz.y,mz.z,0xffd36b,3,2)}
  function think(e,dt){e.t+=dt;e.hurt-=dt;if(e.hp<=0){if(e.dk<1){e.dk=Math.min(1,e.dk+dt*1.9);lie(e,e.dk);e.pose()}return}
-  if(e.at&&(!M.ally.includes(e.at)||near2(e,P)<4.5&&Math.abs(e.y-P.y)<2))e.at=null;const Q=e.at||P,dx=Q.x-e.x,dz=Q.z-e.z,d=Math.hypot(dx,dz),same=Math.abs(Q.y-e.y)<1.4;e.pitch=0;if((e.lt-=dt)<=0){e.lt=.22+rnd(.1);e.see=los(e)}
-  if(!e.aw){if((e.old1=(e.old1||0)+dt)>60&&!e.wv){wake(e);e.quit=1}if(e.see&&e.see<(e.range||RB.see)){wake(e);for(const o of M.reb)if(near2(o,e)<9&&Math.abs(o.y-e.y)<2)wake(o)}
+  if(e.at&&(!M.ally.includes(e.at)||near2(e,P)<4.5&&Math.abs(e.y-P.y)<2))e.at=null;const Q=e.at||P,dx=Q.x-e.x,dz=Q.z-e.z,d=Math.hypot(dx,dz),same=Math.abs(Q.y-e.y)<1.4;e.pitch=0;if((e.lt-=dt)<=0){e.lt=.22+rnd(.1);e.see=e.veil&&e.veil()?0:los(e)}
+  if(!e.aw){if(notice(e,dt))alarm(e);if((e.old1=(e.old1||0)+dt)>60&&!e.wv){wake(e);e.quit=1}if(e.see&&e.see<(e.range||RB.see)){wake(e);for(const o of M.reb)if(near2(o,e)<9&&Math.abs(o.y-e.y)<2)wake(o)}
    if(e.idle){e.idle(e,dt);return}if(e.smash){const k=(e.t*.62)%1;PO.club(e,e.t,e.gun?.0:k);if(e.gun)PO.rifle(e,e.t,0);if(k<e.pk0&&!e.gun&&d<26){SF.glass(.5*far(e.x,e.z,e.y));if(vis(e))G.burst(e.x+Math.sin(e.yaw)*.7,e.y+1.1,e.z+Math.cos(e.yaw)*.7,0x8c1420,5,3)}e.pk0=k}else if(e.walkTo){const s=step(e,1.9,dt,e.walkTo);PO[e.gun?'rifle':'club'](e,e.t,0,s>.2?{walk:e.d}:{})}else PO[e.gun?'rifle':'club'](e,e.t,0);return}
   if(e.upT>0){e.upT-=dt;PO.rummage(e,e.t,1-Math.max(0,e.upT)/1.15);if(e.upT<.55&&!e.w){e.hold(e.wp)}if(e.w){e.J.gun.position.set(-.27,1.10,.34);e.J.gun.rotation.set(-1.0,0,0)}turn(e,Math.atan2(dx,dz),e.upT<.75?dt*3:0);return}
   if(e.leave){const s=step(e,3.4,dt,e.leave);PO.rifle(e,e.t,0,{walk:e.d,run:1});if(s<.1||!zoneBit(e.x,e.y,e.z)&&(e.lost+=dt)>1.2)e.gone=1;return}
   if(!e.gun){// ---- a farmhand
    if(e.sw>0){e.sw+=dt/1.05;if(d<4&&same)turn(e,Math.atan2(dx,dz),dt*3);if(e.sw>=.62&&!e.sd){e.sd=1;harm(e);pop(700,.12,.18,0,'bandpass',1.2);if(d<2.15&&same&&!e.at){G.hurtPlayer(RB.melee,{x:e.x,z:e.z});pop(180,.5,.12);G.shake(.35)}}if(e.sw>=1){e.sw=0;e.cd=.55}PO.club(e,e.t,e.sw||0);return}
-   e.cd=(e.cd||0)-dt;if(d<1.75&&same){turn(e,Math.atan2(dx,dz),dt*5);if(e.cd<=0){e.sw=.001;e.sd=0}PO.club(e,e.t,0);return}
-   const s=step(e,RB.run*(e.hurt>0?.45:1),dt,e.at?[e.at.x,e.at.z,e.at.y]:null);PO.club(e,e.t,0,{walk:e.d,run:1});if(s<.3)PO.club(e,e.t,0);return}
+   e.cd=(e.cd||0)-dt;if(d<1.75&&same){e.fs=0;turn(e,Math.atan2(dx,dz),dt*5);if(e.cd<=0&&!M.still&&M.time-(e.wkT||0)>.25){e.sw=.001;e.sd=0}PO.club(e,e.t,0);return}
+   if(e.pen&&e.pen()){turn(e,Math.atan2(dx,dz),dt*4);PO.club(e,e.t,0);return} // the ward's doors are shut between them: he waits for him
+   // held up for a second: another way round, for a moment
+   if(e.det&&((e.detT-=dt)<=0||Math.hypot(e.det[0]-e.x,e.det[1]-e.z)<.4))e.det=null;
+   const s=step(e,RB.run*(e.hurt>0?.45:1),dt,e.det||(e.at?[e.at.x,e.at.z,e.at.y]:null));PO.club(e,e.t,0,{walk:e.d,run:1});if(s<.3)PO.club(e,e.t,0);if((e.fs=s<.5?(e.fs||0)+dt:0)>.9){e.fs=0;e.det=detour(e);e.detT=1.1}return}
   // ---- a rifleman
-  e.mt-=dt;const face=()=>turn(e,Math.atan2(dx,dz),dt*4.5);
-  if(e.mode==='panic'){PO.panic(e,e.t);if(e.mt<=0){e.mode='low';e.mt=.35}return}
+  // He is a farmer in a panic: after one or two shots he changes place (move), close by he backs away while he aims, very close he swings the gun; he stands still only to aim, to work the bolt, to
+  // reload, or down behind something that really hides him. e.idl: how long he has stood about
+  e.mt-=dt;const face=()=>turn(e,Math.atan2(dx,dz),dt*4.5),mine=e.see&&!e.at&&same;
+  if(e.mode==='panic'){PO.panic(e,e.t);if(e.mt<=0){e.mode='low';e.mt=.35;if(e.see)move(e,d,1)}return}
+  if(e.sw>0){e.sw+=dt/1.05;if(d<4&&same)turn(e,Math.atan2(dx,dz),dt*3);if(e.sw>=.62&&!e.sd){e.sd=1;harm(e);pop(700,.12,.18,0,'bandpass',1.2);if(d<2.15&&same&&!e.at){G.hurtPlayer(RB.melee,{x:e.x,z:e.z});pop(180,.5,.12);G.shake(.35)}}PO.butt(e,e.t,Math.min(1,e.sw));if(e.sw>=1){e.sw=0;e.cd=1.1;e.idl=0;if(e.mode!=='rl')e.mt=Math.max(e.mt,.3)}return}
+  e.cd=(e.cd||0)-dt;if(mine&&d<2&&e.cd<=0&&!M.still&&M.time-(e.wkT||0)>.25){e.sw=.001;e.sd=0;e.mv=null;e.duck=0;if(e.mode==='rl')e.mt+=1.05;else{e.mode='low';e.mt=1.3}PO.butt(e,e.t,0);return}
   if(e.mode==='rl'){face();PO.rifle(e,e.t,0,{rl:cl(1-e.mt/RB.RL,.01,1)});if(e.mt<=0){e.mode='low';e.n=RB.MAG;e.mt=.4}return}
-  if(e.mode==='up'){face();const k=cl(1-e.mt/RB.RA,0,1);PO.rifle(e,e.t,ss(0,.55,k));if(!e.see&&!e.at&&k<.5){e.mode='low';e.mt=.3;return}if(e.mt<=0){e.pose();shot(e);e.n--;e.mode='bolt';e.mt=RB.BO}return}
-  if(e.mode==='bolt'){const k=1-e.mt/RB.BO;PO.rifle(e,e.t,1-ss(.05,.3,k)*.75,{rl:k>.2&&k<.8?.3+k*.3:0});if(k<.1)e.J.tor.rotation.x-=.12;if(e.mt<=0){e.at=null;e.mode=e.n>0?'low':'rl';e.duck=e.n>0&&e.spot&&Math.random()<.55;e.mt=e.n>0?(e.duck?rnd(2.6,1.3):rnd(.8,.2)):RB.RL}return}
+  if(e.mode==='up'){face();const k=cl(1-e.mt/RB.RA,0,1),u=ss(0,.55,k);if(mine&&d<6&&away(e,1.15,dt)>.3)PO.backoff(e,e.t,u,e.bk);else PO.rifle(e,e.t,u);if(M.still||!e.see&&!e.at&&k<.5||onLine(e,Q)){e.mode='low';e.mt=.3;return}if(e.mt<=0){e.pose();shot(e);e.n--;e.shs=(e.shs||0)+1;e.mode='bolt';e.mt=RB.BO}return}
+  if(e.mode==='bolt'){const k=1-e.mt/RB.BO;PO.rifle(e,e.t,1-ss(.05,.3,k)*.75,{rl:k>.2&&k<.8?.3+k*.3:0});if(k<.1)e.J.tor.rotation.x-=.12;if(e.mt<=0){e.at=null;e.mode=e.n>0?'low':'rl';e.idl=0;e.duck=0;if(e.n<=0){e.mt=RB.RL;return}if(e.see&&e.shs>=(e.shN||1)&&move(e,d,0))return;e.duck=e.spot&&Math.random()<.55&&hides(e.x,e.y,e.z);e.mt=e.duck?rnd(2.6,1.3):rnd(1.1,.6)}return}
+  // on his way to the place he picked: in a hurry, not steady
+  if(e.mv){const l=Math.hypot(e.mv[0]-e.x,e.mv[1]-e.z),s=step(e,RB.walk*(1.3+.25*Math.sin(e.t*6)),dt,e.mv);PO.rifle(e,e.t,0,{walk:e.d,run:1});e.mvs=s<.4?(e.mvs||0)+dt:0;if(l<.3||(e.mvT-=dt)<=0||e.mvs>.35){e.mv=null;e.mvs=e.idl=0;e.mt=rnd(1.1,.5)}return}
   // low: to his spot, or after you when he has not seen you for a while
-  // not more than three guns up at a time. Some of them shoot at Dunn and Petrova instead
-  const room=()=>{let n=0;for(const o of M.reb)if(o.mode==='up'&&!o.at)n++;return n<3&&!(DK.on&&civLine(e))||(e.mt=rnd(.7,.3),false)};
+  // not more than two guns up at a time (the living: one who died with his gun up used to keep his place for ever, and after three of them nobody shot any more). Some of them shoot at Dunn and Petrova instead
+  const room=()=>{let n=0;for(const o of M.reb)if(o.mode==='up'&&!o.at&&o.hp>0)n++;return n<2&&!M.still||(e.mt=rnd(.7,.3),false)};
   if(e.adv){if((e.cvT=(e.cvT||0)-dt)<=0&&P.y<3)covPick(e);if(hidT>3.2&&!e.quit&&P.y<3){e.quit=1;e.spot=null;e.cvT=rnd(6,4)}
-   if(e.mt<=0&&(!e.see||Math.random()<.02)&&(e.aT=(e.aT||0)-dt)<=0){e.aT=.6;const q=M.ally.find(a=>Math.random()<.7&&seesOne(e,a));if(q&&Math.random()<.6){e.at=q;e.mode='up';e.mt=RB.RA;return}}}
+   if(e.mt<=0&&(!e.see||Math.random()<.02)&&(e.aT=(e.aT||0)-dt)<=0){e.aT=.6;const q=M.ally.find(a=>Math.random()<.7&&seesOne(e,a));if(q&&Math.random()<.6&&!onLine(e,q)){e.at=q;e.mode='up';e.mt=RB.RA;return}}}
   const farS=e.see>32;if(farS&&!e.adv&&e.spot){e.spot=null;e.quit=1} // he sees you from too far to shoot: he comes closer
   e.lost=e.see?0:e.lost+dt;const sp=e.spot&&e.lost<4.5&&!e.quit?e.spot:null,ds=sp?Math.hypot(sp[0]-e.x,sp[1]-e.z):0;if(e.spot&&e.lost>=4.5)e.quit=1;
-  if(sp&&ds>.5&&!(e.see&&e.see<9)){const s=step(e,RB.walk*1.35,dt,sp);e.ns=s<.2?(e.ns||0)+dt:0;if(e.ns>1.5)e.spot=null;PO.rifle(e,e.t,0,{walk:e.d,run:1});if(e.see&&e.mt<=-1.6&&room()){e.mode='up';e.mt=RB.RA}return}
-  if(e.see&&!farS||e.duck&&e.mt>0){face();e.kn=cl((e.kn||0)+(e.duck&&e.mt>.35?dt:-dt)*3.5,0,1);PO.rifle(e,e.t,.12,{low:.42*e.kn});if(e.mt<=.1)e.duck=0;if(e.mt<=0&&e.see&&e.see<34&&room()){e.mode='up';e.mt=RB.RA}return}
-  if(!sp){const v=e.adv?RB.run*.9:RB.walk;step(e,v,dt);PO.rifle(e,e.t,0,{walk:e.d,run:e.adv?1:0});return}face();PO.rifle(e,e.t,.1)}
+  // somebody on his line: to the side until it is clear
+  if(mine&&!farS&&!(e.duck&&e.mt>0)&&onLine(e,P)){face();e.asT=(e.asT||0)+dt;if(e.asT>2.2&&(e.asT=0,move(e,d,0)))return;if(aside(e,dt))e.idl=0;else e.idl=(e.idl||0)+dt;PO.aside(e,e.t,.15,e.ad);return}e.asT=0;
+  if(sp&&ds>.5&&!(e.see&&e.see<9)){const s=step(e,RB.walk*1.35,dt,sp);e.ns=s<.2?(e.ns||0)+dt:0;if(e.ns>1)e.spot=null;PO.rifle(e,e.t,0,{walk:e.d,run:1});if(e.see&&e.mt<=-1.6&&room()){e.mode='up';e.mt=RB.RA}return}
+  if(e.see&&!farS||e.duck&&e.mt>0){face();if(d<6)e.duck=0;if(e.mt<=.1)e.duck=0;if(e.mt<=0&&e.see&&e.see<34&&room()){e.mode='up';e.mt=RB.RA;return}
+   e.kn=cl((e.kn||0)+(e.duck&&e.mt>.35?dt:-dt)*3.5,0,1);if(mine&&d<6&&!e.kn&&away(e,1.6,dt)>.4){e.idl=0;PO.backoff(e,e.t,.12,e.bk);return}
+   if(!e.duck&&(e.idl=(e.idl||0)+dt)>1.15){if(!move(e,d,0)&&aside(e,dt)){PO.aside(e,e.t,.12,e.ad);if(e.idl>1.7)e.idl=0;return}}PO.rifle(e,e.t,.12,{low:.42*e.kn});return}
+  if(!sp){const v=e.adv?RB.run*.9:RB.walk,s=step(e,v,dt);PO.rifle(e,e.t,0,{walk:e.d,run:e.adv?1:0});if((e.fs=s<.4?(e.fs||0)+dt:0)>.9){e.fs=0;if(e.mv=detour(e))e.mvT=1.1}return}face();PO.rifle(e,e.t,.1)}
+ // ---- where a rifleman goes
+ // who stands between him and the one he aims at: 1 a civilian (he never shoots then), 2 another rebel
+ function onLine(e,q){const dx=q.x-e.x,dz=q.z-e.z,l=Math.hypot(dx,dz)||1,f=(o,w,a,b)=>{if(Math.abs(o.y-e.y)>1.7&&Math.abs(o.y-q.y)>1.7)return false;const x=o.x-e.x,z=o.z-e.z,t=(x*dx+z*dz)/l;return t>a&&t<l-b&&Math.abs(x*dz-z*dx)/l<w};
+  for(const c of M.civ)if(f(c.f,.7,.3,0))return 1;for(const o of M.reb)if(o!==e&&o.hp>0&&f(o,.36,.5,.5))return 2;return 0}
+ // a small step without turning: off walls, off the others, never over an edge. How fast it went
+ function shift(e,vx,vz,dt){const x0=e.x,z0=e.z;e.x+=vx*dt;e.z+=vz*dt;for(const o of M.reb)if(o!==e&&o.hp>0&&Math.abs(o.y-e.y)<1.2){const ax=e.x-o.x,az=e.z-o.z,l=Math.hypot(ax,az)||1e-3;if(l<.75){e.x+=ax/l*(.75-l)*4*dt;e.z+=az/l*(.75-l)*4*dt}}G.pushOutL(e,.34);const y=G.floorL(e.x,e.z,e.y,.3);if(Math.abs(y-e.y)>.3){e.x=x0;e.z=z0;return 0}e.y=y;return Math.hypot(e.x-x0,e.z-z0)/dt}
+ const away=(e,v,dt)=>{const x=e.x-P.x,z=e.z-P.z,l=Math.hypot(x,z)||1,s=shift(e,x/l*v,z/l*v,dt);e.bk=(e.bk||0)+s*dt;return s};
+ const aside=(e,dt)=>{const x=e.x-P.x,z=e.z-P.z,l=Math.hypot(x,z)||1,w=e.as||(e.as=Math.random()<.5?1:-1),s=shift(e,z/l*w*1.5,-x/l*w*1.5,dt);e.ad=(e.ad||0)+s*w*dt;if(s<.5&&(e.ab=(e.ab||0)+dt)>.15){e.as=-w;e.ab=0}else if(s>=.5)e.ab=0;return s>=.5};
+ // does something there really hide a man who ducks?
+ const hides=(x,y,z)=>{v1.set(P.x,P.y+P.eh-.1,P.z);v2.set(x,y+.95,z).sub(v1);const l=v2.length();return G.coverDist(v1,v2.divideScalar(l),l)<l-.3};
+ // can he walk there in a straight line, on this floor, with nobody there?
+ function open(e,x,z){if(G.nodeOf(x,z,e.y)<0||G.lineHit(e,x,z))return false;const l=Math.hypot(x-e.x,z-e.z),n=Math.ceil(l/.5);for(let i=1;i<=n;i++)if(Math.abs(G.floorL(e.x+(x-e.x)*i/n,e.z+(z-e.z)*i/n,e.y,.1)-e.y)>.25)return false;const near=o=>Math.hypot(o.x-x,o.z-z)<1;return !M.reb.some(o=>o!==e&&o.hp>0&&(near(o)||o.mv&&Math.hypot(o.mv[0]-x,o.mv[1]-z)<1))&&!M.civ.some(c=>near(c.f)&&Math.abs(c.f.y-e.y)<1.5)}
+ // a new place: a few steps to the side, or cover close by. hide: he wants cover
+ function move(e,d,hide){const a0=Math.atan2(e.x-P.x,e.z-P.z),want=hide||d<6||Math.random()<.4;let b=null,bs=1e9;for(let i=0;i<14;i++){const a=i<8?a0+(i%2?1:-1)*(PI/2+rnd(.5,-.6)):a0+rnd(PI,-PI),r=i<8?rnd(2.8,1.2):rnd(5,1.8),x=e.x+Math.sin(a)*r,z=e.z+Math.cos(a)*r,dp=Math.hypot(x-P.x,z-P.z);if(dp<4.5&&dp<d+.6||dp>30||!open(e,x,z))continue;
+   v1.set(P.x,P.y+P.eh-.1,P.z);v2.set(x,e.y+1.45,z).sub(v1);const l=v2.length(),see=G.coverDist(v1,v2.divideScalar(l),l)>=l-.3,s=rnd(2)+r*.25+(see?0:want?2:4)+(hides(x,e.y,z)?(want?-4:-1):0)+(onLine({x,z,y:e.y},P)?3:0);if(s<bs){bs=s;b=[x,z,e.y]}}
+  if(!b)return false;e.mv=b;e.mvT=2;e.mvs=0;e.shs=0;e.shN=Math.random()<.35?1:2;e.idl=0;if(e.spot){e.spot=b;e.cv=null}return true}
+ // round whatever holds him up
+ function detour(e){for(let i=0;i<14;i++){const a=rnd(PI,-PI),r=rnd(3.4,1.4),x=e.x+Math.sin(a)*r,z=e.z+Math.cos(a)*r;if(open(e,x,z))return [x,z,e.y]}return null}
  const FARB=20;
  const vis=e=>zoneBit(e.x,e.y,e.z);
  // ---- the fallen. Before a body falls a place is found for it: 1.8 m of even floor, level or along a stair's slope (it then lies along the slope), with no wall, furniture or loose thing in it.
@@ -191,7 +231,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   // what he held falls beside him; the first one's rifle and now and then a few rounds can be picked up
   if(w){const o={G:0};if(w==='arif'){o.kind='rifle';o.m=new THREE.Mesh(rifG,MAT);Object.assign(o,lay(o.m,...mid,e.fy,.45,0,PI/2,.05))}else{o.m=new THREE.Mesh(F.thingG(w),MAT);Object.assign(o,lay(o.m,...mid,e.fy,w==='shovel'?.62:.48,0,w==='rifle'?PI/2:0,.045))}scene.add(o.m);M.drops.push(o)}
   if(M.rf&&w==='rifle'&&(M.dropN=(M.dropN||0)+1)%2===1){const q={kind:'ammo',m:new THREE.Mesh(amG,MAT)};Object.assign(q,lay(q.m,mid[0]+.3,mid[1]-.3,e.fy,.12,0,0,.004));scene.add(q.m);M.drops.push(q)}
-  for(const o of M.reb)if(o!==e&&o.hp>0&&near2(o,e)<9&&Math.abs(o.y-e.y)<2){wake(o);if(o.gun&&o.mode!=='rl'&&!o.wait&&Math.random()<.33&&!o.brave){o.mode='panic';o.mt=rnd(2.0,1.2)}}}
+  for(const o of M.reb)if(o!==e&&o.hp>0&&near2(o,e)<9&&Math.abs(o.y-e.y)<2){wake(o);if(o.gun&&o.mode!=='rl'&&!o.wait&&Math.random()<.33&&!o.brave){o.mode='panic';o.mv=null;o.mt=rnd(1.2,.7)}}}
  const rifG=F.thingG('arif');
  // the flat marks under the fallen: one shape for all of them, filled in as they fall
  const BN=44,BT=9,blG=new THREE.BufferGeometry(),blA=new THREE.BufferAttribute(new Float32Array(BN*BT*9),3);blG.setAttribute('position',blA);const blM=new THREE.Mesh(blG,new THREE.MeshBasicMaterial({color:0x5e1016,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));blM.frustumCulled=false;let bln=0;
@@ -241,11 +281,11 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   pt.copy(o).addScaledVector(ray,Math.min(h.t,80));if(D.glass)G.glHit(o,pt);
   // the old man: no shot hurts him. One at him, or into whatever is beside him, and his moment begins (ending)
   if(old&&old.on&&!endK&&!h.e){v3.set(old.x,old.y+.55,old.z).sub(o);const l=Math.max(0,v3.dot(ray));if(v3.addScaledVector(ray,-l).length()<.55&&Math.abs(h.t-l)<2.2||Math.hypot(pt.x-old.x,pt.y-old.y-.5,pt.z-old.z)<1.5)old.call=1}
-  for(const e of M.reb)if(!e.aw&&e.hp>0&&near2(e,P)<(e.ear||26)&&Math.abs(e.y-P.y)<3)wake(e);
+  for(const e of M.reb)if(!e.aw&&e.hp>0&&Math.abs(e.y-P.y)<3){const l=near2(e,P);if(l<15&&!e.wv)alarm(e);else if(l<(e.ear||26))wake(e)}
   if(!h.e){if(h.t<79)G.burst(pt.x,pt.y,pt.z,0xcfc6b8,5,2.6);return}
   if(h.e.civ){lose('civ');return}if(M.door&&M.door.w.includes(h.e)&&!M.door.shot){M.door.shot=1;if(h.e.wv===2)h.e=M.door.w[0]}else if(h.e.wv===2)return;
   const e=h.e,head=h.w==='h',dmg=g.dmg*(head?9:1);G.hit(head);G.burst(pt.x,pt.y,pt.z,0x7a1019,3,1.8);if(e===(host&&host.r)){host.shot=1;return}
-  e.hp-=dmg;e.hurt=.45;e.wait=0;e.flash(1);e.flT=.07;wake(e);if(e.hp<=0){G.killFx();kill(e,head)}else if(e.gun&&e.mode==='up'&&Math.random()<.5){e.mode='low';e.mt=.5}else if(e.gun&&!e.brave&&Math.random()<.18){e.mode='panic';e.mt=1.3}};
+  e.hp-=dmg;e.hurt=.45;e.wait=0;e.flash(1);e.flT=.07;wake(e);if(e.hp<=0){G.killFx();kill(e,head)}else if(e.gun&&e.mode==='up'&&Math.random()<.5){e.mode='low';e.mt=.5}else if(e.gun&&!e.brave&&Math.random()<.18){e.mode='panic';e.mv=null;e.sw=0;e.mt=1.2}};
  M.slot=i=>!(M.hold||i===1&&!M.rf);
  // ---- losing and leaving ------------------------------------------------------------------------------------------------------------------------------------------------------
  function lose(why){if(M.lost)return;M.lost=why;(M.losses=M.losses||[]).push(why);G.dropInputs();hush(1);G.state('paused');try{document.exitPointerLock()}catch(e){}$('hurt').style.opacity=0;card(why==='civ'?'You shot a civilian.':'','',[['Try again',()=>M.start(M.cp)],['Leave',()=>M.quit()]])}
@@ -353,12 +393,12 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  function*flicker(s){for(let t=0;t<s;t+=.07){lamp=Math.random()<.45?rnd(.55,.2):0;light();yield .07}lamp=0;light()}
  const cap=10;
  // ---- lights out ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- // All of it runs in the player's order: nobody comes before the ones before him are down (calm), and no civilian shows while a rebel is up. Each rebel is seen or heard (cue) a second or more before he
+ // All of it runs in the player's order: at his pace nobody comes before the ones before him are down (calm), and no civilian shows while a rebel is up. But nothing waits for ever for one rebel: calm counts
+ // only those awake who see the player or have a short way to him, and when() goes on after 8 s even so. Who has noticed the player (alarm) needs no cue any more. Each rebel is seen or heard (cue) a second or more before he
  // can do harm; M.cues keeps both times for dev/m1test.js. Rebels: REB.dark; the civilians' places are here
- const DARK=[.15,.205,.40],inDark=h=>h[3]===1&&h[2]<14&&h[1]<54,calm=()=>!M.reb.some(e=>e.hp>0&&e.aw),spP=V();let dkF=0,dkSp=0,dkG=0,dkB=2,dkO=null,dkN=null;
+ const DARK=[.15,.205,.40],inDark=h=>h[3]===1&&h[2]<14&&h[1]<54,spP=V();let dkF=0,dkSp=0,dkG=0,dkB=2,dkO=null,dkN=null;
+ const calm=()=>{let F2=null;return !M.reb.some(e=>{if(e.hp<=0||!e.aw||e.leave)return false;if(e.see&&e.see<26)return true;if(near2(e,P)>10||Math.abs(e.y-P.y)>3)return false;F2=F2||G.navFieldL(.4);const n=G.nodeOf(e.x,e.z,e.y);return n>=0&&F2.dist[n]<12})},when=f=>{let t=0;return ()=>f()&&(calm()||(t+=M.dt)>8)};
  const cue=(e,s)=>{if(e.hp>0&&e.cue==null){e.cue=M.time;if(s)s()}},harm=e=>{if(e.no!=null&&e.har==null){e.har=M.time;(M.cues=M.cues||[]).push([e.no,+(e.har-(e.cue==null?1e9:e.cue)).toFixed(2)])}},flashAt=p=>{if(DK.on){dkF=.075;DK.lamp(3,p.x,p.y,p.z,11,[.95,.80,.55])}};
- // is a civilian on the line between this rebel and the player? Then he does not shoot
- const civLine=e=>{const dx=P.x-e.x,dz=P.z-e.z,l=Math.hypot(dx,dz)||1;return (M.dkc||[]).some(({f})=>{const x=f.x-e.x,z=f.z-e.z,t=(x*dx+z*dz)/l;return t>.3&&t<l&&Math.abs(x*dz-z*dx)/l<.7})};
  // things that move: two curtains (z: from, to; it opens toward `to`), a drip stand on wheels, the desk lamp's bulb, the lens of the rebel's lamp
  const CTG=F.S.geo(F.draw(b=>{for(let i=0;i<14;i++)b.bx(i%2?'T':'T-',(i%2)*.06-.03,1.36,.09+i*.18,.05,2.12,.19,{o:.5});b.co('M',[0,2.47,0],[0,2.47,2.54],.018,.018,{n:6})}),{...G.CUN,T:0x86bdb5,'T-':0x5f9c95},.004),
   DRG=F.S.geo(F.draw(b=>{for(const x of [.625,1.875]){b.bx('G-',x,1.5,0,1.23,2.98,.09);for(const s of [1,-1]){b.bx('N',x+(x<1?.34:-.34),1.75,s*.05,.17,.62,.015,{o:.5});b.bx('M',x,1.02,s*.075,.9,.055,.045,{o:.6});b.bx('M',x,.17,s*.048,1.12,.26,.008,{o:0})}}}),{...G.CUN,...A.PAL},.004),
@@ -387,35 +427,39 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   const LV=[1,-1].map(d=>{const m=new THREE.Mesh(DRG,MAT);m.position.set(X(d>0?3:8),5,Z(14));m.scale.x=d;scene.add(m);return m}),swing=k=>{LV[0].rotation.y=k*1.5;LV[1].rotation.y=-k*1.5};
   dkO={l0:LV[0],l1:LV[1],a:curtain(8.16,.62,1),b:curtain(12.26,13.68,-1),iv:new THREE.Mesh(IVG,MAT)};dkO.iv.position.set(X(24.0),5,Z(5.6));scene.add(dkO.iv,BUL,LEN);BUL.position.set(X(40.18),6.12,Z(1.12));LEN.visible=BUL.visible=false;
   const R=[0,1,2,3,4,5,6].map(i=>drk(i,i===0||i===4||i===6?{easy:1}:{})),[r0,r1,r2,r3,r4,r5,r6]=R;for(const e of [r0,r6])e.idle=(o,dt)=>{PO.panic(o,o.t)};r0.yaw=yawOf(80);r1.yaw=yawOf(180);r3.yaw=yawOf(265);r3.idle=(o,dt)=>PO.club(o,o.t,0);r4.yaw=yawOf(270);r5.yaw=yawOf(0);r6.yaw=yawOf(260);
+  // what comes with it when one of them wakes, by his cue or before it: the lamp on r1's rifle, r2 gets up from the cabinet, r3 tears the curtain aside
+  r1.onw=()=>{dkN=r1};r2.blind=1;r2.onw=()=>{r2.upT=1.15;SF.tray(1)};r3.veil=()=>dkO.b.k>.5&&(P.x-X(12.26))*(r3.x-X(12.26))<0;r3.onw=()=>{r3.veil=null;dkO.b.to=.2;SF.rings(1)};
+  for(const e of [r2,r3])e.pen=()=>A.st.gate.on;
   r2.hold(null);r2.yaw=yawOf(180);r2.idle=(o,dt)=>PO.rummage(o,o.t,0);
   const c1=runCiv('med1',37.6,15.6,90,[28.6,16.3]),c2=upCiv('gown2',10.0,15.0,90),c3=upCiv('gown1',9.3,2.1,270),c4=upCiv('med3',19.0,9.9,270),c5=runCiv('med4',48.4,2.6,200,[43.5,11.7]),c6=upCiv('med5',51.2,12.5,250);
   if(fresh){SF.doors();yield .35;SF.crash();G.shake(1);for(let i=0;i<26;i++)G.burst(X(43)+rnd(.8,-.8),5+rnd(4),Z(15.5+rnd(9)),0x8d95a6,3,1.6);yield 1.0;pop(300,.4,.10);DK.strips(1);for(let k=0;k<1;k+=.12){DK.U.dkB.value.set(...DARK).multiplyScalar(.12+.88*k);yield .05}DK.U.dkB.value.set(...DARK);yield .25;snd('tink');DK.level(1,1);quiet=0;check(5)}
   else{DK.set(1);DK.level(1,1);DK.U.dkB.value.set(...DARK);yield .1}
-  M.sp=.54;amb=0;quiet=1;if(SD)SD.set('room',.25);yield()=>calm();route(5.5,14.9,1);const goes=c=>{c.go=1;M.ck=(M.ck||0)+1};
+  M.sp=.54;amb=0;quiet=1;if(SD)SD.set('room',.25);yield when(()=>true);route(5.5,14.9,1);const goes=c=>{c.go=1;M.ck=(M.ck||0)+1};
   // the corridor: somebody in white runs across; a scared one behind a cart; a lamp swings round the corner of Ward 2; bare hands beside a bed
-  yield()=>P.z<Z(23)&&calm();yield .9;SF.steps(.7);goes(c1);yield()=>P.x<X(30.4);cue(r0,()=>SF.breath(1));yield()=>P.x<X(28.6)||r0.aw||down(r0);if(!down(r0))rise(r0,'panic',1.15);
-  yield()=>calm()&&P.x<X(25);if(!down(r1)){dkN=r1;cue(r1,()=>SF.steps(.8));r1.walkTo=[X(14.7),Z(19.8),5];let t=0;yield()=>r1.aw||down(r1)||r1.z<Z(20.4)||(t+=M.dt)>5;r1.walkTo=null;if(!down(r1)&&!r1.aw){t=0;yield()=>{turn(r1,Math.atan2(P.x-r1.x,P.z-r1.z),M.dt*1.6);return (t+=M.dt)>.7||r1.aw||down(r1)};if(!down(r1))rise(r1)}}
-  yield()=>calm()&&P.x<X(15.4);dkN=null;hit('cloth',1);goes(c2);
+  yield when(()=>P.z<Z(23));yield .9;SF.steps(.7);goes(c1);yield()=>P.x<X(30.4);cue(r0,()=>SF.breath(1));yield()=>P.x<X(28.6)||r0.aw||down(r0);if(!down(r0)&&!r0.aw)rise(r0,'panic',1.15);
+  yield when(()=>P.x<X(25));if(!down(r1)&&!r1.aw){dkN=r1;cue(r1,()=>SF.steps(.8));r1.walkTo=[X(14.7),Z(19.8),5];let t=0;yield()=>r1.aw||down(r1)||r1.z<Z(20.4)||(t+=M.dt)>5;r1.walkTo=null;if(!down(r1)&&!r1.aw){t=0;yield()=>{turn(r1,Math.atan2(P.x-r1.x,P.z-r1.z),M.dt*1.6);return (t+=M.dt)>.7||r1.aw||down(r1)};if(!down(r1))rise(r1)}}
+  yield when(()=>P.x<X(15.4));if(down(r1))dkN=null;hit('cloth',1);goes(c2);
   // Ward 1: a man with his back to him, going through a cabinet; a curtain, and it is a patient; a curtain, and it is not; hands behind a bed; the hole in the wall
   // the ward's fire doors are shut: whispering behind them, bare feet running off; then he puts his shoulder to them, three times
-  yield()=>calm()&&P.z<Z(16.4)&&P.x>X(2.6)&&P.x<X(8.6);markTo();SF.whisper(1.3);yield 1.5;SF.steps(.6);yield 1.0;M.still=true;yield .35;for(const [k0,k1,w] of [[0,.05,.95],[.05,.13,1.0],[.13,1,0]]){SF.doors();hit('soft',1);G.shake(.45);for(let q=0;q<1;q+=k1>.9?.045:.2){swing(k0+(k1-k0)*(1-(1-q)*(1-q)));yield .001}swing(k1);yield w}SF.cry(.35);A.set([...CPS[5].on.filter(k=>k!=='gate'),'open']);M.still=false;route(5.5,12.2,1);
-  yield()=>P.z<Z(13.9)&&P.x<X(24)||P.x>X(25)&&P.z<Z(14);route(23.4,6.2,1);if(!down(r2)&&!r2.aw){cue(r2,()=>SF.tray(.6));let t=0;yield()=>{if((t+=M.dt)>1.7){t=0;hit('paper',.5)}return r2.aw||down(r2)||near2(r2,P)<4.4||P.x>X(9.5)};if(!down(r2)){r2.upT=1.15;rise(r2);SF.tray(1)}}
-  yield()=>calm()&&P.x>X(5.4)&&P.z<Z(11);yield .3;dkO.a.sh=.7;SF.rings(1);yield .7;dkO.a.to=.2;goes(c3);
-  yield()=>calm()&&P.x>X(8.2);if(!down(r3)){dkO.b.sh=1.2;cue(r3,()=>SF.rings(.8));yield 1.1;dkO.b.to=.2;SF.rings(1);yield .35;if(!down(r3)){r3.idle=null;rise(r3)}}
-  yield()=>calm()&&P.x>X(12.4);SF.tray(.9);yield .8;goes(c4);
+  yield when(()=>P.z<Z(16.4)&&P.x>X(2.6)&&P.x<X(8.6));markTo();SF.whisper(1.3);yield 1.5;SF.steps(.6);yield 1.0;M.still=true;yield .35;for(const [k0,k1,w] of [[0,.05,.95],[.05,.13,1.0],[.13,1,0]]){SF.doors();hit('soft',1);G.shake(.45);for(let q=0;q<1;q+=k1>.9?.045:.2){swing(k0+(k1-k0)*(1-(1-q)*(1-q)));yield .001}swing(k1);yield w}SF.cry(.35);A.set([...CPS[5].on.filter(k=>k!=='gate'),'open']);M.still=false;route(5.5,12.2,1);
+  yield()=>P.z<Z(13.9)&&P.x<X(24)||P.x>X(25)&&P.z<Z(14);route(23.4,6.2,1);if(!down(r2)&&!r2.aw){cue(r2,()=>SF.tray(.6));let t=0;yield()=>{if((t+=M.dt)>1.7){t=0;hit('paper',.5)}return r2.aw||down(r2)||near2(r2,P)<4.4||P.x>X(9.5)};if(!down(r2)&&!r2.aw)rise(r2)}
+  yield when(()=>P.x>X(5.4)&&P.z<Z(11));yield .3;dkO.a.sh=.7;SF.rings(1);yield .7;dkO.a.to=.2;goes(c3);
+  yield when(()=>P.x>X(8.2));if(!down(r3)&&!r3.aw){dkO.b.sh=1.2;cue(r3,()=>SF.rings(.8));yield 1.1;if(!down(r3)&&!r3.aw){dkO.b.to=.2;SF.rings(1);yield .35;if(!down(r3)&&!r3.aw){r3.idle=null;rise(r3)}}}dkO.b.to=.2;
+  yield when(()=>P.x>X(12.4));SF.tray(.9);yield .8;goes(c4);
   // the wall: hammering from the other side, dust with every blow, and it breaks
-  yield()=>calm()&&P.x>X(15.6);const blow=n=>{for(let i=0;i<n;i++)G.burst(X(24.7),5.4+rnd(2),Z(5.3+rnd(1.9)),0xb9b0a0,4,1.4)};cue(r4);for(const w of [1.5,1.4,1.15,1.0,.75,.9]){pop(95,1,.35);pop(420,.35,.10,.01,'bandpass',2);G.shake(.16);blow(2);yield w}
+  yield when(()=>P.x>X(15.6));const blow=n=>{for(let i=0;i<n;i++)G.burst(X(24.7),5.4+rnd(2),Z(5.3+rnd(1.9)),0xb9b0a0,4,1.4)};cue(r4);for(const w of [1.5,1.4,1.15,1.0,.75,.9]){pop(95,1,.35);pop(420,.35,.10,.01,'bandpass',2);G.shake(.16);blow(2);yield w}
   yield()=>P.x<X(23.9)||P.z>Z(9)||P.z<Z(3.6);SF.crash();G.shake(.7);blow(9);A.set([...CPS[5].on.filter(k=>k!=='gate'&&k!=='whole'),'open','hole']);route(26.3,6.2,1);yield .5;
-  if(!down(r4)){SF.roll(1);const m=dkO.iv,a=[m.position.x,m.position.z];r4.walkTo=[X(23.4),Z(6.2),5];go((function*(){for(let k=0;k<1;k+=.018){const q=1-(1-k)*(1-k);m.position.x=a[0]-3.3*q;m.position.z=a[1]+1.2*q;m.rotation.y=q*5;yield()=>true;yield .001}})());let t=0;yield()=>r4.aw||down(r4)||r4.x<X(24.4)||(t+=M.dt)>6;r4.walkTo=null;if(!down(r4))rise(r4,'panic',.7)}
-  yield()=>calm()&&P.x>X(25.2)&&P.z<Z(14);
+  if(!down(r4)){SF.roll(1);const m=dkO.iv,a=[m.position.x,m.position.z];if(!r4.aw)r4.walkTo=[X(23.4),Z(6.2),5];go((function*(){for(let k=0;k<1;k+=.018){const q=1-(1-k)*(1-k);m.position.x=a[0]-3.3*q;m.position.z=a[1]+1.2*q;m.rotation.y=q*5;yield()=>true;yield .001}})());let t=0;yield()=>r4.aw||down(r4)||r4.x<X(24.4)||(t+=M.dt)>6;r4.walkTo=null;if(!down(r4)&&!r4.aw)rise(r4,'panic',.7)}
+  yield when(()=>P.x>X(25.2)&&P.z<Z(14));
   // Gideon's room: nobody. The lamp on his desk still flickers
   // his own lamp gives out as well: a slap at the helmet, twice, and it is back
   route(43.3,5.6,1);yield()=>P.x>X(28.6);for(const k of [0,1,.3,1,0]){DK.level(1,k);snd('tink');yield .10}M.sp=.38;yield 3.4;hit('cloth',1.3);yield .25;DK.level(1,.8);yield .12;DK.level(1,0);yield 1.8;hit('cloth',1.5);yield .2;for(const k of [.5,0,1]){DK.level(1,k);yield .09}snd('tink');M.sp=.54;yield()=>P.x>X(42.4);route(48,13.2,1);
   // the supply room: white, running; two at once; hands up behind a bed
-  SF.steps(.8);goes(c5);yield 1.1;yield()=>c5.in||(c5.gt||0)>2.6;if(!down(r5)||!down(r6)){cue(r5,()=>{SF.tray(.7);SF.breath(1)});cue(r6);yield 1.25;if(!down(r5))rise(r5);yield .6;if(!down(r6)){r6.idle=null;rise(r6,'panic',1.2)}}
-  yield()=>calm()&&P.z>Z(8.4);hit('cloth',1);goes(c6);yield()=>calm()&&P.z>Z(11.8)&&P.x>X(45.4)&&P.x<X(50.6);
+  SF.steps(.8);goes(c5);yield 1.1;yield()=>c5.in||(c5.gt||0)>2.6;if(!down(r5)&&!r5.aw||!down(r6)&&!r6.aw){cue(r5,()=>{SF.tray(.7);SF.breath(1)});cue(r6);yield 1.25;if(!down(r5)&&!r5.aw)rise(r5);yield .6;if(!down(r6)&&!r6.aw){r6.idle=null;rise(r6,'panic',1.2)}}
+  yield when(()=>P.z>Z(8.4));hit('cloth',1);goes(c6);yield when(()=>P.z>Z(11.8)&&P.x>X(45.4));
   // the lights come back
-  markTo();SF.up();for(const k of [0,1,.2,1,0,.6,0]){DK.level(k,k);yield .09}DK.set(0);A.lamps=0;M.sp=1;scene.remove(BUL,LEN);for(const e of R)if(e.hp>0){e.free();M.reb.splice(M.reb.indexOf(e),1)}M.dkr=[];quiet=0}
+  markTo();SF.up();for(const k of [0,1,.2,1,0,.6,0]){DK.level(k,k);yield .09}DK.set(0);A.lamps=0;M.sp=1;scene.remove(BUL,LEN);dkN=null;for(const e of R)if(e.hp>0){if(e.aw&&!down(e)&&(e.see||near2(e,P)<8))e.tail=1;else{e.free();M.reb.splice(M.reb.indexOf(e),1)}}M.dkr=[]; // tail: he ran past this one, who comes after him, and is gone once lost for good
+  quiet=0}
  // a push: they come in one after another, never more than ten alive, and not while the player looks at the very spot
  function*push(n,every){const L2=[];for(const g of REB[n]){let w=0;yield()=>alive()<cap&&((w+=M.dt)>4||!(inView(X(g[2]),g[4]*5+1.2,Z(g[3]))&&sees(X(g[2]),g[4]*5+1.4,Z(g[3]))));const e=rebel(g,{run:1,adv:1});e.aw=1;e.lost=-6;if(!e.gun&&M.ally.length&&Math.random()<.45)e.at=M.ally[0];L2.push(e);M.maxA=Math.max(M.maxA||0,alive());yield rnd(every*1.4,every*.6)}return L2}
  function*walkTalk(){yield()=>at(...DESK,9.6,0);const w=M.civ[0],c=M.civ[1];yield .2;hit('paper',.4);yield*say('Woman','I was one day late.',2.4);yield*say('Clerk','Then it\'s half water till the first.',3.2)}
@@ -494,6 +538,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   if(subT>0&&(subT-=dt)<=0)sB.classList.remove('on');if(objT>0&&(objT-=dt)<=0)oB.classList.remove('on');if(prT>0&&(prT-=dt)<=0)pR.classList.remove('on');for(const t of TR)if(t.t>0&&(t.t-=dt)<=0)t.m.visible=false;
   // everyone: moved always, posed and drawn only where the player could see them
   for(const e of M.reb){if(e.flT>0&&(e.flT-=dt)<=0)e.flash(0);if(e.wv===2&&e.hp>0){carrier(e,dt);e.pose();e.show(vis(e));if(e.cy)e.cy.show(vis(e));continue}if(e.wv&&e.hp>0){e.t+=dt;PO.rifle(e,e.t,0);e.r.arm('L',[.34,1.52+.05*Math.sin(e.t*5),.30+.16*Math.sin(e.t*5)],[1,-.6,-.2],[-1,0,0],{body:1});e.pose();e.show(vis(e));continue}if(e.dead&&e.dk>=1){e.show(vis(e)&&near2(e,P)<FARB);continue}think(e,dt);if(M.lost)return;e.pose();e.show(vis(e))}
+  for(const e of M.reb)if(e.tail&&e.hp>0&&(e.tl=e.see?0:(e.tl||0)+dt)>6&&!sees(e.x,e.y+1.2,e.z))e.gone=1;
   for(const e of M.reb.slice())if(e.gone){if(e.cy){M.extra.splice(M.extra.indexOf(e.cy),1);e.cy.free()}e.free();M.reb.splice(M.reb.indexOf(e),1)}for(const b of bodies)if(!M.reb.includes(b.f)&&b.f!==(host&&host.r))b.f.show(vis(b.f)&&near2(b.f,P)<FARB);
   for(const c of M.civ.slice()){const f=c.f,v=vis(f)&&near2(f,P)<(M.atk?22:44);f.show(v);if(c.kid)c.kid.show(v);if(v||c.run||c.pose==='walk'){poseCiv(c,dt);f.pose()}if(c.gone){free(c);M.civ.splice(M.civ.indexOf(c),1)}else if(v&&c.pose==='hide'&&c.a===1&&(c.cr=(c.cr||rnd(4))-dt)<0){c.cr=rnd(5,2.5);if(near2(f,P)<9)SF.cry(1.2-near2(f,P)/9)}}
   for(const e of M.ally){allyT(e,dt);if(!M.ally.includes(e))continue;e.pose();e.show(vis(e))}
