@@ -17,7 +17,7 @@ const M2L = { // word for word, each once: [speaker, line, seconds]; no speaker:
 document.body.insertAdjacentHTML('beforeend', '<div id="m2r" class="hide" aria-live="polite"></div><button id="m2c" class="hide">Cap the drill</button><div id="m2bk" class="hide"></div><div id="m2o" class="hide"></div><button id="m2t" class="hide">Tap your Barracks to upgrade it. Specialists unlock Heavies.</button>');
 /* ---------- v3.41: the one upgrade, and what he is to do now ---------- */
 const M2LKI = '<svg class="lk" viewBox="0 0 10 12" aria-hidden="true"><path d="M2.6 5V3.4a2.4 2.4 0 0 1 4.8 0V5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="5" width="8" height="6.4" rx="1.2" fill="currentColor"/></svg>', M2LKT = `${M2LKI}Locked in this mission`;
-const m2PickHTML = (k, Q, no) => no ? `<b>${k} · ${Q.name}</b><em>T2</em>${Q.steps[2].short}<br><em>T3</em>${Q.steps[3].short}<br>${M2LKT}` : `<b>${k} · ${Q.name}</b><em>T2</em>${Q.steps[2].short}<br><span class="m2lk"><em>T3</em>${Q.steps[3].short}<br>${M2LKT}</span>`;
+const m2PickHTML = (k, Q, no) => no ? `<b>${k} · ${Q.name}</b><em>T2</em>${Q.steps[2].short}<br><em>T3</em>${Q.steps[3].short}<br>${M2LKT}` : `<b>${k} · ${Q.name}</b><em>T2</em>${Q.steps[2].short}<br><span class="m2lk"><em>T3</em>${Q.steps[3].short} ${M2LKI}<br>Locked in this mission</span>`;
 const m2SpecTxt = () => { const n = BD('lastfist', 'barracks').up[2]; return `A Barracks upgraded to T2 with the Specialists path trains Heavies (${n.c} credits, ${n.e} energy, ${n.time} s).`; };
 const m2Bars = () => game.ents.filter(e => e.kind === 'b' && e.side === myS() && e.type === 'barracks' && e.hp > 0);
 function m2ToBar(el) { // from the locked Heavy or the tip: a Barracks' panel, the camera on it if it is out of view
