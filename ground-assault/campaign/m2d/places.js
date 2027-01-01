@@ -12,7 +12,7 @@ C.m2places=(S,K,P,R)=>{const {THREE,V,G,M}=S,PI=Math.PI,CUR=PI/2,draw=f=>{const 
  const tree=(r,x,z,s,k,tall,y=0)=>{r.box(0x6a5341,x,y,z,.22*s,1.5*s,.22*s);if(tall){r.blob(GR[2],x,y+3.0*s,z,.85*s,2.3*s,.85*s,k,.25);r.blob(GR[0],x+.1*s,y+4.4*s,z+.1*s,.6*s,1.9*s,.6*s,k,.25)}else{r.blob(GR[2],x,y+2.3*s,z,1.7*s,1.3*s,1.6*s,k,.35);r.blob(GR[0],x+.3*s,y+3.0*s,z+.2*s,1.3*s,1.0*s,1.25*s,k,.35);r.blob(GR[1],x+.35*s,y+3.5*s,z+.35*s,.8*s,.6*s,.8*s,k,.35)}};
  const mesh=(r,sh=true)=>S.mesh(r.geo(),null,sh);
  // ---- the square. The statue: a soldier of the Red Oath in stone, four and a half times a man, on a plinth the water runs from
- const TAP={lip:V(0,1.02,2.34),pool:.46},POST=[-7.0,2.45,-8.94];
+ const HORN=[2.72,-5.0],TAP={lip:V(0,1.02,2.34),pool:.46},POST=[-7.0,2.45,-8.94];
  const square=()=>{const g=place(),pal=S.pal(0xd6cbb7,0xa79d8e,0x7a2029,0x3c4250,{R:0xc2b8a6,N:0x6b655d,A:0}),L=draw(b=>{
    b.bx('Q',0,.14,0,4.0,.28,3.0);b.bx('P',0,1.25,0,3.0,1.96,2.3,{t:[.95,.95]});b.bx('P+',0,2.34,0,3.3,.26,2.6);b.bx('Q',0,.42,0,3.3,.28,2.6);b.at([0,1.62,1.158],[-.02,0,0],()=>{P.seal(b,.40,{ink:'Q',under:'P',big:true})});for(const s of [1,-1]){b.bx('P-',s*1.02,1.30,1.14,.5,1.3,.05,{o:.5});b.at([s*1.50,1.3,0],[0,s*CUR,0],()=>b.bx('P-',0,0,-.02,1.5,1.3,.05,{o:.5}))}
    // the channel the water leaves by, and the basin
@@ -25,6 +25,9 @@ C.m2places=(S,K,P,R)=>{const {THREE,V,G,M}=S,PI=Math.PI,CUR=PI/2,draw=f=>{const 
   g.add(S.mesh(S.geo(L,pal,.018)));
   const r=R.soldier({...R.CAST.guard}),st=R.sentry(R.CAST.guard);st.head(.10,0,0);const sg=R.still(st.g),q=sg.geometry||sg.children[0].geometry,c=q.attributes.color,un=q.attributes.un;for(let i=0;i<c.count;i++){if(un.getX(i)>.99){c.setXYZ(i,.20,.19,.19);continue}const l=Math.pow(.3*c.getX(i)+.59*c.getY(i)+.11*c.getZ(i),.45),a=.62+.34*l;c.setXYZ(i,a*.98,a*.94,a*.86)}c.needsUpdate=true;
   sg.scale.setScalar(4.4);sg.position.set(0,2.47,-.15);g.add(sg);
+  // (GA v0.35) the loudspeaker: one gray horn on a pole beside the gate, turned to the line
+  g.add(S.mesh(S.geo(draw(b=>{const [x,z]=HORN,y=2.56,d=V(-.40,-.06,.90).normalize(),p=q=>[x+d.x*q,y+d.y*q,z+d.z*q];b.bx('Q',x,.10,z,.62,.20,.62);b.co('Q',[x,.2,z],[x,y+.42,z],.065,.055,{n:8});b.bx('Q',x,1.42,z+.10,.26,.40,.14);b.co('N',[x+.05,1.6,z+.07],[x+.05,y-.1,z+.07],.016,.016,{n:5,o:.4});b.bx('N',x,y,z,.16,.24,.16);
+   b.co('N',p(-.34),p(.02),.17,.17,{n:12});b.co('P',p(.02),p(.30),.10,.15,{n:12});b.co('P',p(.30),p(.66),.15,.30,{n:14});b.co('P',p(.66),p(.94),.30,.54,{n:16});b.co('T',p(.93),p(.975),.56,.56,{n:16});b.co('J',p(.974),p(.98),.50,.50,{n:16,o:0});b.co('N',p(.975),p(1.0),.13,.10,{n:10,o:.5})}),S.pal(0x8f959b,0x565a62,0xa9aeb3,0,{N:0x3c4046,J:0x666b73,A:0}),.018)));
   // the city round it
   const k=S.rnd(31),h=P.raw(),f=P.raw();for(const [x,z,w,y,d] of [[-20,-19,10,9,8],[-9.5,-20,8,7,8],[9,-21,9,8.5,8],[19,-18,9,7,7],[30,-22,11,10,9],[-32,-23,12,8,9],[0,-40,12,11,9],[-16,-42,10,13,9],[16,-44,11,12,9],[34,-44,13,9,9],[-36,-46,13,10,9],[-29,-3,9,7,10],[29,-3,9,8,10],[-31,11,9,6.5,10],[31,11,9,7,10]])house(h,x,z,w,y,d,k);
   for(const s of [1,-1])for(let i=0;i<4;i++)tree(f,s*(17.5+(i%2)*3.5),-4+i*5.5,1.25+k()*.4,k,0);for(let i=0;i<9;i++)tree(f,-34+i*8.5,-13.5,1.5+k()*.5,k,i%2);g.add(mesh(h),mesh(f));

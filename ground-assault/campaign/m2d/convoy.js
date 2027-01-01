@@ -15,11 +15,13 @@ const ROLL=5.5,DRIVE=9,EDGE=6.5,STOP7=3.1;
 const LIE={crowe:[0,4.02],dunn:[1.16,3.92],petrova:[-1.16,3.96]},EYE=[0,1.0,5.0],LOW=-11,GL=8,
  PAN=[[0,[19.2,-40.6,112.5]],[3.5,[10.4,-40.6,113.5]],[4.9,[-3.0,-40.1,121]],[6.3,[-8.3,-41.1,106.0]],[10,[-9.5,-41.1,106.4]]];
 const pan=u=>{if(u<=0)return PAN[0][1];for(let i=1;i<PAN.length;i++)if(u<=PAN[i][0]){const [a,A]=PAN[i-1],[b,B]=PAN[i],P0=PAN[Math.max(0,i-2)],P3=PAN[Math.min(PAN.length-1,i+1)],h=b-a,k=(u-a)/h;return A.map((v,j)=>{const m0=i>1?(B[j]-P0[1][j])/(b-P0[0])*h:0,m1=i<PAN.length-1?(P3[1][j]-v)/(P3[0]-a)*h:0;return (2*k*k*k-3*k*k+1)*v+(k*k*k-2*k*k+k)*m0+(3*k*k-2*k*k*k)*B[j]+(k*k*k-k*k)*m1})}return PAN[PAN.length-1][1]};
+// shot 1 (GA v0.35): when its second cut comes; the loudspeaker's last words, which run over into shot 2
+const Q2=6.2,CZ='The Czar thanks you.';
 const SHOTS=[
- {name:'square',dur:14,fin:.8,snd:{wind:.10,pour:u=>u<5.4?.55:1},cuts:[
+ {name:'square',dur:16,fin:.8,lines:[[1.9,5.7,'Loudspeaker','Ration is two liters. Tithe is due Thursday.'],[14.36,16.1,'Loudspeaker',CZ]],snd:{wind:.10,pour:u=>u<Q2?.55:1},cuts:[
   {at:0,cam:[[2.5,1.95,21.4],[-1.0,4.95,0],79,[2.1,1.95,20.4],[-1.0,4.95,0],79],ease:'lin'},
-  {at:5.4,cam:[[1.45,1.72,9.2],[-.55,1.22,2.6],60,[1.37,1.70,8.8],[-.60,1.20,2.6],60],ease:'lin'}]},
- {name:'machines',dur:19.4,snd:{wind:.06,engine:u=>[u<6?.55:.72,.92+.03*Math.sin(u*2.1)]},cuts:[
+  {at:Q2,cam:[[1.45,1.72,9.2],[-.55,1.22,2.6],60,[1.37,1.70,8.8],[-.60,1.20,2.6],60],ease:'lin'}]},
+ {name:'machines',dur:19.4,lines:[[0,1.0,'Loudspeaker',CZ]],snd:{wind:.06,engine:u=>[u<6?.55:.72,.92+.03*Math.sin(u*2.1)]},cuts:[
   {at:0,cam:[[-13.2,8.2,-246],[-1.2,1.6,-196],50,[-13.2,8.2,-243],[-1.2,1.6,-193],50],ease:'lin'},
   {at:6,ease:'lin',cam:[[0,0,0],[0,0,0],50],path:(k,u)=>[-5.9,1.95,Z2[1]+PACE*(u-6)-4.9],look:(k,u)=>[-2.7,2.0,Z2[1]+PACE*(u-6)+6]},
   {at:11.6,cam:[[-6.5,1.72,STRAP-4.7],[-2.15,1.66,STRAP+.55],43]}]},
@@ -151,11 +153,11 @@ at(S,a){const A=S.A,{K,R,crowe,dravec,dunn,petrova:pet,lead,line,p,marine,man}=A
  const seatCrowe=(o={})=>{crowe.cape.g.visible=crowe.tail.g.visible=false;K.put(crowe,-.55,1.12,1.36,0);K.sit(crowe,.475,.47,{lean:.02,arms:0,...o});for(const [k,q] of [['L',1],['R',-1]])crowe.arm(k,[q*.225,.695,.33],[q,-.2,-.5],[-.45,0,0],{body:1});return crowe};
  if(lead.g.visible&&name!=='cab'&&name!=='ridge')seatDunn();
  // ---- 1. the square
- if(name==='square'){const kid=A.kids,w=u-5.4,hold=(r,x,y,z,yaw,o={})=>{K.put(r,x,y,z,yaw);r.stand();r.back(.03+.01*Math.sin(t*1.4+x),o.turn||0,0);r.head(o.nod||.04,o.look||0,0);return A.guns(r)};
+ if(name==='square'){const kid=A.kids,w=u-Q2,ug=n?u-.8:u,hold=(r,x,y,z,yaw,o={})=>{K.put(r,x,y,z,yaw);r.stand();r.back(.03+.01*Math.sin(t*1.4+x),o.turn||0,0);r.head(o.nod||.04,o.look||0,0);return A.guns(r)};
   hold(marine,1.02,0,3.15,-1.38,{nod:.10+.34*sm(1.0,1.7,w)-.34*sm(4.4,5.2,w)+.17*(sm(2.25,2.5,w)-sm(2.5,2.85,w)),look:.10+.25*sm(3.6,4.4,w)});
   hold(A.guards[1],-4.15,.75,-7.6,.10,{look:-.18+.10*Math.sin(t*.4)});hold(A.guards[2],3.75,.75,-7.6,-.16,{look:.10*Math.sin(t*.33+2)});
   // two along the line: one walks up it, one stands and looks over it
-  {const r=A.guards[3],d=.92*u+.3;K.put(r,-7.9+d*.985,0,10.15-d*.17,CUR+.17);r.walk(d,{step:.66,arms:0});r.head(.06,-.28,0);A.guns(r)}hold(A.guards[4],-4.5,0,5.35,.30,{look:.45*Math.sin(t*.35-.6),nod:.08});
+  {const r=A.guards[3],d=.92*ug+.3;K.put(r,-7.9+d*.985,0,10.15-d*.17,CUR+.17);r.walk(d,{step:.66,arms:0});r.head(.06,-.28,0);A.guns(r)}hold(A.guards[4],-4.5,0,5.35,.30,{look:.45*Math.sin(t*.35-.6),nod:.08});
   // the first one: shows the card, gets the nod, steps up to the water, fills the cup. Then the line moves up, one after another
   const SPOT=[[-.46,3.78],[-.44,2.99]],go=sm(3.2,4.2,w),sway=(r,i)=>{r.hips(.018*Math.sin(t*.8+i*2),-.012,0,[0,0,.02*Math.sin(t*.8+i*2)]);for(const [k,s] of [['L',1],['R',-1]])r.foot(k,[s*.15,.12,.02],[s*.12,0,1],0,s*.16)};let cupAt=null,lead1=null;
   kid.forEach((r,i)=>{const o=r.spec,sc=o.H?r.kid.l:r.g.scale.x;let x,z,yaw,card=0,reach=0,wd=0,wk=false,ste=.60;
@@ -173,7 +175,7 @@ at(S,a){const A=S.A,{K,R,crowe,dravec,dunn,petrova:pet,lead,line,p,marine,man}=A
    else if(i===1&&card>0){const a=K.handOf(r,'L',0);K.reach(r,'L',a.lerp(V(x+.36,1.20,z-.20),card),[.6,-.8,-.2],[-.9*card,0,0])}
    // hand in hand: the child's reaches up, the other one's comes down to it
    if(o.hand){const a=lead1.r,f=V(Math.sin(yaw),0,Math.cos(yaw)),s=V(Math.cos(yaw),0,-Math.sin(yaw)),sh=V(x,0,z).addScaledVector(s,.235).addScaledVector(f,.07+.02*Math.sin(t*1.1+i));const y=.58*o.H+.03;K.reach(r,'L',sh.clone().setY(y-.03),[.5,-1,.1]);r.arm('R',[-.53,.98,.06],[-.8,-.2,-.8]);const h=K.handOf(r,'L',-.05);K.reach(a,'R',h.clone().add(V(0,.075,0)).addScaledVector(s,.045),[-.7,-.3,-.7],[0,0,0],{free:1})}});
-  p.square.water(t,cupAt);if(on(5.4+4.95))S.snd.hit('drip',1.2);if(on(5.4+5.3))S.snd.hit('drip',1);step(q=>q<8.6?0:Math.floor((Math.min(q,9.6)-8.6)/.34),'soft',.5);step(q=>q<5.4?Math.floor(q/.5):0,'soft',.18);step(q=>Math.floor((.92*q+.3)/.66),'step',.16)}
+  p.square.water(t,cupAt);if(on(.9))S.snd.hit('chime');if(on(1.85))S.snd.hit('say1');if(on(14.38))S.snd.hit('say2');if(on(Q2+4.95))S.snd.hit('drip',1.2);if(on(Q2+5.3))S.snd.hit('drip',1);step(q=>q<Q2+3.2?0:Math.floor((Math.min(q,Q2+4.2)-Q2-3.2)/.34),'soft',.5);step(q=>q<Q2?Math.floor(q/.5):0,'soft',.18);step(q=>Math.floor((.92*(n?q-.8:q)+.3)/.66),'step',.16)}
  // ---- 2. the machines
  if(name==='machines'){const crew=A.crew;let cz,walkD;const c=n===2?u-11.6:0;
   if(n<2){cz=Z2[n]+PACE*(u-(n?6:0));K.put(crowe,WX,0,cz,0);crowe.walk(cz+300,{step:.70});if(n)step(q=>Math.floor((Z2[1]+PACE*(q-6)+300)/.70+.02),'step',.55);else step(q=>Math.floor((Z2[0]+PACE*q+300)/.70+.02),'step',.22);capes(.45)}

@@ -1,4 +1,4 @@
-// Solo Op campaign, mission 2 (campaign/m2c/, CAMPAIGN.md): what its scenes need beside the shared stage, cast and props of campaign/r10/, which are only used and never changed.
+// Solo Op campaign, mission 2 (campaign/m2d/, CAMPAIGN.md): what its scenes need beside the shared stage, cast and props of campaign/r10/, which are only used and never changed.
 // Made here: the grounds of this mission, people and vehicles in one draw each, dust on everybody but one, the light inside a cab, poses, more sounds.
 (()=>{
 const C=window.GACAMP=window.GACAMP||{scenes:{}};
@@ -149,6 +149,18 @@ gl_FragColor=vec4(vec3(0.),max(o,m*.72));}`})));m.frustumCulled=false;m.renderOr
    pop(90,.8,1.2,.9);pop(260,.8,.7,.5,'lowpass',.02);pop(420,.5,.75,5.0,'lowpass',.1,1.1);for(let i=0;i<16;i++)pop(500+Math.random()*1300,4,.16,.16,'bandpass',.03+i*.035+Math.random()*.03)};
   const H={start,bigstep:()=>{pop(75,1,.7,.42);pop(400,1,.14,.2,'bandpass',.02);pop(1400,5,.06,.25,'bandpass',.05)},pull:()=>{for(let i=0;i<7;i++)pop(2100+i*130,6,.22,.03,'bandpass',i*.055);pop(700,1.5,.30,.28,'bandpass',.30);pop(160,1,.35,.14,'lowpass',.42)},
    scrub:()=>pop(1900,.9,.085,.17,'bandpass',0,.06),brake:()=>{pop(1900,14,.13,1.1,'bandpass',0,.25);pop(5200,.6,.16,.7,'highpass',1.0,.02);pop(120,1,.5,.35,'lowpass',.95)},radio:()=>{pop(2400,1.5,.16,.07,'bandpass');pop(3200,.7,.05,.5,'bandpass',.05)},spray:()=>pop(5200,.9,.020,.15,'bandpass',0,.05)};
-  const hit=s.hit,end=s.end,mute=s.mute;s.hit=(k,v)=>H[k]?H[k](v):hit(k,v);s.mute=m=>{mute(m);try{out.gain.setTargetAtTime(m?0:1,AC.currentTime,.05)}catch(e){}};s.end=()=>{end();try{out.gain.setTargetAtTime(0,AC.currentTime,.08)}catch(e){}setTimeout(()=>{try{out.disconnect()}catch(e){}},600)}};
+  // (GA v0.35) the loudspeaker: two soft notes, and a voice through a cheap horn with no word in it that could be understood: a buzz through two vowels that change with every syllable, squeezed, all its low
+  // tones missing. Its echo comes back from the walls. L: the syllables [start, length, pitch]; far: [when it is left behind, how long until it is gone]
+  const horn=(L,v,far)=>{const t=AC.currentTime+.02,T1=L[L.length-1][0]+L[L.length-1][1],end2=far?far[0]+far[1]+.6:T1+2.2,o=AC.createOscillator(),n=AC.createBufferSource(),g=AC.createGain(),sh=AC.createWaveShaper(),hp=AC.createBiquadFilter(),lp=AC.createBiquadFilter(),m=AC.createGain(),dl=AC.createDelay(1),fb=AC.createGain(),dg=AC.createGain(),cv=new Float32Array(257);
+   for(let i=0;i<257;i++){const x=i/128-1;cv[i]=Math.tanh(x*5)}sh.curve=cv;o.type='sawtooth';n.buffer=nb;n.loop=true;g.gain.value=0;hp.type='highpass';hp.frequency.value=620;hp.Q.value=.9;lp.type='lowpass';lp.frequency.value=2900;lp.Q.value=2.5;const ng=AC.createGain();ng.gain.value=.10;n.connect(ng);const VW=[[560,1150],[390,1750],[640,1000],[330,2050],[480,880],[420,1500]];
+   const F=[0,1].map(j=>{const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=j?6:4;o.connect(f);ng.connect(f);const q=AC.createGain();q.gain.value=j?.9:1.2;f.connect(q);q.connect(g);return f});
+   L.forEach(([a,l,p],i)=>{const w=VW[(i*5+L.length)%6];o.frequency.setTargetAtTime(104*p,t+a,.02);F[0].frequency.setTargetAtTime(w[0],t+a,.03);F[1].frequency.setTargetAtTime(w[1],t+a,.03);g.gain.setTargetAtTime(1,t+a,.014);g.gain.setTargetAtTime(.0,t+a+l*.72,.028)});
+   g.connect(sh);sh.connect(hp);hp.connect(lp);lp.connect(m);m.gain.value=v;m.connect(out);dl.delayTime.value=.34;fb.gain.value=.46;dg.gain.value=.5;m.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(dg);dg.connect(out);
+   if(far){m.gain.setValueAtTime(v,t+far[0]);m.gain.linearRampToValueAtTime(v*.34,t+far[0]+.08);m.gain.linearRampToValueAtTime(.0001,t+far[0]+far[1]);lp.frequency.setValueAtTime(2900,t+far[0]);lp.frequency.linearRampToValueAtTime(1100,t+far[0]+.1);dg.gain.setValueAtTime(.5,t+far[0]);dg.gain.linearRampToValueAtTime(.0001,t+end2)}
+   o.start(t);n.start(t);o.stop(t+end2);n.stop(t+end2);o.onended=()=>{for(const q of [m,dl,fb,dg])try{q.disconnect()}catch(e){}}},
+  chime=()=>{for(const [a,f] of [[0,784],[.42,587]]){const t=AC.currentTime+a;for(const [k,v] of [[1,.085],[2.01,.022]]){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+1.1);o.connect(g);g.connect(out);o.start(t);o.stop(t+1.15)}}},
+  // "Ration is two liters. Tithe is due Thursday." and "The Czar thanks you.", by their syllables only
+  say1=()=>horn([[0,.24,1.08],[.25,.16,1],[.43,.13,.98],[.58,.22,1.04],[.82,.20,1],[1.03,.24,.88],[1.72,.30,1.08],[2.04,.14,1],[2.20,.28,1.02],[2.50,.24,.96],[2.76,.30,.84]],.13),say2=()=>horn([[0,.16,1],[.18,.36,1.08],[.60,.34,1.02],[.98,.42,.84],[1.72,.14,1],[1.90,.34,1.08],[2.28,.32,1.02],[2.62,.30,.84]],.13,[1.62,1.25]);
+  Object.assign(H,{chime,say1,say2});const hit=s.hit,end=s.end,mute=s.mute;s.hit=(k,v)=>H[k]?H[k](v):hit(k,v);s.mute=m=>{mute(m);try{out.gain.setTargetAtTime(m?0:1,AC.currentTime,.05)}catch(e){}};s.end=()=>{end();try{out.gain.setTargetAtTime(0,AC.currentTime,.08)}catch(e){}setTimeout(()=>{try{out.disconnect()}catch(e){}},600)}};
  return K};
 })();

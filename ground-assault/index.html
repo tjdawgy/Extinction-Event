@@ -5635,7 +5635,7 @@ function frame(){if(!ASLEEP)requestAnimationFrame(frame);const f0=performance.no
 const CMPV='r10',CMP=['stage','cast','props','pipeline'],CMP2=['head','gideon','hall','lunch']; // CMP2: the second scene of the opening, loaded and built while the first one plays
 const cmpG=()=>({THREE,cuB,cuGeo,cuPaint,cuPal,cuMix,cuLum,CUS,CUC,CUE,CUN,CUT,CUJ,CUGM,CUH,cuHM,cuSuit,cuArms,cuBadge,cuEp,rifle:()=>GM.rifle,AC:()=>AC,out:()=>SFXB});
 // mission 2's opening (GA v0.32): its own files are in a folder of their own, beside the shared stage, cast and props
-const CMPC=['stage','cast','props','m2c/kit','m2c/army','m2c/places','m2c/convoy'];
+const CMPC=['stage','cast','props','m2d/kit','m2d/army','m2d/places','m2d/convoy'];
 // loads the files of L (of campaign/CMPV, or with their own folder in the name) that aren't in yet, one after the other
 const cmpLoad=(L,ok,no,i=0)=>{if(i===L.length)return ok();const n=L[i],go=()=>cmpLoad(L,ok,no,i+1);if(window.GACAMP&&GACAMP['ok_'+n])return go();const s=document.createElement('script');s.src='campaign/'+(n.includes('/')?n:CMPV+'/'+n)+'.js';s.onload=()=>{GACAMP['ok_'+n]=1;go()};s.onerror=()=>{s.remove();no(new Error(s.src+' did not load'))};document.head.append(s)};
 const cmpErr=e=>{console.error('campaign: '+(e.message||e));$('cpN').textContent='The scene could not be loaded. Check your connection and try again.'};
