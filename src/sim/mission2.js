@@ -24,6 +24,7 @@ const M2 = {
   max: 110, // at most about this many on the field before the push
   // a field: its garrison [Farmhands, Riflemen, Bottle Throwers], how many stand side by side, half the wall's length: 14, 20 and 25 people
   gar: { west: [6, 6, 2], centre: [8, 9, 3], east: [10, 11, 4] }, row: { west: 4, centre: 5, east: 5 }, wall: { west: 84, centre: 98, east: 104 },
+  calm: 520, wake: 5, // v3.40: a garrison leaves whoever stands at u 520 or less alone (the base's pads and its rally point, with about 20 Marines gathered there), unless one of it was hurt in the last 5 s
   flee: 0.3, // a field falls when this share of its garrison is left (at least 2): they run for the farm
   bag: { at: 56, cut: 0.3, deep: 60 }, // the wall stands this far on the player's side of the field's middle; behind it: this much less from guns
   post: [[1196, -98], [1196, 98]], postR: 40,
@@ -144,6 +145,12 @@ function m2Cover(g, e, weapon) {
   for (const F of g.m2.F) { const a = e.u - F.bu; if (a > -6 && a <= M2.bag.deep && Math.abs(e.v - F.v) <= F.bh + 8) return true; }
   return false;
 }
+// v3.40: a garrison's fight. m2Hurt: one of it is hit (damage1). m2Spare: nobody of it was for M2.wake s: it has no eyes for what stands on the
+// base's ground (acquire), and forgets whom it was after there (m2Calmed)
+const m2Of = (g, e) => e.m2f === undefined ? null : g.m2.F.find(F => F.n === e.m2f);
+function m2Hurt(g, e) { const F = m2Of(g, e); if (F) F.hurt = g.t; }
+const m2Spare = (g, e) => { const F = m2Of(g, e); return !!F && !(g.t - F.hurt < M2.wake); };
+function m2Calmed(g, e) { const off = id => { const T = ctlEnt(g, id); return !T || T.u <= M2.calm; }; if (e.g8 && off(e.g8)) e.g8 = 0; if (e.r6 && off(e.r6.id)) e.r6 = undefined; }
 // The player's nearest thing this unit can hurt, or null
 function m2Prey(g, e) {
   const d = UDEF[e.type]; let T = null, bd = 1e9;
@@ -195,6 +202,7 @@ function m2Step(g) {
       if (F.fell) continue;
       const G = us.filter(e => e.m2f === F.n);
       if (G.length <= Math.max(F.n0 > 3 ? 2 : 1, Math.round(F.n0 * M2.flee)) && G.length < F.n0) { F.fell = g.t; for (const e of G) { e.m2f = undefined; e.m2x = 1; } m.up++; m.next = Math.min(m.next, g.t + M2.raid.soon); continue; }
+      for (const e of G) if (m2Spare(g, e)) m2Calmed(g, e);
       for (const e of G) if (e.po && e.po.o === 'hold' && Math.hypot(e.u - e.m2s[0], e.v - e.m2s[1]) > 30 && g.t - e.lastHurt > 4 && !e.tgt) m2Go(e, e.m2s[0], e.m2s[1]); // back to its place
     }
     for (const e of us) if (e.m2x) { // running home

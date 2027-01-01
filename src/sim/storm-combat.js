@@ -253,7 +253,7 @@ function damage1(g, e, amt, weapon, fromSide, src) {
   e.hp -= hit;
   e.hitT = 0.12;
   if (e.kind === 'u') {
-    e.lastHurt = g.t;
+    e.lastHurt = g.t; if (g.m2 && e.m2f !== undefined) m2Hurt(g, e); // v3.40 (mission 2)
     hurt6g(g, e, src); // v2.97 (b6g): who hurt it (src/sim/rework-6g.js)
     const ud = b3 ? ud3 : UDEF[e.type]; // v2.85: a batch 3b Dreadthorn has no spine burst
     if (ud.thorns && src && src.kind === 'u' && src.hp > 0 && effDist(src, e) <= ud.thorns.range) damage(g, src, dmg * ud.thorns.frac, 'thorns', e.side); // Thornback: no src, so no loop

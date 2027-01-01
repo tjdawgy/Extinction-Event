@@ -19,7 +19,7 @@ function drawMinimap(c, g, w, h) {
     if (MAP.citadel) drawMinimap7e(c, g, mx, my); // v3.13 (b7e): The Citadel's walls (src/render/events-7e.js)
     c.lineCap = 'butt';
   }
-  if (g && g.m2) { /* v3.39: no fog */ } else if (hazeOn(g)) { // v3.39: Farm's haze
+  if (hazeOn(g)) { // v3.39: Farm's haze; v3.40: mission 2's too
     c.save(); c.beginPath(); c.rect(2, 1.5, w - 4, h - 3); c.clip(); marsHazeMini(c, F, mx, h); c.restore();
   } else if (g && rwB8a(g)) { // v3.19 (b8a): the field's own fog image
     const im = fog8(F); c.save(); c.beginPath(); c.rect(2, 1.5, w - 4, h - 3); c.clip(); c.imageSmoothingEnabled = true; c.globalAlpha = 0.9;

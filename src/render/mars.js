@@ -10,7 +10,7 @@ const MARS = {
   ground: '#bf613c', far: '#c9896e', far2: '#c47a5a', dark: '#a94f30', light: '#ca6f48', strip: '#d79b78', stripIn: '#dfab8a', road: '#edcba9', rut: '#b9805f',
   ink: 'rgba(44,14,8,', shadow: 'rgba(38,12,6,0.62)', shadowAir: 'rgba(38,12,6,0.4)',
   creep: 'rgba(78,34,72,0.74)', field: 'rgba(132,196,224,0.34)',
-  haze: { col: [88, 56, 44], mini: [158, 110, 84], seen: 0.27, dark: 0.52, fade: 130, top: 78, rows: 24 }, // v3.39: unseen ground (marsHaze): how strong where the player has been / never was, how far it fades in at its sides, and below the horizon
+  haze: { col: [88, 56, 44], mini: [158, 110, 84], seen: 0.25, dark: 0.55, bank: 0.4, fade: 130, top: 48, rows: 24 }, // v3.39: unseen ground (marsHaze): how strong where the player has been / never was, how far it fades in at its sides, and below the horizon
 };
 const marsInk = a => MARS.ink + a + ')';
 function marsSky(c, cw, ch, hy, x0 = 0) {
@@ -130,17 +130,17 @@ function farmOld(c) {
    over FOG8.t s; the image is written only while something eases. The minimap draws its own one-row copy. Never drawn in campaign mission 2. */
 const HAZE = { F: null, last: 0, im: null, mm: null, x0: 0, nx: 0, nv: null, ne: null, a: null, b: null, writes: 0 };
 MAP_HOOKS.push(() => { HAZE.im = null; });
-const hazeOn = g => marsOn() && !!g && !g.m2;
+const hazeOn = g => marsOn() && !!g; // v3.40: campaign mission 2 too
 function hazeImg(F) {
   const Z = HAZE, H = MARS.haze, now = performance.now();
   if (!Z.im || Z.nv.length !== FOG_N) {
     const lo = Math.floor(GB.x0 / FOG_CELL), hi = Math.ceil(GB.x1 / FOG_CELL), mk = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; const c = v.getContext('2d'); return { v, c, d: c.createImageData(w, h) }; };
-    Z.x0 = lo; Z.nx = hi - lo; Z.im = mk(Z.nx, H.rows); Z.mm = mk(FOG_N, 1); Z.F = null;
+    Z.x0 = lo; Z.nx = hi - lo; Z.im = mk(Z.nx, H.rows); Z.mk = mk(Z.nx, H.rows); Z.mm = mk(FOG_N, 1); Z.F = null;
     for (const k of ['nv', 'ne', 'a', 'b']) Z[k] = new Float32Array(FOG_N);
   }
-  const snap = Z.F !== F, k = snap ? 1 : Math.min(1, (now - Z.last) / 1000 / FOG8.t); if (!snap && k < 0.03) return Z;
+  const P0 = Object.getPrototypeOf, snap = !Z.F || (Z.F !== F && P0(Z.F) !== F && P0(F) !== Z.F), k = snap ? 1 : Math.min(1, (now - Z.last) / 1000 / FOG8.t); if (!snap && k < 0.03) return Z;
   Z.F = F; Z.last = now; let ch = snap;
-  for (let i = 0; i < FOG_N; i++) for (const [A, t] of [[Z.nv, F.vis[i] ? 0 : 1], [Z.ne, F.vis[i] || F.exp[i] ? 0 : 1]]) if (A[i] !== t) { A[i] = snap ? t : A[i] + clamp(t - A[i], -k, k); ch = true; }
+  for (let i = 0; i < FOG_N; i++) for (const [A, t] of [[Z.nv, F.vis[i] ? 0 : 1], [Z.ne, F.vis[i] || (F.exp[i] && F.seen[i]) ? 0 : 1]]) if (A[i] !== t) { A[i] = snap ? t : A[i] + clamp(t - A[i], -k, k); ch = true; }
   if (!ch) return Z;
   const st = FOG_CELL / H.fade, soft = (A, o) => { // no steeper than 1 over `fade` units, measured from the seen side
     for (let i = 0; i < FOG_N; i++) o[i] = i ? Math.min(A[i], o[i - 1] + st) : A[i];
@@ -150,13 +150,42 @@ function hazeImg(F) {
   soft(Z.nv, Z.a); soft(Z.ne, Z.b);
   const al = i => Z.a[i] * H.seen + Z.b[i] * (H.dark - H.seen), px = (d, q, v, C = H.col) => { d[q] = C[0]; d[q + 1] = C[1]; d[q + 2] = C[2]; d[q + 3] = v * 255; }, deep = (GB.y1 - HORIZON) / H.rows;
   for (let i = 0; i < FOG_N; i++) px(Z.mm.d.data, i * 4, al(i), H.mini); // lighter dust: the minimap's plate is dark
-  for (let r = 0; r < H.rows; r++) { const y = clamp((r + 0.5) * deep / H.top, 0, 1), f = r ? y * y * (3 - 2 * y) : 0; for (let i = 0; i < Z.nx; i++) px(Z.im.d.data, (r * Z.nx + i) * 4, f * al(clamp(i + Z.x0, 0, FOG_N - 1))); }
-  for (const I of [Z.im, Z.mm]) I.c.putImageData(I.d, 0, 0);
+  for (let r = 0; r < H.rows; r++) { const y = clamp((r + 0.5) * deep / H.top, 0, 1), f = r ? y * y * (3 - 2 * y) : 0; for (let i = 0; i < Z.nx; i++) { const j = clamp(i + Z.x0, 0, FOG_N - 1), q = (r * Z.nx + i) * 4; px(Z.im.d.data, q, f * al(j)); px(Z.mk.d.data, q, f * (Z.a[j] * H.bank + Z.b[j] * (1 - H.bank))); } }
+  for (const I of [Z.im, Z.mm, Z.mk]) I.c.putImageData(I.d, 0, 0);
   Z.writes++; return Z;
 }
-function marsHaze(c, F) {
+function marsHaze(c, F, time = 0) {
   const Z = hazeImg(F); c.save(); c.imageSmoothingEnabled = true;
-  c.drawImage(Z.im.v, Z.x0 * FOG_CELL, HORIZON, Z.nx * FOG_CELL, GB.y1 - HORIZON); c.restore();
+  c.drawImage(Z.im.v, Z.x0 * FOG_CELL, HORIZON, Z.nx * FOG_CELL, GB.y1 - HORIZON); hazeBanks(c, Z, time); c.restore();
+}
+/* v3.40: banks of dust in it, so that it reads as fog and not as a shadow: wide, low, flat shapes in three close tones, soft at the ends, in one image
+   that repeats and drifts slowly. What is in view of it is laid on a second canvas as large as the view, cut by a mask of the haze (HAZE.mk: none in
+   view, full where nobody was) and drawn: three image copies a frame, and none with no haze on the screen. */
+const BANK = { w: 1400, h: 376, tones: ['#dcb594', '#cfa17f', '#c09070'], a: [0.62, 0.55, 0.5], sp: 5, img: null, cut: null, q: null };
+function bankArt() {
+  const B = BANK, R = mulberry(404), o = document.createElement('canvas'), q = o.getContext('2d'); o.width = B.w; o.height = B.h;
+  const bank = (x, y, len, hi, col, al) => { // flat below, two or three long low humps above; its ends thin out
+    const n = 3 + Math.floor(R() * 2), top = []; for (let i = 1; i < n; i++) top.push([x - len / 2 + len * (i + R() * 0.4 - 0.2) / n, y - hi * (0.55 + R() * 0.45)]);
+    const r = parseInt(col.slice(1, 3), 16), g = parseInt(col.slice(3, 5), 16), b = parseInt(col.slice(5, 7), 16), f = k => `rgba(${r},${g},${b},${al * k})`;
+    for (const s of [-B.w, 0, B.w]) { // so that the image repeats without a seam
+      const gr = q.createLinearGradient(x + s - len / 2, 0, x + s + len / 2, 0); [[0, 0], [0.12, 0.16], [0.24, 0.6], [0.36, 1], [0.62, 1], [0.76, 0.6], [0.88, 0.16], [1, 0]].forEach(([k, v]) => gr.addColorStop(k, f(v)));
+      q.fillStyle = gr; q.beginPath(); q.moveTo(x + s - len / 2, y); let px = x + s - len / 2, py = y;
+      for (const [tx, ty] of [...top.map(p => [p[0] + s, p[1]]), [x + s + len / 2, y]]) { const m = (px + tx) / 2; q.bezierCurveTo(m, py, m, ty, tx, ty); px = tx; py = ty; }
+      q.quadraticCurveTo(x + s, y + hi * 0.5, x + s - len / 2, y); q.fill();
+    }
+  };
+  for (let r = 0; r < 7; r++) { const k = r / 6, y = 34 + k * (B.h - 62); for (let i = 0; i < 4; i++) { const t = (r + i) % 3; bank((i + 0.25 + R() * 0.5 + (r % 2) * 0.5) * B.w / 4, y + R() * 16 - 8, 330 + R() * 260 + k * 60, 15 + k * 13 + R() * 7, B.tones[t], B.a[t]); } }
+  return o;
+}
+function hazeBanks(c, Z, time) {
+  const B = BANK, hw = V.cw / 2 / V.S, x0 = Math.max(Math.floor(cam.x - hw) - 2, Math.floor(GB.x0)), x1 = Math.min(Math.ceil(cam.x + hw) + 2, Math.ceil(GB.x1)), y0 = Math.floor(HORIZON), w = x1 - x0, h = Math.min(B.h, Math.ceil(GB.y1 - HORIZON)); if (!(w > 0) || w > 4000) return;
+  let any = false; for (let i = clamp(Math.floor(x0 / FOG_CELL), 0, FOG_N - 1), e = clamp(Math.floor(x1 / FOG_CELL), 0, FOG_N - 1); i <= e && !any; i++) any = Z.a[i] > 0.02; if (!any) return;
+  if (!B.img) B.img = bankArt(); if (!B.cut) { B.cut = document.createElement('canvas'); B.q = B.cut.getContext('2d'); }
+  const k = clamp(Math.ceil(V.dpr * V.S0), 1, 2), W = Math.ceil(w * k), H = Math.ceil(h * k); if (B.cut.width !== W || B.cut.height !== H) { B.cut.width = W; B.cut.height = H; }
+  const q = B.q; q.setTransform(k, 0, 0, k, -x0 * k, 0); q.globalCompositeOperation = 'copy'; q.imageSmoothingEnabled = true;
+  const at = ((time * B.sp) % B.w + B.w) % B.w; let first = true; for (let x = Math.floor((x0 - at) / B.w) * B.w + at; x < x1; x += B.w) { q.drawImage(B.img, x, 0); if (first) { q.globalCompositeOperation = 'source-over'; first = false; } }
+  q.globalCompositeOperation = 'destination-in'; q.drawImage(Z.mk.v, Z.x0 * FOG_CELL, 0, Z.nx * FOG_CELL, GB.y1 - HORIZON);
+  c.drawImage(B.cut, x0, y0, W / k, H / k);
 }
 function marsHazeMini(c, F, mx, h) { const Z = hazeImg(F); c.imageSmoothingEnabled = true; c.drawImage(Z.mm.v, mx(0), 0, mx(FOG_N * FOG_CELL) - mx(0), h); }
 /* Through a haze you can see: what it must not tell. Farm's nodes out of view are drawn as the player last saw them (who held them, a spent Cache),
@@ -179,7 +208,7 @@ function nodesSeen(g) {
 function hazeClip(c, g, F, f) {
   if (!hazeOn(g)) return f();
   c.save(); c.beginPath();
-  for (let i = 0; i < FOG_N; i++) if (F.exp[i]) { let j = i; while (j + 1 < FOG_N && F.exp[j + 1]) j++; const a = i ? i * FOG_CELL : GB.x0, b = j === FOG_N - 1 ? GB.x1 : (j + 1) * FOG_CELL; c.rect(a, GB.y0 - 400, b - a, GB.y1 - GB.y0 + 800); i = j; }
+  for (let i = 0; i < FOG_N; i++) if (F.exp[i] && F.seen[i]) { let j = i; while (j + 1 < FOG_N && F.exp[j + 1] && F.seen[j + 1]) j++; const a = i ? i * FOG_CELL : GB.x0, b = j === FOG_N - 1 ? GB.x1 : (j + 1) * FOG_CELL; c.rect(a, GB.y0 - 400, b - a, GB.y1 - GB.y0 + 800); i = j; }
   c.clip(); try { f(); } finally { c.restore(); }
 }
 // Enemy creep and power fields are drawn only where the player has been (drawCreep, drawField): with no wall there any more, they thin out over

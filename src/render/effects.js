@@ -970,7 +970,7 @@ function render0(c, g, time, sel, selPad) {
   if (g.ex7) drawSites7g(c, g, time, selPad); // v3.17 (b7g): expansion sites and their pads (src/render/expansions-7g.js)
   if (MAP.citadel) drawCitadel7e(c, g, time); // v3.13 (b7e): The Citadel's floor, walls, gates and breaches (src/render/events-7e.js)
   if (g.x7b) { drawHaz7b(c, g, time); drawDormant7b(c, g); } // v3.08 (b7b): lava, water, meteor markers, dormant nodes (src/render/events-7b.js)
-  if (g.m2) for (const n of g.nodes) m2Plot(c, n, time); // v3.38: the soil, the plants and the pump lie on the ground: nobody stands behind them
+  if (g.m2) for (const n of nodesSeen(g)) m2Plot(c, n, time); // v3.38: the soil, the plants and the pump lie on the ground: nobody stands behind them
   const NS = nodesSeen(g); // v3.39: on Farm a node out of view stands as last seen
   for (const n of NS) drawNodeZone(c, n, time, lit(n.u, n.v));
   if (g.n7) drawZones7(c, g, time, lit, NS); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
@@ -1020,7 +1020,7 @@ function render0(c, g, time, sel, selPad) {
   }
   drawBuildingSel(c, g, time, true);
   if (g.m2) m2Spray(c, g, time);
-  if (!g.m2) drawFog(c, F); // v3.39: no fog in campaign mission 2
+  drawFog(c, F, time);
   for (const p of g.projs) {
     if (p.side !== myS() && !lit(p.u, p.v)) continue;
     const a = P(p.pu, p.pv, p.pz), b = P(p.u, p.v, p.z), wp = p.weapon;

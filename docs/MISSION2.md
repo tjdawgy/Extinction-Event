@@ -1,4 +1,4 @@
-# Campaign mission 2, "Keeping Order" (v3.36 to v3.39)
+# Campaign mission 2, "Keeping Order" (v3.36 to v3.40)
 
 The Red Oath against the Mars rebels, on the RTS engine, on Farm ("Classic" before v3.38). Exciting at first, hollow at the end. One difficulty; the bots' battles last about 10 minutes (v3.39: the farm itself has to be taken).
 
@@ -18,7 +18,8 @@ The Red Oath against the Mars rebels, on the RTS engine, on Farm ("Classic" befo
 - The home guard (`M2.home`, `m2Home`): 14 Riflemen, 12 Farmhands, 4 Bottle Throwers, half before the barn, half at the drill's foot. Never in a raid or the push. They fight anyone within 260 of their place, go for whoever shoots them from further off as far as that, step back out of fire they can't answer, and walk home.
 - The barn (`rbbarn`, `M2.barn`): a unit that never moves, like a watch post: 2,000 health, building armour, no weapon, nobody in it; about 20 s of fire from ten mixed units. Always drawn.
 - Won when every rebel is dead and the barn is down, in either order (`m2Step`); with only the barn left the counter says "Barn" (`m2Left`).
-- No fog drawn on the field or the minimap; rebels out of sight stay hidden as before (`visibleTo`).
+- The fog is Farm's see-through haze (v3.40, src/render/mars.js), on the field and the minimap; the farm, the drill and the barn show through it, rebels out of sight stay hidden (`visibleTo`), a field out of view shows the flag last seen (`nodesSeen`). None in the opening view and after the win (`m2Clear`).
+- No shooting at the start (v3.40): a garrison leaves everyone at u 520 or less alone (`M2.calm`: all pads, the rally point and about 20 Marines gathered there), unless one of it was hurt in the last 5 s (`M2.wake`, `m2Hurt`, `m2Spare`). Raids, the push, the posts and the home guard know no such line. A Tank gathered at the rally point (range 160) can still reach the first field and start the fight.
 - A battle saved by an older version (`g.m2.v` is not `M2.v`) is not continued: Continue starts a new one.
 
 ## The player
@@ -34,6 +35,7 @@ HQ, a Barracks, 8 Marines, 500 credits. Refinery, Reactor, Habitat, Barracks, Tu
 | | result |
 |---|---|
 | Equal-value fight, 20 matches | Red Oath 20 of 20, 26% left (before: rebels 20 of 20, 67% left) |
+| Sensible bot, v3.40, seeds 1 to 10 | 8 won in about 9:52; from the push beaten to the win 1:16 to 4:03, median 2:39 |
 | Sensible bot, v3.39, seeds 1 to 10 | 9 won in about 10:06 (target 6 to 8); from the push beaten to the win 1:49 to 6:37, median 2:32 (target 1:30 to 3:00) |
 | The same, seeds 1 to 20 (the guard standing closer together) | 18 won, median 2:38 |
 | Sensible bot, v3.38, 10 tries | 8 won in about 7:05, the push at about 5:00 |

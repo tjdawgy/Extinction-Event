@@ -436,6 +436,7 @@ function ixScan(g, src, def, foes, R, AR, minR) {
 // chase (melee, v2.37): when nothing is in weapon range, also the best target within chase range (prey), as the second
 // search { ...def, range: chase } would find it
 function acquire(g, src, def, foes, chase) {
+  if (g.m2 && src.m2f !== undefined && m2Spare(g, src)) foes = foes.filter(e => e.u > M2.calm); // v3.40 (mission 2): a garrison nobody has touched leaves the base alone
   if (foes.ix) {
     const minR = def.minRange || 0, r = ixScan(g, src, def, foes, def.range, def.airRange || 0, minR);
     if (chase) r.prey = r.best || r.close ? null : ixScan(g, src, def, foes, chase, def.airRange || 0, minR).best;

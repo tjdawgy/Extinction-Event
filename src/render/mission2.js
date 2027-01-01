@@ -8,7 +8,7 @@
 const M2A = {
   u0: 1176, y0: -152, w: 1050, h: 330, // the farm's image, in world units
   pump: [1462, -150], // the pump house (its front's middle)
-  drill: [1400, -150], top: 92, // the drill's foot, and how high it stands: "Cap the drill" sits above it
+  drill: [1400, -150], top: 92, // the drill's foot, and how high it stands: "Cap the drill" sits beside it, level with its upper half
   // the sprinklers: [u, v], one a row; a row stops M2A.each s after the one before
   rows: [[1282, -122], [1524, -112], [1318, 120], [1566, 152], [1420, 200]],
   slow: 2.2, steam: 3.2, wait: 3.2, each: 1.1, last: 1.4, // the cap: the string stands after slow s, the steam is gone after steam s, then the rows: silent after about 9 s

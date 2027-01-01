@@ -679,8 +679,8 @@ function drawFog8(c, F) {
   }
   c.restore();
 }
-function drawFog(c, F) {
-  if (marsOn()) return marsHaze(c, F); // v3.39: Farm's thin haze (src/render/mars.js)
+function drawFog(c, F, time) {
+  if (marsOn()) return marsHaze(c, F, time); // v3.39: Farm's thin haze (src/render/mars.js)
   if (fog8On()) return drawFog8(c, F);
   if (MAP_2D) return drawFog2(c, F);
   const a = fogAlpha(F);

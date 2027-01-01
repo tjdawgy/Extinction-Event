@@ -18,7 +18,7 @@ document.body.insertAdjacentHTML('beforeend', '<div id="m2r" class="hide" aria-l
 function m2Save() { // never the save of a normal match (SAVE_KEY)
   const g = game; if (!g || !g.m2) return;
   if (g.over || g.m2.cap) { m2Clr(); return; }
-  try { localStorage.setItem(M2_SAVE, serialize(g, { camX: cam.x, speed })); } catch (e) {}
+  try { localStorage.setItem(M2_SAVE, serialize(g, { camX: cam.x, speed, nk: nodeKnown(g) })); } catch (e) {}
 }
 const m2Clr = () => { try { localStorage.removeItem(M2_SAVE); } catch (e) {} };
 function m2Done() { try { const o = JSON.parse(localStorage.getItem('ga-camp') || '{}') || {}; (o.m2 = o.m2 || {}).done = 1; localStorage.setItem('ga-camp', JSON.stringify(o)); } catch (e) {} }
@@ -102,7 +102,9 @@ function m2Tick(real) {
   const btn = $('m2c'), w = P(...M2A.drill);
   if (!m.cap && m.said.end && M2V.wt > 5.2 && !M2V.q.length) {
     if (btn.classList.contains('hide')) { btn.classList.remove('hide'); closePanel(); if (Math.abs(w.x - cam.x) * V.S > V.cw / 2 - 120) M2V.cam = w.x; }
-    const x = clamp((w.x - cam.x) * V.S + V.cw / 2, 120, V.cw - 120), y = (w.y - M2A.top - 4 - YB()) * V.S + V.A; btn.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.max(y, V.ft + 46))}px) translate(-50%,-100%)`;
+    // v3.40: beside the drill (left of it; right, where the left has no room), level with its upper half, always whole on the screen
+    const W = btn.offsetWidth, H = btn.offsetHeight, X = (w.x - cam.x) * V.S + V.cw / 2, gap = 16 * V.S, lo = 110, hi = V.cw - 58 - W, l = X - gap - W;
+    const x = clamp(l >= lo ? l : X + gap, lo, hi), y = clamp((w.y - M2A.top * 0.75 - YB()) * V.S + V.A - H / 2, V.ft + 4, V.fb - H - 4); btn.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
   }
   if (M2V.cam !== null) { if (gest) M2V.cam = null; else { const d = M2V.cam - cam.x, was = cam.x; cam.x += d * Math.min(1, real * 2.4); cam.vx = 0; clampCam(); if (Math.abs(d) < 2 || was === cam.x) M2V.cam = null; } }
   if (m.cap) {

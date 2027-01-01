@@ -100,6 +100,19 @@ test('the home guard: 30 at the barn and the drill, each to be seen; never in a 
   run(g, 8, () => { if (g.m2.k % 30 === 0) sim.damage(g, x, 1, 'rifle', 0); moved = Math.max(moved, Math.abs(x.u - u0)); return false; }); assert.ok(moved > 40, 'moved ' + moved); assert.ok(home(g).length === 30);
 });
 
+test('no shooting at the start (v3.40): an idle player loses nothing in the first 60 s and nobody walks off; a garrison fights who passes the line, and back when attacked', () => {
+  const rb = sim.MAP.bases[0], safeU = M2.calm; for (const p of [rb.rally, rb.sigPad, ...rb.pads]) assert.ok(p[0] + 32 < safeU, 'inside the safe ground: ' + p);
+  const g = m2Game(21), A = mine(g), at = A.map(e => [e.u, e.v]); run(g, 60, () => { for (const e of A) assert.ok(e.hp === e.maxHp && !(e.lastHurt > 0), 'nobody hurt'); return false; });
+  A.forEach((e, i) => assert.ok(Math.hypot(e.u - at[i][0], e.v - at[i][1]) < 30, 'nobody walks off'));
+  const S = m2Game(22), west = reb(S, e => e.m2f === S.m2.F[0].n), M = mine(S).filter(e => e.kind === 'u'); S.m2.next = 1e9; for (const e of mine(S)) e.hp = e.maxHp = 1e6;
+  for (const e of M.slice(1)) { e.hp = 0; e.dead = true; } const x = M[0]; x.cd = 1e9; const put = u => { x.u = u; x.v = 0; sim.command(S, 0, [x.id], 'hold'); };
+  put(safeU - 2); run(S, 8); assert.ok(!(x.lastHurt > 0), 'at the line: left alone'); put(safeU + 15); run(S, 8); assert.ok(x.lastHurt > 0, 'past it: shot at');
+  put(safeU - 30); run(S, 3); const t0 = S.t; run(S, 8); assert.ok(x.lastHurt < t0, 'behind it again: left alone');
+  // someone of that garrison is hit from the safe ground: they shoot back, for M2.wake s, and only that garrison
+  sim.damage(S, west[0], 5, 'rifle', 0, x); const t1 = S.t; run(S, 4); assert.ok(x.lastHurt > t1, 'attacked: they fight back'); run(S, M2.wake + 4); const t2 = S.t; run(S, 8); assert.ok(x.lastHurt < t2, 'quiet again'); assert.ok(west.every(e => e.hp <= 0 || Math.hypot(e.u - e.m2s[0], e.v - e.m2s[1]) < 40), 'back in their places');
+  sim.damage(S, reb(S, e => e.m2f === S.m2.F[1].n)[0], 5, 'rifle', 0, x); const t3 = S.t; run(S, 4); assert.ok(x.lastHurt < t3, 'another garrison\'s fight is not theirs');
+});
+
 test('no time limit; the HQ lost: the match is over and lost', () => {
   const g = m2Game(7); safe(g); g.m2.next = 1e9; g.m2.push = 1; for (const e of reb(g)) e.po = null; g.t = 1900; run(g, 3); assert.ok(!g.over, 'nothing ends it at 30:00');
   const h = m2Game(8); kill(h, mine(h).filter(e => e !== h.sides[0].hq)); run(h, 0.2); h.sides[0].hq.shielded = false; kill(h, [h.sides[0].hq]); run(h, 1); assert.ok(h.over && h.winner !== 0);
@@ -126,7 +139,7 @@ test('only the mission\'s buildings and units, no upgrades, no abilities', () =>
   assert.ok(!sim.tryUpgrade(g, 0, mine(g).find(e => e.type === 'barracks')).ok);
 });
 
-test('on the screen: cards, counter, its own save, Continue, the loss screen, no fog, an old save, the lines, the barn, the drill', { skip: !findPlaywright() && 'playwright not installed' }, async () => {
+test('on the screen: cards, counter, its own save, Continue, the loss screen, the haze, an old save, the lines, the barn, the drill', { skip: !findPlaywright() && 'playwright not installed' }, async () => {
   const b = await findPlaywright().chromium.launch(), { page, errors } = await openPage(b, { ...NARROW, width: 844, height: 390 }, {});
   try {
     await page.evaluate(() => { localStorage.setItem('colonyMobile.save', 'mine'); m2Start('again'); });
@@ -137,8 +150,8 @@ test('on the screen: cards, counter, its own save, Continue, the loss screen, no
     // leaving: saved under its own key, the normal match's save untouched; Continue
     const r = await page.evaluate(() => { for (let i = 0; i < 600; i++) update(game, TICK); const t = game.t; pauseGame(); const s = localStorage.getItem('colonyMobile.save'), k = !!localStorage.getItem(M2_SAVE); m2Start('continue'); return { s, k, same: Math.abs(game.t - t) < 0.2 && game.t > 9 && !M2V.intro, tc: game.tc.join() }; });
     assert.deepStrictEqual(r, { s: 'mine', k: true, same: true, tc: 'oath,reb' });
-    // no fog drawn; a tap on the barn (nothing selected): its card; a battle saved by an older version is not continued: a new one, no error
-    assert.deepStrictEqual(await page.evaluate(() => { HAZE.writes = 0; render(ctx, game, 1, null, -1); drawMinimap(document.createElement('canvas').getContext('2d'), game, 300, 24); return [HAZE.writes, hazeOn(game), game.nodes === nodesSeen(game)]; }), [0, false, true]);
+    // the haze is drawn (v3.40); a tap on the barn (nothing selected): its card; a battle saved by an older version is not continued: a new one, no error
+    assert.deepStrictEqual(await page.evaluate(() => { HAZE.writes = 0; HAZE.F = null; render(ctx, game, 1, null, -1); drawMinimap(document.createElement('canvas').getContext('2d'), game, 300, 24); return [HAZE.writes > 0, hazeOn(game), nodeKnown(game)[game.m2.F[2].n][0]]; }), [true, true, null]);
     assert.deepStrictEqual(await page.evaluate(() => { selClear(); cam.x = 1500; clampCam(); const B = game.ents.find(e => e.type === 'rbbarn'), w = P(B.u, B.v), x = (w.x + 30 - cam.x) * V.S + V.cw / 2, y = (w.y - 40 - YB()) * V.S + V.A; ctlFieldTap(x, y); const a = [$('infoName').textContent, !$('info').classList.contains('hide')]; hideInfo(); selAll(); ctlFieldTap(x, y); const o = myUnits()[0].po; return [...a, o.o === 'target' || o.o === 'attack']; }), ['The barn', true, true]);
     assert.deepStrictEqual(await page.evaluate(() => { const o = JSON.parse(localStorage.getItem(M2_SAVE)); delete o.m2.v; delete o.m2.barn; o.ents = o.ents.filter(e => e.type !== 'rbbarn' && !e.m2h); localStorage.setItem(M2_SAVE, JSON.stringify(o)); m2Start('continue'); return [game.t < 1, m2Count(game), game.m2.v === M2.v]; }), [true, 234, true]);
     // the HQ lost
@@ -154,7 +167,7 @@ test('on the screen: cards, counter, its own save, Continue, the loss screen, no
     await page.evaluate(() => { for (const e of game.ents) if (e.side === 1) { e.hp = 0; e.dead = true; } });
     await page.waitForSelector('#m2c:not(.hide)', { timeout: 20000 });
     assert.deepStrictEqual(await page.evaluate(() => said), ['Soldier: They\'re growing tomatoes up here.', 'Dunn: Any good?', 'Soldier: Yeah.', 'Soldier: That\'s a drill.', 'Dunn: They found ice.', 'Dravec: Cap it.']);
-    assert.strictEqual(await page.textContent('#m2c'), 'Cap the drill'); await page.waitForTimeout(1500); await page.click('#m2c');
+    assert.strictEqual(await page.textContent('#m2c'), 'Cap the drill'); await page.waitForTimeout(1500); assert.ok(await page.evaluate(() => { const r = $('m2c').getBoundingClientRect(), d = P(...M2A.drill), x = (d.x - cam.x) * V.S + V.cw / 2, y = k => (d.y - M2A.top * k - YB()) * V.S + V.A; return r.left >= 0 && r.right <= innerWidth && (r.right < x - 10 * V.S || r.left > x + 10 * V.S) && r.top + r.height / 2 > y(1) && r.top + r.height / 2 < y(0.5); }), 'beside the drill, level with its upper half'); await page.click('#m2c');
     assert.deepStrictEqual(await page.evaluate(() => [game.m2.cap > 0, !!localStorage.getItem(M2_SAVE), JSON.parse(localStorage.getItem('ga-camp')).m2.done, document.getElementById('ov').classList.contains('hide')]), [true, false, 1, true]);
     assert.deepStrictEqual(errors, []);
   } finally { await b.close(); }
