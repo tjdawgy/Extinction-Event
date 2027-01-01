@@ -934,6 +934,7 @@ function render0(c, g, time, sel, selPad) {
   if (mars) marsBack(c);
   if (!g) return;
   if (g.m2) m2Ground(c, g, time); // v3.36: campaign mission 2: the farm (src/render/mission2.js)
+  else if (mars) farmOld(c); // v3.38: what is left of it, far back (src/render/mars.js)
   // Everything below is drawn from the player's point of view: enemies only inside friendly vision
   const F = viewFog(g), seen = e => e.side === myS() || !!g.spectate || (g.m2 && m2Clear(g)) || visibleTo(g, myS(), e), lit = (x, y) => F.vis[cellOf(x, y)] === 1; // v2.65: depth too (a grid map)
   const ghosts = Object.values(F.ghosts).filter(gh => !cellsLit(F.vis, gh.u, gh.half, gh.v));

@@ -101,3 +101,25 @@ function marsMeteor(c, m, k, ry, time) {
 }
 // A crisp dark rim around a union of ground patches (creep): a slightly larger ellipse under every one
 function marsEdge(c, patches, col, w) { c.fillStyle = col; for (const p of patches) if (p.r >= 2) { c.beginPath(); c.ellipse(p.u, p.v * DY, p.r + w, (p.r + w) * DY, 0, 0, 7); c.fill(); } }
+/* v3.38: the map is called Farm: what the farm of campaign mission 2 has become, far back behind the lane on the right: the pump house with the rust
+   hand, the water tower, three dried-up fields with their sprinklers standing still. Scenery only, drawn once into one image, smaller and dustier
+   than anything that plays; it stands behind the strip (v under -165), between the east node and the right-hand base and behind it. */
+const FARM = { u0: 1060, y0: -190, w: 740, h: 112, k: 0, img: null, s: 0.66, pump: [1216, -99], tower: [1292, -103], plots: [[1126, -96, 62, 9], [1348, -101, 44, 7], [1672, -98, 84, 10]] };
+function farmArt(c) {
+  const R = mulberry(19), S = FARM.s, at = (x, y, f) => { c.save(); c.translate(x, y); c.scale(S, S); f(); c.restore(); };
+  for (const [x, y, w, h] of FARM.plots) {
+    c.fillStyle = '#8a5138'; poly(c, [[x - w + 5, y - h], [x + w - 3, y - h - 1], [x + w + 4, y + h], [x - w - 4, y + h + 1]]); c.fill();
+    for (let j = 0; j < 4; j++) { const yy = y - h + 3 + j * (2 * h - 4) / 3; c.fillStyle = '#7a452f'; c.fillRect(x - w + 4, yy - 0.5, 2 * w - 8, 1.6); for (let q = x - w + 8; q < x + w - 6; q += 7) if (R() < 0.45) { c.strokeStyle = R() < 0.5 ? '#a98459' : '#94704a'; c.lineWidth = 1; c.beginPath(); c.moveTo(q, yy); c.lineTo(q + R() * 3 - 1.5, yy - 2.5 - R() * 2); c.stroke(); } }
+    for (const k of [-0.55, 0.5]) { c.strokeStyle = '#4b3129'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + w * k, y + 2); c.lineTo(x + w * k, y - 7); c.moveTo(x + w * k - 3, y - 6); c.lineTo(x + w * k + 3, y - 8); c.stroke(); }
+  }
+  at(...FARM.tower, () => { c.strokeStyle = '#2c2a2b'; c.lineWidth = 2.6; c.beginPath(); for (const k of [-15, -6, 6, 15]) { c.moveTo(k, 0); c.lineTo(k * 0.62, -46); } c.moveTo(-14, -12); c.lineTo(11, -34); c.moveTo(14, -12); c.lineTo(-11, -34); c.stroke();
+    rbFill(c, [[-15, -44], [15, -44], [15, -68], [-15, -68]], '#3d3a3b', 1); c.fillStyle = '#575254'; c.fillRect(-15, -62, 30, 3); c.fillRect(-15, -50, 30, 2); rbFill(c, [[-17, -68], [17, -68], [0, -79]], '#2c2a2b', 1); });
+  at(...FARM.pump, () => { c.strokeStyle = '#4b4a46'; c.lineWidth = 5; c.beginPath(); c.moveTo(20, -5); c.lineTo(52, -5); c.stroke(); c.strokeStyle = '#8f928b'; c.lineWidth = 2.6; c.stroke();
+    m2House(c, 0, 0, 54, 32, '#8f9390', '#6a6d6a', '#a9ada8', 0); c.fillStyle = '#3f4a52'; c.fillRect(8, -19, 11, 19); rbMark(c, -12, -7, 17); rbFill(c, [[-20, -32], [-20, -46], [-14, -46], [-14, -32]], RBC.steelD, 0.8); rbFill(c, [[4, -32], [4, -38], [20, -38], [20, -32]], RBC.steel, 0.8); });
+  c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(191,120,84,0.34)'; c.fillRect(FARM.u0, FARM.y0, FARM.w, FARM.h); c.globalCompositeOperation = 'source-over'; // dust over all of it
+}
+function farmOld(c) {
+  const k = clamp(Math.ceil(V.dpr * V.S0 * 2) / 2, 1, 2);
+  if (!FARM.img || FARM.k !== k) { FARM.k = k; const im = FARM.img = document.createElement('canvas'); im.width = FARM.w * k; im.height = FARM.h * k; const q = im.getContext('2d'); q.setTransform(k, 0, 0, k, -FARM.u0 * k, -FARM.y0 * k); farmArt(q); }
+  c.drawImage(FARM.img, FARM.u0, FARM.y0, FARM.w, FARM.h);
+}

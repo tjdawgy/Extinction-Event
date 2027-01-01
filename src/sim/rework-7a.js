@@ -2,7 +2,7 @@
    v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Two switches, stored per game in g.rw, on by default, with Test Range switches ("Batch 7a nodes", "Batch 7a swarm ring"). Both off:
    v3.06 exactly (nothing below runs, no new key is written or saved: g.n7 and every node's t7 exist only with b7a on).
-   REWORK.b7a (rwB7a): every field node that paid income (and Classic's four new flank nodes, b7a only) is one of seven types (N7),
+   REWORK.b7a (rwB7a): every field node that paid income is one of seven types (N7),
    laid out per map (LAYOUT7A, mirrored; each side's nearest node a Refinery) or, with "Shuffle nodes" at match setup (opts.shuffle7),
    rolled per match (shuffle7a). Capture works as before (contested: paused) at N7[t].cap × T (T: one unit takes a neutral node in
    12.5 s). A map's watchtowers are Watchtowers (their own sight, 0.75 T). Forward pads, repair depots and relics are unchanged.
@@ -33,15 +33,15 @@ const N7 = {
 const N7_KEYS = ['ref', 'tower', 'forge', 'relay', 'spring', 'gun', 'cache'];
 const CAP7_T = 100 / 8; // T: one unit takes a neutral node in 12.5 s (progress 100 at 8 a second, updateNodes)
 DMG.gun7 = { light: 1, heavy: 1, vehicle: 1, air: 0, building: 0 }; // the Gun Emplacement's shell: its full damage to any ground unit
-// Classic's flank nodes (b7a only): two mirrored pairs off the lane's centre line, taken on true distance (n.x7). Classic's three
-// nodes cover the lane's whole depth (strips), so a mix of four types needs nodes beside the line.
+// Classic's four flank nodes of batch 7a (two Forges, two Supply Caches), taken on true distance (n.x7). v3.38: too many for so small a map, so
+// no new match has them; a match saved with them plays on, which is all this list and every n.x7 check are for.
 const X7_CLASSIC = [
   { id: 'nw', name: 'north-west flank', at: [765, -85], r: 40 }, { id: 'ne', name: 'north-east flank', at: [935, -85], r: 40 },
   { id: 'sw', name: 'south-west flank', at: [765, 85], r: 40 }, { id: 'se', name: 'south-east flank', at: [935, 85], r: 40 },
 ];
 // The hand-made layouts (map node id → type), mirrored; each side's nearest typed node a Refinery
 const LAYOUT7A = {
-  classic: { west: 'ref', east: 'ref', centre: 'spring', nw: 'forge', ne: 'forge', sw: 'cache', se: 'cache' },
+  classic: { west: 'ref', east: 'ref', centre: 'spring' },
   twolane: { wn: 'ref', en: 'ref', ws: 'relay', es: 'relay', c: 'gun', tn: 'tower', ts: 'tower' },
   threelane: { wn: 'ref', en: 'ref', wc: 'forge', ec: 'forge', ws: 'relay', es: 'relay', c: 'cache', tn: 'tower', ts: 'tower' },
 };
@@ -66,8 +66,6 @@ function home7(g) { const out = []; for (let s = 0; s < 2; s++) { const [hx, hy]
 const centre7 = n => Math.abs(n.u - MAP.size.w / 2) < 1 && Math.abs(n.v || 0) < 1; // the map's centre node (richCenter keeps it a Refinery)
 // At newGame (after the conditions): types for this match's nodes
 function setup7a(g, opts) {
-  
-  if (MAP.id === 'classic') X7_CLASSIC.forEach((x, k) => g.nodes.push({ id: g.nodes.length, u: x.at[0], v: x.at[1], prog: 0, owner: null, c: [0, 0], r: x.r, x7: k + 1 }));
   for (const n of g.nodes) if (!n.type) n.t7 = 'ref'; else if (n.type === 'watchtower') n.t7 = 'tower';
   const sh = !!(opts && opts.shuffle7), L7 = LAYOUT7A[MAP.id];
   if (sh) shuffle7a(g);

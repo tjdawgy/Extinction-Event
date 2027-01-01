@@ -629,7 +629,7 @@ html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-beh
 const MAPS = {};
 MAPS.classic = {
   id: 'classic', v: 1,
-  display: { name: 'Classic', desc: 'One lane with field nodes between the bases. Short, direct matches.', thumb: { style: 'lane', tint: '#24324a' } },
+  display: { name: 'Farm' /* v3.38: the name players read; the key stays 'classic' */, desc: 'One lane across the red desert, with three nodes between the bases. Short, direct matches.', thumb: { style: 'lane', tint: '#24324a' } },
   size: { w: 1700, h: 400 },
   armyCap: 80,
   symmetry: 'mirror-x',
@@ -8790,7 +8790,7 @@ function face6k(g, u, f0, u0) {
    v3.09 (batch 7b2): permanent. The switch, its old code paths and its Test Range toggle are gone; "Off" below is history.
    Two switches, stored per game in g.rw, on by default, with Test Range switches ("Batch 7a nodes", "Batch 7a swarm ring"). Both off:
    v3.06 exactly (nothing below runs, no new key is written or saved: g.n7 and every node's t7 exist only with b7a on).
-   REWORK.b7a (rwB7a): every field node that paid income (and Classic's four new flank nodes, b7a only) is one of seven types (N7),
+   REWORK.b7a (rwB7a): every field node that paid income is one of seven types (N7),
    laid out per map (LAYOUT7A, mirrored; each side's nearest node a Refinery) or, with "Shuffle nodes" at match setup (opts.shuffle7),
    rolled per match (shuffle7a). Capture works as before (contested: paused) at N7[t].cap × T (T: one unit takes a neutral node in
    12.5 s). A map's watchtowers are Watchtowers (their own sight, 0.75 T). Forward pads, repair depots and relics are unchanged.
@@ -8821,15 +8821,15 @@ const N7 = {
 const N7_KEYS = ['ref', 'tower', 'forge', 'relay', 'spring', 'gun', 'cache'];
 const CAP7_T = 100 / 8; // T: one unit takes a neutral node in 12.5 s (progress 100 at 8 a second, updateNodes)
 DMG.gun7 = { light: 1, heavy: 1, vehicle: 1, air: 0, building: 0 }; // the Gun Emplacement's shell: its full damage to any ground unit
-// Classic's flank nodes (b7a only): two mirrored pairs off the lane's centre line, taken on true distance (n.x7). Classic's three
-// nodes cover the lane's whole depth (strips), so a mix of four types needs nodes beside the line.
+// Classic's four flank nodes of batch 7a (two Forges, two Supply Caches), taken on true distance (n.x7). v3.38: too many for so small a map, so
+// no new match has them; a match saved with them plays on, which is all this list and every n.x7 check are for.
 const X7_CLASSIC = [
   { id: 'nw', name: 'north-west flank', at: [765, -85], r: 40 }, { id: 'ne', name: 'north-east flank', at: [935, -85], r: 40 },
   { id: 'sw', name: 'south-west flank', at: [765, 85], r: 40 }, { id: 'se', name: 'south-east flank', at: [935, 85], r: 40 },
 ];
 // The hand-made layouts (map node id → type), mirrored; each side's nearest typed node a Refinery
 const LAYOUT7A = {
-  classic: { west: 'ref', east: 'ref', centre: 'spring', nw: 'forge', ne: 'forge', sw: 'cache', se: 'cache' },
+  classic: { west: 'ref', east: 'ref', centre: 'spring' },
   twolane: { wn: 'ref', en: 'ref', ws: 'relay', es: 'relay', c: 'gun', tn: 'tower', ts: 'tower' },
   threelane: { wn: 'ref', en: 'ref', wc: 'forge', ec: 'forge', ws: 'relay', es: 'relay', c: 'cache', tn: 'tower', ts: 'tower' },
 };
@@ -8854,8 +8854,6 @@ function home7(g) { const out = []; for (let s = 0; s < 2; s++) { const [hx, hy]
 const centre7 = n => Math.abs(n.u - MAP.size.w / 2) < 1 && Math.abs(n.v || 0) < 1; // the map's centre node (richCenter keeps it a Refinery)
 // At newGame (after the conditions): types for this match's nodes
 function setup7a(g, opts) {
-  
-  if (MAP.id === 'classic') X7_CLASSIC.forEach((x, k) => g.nodes.push({ id: g.nodes.length, u: x.at[0], v: x.at[1], prog: 0, owner: null, c: [0, 0], r: x.r, x7: k + 1 }));
   for (const n of g.nodes) if (!n.type) n.t7 = 'ref'; else if (n.type === 'watchtower') n.t7 = 'tower';
   const sh = !!(opts && opts.shuffle7), L7 = LAYOUT7A[MAP.id];
   if (sh) shuffle7a(g);
@@ -13546,8 +13544,8 @@ const M2 = {
   pool: { rbhand: 80, rbrifle: 46, rbflame: 18, rbtruck: 13, rbtractor: 10 }, // 200 people
   max: 48, // at most about this many on the field before the push
   // a garrison by node: [Farmhands, Riflemen, Bottle Throwers]: 10 on the nearest field, 14 on the three in the middle, 18 on the three far ones
-  gar: { west: [5, 4, 1], nw: [2, 2, 0], sw: [2, 2, 0], centre: [3, 2, 1], ne: [2, 2, 1], se: [2, 2, 1], east: [4, 3, 1] },
-  far: ['ne', 'se', 'east'], farN: 2, // the far fields have this many each until the first field falls; then the rest come out
+  gar: { west: [5, 4, 1], centre: [3, 2, 1], east: [4, 3, 1] },
+  far: ['east'], farN: 2, // the far fields have this many each until the first field falls; then the rest come out
   flee: 0.3, // a field falls when this share of its garrison is left (at least 2): they run for the farm
   bag: { cut: 0.3, deep: 46 }, // behind the sandbags: this much less from guns
   post: [[1196, -98], [1196, 98]], postR: 40,
@@ -20313,6 +20311,28 @@ function marsMeteor(c, m, k, ry, time) {
 }
 // A crisp dark rim around a union of ground patches (creep): a slightly larger ellipse under every one
 function marsEdge(c, patches, col, w) { c.fillStyle = col; for (const p of patches) if (p.r >= 2) { c.beginPath(); c.ellipse(p.u, p.v * DY, p.r + w, (p.r + w) * DY, 0, 0, 7); c.fill(); } }
+/* v3.38: the map is called Farm: what the farm of campaign mission 2 has become, far back behind the lane on the right: the pump house with the rust
+   hand, the water tower, three dried-up fields with their sprinklers standing still. Scenery only, drawn once into one image, smaller and dustier
+   than anything that plays; it stands behind the strip (v under -165), between the east node and the right-hand base and behind it. */
+const FARM = { u0: 1060, y0: -190, w: 740, h: 112, k: 0, img: null, s: 0.66, pump: [1216, -99], tower: [1292, -103], plots: [[1126, -96, 62, 9], [1348, -101, 44, 7], [1672, -98, 84, 10]] };
+function farmArt(c) {
+  const R = mulberry(19), S = FARM.s, at = (x, y, f) => { c.save(); c.translate(x, y); c.scale(S, S); f(); c.restore(); };
+  for (const [x, y, w, h] of FARM.plots) {
+    c.fillStyle = '#8a5138'; poly(c, [[x - w + 5, y - h], [x + w - 3, y - h - 1], [x + w + 4, y + h], [x - w - 4, y + h + 1]]); c.fill();
+    for (let j = 0; j < 4; j++) { const yy = y - h + 3 + j * (2 * h - 4) / 3; c.fillStyle = '#7a452f'; c.fillRect(x - w + 4, yy - 0.5, 2 * w - 8, 1.6); for (let q = x - w + 8; q < x + w - 6; q += 7) if (R() < 0.45) { c.strokeStyle = R() < 0.5 ? '#a98459' : '#94704a'; c.lineWidth = 1; c.beginPath(); c.moveTo(q, yy); c.lineTo(q + R() * 3 - 1.5, yy - 2.5 - R() * 2); c.stroke(); } }
+    for (const k of [-0.55, 0.5]) { c.strokeStyle = '#4b3129'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + w * k, y + 2); c.lineTo(x + w * k, y - 7); c.moveTo(x + w * k - 3, y - 6); c.lineTo(x + w * k + 3, y - 8); c.stroke(); }
+  }
+  at(...FARM.tower, () => { c.strokeStyle = '#2c2a2b'; c.lineWidth = 2.6; c.beginPath(); for (const k of [-15, -6, 6, 15]) { c.moveTo(k, 0); c.lineTo(k * 0.62, -46); } c.moveTo(-14, -12); c.lineTo(11, -34); c.moveTo(14, -12); c.lineTo(-11, -34); c.stroke();
+    rbFill(c, [[-15, -44], [15, -44], [15, -68], [-15, -68]], '#3d3a3b', 1); c.fillStyle = '#575254'; c.fillRect(-15, -62, 30, 3); c.fillRect(-15, -50, 30, 2); rbFill(c, [[-17, -68], [17, -68], [0, -79]], '#2c2a2b', 1); });
+  at(...FARM.pump, () => { c.strokeStyle = '#4b4a46'; c.lineWidth = 5; c.beginPath(); c.moveTo(20, -5); c.lineTo(52, -5); c.stroke(); c.strokeStyle = '#8f928b'; c.lineWidth = 2.6; c.stroke();
+    m2House(c, 0, 0, 54, 32, '#8f9390', '#6a6d6a', '#a9ada8', 0); c.fillStyle = '#3f4a52'; c.fillRect(8, -19, 11, 19); rbMark(c, -12, -7, 17); rbFill(c, [[-20, -32], [-20, -46], [-14, -46], [-14, -32]], RBC.steelD, 0.8); rbFill(c, [[4, -32], [4, -38], [20, -38], [20, -32]], RBC.steel, 0.8); });
+  c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(191,120,84,0.34)'; c.fillRect(FARM.u0, FARM.y0, FARM.w, FARM.h); c.globalCompositeOperation = 'source-over'; // dust over all of it
+}
+function farmOld(c) {
+  const k = clamp(Math.ceil(V.dpr * V.S0 * 2) / 2, 1, 2);
+  if (!FARM.img || FARM.k !== k) { FARM.k = k; const im = FARM.img = document.createElement('canvas'); im.width = FARM.w * k; im.height = FARM.h * k; const q = im.getContext('2d'); q.setTransform(k, 0, 0, k, -FARM.u0 * k, -FARM.y0 * k); farmArt(q); }
+  c.drawImage(FARM.img, FARM.u0, FARM.y0, FARM.w, FARM.h);
+}
 /* ---------- Campaign mission 2's field (v3.36): the farm where Classic's right-hand base would stand ----------
    Scenery only, after the last picture of "They're Here": a low green field with rows of plants, the gray pump house with the rust hand, the
    dark water tower, white and gray houses with round trees, tents and pickups. Everything that never moves is drawn once into one image
@@ -22208,6 +22228,7 @@ function render0(c, g, time, sel, selPad) {
   if (mars) marsBack(c);
   if (!g) return;
   if (g.m2) m2Ground(c, g, time); // v3.36: campaign mission 2: the farm (src/render/mission2.js)
+  else if (mars) farmOld(c); // v3.38: what is left of it, far back (src/render/mars.js)
   // Everything below is drawn from the player's point of view: enemies only inside friendly vision
   const F = viewFog(g), seen = e => e.side === myS() || !!g.spectate || (g.m2 && m2Clear(g)) || visibleTo(g, myS(), e), lit = (x, y) => F.vis[cellOf(x, y)] === 1; // v2.65: depth too (a grid map)
   const ghosts = Object.values(F.ghosts).filter(gh => !cellsLit(F.vis, gh.u, gh.half, gh.v));
@@ -24499,7 +24520,7 @@ function drawMapThumb(cv, m) {
 const COND_KEY = 'extinctionEvent.cond';
 const COND_UI = {
   heavyFog: { name: 'Heavy fog', ico: 'fog', line: () => `Sight ×${COND.heavyFog.sight}; explored ground fades after ${COND.heavyFog.fade} s out of view.` },
-  richCenter: { name: 'Rich centre', ico: 'rich', line: () => `The centre node pays ×${COND.richCenter.lanes} (×${COND.richCenter.classic} on Classic).` },
+  richCenter: { name: 'Rich centre', ico: 'rich', line: () => `The centre node pays ×${COND.richCenter.lanes} (×${COND.richCenter.classic} on ${MAPS.classic.display.name}).` },
   scarce: { name: 'Scarce', ico: 'scarce', line: () => `Refineries and nodes pay ×${COND.scarce.pay}; you start with ${COND.scarce.start} credits.` },
   meteors: { name: 'Meteors', ico: 'meteor', line: () => `From ${mmss(COND.meteors.from)}, a meteor every ${COND.meteors.every} s: get out of the red circle.` },
   random: { name: 'Random', line: () => 'One condition this map allows, chosen when the match starts.' },

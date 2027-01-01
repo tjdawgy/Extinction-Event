@@ -5,7 +5,7 @@
 const MAPS = {};
 MAPS.classic = {
   id: 'classic', v: 1,
-  display: { name: 'Classic', desc: 'One lane with field nodes between the bases. Short, direct matches.', thumb: { style: 'lane', tint: '#24324a' } },
+  display: { name: 'Farm' /* v3.38: the name players read; the key stays 'classic' */, desc: 'One lane across the red desert, with three nodes between the bases. Short, direct matches.', thumb: { style: 'lane', tint: '#24324a' } },
   size: { w: 1700, h: 400 },
   armyCap: 80,
   symmetry: 'mirror-x',

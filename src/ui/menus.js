@@ -293,7 +293,7 @@ function drawMapThumb(cv, m) {
 const COND_KEY = 'extinctionEvent.cond';
 const COND_UI = {
   heavyFog: { name: 'Heavy fog', ico: 'fog', line: () => `Sight ×${COND.heavyFog.sight}; explored ground fades after ${COND.heavyFog.fade} s out of view.` },
-  richCenter: { name: 'Rich centre', ico: 'rich', line: () => `The centre node pays ×${COND.richCenter.lanes} (×${COND.richCenter.classic} on Classic).` },
+  richCenter: { name: 'Rich centre', ico: 'rich', line: () => `The centre node pays ×${COND.richCenter.lanes} (×${COND.richCenter.classic} on ${MAPS.classic.display.name}).` },
   scarce: { name: 'Scarce', ico: 'scarce', line: () => `Refineries and nodes pay ×${COND.scarce.pay}; you start with ${COND.scarce.start} credits.` },
   meteors: { name: 'Meteors', ico: 'meteor', line: () => `From ${mmss(COND.meteors.from)}, a meteor every ${COND.meteors.every} s: get out of the red circle.` },
   random: { name: 'Random', line: () => 'One condition this map allows, chosen when the match starts.' },

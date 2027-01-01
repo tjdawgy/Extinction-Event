@@ -13,8 +13,8 @@ const M2 = {
   pool: { rbhand: 80, rbrifle: 46, rbflame: 18, rbtruck: 13, rbtractor: 10 }, // 200 people
   max: 48, // at most about this many on the field before the push
   // a garrison by node: [Farmhands, Riflemen, Bottle Throwers]: 10 on the nearest field, 14 on the three in the middle, 18 on the three far ones
-  gar: { west: [5, 4, 1], nw: [2, 2, 0], sw: [2, 2, 0], centre: [3, 2, 1], ne: [2, 2, 1], se: [2, 2, 1], east: [4, 3, 1] },
-  far: ['ne', 'se', 'east'], farN: 2, // the far fields have this many each until the first field falls; then the rest come out
+  gar: { west: [5, 4, 1], centre: [3, 2, 1], east: [4, 3, 1] },
+  far: ['east'], farN: 2, // the far fields have this many each until the first field falls; then the rest come out
   flee: 0.3, // a field falls when this share of its garrison is left (at least 2): they run for the farm
   bag: { cut: 0.3, deep: 46 }, // behind the sandbags: this much less from guns
   post: [[1196, -98], [1196, 98]], postR: 40,

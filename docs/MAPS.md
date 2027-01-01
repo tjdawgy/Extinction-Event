@@ -51,18 +51,16 @@ The player picks a Relay on its info card (tap the node); the AI picks the held 
 
 | Map | Refinery | Watchtower | Forge | Relay | Spring | Gun | Supply Cache | Types |
 |---|---|---|---|---|---|---|---|---|
-| Classic | west, east | | north-west, north-east flank | | centre | | south-west, south-east flank | 4 |
+| Farm (key `classic`; "Classic" before v3.38) | west, east | | | | centre | | | 2 |
 | Two-Lane | north-west, north-east | north, south (the map's) | | south-west, south-east | | centre | | 4 |
 | Three-Lane | north-west, north-east | north, south (the map's) | centre-west, centre-east | south-west, south-east | | | centre | 5 |
 
-Classic's three nodes sit on the lane's centre line and cover its whole depth, so 7a adds four flank nodes (b7a only) at
-(765, ±85) and (935, ±85), radius 40, captured on true distance. The rich-centre condition keeps the centre a Refinery.
+Farm's three nodes sit on the lane's centre line and cover its whole depth. 7a's four small flank nodes at (765, ±85) and
+(935, ±85) are gone since v3.38 (`X7_CLASSIC` stays for matches saved with seven nodes, which load and play on). The rich-centre condition keeps the centre a Refinery.
 Forward pads, repair depots and relics are unchanged. Diagrams: docs/screenshots/map7a-layout-*.png.
 
 ```
-Classic (1700 wide)                       Forge         Forge
-                               HQ ... Refinery     Spring     Refinery ... HQ
-                                          Cache         Cache
+Farm (1700 wide)               HQ ... Refinery     Spring     Refinery ... HQ
 Two-Lane (2200 × 900)          north:  Refinery ......... Tower ......... Refinery
                                centre:                    Gun
                                south:  Relay ............ Tower ......... Relay
