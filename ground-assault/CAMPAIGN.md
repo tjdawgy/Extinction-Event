@@ -6,7 +6,7 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 ## Mission 1 is locked; each mission has its own folder (the rule since GA v0.32)
 - **Mission 1 is finished and locked**: "The Pipeline", "The Lunch", "The Clinic" (mission and map) and "Stitches". No file in `campaign/r10/` is changed, moved or renamed, and the folder keeps its name. Don't play, test, photograph or improve any of it.
 - Later missions may load the shared parts of r10 as they are (`stage.js`, `cast.js`, `props.js`). If one needs something new, it is written in the new mission's folder.
-- **Each mission gets its own folder with its own version name** (mission 2: `campaign/m2a/`; a changed file there means a new name, `m2b`, in `CMPC` in index.html), so work on one never touches another.
+- **Each mission gets its own folder with its own version name** (mission 2: `campaign/m2b/`; a changed file there means a new name, `m2c`, in `CMPC` in index.html), so work on one never touches another.
 
 ## The Campaign screen
 - The RTS main menu's Campaign button opens it, in the same frame as Solo Op (`gaOpen('campaign')` in src/ui/menus.js). A frame loaded early gets `{ga:'show', screen:'campaign'}`; without one the
@@ -98,25 +98,29 @@ In shot 1 the truck is drawn mirrored (`scale.x = -1`), so that its driver's sid
 
 Its only words are Gideon's. Crowe's face is never seen, and nobody calls the two anything but their names.
 
-## Mission 2, "Keeping Order": its opening, "The Convoy" (GA v0.32)
-The Red Oath sets out to crush a few farmers who dug their own well. Nobody says that. The feeling: a huge, proud, well-run army, far too big for the job. 102 s, opened with `cmpOpen('convoy')`.
+## Mission 2, "Keeping Order": its opening, "The Convoy" (GA v0.33)
+The Red Oath sets out to crush a few farmers who dug their own well. Nobody says that. The feeling: a huge, proud, well-run army, far too big for the job. 109.5 s, opened with `cmpOpen('convoy')`.
 
 | Shot | From | What |
 |---|---|---|
-| 1 square, 14 s | 0 | Canaan in the morning: the statue, the water, the kids with their cards, the poster |
+| 1 square, 14 s | 0 | Canaan in the morning: the statue, the poster, a line of 19 for the water (5 of them children), 5 Marines, rifles low. Closer, at 5.4 s: a child shows the card, an adult right behind |
 | 2 machines, 18 s | 14 | Crowe walks along the line, the crews stand up, a loose strap is pulled tight |
 | 3 dravec, 20 s | 32 | Dravec at the end of the line; the folded map |
 | 4 rolling, 10 s | 52 | Crowe gets in, one second of stillness, then everything rolls at once |
 | 5 edge, 8 s | 62 | The green stops in one straight line |
-| 6 cab, 13.5 s | 70 | Petrova's boot and the rag; "That old man."; Crowe looks out of his window |
-| 7 ridge, 18.5 s | 83.5 | The farm below, families leaving; the camera rises. **The battle starts from its last picture** |
+| 6 cab, 13.5 s | 70 | Petrova from the knees to the chin, her boot up on her other knee, the pale rag, the dried blood (4.5 s); "That old man."; Crowe looks out of his window |
+| 7 ridge, 26 s | 83.5 | The convoy stops below the crest (4 s); Crowe, Dunn and Petrova on their bellies on the edge (4 s); through his field glasses, the armed ones, then the families on the road (10 s); he lowers them, the camera rises (8 s). **The battle starts from its last picture** |
 
-- **Colonel Dravec**: Line Marine helmet, Oathguard everything else; black, dark red, bone, red visor, winged shoulders, short red cape. Always spotless, everyone else dusty. His helmet stays on.
-- Files, in `campaign/m2a/`, loaded after r10's stage, cast and props (`CMPC`; a name with a folder in it is loaded from there): `kit.js` (materials, dirt, seats, hands that hold, sounds), `army.js` (truck, cargo truck, carrier, tank,
+- **Colonel Dravec**: Line Marine helmet, Oathguard everything else; black, dark red, bone, red visor, the Oathguard's own shoulders (nothing added to them), short red cape. Always spotless, everyone else dusty. His helmet stays on.
+- Files, in `campaign/m2b/`, loaded after r10's stage, cast and props (`CMPC`; a name with a folder in it is loaded from there): `kit.js` (materials, dirt, seats, hands that hold, sounds), `army.js` (truck, cargo truck, carrier, tank,
   walker and the lead truck with its cab and door, after the RTS's own art; a simpler one from 34 m), `places.js` (square, motor pool, edge, road, ridge and farm), `convoy.js` (the scene: `SHOTS` and what moves in each).
-- The convoy is `LINE` in convoy.js: one letter a vehicle, 18 of them, 3 walkers. At most 340,000 triangles a shot (most now: 310,232, shot 3).
+- The convoy is `LINE` in convoy.js: one letter a vehicle, 18 of them, 3 walkers. At most 340,000 triangles a shot (most now: 329,564, shot 1).
+- **Sizes in the line.** Adults stand at their normal size (`K.person`), a Marine beside them only a little taller, as in mission 1. A child is never an adult made smaller: `K.child(R, clothes, height)` gives a big head, short arms and legs and narrow shoulders, 1.0 to 1.35 m.
 - Kids are seen from behind or the side, never their faces.
-- Checks: `node dev/bodycheck.js convoy`; `node dev/convoytest.js play | size | shots` (real time with Pause, Resume and Skip; 667x375 and triangles; `screenshots/scene-convoy-<shot>-<1|2>.png`).
+- **The farm** (`ridge()` in places.js, its ground at -42, seen from the ridge with +x on the left): a couple hundred fighters' worth of it: 14 buildings, 12 tents, pickups, sandbags, 3 watch posts of scrap, two tractors (one gets plates welded on), fields all round. Poor and homemade, never military. The rebels' mark on the pump house: a rust-colored hand with one finger cut short.
+- Shot 7's parts: `LIE` (where the three lie; `K.prone`, `K.reach`), `PAN` (what the field glasses are turned on, by the second), `K.glasses` (the two round views), `WALL7` and `YARD7` (the armed ones, living crowds), `WK` (the families).
+- Hide things with `true` and `false` only: three.js still draws a thing whose `visible` is 0 (that let a truck flash through the cab in v0.32).
+- Checks: `node dev/bodycheck.js convoy` (`SH=square,cab:4.5` only those shots, a shot's first seconds); `node dev/convoytest.js play | size | shots` (real time with Pause, Resume and Skip; 667x375 and triangles; `screenshots/scene-convoy-<shot>-<n>.png`).
 
 ## Changing a shot
 One line in `SHOTS`: `dur` (seconds), `lines` ([from, to, speaker, words]), `titles`, `snd` (wind, engine, pour, murmur: 0 to 1), and `cuts`, each with `at` (seconds into the shot) and

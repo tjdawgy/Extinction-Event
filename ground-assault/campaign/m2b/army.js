@@ -42,7 +42,7 @@ C.m2army=(S,K,P)=>{const {THREE,V,G,M}=S,PI=Math.PI,CUR=PI/2,{cuB}=G,pal=S.pal(0
   b.bx('P',0,1.55,2.34,2.34,1.0,.10);b.bx('Q',0,2.03,2.31,2.30,.07,.13,{o:.6});b.bx('P',0,2.77,2.17,2.28,.10,.10,{o:.6});b.co('Q',[0,2.05,2.30],[0,2.75,2.18],.030,.030,{n:5,o:.6});
   if(!o.open)front(b,'K',[[-1.08,2.05],[1.08,2.05],[1.06,2.74],[-1.06,2.74]],2.20,2.21,{o:0});
   if(o.open){// what is inside: seats, bench, dash, pedals hump
-   for(const x of [-.55,.55]){b.bx('B-',x,1.42,1.40,.66,.15,.52,{o:.7});b.bx('D',x,1.24,1.40,.56,.22,.44,{o:.5});b.bx('B-',x,1.77,1.055,.64,.62,.12,{t:[.92,1],o:.7});b.bx('D',x,1.77,.985,.58,.56,.03,{o:.4})}
+   // (the two front seats are a thing of their own: lead)
    b.bx('B-',0,1.42,.40,2.16,.15,.52,{o:.7});b.bx('D',0,1.24,.40,2.1,.22,.44,{o:.5});if(!o.noBack)b.bx('B-',0,1.84,.125,2.16,.62,.10,{o:.7});
    b.bx('Q',0,1.86,2.17,2.20,.26,.26);b.bx('Q-',0,1.98,2.10,2.0,.03,.22,{o:.4});for(const x of [.38,.52,.66])b.co('W',[x,1.91,2.035],[x,1.91,2.028],.045,.045,{n:10,o:.6});for(const x of [.38,.52,.66])b.bx('J',x,1.925,2.022,.008,.045,.006,{o:0,r:[0,0,x*3]});b.bx('D',-.55,1.86,2.033,.56,.14,.012,{o:.5});b.bx('M',-.55,1.90,2.02,.12,.02,.02,{o:.3});for(let i=0;i<4;i++)b.bx('N',-.06+i*.05,1.88,2.03,.025,.05,.02,{o:.3});
    b.bx('D',0,1.20,1.75,.24,.16,.60,{o:.5});b.co('N',[.02,1.28,1.62],[.06,1.52,1.56],.012,.012,{n:5,o:.4});b.el('K',.06,1.54,1.555,.030,.030,.030,{o:.5})}
@@ -105,7 +105,8 @@ C.m2army=(S,K,P)=>{const {THREE,V,G,M}=S,PI=Math.PI,CUR=PI/2,{cuB}=G,pal=S.pal(0
  const lead=()=>{const g=new THREE.Group(),body=K.mesh(part('ln',()=>built(draw(b=>truck(b,{open:1,noBack:1}),0),TW,(far=0,wheel(.55,.40)))),K.veh,K.vehSh);body.children[0].geometry=GEO.truck().far.userData.sh2;S.scene.add(g);const in2=new THREE.Group();in2.add(body);g.add(in2);
   const back=K.mesh(part('lb',()=>built(draw(b=>{b.bx('P',0,1.95,.03,2.40,1.72,.09);b.bx('B-',0,1.84,.125,2.16,.62,.10,{o:.7})},0),[])),K.veh,null);in2.add(back);
   const [hx,hz]=TR.hinge,dr=K.mesh(part('ld',()=>{const L=draw(b=>doorF(b,-1),0);for(const s of L)for(let i=0;i<s.p.length;i+=3){s.p[i]-=hx;s.p[i+2]-=hz}return built(L,[])}),K.veh,K.vehSh);dr.position.set(hx,0,hz);in2.add(dr);
+  const seats=K.mesh(part('lf',()=>built(draw(b=>{for(const x of [-.55,.55]){b.bx('B-',x,1.42,1.40,.66,.15,.52,{o:.7});b.bx('D',x,1.24,1.40,.56,.22,.44,{o:.5});b.bx('B-',x,1.77,1.055,.64,.62,.12,{t:[.92,1],o:.7});b.bx('D',x,1.77,.985,.58,.56,.03,{o:.4})}},0),[])),K.veh,null);in2.add(seats);
   const wg=new THREE.Group(),R=.205;wg.position.set(.55,1.905,1.845);wg.rotation.x=.62;wg.add(K.mesh(part('lw',()=>built(draw(b=>{const n=18;for(let i=0;i<n;i++){const a=i/n*PI*2,c=(i+1)/n*PI*2;b.co('K',[Math.cos(a)*R,Math.sin(a)*R,0],[Math.cos(c)*R,Math.sin(c)*R,0],.0135,.0135,{n:6,o:.5})}b.co('N',[0,0,0],[0,0,.14],.030,.036,{n:8});b.bx('N',0,0,.004,R*1.94,.030,.014,{o:.4});b.bx('N',0,-R/2,.004,.030,R*.96,.014,{o:.4});b.co('Q',[0,0,-.012],[0,0,.0],.045,.05,{n:10,o:.5})},0),[])),K.veh,null));in2.add(wg);
-  return {kind:'lead',g,in2,body,back,wheel:wg,R,dr,door(k){dr.rotation.y=k*1.20},fit(){},bob(t,k){in2.position.y=(Math.sin(t*6.1)*.010+Math.sin(t*3.9+1)*.012)*k;in2.rotation.x=Math.sin(t*3.1)*.0035*k}}};
+  return {kind:'lead',g,in2,body,back,seats,wheel:wg,R,dr,door(k){dr.rotation.y=k*1.20},fit(){},bob(t,k){in2.position.y=(Math.sin(t*6.1)*.010+Math.sin(t*3.9+1)*.012)*k;in2.rotation.x=Math.sin(t*3.1)*.0035*k}}};
  return {vehicle,lead,TR,GEO,pal,geo,draw,side,front,riv,row}};
 })();

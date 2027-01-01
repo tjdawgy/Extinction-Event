@@ -1,4 +1,4 @@
-// Solo Op campaign, mission 2 (campaign/m2a/, CAMPAIGN.md): what its scenes need beside the shared stage, cast and props of campaign/r10/, which are only used and never changed.
+// Solo Op campaign, mission 2 (campaign/m2b/, CAMPAIGN.md): what its scenes need beside the shared stage, cast and props of campaign/r10/, which are only used and never changed.
 // Made here: the grounds of this mission, people and vehicles in one draw each, dust on everybody but one, the light inside a cab, poses, more sounds.
 (()=>{
 const C=window.GACAMP=window.GACAMP||{scenes:{}};
@@ -17,15 +17,15 @@ vec3 set12(vec2 p,float d){float w=.10+d*.0010;vec3 r=desert(p*1.1,d*.5);vec3 g=
  vec3 c=mix(g,r,st(0.,p.y,w));c=mix(c,vec3(.80,.77,.70),1.-st(.7,abs(p.y+.7),w));float ro=abs(p.x);vec3 k=p.y<0.?vec3(.78,.74,.66):vec3(.66,.34,.22);c=mix(k,c,st(4.,ro+(p.y<0.?0.:(vn(p*.3)-.5)*1.3),w));
  if(p.y>0.)c*=1.-.14*(1.-st(.5,abs(ro-1.15),w));return c;}
 vec3 set13(vec2 p,float d){vec3 c=desert(p,d);float r=abs(p.x);c=mix(vec3(.70,.37,.235),c,st(3.3,r+(vn(p*.5)-.5)*1.2,.10+d*.002));c*=1.-.17*(1.-st(.34,abs(r-1.15)+(vn(p*vec2(1.,.3))-.5)*.16,.03+d*.001));return c;}
+float bxf(vec2 p,vec2 c,vec2 h){vec2 q=abs(p-c)-h;return max(q.x,q.y);}
 vec3 set14(vec2 p,float d){vec3 c=desert(p,d);if(p.y<20.)return c;
- // the valley: a patch of green round the pump house (0, 128), its rows, wet lines between them, the dirt road that leaves it
- vec2 q=p-vec2(-4.,126.);float w=.05+d*.0011;float e=(vn(p*.16)-.5)*7.+(vn(p*.6)-.5)*2.;float b=max(abs(q.x)-46.,abs(q.y)-25.)+e;
+ // the valley: one patch of green round the pump house (-2, 128): five fields in rows, the yard, the trampled ground under the tents, the road that leaves it to the right (-x) and away
+ vec2 q=p-vec2(-4.,132.);if(uSet>14.2)d*=.14;float w=.05+d*.0011;float e=(vn(p*.16)-.5)*8.+(vn(p*.6)-.5)*2.;float b=max(abs(q.x)-73.,abs(q.y)-37.)+e;
  c=mix(c,vec3(.50,.27,.17),1.-st(4.,b,w*3.));vec3 g=mix(vec3(.30,.46,.19),vec3(.38,.55,.22),st(.5,vn(p*.22),.06));
- vec2 f=vec2(fract(q.x/2.2),0.);float row=abs(f.x-.5)*2.2;float in1=(1.-st(0.,max(abs(q.x+24.)-17.,abs(q.y+2.)-17.),w))+(1.-st(0.,max(abs(q.x-27.)-14.,abs(q.y-5.)-13.),w));
- g=mix(g,mix(vec3(.46,.27,.17),vec3(.25,.47,.18),1.-st(.62,row,.05+d*.0012)),clamp(in1,0.,1.));c=mix(g,c,st(0.,b,w*2.));
- // the yard, and the road: out of the yard to the right and away
- float y=max(abs(q.x-3.)-9.,abs(q.y+1.)-13.)+(vn(p*.5)-.5)*2.;c=mix(vec3(.72,.44,.29),c,st(0.,y,w*2.));
- float rz=113.+.0042*(p.x-5.)*(p.x-5.)*.9+2.*sin(p.x*.06);float rr=abs(p.y-rz);if(p.x>3.)c=mix(vec3(.76,.48,.32),c,st(2.1,rr+(vn(p*.7)-.5)*.5,w));return c;}
+ float row=abs(fract(q.x/2.2)-.5)*2.2;float f=min(min(bxf(p,vec2(58.5,131.),vec2(8.8,31.)),bxf(p,vec2(39.,147.),vec2(8.8,14.))),min(bxf(p,vec2(-50.,148.),vec2(18.,15.)),min(bxf(p,vec2(-38.,100.5),vec2(19.8,3.6)),bxf(p,vec2(6.,161.),vec2(17.6,5.)))));
+ g=mix(mix(vec3(.46,.27,.17),vec3(.25,.47,.18),1.-st(.62,row,.05+d*.0012)),g,st(0.,f,w));c=mix(g,c,st(0.,b,w*2.));
+ float n=(vn(p*.5)-.5)*2.;c=mix(mix(c,vec3(.60,.47,.27),.75),c,st(0.,bxf(p,vec2(38.5,119.),vec2(9.,8.))+n,w*2.));c=mix(vec3(.72,.44,.29),c,st(0.,min(bxf(p,vec2(6.,117.),vec2(21.,9.5)),bxf(p,vec2(0.,145.5),vec2(24.,1.6)))+n,w*2.));
+ float rz=104.-.33*(p.x+3.)+1.5*sin(p.x*.07);rz+=.2*pow(max(0.,p.x+4.),2.);if(p.x<2.)c=mix(vec3(.72,.44,.29),c,st(2.1,abs(p.y-rz)*.95+(vn(p*.7)-.5)*.5,w));return c;}
 vec3 gcol(vec2 p,float d){return uSet<10.5?set10(p,d):uSet<11.5?set11(p,d):uSet<12.5?set12(p,d):uSet<13.5?set13(p,d):set14(p,d);}`;
 const VS=`attribute vec3 color;attribute float un;uniform vec4 uPl;uniform vec3 uL;
 #ifdef BONES
@@ -72,6 +72,14 @@ C.m2kit=S=>{const {THREE,V,U,M,G}=S,T=THREE,M4=T.Matrix4,Q=T.Quaternion,K={};
  K.mat=mat;K.veh=mat(.5,{WHEEL:1});K.vehSh=shm({WHEEL:1});K.thing=mat(.5);K.clean=mat(0);K.polish=mat(-1);
  // shadows on another level than y = 0 (the valley)
  K.shAt=y=>shm({},{uPl:{value:new T.Vector4(0,1,0,y)}});
+ // a living crowd (cast.js, crowd) whose shadows fall on the ground at that height
+ K.crowdAt=(m,y)=>{m.children[0].material=K.crSh=K.crSh||keep(new T.ShaderMaterial({uniforms:{...U,uPl:{value:new T.Vector4(0,1,0,y)}},vertexShader:M.crowdSh.vertexShader,fragmentShader:SF,defines:{CROWDS:1},side:T.DoubleSide,depthFunc:T.LessDepth,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));return m};
+ // what is seen through field glasses: two rounds joined, crisp black around them, a thin range mark. Units: the picture's height
+ K.glasses=()=>{const m=new T.Mesh(new T.PlaneGeometry(2,2),keep(new T.ShaderMaterial({uniforms:{uAsp:{value:2.8},uPx:{value:.003}},transparent:true,depthTest:false,depthWrite:false,vertexShader:'uniform float uAsp;varying vec2 p;void main(){p=vec2(position.x*uAsp,position.y)*.5;gl_Position=vec4(position.xy,0.,1.);}',
+   fragmentShader:`varying vec2 p;uniform float uPx;float ln(float a,float w){return 1.-smoothstep(w-uPx*.5,w+uPx*.5,abs(a));}
+void main(){float r=min(length(p-vec2(-.43,0.)),length(p-vec2(.43,0.)))-.494,o=smoothstep(-uPx*.5,uPx*.5,r);float w=max(.0018,uPx*.5),m=0.;
+float x=abs(p.x);if(x<.30&&x>.035)m=max(m,ln(p.y,w));if(abs(p.y)<.10&&abs(p.y)>.030)m=max(m,ln(p.x,w));if(x<.305&&x>.05){float i=floor(x/.05+.5);m=max(m,ln(x-i*.05,w)*step(abs(p.y),mod(i,2.)<.5?.016:.009));}
+gl_FragColor=vec4(vec3(0.),max(o,m*.72));}`})));m.frustumCulled=false;m.renderOrder=60;m.visible=false;S.scene.add(m);return m};
  // a mesh with its shadow in materials of one's own
  K.mesh=(g,m=K.thing,sh=M.sh)=>{const o=new T.Mesh(g,m);if(sh){const s=new T.Mesh(S.inner(g),sh);s.frustumCulled=false;s.renderOrder=2;o.add(s)}return o};
  // several shapes joined into one: L: [geometry, matrix or null, extra number(s)]; ex: the extra attribute's name and size
@@ -88,8 +96,31 @@ C.m2kit=S=>{const {THREE,V,U,M,G}=S,T=THREE,M4=T.Matrix4,Q=T.Quaternion,K={};
  K.person=(r,grime=.8)=>{r.g.updateMatrixWorld(true);const L=[];r.baked=[];r.g.traverse(o=>{if(!o.isMesh||o.material!==M.obj||!o.geometry.attributes.un)return;const j=jointOf(r,o),rel=inv(r.J[JN[j]].matrixWorld).multiply(o.matrixWorld);L.push([o.geometry,rel,j]);r.baked.push([o.geometry,rel,j]);o.visible=false;o.userData.own=1});return drawn(r,join(L,'bn'),grime)};
  // another one in the same clothes: shares the shape
  K.twin=(cast,src,grime=.8)=>{const r=cast.rig({},src.pal,{maps:src.maps});r.baked=src.baked;return drawn(r,src.body.geometry,grime)};
+ // another one for a little farther off: the same shape without every piece smaller than cm (rivets, bolts, single fingers' joints)
+ const slim=(g,cm)=>{let q=g.userData['l'+cm];if(!q){const t=g.attributes,P=t.position.array,n=t.position.count,BN=t.bn?t.bn.array:null,f=new Int32Array(n).map((_,i)=>i),find=i=>{while(f[i]!==i)i=f[i]=f[f[i]];return i},m=new Map();for(let i=0;i<n;i+=3){f[find(i+1)]=find(i);f[find(i+2)]=find(i)}
+   for(let i=0;i<n;i++){const k=(P[i*3]*2e3|0)+','+(P[i*3+1]*2e3|0)+','+(P[i*3+2]*2e3|0)+','+(BN?BN[i]:0)+(t.un.array[i]>.99?'o':''),j=m.get(k);if(j==null)m.set(k,i);else f[find(i)]=find(j)}
+   const B=new Map();for(let i=0;i<n;i++){const r=find(i);let b=B.get(r);if(!b)B.set(r,b=[9,9,9,-9,-9,-9]);for(let a=0;a<3;a++){const v=P[i*3+a];if(v<b[a])b[a]=v;if(v>b[a+3])b[a+3]=v}}
+   const ok=[];for(let i=0;i<n;i+=3){const b=B.get(find(i));if(Math.hypot(b[3]-b[0],b[4]-b[1],b[5]-b[2])>cm/100)ok.push(i,i+1,i+2)}q=new T.BufferGeometry();for(const [k,z] of [['position',3],['normal',3],['color',3],['un',1],...(BN?[['bn',1]]:[])]){const a=new Float32Array(ok.length*z),s=t[k].array;ok.forEach((i,j)=>{for(let c=0;c<z;c++)a[j*z+c]=s[i*z+c]});q.setAttribute(k,new T.BufferAttribute(a,z))}
+   const I=[];for(let i=0;i<ok.length;i++)if(q.attributes.un.array[i]<.99)I.push(i);q.boundingSphere=g.boundingSphere;const h=new T.BufferGeometry();h.setAttribute('position',q.attributes.position);if(BN)h.setAttribute('bn',q.attributes.bn);h.setIndex(I);h.boundingSphere=g.boundingSphere;q.userData.in=I;q.userData.sh2=h;g.userData['l'+cm]=q}return q};
+ K.slimGeo=slim;K.slim=(r,cm)=>{const q=slim(r.body.geometry,cm);r.body.geometry=q;r.shadow.geometry=q.userData.sh2;return r};
+ K.lite=(cast,src,cm,grime=.8)=>{const q=slim(src.body.geometry,cm);const r=cast.rig({},src.pal,{maps:src.maps});r.baked=src.baked;return drawn(r,q,grime)};
  K.solid=()=>{for(const r of K.people){if(r.solid)continue;r.solid=1;let own=0;r.g.traverse(o=>{if(o.userData.own){o.visible=true;own=1}});if(!own)for(const [g,m,j] of r.baked){const o=new T.Mesh(g,M.obj);o.matrixAutoUpdate=false;o.matrix.copy(m);r.J[JN[j]].add(o)}}};
  K.sync=()=>{for(const r of K.people){r.sync();if(r.solid)for(const k of ['haL','haR'])r.J[k].visible=!r.hide[k]}};
+ // ---- a child: not a small adult. The same joints, set closer together: a bigger head for the body, short arms and legs, narrow shoulders. H: how tall (1.0 to 1.35 m). add(r): things for its hands, before it is joined.
+ // It is posed as if it were grown (hips, foot, arm, walk), and r.fin() then sets its hips at a child's height: after the legs, before K.reach. walk(metres / r.kid.l)
+ K.child=(R,o,H,add,grime=.2)=>{const r=R.civilian(o),J=r.J,f=(1.35-H)/.35,h=.93-.05*f,l=(H-.255*h)/1.742,t=l*1.28,w=t*.84,a=l*1.08;r.kid={H,l,t,a,h};for(const _ of r.measure());r.maps.parts=null;
+  const sc=(k,x,y,z)=>r.skin[k].scale.set(x,y,z);sc('pel',w*1.04,t*.92,w*1.10);sc('tor',w,t,w*1.10);sc('hed',h*1.04,h,h*1.02);J.tor.position.multiplyScalar(t);J.hed.position.multiplyScalar(t);
+  for(const k of ['L','R']){J['ua'+k].position.x*=w*1.02;J['ua'+k].position.y*=t;J['fa'+k].position.multiplyScalar(a);J['ha'+k].position.multiplyScalar(a);J['th'+k].position.multiplyScalar(l);J['sh'+k].position.multiplyScalar(l);J['ft'+k].position.multiplyScalar(l);sc('ua'+k,a*1.16,a,a*1.16);sc('fa'+k,a*1.16,a,a*1.16);sc('ha'+k,a*1.15,a*1.1,a*1.15);sc('th'+k,l*1.14,l,l*1.14);sc('sh'+k,l*1.16,l,l*1.16);sc('ft'+k,l*1.2,l,l*1.1)}
+  const h0=r.hips;let done=false;r.hips=(...q)=>{done=false;return h0(...q)};r.fin=()=>{if(!done){J.pel.position.multiplyScalar(l);done=true}return r};if(add)add(r);return K.person(r,grime)};
+ // a hand (its wrist) to a spot in the world, for anybody, children too. el: where the elbow goes, in the chest's own space
+ const CJ=G.CUJ;K.reach=(r,k,p,el,h=[0,0,0],o={})=>{const s=k==='L'?1:-1,q=new Q(),a=V(),c=V();r.g.updateWorldMatrix(true,true);r.J['ua'+k].matrixWorld.decompose(a,q,c);r.J.tor.getWorldQuaternion(q);const v=V(p.x,p.y,p.z).sub(a).applyQuaternion(q.invert()).multiplyScalar(1/((r.kid?r.kid.a:1)*r.g.scale.x));r.arm(k,[s*CJ.sh[0]+v.x,CJ.sh[1]+v.y,CJ.sh[2]+v.z],el,h,o);return r};
+ K.handOf=(r,k,y=-.085)=>{r.g.updateWorldMatrix(true,true);return V(0,y*(r.kid?r.kid.a*1.1:1),0).applyMatrix4(r.J['ha'+k].matrixWorld)};
+ // a foot turned as one likes: its up and its toes, in the body's space
+ K.turnFoot=(r,k,up,toe)=>{const m=K.basis(V(),V(...up),V(...toe)),J=r.J,p=J.pel.quaternion.clone().multiply(J['th'+k].quaternion).multiply(J['sh'+k].quaternion);J['ft'+k].quaternion.copy(p.invert().multiply(new Q().setFromRotationMatrix(m)));return r};
+ // lies on its belly, head toward +z. h: its hips above the rock, up: how far the chest is lifted, nod: how far the head is raised, wide: the feet
+ K.prone=(r,o)=>{r.hips(0,o.h-.98,0,[Math.PI/2,0,0]);r.back(-o.up,o.turn||0,0);r.head(-o.nod,o.look||0,0);for(const [k,s] of [['L',1],['R',-1]]){const w=(o.wide||.24)+(s>0?o.wl||0:0);r.foot(k,[s*w,o.fy||.10,-.79],[s*.5,-1,0],0,0);K.turnFoot(r,k,[-s*.12,.10,1],[s*1,-.22,.1])}return r};
+ // the lowest spot of every part of a joined person, in the world (to lay somebody down exactly on the rock)
+ K.lowest=r=>{const o={},v=V(),m=new M4();r.g.updateMatrixWorld(true);for(const [g,rel,j] of r.baked){m.multiplyMatrices(r.J[JN[j]].matrixWorld,rel);const p=g.attributes.position,u=g.attributes.un.array;let y=1e9;for(let i=0;i<p.count;i++)if(u[i]<.99){v.fromBufferAttribute(p,i).applyMatrix4(m);if(v.y<y)y=v.y}o[JN[j]]=Math.min(o[JN[j]]==null?1e9:o[JN[j]],+y.toFixed(3))}return o};
  // ---- poses
  const sm=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)},lp=(a,b,k)=>a+(b-a)*k,l3=(a,b,k)=>a.map((v,i)=>lp(v,b[i],k));Object.assign(K,{sm,lp,l3});
  // through keys [time, value(s)], smoothly
