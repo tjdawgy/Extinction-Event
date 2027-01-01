@@ -12,6 +12,10 @@
    dealt, kills, what is left, when a side was wiped out). Tap the field to place; tap a unit or building for its health,
    shields and state, with a Remove button. With "Control blue myself" (one row only) blue takes the game's own controls
    (docs/CONTROLS.md): tap, double-tap, the box, All, groups, tap the ground, tap an enemy, Attack, Hold, Retreat. */
+Object.assign(UNIT_TIPS, { // v3.33: the Mars rebels' info cards
+  rbhand: ['Lone infantry, in numbers', 'Almost anything that shoots first'], rbrifle: ['Light infantry and aircraft, from range', 'Tanks, and anything that reaches them'],
+  rbflame: ['Ground units that stand close together', 'Fast units and aircraft (the fire burns on the ground only)'], rbtruck: ['Light infantry and aircraft', 'Tanks, and anti-vehicle guns'],
+  rbtractor: ['Infantry in its way', 'Aircraft, Tanks and Heavies from range'] });
 const TR_KEY = 'extinctionEvent.range', TR_MAX = 5, TR_SPEEDS = [0.5, 1, 2], TR_COUNTS = [1, 3, 5, 10];
 const TR_PRESETS = [ // one-tap enemy groups (red), every row at once in Compare
   { name: 'Infantry blob', type: 'rifle', n: 10 }, { name: 'Armor', type: 'tank', n: 3 }, { name: 'Swarm', type: 'skitterling', n: 20 },

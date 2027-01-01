@@ -10,7 +10,8 @@ const R0 = HTML.indexOf('/* ===================== SIM END'), RENDER = HTML.slice
 test('the Rifleman is the Marine in every text; its internal id stays rifle', () => {
   const s = loadSim();
   assert.strictEqual(s.UDEF.rifle.name, 'Marine');
-  assert.ok(!/rifleman|riflemen/i.test(HTML), 'no "Rifleman" or "Riflemen" anywhere in the built game');
+  const fs = require('fs'), path = require('path'), R = fs.readFileSync(path.join(__dirname, '../src/sim/rebels.js'), 'utf8'); assert.ok(HTML.includes(R)); // v3.33: the Mars rebels' own Rifleman is the only one
+  assert.ok(!/rifleman|riflemen/i.test(HTML.replace(R, '')), 'no "Rifleman" or "Riflemen" anywhere in the built game');
   assert.match(HTML, /const PLURAL = \{ rifle: 'Marines'/);
   assert.match(HTML, /'Marines ×2 queued'/);
   assert.match(HTML, /tiers: \[null, 'Trains Marines'/);
