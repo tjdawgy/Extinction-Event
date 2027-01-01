@@ -223,6 +223,7 @@ function damage1(g, e, amt, weapon, fromSide, src) {
   if (e.wd6 === g.t && e.kind === 'u' && area6h(weapon)) dmg = ward6hCut(g, e, dmg); // v2.98 (b6h): a Chitin Warden's aura
   if (e.rn6T > g.t) dmg *= rendAmp6i(g, e, fromSide); // v2.99 (b6i): rent by a Talonmaw: more from Bloomhost
   if (e.type === 'gnatcloud' && gnatCut6i(e, weapon)) dmg *= 1 - (rwB9d(g) ? B9D.gnat.cut : gnat6j(g, 'cut')); // v2.99 (b6i): a single-target hit barely thins a Gnatcloud
+  if (g.m2 && m2Cover(g, e, weapon)) dmg *= 1 - M2.bag.cut; // v3.36: mission 2's sandbags
   if (e.cov && !noCover(weapon)) dmg *= 1 - TITAN.cover;
   if (e.type === 'hq' && g.x7b) dmg *= hq7b(g); // v3.08 (b7b): Stage 3, both HQs take more // v2.83: Last Fist infantry in a Titan's cover take less from ranged attacks
   const br = e.kind === 'u' && (b3 ? ud3 : UDEF[e.type]).brace, pre = dmg; // v2.85: a batch 3b Bastion has none
@@ -298,7 +299,7 @@ function kill(g, e, by, weapon) {
     kill6i(g, e); // v2.99 (b6i): a blighted unit's Mites, a Talonmaw's prey dropped, a tendril let go
     if (d.brood6) brood6hDie(g, e); // v2.98 (b6h): a Broodback bursts: its tunnel collapses on whoever is inside
     kfKill(g, e); // v2.88: Bloomhost units nearby go into a kill frenzy
-    if (e.type === 'rbtractor') rbJump(g, e); // v3.33: the two on top jump off
+    if (e.type === 'rbtractor' || e.type === 'rbpost') rbJump(g, e); // v3.33: the two on top jump off
     kill3a(g, e); // v2.84: Leapers on it hatch Skitterlings; it leaves remains
     fxBoom(g, w.x, w.y, e.type === 'sovereign' ? 44 : e.type === 'voidcarrier' ? 28 : e.type === 'prismwing' ? 10 : e.type === 'shardstorm' ? 14 : e.type === 'riftstalker' || e.type === 'lancer' || e.type === 'marksman' ? 10 : e.type === 'parallax' ? 12 : e.type === 'shardling' ? 8 : e.type === 'bastion' ? 20 : e.type === 'wraithwing' ? 14 : e.type === 'skitterling' ? 6 : e.type === 'bulwark' || e.type === 'ruinmaw' || e.type === 'dreadthorn' || e.type === 'thornback' ? 18 : d.fac === 'bloomhost' && !d.air ? 10 : d.air ? (e.type === 'razorwing' || e.type === 'cloudwing' ? 12 : e.type === 'needlewing' ? 8 : e.type === 'worldrender' ? 44 : 28) : e.type === 'rifle' || e.type === 'sniper' ? 9 : d.rb && d.armor === 'light' ? 7 : e.type === 'heavy' ? 15 : e.type === 'titan' ? 46 : 30);
     return;

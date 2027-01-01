@@ -220,6 +220,7 @@ const unitLockMsg = d => { if (!d) return ''; const q = UNIT_PATH[Object.keys(UD
 
 function tryBuild(g, s, type, want = -1) {
   const d = bdS(g, s, type), side = g.sides[s];
+  if (g.m2 && !M2.build.includes(type)) return M2NO; // v3.36: mission 2 (src/sim/mission2.js)
   if (!d || d.noPad || (d.sig && !SIG.on)) return { ok: false, msg: 'Not available' }; // a role this faction doesn't have (yet); bunkers come with the Depot
   if (g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;
@@ -270,6 +271,7 @@ function trySell(g, s, b) {
 }
 
 function tryUpgrade(g, s, b, path) { // path: 'A' or 'B' when a building with a tree goes to T2
+  if (g.m2) return M2NO; // v3.36
   const d = bdOf(b), side = g.sides[s];
   if (g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;
@@ -295,6 +297,7 @@ function tryUpgrade(g, s, b, path) { // path: 'A' or 'B' when a building with a 
 const unitCount = (g, s, type) => g.ents.reduce((a, e) => a + (e.side !== s ? 0 : e.kind === 'u' ? (e.type === type && e.hp > 0 ? 1 : 0) : e.queue ? e.queue.filter(q => q === type).length * ((type === 'skitterling') ? BROOD.n : flockN6i(type)) : 0), 0); // v2.99: a queued flock its three // v2.88: a queued brood counts its four (batch 5b)
 function tryTrain(g, s, type) {
   const d = UDEF[type], side = g.sides[s];
+  if (g.m2 && !M2.train.includes(type)) return M2NO; // v3.36
   if (g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;
   const prods = g.ents.filter(e => e.side === s && canMake(e, type, g));

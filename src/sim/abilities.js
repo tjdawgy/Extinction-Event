@@ -40,6 +40,7 @@ const inAbil = (e, u, v, r) => { const du = e.u - u, dv = e.v - v, R = r + (e.ki
 // Can side s use ability k on (u, v) now? Without a target, only the cost, cooldown and unlock are checked.
 function abilityCheck(g, s, k, u, v) {
   const A = ABIL[k], side = g.sides[s];
+  if (g.m2) return M2NO; // v3.36
   if (!A || g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;
   if (!FACTIONS[facOf(side.faction)].abilities) return { ok: false, msg: `${factionShort(side.faction)} commander abilities are coming soon` }; // v2.17

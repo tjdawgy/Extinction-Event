@@ -7,7 +7,7 @@
      rbflame Bottle Thrower: a burning patch (RBF).   rbtruck Gun Truck: fires while it drives (rbTruck).
      rbtractor Tractor: the blade's strip (rbStrip), two rifles on top (rbRiders), who jump off when it is destroyed (rbJump). */
 const RBU = ['rbhand', 'rbrifle', 'rbflame', 'rbtruck', 'rbtractor'];
-const RBF = { r: 38, life: 6, dps: 9, max: 2 }; // the burning patch: radius, seconds, damage a second to enemy ground units in it, at most this many a thrower (the oldest goes out)
+const RBF = { r: 38, life: 6, dps: 5, max: 2 }; // the burning patch: radius, seconds, damage a second to enemy ground units in it, at most this many a thrower (the oldest goes out)
 const RBT = { near: 0.72, sway: 26, side: 24, back: 8 }; // a Gun Truck fighting drives back and forth around this share of its range from its target; its gun stands this far behind its middle
 const RBR = { range: 150, n: 2, at: [[-9, 35], [4, 27]], strip: 46, wide: 24, half: 0.5 }; // the Tractor: its riders' range and where their rifles are ([behind, up] in art units); the blade's strip ahead, half as wide, its share of the damage
 Object.assign(DMG, {
@@ -16,11 +16,11 @@ Object.assign(DMG, {
 });
 Object.assign(PSPEED, { rbrifle: 1100, rbmg: 1200 });
 Object.assign(UDEF, {
-  rbhand: { name: 'Farmhand', desc: 'A farmer with a pipe or a shovel. Runs straight in. Weak alone.', fac: 'rebels', tier: 1, cost: { c: 25, e: 0 }, pop: 0, hp: 60, dmg: 9, cd: 0.9, range: 20, speed: 46, hitsAir: false, armor: 'light', weapon: 'rbpipe', time: 0, h: 19, melee: true, chase: 150, noTrain: true, noCap: true, rb: 'hand' },
-  rbrifle: { name: 'Rifleman', desc: 'A hunting rifle: one slow, aimed shot, then the bolt. Hits aircraft.', fac: 'rebels', tier: 1, cost: { c: 40, e: 0 }, pop: 0, hp: 55, dmg: 13, cd: 1.9, range: 185, speed: 34, hitsAir: true, armor: 'light', weapon: 'rbrifle', time: 0, h: 19, noTrain: true, noCap: true, rb: 'rifle' },
-  rbflame: { name: 'Bottle Thrower', desc: 'Throws a burning bottle. Where it lands, the ground burns for a while and hurts enemy ground units standing in it.', fac: 'rebels', tier: 1, cost: { c: 65, e: 0 }, pop: 0, hp: 55, dmg: 12, cd: 3.0, range: 130, speed: 36, hitsAir: false, armor: 'light', weapon: 'rbbottle', time: 0, h: 19, lob: true, precise: true, splash: 18, firePatch: true, noTrain: true, noCap: true, rb: 'flame' },
-  rbtruck: { name: 'Gun Truck', desc: 'A pickup with a machine gun bolted on the back. Fast and fragile. Fires while it drives. Hits aircraft.', fac: 'rebels', tier: 2, cost: { c: 130, e: 0 }, pop: 0, hp: 210, dmg: 6, cd: 0.3, range: 150, speed: 62, hitsAir: true, armor: 'vehicle', weapon: 'rbmg', time: 0, h: 26, noTrain: true, noCap: true, rb: 'truck' },
-  rbtractor: { name: 'Tractor', desc: 'An old farm tractor with welded plates and a plow for a blade. It rams the first enemy it reaches and hurts everyone just behind. Two people on top shoot while it drives, and jump off when it is destroyed.', fac: 'rebels', tier: 3, cost: { c: 260, e: 0 }, pop: 0, hp: 750, dmg: 45, cd: 1.8, range: 26, speed: 30, hitsAir: false, armor: 'vehicle', weapon: 'rbram', time: 0, h: 34, melee: true, chase: 150, noTrain: true, noCap: true, rb: 'tractor' },
+  rbhand: { name: 'Farmhand', desc: 'A farmer with a pipe or a shovel. Runs straight in. Weak alone.', fac: 'rebels', tier: 1, cost: { c: 25, e: 0 }, pop: 0, hp: 45, dmg: 4, cd: 0.9, range: 20, speed: 46, hitsAir: false, armor: 'light', weapon: 'rbpipe', time: 0, h: 19, melee: true, chase: 150, noTrain: true, noCap: true, rb: 'hand' },
+  rbrifle: { name: 'Rifleman', desc: 'A hunting rifle: one slow, aimed shot, then the bolt. Hits aircraft.', fac: 'rebels', tier: 1, cost: { c: 40, e: 0 }, pop: 0, hp: 40, dmg: 6, cd: 1.9, range: 185, speed: 34, hitsAir: true, armor: 'light', weapon: 'rbrifle', time: 0, h: 19, noTrain: true, noCap: true, rb: 'rifle' },
+  rbflame: { name: 'Bottle Thrower', desc: 'Throws a burning bottle. Where it lands, the ground burns for a while and hurts enemy ground units standing in it.', fac: 'rebels', tier: 1, cost: { c: 65, e: 0 }, pop: 0, hp: 40, dmg: 6, cd: 3.0, range: 130, speed: 36, hitsAir: false, armor: 'light', weapon: 'rbbottle', time: 0, h: 19, lob: true, precise: true, splash: 18, firePatch: true, noTrain: true, noCap: true, rb: 'flame' },
+  rbtruck: { name: 'Gun Truck', desc: 'A pickup with a machine gun bolted on the back. Fast and fragile. Fires while it drives. Hits aircraft.', fac: 'rebels', tier: 2, cost: { c: 130, e: 0 }, pop: 0, hp: 150, dmg: 3, cd: 0.3, range: 150, speed: 62, hitsAir: true, armor: 'vehicle', weapon: 'rbmg', time: 0, h: 26, noTrain: true, noCap: true, rb: 'truck' },
+  rbtractor: { name: 'Tractor', desc: 'An old farm tractor with welded plates and a plow for a blade. It rams the first enemy it reaches and hurts everyone just behind. Two people on top shoot while it drives, and jump off when it is destroyed.', fac: 'rebels', tier: 3, cost: { c: 260, e: 0 }, pop: 0, hp: 550, dmg: 24, cd: 1.8, range: 26, speed: 30, hitsAir: false, armor: 'vehicle', weapon: 'rbram', time: 0, h: 34, melee: true, chase: 150, noTrain: true, noCap: true, rb: 'tractor' },
 });
 Object.assign(MUZ, { rbhand: [11, 11], rbrifle: [15, 12], rbflame: [4, 20], rbtruck: [5, 20], rbtractor: [24, 6] });
 Object.assign(PLURAL, { rbhand: 'Farmhands', rbrifle: 'Riflemen', rbflame: 'Bottle Throwers', rbtruck: 'Gun Trucks', rbtractor: 'Tractors' });
@@ -38,7 +38,7 @@ function rbShot(g, u, t, dmg, weapon, at, dir) {
 // From updateUnit, once its target (best) is settled: a Gun Truck's driving and firing (true: done for this tick), a Tractor's riders
 function rbStep(g, u, d, st, cs, best, A, foes, h8, dt, sp) {
   if (st === 'retreat') return false; // it holds its fire
-  if (d.rb === 'tractor') { rbRiders(g, u, foes); return false; }
+  if (d.rb === 'tractor' || d.rb === 'post') { rbRiders(g, u, foes); return false; } // v3.36: a watch post of mission 2
   if (d.rb !== 'truck') return false;
   const t = best || (A.best && A.best.hp > 0 ? A.best : null); // on its way past others it still shoots at them
   u.tgt = t ? t.id : 0;
@@ -62,7 +62,7 @@ function rbRiders(g, u, foes) {
   if (!u.rd) u.rd = [g.t + 0.4, g.t + 1.2];
   for (let i = 0; i < RBR.n; i++) {
     if (g.t < u.rd[i]) continue;
-    const t = acquire(g, { ...u, id: u.id, tgt: 0 }, { ...R, range: RBR.range }, foes).best;
+    const t = acquire(g, { ...u, id: u.id, tgt: 0 }, { ...R, range: u.type === 'rbpost' ? R.range + M2.postR : RBR.range }, foes).best;
     if (!t) { u.rd[i] = g.t + 0.2; continue; }
     const to = t.u >= u.u ? 1 : -1;
     rbShot(g, u, t, R.dmg, R.weapon, [RBR.at[i][0] * u.face * to + 11, RBR.at[i][1]], to); u.rd[i] = g.t + R.cd * rand(0.9, 1.1);

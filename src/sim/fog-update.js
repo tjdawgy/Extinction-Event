@@ -136,6 +136,7 @@ function update(g, dt) {
   updateBunkers(g); // v2.32: right after node ownership changes
   logTick(g, dt);
   statsTick(g); // v2.51
+  if (g.m2) m2Step(g); // v3.36: mission 2's script (src/sim/mission2.js)
   const foes = [[], []]; // foes[s] = everything hostile to side s
   g.front = [null, null];
   for (const e of g.ents) {
@@ -196,7 +197,7 @@ function updateNodes(g, dt) {
     let c0 = 0, c1 = 0;
     let w0 = 0, w1 = 0; // capture weight: a Drilled Marine counts 1.5
     if (n.air7) { const r = n.r || NODE_R; for (const e of g.ents) if (e.kind === 'u' && e.hp > 0 && e.side <= 1 && UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && Math.hypot(e.u - n.u, e.v - n.v) <= r) { if (e.side === 0) { c0++; w0++; } else { c1++; w1++; } } } // v3.11 (b7d): a cliff island's node: aircraft only, one weight each
-    else for (const e of g.ents) if (e.kind === 'u' && Math.abs(e.u - n.u) <= (n.r || NODE_R) && e.hp > 0 && !UDEF[e.type].air && !UDEF[e.type].noCap && !e.noCap && !e.gone && (!(MAP_2D || n.x7) || Math.hypot(e.u - n.u, e.v - n.v) <= (n.r || NODE_R))) { const w = e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
+    else for (const e of g.ents) if (e.kind === 'u' && Math.abs(e.u - n.u) <= (n.r || NODE_R) && e.hp > 0 && !UDEF[e.type].air && (!UDEF[e.type].noCap || (g.m2 && e.type !== 'rbpost')) && !e.noCap && !e.gone && (!(MAP_2D || n.x7) || Math.hypot(e.u - n.u, e.v - n.v) <= (n.r || NODE_R))) { const w = g.m2 && e.side ? m2Weight(n, e) : /* v3.36: mission 2's rebels contest a field */ e.vet ? DRILL.capture : 1; if (e.side === 0) { c0++; w0 += w; } else { c1++; w1 += w; } }
     n.c = [c0, c1];
     if (c0 && !c1) n.prog = Math.min(100, n.prog + 8 * Math.sqrt(w0) * dt / (n.t7 ? cap7(n) : 1)); // v3.07 (b7a): a node type's capture time (N7[t].cap × T)
     else if (c1 && !c0) n.prog = Math.max(-100, n.prog - 8 * Math.sqrt(w1) * dt / (n.t7 ? cap7(n) : 1));

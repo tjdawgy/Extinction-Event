@@ -11,8 +11,8 @@ const steps = (g, s, each) => { for (let i = 0; i < s * 60; i++) { sim.rangeStep
 const alive = (g, side, t) => g.ents.filter(e => e.side === side && e.hp > 0 && (!t || e.type === t));
 const calm = e => { e.cd = 1e9; return e; }; // never fires
 
-test('the five units and their starting numbers', () => {
-  const want = { rbhand: [60, 'light', 9, 0.9, 20, 46, 25], rbrifle: [55, 'light', 13, 1.9, 185, 34, 40], rbflame: [55, 'light', 12, 3.0, 130, 36, 65], rbtruck: [210, 'vehicle', 6, 0.3, 150, 62, 130], rbtractor: [750, 'vehicle', 45, 1.8, 26, 30, 260] };
+test('the five units and their numbers (v3.36)', () => {
+  const want = { rbhand: [45, 'light', 4, 0.9, 20, 46, 25], rbrifle: [40, 'light', 6, 1.9, 185, 34, 40], rbflame: [40, 'light', 6, 3.0, 130, 36, 65], rbtruck: [150, 'vehicle', 3, 0.3, 150, 62, 130], rbtractor: [550, 'vehicle', 24, 1.8, 26, 30, 260] };
   assert.deepStrictEqual(RBU, Object.keys(want));
   for (const t of RBU) { const d = UDEF[t]; assert.deepStrictEqual([d.hp, d.armor, d.dmg, d.cd, d.range, d.speed, d.cost.c], want[t], t); assert.strictEqual(d.fac, 'rebels'); assert.ok(d.noTrain && d.noCap); }
   assert.deepStrictEqual(RBU.filter(t => UDEF[t].hitsAir), ['rbrifle', 'rbtruck']);
@@ -41,7 +41,7 @@ test('the Gun Truck fires while it drives, on a Move too, and holds its fire on 
   const r = sim.rangeUnit(g, 1, 'rbtruck', 920, 0); g.sides[1].manual = true; g.sides[0].manual = true;
   sim.command(g, 1, [r.id], 'go', 620, 0);
   let shots = 0, still = 0, last = r.u; steps(g, 3, () => { shots = Math.max(shots, 9000 - m.hp); if (Math.abs(r.u - last) < 0.2) still++; last = r.u; });
-  assert.ok(shots > 20, `hurt it on the way (${shots})`); assert.ok(still < 3, `never stopped (${still} ticks)`); assert.ok(r.u < 760, 'drove past');
+  assert.ok(shots > 8, `hurt it on the way (${shots})`); assert.ok(still < 3, `never stopped (${still} ticks)`); assert.ok(r.u < 760, 'drove past');
   const h = field(), n = calm(sim.rangeUnit(h, 0, 'heavy', 1000, 20)); const q = sim.rangeUnit(h, 1, 'rbtruck', 940, 0); h.sides[1].manual = h.sides[0].manual = true;
   sim.command(h, 1, [q.id], 'retreat'); steps(h, 1); assert.strictEqual(n.hp, n.maxHp);
 });
@@ -78,7 +78,7 @@ test('the Tractor: two rifles on top while it drives, and the two jump off as Ri
   assert.ok(steps(g, 6, () => m.hp < 9000)); assert.ok(T.moving && Math.abs(T.u - m.u) > 60, `shot from ${Math.round(T.u - m.u)} away, still driving`);
   const seen = new Set(); steps(g, 2, () => { for (const p of g.projs) if (p.weapon === 'rbrifle') seen.add(Math.round(p.z)); });
   sim.damage(g, T, 1e5, 'cannon', 0); steps(g, 0.02);
-  const two = alive(g, 1, 'rbrifle'); assert.strictEqual(two.length, 2); assert.ok(two.every(e => Math.abs(e.u - T.u) < 60 && e.hp === 55));
+  const two = alive(g, 1, 'rbrifle'); assert.strictEqual(two.length, 2); assert.ok(two.every(e => Math.abs(e.u - T.u) < 60 && e.hp === UDEF.rbrifle.hp));
   calm(m); m.hp = 9000; steps(g, 5); assert.ok(m.hp < 9000, 'they keep fighting'); assert.strictEqual(alive(g, 1).length, 2, 'two, once');
 });
 
@@ -94,7 +94,7 @@ test('never in a normal match: factions, training groups and the AI know nothing
 test('save and load with rebels on the field: the same fight goes on', () => {
   const g = sim.newGame('normal', { seed: 11, factions: ['lastfist', 'axiarchs'] });
   for (const [t, u, v] of [['rbhand', 900, 0], ['rbrifle', 940, 20], ['rbflame', 920, -20], ['rbtruck', 960, 40], ['rbtractor', 900, -40]]) sim.spawnUnit(g, 1, t, u, v);
-  for (let i = 0; i < 4; i++) sim.spawnUnit(g, 0, 'heavy', 790, -30 + i * 20);
+  for (let i = 0; i < 4; i++) { const h = sim.spawnUnit(g, 0, 'heavy', 790, -30 + i * 20); h.hp = h.maxHp = 2000; h.cd = 4; }
   for (let i = 0; i < 60 * 20 && !g.acid.some(a => a.kind === 'rbfire'); i++) sim.update(g, 1 / 60);
   assert.ok(g.acid.some(a => a.kind === 'rbfire'), 'a patch burns as it is saved');
   const h = sim.deserialize(sim.serialize(g)), key = x => JSON.stringify(x.ents.map(e => [e.id, e.type, +e.u.toFixed(3), +e.v.toFixed(3), +e.hp.toFixed(3)])) + x.acid.length;
