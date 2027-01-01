@@ -193,7 +193,7 @@ function showInfo(kind, type) {
   if (kind === 'u') {
     const d = rwShow(game && !game.over ? game : null, type), arm = { light: 'Light', heavy: 'Heavy', vehicle: 'Vehicle', air: 'Air' }[d.armor];
     const hits = d.hitsGround === false ? 'Air only' : d.hitsAir ? 'Ground, air' : 'Ground only';
-    name = d.name; sub = d.fac === 'neutral' ? 'Neutral guardian · never trained' : d.fac === 'rebels' ? 'Mars rebel · never trained' : d.spawned ? `Spawned by the ${BD(d.fac, d.from).name} · free, temporary` : `${BD(d.fac, d.from).name} T${d.tier}`; // v2.33: the Mite; v3.18 (b7h): the Ferals
+    name = d.name; sub = d.fac === 'neutral' ? 'Neutral guardian · never trained' : d.fac === 'rebels' || d.fac === 'mission2' ? 'Mars rebel · never trained' : d.spawned ? `Spawned by the ${BD(d.fac, d.from).name} · free, temporary` : `${BD(d.fac, d.from).name} T${d.tier}`; // v2.33: the Mite; v3.18 (b7h): the Ferals
     body = `<div class="istats">${stat('HP', d.hp)}${d.shp ? stat('Shields', d.shp) : ''}${d.weapon ? stat('Damage/s', Math.round(d.dmg / d.cd)) + stat('Range', d.range + (d.minRange ? ` (min ${d.minRange})` : '')) : d.heal ? stat('Heals', `${d.heal * 100}%/s`) + stat('Radius', d.healR) : stat('Sight', SIGHT[type]) + stat('Max', d.max)}${stat('Speed', d.speed)}
       ${stat('Armor', arm)}${stat('Shoots', hits)}${stat('Army size', d.pop)}${d.spawned ? stat('Lifespan', mnd9c(NEW9C, 'life') + 's') : stat('Build time', d.time + 's')}</div>
       <div class="irow"><em>Cost</em> ${d.spawned ? 'None: spawned free' : d.brood ? `${d.brood.c} credits for a brood of ${d.brood.n} (${txN(d.brood.c / d.brood.n)} each)` : d.flock6 ? `${B6I.razor.cost.c} credits, ${B6I.razor.cost.e} energy for a flock of ${B6I.razor.n} (${txN(B6I.razor.cost.c / B6I.razor.n)} and ${txN(B6I.razor.cost.e / B6I.razor.n)} each)` : `${d.cost.c} credits${d.cost.e ? `, ${d.cost.e} energy` : ''}`}${d.splash ? ', splash damage' : ''}</div>
@@ -232,7 +232,7 @@ function showInfo(kind, type) {
       (type === 'sigB' && facOf(pFac()) === 'lastfist' ? `<div class="irow"><em>Node Bunker</em> ${BD(pFac(), 'bunker').hp} HP, ${Math.round(BD(pFac(), 'bunker').gun[1].dmg / BD(pFac(), 'bunker').gun[1].cd)} damage/s, ${BD(pFac(), 'bunker').gun[1].range} range. Free: one per node you hold, back ${BUNKER.rebuild} s after it falls while you hold the node. Lose the ${d.name} and every bunker goes with it.</div>` : '');
   }
   if (game && game.m2 && kind !== 'a') { // v3.36: no tiers, paths or upgrades in campaign mission 2
-    if (kind === 'u') sub = BD(pFac(), UDEF[type].from).name;
+    if (kind === 'u') { if (UDEF[type].from) sub = BD(pFac(), UDEF[type].from).name; }
     else { const d = BD(pFac(), type); sub = d.req ? `Requires ${BD(pFac(), d.req).name}` : ''; body = `<div class="istats">${stat('HP', bHp9c(NEW9C, type, d.hp))}${stat('Build time', bTime9c(NEW9C, type, d.time) + 's')}${stat('Credits', d.cost.c)}${stat('Energy', d.cost.e)}</div><div class="irow">${d.tiers[1]}</div>`; }
   }
   $('infoName').textContent = name; $('infoSub').textContent = sub; $('infoBody').innerHTML = body;

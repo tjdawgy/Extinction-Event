@@ -11,7 +11,8 @@ test('the Rifleman is the Marine in every text; its internal id stays rifle', ()
   const s = loadSim();
   assert.strictEqual(s.UDEF.rifle.name, 'Marine');
   const fs = require('fs'), path = require('path'), R = fs.readFileSync(path.join(__dirname, '../src/sim/rebels.js'), 'utf8'); assert.ok(HTML.includes(R)); // v3.33: the Mars rebels' own Rifleman is the only one
-  assert.ok(!/rifleman|riflemen/i.test(HTML.replace(R, '')), 'no "Rifleman" or "Riflemen" anywhere in the built game');
+  const M = fs.readFileSync(path.join(__dirname, '../src/sim/mission2.js'), 'utf8'); assert.ok(HTML.includes(M)); // v3.37: and campaign mission 2's rules, which speak of them
+  assert.ok(!/rifleman|riflemen/i.test(HTML.replace(R, '').replace(M, '')), 'no "Rifleman" or "Riflemen" anywhere in the built game');
   assert.match(HTML, /const PLURAL = \{ rifle: 'Marines'/);
   assert.match(HTML, /'Marines ×2 queued'/);
   assert.match(HTML, /tiers: \[null, 'Trains Marines'/);

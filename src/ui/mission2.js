@@ -4,6 +4,7 @@
    the quiet ending and the well. Messages from the frame: {ga:'battle', mode:'new'|'continue'}: the battle is made ready behind the frame,
    which then fades away. The Campaign screen reads two things from localStorage: M2_SAVE (Continue) and ga-camp's m2.done (the check mark).
    Everything that only tells the story runs on real seconds (M2V), and what has been said is kept in g.m2.said, saved with the battle. */
+UNIT_TIPS.rbpost = ['Infantry in the open', 'Tanks, a group of Marines'];
 const M2_SAVE = 'extinctionEvent.mission2';
 const M2V = { intro: 0, it: 0, hold: 1, move: 1.7, fade: 800, q: [], cur: null, cd: 0, wt: 0, ct: 0, cam: null, left: false, amb: null, pre: false };
 const M2L = { // word for word, each once: [speaker, line, seconds]; no speaker: nothing is said
