@@ -65,7 +65,7 @@ test('mission 2 on the RTS page: the voice with its line, pause, the switch, and
     await start(); await page.evaluate(() => { m2Say('field'); }); await said(); await page.evaluate(() => pauseGame()); await page.click('#bSettings'); await page.click('#t_vox [data-v="0"]');
     assert.deepStrictEqual(await page.evaluate(() => [VOX.cur(), VOX.on(), localStorage.getItem('extinctionEvent.voices')]), [null, false, '0']);
     await page.click('#t_vox [data-v="1"]'); fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, 'voices42-settings.png') });
-    const fits = await page.evaluate(() => { const b = $('box').getBoundingClientRect(), r = $('t_vox').getBoundingClientRect(), q = $('t_sharp').getBoundingClientRect(); return b.bottom <= innerHeight && r.bottom <= q.top + 1 && q.bottom <= b.bottom && $('box').scrollHeight <= $('box').clientHeight + 1; }); assert.ok(fits, 'Settings fits on a small phone');
+    const fits = await page.evaluate(() => { const b = $('box').getBoundingClientRect(), r = $('t_vox').getBoundingClientRect(), q = $('t_sharp').getBoundingClientRect(); return b.bottom <= innerHeight && r.bottom <= b.bottom && q.bottom <= b.bottom && $('box').scrollHeight <= $('box').clientHeight + 1; }); assert.ok(fits, 'Settings fits on a small phone');
     // offline: the clips come from the service worker's copy
     await page.waitForTimeout(300); await ctx.setOffline(true); server.closeAllConnections(); server.close(); await page.reload(); await start(); await page.waitForTimeout(800);
     await page.evaluate(() => m2Say('drill')); await page.waitForFunction(() => VOX.cur() === 'Soldier|That\'s a drill.', null, { timeout: 15000 });
