@@ -52,19 +52,19 @@ vC=color;vU=un;
 #endif
 vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 // uGrime: 0 to 1 how dusty (from the ground up, and where dust can lie), below 0: polished, with one hard small light on each plate that faces the sun
-const GRI=`varying vec3 vO;uniform float uGrime,uIn;uniform vec3 uCab;
+const GRI=`varying vec3 vO;uniform float uGrime,uIn,uGy;uniform vec3 uCab;
 float dh(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
 float dn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(0.,1.);return mix(mix(mix(dh(i),dh(i+e.yxx),f.x),mix(dh(i+e.xyx),dh(i+e.yyx),f.x),f.y),mix(mix(dh(i+e.xxy),dh(i+e.yxy),f.x),mix(dh(i+e.xyy),dh(i+e.yyy),f.x),f.y),f.z);}
 float bx1(float a,float b,float x){return smoothstep(a-.006,a+.006,x)*(1.-smoothstep(b-.006,b+.006,x));}
 `;
 const GRK=`vec3 k=vC;
 if(uIn>.5){vec3 q=vW-uCab;float sx=uL.x>0.?1.14:-1.14,s=0.;vec3 h=q+uL*((sx-q.x)/uL.x);s=bx1(2.03,2.70,h.y)*max(bx1(1.10,2.10,h.z),bx1(.14,.92,h.z));if(uL.z>0.){h=q+uL*((2.24-q.z)/uL.z);s=max(s,bx1(2.06,2.72,h.y)*(bx1(-1.06,-.04,h.x)+bx1(.04,1.06,h.x)));}l*=s;}
-if(uGrime>0.&&vU<.95){float h=vW.y,q=dn(vO*vec3(8.,6.,8.)+3.)*.62+dn(vO*vec3(25.,21.,25.))*.38,c=uGrime*(.95*(1.-smoothstep(.05,2.1,h))+.16+.20*smoothstep(.5,.95,n.y));k=mix(k,vec3(.66,.47,.37),.52*smoothstep(-.05,.05,q-1.+c));}
+if(uGrime>0.&&vU<.95){float h=vW.y-uGy,q=dn(vO*vec3(8.,6.,8.)+3.)*.62+dn(vO*vec3(25.,21.,25.))*.38,c=uGrime*(.95*(1.-smoothstep(.05,2.1,h))+.16+.20*smoothstep(.5,.95,n.y));k=mix(k,vec3(.66,.47,.37),.52*smoothstep(-.05,.05,q-1.+c));}
 if(uGrime<0.&&vU<.95){k+=.20*smoothstep(.972,.976,dot(n,normalize(uL+normalize(uCam-vW))));}`;
 C.m2kit=S=>{const {THREE,V,U,M,G}=S,T=THREE,M4=T.Matrix4,Q=T.Quaternion,K={};
  for(const m of [M.gnd,M.sh])m.fragmentShader=m.fragmentShader.replace(/vec3 gcol\(vec2 p,float d\)\{[^}]*\}/,()=>MYG);
  if(!/set14/.test(M.sh.fragmentShader))throw new Error('the ground of stage.js has changed');
- U.uRoll={value:0};U.uIn={value:0};U.uCab={value:V()};
+ U.uRoll={value:0};U.uIn={value:0};U.uCab={value:V()};U.uGy={value:0}; // uGy: how high the ground is here (dust climbs up from it)
  const FS=M.obj.fragmentShader.replace('void main(){',()=>GRI+'void main(){').replace('vec3 k=vC;',()=>GRK),SF=M.sh.fragmentShader;let nm=0;
  const keep=m=>{M['m2_'+nm++]=m;return m};
  const mat=(grime,def={},u={})=>keep(new T.ShaderMaterial({uniforms:{...U,uGrime:{value:grime},...u},vertexShader:VS,fragmentShader:FS,defines:def}));
@@ -97,11 +97,12 @@ gl_FragColor=vec4(vec3(0.),max(o,m*.72));}`})));m.frustumCulled=false;m.renderOr
  // another one in the same clothes: shares the shape
  K.twin=(cast,src,grime=.8)=>{const r=cast.rig({},src.pal,{maps:src.maps});r.baked=src.baked;return drawn(r,src.body.geometry,grime)};
  // another one for a little farther off: the same shape without every piece smaller than cm (rivets, bolts, single fingers' joints)
- const slim=(g,cm)=>{let q=g.userData['l'+cm];if(!q){const t=g.attributes,P=t.position.array,n=t.position.count,BN=t.bn?t.bn.array:null,f=new Int32Array(n).map((_,i)=>i),find=i=>{while(f[i]!==i)i=f[i]=f[f[i]];return i},m=new Map();for(let i=0;i<n;i+=3){f[find(i+1)]=find(i);f[find(i+2)]=find(i)}
+ // (GA v0.35) red: pieces in the army's red stay down to this size, so that a soldier far off is still dark red
+ const slim=(g,cm,red=0)=>{const nk='l'+cm+(red?'r'+red:'');let q=g.userData[nk];if(!q){const t=g.attributes,P=t.position.array,n=t.position.count,BN=t.bn?t.bn.array:null,f=new Int32Array(n).map((_,i)=>i),find=i=>{while(f[i]!==i)i=f[i]=f[f[i]];return i},m=new Map();for(let i=0;i<n;i+=3){f[find(i+1)]=find(i);f[find(i+2)]=find(i)}
    for(let i=0;i<n;i++){const k=(P[i*3]*2e3|0)+','+(P[i*3+1]*2e3|0)+','+(P[i*3+2]*2e3|0)+','+(BN?BN[i]:0)+(t.un.array[i]>.99?'o':''),j=m.get(k);if(j==null)m.set(k,i);else f[find(i)]=find(j)}
    const B=new Map();for(let i=0;i<n;i++){const r=find(i);let b=B.get(r);if(!b)B.set(r,b=[9,9,9,-9,-9,-9]);for(let a=0;a<3;a++){const v=P[i*3+a];if(v<b[a])b[a]=v;if(v>b[a+3])b[a+3]=v}}
-   const ok=[];for(let i=0;i<n;i+=3){const b=B.get(find(i));if(Math.hypot(b[3]-b[0],b[4]-b[1],b[5]-b[2])>cm/100)ok.push(i,i+1,i+2)}q=new T.BufferGeometry();for(const [k,z] of [['position',3],['normal',3],['color',3],['un',1],...(BN?[['bn',1]]:[])]){const a=new Float32Array(ok.length*z),s=t[k].array;ok.forEach((i,j)=>{for(let c=0;c<z;c++)a[j*z+c]=s[i*z+c]});q.setAttribute(k,new T.BufferAttribute(a,z))}
-   const I=[];for(let i=0;i<ok.length;i++)if(q.attributes.un.array[i]<.99)I.push(i);q.boundingSphere=g.boundingSphere;const h=new T.BufferGeometry();h.setAttribute('position',q.attributes.position);if(BN)h.setAttribute('bn',q.attributes.bn);h.setIndex(I);h.boundingSphere=g.boundingSphere;q.userData.in=I;q.userData.sh2=h;g.userData['l'+cm]=q}return q};
+   const ok=[];for(let i=0;i<n;i+=3){const b=B.get(find(i));const z=Math.hypot(b[3]-b[0],b[4]-b[1],b[5]-b[2]);if(z>cm/100||red&&z>red/100&&t.un.array[i]<.99&&t.color.array[i*3]>.06&&t.color.array[i*3]>2.2*t.color.array[i*3+1])ok.push(i,i+1,i+2)}q=new T.BufferGeometry();for(const [k,z] of [['position',3],['normal',3],['color',3],['un',1],...(BN?[['bn',1]]:[])]){const a=new Float32Array(ok.length*z),s=t[k].array;ok.forEach((i,j)=>{for(let c=0;c<z;c++)a[j*z+c]=s[i*z+c]});q.setAttribute(k,new T.BufferAttribute(a,z))}
+   const I=[];for(let i=0;i<ok.length;i++)if(q.attributes.un.array[i]<.99)I.push(i);q.boundingSphere=g.boundingSphere;const h=new T.BufferGeometry();h.setAttribute('position',q.attributes.position);if(BN)h.setAttribute('bn',q.attributes.bn);h.setIndex(I);h.boundingSphere=g.boundingSphere;q.userData.in=I;q.userData.sh2=h;g.userData[nk]=q}return q};
  K.slimGeo=slim;K.slim=(r,cm)=>{const q=slim(r.body.geometry,cm);r.body.geometry=q;r.shadow.geometry=q.userData.sh2;return r};
  K.lite=(cast,src,cm,grime=.8)=>{const q=slim(src.body.geometry,cm);const r=cast.rig({},src.pal,{maps:src.maps});r.baked=src.baked;return drawn(r,q,grime)};
  K.solid=()=>{for(const r of K.people){if(r.solid)continue;r.solid=1;let own=0;r.g.traverse(o=>{if(o.userData.own){o.visible=true;own=1}});if(!own)for(const [g,m,j] of r.baked){const o=new T.Mesh(g,M.obj);o.matrixAutoUpdate=false;o.matrix.copy(m);r.J[JN[j]].add(o)}}};
@@ -161,6 +162,15 @@ gl_FragColor=vec4(vec3(0.),max(o,m*.72));}`})));m.frustumCulled=false;m.renderOr
   chime=()=>{for(const [a,f] of [[0,784],[.42,587]]){const t=AC.currentTime+a;for(const [k,v] of [[1,.085],[2.01,.022]]){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+1.1);o.connect(g);g.connect(out);o.start(t);o.stop(t+1.15)}}},
   // "Ration is two liters. Tithe is due Thursday." and "The Czar thanks you.", by their syllables only
   say1=()=>horn([[0,.24,1.08],[.25,.16,1],[.43,.13,.98],[.58,.22,1.04],[.82,.20,1],[1.03,.24,.88],[1.72,.30,1.08],[2.04,.14,1],[2.20,.28,1.02],[2.50,.24,.96],[2.76,.30,.84]],.13),say2=()=>horn([[0,.16,1],[.18,.36,1.08],[.60,.34,1.02],[.98,.42,.84],[1.72,.14,1],[1.90,.34,1.08],[2.28,.32,1.02],[2.62,.30,.84]],.13,[1.62,1.25]);
+  // (GA v0.35) "They're Here": the ground shakes, legs slam down, ramps, boots, a pipe that rings, an old tractor that will not start and then does
+  const saw=(f0,f1,l,v,at=0,cut=300)=>{const t=AC.currentTime+at,o=AC.createOscillator(),F=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+l);F.type='lowpass';F.frequency.value=cut;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,t+l*.7);g.gain.exponentialRampToValueAtTime(.0008,t+l);o.connect(F);F.connect(g);g.connect(out);o.start(t);o.stop(t+l+.03)},
+  ring=(L,v,l)=>{const t=AC.currentTime;for(const [f,k,q] of L){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f*(1+(Math.random()-.5)*.004);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v*k,t+.003);g.gain.exponentialRampToValueAtTime(.0005,t+l*q);o.connect(g);g.connect(out);o.start(t);o.stop(t+l*q+.03)}};
+  Object.assign(H,{quake:()=>{pop(58,1.2,1.5,5.2,'lowpass',0,2.2);pop(130,.9,.5,4.6,'lowpass',.3,2.4);for(let i=0;i<9;i++)pop(46,2,.5,.35,'lowpass',.5+i*.30)},
+   slam:(v=1)=>{pop(70,1.2,1.6*v,.55);pop(260,1,.7*v,.28);pop(1500,2.5,.28*v,.16,'bandpass');pop(3600,3,.10*v,.35,'bandpass',.02);ring([[118,.5,1],[203,.3,.7],[341,.16,.5]],.34*v,.7)},ramp:(v=1)=>{pop(110,1.2,1.0*v,.32);pop(900,2,.34*v,.16,'bandpass');ring([[176,.5,1],[421,.25,.6]],.16*v,.5)},
+   hyd:(v=1)=>{pop(2600,1.2,.10*v,.9,'bandpass',0,.25);saw(64,118,.9,.10*v,0,420)},boots:(v=1)=>{pop(150,.9,.40*v,.10);pop(1100,.8,.10*v,.07,'bandpass',.015)},
+   clang:(v=1)=>{pop(3200,2,.20*v,.05,'bandpass');ring([[523,.55,1],[1441,.42,.75],[2790,.24,.45],[4560,.12,.25]],.20*v,1.5)},crate:()=>{pop(300,1.1,.34,.11);pop(900,2,.14,.08,'bandpass',.05);pop(190,1,.18,.09,'lowpass',.10)},hose:()=>{pop(700,1,.16,.12,'bandpass');pop(5000,.8,.07,.5,'bandpass',.02)},
+   cough:()=>{for(let i=0;i<3;i++){pop(120,1.4,.9,.11,'lowpass',i*.13);saw(46-i*5,34,.11,.34,i*.13,380)}},die:()=>{saw(40,15,.42,.30,0,260);pop(210,1,.45,.30,'lowpass',.1);pop(1800,1,.10,.35,'bandpass',.25)},
+   fire:()=>{pop(95,1.2,1.3,.22);saw(30,66,.5,.42,0,520);for(let i=0;i<24;i++){pop(105,1.5,.62,.09,'lowpass',.35+i*.088);saw(58,46,.08,.20,.35+i*.088,420)}}});
   Object.assign(H,{chime,say1,say2});const hit=s.hit,end=s.end,mute=s.mute;s.hit=(k,v)=>H[k]?H[k](v):hit(k,v);s.mute=m=>{mute(m);try{out.gain.setTargetAtTime(m?0:1,AC.currentTime,.05)}catch(e){}};s.end=()=>{end();try{out.gain.setTargetAtTime(0,AC.currentTime,.08)}catch(e){}setTimeout(()=>{try{out.disconnect()}catch(e){}},600)}};
  return K};
 })();

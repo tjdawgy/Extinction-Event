@@ -37,7 +37,7 @@ const SHOTS=[
   {at:0,near:.04,ease:'lin',cam:[[0,0,0],[0,0,0],70],path:(k,u)=>[-.34+.05*k,2.16,1.94+DRIVE*u],look:(k,u)=>[.13,1.875,.50+DRIVE*u]},
   {at:4.5,near:.04,cam:[[0,0,0],[0,0,0],72],path:(k,u)=>[.02,2.27,-.06+DRIVE*u],look:(k,u)=>[-.02,2.20,3+DRIVE*u]}],
   lines:[[5.6,6.9,'Dunn','That old man.']]},
- {name:'ridge',dur:26,fout:.7,snd:{wind:u=>u<4?.34:u<GL||u>=18?.55:.22,engine:u=>u<4?[lp(.6,.20,sm(1.5,3.6,u)),lp(1.1,.75,sm(.5,3.2,u))]:[.08,.75],pour:u=>u>21?.10*sm(21,25,u):0},cuts:[
+ {name:'ridge',dur:26,snd:{wind:u=>u<4?.34:u<GL||u>=18?.55:.22,engine:u=>u<4?[lp(.6,.20,sm(1.5,3.6,u)),lp(1.1,.75,sm(.5,3.2,u))]:[.08,.75],pour:u=>u>21?.10*sm(21,25,u):0},cuts:[
   {at:0,cam:[[43,-6.2,-51],[6,-5.0,-20],54]},
   {at:4,ease:'lin',cam:[[2.95,3.25,-.55],[-.02,-.42,5.0],58,[2.90,3.20,-.42],[-.02,-.42,5.0],58]},
   {at:GL,near:1,cam:[[0,0,0],[0,0,0],8.6],path:()=>EYE,look:(k,u)=>{const w=u-GL,p=pan(w);return [p[0]+.10*Math.sin(w*1.9)+.05*Math.sin(w*4.3+1),p[1]+.07*Math.sin(w*2.6+2)+.03*Math.sin(w*5.7),p[2]]}},
@@ -128,7 +128,7 @@ C.scenes.convoy={shots:SHOTS,*build(S){const {THREE,V,G,U,M}=S,K=C.m2kit(S),P=C.
  // two weld plates onto a tractor
  {const a=2.35,at2=(u,v)=>[15.6+1.25*(u*Math.cos(a)+v*Math.sin(a)),117.6+1.25*(-u*Math.sin(a)+v*Math.cos(a))],w1=at2(1.42,.95),w2=at2(.25,2.58);L7.push(one(1,'weld',w1[0],w1[1],a-CUR),one(5,'weld',w2[0],w2[1],a+PI));A.arcs=[at2(.92,.75),at2(.15,2.10)].map(([x,z],i)=>V(x,Y+1.30-.12*i,z))}
  yield;// (close ones for the field glasses, where these pass; simple ones from the crest and for all the others)
- {const nr=q=>q[2][2]<121.5&&q[2][0]<27&&q[2][0]>-9&&q[2][1]===Y,L=(f,F2)=>L7.filter(f).map(q=>[F2[q[0]],...q.slice(1)]);A.hi=K.crowdAt(yield*R.crowd(L(nr,FH)),Y);yield;A.lo=K.crowdAt(yield*R.crowd(L(nr,FL)),Y);yield;PR.far.add(A.hi,A.lo,K.crowdAt(yield*R.crowd(L(q=>!nr(q),FL)),Y))}yield;A.spark=P.paint(160,{order:4});PR.far.add(A.spark.g);
+ {const nr=q=>q[2][2]<121.5&&q[2][0]<27&&q[2][0]>-9&&q[2][1]===Y,L=(f,F2)=>L7.filter(f).map(q=>[F2[q[0]],...q.slice(1)]);A.hi=K.crowdAt(yield*R.crowd(L(nr,FH)),Y);yield;A.lo=K.crowdAt(yield*R.crowd(L(nr,FL)),Y);yield;PR.far.add(A.hi,A.lo,A.rest=K.crowdAt(yield*R.crowd(L(q=>!nr(q),FL)),Y));A.gunG=gunG;A.FC=FC;A.WALL7=WALL7}yield;A.spark=P.paint(160,{order:4});PR.far.add(A.spark.g);
  // ---- the people who leave: a woman with a bag and her small child, an old man with a handcart, a man with a girl on his shoulders, others before and behind them. [clothes, where on the road at the start of the field glasses, pace, beside the road's middle]
  const WK=[['mum',{shirt:0x8f5a4a,legs:0x4a4650,hat:'hood',shawl:1,scarf:0xc9a35a},-3.65,.85,0],['kid',{H:1.06,shirt:0xd8a23a,legs:0x4a5568,hair:0x1f1712},-3.50,.85,0],['old',{w:.95,shirt:0xe6ddc9,legs:0x5a4a3a,hat:'wide',scarf:0x8a7a5a},-1.0,.66,-.1],['dad',{shirt:0x4f7f9a,legs:0x4a4038,hair:0x17110d,scarf:0xd6cab0},-5.7,.79,.2],['girl',{H:1.02,shirt:0xe08a6a,legs:0x6b5a48,hair:0x2a1a12,bun:1},0,0,0],
   ['a',{shirt:0x7c8a5a,legs:0x3c3a38,pack:1,hat:'cap',scarf:0x8a5a3a},-10.2,.9,-.5],['b',{w:.95,shirt:0xb07a8a,legs:0x59483c,shawl:1,scarf:0xe0d4b8,hair:0x8d8a84,bun:1},-11.3,.9,.4],['c',{shirt:0xc9c06a,legs:0x4a5568,pack:1,scarf:0x7a3a2a,hair:0x2a201a},-16.5,.95,.1],['d',{H:1.30,shirt:0x6d7fa3,legs:0x5a4a3a,pack:1,scarf:0x9a4a32},-17.4,.95,-.5],['e',{w:.97,shirt:0xa8483a,legs:0x3c3a38,hat:'wide',scarf:0xd0c4a6},-25,.9,.2],['f',{shirt:0xd0c4a6,legs:0x4a4650,hat:'hood',shawl:1,scarf:0x6f8a5a},1.2,.5,.3]];
@@ -136,7 +136,7 @@ C.scenes.convoy={shots:SHOTS,*build(S){const {THREE,V,G,U,M}=S,K=C.m2kit(S),P=C.
  A.folk={};for(const [i,[n,o,x,sp,dz]] of WK.entries()){const q={skin:[0xa8754f,0x8a5a3c,0x94633f][i%3],ow:.014,...o},r=o.H?K.child(R,q,o.H,null,0):K.person(R.civilian(q),0);if(!o.H)r.g.scale.setScalar(o.w||1);r.shadow.material.uniforms.uPl={value:new THREE.Vector4(0,1,0,Y)};if(n==='mum')r.J.haL.add(bagA);if(n==='b'||n==='f')r.J.haL.add(n==='b'?bundle:bundle.clone());Object.assign(r,{x0:x,sp,dz,nm:n});A.folk[n]=r;r.gs=[9,16].map(c=>K.slimGeo(r.body.geometry,c));if(i%3===2)yield}
  A.cart=K.mesh(PR.cart,K.thing,PR.sh);S.scene.add(A.cart);
  A.set={};K.sync()},
-at(S,a){const A=S.A,{K,R,crowe,dravec,dunn,petrova:pet,lead,line,p,marine,man}=A,{U,THREE,V}=S,{u,v,n,t}=a,name=a.name,on=x=>a.last<x&&u>=x,step=(f,k='step',g=.5)=>{if(a.last<u&&f(u)>f(a.last))S.snd.hit(k,g)};K.sound();
+at(S,a){const A=S.A,{K,R,crowe,dravec,dunn,petrova:pet,lead,line,p,marine,man}=A,{U,THREE,V}=S,{u,v,n,t}=a,name=a.name,on=x=>a.last<x&&u>=x,step=(f,k='step',g=.5)=>{if(a.last<u&&f(u)>f(a.last))S.snd.hit(k,g)};K.sound();if(A.back2)A.back2();
  const PLC={square:'square',machines:'pool',dravec:'pool',rolling:'pool',edge:'edge',cab:'road',ridge:'ridge'}[name];for(const k in p)p[k].g.visible=k===PLC;A.gnd.visible=PLC!=='ridge';U.uSet.value={square:10,pool:11,edge:12,road:13,ridge:14}[PLC];U.uIn.value=0;U.uShd.value.set(.46,.47,.56);U.uRoll.value=0;
  for(const r of K.people){r.g.visible=false;r.hide.haL=r.hide.haR=0}A.kids[0].cup.visible=false;for(const s of A.seats)s.visible=false;A.map.visible=A.strap.g.visible=A.dust.g.visible=A.haze.g.visible=false;
  const cam=S.cam.position,sun={square:[-.62,.40,.68],machines:[-.66,.40,-.42],dravec:[-.70,.42,.34],rolling:[-.66,.42,.40],edge:[-.60,.46,-.45],cab:[.66,.50,.42],ridge:[-.72,.50,-.36]}[name];S.sun(...sun);

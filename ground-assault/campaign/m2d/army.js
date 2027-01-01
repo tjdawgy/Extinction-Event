@@ -108,5 +108,5 @@ C.m2army=(S,K,P)=>{const {THREE,V,G,M}=S,PI=Math.PI,CUR=PI/2,{cuB}=G,pal=S.pal(0
   const seats=K.mesh(part('lf',()=>built(draw(b=>{for(const x of [-.55,.55]){b.bx('B-',x,1.42,1.40,.66,.15,.52,{o:.7});b.bx('D',x,1.24,1.40,.56,.22,.44,{o:.5});b.bx('B-',x,1.77,1.055,.64,.62,.12,{t:[.92,1],o:.7});b.bx('D',x,1.77,.985,.58,.56,.03,{o:.4})}},0),[])),K.veh,null);in2.add(seats);
   const wg=new THREE.Group(),R=.205;wg.position.set(.55,1.905,1.845);wg.rotation.x=.62;wg.add(K.mesh(part('lw',()=>built(draw(b=>{const n=18;for(let i=0;i<n;i++){const a=i/n*PI*2,c=(i+1)/n*PI*2;b.co('K',[Math.cos(a)*R,Math.sin(a)*R,0],[Math.cos(c)*R,Math.sin(c)*R,0],.0135,.0135,{n:6,o:.5})}b.co('N',[0,0,0],[0,0,.14],.030,.036,{n:8});b.bx('N',0,0,.004,R*1.94,.030,.014,{o:.4});b.bx('N',0,-R/2,.004,.030,R*.96,.014,{o:.4});b.co('Q',[0,0,-.012],[0,0,.0],.045,.05,{n:10,o:.5})},0),[])),K.veh,null));in2.add(wg);
   return {kind:'lead',g,in2,body,back,seats,wheel:wg,R,dr,door(k){dr.rotation.y=k*1.20},fit(){},bob(t,k){in2.position.y=(Math.sin(t*6.1)*.010+Math.sin(t*3.9+1)*.012)*k;in2.rotation.x=Math.sin(t*3.1)*.0035*k}}};
- return {vehicle,lead,TR,GEO,pal,geo,draw,side,front,riv,row}};
+ return {vehicle,lead,wheel:(r,w,lo)=>{far=lo?1:0;return wheel(r,w)},haz,seal,TR,GEO,pal,geo,draw,side,front,riv,row}};
 })();
