@@ -6,7 +6,7 @@
    beam point below sits on the SIM's own MUZ table (src/sim/trees-balance.js) where shots already start.
    Ground units are cached as poses (the sprite cache), as before; aircraft are cached too (step 4, at the end). */
 const GM = ['#6c7684', '#434b58', '#272d37'], GMD = '#161a21', SCORCH = 'rgba(20,16,12,0.55)', THR = '170,225,255', STEN = 'rgba(235,240,245,0.75)';
-const tgrad = (c, T, y0, y1) => lgrad(c, 0, y0, 0, y1, [T.light, T.main, T.hull]);   // a team armour panel, lit from above
+const tgrad = (c, T, y0, y1) => lgrad(c, 0, y0, 0, y1, [T.top || T.light, T.main, T.hull]);   // a team armour panel, lit from above (v3.34: Oath red's own lighter red on top, T.top)
 const ggrad = (c, y0, y1) => lgrad(c, 0, y0, 0, y1, GM);                               // gunmetal frame
 function fp(c, pts, fill, lw = 0.9) { c.fillStyle = fill; poly(c, pts); c.fill(); outline(c, lw); } // filled, outlined polygon
 function slit(c, T, x, y, w, h, a = 1) { // a glowing visor slit in the side's glow
@@ -41,82 +41,114 @@ function aLeg(c, T, hx, hy, st, L, w, near) {
   c.fillStyle = near ? GM[2] : GMD; rr(c, fx - w * 0.55, -2.2 - lift, w * 1.6, 2.2, 0.7); c.fill(); outline(c, 0.5);   // boot
 }
 
+/* ---------------- the Red Oath's look (v3.34) ----------------
+   As in the campaign's 3D scenes: black armour under team-coloured plates, thin bone-white trim, round dome helmets with a team band and a
+   pale-blue visor slit, big round shoulder plates with the fist badge. Black, bone and the visor are the same in every team colour; the
+   plates (and the badge's disc, in the team's dark shade) carry it. Flat and crisp, no glow. */
+const ROB = '#eadfc6', ROK = ['#484d57', '#272a31', '#14161b'], ROV = '#bfe6f5';
+const roT = T => T.plate || T.main; // Onyx's plates are a lighter steel, or black plates on a black body would vanish
+const kgrad = (c, y0, y1) => lgrad(c, 0, y0, 0, y1, ROK);
+function bone(c, pts, w = 0.9) { c.strokeStyle = ROB; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } // a line of bone trim
+function fistBadge(c, T, x, y, r) { // a round badge: the team's dark disc, a bone ring, a raised fist in bone
+  c.fillStyle = OUTL; c.beginPath(); c.arc(x, y, r + 0.5, 0, 7); c.fill();
+  c.fillStyle = ROB; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  c.fillStyle = T.badge || T.hull; c.beginPath(); c.arc(x, y, r * 0.8, 0, 7); c.fill();
+  const q = r * 0.2; c.fillStyle = ROB;
+  c.fillRect(x - q * 2, y - q * 2.2, q * 4, q * 2.5); c.fillRect(x - q * 1.8, y, q * 3.6, q * 1.5); c.fillRect(x - q * 1.3, y + q * 1.9, q * 2.6, q * 0.9); // the knuckles, the palm, the wrist
+  if (r > 2.5) { c.fillStyle = T.badge || T.hull; for (const k of [-1, 0, 1]) c.fillRect(x + k * q - q * 0.13, y - q * 2.3, q * 0.26, q * 1.5); c.fillRect(x - q * 0.9, y - q * 0.4, q * 2.9, q * 0.3); } // the fingers, where there is room for them
+}
+// the dome helmet, facing right: a black dome, a team band round it, the visor slit under the band, a team jaw guard, an ear disc
+function domeHelm(c, T, x, y, r) {
+  c.fillStyle = kgrad(c, y - r, y + r); c.beginPath(); c.moveTo(x - r * 0.96, y + r * 0.35); c.arc(x, y, r, Math.PI * 0.9, Math.PI * 2.02); c.lineTo(x + r * 0.92, y + r * 0.62); c.lineTo(x + r * 0.5, y + r * 0.95); c.lineTo(x - r * 0.62, y + r * 0.95); c.closePath(); c.fill(); outline(c, 0.8);
+  fp(c, [[x - r * 0.94, y - r * 0.4], [x + r * 0.84, y - r * 0.6], [x + r * 1.02, y - r * 0.1], [x - r * 1, y + r * 0.12]], roT(T), 0.4);      // the band
+  fp(c, [[x + r * 0.3, y + r * 0.42], [x + r * 1, y + r * 0.36], [x + r * 0.86, y + r * 0.72], [x + r * 0.46, y + r * 0.98]], roT(T), 0.4); // the jaw guard
+  c.fillStyle = '#0a0d12'; c.fillRect(x + r * 0.02, y - r * 0.12, r * 1.06, r * 0.5); c.fillStyle = ROV; c.fillRect(x + r * 0.12, y - r * 0.02, r * 0.94, r * 0.3); // the visor
+  c.fillStyle = ROK[0]; c.beginPath(); c.arc(x - r * 0.3, y + r * 0.2, r * 0.25, 0, 7); c.fill(); outline(c, 0.4);
+}
+// a big round shoulder plate: team-coloured, a bone band along its lower edge, the fist badge on it
+function roundPlate(c, T, x, y, r, badge) {
+  c.fillStyle = tgrad(c, T, y - r, y + r); c.beginPath(); c.arc(x, y, r, Math.PI * 0.94, Math.PI * 2.06); c.quadraticCurveTo(x + r * 0.9, y + r * 0.8, x + r * 0.2, y + r * 0.86); c.quadraticCurveTo(x - r * 0.95, y + r * 0.85, x - r * 0.98, y + r * 0.18); c.closePath(); c.fill(); outline(c, 0.9);
+  c.strokeStyle = ROB; c.lineWidth = Math.max(0.8, r * 0.17); c.beginPath(); c.moveTo(x - r * 0.86, y + r * 0.3); c.quadraticCurveTo(x - r * 0.6, y + r * 0.72, x + r * 0.16, y + r * 0.68); c.quadraticCurveTo(x + r * 0.72, y + r * 0.62, x + r * 0.88, y + r * 0.26); c.stroke();
+  if (badge) fistBadge(c, T, x + r * 0.06, y - r * 0.1, badge);
+}
+// a black armoured leg: aLeg's stride, a team greave with a bone edge, a black boot
+function kLeg(c, T, hx, hy, st, L, w, near) {
+  const fx = hx + st * L * 0.32, kx = hx + st * L * 0.12 + 1.4, ky = hy * 0.48, lift = Math.max(0, -st) * 1.2;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = OUTL; c.lineWidth = w + 1.4; c.beginPath(); c.moveTo(hx, hy); c.lineTo(kx, ky); c.lineTo(fx, -1.6 - lift); c.stroke();
+  c.strokeStyle = near ? ROK[1] : ROK[2]; c.lineWidth = w; c.stroke(); c.lineCap = 'butt';
+  c.strokeStyle = near ? roT(T) : T.hull; c.lineWidth = w * 0.8; c.beginPath(); c.moveTo(kx, ky + 0.2); c.lineTo(kx + (fx - kx) * 0.8, ky + (-2.4 - lift - ky) * 0.8); c.stroke(); // greave
+  if (near) bone(c, [[kx - w * 0.5, ky + 0.1], [kx + w * 0.55, ky - 0.2]], 0.8);
+  c.fillStyle = near ? ROK[0] : ROK[1]; rr(c, fx - w * 0.55, -2.2 - lift, w * 1.6, 2.2, 0.7); c.fill(); outline(c, 0.5); // boot
+}
+
 /* ---------------- infantry ---------------- */
-// Marine (rifle): powered armour, a big team pauldron, a backpack power unit, a gauss rifle; its tip at MUZ.rifle (10, −13)
+// Marine (rifle): the campaign's armoured soldier (v3.34), black under team plates; the dark rifle's tip at MUZ.rifle (10, −13)
 function dMarine(c, T, u) {
   const st = u.moving ? Math.sin((u.anim || 0) * 11) : 0, rk = (u.recoil || 0) * 1.5;
-  aLeg(c, T, -0.8, -9, -st, 9, 3, false);
-  // backpack power unit with a glowing cell and a vent
-  fp(c, [[-8.4, -20], [-4, -20.6], [-3.6, -10.5], [-8, -11]], ggrad(c, -21, -10), 0.8);
-  c.fillStyle = `rgba(${T.glow},0.9)`; c.fillRect(-7.4, -18, 1.4, 4.6); c.fillStyle = GMD; c.fillRect(-8.2, -12.6, 3.6, 1);
-  aLeg(c, T, 0.8, -9, st, 9, 3.2, true);
-  // torso: gunmetal waist, a big team chest plate
-  fp(c, [[-4.2, -9.8], [3.6, -9.8], [3.2, -12], [-4, -12]], GM[2], 0.7);
-  fp(c, [[-4.4, -11.5], [-4.6, -18.8], [-1.2, -20.4], [4.4, -19.4], [5, -14.4], [3.4, -11.5]], tgrad(c, T, -20.4, -11.5), 0.9);
-  c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-1.5, -19.6); c.lineTo(0.6, -12); c.stroke(); // plate seam
-  stencil(c, 1.6, -15.4, 2);
-  // helmet: an angular faceplate with a visor slit
-  fp(c, [[-3.4, -20.2], [-3.2, -24.4], [0.4, -25.8], [3.6, -24.6], [4.6, -21.6], [2.6, -20]], ggrad(c, -26, -20), 0.8);
-  fp(c, [[-3.2, -24.4], [0.4, -25.8], [3.6, -24.6], [2.8, -23.6], [-2.6, -23.4]], T.main, 0.5); // team crest band
-  slit(c, T, 0.8, -22.6, 3.4, 1.1);
-  // the gauss rifle: a long rail barrel with coil rings; stock against the shoulder
-  fp(c, [[-3.4 - rk, -14.6], [3 - rk, -14.6], [3 - rk, -12.1], [-3 - rk, -11.6]], ggrad(c, -15, -11.5), 0.6);
-  c.fillStyle = GM[0]; c.fillRect(2 - rk, -13.9, 8 - 0.0, 1.5); c.fillStyle = GMD; c.fillRect(2 - rk, -12.6, 7.6, 0.6);
-  coils(c, T, [4.4, 6.4, 8.4], -13.2, 2.6, rk);
-  // the near arm and pauldron
-  c.strokeStyle = OUTL; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-1.2, -17.6); c.lineTo(0.4, -13.4); c.lineTo(3 - rk, -13.2); c.stroke();
-  c.strokeStyle = GM[1]; c.lineWidth = 2; c.stroke(); c.lineCap = 'butt';
-  fp(c, [[-4.4, -16.6], [-4.8, -19.6], [-2.2, -21.2], [1.4, -20.4], [1.6, -17.8], [-1, -16]], tgrad(c, T, -21.2, -16), 0.8); // pauldron
-  rim(c, -3.6, -20.6, 0.6);
-  chips(c, [[-4.2, -17.4], [0.6, -20.1]]);
+  kLeg(c, T, -0.8, -9, -st, 9, 3, false);
+  // the air tank on his back, with bone bands
+  c.fillStyle = lgrad(c, -8.6, 0, -4.6, 0, GM); rr(c, -8.6, -19.4, 4.2, 9.4, 1.6); c.fill(); outline(c, 0.8);
+  c.fillStyle = ROB; c.fillRect(-8.3, -17.4, 3.4, 0.9); c.fillRect(-8.3, -12.8, 3.4, 0.9);
+  kLeg(c, T, 0.8, -9, st, 9, 3.2, true);
+  // the far shoulder plate, the black body, a team chest plate edged in bone, a team plate at the hip
+  c.fillStyle = T.hull; c.beginPath(); c.arc(4.2, -17.2, 2.4, 0, 7); c.fill(); outline(c, 0.7);
+  fp(c, [[-4.4, -9.2], [-4.8, -18.4], [-1.2, -20], [4, -19.2], [4.8, -14.4], [3.4, -9.2]], kgrad(c, -20, -9.2), 0.9);
+  fp(c, [[-1.6, -12.2], [-1.6, -18.9], [4, -18.9], [4.9, -14.6], [3.9, -12.2]], tgrad(c, T, -19, -12), 0.5);
+  bone(c, [[-1.4, -11.6], [4, -11.6]], 0.9);
+  fp(c, [[-1, -10.4], [2.6, -10.4], [2.2, -7], [-0.8, -7]], roT(T), 0.5);
+  domeHelm(c, T, 0.9, -22, 4.2);
+  // the dark rifle: a black body and barrel, a grey top edge, a short bone mark
+  fp(c, [[-3.4 - rk, -14.8], [4.6 - rk, -14.8], [4.6 - rk, -12.2], [1.6 - rk, -11.8], [0.8 - rk, -9.6], [-0.8 - rk, -9.8], [-0.4 - rk, -11.9], [-3 - rk, -11.4]], ROK[1], 0.7);
+  c.fillStyle = OUTL; c.fillRect(4 - rk, -14.3, 6.3, 2.5); c.fillStyle = ROK[1]; c.fillRect(4 - rk, -13.8, 5.9, 1.5);
+  c.fillStyle = GM[0]; c.fillRect(-1 - rk, -14.6, 9, 0.6); c.fillStyle = ROB; c.fillRect(5.4 - rk, -13.5, 1, 1);
+  // the near arm, then the big shoulder plate over it
+  c.strokeStyle = OUTL; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(-2, -16); c.lineTo(-0.6, -12.6); c.lineTo(3 - rk, -12.6); c.stroke();
+  c.strokeStyle = ROK[1]; c.lineWidth = 2.3; c.stroke(); c.strokeStyle = roT(T); c.lineWidth = 1.9; c.beginPath(); c.moveTo(0.1, -12.6); c.lineTo(1.9 - rk, -12.6); c.stroke(); c.lineCap = 'butt';
+  roundPlate(c, T, -2.6, -17, 4.1, 1.8);
 }
-// Heavy: a bulkier exosuit, a shoulder-mounted rocket rack (its mouths at MUZ.heavy (12, −27)), thick legs, a sealed helm
+// Heavy: the same armour, bulkier; a rocket launcher over his shoulder (its mouths at MUZ.heavy (12, −27)), thick legs
 function dHeavy5(c, T, u) {
   const st = u.moving ? Math.sin((u.anim || 0) * 8) * 1.1 : 0, rk = (u.recoil || 0) * 2;
-  aLeg(c, T, -1.6, -11, -st, 11, 4.4, false);
-  // the backpack reactor with twin exhausts
-  fp(c, [[-11, -26], [-5.6, -27], [-5, -13], [-10.4, -13.6]], ggrad(c, -27, -13), 0.9);
-  c.fillStyle = RUSTO; c.fillRect(-10.2, -24, 1.6, 6); c.fillStyle = `rgba(${T.glow},0.85)`; c.fillRect(-8.2, -23.6, 1.6, 7);
-  c.fillStyle = GMD; for (const x of [-10.6, -8.2]) c.fillRect(x, -28.6, 1.8, 2);
-  aLeg(c, T, 1.6, -11, st, 11, 4.8, true);
-  // torso: a broad team carapace
-  fp(c, [[-6.6, -11.2], [5.8, -11.2], [5.4, -14], [-6.4, -14]], GM[2], 0.8);
-  fp(c, [[-7, -13.4], [-7.6, -23], [-3, -25.8], [5.6, -24.6], [7.4, -18.6], [5.6, -13.4]], tgrad(c, T, -25.8, -13.4), 1);
-  c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(-2, -25); c.lineTo(-0.6, -13.6); c.moveTo(-6.8, -18.6); c.lineTo(7, -18.4); c.stroke();
-  scorch(c, 3.6, -16, 2, 1.2); stencil(c, -5.6, -16.4, 2);
-  // the shoulder rocket rack: a boxy launcher over the shoulders, three glowing tubes, its mouths at x 12, y −27
-  fp(c, [[-7.4 - rk, -31.6], [10.4 - rk, -31.6], [12 - rk, -30], [12 - rk, -25.2], [-7.4 - rk, -25.6]], ggrad(c, -31.6, -25.2), 0.9);
-  fp(c, [[-7.4 - rk, -31.6], [3.4 - rk, -31.6], [3.4 - rk, -29.6], [-7.4 - rk, -29.6]], T.main, 0.5);
-  c.fillStyle = GMD; for (const y of [-29.6, -27.8, -26.2]) c.fillRect(10.4 - rk, y - 0.5, 1.6, 1.1);
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.8)`; for (const y of [-29.6, -27.8, -26.2]) c.fillRect(11.2 - rk, y - 0.3, 0.6, 0.6); c.globalCompositeOperation = 'source-over';
-  c.fillStyle = HAZ; c.fillRect(6.4 - rk, -29.4, 1, 3.4);
-  // the helm: sealed, sunk forward between the shoulders under the rack, a wide visor
-  fp(c, [[1, -20.6], [1.4, -25], [6, -25.4], [8.2, -23.2], [7.8, -20.4]], ggrad(c, -25.4, -20.4), 0.8);
-  slit(c, T, 3.6, -23.6, 4, 1.2);
-  // the near arm with a forearm gun pod, and a big pauldron
-  c.strokeStyle = OUTL; c.lineWidth = 4.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-3, -21.6); c.lineTo(-0.6, -15.4); c.lineTo(4.4, -15.2); c.stroke();
-  c.strokeStyle = GM[1]; c.lineWidth = 3; c.stroke(); c.lineCap = 'butt';
-  fp(c, [[2.6, -16.8], [8.4, -16.8], [8.6, -14], [2.6, -13.6]], ggrad(c, -17, -13.5), 0.6);
-  fp(c, [[-8.6, -19], [-9, -23.8], [-4.6, -26.2], [0.6, -25.2], [0.8, -21.2], [-3.6, -18.6]], tgrad(c, T, -26.2, -18.6), 0.9); // pauldron
-  rim(c, -7.6, -24.6, -1.2); chips(c, [[-8.4, -20], [-1, -25.4], [6.4, -21]]);
+  kLeg(c, T, -1.6, -11, -st, 11, 4.4, false);
+  // twin air tanks on his back, with bone bands
+  for (const x of [-11, -8.2]) { c.fillStyle = lgrad(c, x, 0, x + 3.8, 0, GM); rr(c, x, -25, 3.8, 12, 1.5); c.fill(); outline(c, 0.8); c.fillStyle = ROB; c.fillRect(x + 0.4, -22.8, 3, 1); c.fillRect(x + 0.4, -16, 3, 1); }
+  kLeg(c, T, 1.6, -11, st, 11, 4.8, true);
+  // the far shoulder, the black body, a broad team chest plate edged in bone, a team plate at the hip
+  c.fillStyle = T.hull; c.beginPath(); c.arc(6.6, -19.4, 3.2, 0, 7); c.fill(); outline(c, 0.8);
+  fp(c, [[-6.8, -11.2], [-7.6, -22.6], [-3, -25], [5.4, -24], [7.4, -18.4], [5.6, -11.2]], kgrad(c, -25, -11.2), 1);
+  fp(c, [[-0.6, -14.4], [-0.6, -21.6], [6, -21.4], [7.2, -18], [6.2, -14.4]], tgrad(c, T, -22, -14), 0.7);
+  bone(c, [[-0.4, -13.5], [6.1, -13.5]], 1);
+  fp(c, [[-2, -12.2], [4, -12.2], [3.4, -8], [-1.6, -8]], roT(T), 0.6);
+  // the launcher: a black box with a team top and bone edges, three dark mouths at x 12, y −27
+  fp(c, [[-7.4 - rk, -31.6], [10.4 - rk, -31.6], [12 - rk, -30], [12 - rk, -25.2], [-7.4 - rk, -25.6]], kgrad(c, -31.6, -25.2), 0.9);
+  fp(c, [[-7.4 - rk, -31.6], [10.4 - rk, -31.6], [11.2 - rk, -30.8], [11.2 - rk, -29.3], [-7.4 - rk, -29.3]], roT(T), 0.5);
+  bone(c, [[-7 - rk, -28.8], [9.4 - rk, -28.8]], 0.8);
+  c.fillStyle = '#07080b'; for (const y of [-29.6, -27.8, -26.2]) c.fillRect(10 - rk, y - 0.6, 2, 1.2);
+  c.fillStyle = ROB; c.fillRect(8.4 - rk, -31.2, 0.9, 5.6);
+  domeHelm(c, T, 5, -22.4, 4.4);
+  // the near arm with its forearm guard, then the big shoulder plate over it
+  c.strokeStyle = OUTL; c.lineWidth = 4.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-3.4, -19.6); c.lineTo(-1, -14.8); c.lineTo(4.4, -15); c.stroke();
+  c.strokeStyle = ROK[1]; c.lineWidth = 3.3; c.stroke(); c.lineCap = 'butt';
+  fp(c, [[1.6, -17], [7.6, -17], [8, -13.4], [1.6, -13]], roT(T), 0.6); bone(c, [[7, -16.8], [7.2, -13.6]], 0.8);
+  roundPlate(c, T, -3.8, -20.4, 5.4, 2.7);
 }
-// Sniper: a lean scout in a stealth cloak, a single big optic, a very long gauss rifle (tip at MUZ.sniper (17, −14))
+// Sniper: a lean scout in a stealth cloak, the dome helmet, a very long gauss rifle (tip at MUZ.sniper (17, −14))
 function dSniper5(c, T, u) {
   const st = u.moving ? Math.sin((u.anim || 0) * 10) : 0, rk = (u.recoil || 0) * 2;
   aLeg(c, T, -1, -9, -st, 9, 2.4, false);
   // the stealth cloak: a long angular cape, team-dark with a light edge, a ragged hem
   c.fillStyle = lgrad(c, -10, -22, -2, -2, [T.hull, '#1b2129']);
   c.beginPath(); c.moveTo(-2.4, -21.4); c.lineTo(-9.4, -14); c.lineTo(-11.2, -3.6); c.lineTo(-9.4, -5.2); c.lineTo(-8, -2.8); c.lineTo(-6.4, -5.6); c.lineTo(-4.6, -3.4); c.lineTo(-2.4, -8.4); c.lineTo(1, -10); c.lineTo(1.4, -20); c.closePath(); c.fill(); outline(c, 0.8);
-  c.strokeStyle = `rgba(${T.glow},0.35)`; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-2.4, -21.4); c.lineTo(-9.4, -14); c.lineTo(-11.2, -3.6); c.stroke();
+  bone(c, [[-3, -20.6], [-9, -13.8], [-10.7, -4.4]], 0.8); // v3.34: the cape's edge in bone
   aLeg(c, T, 1, -9, st, 9, 2.6, true);
   // a slim armoured torso, team plate
   fp(c, [[-3, -9.6], [2.8, -9.6], [3.6, -18.4], [0.6, -20.4], [-3, -19.2]], tgrad(c, T, -20.4, -9.6), 0.8);
   c.fillStyle = GM[2]; c.fillRect(-3, -12.2, 6.2, 1.2);
-  // the head: a narrow helm with one big round optic and an antenna
-  fp(c, [[-2.6, -20], [-2.6, -24.6], [0.8, -26.2], [3.4, -24.4], [3.4, -20.6]], ggrad(c, -26.4, -20), 0.8);
-  c.strokeStyle = GM[0]; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-2, -25); c.lineTo(-4.6, -29.4); c.stroke();
-  c.fillStyle = '#0a0d12'; c.beginPath(); c.arc(2.4, -22.6, 1.9, 0, 7); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(2.4, -22.6, 1.2, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  bone(c, [[-2.8, -12.7], [3.1, -12.7]], 0.7);
+  // the head: the dome helmet with its band and pale-blue visor (v3.34), and his antenna
+  c.strokeStyle = GM[0]; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-2, -24); c.lineTo(-4.6, -29.4); c.stroke();
+  domeHelm(c, T, 0.6, -22.6, 3.8);
   // the long gauss rifle: a thin rail with four coils, a scope, a bipod
   c.fillStyle = ggrad(c, -15.2, -12.8); rr(c, -6 - rk, -15.2, 23.2, 2, 0.6); c.fill(); outline(c, 0.6);
   fp(c, [[-7.4 - rk, -15.6], [-2 - rk, -15.4], [-2 - rk, -12.4], [-6.6 - rk, -12]], GM[1], 0.5); // stock
@@ -125,6 +157,7 @@ function dSniper5(c, T, u) {
   c.strokeStyle = GM[2]; c.lineWidth = 0.7; c.beginPath(); c.moveTo(11 - rk, -13.2); c.lineTo(13 - rk, -8.4); c.moveTo(11 - rk, -13.2); c.lineTo(9.4 - rk, -8.4); c.stroke(); // bipod
   c.strokeStyle = OUTL; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-0.4, -17.6); c.lineTo(1.6, -14.6); c.lineTo(4.6 - rk, -14.6); c.stroke(); c.strokeStyle = GM[1]; c.lineWidth = 1.6; c.stroke(); c.lineCap = 'butt';
   fp(c, [[-2.8, -17], [-3, -19.8], [-0.4, -21], [1.4, -19.6], [0.8, -17]], T.main, 0.6); // small pauldron
+  bone(c, [[-2.5, -17.5], [0.8, -17.5]], 0.8);
 }
 
 /* ---------------- vehicles and walkers ---------------- */
@@ -149,8 +182,8 @@ function dTank5(c, T, u) {
   c.save(); c.beginPath(); poly(c, [[16, -12.4], [23.6, -8.6], [21.4, -5], [15, -5.2]]); c.clip(); c.fillStyle = HAZ; c.fillRect(14, -13, 11, 9); c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.2;
   for (let i = -2; i < 4; i++) { c.beginPath(); c.moveTo(14 + i * 3, -4); c.lineTo(19 + i * 3, -13); c.stroke(); } c.restore();
   c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.6; c.beginPath(); for (const x of [-12, -1, 9]) { c.moveTo(x, -11.8); c.lineTo(x - 0.4, -5.2); } c.stroke();
-  rim(c, -21.6, -11.4, 15); stencil(c, -19, -9.4, 3); scorch(c, 4, -8, 3, 1.4); chips(c, [[-22, -10], [12, -12.2], [-6, -11.8]]);
-  c.fillStyle = '#5c6a76'; rr(c, -6, -10.6, 5, 3.6, 0.6); c.fill(); outline(c, 0.5); // a patched plate
+  bone(c, [[-21.9, -11], [15.6, -11.8]]); bone(c, [[-22.4, -5.9], [15, -5.9]], 0.7); stencil(c, -19, -9.2, 3); scorch(c, 6, -8, 2.6, 1.2); // v3.34: bone trim along the skirt
+  fistBadge(c, T, -6.4, -8.5, 2.9);
   // the gauss cannon: a long rail barrel with coil rings, a muzzle block at the tip
   c.fillStyle = ggrad(c, -19.8, -16.2); c.fillRect(6 - rk, -19.8, 19, 3.4); c.strokeStyle = OUTL; c.lineWidth = 0.8; c.strokeRect(6 - rk, -19.8, 19, 3.4);
   coils(c, T, [12, 15, 18], -18.1, 4.4, rk);
@@ -158,7 +191,7 @@ function dTank5(c, T, u) {
   // the turret: angular, a team top plate, a commander's sight with a visor slit
   fp(c, [[-12, -15.6], [-10, -22.4], [-3, -24.4], [8, -23.6], [11.4, -18], [9, -15.6]], ggrad(c, -24.4, -15.6), 1);
   fp(c, [[-10, -22.4], [-3, -24.4], [8, -23.6], [9.6, -20.6], [-10.6, -19.8]], tgrad(c, T, -24.4, -19.8), 0.8);
-  rim(c, -8, -23.6, 7);
+  bone(c, [[-10.3, -20.3], [9.2, -21]], 0.8);
   fp(c, [[0, -24], [1, -27], [6, -27], [6.6, -24]], GM[1], 0.6); slit(c, T, 3, -26, 3, 0.9);
   stencil(c, -7, -18.4, 3);
 }
@@ -182,6 +215,7 @@ function dArt5(c, T, u) {
   coils(c, T, [9, 13, 17, 21, 25], 0, 4.6, rk);
   fp(c, [[29.6 - rk, -2.8], [35 - rk, -2.4], [35 - rk, 2.4], [29.6 - rk, 2.8]], GM[2], 0.7);
   fp(c, [[-10, -5], [4, -5], [5, 5], [-9, 5]], tgrad(c, T, -5, 5), 0.9); // the team breech housing
+  bone(c, [[2.6, -4.6], [3.4, 4.6]], 0.9);
   c.restore();
   // a sensor dish on a mast, and a power cell
   c.strokeStyle = GM[0]; c.lineWidth = 0.9; c.beginPath(); c.moveTo(-15, -17); c.lineTo(-15, -26); c.stroke();
@@ -193,7 +227,7 @@ function dArt5(c, T, u) {
   fp(c, [[-12, -9.6], [-11, -17.2], [11, -17], [15.5, -12], [14.5, -9.6]], tgrad(c, T, -17.2, -9.6), 0.8);
   c.save(); c.beginPath(); c.rect(-20, -16, 7, 6.5); c.clip(); c.fillStyle = HAZ; c.fillRect(-20, -16, 7, 6.5); c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.4;
   for (let i = -3; i < 3; i++) { c.beginPath(); c.moveTo(-20 + i * 3.2, -9); c.lineTo(-14 + i * 3.2, -17); c.stroke(); } c.restore();
-  rim(c, -11, -17, 10); stencil(c, 2, -14, 3); scorch(c, -4, -12, 2.6, 1.2); chips(c, [[-11, -16.6], [14, -12.6]]);
+  bone(c, [[-10.8, -16.5], [10.8, -16.3], [14.8, -12]]); stencil(c, 2, -14, 3); fistBadge(c, T, -2, -13.8, 2.7); // v3.34
   fp(c, [[6, -18], [7, -24], [14.6, -24], [15.4, -18]], GM[2], 0.8); slit(c, T, 9.6, -22.4, 4.2, 1.4); // the cab
   leg(-17, -9, -1, true); leg(13, -9, 1, true);
 }
@@ -221,7 +255,7 @@ function dFlame5(c, T, u) {
   fp(c, [[-21, -7], [-20, -13], [14, -14.4], [22, -10.6], [20, -7]], ggrad(c, -14.4, -7), 1);
   fp(c, [[-19.6, -7.6], [-18.8, -12.4], [13, -13.4], [20.6, -10.2], [19, -7.6]], tgrad(c, T, -13.4, -7.6), 0.9);
   c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-6, -12.8); c.lineTo(-6.4, -7.8); c.moveTo(6, -13.2); c.lineTo(5.6, -7.8); c.stroke();
-  rim(c, -18.4, -12.2, 12.4); stencil(c, -16, -10, 3); scorch(c, 15, -10, 3, 1.4);
+  bone(c, [[-18.5, -11.9], [13, -12.9], [19.6, -10.2]], 0.9); stencil(c, -16, -10, 3); scorch(c, 15, -10, 2.4, 1.1); fistBadge(c, T, 0, -10.3, 2.6); // v3.34
   // a low cab with a visor slit, a short mast
   fp(c, [[-3, -13.6], [-2, -18.4], [7, -18.6], [9.4, -13.8]], ggrad(c, -18.6, -13.6), 0.8); slit(c, T, 2.4, -17, 4.6, 1.2);
   c.strokeStyle = GM[0]; c.lineWidth = 0.7; c.beginPath(); c.moveTo(-1, -18.4); c.lineTo(-2.4, -24); c.stroke();
@@ -263,8 +297,8 @@ function dTitan5(c, T, u) {
   fp(c, [[-14.4, -30], [-15.6, -37], [-11, -45.4], [4, -46], [5, -30]], tgrad(c, T, -46, -30), 0.9);
   fp(c, [[-13, -29.4], [12.6, -29.4], [9, -23], [-9, -23]], lgrad(c, 0, -29.4, 0, -23, [T.main, T.hull]), 0.8);
   c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(-5, -45.4); c.lineTo(-6, -30.4); c.stroke();
-  rim(c, -11, -46.4, 4); stencil(c, -11, -34, 4); scorch(c, -2, -38, 3.4, 1.6); chips(c, [[-15, -33], [3, -45.6], [11, -28]]);
-  c.fillStyle = '#5c6a76'; rr(c, -2.6, -43, 5, 4.4, 0.6); c.fill(); outline(c, 0.5); // a patched plate
+  bone(c, [[-10.6, -44.6], [3.9, -45.2]]); bone(c, [[-14, -30.8], [4.6, -30.8]], 1); bone(c, [[-12.4, -28.5], [12, -28.5]], 0.8); stencil(c, -9.6, -33.6, 4); // v3.34
+  fistBadge(c, T, -4, -39.2, 4.2);
   c.save(); c.beginPath(); c.rect(-15, -37, 4, 6); c.clip(); c.fillStyle = HAZ; c.fillRect(-15, -37, 4, 6); c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.2;
   for (let i = -3; i < 3; i++) { c.beginPath(); c.moveTo(-16 + i * 3, -30); c.lineTo(-10 + i * 3, -38); c.stroke(); } c.restore();
   // the cockpit: an armoured head with a visor slit, a sensor mast

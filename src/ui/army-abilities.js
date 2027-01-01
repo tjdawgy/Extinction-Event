@@ -86,23 +86,23 @@ function refreshAbil() {
     el.classList.toggle('src', !locked && cool && shared && s.abK === k);
     el.style.setProperty('--p', cool ? clamp(wait / total, 0, 1).toFixed(3) : 0);
     setHTML(el.querySelector('small'), locked ? (A.req === 'hq' ? `HQ T${A.reqTier}` : BDEF[A.req].name.split(' ').pop()) : cool ? fmtCd(wait) : `<span class="${poorC ? 'no' : ''}">${A.cost.c}</span>·<span class="${poorE ? 'no' : 'e'}">${A.cost.e}</span>`);
-    el.setAttribute('aria-label', `${A.name}: ${locked ? `needs ${A.reqTier ? 'your' : 'a'} ${abilReqText(A, s.faction)}` : cool ? `ready in ${Math.ceil(wait)} seconds${shared ? ` (shared cooldown from ${ABIL[s.abK].name})` : ''}` : `${A.cost.c} credits, ${A.cost.e} energy`}`);
+    setAria(el, `${A.name}: ${locked ? `needs ${A.reqTier ? 'your' : 'a'} ${abilReqText(A, s.faction)}` : cool ? `ready in ${Math.ceil(wait)} seconds${shared ? ` (shared cooldown from ${ABIL[s.abK].name})` : ''}` : `${A.cost.c} credits, ${A.cost.e} energy`}`);
   }
 }
 function refreshUI(force) {
   if (!game) return;
   const s = game.sides[myS()], inc = income(game, myS()), cap = popCap(game, myS()), used = popUsed(game, myS());
-  $('vC').textContent = Math.floor(s.res.c); $('rC').textContent = `+${inc.c.toFixed(0)}/s`;
-  $('vE').textContent = Math.floor(s.res.e); $('rE').textContent = `+${inc.e.toFixed(1)}/s`;
-  $('vP').textContent = `${fmtPop(used)}/${cap}`;
+  setText($('vC'), Math.floor(s.res.c)); setText($('rC'), `+${inc.c.toFixed(0)}/s`);
+  setText($('vE'), Math.floor(s.res.e)); setText($('rE'), `+${inc.e.toFixed(1)}/s`);
+  setText($('vP'), `${fmtPop(used)}/${cap}`);
   for (let k = 0; k < 1; k++) { // your HQ; the enemy's last-seen health is drawn on the minimap (v2.47)
     const st = hqStatus(game, myS(), myS()), el = $('hq' + k), fill = el.querySelector('.hb i'); // v2.93: the player's side
     el.className = 'hqr ' + st.state + (st.stale ? ' stale' : '');
     fill.style.width = (st.frac * 100).toFixed(1) + '%'; fill.style.background = hpColor(st.frac);
     const hn = (st.state === 'shielded') ? hqHolders(game, myS()) : null; // v2.93 (b6hq): how many buildings hold it up
-    el.querySelector('small').textContent = st.stale ? 'Last seen' : HQ_STATE[st.state] + (hn != null ? ` · ${hn}` : '');
-    { const b = el.querySelector('.hn'); if (b) b.textContent = hn != null ? String(hn) : ''; }
-    el.setAttribute('aria-label', `${k ? 'Enemy' : 'Your'} HQ: ${st.stale ? 'last seen with ' : ''}${Math.ceil(st.hp)} of ${Math.round(st.maxHp)} HP, ${HQ_STATE[st.state].toLowerCase()}`);
+    setText(el.querySelector('small'), st.stale ? 'Last seen' : HQ_STATE[st.state] + (hn != null ? ` · ${hn}` : ''));
+    { const b = el.querySelector('.hn'); if (b) setText(b, hn != null ? String(hn) : ''); }
+    setAria(el, `${k ? 'Enemy' : 'Your'} HQ: ${st.stale ? 'last seen with ' : ''}${Math.ceil(st.hp)} of ${Math.round(st.maxHp)} HP, ${HQ_STATE[st.state].toLowerCase()}`);
   }
   $('resP').classList.toggle('full', used >= cap);
   refreshCtl(); // v2.74: the left column and the command bar
@@ -137,11 +137,11 @@ function refreshUI(force) {
       html = locked ? `<span class="lock">${unitLockMsg(d)}</span>` : costHTML(tc, s.res, tp);
     }
     const costEl = el.querySelector('.cost');
-    if (force) costEl.innerHTML = html; else setHTML(costEl, html);
+    setHTML(costEl, html);
     el.classList.toggle('locked', !!locked); // always a boolean: toggle(name, undefined) flips the class
     el.classList.toggle('poor', !locked && !!poor);
     const be = el.querySelector('.badge');
-    if (be.textContent !== String(badge)) be.textContent = badge; be.classList.toggle('show', badge > 0);
+    if (be.textContent !== String(badge)) setText(be, badge); be.classList.toggle('show', badge > 0);
     el.querySelector('.bar i').style.width = (prog * 100).toFixed(1) + '%';
   }
   if (tab === 'train') refreshEchoCards(); // v2.34
@@ -153,7 +153,7 @@ function refreshUI(force) {
 function refreshOd() { // Overdrive (v2.32): shown while your Salvage Yard's production boost runs
   const s = game.sides[myS()], on = !game.over && overdrive(game, myS()), el = $('od');
   el.classList.toggle('hide', !on);
-  if (on) { const txt = `${Math.ceil(s.od - game.t)} s`; if ($('odT').textContent !== txt) $('odT').textContent = txt; el.setAttribute('aria-label', `Overdrive: production +${Math.round(YARD.od * 100)}% for ${txt}`); }
+  if (on) { const txt = `${Math.ceil(s.od - game.t)} s`; if ($('odT').textContent !== txt) setText($('odT'), txt); setAria(el, `Overdrive: production +${Math.round(YARD.od * 100)}% for ${txt}`); }
 }
 function refreshExt() {
   const t = game.t, el = $('ext');

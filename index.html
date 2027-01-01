@@ -41,7 +41,7 @@ var SCRF = (function () {
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%;background:var(--bg)}
 body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Rounded","SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
-button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;-webkit-appearance:none;appearance:none}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;-webkit-appearance:none;appearance:none} button *{pointer-events:none}
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* The battlefield fills the whole screen, including the strip behind the viewer's top bar */
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}
@@ -475,15 +475,15 @@ html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-beh
 #trTool small{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trseg{flex:0 0 auto;display:flex;align-items:stretch;gap:3px;padding:0 3px;border-radius:11px;background:rgba(0,0,0,.2)}
 .trseg>span{align-self:center;font-size:10.5px;font-weight:800;padding:0 3px}
-#trBb>span{color:var(--blue)} #trBr>span{color:var(--red)}
+#trBb>span{color:var(--t0,var(--blue))} #trBr>span{color:var(--t1,var(--red))}
 .trseg button{min-width:56px;padding:0 6px;border-radius:9px;border:1px solid var(--line);background:rgba(30,46,76,.6);font-weight:800;font-size:12.5px;color:var(--muted)}
 .trseg button.on{background:var(--panel3);color:var(--text);box-shadow:inset 0 0 0 1px rgba(57,200,255,.6)}
-#trBr button.on{box-shadow:inset 0 0 0 1px rgba(255,77,77,.7)}
+#trBb button.on{box-shadow:inset 0 0 0 1px var(--t0,rgba(57,200,255,.7))} #trBr button.on{box-shadow:inset 0 0 0 1px var(--t1,rgba(255,77,77,.7))}
 .trseg em{display:none;align-self:center;font-style:normal;font-size:11px;font-weight:800;color:var(--muted);padding:0 8px}
 .trseg.you button,.trseg.calm button{display:none} .trseg.you em,.trseg.calm em{display:block}
 .trange #trRead{display:block;position:fixed;inset:0;z-index:1;pointer-events:none}
 #trRead div{position:absolute;padding:2px 7px;border-radius:7px;background:rgba(6,10,20,.66);font-size:10.5px;line-height:1.35;color:#cfd8e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.trcmp #trRead div{font-size:9.5px;padding:1px 6px;line-height:1.3} #trRead .b{color:#7adcff;font-weight:700} #trRead .r{color:#ff8a8a;font-weight:700} #trRead .w{color:#ffe9a8} #trRead .rw{color:#d9c8ff;font-style:normal;font-weight:700} .trrw{display:flex;flex-direction:column;gap:5px}
+.trcmp #trRead div{font-size:9.5px;padding:1px 6px;line-height:1.3} #trRead .b{color:var(--t0,#7adcff);font-weight:700} #trRead .r{color:var(--t1,#ff8a8a);font-weight:700} #trRead .w{color:#ffe9a8} #trRead .rw{color:#d9c8ff;font-style:normal;font-weight:700} .trrw{display:flex;flex-direction:column;gap:5px}
 .trange #info{pointer-events:auto} /* its Remove button and × take taps (the card sits over the field) */
 .trinf{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:5px}
 .trinf em,.trinf .st i{font-style:normal;color:var(--muted)} .trinf .st i{color:#cfd8e6} .trinf .st{flex:1 1 100%;color:#cfd8e6}
@@ -1168,7 +1168,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.33'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.34'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -13663,9 +13663,9 @@ const PALETTE = {
   purple: { name: 'Purple', main: '#a05cff', light: '#e4d2ff', hull: '#40236b', glow: '160,92,255', face: ['#bd8aff', '#8644e0', '#6430ad'] },
   pink: { name: 'Pink', main: '#ff38b4', light: '#ffcdea', hull: '#6e1a4d', glow: '255,56,180', face: ['#ff78cc', '#dc2896', '#a91d72'] },
   pearl: { name: 'Pearl', main: '#ece2d0', light: '#fffaf0', hull: '#6f6553', glow: '255,240,214', face: ['#f8f1e4', '#d2c4ab', '#a29275'], edgeC: 'rgba(44,38,29,0.85)' },
-  onyx: { name: 'Onyx', main: '#25252e', light: '#b6c1da', hull: '#0d0d13', glow: '176,194,232', face: ['#585b6d', '#2a2a34', '#15151c'] }, // v3.06 (batch 6l): graphite with steel trim (lighter solid edges, no bright outline)
-  // batch 9f: the factions' own colours (FAC_COLOR; the Axiarchs use Gold). mark: a clearer shade for tiny marks (minimap dots, readouts); rim: teamEdge's bone line; hit: what a hit unit flashes in (bone, as dark red barely lights up)
-  oath: { name: 'Oath red', main: '#9e1b24', light: '#f3e2c8', hull: '#3a0d12', glow: '222,78,78', face: ['#c23a40', '#8c1720', '#5c0f16'], core: '#f3e2c8', mark: '#cf2f38', rim: '#f3e2c8',
+  onyx: { name: 'Onyx', main: '#25252e', plate: '#5b6275', light: '#b6c1da', hull: '#0d0d13', glow: '176,194,232', face: ['#585b6d', '#2a2a34', '#15151c'] }, // v3.06 (batch 6l): graphite with steel trim (lighter solid edges, no bright outline)
+  // batch 9f: the factions' own colours (FAC_COLOR; the Axiarchs use Gold). mark: a clearer shade for tiny marks (minimap dots, readouts); rim: teamEdge's bone line; top: the lit upper edge of a unit's plates and badge: the fist badge's disc (v3.34: the campaign's dark red, #86232a; #9e1b24 before); hit: what a hit unit flashes in (bone, as dark red barely lights up)
+  oath: { name: 'Oath red', main: '#86232a', top: '#b64048', badge: '#9a2530', light: '#f3e2c8', hull: '#3a0d12', glow: '222,78,78', face: ['#b0383f', '#7c1f26', '#501318'], core: '#f3e2c8', mark: '#cf2f38', rim: '#f3e2c8',
     hit: { main: '#f3e2c8', light: '#fffaf0', hull: '#a07a68', glow: '243,226,200', face: ['#fff4e2', '#e2cfb2', '#b49c80'], core: '#fffaf0' } },
   thrum: { name: 'Thrum green', main: '#6cc414', light: '#e3ffb0', hull: '#23400a', glow: '132,214,40', face: ['#97e23c', '#5aa810', '#3c730c'], core: '#e3ffb0' },
 };
@@ -17240,7 +17240,7 @@ function drawQuill5(c, p, a, b) {
    beam point below sits on the SIM's own MUZ table (src/sim/trees-balance.js) where shots already start.
    Ground units are cached as poses (the sprite cache), as before; aircraft are cached too (step 4, at the end). */
 const GM = ['#6c7684', '#434b58', '#272d37'], GMD = '#161a21', SCORCH = 'rgba(20,16,12,0.55)', THR = '170,225,255', STEN = 'rgba(235,240,245,0.75)';
-const tgrad = (c, T, y0, y1) => lgrad(c, 0, y0, 0, y1, [T.light, T.main, T.hull]);   // a team armour panel, lit from above
+const tgrad = (c, T, y0, y1) => lgrad(c, 0, y0, 0, y1, [T.top || T.light, T.main, T.hull]);   // a team armour panel, lit from above (v3.34: Oath red's own lighter red on top, T.top)
 const ggrad = (c, y0, y1) => lgrad(c, 0, y0, 0, y1, GM);                               // gunmetal frame
 function fp(c, pts, fill, lw = 0.9) { c.fillStyle = fill; poly(c, pts); c.fill(); outline(c, lw); } // filled, outlined polygon
 function slit(c, T, x, y, w, h, a = 1) { // a glowing visor slit in the side's glow
@@ -17275,82 +17275,114 @@ function aLeg(c, T, hx, hy, st, L, w, near) {
   c.fillStyle = near ? GM[2] : GMD; rr(c, fx - w * 0.55, -2.2 - lift, w * 1.6, 2.2, 0.7); c.fill(); outline(c, 0.5);   // boot
 }
 
+/* ---------------- the Red Oath's look (v3.34) ----------------
+   As in the campaign's 3D scenes: black armour under team-coloured plates, thin bone-white trim, round dome helmets with a team band and a
+   pale-blue visor slit, big round shoulder plates with the fist badge. Black, bone and the visor are the same in every team colour; the
+   plates (and the badge's disc, in the team's dark shade) carry it. Flat and crisp, no glow. */
+const ROB = '#eadfc6', ROK = ['#484d57', '#272a31', '#14161b'], ROV = '#bfe6f5';
+const roT = T => T.plate || T.main; // Onyx's plates are a lighter steel, or black plates on a black body would vanish
+const kgrad = (c, y0, y1) => lgrad(c, 0, y0, 0, y1, ROK);
+function bone(c, pts, w = 0.9) { c.strokeStyle = ROB; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } // a line of bone trim
+function fistBadge(c, T, x, y, r) { // a round badge: the team's dark disc, a bone ring, a raised fist in bone
+  c.fillStyle = OUTL; c.beginPath(); c.arc(x, y, r + 0.5, 0, 7); c.fill();
+  c.fillStyle = ROB; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  c.fillStyle = T.badge || T.hull; c.beginPath(); c.arc(x, y, r * 0.8, 0, 7); c.fill();
+  const q = r * 0.2; c.fillStyle = ROB;
+  c.fillRect(x - q * 2, y - q * 2.2, q * 4, q * 2.5); c.fillRect(x - q * 1.8, y, q * 3.6, q * 1.5); c.fillRect(x - q * 1.3, y + q * 1.9, q * 2.6, q * 0.9); // the knuckles, the palm, the wrist
+  if (r > 2.5) { c.fillStyle = T.badge || T.hull; for (const k of [-1, 0, 1]) c.fillRect(x + k * q - q * 0.13, y - q * 2.3, q * 0.26, q * 1.5); c.fillRect(x - q * 0.9, y - q * 0.4, q * 2.9, q * 0.3); } // the fingers, where there is room for them
+}
+// the dome helmet, facing right: a black dome, a team band round it, the visor slit under the band, a team jaw guard, an ear disc
+function domeHelm(c, T, x, y, r) {
+  c.fillStyle = kgrad(c, y - r, y + r); c.beginPath(); c.moveTo(x - r * 0.96, y + r * 0.35); c.arc(x, y, r, Math.PI * 0.9, Math.PI * 2.02); c.lineTo(x + r * 0.92, y + r * 0.62); c.lineTo(x + r * 0.5, y + r * 0.95); c.lineTo(x - r * 0.62, y + r * 0.95); c.closePath(); c.fill(); outline(c, 0.8);
+  fp(c, [[x - r * 0.94, y - r * 0.4], [x + r * 0.84, y - r * 0.6], [x + r * 1.02, y - r * 0.1], [x - r * 1, y + r * 0.12]], roT(T), 0.4);      // the band
+  fp(c, [[x + r * 0.3, y + r * 0.42], [x + r * 1, y + r * 0.36], [x + r * 0.86, y + r * 0.72], [x + r * 0.46, y + r * 0.98]], roT(T), 0.4); // the jaw guard
+  c.fillStyle = '#0a0d12'; c.fillRect(x + r * 0.02, y - r * 0.12, r * 1.06, r * 0.5); c.fillStyle = ROV; c.fillRect(x + r * 0.12, y - r * 0.02, r * 0.94, r * 0.3); // the visor
+  c.fillStyle = ROK[0]; c.beginPath(); c.arc(x - r * 0.3, y + r * 0.2, r * 0.25, 0, 7); c.fill(); outline(c, 0.4);
+}
+// a big round shoulder plate: team-coloured, a bone band along its lower edge, the fist badge on it
+function roundPlate(c, T, x, y, r, badge) {
+  c.fillStyle = tgrad(c, T, y - r, y + r); c.beginPath(); c.arc(x, y, r, Math.PI * 0.94, Math.PI * 2.06); c.quadraticCurveTo(x + r * 0.9, y + r * 0.8, x + r * 0.2, y + r * 0.86); c.quadraticCurveTo(x - r * 0.95, y + r * 0.85, x - r * 0.98, y + r * 0.18); c.closePath(); c.fill(); outline(c, 0.9);
+  c.strokeStyle = ROB; c.lineWidth = Math.max(0.8, r * 0.17); c.beginPath(); c.moveTo(x - r * 0.86, y + r * 0.3); c.quadraticCurveTo(x - r * 0.6, y + r * 0.72, x + r * 0.16, y + r * 0.68); c.quadraticCurveTo(x + r * 0.72, y + r * 0.62, x + r * 0.88, y + r * 0.26); c.stroke();
+  if (badge) fistBadge(c, T, x + r * 0.06, y - r * 0.1, badge);
+}
+// a black armoured leg: aLeg's stride, a team greave with a bone edge, a black boot
+function kLeg(c, T, hx, hy, st, L, w, near) {
+  const fx = hx + st * L * 0.32, kx = hx + st * L * 0.12 + 1.4, ky = hy * 0.48, lift = Math.max(0, -st) * 1.2;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = OUTL; c.lineWidth = w + 1.4; c.beginPath(); c.moveTo(hx, hy); c.lineTo(kx, ky); c.lineTo(fx, -1.6 - lift); c.stroke();
+  c.strokeStyle = near ? ROK[1] : ROK[2]; c.lineWidth = w; c.stroke(); c.lineCap = 'butt';
+  c.strokeStyle = near ? roT(T) : T.hull; c.lineWidth = w * 0.8; c.beginPath(); c.moveTo(kx, ky + 0.2); c.lineTo(kx + (fx - kx) * 0.8, ky + (-2.4 - lift - ky) * 0.8); c.stroke(); // greave
+  if (near) bone(c, [[kx - w * 0.5, ky + 0.1], [kx + w * 0.55, ky - 0.2]], 0.8);
+  c.fillStyle = near ? ROK[0] : ROK[1]; rr(c, fx - w * 0.55, -2.2 - lift, w * 1.6, 2.2, 0.7); c.fill(); outline(c, 0.5); // boot
+}
+
 /* ---------------- infantry ---------------- */
-// Marine (rifle): powered armour, a big team pauldron, a backpack power unit, a gauss rifle; its tip at MUZ.rifle (10, −13)
+// Marine (rifle): the campaign's armoured soldier (v3.34), black under team plates; the dark rifle's tip at MUZ.rifle (10, −13)
 function dMarine(c, T, u) {
   const st = u.moving ? Math.sin((u.anim || 0) * 11) : 0, rk = (u.recoil || 0) * 1.5;
-  aLeg(c, T, -0.8, -9, -st, 9, 3, false);
-  // backpack power unit with a glowing cell and a vent
-  fp(c, [[-8.4, -20], [-4, -20.6], [-3.6, -10.5], [-8, -11]], ggrad(c, -21, -10), 0.8);
-  c.fillStyle = `rgba(${T.glow},0.9)`; c.fillRect(-7.4, -18, 1.4, 4.6); c.fillStyle = GMD; c.fillRect(-8.2, -12.6, 3.6, 1);
-  aLeg(c, T, 0.8, -9, st, 9, 3.2, true);
-  // torso: gunmetal waist, a big team chest plate
-  fp(c, [[-4.2, -9.8], [3.6, -9.8], [3.2, -12], [-4, -12]], GM[2], 0.7);
-  fp(c, [[-4.4, -11.5], [-4.6, -18.8], [-1.2, -20.4], [4.4, -19.4], [5, -14.4], [3.4, -11.5]], tgrad(c, T, -20.4, -11.5), 0.9);
-  c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-1.5, -19.6); c.lineTo(0.6, -12); c.stroke(); // plate seam
-  stencil(c, 1.6, -15.4, 2);
-  // helmet: an angular faceplate with a visor slit
-  fp(c, [[-3.4, -20.2], [-3.2, -24.4], [0.4, -25.8], [3.6, -24.6], [4.6, -21.6], [2.6, -20]], ggrad(c, -26, -20), 0.8);
-  fp(c, [[-3.2, -24.4], [0.4, -25.8], [3.6, -24.6], [2.8, -23.6], [-2.6, -23.4]], T.main, 0.5); // team crest band
-  slit(c, T, 0.8, -22.6, 3.4, 1.1);
-  // the gauss rifle: a long rail barrel with coil rings; stock against the shoulder
-  fp(c, [[-3.4 - rk, -14.6], [3 - rk, -14.6], [3 - rk, -12.1], [-3 - rk, -11.6]], ggrad(c, -15, -11.5), 0.6);
-  c.fillStyle = GM[0]; c.fillRect(2 - rk, -13.9, 8 - 0.0, 1.5); c.fillStyle = GMD; c.fillRect(2 - rk, -12.6, 7.6, 0.6);
-  coils(c, T, [4.4, 6.4, 8.4], -13.2, 2.6, rk);
-  // the near arm and pauldron
-  c.strokeStyle = OUTL; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-1.2, -17.6); c.lineTo(0.4, -13.4); c.lineTo(3 - rk, -13.2); c.stroke();
-  c.strokeStyle = GM[1]; c.lineWidth = 2; c.stroke(); c.lineCap = 'butt';
-  fp(c, [[-4.4, -16.6], [-4.8, -19.6], [-2.2, -21.2], [1.4, -20.4], [1.6, -17.8], [-1, -16]], tgrad(c, T, -21.2, -16), 0.8); // pauldron
-  rim(c, -3.6, -20.6, 0.6);
-  chips(c, [[-4.2, -17.4], [0.6, -20.1]]);
+  kLeg(c, T, -0.8, -9, -st, 9, 3, false);
+  // the air tank on his back, with bone bands
+  c.fillStyle = lgrad(c, -8.6, 0, -4.6, 0, GM); rr(c, -8.6, -19.4, 4.2, 9.4, 1.6); c.fill(); outline(c, 0.8);
+  c.fillStyle = ROB; c.fillRect(-8.3, -17.4, 3.4, 0.9); c.fillRect(-8.3, -12.8, 3.4, 0.9);
+  kLeg(c, T, 0.8, -9, st, 9, 3.2, true);
+  // the far shoulder plate, the black body, a team chest plate edged in bone, a team plate at the hip
+  c.fillStyle = T.hull; c.beginPath(); c.arc(4.2, -17.2, 2.4, 0, 7); c.fill(); outline(c, 0.7);
+  fp(c, [[-4.4, -9.2], [-4.8, -18.4], [-1.2, -20], [4, -19.2], [4.8, -14.4], [3.4, -9.2]], kgrad(c, -20, -9.2), 0.9);
+  fp(c, [[-1.6, -12.2], [-1.6, -18.9], [4, -18.9], [4.9, -14.6], [3.9, -12.2]], tgrad(c, T, -19, -12), 0.5);
+  bone(c, [[-1.4, -11.6], [4, -11.6]], 0.9);
+  fp(c, [[-1, -10.4], [2.6, -10.4], [2.2, -7], [-0.8, -7]], roT(T), 0.5);
+  domeHelm(c, T, 0.9, -22, 4.2);
+  // the dark rifle: a black body and barrel, a grey top edge, a short bone mark
+  fp(c, [[-3.4 - rk, -14.8], [4.6 - rk, -14.8], [4.6 - rk, -12.2], [1.6 - rk, -11.8], [0.8 - rk, -9.6], [-0.8 - rk, -9.8], [-0.4 - rk, -11.9], [-3 - rk, -11.4]], ROK[1], 0.7);
+  c.fillStyle = OUTL; c.fillRect(4 - rk, -14.3, 6.3, 2.5); c.fillStyle = ROK[1]; c.fillRect(4 - rk, -13.8, 5.9, 1.5);
+  c.fillStyle = GM[0]; c.fillRect(-1 - rk, -14.6, 9, 0.6); c.fillStyle = ROB; c.fillRect(5.4 - rk, -13.5, 1, 1);
+  // the near arm, then the big shoulder plate over it
+  c.strokeStyle = OUTL; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(-2, -16); c.lineTo(-0.6, -12.6); c.lineTo(3 - rk, -12.6); c.stroke();
+  c.strokeStyle = ROK[1]; c.lineWidth = 2.3; c.stroke(); c.strokeStyle = roT(T); c.lineWidth = 1.9; c.beginPath(); c.moveTo(0.1, -12.6); c.lineTo(1.9 - rk, -12.6); c.stroke(); c.lineCap = 'butt';
+  roundPlate(c, T, -2.6, -17, 4.1, 1.8);
 }
-// Heavy: a bulkier exosuit, a shoulder-mounted rocket rack (its mouths at MUZ.heavy (12, −27)), thick legs, a sealed helm
+// Heavy: the same armour, bulkier; a rocket launcher over his shoulder (its mouths at MUZ.heavy (12, −27)), thick legs
 function dHeavy5(c, T, u) {
   const st = u.moving ? Math.sin((u.anim || 0) * 8) * 1.1 : 0, rk = (u.recoil || 0) * 2;
-  aLeg(c, T, -1.6, -11, -st, 11, 4.4, false);
-  // the backpack reactor with twin exhausts
-  fp(c, [[-11, -26], [-5.6, -27], [-5, -13], [-10.4, -13.6]], ggrad(c, -27, -13), 0.9);
-  c.fillStyle = RUSTO; c.fillRect(-10.2, -24, 1.6, 6); c.fillStyle = `rgba(${T.glow},0.85)`; c.fillRect(-8.2, -23.6, 1.6, 7);
-  c.fillStyle = GMD; for (const x of [-10.6, -8.2]) c.fillRect(x, -28.6, 1.8, 2);
-  aLeg(c, T, 1.6, -11, st, 11, 4.8, true);
-  // torso: a broad team carapace
-  fp(c, [[-6.6, -11.2], [5.8, -11.2], [5.4, -14], [-6.4, -14]], GM[2], 0.8);
-  fp(c, [[-7, -13.4], [-7.6, -23], [-3, -25.8], [5.6, -24.6], [7.4, -18.6], [5.6, -13.4]], tgrad(c, T, -25.8, -13.4), 1);
-  c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(-2, -25); c.lineTo(-0.6, -13.6); c.moveTo(-6.8, -18.6); c.lineTo(7, -18.4); c.stroke();
-  scorch(c, 3.6, -16, 2, 1.2); stencil(c, -5.6, -16.4, 2);
-  // the shoulder rocket rack: a boxy launcher over the shoulders, three glowing tubes, its mouths at x 12, y −27
-  fp(c, [[-7.4 - rk, -31.6], [10.4 - rk, -31.6], [12 - rk, -30], [12 - rk, -25.2], [-7.4 - rk, -25.6]], ggrad(c, -31.6, -25.2), 0.9);
-  fp(c, [[-7.4 - rk, -31.6], [3.4 - rk, -31.6], [3.4 - rk, -29.6], [-7.4 - rk, -29.6]], T.main, 0.5);
-  c.fillStyle = GMD; for (const y of [-29.6, -27.8, -26.2]) c.fillRect(10.4 - rk, y - 0.5, 1.6, 1.1);
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},0.8)`; for (const y of [-29.6, -27.8, -26.2]) c.fillRect(11.2 - rk, y - 0.3, 0.6, 0.6); c.globalCompositeOperation = 'source-over';
-  c.fillStyle = HAZ; c.fillRect(6.4 - rk, -29.4, 1, 3.4);
-  // the helm: sealed, sunk forward between the shoulders under the rack, a wide visor
-  fp(c, [[1, -20.6], [1.4, -25], [6, -25.4], [8.2, -23.2], [7.8, -20.4]], ggrad(c, -25.4, -20.4), 0.8);
-  slit(c, T, 3.6, -23.6, 4, 1.2);
-  // the near arm with a forearm gun pod, and a big pauldron
-  c.strokeStyle = OUTL; c.lineWidth = 4.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-3, -21.6); c.lineTo(-0.6, -15.4); c.lineTo(4.4, -15.2); c.stroke();
-  c.strokeStyle = GM[1]; c.lineWidth = 3; c.stroke(); c.lineCap = 'butt';
-  fp(c, [[2.6, -16.8], [8.4, -16.8], [8.6, -14], [2.6, -13.6]], ggrad(c, -17, -13.5), 0.6);
-  fp(c, [[-8.6, -19], [-9, -23.8], [-4.6, -26.2], [0.6, -25.2], [0.8, -21.2], [-3.6, -18.6]], tgrad(c, T, -26.2, -18.6), 0.9); // pauldron
-  rim(c, -7.6, -24.6, -1.2); chips(c, [[-8.4, -20], [-1, -25.4], [6.4, -21]]);
+  kLeg(c, T, -1.6, -11, -st, 11, 4.4, false);
+  // twin air tanks on his back, with bone bands
+  for (const x of [-11, -8.2]) { c.fillStyle = lgrad(c, x, 0, x + 3.8, 0, GM); rr(c, x, -25, 3.8, 12, 1.5); c.fill(); outline(c, 0.8); c.fillStyle = ROB; c.fillRect(x + 0.4, -22.8, 3, 1); c.fillRect(x + 0.4, -16, 3, 1); }
+  kLeg(c, T, 1.6, -11, st, 11, 4.8, true);
+  // the far shoulder, the black body, a broad team chest plate edged in bone, a team plate at the hip
+  c.fillStyle = T.hull; c.beginPath(); c.arc(6.6, -19.4, 3.2, 0, 7); c.fill(); outline(c, 0.8);
+  fp(c, [[-6.8, -11.2], [-7.6, -22.6], [-3, -25], [5.4, -24], [7.4, -18.4], [5.6, -11.2]], kgrad(c, -25, -11.2), 1);
+  fp(c, [[-0.6, -14.4], [-0.6, -21.6], [6, -21.4], [7.2, -18], [6.2, -14.4]], tgrad(c, T, -22, -14), 0.7);
+  bone(c, [[-0.4, -13.5], [6.1, -13.5]], 1);
+  fp(c, [[-2, -12.2], [4, -12.2], [3.4, -8], [-1.6, -8]], roT(T), 0.6);
+  // the launcher: a black box with a team top and bone edges, three dark mouths at x 12, y −27
+  fp(c, [[-7.4 - rk, -31.6], [10.4 - rk, -31.6], [12 - rk, -30], [12 - rk, -25.2], [-7.4 - rk, -25.6]], kgrad(c, -31.6, -25.2), 0.9);
+  fp(c, [[-7.4 - rk, -31.6], [10.4 - rk, -31.6], [11.2 - rk, -30.8], [11.2 - rk, -29.3], [-7.4 - rk, -29.3]], roT(T), 0.5);
+  bone(c, [[-7 - rk, -28.8], [9.4 - rk, -28.8]], 0.8);
+  c.fillStyle = '#07080b'; for (const y of [-29.6, -27.8, -26.2]) c.fillRect(10 - rk, y - 0.6, 2, 1.2);
+  c.fillStyle = ROB; c.fillRect(8.4 - rk, -31.2, 0.9, 5.6);
+  domeHelm(c, T, 5, -22.4, 4.4);
+  // the near arm with its forearm guard, then the big shoulder plate over it
+  c.strokeStyle = OUTL; c.lineWidth = 4.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-3.4, -19.6); c.lineTo(-1, -14.8); c.lineTo(4.4, -15); c.stroke();
+  c.strokeStyle = ROK[1]; c.lineWidth = 3.3; c.stroke(); c.lineCap = 'butt';
+  fp(c, [[1.6, -17], [7.6, -17], [8, -13.4], [1.6, -13]], roT(T), 0.6); bone(c, [[7, -16.8], [7.2, -13.6]], 0.8);
+  roundPlate(c, T, -3.8, -20.4, 5.4, 2.7);
 }
-// Sniper: a lean scout in a stealth cloak, a single big optic, a very long gauss rifle (tip at MUZ.sniper (17, −14))
+// Sniper: a lean scout in a stealth cloak, the dome helmet, a very long gauss rifle (tip at MUZ.sniper (17, −14))
 function dSniper5(c, T, u) {
   const st = u.moving ? Math.sin((u.anim || 0) * 10) : 0, rk = (u.recoil || 0) * 2;
   aLeg(c, T, -1, -9, -st, 9, 2.4, false);
   // the stealth cloak: a long angular cape, team-dark with a light edge, a ragged hem
   c.fillStyle = lgrad(c, -10, -22, -2, -2, [T.hull, '#1b2129']);
   c.beginPath(); c.moveTo(-2.4, -21.4); c.lineTo(-9.4, -14); c.lineTo(-11.2, -3.6); c.lineTo(-9.4, -5.2); c.lineTo(-8, -2.8); c.lineTo(-6.4, -5.6); c.lineTo(-4.6, -3.4); c.lineTo(-2.4, -8.4); c.lineTo(1, -10); c.lineTo(1.4, -20); c.closePath(); c.fill(); outline(c, 0.8);
-  c.strokeStyle = `rgba(${T.glow},0.35)`; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-2.4, -21.4); c.lineTo(-9.4, -14); c.lineTo(-11.2, -3.6); c.stroke();
+  bone(c, [[-3, -20.6], [-9, -13.8], [-10.7, -4.4]], 0.8); // v3.34: the cape's edge in bone
   aLeg(c, T, 1, -9, st, 9, 2.6, true);
   // a slim armoured torso, team plate
   fp(c, [[-3, -9.6], [2.8, -9.6], [3.6, -18.4], [0.6, -20.4], [-3, -19.2]], tgrad(c, T, -20.4, -9.6), 0.8);
   c.fillStyle = GM[2]; c.fillRect(-3, -12.2, 6.2, 1.2);
-  // the head: a narrow helm with one big round optic and an antenna
-  fp(c, [[-2.6, -20], [-2.6, -24.6], [0.8, -26.2], [3.4, -24.4], [3.4, -20.6]], ggrad(c, -26.4, -20), 0.8);
-  c.strokeStyle = GM[0]; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-2, -25); c.lineTo(-4.6, -29.4); c.stroke();
-  c.fillStyle = '#0a0d12'; c.beginPath(); c.arc(2.4, -22.6, 1.9, 0, 7); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(${T.glow},1)`; c.beginPath(); c.arc(2.4, -22.6, 1.2, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  bone(c, [[-2.8, -12.7], [3.1, -12.7]], 0.7);
+  // the head: the dome helmet with its band and pale-blue visor (v3.34), and his antenna
+  c.strokeStyle = GM[0]; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-2, -24); c.lineTo(-4.6, -29.4); c.stroke();
+  domeHelm(c, T, 0.6, -22.6, 3.8);
   // the long gauss rifle: a thin rail with four coils, a scope, a bipod
   c.fillStyle = ggrad(c, -15.2, -12.8); rr(c, -6 - rk, -15.2, 23.2, 2, 0.6); c.fill(); outline(c, 0.6);
   fp(c, [[-7.4 - rk, -15.6], [-2 - rk, -15.4], [-2 - rk, -12.4], [-6.6 - rk, -12]], GM[1], 0.5); // stock
@@ -17359,6 +17391,7 @@ function dSniper5(c, T, u) {
   c.strokeStyle = GM[2]; c.lineWidth = 0.7; c.beginPath(); c.moveTo(11 - rk, -13.2); c.lineTo(13 - rk, -8.4); c.moveTo(11 - rk, -13.2); c.lineTo(9.4 - rk, -8.4); c.stroke(); // bipod
   c.strokeStyle = OUTL; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-0.4, -17.6); c.lineTo(1.6, -14.6); c.lineTo(4.6 - rk, -14.6); c.stroke(); c.strokeStyle = GM[1]; c.lineWidth = 1.6; c.stroke(); c.lineCap = 'butt';
   fp(c, [[-2.8, -17], [-3, -19.8], [-0.4, -21], [1.4, -19.6], [0.8, -17]], T.main, 0.6); // small pauldron
+  bone(c, [[-2.5, -17.5], [0.8, -17.5]], 0.8);
 }
 
 /* ---------------- vehicles and walkers ---------------- */
@@ -17383,8 +17416,8 @@ function dTank5(c, T, u) {
   c.save(); c.beginPath(); poly(c, [[16, -12.4], [23.6, -8.6], [21.4, -5], [15, -5.2]]); c.clip(); c.fillStyle = HAZ; c.fillRect(14, -13, 11, 9); c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.2;
   for (let i = -2; i < 4; i++) { c.beginPath(); c.moveTo(14 + i * 3, -4); c.lineTo(19 + i * 3, -13); c.stroke(); } c.restore();
   c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.6; c.beginPath(); for (const x of [-12, -1, 9]) { c.moveTo(x, -11.8); c.lineTo(x - 0.4, -5.2); } c.stroke();
-  rim(c, -21.6, -11.4, 15); stencil(c, -19, -9.4, 3); scorch(c, 4, -8, 3, 1.4); chips(c, [[-22, -10], [12, -12.2], [-6, -11.8]]);
-  c.fillStyle = '#5c6a76'; rr(c, -6, -10.6, 5, 3.6, 0.6); c.fill(); outline(c, 0.5); // a patched plate
+  bone(c, [[-21.9, -11], [15.6, -11.8]]); bone(c, [[-22.4, -5.9], [15, -5.9]], 0.7); stencil(c, -19, -9.2, 3); scorch(c, 6, -8, 2.6, 1.2); // v3.34: bone trim along the skirt
+  fistBadge(c, T, -6.4, -8.5, 2.9);
   // the gauss cannon: a long rail barrel with coil rings, a muzzle block at the tip
   c.fillStyle = ggrad(c, -19.8, -16.2); c.fillRect(6 - rk, -19.8, 19, 3.4); c.strokeStyle = OUTL; c.lineWidth = 0.8; c.strokeRect(6 - rk, -19.8, 19, 3.4);
   coils(c, T, [12, 15, 18], -18.1, 4.4, rk);
@@ -17392,7 +17425,7 @@ function dTank5(c, T, u) {
   // the turret: angular, a team top plate, a commander's sight with a visor slit
   fp(c, [[-12, -15.6], [-10, -22.4], [-3, -24.4], [8, -23.6], [11.4, -18], [9, -15.6]], ggrad(c, -24.4, -15.6), 1);
   fp(c, [[-10, -22.4], [-3, -24.4], [8, -23.6], [9.6, -20.6], [-10.6, -19.8]], tgrad(c, T, -24.4, -19.8), 0.8);
-  rim(c, -8, -23.6, 7);
+  bone(c, [[-10.3, -20.3], [9.2, -21]], 0.8);
   fp(c, [[0, -24], [1, -27], [6, -27], [6.6, -24]], GM[1], 0.6); slit(c, T, 3, -26, 3, 0.9);
   stencil(c, -7, -18.4, 3);
 }
@@ -17416,6 +17449,7 @@ function dArt5(c, T, u) {
   coils(c, T, [9, 13, 17, 21, 25], 0, 4.6, rk);
   fp(c, [[29.6 - rk, -2.8], [35 - rk, -2.4], [35 - rk, 2.4], [29.6 - rk, 2.8]], GM[2], 0.7);
   fp(c, [[-10, -5], [4, -5], [5, 5], [-9, 5]], tgrad(c, T, -5, 5), 0.9); // the team breech housing
+  bone(c, [[2.6, -4.6], [3.4, 4.6]], 0.9);
   c.restore();
   // a sensor dish on a mast, and a power cell
   c.strokeStyle = GM[0]; c.lineWidth = 0.9; c.beginPath(); c.moveTo(-15, -17); c.lineTo(-15, -26); c.stroke();
@@ -17427,7 +17461,7 @@ function dArt5(c, T, u) {
   fp(c, [[-12, -9.6], [-11, -17.2], [11, -17], [15.5, -12], [14.5, -9.6]], tgrad(c, T, -17.2, -9.6), 0.8);
   c.save(); c.beginPath(); c.rect(-20, -16, 7, 6.5); c.clip(); c.fillStyle = HAZ; c.fillRect(-20, -16, 7, 6.5); c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.4;
   for (let i = -3; i < 3; i++) { c.beginPath(); c.moveTo(-20 + i * 3.2, -9); c.lineTo(-14 + i * 3.2, -17); c.stroke(); } c.restore();
-  rim(c, -11, -17, 10); stencil(c, 2, -14, 3); scorch(c, -4, -12, 2.6, 1.2); chips(c, [[-11, -16.6], [14, -12.6]]);
+  bone(c, [[-10.8, -16.5], [10.8, -16.3], [14.8, -12]]); stencil(c, 2, -14, 3); fistBadge(c, T, -2, -13.8, 2.7); // v3.34
   fp(c, [[6, -18], [7, -24], [14.6, -24], [15.4, -18]], GM[2], 0.8); slit(c, T, 9.6, -22.4, 4.2, 1.4); // the cab
   leg(-17, -9, -1, true); leg(13, -9, 1, true);
 }
@@ -17455,7 +17489,7 @@ function dFlame5(c, T, u) {
   fp(c, [[-21, -7], [-20, -13], [14, -14.4], [22, -10.6], [20, -7]], ggrad(c, -14.4, -7), 1);
   fp(c, [[-19.6, -7.6], [-18.8, -12.4], [13, -13.4], [20.6, -10.2], [19, -7.6]], tgrad(c, T, -13.4, -7.6), 0.9);
   c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-6, -12.8); c.lineTo(-6.4, -7.8); c.moveTo(6, -13.2); c.lineTo(5.6, -7.8); c.stroke();
-  rim(c, -18.4, -12.2, 12.4); stencil(c, -16, -10, 3); scorch(c, 15, -10, 3, 1.4);
+  bone(c, [[-18.5, -11.9], [13, -12.9], [19.6, -10.2]], 0.9); stencil(c, -16, -10, 3); scorch(c, 15, -10, 2.4, 1.1); fistBadge(c, T, 0, -10.3, 2.6); // v3.34
   // a low cab with a visor slit, a short mast
   fp(c, [[-3, -13.6], [-2, -18.4], [7, -18.6], [9.4, -13.8]], ggrad(c, -18.6, -13.6), 0.8); slit(c, T, 2.4, -17, 4.6, 1.2);
   c.strokeStyle = GM[0]; c.lineWidth = 0.7; c.beginPath(); c.moveTo(-1, -18.4); c.lineTo(-2.4, -24); c.stroke();
@@ -17497,8 +17531,8 @@ function dTitan5(c, T, u) {
   fp(c, [[-14.4, -30], [-15.6, -37], [-11, -45.4], [4, -46], [5, -30]], tgrad(c, T, -46, -30), 0.9);
   fp(c, [[-13, -29.4], [12.6, -29.4], [9, -23], [-9, -23]], lgrad(c, 0, -29.4, 0, -23, [T.main, T.hull]), 0.8);
   c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(-5, -45.4); c.lineTo(-6, -30.4); c.stroke();
-  rim(c, -11, -46.4, 4); stencil(c, -11, -34, 4); scorch(c, -2, -38, 3.4, 1.6); chips(c, [[-15, -33], [3, -45.6], [11, -28]]);
-  c.fillStyle = '#5c6a76'; rr(c, -2.6, -43, 5, 4.4, 0.6); c.fill(); outline(c, 0.5); // a patched plate
+  bone(c, [[-10.6, -44.6], [3.9, -45.2]]); bone(c, [[-14, -30.8], [4.6, -30.8]], 1); bone(c, [[-12.4, -28.5], [12, -28.5]], 0.8); stencil(c, -9.6, -33.6, 4); // v3.34
+  fistBadge(c, T, -4, -39.2, 4.2);
   c.save(); c.beginPath(); c.rect(-15, -37, 4, 6); c.clip(); c.fillStyle = HAZ; c.fillRect(-15, -37, 4, 6); c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.2;
   for (let i = -3; i < 3; i++) { c.beginPath(); c.moveTo(-16 + i * 3, -30); c.lineTo(-10 + i * 3, -38); c.stroke(); } c.restore();
   // the cockpit: an armoured head with a visor slit, a sensor mast
@@ -22479,7 +22513,7 @@ function warpCard() {
   });
   return el;
 }
-function refreshWarpCard() { const el = $('cWarp'); if (el && game) el.querySelector('.cost').textContent = wpt ? 'Cancel' : game.sides[myS()].warp ? 'Moved · tap to set' : 'Base · tap to set'; }
+function refreshWarpCard() { const el = $('cWarp'); if (el && game) setText(el.querySelector('.cost'), wpt ? 'Cancel' : game.sides[myS()].warp ? 'Moved · tap to set' : 'Base · tap to set'); }
 function wptTap(x, y) {
   const w = toWorld(x, y), r = setWarp(game, myS(), w.x, w.y / DY);
   toast(r.msg, r.ok ? 'ok' : 'bad');
@@ -22502,7 +22536,16 @@ function costHTML(cost, res, pop) {
   if (pop) h += `<span><i class="dot p"></i>${fmtPop(pop)}</span>`;
   return h;
 }
-function setHTML(el, h) { if (el.innerHTML !== h) el.innerHTML = h; }
+/* v3.34: what a timer writes into a button (or anything a finger may be on) must leave it alone while nothing changed: iOS drops the tap when the
+   text under the finger is replaced, even by the same text. setText writes only a real change, and into the text node already there; setHTML
+   remembers what it wrote, as the browser may hand the same HTML back spelled differently. style.css: nothing inside a button takes the
+   touch itself, so a part that does change (a cost, a count) never takes the tap with it. tests/taps-ui.test.js */
+function setText(el, s) {
+  s = String(s); const t = el.firstChild;
+  if (t && t.nodeType === 3 && t === el.lastChild) { if (t.data !== s) t.data = s; } else if (t || s) { if (el.textContent !== s || t) el.textContent = s; }
+}
+function setHTML(el, h) { if (el._h === h && el.innerHTML === el._i) return; if (el.innerHTML !== h) el.innerHTML = h; el._h = h; el._i = el.innerHTML; }
+const setAria = (el, s) => { if (el.getAttribute('aria-label') !== s) el.setAttribute('aria-label', s); };
 
 const HQ_STATE = { shielded: 'Shielded', exposed: 'Exposed', destroyed: 'Destroyed' };
 /* v2.74: the Army tab (group and type chips, Hold / Attack / Retreat / Regroup, squads, rally flags, Send damaged home) is
@@ -22593,23 +22636,23 @@ function refreshAbil() {
     el.classList.toggle('src', !locked && cool && shared && s.abK === k);
     el.style.setProperty('--p', cool ? clamp(wait / total, 0, 1).toFixed(3) : 0);
     setHTML(el.querySelector('small'), locked ? (A.req === 'hq' ? `HQ T${A.reqTier}` : BDEF[A.req].name.split(' ').pop()) : cool ? fmtCd(wait) : `<span class="${poorC ? 'no' : ''}">${A.cost.c}</span>·<span class="${poorE ? 'no' : 'e'}">${A.cost.e}</span>`);
-    el.setAttribute('aria-label', `${A.name}: ${locked ? `needs ${A.reqTier ? 'your' : 'a'} ${abilReqText(A, s.faction)}` : cool ? `ready in ${Math.ceil(wait)} seconds${shared ? ` (shared cooldown from ${ABIL[s.abK].name})` : ''}` : `${A.cost.c} credits, ${A.cost.e} energy`}`);
+    setAria(el, `${A.name}: ${locked ? `needs ${A.reqTier ? 'your' : 'a'} ${abilReqText(A, s.faction)}` : cool ? `ready in ${Math.ceil(wait)} seconds${shared ? ` (shared cooldown from ${ABIL[s.abK].name})` : ''}` : `${A.cost.c} credits, ${A.cost.e} energy`}`);
   }
 }
 function refreshUI(force) {
   if (!game) return;
   const s = game.sides[myS()], inc = income(game, myS()), cap = popCap(game, myS()), used = popUsed(game, myS());
-  $('vC').textContent = Math.floor(s.res.c); $('rC').textContent = `+${inc.c.toFixed(0)}/s`;
-  $('vE').textContent = Math.floor(s.res.e); $('rE').textContent = `+${inc.e.toFixed(1)}/s`;
-  $('vP').textContent = `${fmtPop(used)}/${cap}`;
+  setText($('vC'), Math.floor(s.res.c)); setText($('rC'), `+${inc.c.toFixed(0)}/s`);
+  setText($('vE'), Math.floor(s.res.e)); setText($('rE'), `+${inc.e.toFixed(1)}/s`);
+  setText($('vP'), `${fmtPop(used)}/${cap}`);
   for (let k = 0; k < 1; k++) { // your HQ; the enemy's last-seen health is drawn on the minimap (v2.47)
     const st = hqStatus(game, myS(), myS()), el = $('hq' + k), fill = el.querySelector('.hb i'); // v2.93: the player's side
     el.className = 'hqr ' + st.state + (st.stale ? ' stale' : '');
     fill.style.width = (st.frac * 100).toFixed(1) + '%'; fill.style.background = hpColor(st.frac);
     const hn = (st.state === 'shielded') ? hqHolders(game, myS()) : null; // v2.93 (b6hq): how many buildings hold it up
-    el.querySelector('small').textContent = st.stale ? 'Last seen' : HQ_STATE[st.state] + (hn != null ? ` · ${hn}` : '');
-    { const b = el.querySelector('.hn'); if (b) b.textContent = hn != null ? String(hn) : ''; }
-    el.setAttribute('aria-label', `${k ? 'Enemy' : 'Your'} HQ: ${st.stale ? 'last seen with ' : ''}${Math.ceil(st.hp)} of ${Math.round(st.maxHp)} HP, ${HQ_STATE[st.state].toLowerCase()}`);
+    setText(el.querySelector('small'), st.stale ? 'Last seen' : HQ_STATE[st.state] + (hn != null ? ` · ${hn}` : ''));
+    { const b = el.querySelector('.hn'); if (b) setText(b, hn != null ? String(hn) : ''); }
+    setAria(el, `${k ? 'Enemy' : 'Your'} HQ: ${st.stale ? 'last seen with ' : ''}${Math.ceil(st.hp)} of ${Math.round(st.maxHp)} HP, ${HQ_STATE[st.state].toLowerCase()}`);
   }
   $('resP').classList.toggle('full', used >= cap);
   refreshCtl(); // v2.74: the left column and the command bar
@@ -22644,11 +22687,11 @@ function refreshUI(force) {
       html = locked ? `<span class="lock">${unitLockMsg(d)}</span>` : costHTML(tc, s.res, tp);
     }
     const costEl = el.querySelector('.cost');
-    if (force) costEl.innerHTML = html; else setHTML(costEl, html);
+    setHTML(costEl, html);
     el.classList.toggle('locked', !!locked); // always a boolean: toggle(name, undefined) flips the class
     el.classList.toggle('poor', !locked && !!poor);
     const be = el.querySelector('.badge');
-    if (be.textContent !== String(badge)) be.textContent = badge; be.classList.toggle('show', badge > 0);
+    if (be.textContent !== String(badge)) setText(be, badge); be.classList.toggle('show', badge > 0);
     el.querySelector('.bar i').style.width = (prog * 100).toFixed(1) + '%';
   }
   if (tab === 'train') refreshEchoCards(); // v2.34
@@ -22660,7 +22703,7 @@ function refreshUI(force) {
 function refreshOd() { // Overdrive (v2.32): shown while your Salvage Yard's production boost runs
   const s = game.sides[myS()], on = !game.over && overdrive(game, myS()), el = $('od');
   el.classList.toggle('hide', !on);
-  if (on) { const txt = `${Math.ceil(s.od - game.t)} s`; if ($('odT').textContent !== txt) $('odT').textContent = txt; el.setAttribute('aria-label', `Overdrive: production +${Math.round(YARD.od * 100)}% for ${txt}`); }
+  if (on) { const txt = `${Math.ceil(s.od - game.t)} s`; if ($('odT').textContent !== txt) setText($('odT'), txt); setAria(el, `Overdrive: production +${Math.round(YARD.od * 100)}% for ${txt}`); }
 }
 function refreshExt() {
   const t = game.t, el = $('ext');
@@ -23077,16 +23120,16 @@ function refreshPanel() {
     if (!game || (selPad >= FWD_SLOT ? fwdAt(game, selPad) || game.nodes[FWD_PADS[selPad - FWD_SLOT].node].owner !== myS() : selPad === SIG_SLOT ? sigOnPad(game, myS()) : game.sides[myS()].slots[selPad])) { closePanel(); return; }
     if (selPad >= FWD_SLOT) { // v2.65: a forward pad you hold
       const al = FWD_PADS[selPad - FWD_SLOT].allow.map(t => BD(pFac(), t).name).join(' or ');
-      $('bpName').textContent = 'Forward pad'; $('bpPad').textContent = al; setHTML($('bpPips'), '');
-      $('bpNow').textContent = `Build a ${al} here, out on the lane. You can build while you hold this pad's post.`; setHTML($('bpNext'), '');
-      $('bpUp').classList.add('hide'); $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); $('bpHp').textContent = '';
+      setText($('bpName'), 'Forward pad'); setText($('bpPad'), al); setHTML($('bpPips'), '');
+      setText($('bpNow'), `Build a ${al} here, out on the lane. You can build while you hold this pad's post.`); setHTML($('bpNext'), '');
+      $('bpUp').classList.add('hide'); $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); setText($('bpHp'), '');
       return;
     }
     const sp = selPad === SIG_SLOT; // v2.43: the signature pad
-    $('bpName').textContent = sp ? 'Signature pad' : 'Empty pad'; $('bpPad').textContent = sp ? `${BD(pFac(), 'sigA').name} or ${BD(pFac(), 'sigB').name}` : padLabel(null, selPad); setHTML($('bpPips'), '');
-    $('bpNow').textContent = sp ? 'Pick one of your two signature buildings (★ cards). One stands here at a time; sell it to build the other.' : 'Pick a building below to build it here.';
+    setText($('bpName'), sp ? 'Signature pad' : 'Empty pad'); setText($('bpPad'), sp ? `${BD(pFac(), 'sigA').name} or ${BD(pFac(), 'sigB').name}` : padLabel(null, selPad)); setHTML($('bpPips'), '');
+    setText($('bpNow'), sp ? 'Pick one of your two signature buildings (★ cards). One stands here at a time; sell it to build the other.' : 'Pick a building below to build it here.');
     setHTML($('bpNext'), '');
-    $('bpUp').classList.add('hide'); $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); $('bpHp').textContent = '';
+    $('bpUp').classList.add('hide'); $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); setText($('bpHp'), '');
     return;
   }
   $('bpUp').classList.remove('hide'); $('bpUp').classList.remove('arm');
@@ -23094,45 +23137,45 @@ function refreshPanel() {
   if (!game || sel.hp <= 0 || !game.ents.includes(sel)) { closePanel(); return; }
   const b = sel, d = bdOf(b), res = game.sides[myS()].res, up = $('bpUp'), sell = $('bpSell');
   if (b.type === 'exp7') { exStrPanel7g(b); return; } // v3.17 (b7g): an expansion structure
-  $('bpName').textContent = d.name; $('bpPad').textContent = padLabel(b);
+  setText($('bpName'), d.name); setText($('bpPad'), padLabel(b));
   if (d.noPad) { // a node bunker (v2.32): nothing to buy; it follows the Depot
     setHTML($('bpPips'), [1, 2, 3].map(i => `<i class="${i <= b.tier ? 'on' : ''}"></i>`).join(''));
-    $('bpHp').textContent = `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}`;
-    $('bpNow').textContent = `T${b.tier}: ${d.tiers[b.tier]}`;
+    setText($('bpHp'), `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}`);
+    setText($('bpNow'), `T${b.tier}: ${d.tiers[b.tier]}`);
     setHTML($('bpNext'), `<span>Free with your ${BD(pFac(), 'sigB').name}: its tier sets this one's; destroyed, it returns in ${BUNKER.rebuild} s while you hold the node</span>`);
     up.classList.add('hide'); sell.classList.add('hide'); $('bpRep').classList.add('hide'); return;
   }
   setHTML($('bpPips'), [1, 2, 3].map(i => `<i class="${i <= b.tier && b.built ? 'on' : ''}"></i>`).join(''));
-  $('bpHp').textContent = `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}` + (b.maxShp ? ` · ${Math.ceil(b.shp)} sh` : ''); // v2.25: Axiarch shields
+  setText($('bpHp'), `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}` + (b.maxShp ? ` · ${Math.ceil(b.shp)} sh` : '')); // v2.25: Axiarch shields
   const rep = $('bpRep'), hurt = b.built && b.hp < b.maxHp - 1;
   rep.classList.toggle('hide', !hurt);
   if (hurt) {
-    if (b.repair > 0 && repairCost(b) < 1) { rep.disabled = true; rep.textContent = 'Repairing…'; }
-    else { rep.disabled = false; rep.textContent = `Repair ${repairCost(b)}`; }
+    if (b.repair > 0 && repairCost(b) < 1) { rep.disabled = true; setText(rep, 'Repairing…'); }
+    else { rep.disabled = false; setText(rep, `Repair ${repairCost(b)}`); }
   }
   sell.classList.toggle('hide', b.type === 'hq');
   if (b.type !== 'hq') {
     const v = sellValue(b), armed = sellArm > performance.now();
     sell.classList.toggle('arm', armed);
-    sell.textContent = armed ? 'Tap to confirm' : `Sell +${v.c}` + (v.e ? ` / ${v.e}` : '');
+    setText(sell, armed ? 'Tap to confirm' : `Sell +${v.c}` + (v.e ? ` / ${v.e}` : ''));
   }
   if (!b.built) {
-    $('bpNow').textContent = `Under construction, ${Math.round(b.progress * 100)}%`;
+    setText($('bpNow'), `Under construction, ${Math.round(b.progress * 100)}%`);
     setHTML($('bpNext'), `<span>T1: ${d.tiers[1]}</span>`);
-    up.disabled = true; up.textContent = 'Building…'; up.classList.remove('poor');
+    up.disabled = true; setText(up, 'Building…'); up.classList.remove('poor');
     return;
   }
   if (prodLocked(b.fac, b.type)) { // Axiarch production stays T1 until its paths arrive (v2.25)
-    $('bpNow').textContent = `T1: ${d.tiers[1]}`; setHTML($('bpNext'), '');
-    up.disabled = true; up.textContent = d.lockMsg; up.classList.remove('poor'); up.classList.add('soon'); $('bp').classList.add('wide'); return;
+    setText($('bpNow'), `T1: ${d.tiers[1]}`); setHTML($('bpNext'), '');
+    up.disabled = true; setText(up, d.lockMsg); up.classList.remove('poor'); up.classList.add('soon'); $('bp').classList.add('wide'); return;
   }
   up.classList.remove('soon');
   const T = treeOf(b.fac, b.type), P = T && (b.path || b.upPath) ? T[b.path || b.upPath] : null, pick = T && b.tier === 1 && !b.upgrading;
   const tierTxt = (t, named) => P && t >= 2 ? (named ? `${P.name}: ` : '') + P.steps[t].short : d.tiers[t];
   $('bp').classList.toggle('wide', !!pick);
   $('bpPick').classList.toggle('hide', !pick);
-  $('bpNow').textContent = pick ? '' : `T${b.tier}: ${tierTxt(b.tier, true)}` + (b.type === 'hq' ? (b.shielded ? `. ${hqShieldTxt(game.rw)}${`: ${hqHoldersShown(game, b.side)} holding it up`}.` : '. Shield is down!') : '') 
-  if (b.tier >= 3) { setHTML($('bpNext'), '<span>Fully upgraded</span>'); up.disabled = true; up.textContent = 'Max tier'; up.classList.remove('poor'); return; }
+  setText($('bpNow'), pick ? '' : `T${b.tier}: ${tierTxt(b.tier, true)}` + (b.type === 'hq' ? (b.shielded ? `. ${hqShieldTxt(game.rw)}${`: ${hqHoldersShown(game, b.side)} holding it up`}.` : '. Shield is down!') : ''))
+  if (b.tier >= 3) { setHTML($('bpNext'), '<span>Fully upgraded</span>'); up.disabled = true; setText(up, 'Max tier'); up.classList.remove('poor'); return; }
   const nx = d.up[b.tier + 1];
   if (pick) { // the path picker: tap a path, then the Upgrade button confirms it
     for (const el of $('bpPick').children) {
@@ -23142,12 +23185,12 @@ function refreshPanel() {
     }
     setHTML($('bpNext'), '');
     const armed = bpPath && upArmed(b);
-    up.disabled = false; up.textContent = armed ? `Confirm · ${nx.c}/${nx.e}` : bpPath ? `Choose · ${nx.c}/${nx.e}` : 'Pick a path'; up.classList.toggle('poor', !armed && (!bpPath || res.c < nx.c || res.e < nx.e)); up.classList.toggle('arm', !!armed);
+    up.disabled = false; setText(up, armed ? `Confirm · ${nx.c}/${nx.e}` : bpPath ? `Choose · ${nx.c}/${nx.e}` : 'Pick a path'); up.classList.toggle('poor', !armed && (!bpPath || res.c < nx.c || res.e < nx.e)); up.classList.toggle('arm', !!armed);
     return;
   }
   setHTML($('bpNext'), `<span>Next T${b.tier + 1}: ${tierTxt(b.tier + 1)}</span>` + costHTML(nx, res) + `<span>${nx.time}s</span>`);
-  if (b.upgrading) { up.disabled = true; up.textContent = `Upgrading ${Math.round(b.upProg * 100)}%`; up.classList.remove('poor'); }
-  else { const armed = upArmed(b); up.disabled = false; up.textContent = armed ? 'Tap to confirm' : 'Upgrade'; up.classList.toggle('poor', !armed && (res.c < nx.c || res.e < nx.e)); up.classList.toggle('arm', armed); }
+  if (b.upgrading) { up.disabled = true; setText(up, `Upgrading ${Math.round(b.upProg * 100)}%`); up.classList.remove('poor'); }
+  else { const armed = upArmed(b); up.disabled = false; setText(up, armed ? 'Tap to confirm' : 'Upgrade'); up.classList.toggle('poor', !armed && (res.c < nx.c || res.e < nx.e)); up.classList.toggle('arm', armed); }
 }
 // The panel header's second line (v2.35): which pad the building stands on. Pads count 1-8 from the HQ outward (slot order)
 function padLabel(b, k) {
@@ -23620,37 +23663,37 @@ const exName7g = i => { const S = MAP.sites[i]; return S.kind === 'safe' ? 'High
 // refreshPanel for an expansion slot: the site (k 0) or one of its pads
 function exPanel7g() {
   const i = exSite7(selPad), j = exK7(selPad), me = myS(), b = exB7g(game, i), d = BD(pFac(), 'exp7');
-  const hide = () => { $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); $('bpHp').textContent = ''; setHTML($('bpPips'), ''); setHTML($('bpNext'), ''); };
+  const hide = () => { $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); setText($('bpHp'), ''); setHTML($('bpPips'), ''); setHTML($('bpNext'), ''); };
   if (j > 0) { // a pad
     if (!b || b.side !== me || !b.built || exAt7(game, selPad)) { closePanel(); return; }
-    $('bpName').textContent = 'Expansion pad'; $('bpPad').textContent = `${exName7g(i)}, pad ${j}`;
-    $('bpNow').textContent = 'Pick a building below to build it here. Units made here come out at the expansion. Signature buildings stay at home.';
+    setText($('bpName'), 'Expansion pad'); setText($('bpPad'), `${exName7g(i)}, pad ${j}`);
+    setText($('bpNow'), 'Pick a building below to build it here. Units made here come out at the expansion. Signature buildings stay at home.');
     $('bpUp').classList.add('hide'); hide(); return;
   }
   if (b) { closePanel(); return; }
   const c = expandCheck(game, me, i), mine = exPadsOf7(game, i).some(e => e.side === me), res = game.sides[me].res;
-  $('bpName').textContent = exName7g(i); $('bpPad').textContent = MAP.sites[i].kind === 'safe' ? 'High ground: never floods' : 'Low ground: floods late';
+  setText($('bpName'), exName7g(i)); setText($('bpPad'), MAP.sites[i].kind === 'safe' ? 'High ground: never floods' : 'Low ground: floods late');
   hide();
-  $('bpNow').textContent = `${mine ? 'Rebuild' : 'Build'} ${/^[AEIOU]/.test(d.name) ? 'an' : 'a'} ${d.name} here for 4 more building pads. You need a ground unit on the site and no enemy units there.` + (c.ok ? '' : ` ${c.msg}.`);
+  setText($('bpNow'), `${mine ? 'Rebuild' : 'Build'} ${/^[AEIOU]/.test(d.name) ? 'an' : 'a'} ${d.name} here for 4 more building pads. You need a ground unit on the site and no enemy units there.` + (c.ok ? '' : ` ${c.msg}.`));
   setHTML($('bpNext'), costHTML(d.cost, res) + `<span>${d.time}s</span>`);
   const up = $('bpUp'); up.classList.remove('hide', 'arm', 'soon'); up.disabled = false;
-  up.textContent = `${mine ? 'Rebuild' : 'Claim'} · ${d.cost.c}/${d.cost.e}`; up.classList.toggle('poor', !c.ok);
+  setText(up, `${mine ? 'Rebuild' : 'Claim'} · ${d.cost.c}/${d.cost.e}`); up.classList.toggle('poor', !c.ok);
 }
 // refreshPanel for the structure itself
 function exStrPanel7g(b) {
   const d = bdOf(b), me = myS(), f = facOf(game.sides[me].faction), up = $('bpUp');
-  $('bpName').textContent = d.name; $('bpPad').textContent = exName7g(b.ex7);
+  setText($('bpName'), d.name); setText($('bpPad'), exName7g(b.ex7));
   setHTML($('bpPips'), ''); $('bpSell').classList.add('hide');
-  $('bpHp').textContent = `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}` + (b.maxShp ? ` · ${Math.ceil(b.shp)} sh` : '');
+  setText($('bpHp'), `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}` + (b.maxShp ? ` · ${Math.ceil(b.shp)} sh` : ''));
   const rep = $('bpRep'), hurt = b.built && b.hp < b.maxHp - 1; rep.classList.toggle('hide', !hurt);
-  if (hurt) { if (b.repair > 0 && repairCost(b) < 1) { rep.disabled = true; rep.textContent = 'Repairing…'; } else { rep.disabled = false; rep.textContent = `Repair ${repairCost(b)}`; } }
+  if (hurt) { if (b.repair > 0 && repairCost(b) < 1) { rep.disabled = true; setText(rep, 'Repairing…'); } else { rep.disabled = false; setText(rep, `Repair ${repairCost(b)}`); } }
   const twist = f === 'lastfist' ? 'A Relay for drop pods.' : f === 'bloomhost' ? 'Spreads creep; a tunnel exit.' : `Shields near it recharge ${Math.round((B7G.ex.anchor - 1) * 100)}% faster; a power field.`;
-  $('bpNow').textContent = b.built ? `4 building pads. ${twist} If it falls, its buildings shut down until you rebuild it.` : `Under construction, ${Math.round(b.progress * 100)}%`;
+  setText($('bpNow'), b.built ? `4 building pads. ${twist} If it falls, its buildings shut down until you rebuild it.` : `Under construction, ${Math.round(b.progress * 100)}%`);
   setHTML($('bpNext'), '');
   if (f === 'axiarchs' || !b.built || b.side !== me) { up.classList.add('hide'); return; }
   const key = f === 'lastfist' ? 'rl7' : 'tr7', on = game.sides[me][key] === EXR7 + b.ex7;
   up.classList.remove('hide', 'poor', 'arm', 'soon'); up.disabled = false;
-  up.textContent = on ? (f === 'lastfist' ? 'Units: back to base' : 'Tunnel: back to the Ruinmaw') : (f === 'lastfist' ? 'Drop new units here' : 'Tunnel exits here');
+  setText(up, on ? (f === 'lastfist' ? 'Units: back to base' : 'Tunnel: back to the Ruinmaw') : (f === 'lastfist' ? 'Drop new units here' : 'Tunnel exits here'));
 }
 // the panel's main button on an expansion: claim, or the Relay (true: handled)
 function exUp7g() {
@@ -25062,7 +25105,7 @@ const TR_PRESETS = [ // one-tap enemy groups (red), every row at once in Compare
 ];
 const TR_WY = [-96, 44]; // the world rows a Compare strip shows (the lane's depth, the units standing on it)
 const TR_SIDE = ['Left', 'Right']; // v2.94 (batch 6d, Part C2): named like the start sides (Left, Right), whatever colours a row picks
-const trNewSet = () => ({ rows: 1, items: [], nid: 1, modes: ['attack', 'attack'], fight: true, ctl: false, seed: RANGE.seed, rw: [0, 1, 2].map(() => rwInit()) }); // rw (v2.82): each row's faction-rework switches
+const trNewSet = () => ({ rows: 1, items: [], nid: 1, modes: ['attack', 'attack'], fight: true, ctl: false, seed: RANGE.seed, tcA: 1, rw: [0, 1, 2].map(() => rwInit()) }); // rw (v2.82): each row's faction-rework switches
 const TR = { on: false, go: false, speed: 1, acc: 0, games: [], set: trNewSet(), tool: null, pick: { side: 0, fac: DEFAULT_FACTION, n: 5, all: false }, info: null, vfx: [], vfxCur: -1, home: null, clrArm: 0 };
 
 // The effects pools (render) belong to one game at a time: each row keeps its own and swaps them in to be drawn
@@ -25083,11 +25126,16 @@ function trVfxUse(k) {
 const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners'], ['b9b', 'Batch 9b AI'], ['fixTap', 'Tap-target fix'], ['b9c', 'Batch 9c balance'], ['b9d', 'Batch 9d'], ['b9e', 'Batch 9e balance']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
-// v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
+// v3.34: 'auto', the default: a side that placed Red Oath units first is in their own dark red, any other in Blue (left) or Red (right); where
+// the two would be too alike (both sides Red Oath, or Oath red against Red) the right side moves to another colour
+// v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys, 'random' or 'auto'). The
 // sides were named Blue and Red in the Test Range's texts until v2.94 (now Left and Right, TR_SIDE); Random rolls from the UI's own dice each time the rows are built
-function trTc(k) { const S = TR.set; if (!Array.isArray(S.tc)) S.tc = []; return S.tc[k] || (S.tc[k] = ['blue', 'red']); }
+function trTc(k) { const S = TR.set; if (!Array.isArray(S.tc)) S.tc = []; return S.tc[k] || (S.tc[k] = ['auto', 'auto']); }
+const trOath = (k, s) => { const it = TR.set.items.find(i => i.row === k && i.side === s && !(i.kind === 'u' && RBU.includes(i.type))); return !!it && !window.EE_FIXED_TEAMS && (it.kind === 'u' ? rangeFac(it.type) : it.fac) === 'lastfist'; }; // EE_FIXED_TEAMS: the test kit's Blue and Red
+const trAuto = (k, s, foe) => [...(trOath(k, s) ? ['oath'] : []), ...(s ? ['red', 'blue'] : ['blue', 'red']), 'gold', 'pearl'].find(c => !foe || palOk(c, foe));
 function trTcRoll(k) {
-  const [a0, b0] = trTc(k), a = PALETTE[a0] ? a0 : null, b = PALETTE[b0] ? b0 : null;
+  const [a0, b0] = trTc(k); let a = PALETTE[a0] ? a0 : null, b = PALETTE[b0] ? b0 : null;
+  if (a0 === 'auto') a = trAuto(k, 0, b); if (b0 === 'auto') b = trAuto(k, 1, a);
   if (a && b && palOk(a, b)) return [a, b];
   if (a) return palRoll(a); if (b) return palRoll(b).reverse();
   return palRoll(null);
@@ -25134,13 +25182,17 @@ function trPlace(rows, u, v, tool = TR.tool, side = TR.pick.side, n = TR.pick.n)
   for (const k of rows) {
     const g = TR.games[k];
     if (!set.items.some(i => i.row === k && i.side === side)) { g.sides[side].faction = facOf(tool.fac); g.sides[side].ab = newAb(0, facOf(tool.fac)); } // a side plays the faction of what is placed on it first
+    const first = trTc(k).includes('auto') && !set.items.some(i => i.row === k && i.side === side);
     if (tool.kind === 'u') for (const e of rangeUnits(g, side, tool.type, u, v, n)) { const it = { id: set.nid++, row: k, side, kind: 'u', type: tool.type, u: e.u, v: e.v }; e.trk = it.id; set.items.push(it); made++; }
     else { const b = rangeBuilding(g, side, tool.fac, tool.type, u, v), it = { id: set.nid++, row: k, side, kind: 'b', type: tool.type, fac: tool.fac, u, v }; b.trk = it.id; set.items.push(it); made++; }
+    if (first) { g.tc = trTcRoll(k); if (k === 0) setTeams(g.tc); } // v3.34: and may bring its own colour
     if (TR.go) rangeOrders(g, side);
   }
   return made;
 }
 const trFacName = k => k === 'rebels' ? 'Mars rebels' : factionShort(k); // v3.33: a choice of the Test Range only, not a faction
+// The colour a side's unit tiles and tool chip show: what the side will have once one is placed (v3.34)
+const trTeam = (s, fac) => { const o = TR.games[0] && TR.games[0].tc; return fac === 'lastfist' && !window.EE_FIXED_TEAMS && trTc(0)[s] === 'auto' && !TR.set.items.some(i => i.row === 0 && i.side === s) && o && palOk('oath', o[1 - s]) ? PALETTE.oath : o ? PALETTE[o[s]] : TEAM[s]; };
 const trPl = t => PLURAL[t] || UDEF[t].name + 's';
 const trName = t => t.kind === 'u' ? UDEF[t.type].name : BD(t.fac, t.type).name;
 const trRows = k => TR.pick.all ? TR.games.map((g, i) => i) : [k];
@@ -25279,8 +25331,8 @@ function trIcon(cvs, t, side) { // a unit or building as the game draws it, in t
   cvs.width = W * dpr; cvs.height = H * dpr;
   const c = cvs.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   try {
-    if (t.kind === 'b') { const d = BD(t.fac, t.type), s = Math.min(54 / (d.half * 3.6), 31 / (d.half * 2 + d.h + 4)); c.translate(W / 2, H - 1 - d.half * s); c.scale(s, s); drawBOf(t.fac)[t.type](c, TEAM[side], 1.2, null, 1); }
-    else fitUnitIcon(c, t.type, W, H, TEAM[side]); // v3.00 (batch 6j, A4): fitted like the Train cards
+    if (t.kind === 'b') { const d = BD(t.fac, t.type), s = Math.min(54 / (d.half * 3.6), 31 / (d.half * 2 + d.h + 4)); c.translate(W / 2, H - 1 - d.half * s); c.scale(s, s); drawBOf(t.fac)[t.type](c, trTeam(side, t.fac), 1.2, null, 1); }
+    else fitUnitIcon(c, t.type, W, H, trTeam(side, t.fac)); // v3.00 (batch 6j, A4): fitted like the Train cards
   } catch (e) {} // an icon is decoration: a draw function that wants more of a live unit just leaves it blank
 }
 function trSaved() { try { const o = JSON.parse(localStorage.getItem(TR_KEY) || 'null'); return o && Array.isArray(o.list) ? o.list.filter(x => x && typeof x.name === 'string' && x.set && Array.isArray(x.set.items)) : []; } catch (e) { return []; } }
@@ -25305,7 +25357,7 @@ function trSetup() {
       ${TR_RW.length ? `<span class="lbl trtop">Rework switches</span><div class="trrw trtop">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${TR_RW.map(([key, nm]) => trSeg(`trRw${k}${key}`, [[1, nm + ' on'], [0, 'off']], trRw(k)[key] ? 1 : 0)).join('')}</div>`).join('')}<small class="trn">Each row's switches for this batch's changes (off: the previous version)</small></div>` : ''}
       <span class="lbl">Extinction events</span><div class="trrow" id="trEv">${trSeg('trEm', ev7bMaps().map(k => [k, MAPS[k].display.name]), TR7B.map)}${trSeg('trEs', EV7B_AT, TR7B.at)}<button class="trq" id="trEgo">Watch the event</button><small class="trn">An AI match on that map (the factions placed for left and right), starting just before the stage picked, with row 1's switches</small></div>
       <span class="lbl">Stress test</span><div class="trrow"><button class="trq" id="trStress">Stress test</button><small class="trn">200 units (the three factions mixed) fight on Dust Basin for 30 s; then the average and worst frame rate show on screen</small></div>
-      <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Pairs too alike (and most reds with greens) are never used together: the other side is rolled again</small></div>
+      <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['auto', 'Auto'], ['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Auto: the Red Oath in its dark red, anyone else blue (left) or red (right). Pairs too alike (and most reds with greens) are never used together: the other side is rolled again</small></div>
       <span class="lbl">Setups</span><div class="trrow trsv"><input id="trNm" maxlength="24" placeholder="Name this setup" aria-label="Setup name"><button class="trq" id="trSv">Save</button>
         ${saved.map((x, i) => `<span class="trit"><button class="trq" data-load="${i}">${cxEsc(x.name)}</button><button class="trq trdel" data-del="${i}" aria-label="Delete ${cxEsc(x.name)}">×</button></span>`).join('')}<small class="trn">${saved.length}/${TR_MAX} saved on this device</small></div>
     </div>`);
@@ -25365,6 +25417,7 @@ function trLoad(x) {
   const ok = i => i && (i.kind === 'u' ? !!UDEF[i.type] : BDEFS[i.fac] && BD(i.fac, i.type)) && Number.isFinite(i.u) && Number.isFinite(i.v) && i.row >= 0 && i.row < 3 && (i.side === 0 || i.side === 1);
   TR.set = Object.assign(trNewSet(), s, { items: s.items.filter(ok), modes: Array.isArray(s.modes) ? s.modes.slice(0, 2) : ['attack', 'attack'] });
   TR.set.rw = [0, 1, 2].map(k => rwInit(Array.isArray(s.rw) && s.rw[k] && typeof s.rw[k] === 'object' ? s.rw[k] : undefined));
+  if (!s.tcA) TR.set.tc = (Array.isArray(s.tc) ? s.tc : []).map(t => Array.isArray(t) && !(t[0] === 'blue' && t[1] === 'red') ? t : ['auto', 'auto']); // v3.34: saved before Auto: Blue and Red was the default then
   TR.set.rows = clamp(TR.set.rows | 0, 1, 3); TR.set.items = TR.set.items.filter(i => i.row < TR.set.rows);
   TR.set.nid = Math.max(TR.set.nid | 0, ...TR.set.items.map(i => i.id + 1), 1);
   TR.go = false; trBuild(); hideOverlay(); toast(`Loaded ${x.name}: tap Start`, 'ok');
@@ -25372,14 +25425,17 @@ function trLoad(x) {
 
 // Top bar and bottom bar
 function trTopUI() {
-  const go = $('trGo'); go.textContent = TR.go ? 'Pause' : TR.games[0] && TR.games[0].t > 0 ? 'Resume' : 'Start'; go.classList.toggle('run', TR.go);
-  go.setAttribute('aria-label', TR.go ? 'Pause the fight' : 'Start the fight');
-  $('trSpd').textContent = TR.speed + '×';
+  const go = $('trGo'); setText(go, TR.go ? 'Pause' : TR.games[0] && TR.games[0].t > 0 ? 'Resume' : 'Start'); /* v3.34: only on a real change, or iOS drops the tap */ go.classList.toggle('run', TR.go);
+  setAria(go, TR.go ? 'Pause the fight' : 'Start the fight');
+  setText($('trSpd'), TR.speed + '×');
   setHTML($('trT'), TR.games[0] ? fmtTime(TR.games[0].t) : '0:00');
 }
+// v3.34: the sides' names and numbers in the colours their units wear (Oath red and Onyx in a lighter shade, to be read on the dark panel)
+const trInk = P => P === PALETTE.oath ? '#e0656c' : P === PALETTE.onyx ? P.light : P.mark || P.main;
+function trInks(el, tc) { const k = tc.join(); if (el._tk === k) return; el._tk = k; tc.forEach((c, s) => el.style.setProperty('--t' + s, trInk(PALETTE[c]))); }
 function trBarUI() {
   const t = TR.tool, s = TR.pick.side;
-  setHTML($('trTool'), t ? `<i style="background:${TEAM[s].main}"></i><span><b>${cxEsc(trName(t))}${t.kind === 'u' ? ` ×${TR.pick.n}` : ''}</b><small>${TR_SIDE[s]}: tap the field to place</small></span>` : '<span><b>Setup</b><small>pick what to place</small></span>');
+  setHTML($('trTool'), t ? `<i style="background:${trTeam(s, t.fac).main}"></i><span><b>${cxEsc(trName(t))}${t.kind === 'u' ? ` ×${TR.pick.n}` : ''}</b><small>${TR_SIDE[s]}: tap the field to place</small></span>` : '<span><b>Setup</b><small>pick what to place</small></span>');
   const man = TR.games[0] && TR.games[0].sides[0].manual;
   for (const [id, s2] of [['trBb', 0], ['trBr', 1]]) {
     const el = $(id); el.classList.toggle('you', s2 === 0 && !!man); el.classList.toggle('calm', s2 === 1 && !TR.set.fight);
@@ -25387,7 +25443,7 @@ function trBarUI() {
   }
 }
 function trUI() { // every UI refresh: the readouts, the clock, the info card, the army controls
-  trTopUI(); trInfoFill(false); refreshCtl();
+  trTopUI(); trInfoFill(false); refreshCtl(); if (TR.games[0]) trInks($('trBar'), TR.games[0].tc);
   const box = $('trRead'), n = TR.games.length;
   while (box.children.length < n) box.appendChild(document.createElement('div'));
   while (box.children.length > n) box.lastChild.remove();
@@ -25395,6 +25451,7 @@ function trUI() { // every UI refresh: the readouts, the clock, the info card, t
     const R = rangeRead(g), T = trView(k), el = box.children[k];
     const who = s => { const c = {}; for (const e of g.ents) if (e.side === s && e.hp > 0) { const nm = e.kind === 'u' ? UDEF[e.type].name : bdOf(e).name; c[nm] = (c[nm] || 0) + 1; } const a = Object.entries(c).sort((x, y) => y[1] - x[1]); return a.length ? a.slice(0, 2).map(([nm, m]) => `${cxEsc(nm)} ×${m}`).join(', ') + (a.length > 2 ? ' …' : '') : 'none'; };
     const w = R.wipe ? ` · <b class="w">${TR_SIDE[R.wipe.side]} wiped out at ${fmtTime(R.wipe.t)}</b>` : '';
+    trInks(el, g.tc);
     setHTML(el, `${n > 1 ? `<b>Row ${k + 1}</b> <i class="rw">${cxEsc(trRwTag(k))}</i> ` : TR_RW.every(([key]) => trRw(0)[key]) ? '' : `<i class="rw">${cxEsc(trRwTag(0))}</i> `}<span class="b">${who(0)}</span> vs <span class="r">${who(1)}</span> · damage <span class="b">${txN(Math.round(R.dmg[0]))}</span> / <span class="r">${txN(Math.round(R.dmg[1]))}</span> · kills <span class="b">${R.kills[0]}</span> / <span class="r">${R.kills[1]}</span>${w}`);
     el.style.left = (T.F.l + 6) + 'px'; el.style.top = (n > 1 ? T.y0 + 2 : T.y1 - 20) + 'px'; // one row: the bottom (toasts show at the top); Compare: each strip's top, above its units el.style.maxWidth = (T.F.r - T.F.l - 12) + 'px';
   });
@@ -25845,11 +25902,14 @@ function scrList(e, dx, dy) { // is the touch on something that scrolls that way
   return false;
 }
 if (document.documentElement.dataset.fix) {
-  let x0 = 0, y0 = 0, ok = null; // ok: decided once per touch, by its first move
+  let x0 = 0, y0 = 0, ok = null; // ok: decided once per touch, by its first move past 10 px
   document.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; ok = null; }, { capture: true, passive: true });
   document.addEventListener('touchmove', e => {
     if (e.touches.length > 1) return;
-    if (ok === null) ok = scrList(e.target, e.touches[0].clientX - x0, e.touches[0].clientY - y0);
+    if (ok === null) { // v3.34: a finger that has hardly moved is still a tap, and stopping its touchmove can cost it the click
+      const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0; if (Math.hypot(dx, dy) <= 10) return;
+      ok = scrList(e.target, dx, dy);
+    }
     if (!ok && e.cancelable) e.preventDefault();
   }, { capture: true, passive: false });
   window.addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); });

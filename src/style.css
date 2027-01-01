@@ -14,7 +14,7 @@
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%;background:var(--bg)}
 body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Rounded","SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
-button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;-webkit-appearance:none;appearance:none}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;-webkit-appearance:none;appearance:none} button *{pointer-events:none}
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* The battlefield fills the whole screen, including the strip behind the viewer's top bar */
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}
@@ -448,15 +448,15 @@ html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-beh
 #trTool small{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trseg{flex:0 0 auto;display:flex;align-items:stretch;gap:3px;padding:0 3px;border-radius:11px;background:rgba(0,0,0,.2)}
 .trseg>span{align-self:center;font-size:10.5px;font-weight:800;padding:0 3px}
-#trBb>span{color:var(--blue)} #trBr>span{color:var(--red)}
+#trBb>span{color:var(--t0,var(--blue))} #trBr>span{color:var(--t1,var(--red))}
 .trseg button{min-width:56px;padding:0 6px;border-radius:9px;border:1px solid var(--line);background:rgba(30,46,76,.6);font-weight:800;font-size:12.5px;color:var(--muted)}
 .trseg button.on{background:var(--panel3);color:var(--text);box-shadow:inset 0 0 0 1px rgba(57,200,255,.6)}
-#trBr button.on{box-shadow:inset 0 0 0 1px rgba(255,77,77,.7)}
+#trBb button.on{box-shadow:inset 0 0 0 1px var(--t0,rgba(57,200,255,.7))} #trBr button.on{box-shadow:inset 0 0 0 1px var(--t1,rgba(255,77,77,.7))}
 .trseg em{display:none;align-self:center;font-style:normal;font-size:11px;font-weight:800;color:var(--muted);padding:0 8px}
 .trseg.you button,.trseg.calm button{display:none} .trseg.you em,.trseg.calm em{display:block}
 .trange #trRead{display:block;position:fixed;inset:0;z-index:1;pointer-events:none}
 #trRead div{position:absolute;padding:2px 7px;border-radius:7px;background:rgba(6,10,20,.66);font-size:10.5px;line-height:1.35;color:#cfd8e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.trcmp #trRead div{font-size:9.5px;padding:1px 6px;line-height:1.3} #trRead .b{color:#7adcff;font-weight:700} #trRead .r{color:#ff8a8a;font-weight:700} #trRead .w{color:#ffe9a8} #trRead .rw{color:#d9c8ff;font-style:normal;font-weight:700} .trrw{display:flex;flex-direction:column;gap:5px}
+.trcmp #trRead div{font-size:9.5px;padding:1px 6px;line-height:1.3} #trRead .b{color:var(--t0,#7adcff);font-weight:700} #trRead .r{color:var(--t1,#ff8a8a);font-weight:700} #trRead .w{color:#ffe9a8} #trRead .rw{color:#d9c8ff;font-style:normal;font-weight:700} .trrw{display:flex;flex-direction:column;gap:5px}
 .trange #info{pointer-events:auto} /* its Remove button and × take taps (the card sits over the field) */
 .trinf{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:5px}
 .trinf em,.trinf .st i{font-style:normal;color:var(--muted)} .trinf .st i{color:#cfd8e6} .trinf .st{flex:1 1 100%;color:#cfd8e6}
