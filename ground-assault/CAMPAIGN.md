@@ -24,8 +24,8 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 - Movement is simple and natural. Fewer, better motions beat many stiff ones. If a motion looks stiff, choose an angle that hides it.
 - Flat, crisp, solid colours. No glow, blur or halos. Late-afternoon light with long, hard shadows.
 - Black bars at the top and bottom.
-- Sound: wind, engines, footsteps, rope, water. No music. Every sound but the voices is made in code.
-- Dialogue is a recorded voice and always a subtitle, inside the lower bar: the speaker's name, one line at a time, easy to read on a phone.
+- Sound: wind, engines, footsteps, rope, water. No music. Every sound is made in code.
+- Dialogue is a subtitle, never a spoken voice ("Voices" below): a line over a radio has a wordless radio sound, people face to face are silent. It stands inside the lower bar: the speaker's name, one line at a time, easy to read on a phone.
 - Mars, 2352: red desert almost everywhere. Green exists only where there is water.
 - The Red Oath's seal is its badge (`CUE[0]`, drawn from `OATH` in index.html): bone fist, ring, three thin arcs and a drop on dark red. `seal()` paints it on things, `sealRaw()` on buildings; small
   ones leave out the arcs.
@@ -105,7 +105,7 @@ The Red Oath sets out to crush a few farmers who have an ice drill of their own.
 |---|---|---|
 | 1 square, 16 s | 0 | Canaan in the morning, a chime and a flat loudspeaker voice (two lines; the last one runs on into shot 2): the statue, the poster (SERVE. BE WORTHY OF GRACE.), a line of 19 for the water (5 of them children), 5 Marines, rifles low. Closer, at 5.4 s: a child shows the card, an adult right behind |
 | 2 machines, 19.4 s | 16 | Crowe walks along the line, the crews stand up. Second cut (6 s): past the folded headquarters, which towers over him. Last cut (11.6 s): he stops at a loose strap; a soldier who stands with the crew from the first frame sees it, hurries over and pulls it tight (`XT`, `RUN`, `GO`, `LAST`) |
-| 3 dravec, 20 s | 35.4 | Dravec at the end of the line ("Same people who hit the clinic. A farm, two hours north."); the folded map; "Hands." at 10.5 s, just after his line (GA v0.40) |
+| 3 dravec, 20 s | 35.4 | Dravec at the end of the line ("Same people who hit the clinic. A farm, two hours north."); the folded map; "Hands." at 10.2 s, just after his line |
 | 4 rolling, 10 s | 55.4 | Crowe gets in, one second of stillness, then everything rolls at once |
 | 5 edge, 8 s | 65.4 | The green stops in one straight line |
 | 6 cab, 13.5 s | 73.4 | Petrov from the knees to the chin, his boot up on his other knee, the pale rag, the dried blood (4.5 s); "That old man."; Crowe looks out of his window |
@@ -158,21 +158,22 @@ The army sets up like a machine; the farmers scramble. 35.8 s, `campaign/m2h/her
 | The Red Oath | one color: dark red `#74202a`, with gray-black `#2a2c33` and `#3a3d45` and small yellow stripes `#f2c23a` |
 | The farm | many colors, none of them dark red: white and gray walls, brown wood `#8a6a48`, tan sandbags and tents, blue, orange and green pickups and tractors |
 
-## Voices (GA v0.40, RTS v3.42)
-Every spoken line of missions 1 and 2 is a recorded clip in `campaign/voice/`, made with the free Kokoro model (Apache 2.0; the model is never committed). The Loudspeaker is not recorded: it keeps its wordless horn. The owner chose the first seven voices by ear: don't change them. No voices made from oscillators.
+## Voices (GA v0.41, RTS v3.43)
+**Nobody speaks aloud. The owner does not want computer-made speech**: he listened to the recorded voices of GA v0.40 and had them taken out. Don't bring them back with other voices or settings. Every line is its subtitle, and stands as long as it did before the voices came. The Loudspeaker keeps its wordless horn.
 
-**To add a line**
-1. Write it where it is spoken: `lines` in a scene, `say(who, words, seconds, person)` in a mission (`person`: whoever stands somewhere, so that he gets quieter with the distance), `M2L` in src/ui/mission2.js.
-2. Add one entry to `tools/voices/lines.json`: `{"id":"m3-...","who":"Crowe","words":"..."}`, word for word as in the code. `"page":"rts"` for a line on the RTS page. The id starts with the mission (`m1-` is what the mission loads). A new speaker gets a row in `CAST` (tools/voices/make.py). "(radio)" in the speaker's name gives the radio sound. The other fields are explained at the top of make.py: `helmet`, `cast`, `say` (when the model reads a word wrong), `fit`, `cut`.
-   - A person's recording: put the file in `tools/voices/` and add `"file":"name.wav"`. It gets only the filters.
-3. `pip install kokoro-onnx soundfile`, ffmpeg, and into one folder outside the repo kokoro-v1.0.onnx and voices-v1.0.bin from github.com/thewh1teagle/kokoro-onnx (release model-files-v1.0). Then `python3 tools/voices/make.py --model <folder>`, then `npm run build`. It records only what is new or changed, deletes what nobody says any more and writes the tables of both pages (between the `<voices>` marks; never by hand).
-4. `python3 tools/voices/check.py` (loudness, silence; `--asr` what a speech recognizer hears), `node --test tests/voices.test.js` (words, times), `node dev/voicetest.js controls | pipeline | convoy | stitches | mission`.
+**The radio sound.** A line over a radio makes a short sound without a word in it, which tells the player that someone is talking; he reads what.
+- Which lines: a speaker marked "(radio)" in a scene or in mission 1 (Dunn at the start of the attack, Dravec's last line in "The Convoy"), and every line of mission 2's battle (`M2L`, `radio: 1` in src/ui/voice.js). A new line needs nothing more than that. People face to face make none.
+- `radioPcm(who, words, rate)` in `tools/voices/player.js` works it out: a buzz through two vowels that change with every syllable, squeezed, 450 to 2,600 Hz, static under it, a click before and a soft burst after. About one syllable of sound a syllable of the words, a small gap at a comma, a longer one at a full stop; the pitch falls at the end of a sentence and rises at the end of a question.
+- `RMEN`: each man's pitch, pace, how much of a syllable sounds, how uneven. Dravec, Petrov, Dunn, Soldier; anyone else gets the row ''. `RLOUD`: how loud (about 3 dB below the loudspeaker). Nothing else is lowered.
+- It is always over before its subtitle goes: tests/voices.test.js fails on a line that is too short for it. It follows Sound Effects and the mute; Pause holds it; skipping, leaving, dying and losing stop it.
 
-- A clip's name ends in a hash of all that makes it: a changed line has a new name, so no phone plays an old one, and the folder keeps its name.
-- **In a scene a clip must end before its subtitle does, and the subtitle before the next line** (the test checks it). Too long: move the line or the next by up to 0.6 s, then `fit` up to 1.08.
-- The player is `tools/voices/player.js`, copied into both pages (`VOX`): `load`, `play`, `hold` (Pause), `stop`. All other sounds and the music go through one gain (`DUCKB`; `SND.duck` on the RTS page) that drops by about a third while someone speaks; the voices go past it at the Sound Effects volume.
-- In the mission a subtitle stays at least as long as its clip, nobody starts while another one speaks, a voice ends with the one who speaks, and the old man's is cut off by the shot.
-- A clip that is missing or late (4 s at most) leaves the subtitle alone. The switch "Voices" is in both pages' Settings (`extinctionEvent.voices`). sw.js saves this folder's mp3 files as they are fetched: a scene or mission opened once speaks offline too.
+**The player** is `tools/voices/player.js` (`VOX`: `load`, `play`, `hold` (Pause), `stop`), shared by both pages: after a change run `python3 tools/voices/make.py --tables` and `npm run build`. Never change the text between the `<voices>` marks by hand.
+
+**If real people record lines one day**, everything for it is still there: put the file in `tools/voices/`, add `{"id":"m3-...","who":"Crowe","words":"...","file":"name.wav"}` to `tools/voices/lines.json` (words as in the code; `"page":"rts"` for the RTS page; the other fields are at the top of make.py), run `make.py` (ffmpeg, `pip install soundfile`), `npm run build`, `check.py`. A line with a clip plays it instead of the radio sound, with everything else a third lower; sw.js saves the clips for offline play. tests/voices.test.js must then allow them.
+
+Tests: `node --test tests/voices.test.js`, `node dev/voicetest.js convoy | mission | controls | settings`.
+
+`CMPT` in index.html: GA v0.40 let four subtitles of "The Convoy" stand longer for the clips. Its folder is locked, so the page sets their old times back before it plays the scene. If that folder is ever opened again, put the times into convoy.js and delete `CMPT` and `cmpTimes`.
 
 ## Changing a shot
 One line in `SHOTS`: `dur` (seconds), `lines` ([from, to, speaker, words]), `titles`, `snd` (wind, engine, pour, murmur: 0 to 1), and `cuts`, each with `at` (seconds into the shot) and

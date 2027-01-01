@@ -41,7 +41,7 @@ function audSet(patch) { // change settings (the Settings screen): save, apply, 
   if (AUD.off.join() !== offWas || AUD.shuffle !== shufWas) musicTracksChanged();
   musicTick();
 }
-function audReset() { VOX.set(true); audSet({ ...AUD_DEF, off: [] }); }
+function audReset() { audSet({ ...AUD_DEF, off: [] }); }
 
 /* ---------- Sound (Web Audio, generated in code; no files) ----------
    One AudioContext, a master gain and a compressor so big fights don't clip. Each sound is 2–5 short-lived nodes
@@ -52,7 +52,7 @@ function audReset() { VOX.set(true); audSet({ ...AUD_DEF, off: [] }); }
    tap, is suspended in the background and resumed on return (or on the next tap).
    v3.02: the graph is effects → master (0.7) → compressor → Sound Effects gain ─┐
                                     music decks → Music gain ─────────────────────┴→ duck → Master gain → speakers
-   v3.42: duck lowers all of it a little while a campaign voice speaks (src/ui/voice.js); the voices go past it, at the Sound Effects volume. */
+   v3.42: what is heard of the campaign's speakers (src/ui/voice.js) goes past duck, at the Sound Effects volume; only a recorded clip lowers the rest. */
 const SND = { ctx: null, master: null, out: null, sfxBus: null, musBus: null, duck: null, voxBus: null, noise: null, bufs: {}, gain: {}, tok: 4, tokT: 0, live_v: [], voices: 0, live: 0, per: {}, last: {}, rnd: mulberry(77), played: 0, dropped: 0 };
 const SND_MAX = 14, SND_ROOM = [[3, 8, 14], [6, 10, 14], [9, 12, 14]]; // room per priority, by effect quality level (low, medium, full)
 

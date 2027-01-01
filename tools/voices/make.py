@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Records the campaign's voices (see ground-assault/CAMPAIGN.md, "Voices").
 
+Since v3.43 no line has a clip and lines.json is empty: the owner does not want computer-made speech. This is kept for the day
+real people record lines ("file" below). --tables is still what copies player.js into both pages.
+
   python3 tools/voices/make.py --model <folder with kokoro-v1.0.onnx and voices-v1.0.bin>
 
 Reads lines.json, one entry a line:
@@ -104,7 +107,7 @@ def make(l, r, model, out):
 
 def table(L):
     row = lambda l: f"{json.dumps(l['who'] + '|' + l['words'], ensure_ascii=False)}:[{json.dumps(l['f'])},{l['s']}]"
-    return '{\n' + ',\n'.join(row(l) for l in L) + '}'
+    return '{\n' + ',\n'.join(row(l) for l in L) + '}' if L else '{}'
 
 
 def put(f, text):  # between the two marks

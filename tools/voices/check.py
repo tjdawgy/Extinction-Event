@@ -26,6 +26,8 @@ for l in json.loads((HERE / 'lines.json').read_text()):
     x = pcm(f)
     on = np.nonzero(np.abs(x) > .02)[0]
     L.append((l, float(re.findall(r'I:\s+(-?[\d.]+) LUFS', e)[-1]), on[0] / 16000, (len(x) - on[-1]) / 16000, f))
+if not L:
+    sys.exit('no clips: lines.json is empty')
 mid = float(np.median([a[1] for a in L]))
 for l, i, a, z, f in L:
     o = []

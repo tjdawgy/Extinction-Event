@@ -487,7 +487,7 @@ html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-beh
 .aset{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-top:4px}
 .aset .kicker{margin:2px 0 0}
 .acol{display:flex;flex-direction:column;gap:2px;min-width:0}
-.ashd{display:flex;align-items:center;gap:8px;min-height:30px}.ashd .lbl{color:var(--muted);font-size:13px}.ashd b{font-size:13px;font-variant-numeric:tabular-nums;min-width:36px}.ashd .seg{margin-left:auto}.ashd .vox42{margin-left:auto}.ashd .vox42+.seg{margin-left:0}.ashd .seg button{height:30px;min-width:44px}
+.ashd{display:flex;align-items:center;gap:8px;min-height:30px}.ashd .lbl{color:var(--muted);font-size:13px}.ashd b{font-size:13px;font-variant-numeric:tabular-nums;min-width:36px}.ashd .seg{margin-left:auto}.ashd .seg button{height:30px;min-width:44px}
 .asl{display:flex;flex-direction:column}
 .arng{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;touch-action:none}
 .arng::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--blue) var(--p),rgba(255,255,255,.12) var(--p))}

@@ -88,7 +88,7 @@ const m2Quiet = () => !!(game && game.m2 && game.m2.won); // no music from the l
 function m2Say(k) { const S = game.m2.said; if (S[k]) return; S[k] = 1; M2V.q.push(...M2L[k]); }
 function m2Talk(dt) { // one line at a time
   if (M2V.cur && (M2V.cd -= dt) <= 0) { M2V.cur = null; $('m2r').classList.add('hide'); M2V.cd = 0.35; return; }
-  if (!M2V.cur && (M2V.cd -= dt) <= 0 && M2V.q.length) { const [who, txt, s] = M2V.cur = M2V.q.shift(); M2V.cd = s; if (who) { M2V.cd = Math.max(s, VOX.play(`${who}|${txt}`) + 0.05); /* v3.42: its voice; the line stays at least as long */ setHTML($('m2r'), `<b>${who}:</b> ${txt}`); $('m2r').classList.remove('hide'); } }
+  if (!M2V.cur && (M2V.cd -= dt) <= 0 && M2V.q.length) { const [who, txt, s] = M2V.cur = M2V.q.shift(); M2V.cd = s; if (who) { M2V.cd = Math.max(s, VOX.play(`${who}|${txt}`) + 0.05); /* v3.43: its radio sound, always shorter than the line stands */ setHTML($('m2r'), `<b>${who}:</b> ${txt}`); $('m2r').classList.remove('hide'); } }
   $('m2r').classList.toggle('up', !!(aim || wpt) || !$('aim').classList.contains('hide'));
 }
 // Not in the middle of the push: none of it left, and nobody of his hit for 4 s

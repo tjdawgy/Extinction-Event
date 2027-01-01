@@ -40,10 +40,9 @@ const pickFaction = k => k === 'random' ? FACTION_KEYS[Math.floor(Math.random() 
    three volume sliders (applied while dragging), Music and Sound Effects On/Off, the battle playlist's order, a switch per
    battle song, Now Playing, Skip and Reset; every change is saved at once (AUD, audSet in the Sound section). Opening it
    mid-match leaves the paused match as it was; back returns to the menu it came from. */
-const VOX_SW = () => `<span class="lbl vox42">Voices</span><div class="seg" id="t_vox"><button data-v="1" class="${VOX.on() ? 'on' : ''}">On</button><button data-v="0" class="${VOX.on() ? '' : 'on'}">Off</button></div>`; // v3.42: the campaign's voices, at the free end of Master's row: a row of its own would not fit the smallest phones
 function showSettings(back) {
   const pct = v => Math.round(v * 100) + '%';
-  const slider = (k, name, tog) => `<div class="asl"><div class="ashd"><span class="lbl">${name}</span><b id="n_${k}">${pct(AUD[k])}</b>${tog ? `<div class="seg" id="t_${k}"><button data-v="1" class="${AUD[tog] ? 'on' : ''}">On</button><button data-v="0" class="${AUD[tog] ? '' : 'on'}">Off</button></div>` : k === 'master' ? VOX_SW() : ''}</div><input type="range" class="arng" id="s_${k}" min="0" max="100" step="1" value="${Math.round(AUD[k] * 100)}" aria-label="${name} volume" style="--p:${AUD[k] * 100}%"></div>`;
+  const slider = (k, name, tog) => `<div class="asl"><div class="ashd"><span class="lbl">${name}</span><b id="n_${k}">${pct(AUD[k])}</b>${tog ? `<div class="seg" id="t_${k}"><button data-v="1" class="${AUD[tog] ? 'on' : ''}">On</button><button data-v="0" class="${AUD[tog] ? '' : 'on'}">Off</button></div>` : ''}</div><input type="range" class="arng" id="s_${k}" min="0" max="100" step="1" value="${Math.round(AUD[k] * 100)}" aria-label="${name} volume" style="--p:${AUD[k] * 100}%"></div>`;
   const live = !musicMenu();
   overlay(`<div class="sethd"><h1>Settings</h1><div class="ashd fps7r"><span class="lbl">Show frame rate</span><div class="seg" id="t_fps"><button data-v="1" class="${FPS7.on ? 'on' : ''}">On</button><button data-v="0" class="${FPS7.on ? '' : 'on'}">Off</button></div></div><button class="ghost rst" id="bAudReset">Reset audio settings</button><button class="ghost" id="bSetBack">Back</button></div>
     <div class="aset">
@@ -65,7 +64,6 @@ function showSettings(back) {
     if (tog) for (const b of $('t_' + k).children) b.addEventListener('click', () => { audSet({ [tog]: b.dataset.v === '1' }); for (const x of $('t_' + k).children) x.classList.toggle('on', x === b); });
   }
   for (const b of $('t_order').children) b.addEventListener('click', () => { audSet({ shuffle: b.dataset.v === '1' }); for (const x of $('t_order').children) x.classList.toggle('on', x === b); });
-  for (const b of $('t_vox').children) b.addEventListener('click', () => { VOX.set(b.dataset.v === '1'); for (const x of $('t_vox').children) x.classList.toggle('on', x === b); }); // v3.42: the campaign's voices, on both pages
   for (const b of $('t_sharp').children) b.addEventListener('click', () => { sharpSet7(b.dataset.v); for (const x of $('t_sharp').children) x.classList.toggle('on', x === b); }); // v3.18 (batch 7h): Sharpness
   for (const b of $('t_fps').children) b.addEventListener('click', () => { fps7Set(b.dataset.v === '1'); for (const x of $('t_fps').children) x.classList.toggle('on', x === b); }); // v3.16 (b7f2): the frame-rate readout
   for (const b of $('trkList').children) b.addEventListener('click', () => {
