@@ -1,4 +1,4 @@
-// Solo Op campaign, mission 2 (campaign/m2f/, CAMPAIGN.md): what its scenes need beside the shared stage, cast and props of campaign/r10/, which are only used and never changed.
+// Solo Op campaign, mission 2 (campaign/m2g/, CAMPAIGN.md): what its scenes need beside the shared stage, cast and props of campaign/r10/, which are only used and never changed.
 // Made here: the grounds of this mission, people and vehicles in one draw each, dust on everybody but one, the light inside a cab, poses, more sounds.
 (()=>{
 const C=window.GACAMP=window.GACAMP||{scenes:{}};

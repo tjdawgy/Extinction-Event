@@ -1,15 +1,18 @@
-// Solo Op campaign, mission 2, "Keeping Order": its opening, "The Convoy". A huge, proud, well-run army sets out against a few farmers who dug a well; nobody says so.
-// The column stands along z at x = 0 and faces +z: the lead truck at 0, the next ones every 12.5 m behind it. Everything is worked out from the clock.
+// Solo Op campaign, mission 2, "Keeping Order": its opening, "The Convoy". A huge, proud, well-run army sets out against a few farmers who have an ice drill; nobody says so.
+// The column stands along z at x = 0 and faces +z: the lead truck at 0, the next ones every 12.5 m behind it; right behind the truck with the loose strap the headquarters, folded up (army.js, hq), with more room. Everything is worked out from the clock.
 (()=>{
 const C=window.GACAMP=window.GACAMP||{scenes:{}};
 const PI=Math.PI,CUR=PI/2,sm=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)},lp=(a,b,k)=>a+(b-a)*k;
-const GAP=12.5,LINE='CAKCWAGKCWAKGCWAKC',KIND={C:'truck',G:'cargo',K:'tank',A:'carrier',W:'walker'};
+// HQZ: where the headquarters' truck stands, HQX: how far it stands to the right of the line in the motor pool, so that there is a way past it; zOf(i): where vehicle i of LINE stands
+const GAP=12.5,HQZ=-93.5,HQX=1.1,zOf=i=>-GAP*i-(i>6?20.5:0),LINE='CAKCWAGKCWAKGCWAKC',KIND={C:'truck',G:'cargo',K:'tank',A:'carrier',W:'walker'};
 // shot 2: where Crowe walks (x, and z at the start of each cut), the truck with the loose strap
-const WX=-3.9,PACE=1.35,Z2=[-220,-127.5],LOOSE=6,ZT=-GAP*LOOSE,STRAP=ZT-2.35;
+const WX=-3.9,PACE=1.35,Z2=[-220,-103],LOOSE=6,ZT=-GAP*LOOSE,STRAP=ZT-2.35;
 // shot 2, last cut (GA v0.34): the soldier stands with the crew RUN metres from the strap, sees Crowe stop, and hurries over from second GO to GO+LAST; whatever comes after that is XT later than it was
 const XT=1.4,RUN=6.2,GO=1.7,LAST=2.5,ran=c=>{const e=Math.max(0,Math.min(LAST,c-GO)),v=RUN/(LAST-.45),b=Math.max(0,e-(LAST-.4));return e<.5?v*e*e:v*(e-.25)-v*b*b/.8};
 // shot 3: the two men stand on the line AX through MID
 const AX=[.925,0,.38],MID=[-3.7,0,12.0],HALF=.62,SIDE=[.38,0,-.925],at3=(a,b,y)=>[MID[0]+AX[0]*a+SIDE[0]*b,y,MID[2]+AX[2]*a+SIDE[2]*b];
+// (second cut: where the crew sits beside the headquarters, clear of its legs)
+const CREW=[1.2,2.9,6.9,8.9,11.6,13.9,19.3,21.4,24];
 const ROLL=5.5,DRIVE=9,EDGE=6.5,STOP7=3.1;
 // shot 7: where the three lie on the crest; what the field glasses are turned on, by the second of their cut (the valley's ground is at -42; +x is on the left)
 const LIE={crowe:[0,4.02],dunn:[1.16,3.92],petrova:[-1.16,3.96]},EYE=[0,1.0,5.0],LOW=-11,GL=8,
@@ -23,12 +26,12 @@ const SHOTS=[
   {at:Q2,cam:[[1.45,1.72,9.2],[-.55,1.22,2.6],60,[1.37,1.70,8.8],[-.60,1.20,2.6],60],ease:'lin'}]},
  {name:'machines',dur:19.4,lines:[[0,1.0,'Loudspeaker',CZ]],snd:{wind:.06,engine:u=>[u<6?.55:.72,.92+.03*Math.sin(u*2.1)]},cuts:[
   {at:0,cam:[[-13.2,8.2,-246],[-1.2,1.6,-196],50,[-13.2,8.2,-243],[-1.2,1.6,-193],50],ease:'lin'},
-  {at:6,ease:'lin',cam:[[0,0,0],[0,0,0],50],path:(k,u)=>[-5.9,1.95,Z2[1]+PACE*(u-6)-4.9],look:(k,u)=>[-2.7,2.0,Z2[1]+PACE*(u-6)+6]},
+  {at:6,ease:'lin',cam:[[0,0,0],[0,0,0],62],path:(k,u)=>[-8.6,1.5,Z2[1]+PACE*(u-6)-7.2],look:(k,u)=>[-2.2,3.05,Z2[1]+PACE*(u-6)+5]},
   {at:11.6,cam:[[-6.5,1.72,STRAP-4.7],[-2.15,1.66,STRAP+.55],43]}]},
  {name:'dravec',dur:20,snd:{wind:.10,engine:[.42,.9]},cuts:[
   {at:0,cam:[at3(.0,-6.4,1.50),at3(0,0,1.33),41]},
   {at:13.8,near:.1,cam:[at3(HALF+1.50,-2.25,1.86),at3(.02,-.16,1.47),48]}],
-  lines:[[1.1,4.9,'Dravec','Same people who hit the clinic. Pump station, two hours north.'],[5.5,6.7,'Crowe','How many?'],[7.1,9.7,'Dravec','Couple hundred, armed. They paint hands on everything.'],[10.2,11.2,'Crowe','Hands.'],[11.6,13.6,'Dravec','Some crowd on Earth does it.'],[17.0,18.8,'Dravec','Be back by dark.']]},
+  lines:[[1.1,4.9,'Dravec','Same people who hit the clinic. A farm, two hours north.'],[5.5,6.7,'Crowe','How many?'],[7.1,9.7,'Dravec','Couple hundred, armed. They paint hands on everything.'],[10.2,11.2,'Crowe','Hands.'],[11.6,13.6,'Dravec','Some crowd on Earth does it.'],[17.0,18.8,'Dravec','Be back by dark.']]},
  {name:'rolling',dur:10,snd:{wind:.06,engine:u=>u<ROLL?[.40,.9]:[lp(.5,1,sm(ROLL,ROLL+1.5,u)),.9+.55*sm(ROLL,ROLL+2.2,u)]},cuts:[
   {at:0,cam:[[-5.7,1.95,9.3],[-1.15,1.80,1.2],36]},
   {at:4.5,cam:[[-18.5,10.5,25],[-1.5,0,-34],58]}]},
@@ -38,7 +41,7 @@ const SHOTS=[
   {at:4.5,near:.04,cam:[[0,0,0],[0,0,0],72],path:(k,u)=>[.02,2.27,-.06+DRIVE*u],look:(k,u)=>[-.02,2.20,3+DRIVE*u]}],
   lines:[[5.6,6.9,'Dunn','That old man.']]},
  {name:'ridge',dur:26,snd:{wind:u=>u<4?.34:u<GL||u>=18?.55:.22,engine:u=>u<4?[lp(.6,.20,sm(1.5,3.6,u)),lp(1.1,.75,sm(.5,3.2,u))]:[.08,.75],pour:u=>u>21?.10*sm(21,25,u):0},cuts:[
-  {at:0,cam:[[43,-6.2,-51],[6,-5.0,-20],54]},
+  {at:0,cam:[[43,-6.2,-51],[2.4,-4.4,-20],60]},
   {at:4,ease:'lin',cam:[[2.95,3.25,-.55],[-.02,-.42,5.0],58,[2.90,3.20,-.42],[-.02,-.42,5.0],58]},
   {at:GL,near:1,cam:[[0,0,0],[0,0,0],8.6],path:()=>EYE,look:(k,u)=>{const w=u-GL,p=pan(w);return [p[0]+.10*Math.sin(w*1.9)+.05*Math.sin(w*4.3+1),p[1]+.07*Math.sin(w*2.6+2)+.03*Math.sin(w*5.7),p[2]]}},
   {at:18,wait:3.1,move:6.8,ease:'io',cam:[[0,0,0],[0,0,0],62],path:k=>[lp(2.90,-4,k),3.20+27.8*Math.pow(k,1.25),lp(-.42,15,k)],look:k=>[lp(-.02,-4,k),lp(-.42,-42,Math.pow(k,.8)),lp(5.0,123,Math.pow(k,.8))]}],
@@ -48,7 +51,7 @@ C.scenes.convoy={shots:SHOTS,*build(S){const {THREE,V,G,U,M}=S,K=C.m2kit(S),P=C.
  A.gnd=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000).rotateX(-CUR),M.gnd);S.scene.add(A.gnd);
  A.p={};for(const k of ['square','pool','edge','road','ridge']){A.p[k]=PL[k]();yield}
  // the column
- A.line=[];for(const c of LINE){A.line.push(AR.vehicle(KIND[c]));yield}A.lead=AR.lead();yield;
+ A.line=[];for(const c of LINE){A.line.push(AR.vehicle(KIND[c]));yield}A.lead=AR.lead();yield;A.hq=yield*AR.hq(S.scene);yield;
  const T=A.things=new THREE.Group();S.scene.add(T);const D=R.draw,pal=S.pal(0x8a6f4c,0x2a2c33,0x74202a,0xdccfae,{A:0,B:0x8a8f96}),thing=(f,ow=.004,mat=K.thing)=>{const m=K.mesh(S.geo(D(f),pal,ow),mat);T.add(m);return m},own=(f,p,ow,mat=K.clean)=>K.mesh(S.geo(D(f),p,ow),mat,null);
  // ---- people
  const crowe=A.crowe=K.person(R.crowe(),.55);yield;
@@ -142,7 +145,8 @@ at(S,a){const A=S.A,{K,R,crowe,dravec,dunn,petrova:pet,lead,line,p,marine,man}=A
  const cam=S.cam.position,sun={square:[-.62,.40,.68],machines:[-.66,.40,-.42],dravec:[-.70,.42,.34],rolling:[-.66,.42,.40],edge:[-.60,.46,-.45],cab:[.66,.50,.42],ridge:[-.72,.50,-.36]}[name];S.sun(...sun);
  // the column: where it is, whether the lead is the truck that can be looked into
  const open=name==='dravec'||name==='rolling'||name==='cab'||name==='ridge';let d=0,idle=1;if(name==='rolling')d=u<ROLL?0:.55*(u-ROLL)**2;else if(name==='edge')d=EDGE*u-9;else if(name==='cab')d=DRIVE*u;else if(name==='ridge')d=u<STOP7?-.5*2.0*(STOP7-u)**2:0;
- U.uRoll.value=d;const has=PLC!=='square';line.forEach((w,i)=>{w.g.visible=has&&(name!=='cab'||i>0&&i<3)&&!(open&&i===0);if(!w.g.visible)return;if(name==='ridge'){w.g.visible=a.n===0;if(a.n)return;w.g.position.set(26-GAP*i+d,LOW,-26);w.g.rotation.y=CUR}else{w.g.position.set(0,0,-GAP*i+d);w.g.rotation.y=0}w.fit(w.g.position.distanceTo(cam));if(w.step)w.step(d+(i%5)*0,t+i,i%2);else w.bob(t+i*1.7,d?1.6:1)});
+ U.uRoll.value=d;const has=PLC!=='square';line.forEach((w,i)=>{w.g.visible=has&&(name!=='cab'||i>0&&i<3)&&!(open&&i===0);if(!w.g.visible)return;if(name==='ridge'){w.g.visible=a.n===0;if(a.n)return;w.g.position.set(26+zOf(i)+d,LOW,-26);w.g.rotation.y=CUR}else{w.g.position.set(0,0,zOf(i)+d);w.g.rotation.y=0}w.fit(w.g.position.distanceTo(cam));if(w.step)w.step(d+(i%5)*0,t+i,i%2);else w.bob(t+i*1.7,d?1.6:1)});
+ {const q=A.hq,r=name==='ridge';q.g.visible=has&&name!=='cab'&&(!r||n===0);if(q.g.visible){q.grime(.5);q.pose();q.drive(d);if(r)q.g.position.set(26+HQZ+d,LOW,-26);else q.g.position.set(PLC==='pool'?HQX:0,0,HQZ+d);q.g.rotation.set(0,r?CUR:0,0);q.bob(t,d?1.6:1)}}
  lead.g.visible=has&&open;lead.seats.visible=lead.wheel.visible=true;if(lead.g.visible){if(name==='ridge'){lead.g.visible=n===0;lead.g.position.set(26+d,LOW,-26);lead.g.rotation.y=CUR}else{lead.g.position.set(0,0,d);lead.g.rotation.y=0}lead.back.visible=!(name==='cab'&&n===1);lead.bob(t,d?1.5:1);lead.wheel.rotation.z=name==='cab'?.05*Math.sin(u*1.3)+.03*Math.sin(u*2.9):0;lead.door(0)}
  for(const f of A.fists)f[1].visible=name==='cab';
  const breathe=(r,f=0,k=1)=>{const q=Math.sin(t*1.5+f);r.back(.02+.012*q*k,0,0);return q},stand=(r,x,z,yaw,o={})=>{K.put(r,x,0,z,yaw);r.stand();breathe(r,x+z);r.back(o.tip||.015+.010*Math.sin(t*1.5+x),o.turn||0,0);r.head(o.nod||0,o.look||0,0);return r};
@@ -180,7 +184,7 @@ at(S,a){const A=S.A,{K,R,crowe,dravec,dunn,petrova:pet,lead,line,p,marine,man}=A
  if(name==='machines'){const crew=A.crew;let cz,walkD;const c=n===2?u-11.6:0;
   if(n<2){cz=Z2[n]+PACE*(u-(n?6:0));K.put(crowe,WX,0,cz,0);crowe.walk(cz+300,{step:.70});if(n)step(q=>Math.floor((Z2[1]+PACE*(q-6)+300)/.70+.02),'step',.55);else step(q=>Math.floor((Z2[0]+PACE*q+300)/.70+.02),'step',.22);capes(.45)}
   // crews: sit on their crates, stand up as he comes near
-  crew.forEach((r,i)=>{const s=A.seats[i],z=(n===0?Z2[0]+1:n===1?Z2[1]-1.6:STRAP+6.5)+[1.2,3.3,6.1,8.3,11.6,13.9,17.5,19.8,24][i]*(n===0?1.5:1),x=-2.08-(i%2)*.10;if(n===2&&i>2)return;s.visible=true;s.position.set(x+.16,0,z);s.rotation.y=CUR+.1*(i%3-1);const up=n===2?1:sm(5.2,3.1,0)+0||sm(-4.3,-2.5,-(z-cz))*1,k=n===2?0:sm(4.3,2.5,z-cz>0?z-cz:0)||0,q=n===2?1:1-sm(2.4,4.2,z-cz);
+  crew.forEach((r,i)=>{const s=A.seats[i],z=(n===0?Z2[0]+1:n===1?Z2[1]-1.6:STRAP+6.5)+(n===1?CREW:[1.2,3.3,6.1,8.3,11.6,13.9,17.5,19.8,24])[i]*(n===0?1.5:1),x=-2.08-(i%2)*.10-(n===1?.36:0);if(n===2&&i>2)return;s.visible=true;s.position.set(x+.16,0,z);s.rotation.y=CUR+.1*(i%3-1);const up=n===2?1:sm(5.2,3.1,0)+0||sm(-4.3,-2.5,-(z-cz))*1,k=n===2?0:sm(4.3,2.5,z-cz>0?z-cz:0)||0,q=n===2?1:1-sm(2.4,4.2,z-cz);
    K.put(r,lp(x+.10,x-.30,q),0,z,-CUR);K.blend(r,()=>{K.sit(r,.50,.42,{lean:.34+.05*Math.sin(t*.7+i*2),nod:.12,look:.5*Math.sin(t*.4+i*2.2)});return r},()=>{r.stand();r.back(-.03,0,0);r.head(-.05,K.lp(0,.55*Math.max(-1,Math.min(1,(z-(cz==null?z:cz))/3)),1),0);for(const [e,s2] of [['L',1],['R',-1]])r.arm(e,[s2*.40,.93,.03],[s2*.4,0,-1]);return r},q);if(n===1&&i>0)for(const [x2,g] of [[.25,.5]])if(a.last<u&&a.last>6){const zo=Z2[1]+PACE*(a.last-6),q2=1-sm(2.4,4.2,z-zo);if(q2<x2&&q>=x2)S.snd.hit('cloth',1.2);if(q2<.9&&q>=.9)S.snd.hit('step',g)}});
   A.strap.g.visible=true;const slack=n===2?1-sm(3.15+XT,3.75+XT,c):1,W=V(-1.345,1.60,STRAP);A.tail.set(-1.40,1.02+.03*Math.sin(t*1.9),STRAP+.05*Math.sin(t*1.4));
   if(n===2){// he stops, looks; a soldier hurries in and pulls; he walks on
@@ -207,10 +211,10 @@ at(S,a){const A=S.A,{K,R,crowe,dravec,dunn,petrova:pet,lead,line,p,marine,man}=A
  if(name==='rolling'){const open1=.95/1.2,cl=sm(3.25,3.85,u);lead.door(open1*(1-cl*cl));if(u<1.35){const L1=1.55,L2=.95,dd=(L1+L2)*Math.min(1,u/1.35),f=dd/L1;const x=dd<L1?-2.72:-2.72+(dd-L1),z=dd<L1?2.85-dd:1.30;K.put(crowe,x,0,z,lp(PI,CUR,sm(.72,1.25,f)));crowe.walk(dd,{step:.68,arms:.5});capes(.3);step(q=>Math.floor(Math.min(q,1.34)/.36),'step',.6)}
   else{const k=sm(1.4,2.75,u),m=sm(1.4,2.1,u),g=crowe;const x=lp(lp(-1.77,-1.32,m),-.55,sm(1.95,2.75,u)),y=lp(0,.64,m)+.48*sm(1.95,2.6,u),z=lp(1.30,1.36,k);if(u<2.75){crowe.cape.g.visible=u<1.9;crowe.tail.g.visible=u<1.9;if(u<1.9)capes(.15);K.put(g,x,y,z,lp(CUR,0,sm(1.9,2.7,u)));K.blend(g,()=>{g.hips(0,-.06,0,[.1,0,0]);g.back(.18,0,0);g.head(-.1,0,0);g.foot('L',[.15,.12+.45*sm(1.4,1.65,u)*(1-m),.12],[.1,0,1]);g.foot('R',[-.15,.12,-.02],[-.1,0,1]);g.arm('R',[-.34,1.42,.34],[-.8,-.4,0],[0,0,0],{body:1});g.arm('L',[.32,1.35,.36],[.8,-.5,0],[0,0,0],{body:1});return g},()=>{K.sit(g,.475,.47,{arms:0});for(const [e,q] of [['L',1],['R',-1]])g.arm(e,[q*.225,.695,.33],[q,-.2,-.5],[-.45,0,0],{body:1});return g},sm(1.95,2.75,u))}
    else{const re=sm(2.85,3.2,u)*(1-sm(3.8,4.2,u));seatCrowe({tip:0});g.back(.02+.10*re,-.35*re,-.0);g.arm('R',K.l3([-.225,.695,.33],[-.50,.95,.44],re),[-1,-.3,-.4],[0,0,0],{body:1})}}
-  if(on(1.75))S.snd.hit('bigstep');if(on(2.65))S.snd.hit('creak',.7);if(on(3.82))S.snd.hit('door',1.5);if(on(ROLL))S.snd.hit('start');if(u>ROLL){A.dust.g.visible=true;A.dust.set(t,(b,i)=>{const e=b-(t-u);if(e<ROLL)return null;const j=i%15;return [(i%2?1.2:-1.2),0,-GAP*j+.55*(e-ROLL)**2-3.6]},{every:.045,life:4,size:[.25,1.7],rise:.5,wind:[-.3,0,-.3]});K.pale(A.dust)}
+  if(on(1.75))S.snd.hit('bigstep');if(on(2.65))S.snd.hit('creak',.7);if(on(3.82))S.snd.hit('door',1.5);if(on(ROLL))S.snd.hit('start');if(u>ROLL){A.dust.g.visible=true;A.dust.set(t,(b,i)=>{const e=b-(t-u);if(e<ROLL)return null;const j=i%15;return [(i%2?1.2:-1.2),0,zOf(j)+.55*(e-ROLL)**2-3.6]},{every:.045,life:4,size:[.25,1.7],rise:.5,wind:[-.3,0,-.3]});K.pale(A.dust)}
   step(q=>q>ROLL+1?Math.floor((q-ROLL-1)/.9):0,'bigstep',.5)}
  // ---- 5. the edge
- if(name==='edge'){A.dust.g.visible=true;A.dust.set(t,(b,i)=>{const e=b-(t-u),j=i%8,z=EDGE*e-9-GAP*j-3.6;return z>2?[(i%2?1.1:-1.1),0,z]:null},{every:.04,life:4.6,size:[.5,3.0],rise:1.0,wind:[.5,0,-.5]})}
+ if(name==='edge'){A.dust.g.visible=true;A.dust.set(t,(b,i)=>{const e=b-(t-u),j=i%8,z=EDGE*e-9+zOf(j)-3.6;return z>2?[(i%2?1.1:-1.1),0,z]:null},{every:.04,life:4.6,size:[.5,3.0],rise:1.0,wind:[.5,0,-.5]})}
  // ---- 6. in the truck
  if(name==='cab'){U.uIn.value=n?1:0;U.uShd.value.set(.66,.64,.70);U.uCab.value.copy(lead.g.position);const w=u-4.5,sway=.010*Math.sin(u*2.3),L0=lead;seatDunn();const gl=-.62*(sm(.7,1.15,w)-sm(5.3,6.0,w));dunn.back(.04,sway,sway);dunn.head(.02,gl,0);for(const [k,g,q] of A.fists)K.hold(dunn,k,g,q,[k==='L'?.7:-.7,-1,-.1]);
   L0.seats.visible=n===1;lead.wheel.visible=n===1;if(n===1)seatCrowe();else{dunn.g.visible=false;for(const f of A.fists)f[1].visible=false}const tu=sm(2.9,4.3,w);crowe.back(.02,-.10*tu+sway,sway);crowe.head(.02-.02*tu,-1.02*tu+.05*Math.sin(u*.7)*(1-tu),0);for(const [k,s] of [['L',1],['R',-1]])crowe.arm(k,[s*.225,.695,.33],[s,-.2,-.5],[-.45,0,0],{body:1});
@@ -222,7 +226,7 @@ at(S,a){const A=S.A,{K,R,crowe,dravec,dunn,petrova:pet,lead,line,p,marine,man}=A
  // ---- 7. the ridge
  const r7=name==='ridge';A.bino.visible=A.long.visible=A.lieC.g.visible=A.lieP.g.visible=r7&&(n===1||n===3);A.view.visible=r7&&n===2;A.cart.visible=r7&&n>0;if(U.uPl)U.uPl.value.w=r7&&n===0?LOW:0;
  if(r7){const q=p.ridge,c=u-GL;q.far.visible=n>0;if(on(1.3))S.snd.hit('brake');if(on(3.0))S.snd.hit('door',.4);if(on(15.65))S.snd.hit('radio');step(q=>q>21?Math.floor(q*1.6):0,'spray');
-  if(n===0){A.dust.g.visible=true;A.dust.set(t,(b,i)=>{const e=b-(t-u);if(e>2.6)return null;const j=i%12;return [26-GAP*j-.5*2*(STOP7-e)**2-3.6,LOW,-26+(i%2?1.2:-1.2)]},{every:.045,life:3.6,size:[.3,1.8],rise:.6,wind:[.5,0,-.4]})}
+  if(n===0){A.dust.g.visible=true;A.dust.set(t,(b,i)=>{const e=b-(t-u);if(e>2.6)return null;const j=i%12;return [26+zOf(j)-.5*2*(STOP7-e)**2-3.6,LOW,-26+(i%2?1.2:-1.2)]},{every:.045,life:3.6,size:[.3,1.8],rise:.6,wind:[.5,0,-.4]})}
   else{if(n!==2)q.spray(t);if(n===2)U.uSet.value=14.4;A.spark.begin();A.arcs.forEach((a,i)=>{const f=Math.floor(t*17+i*7),h=Math.abs(Math.sin(f*91.7+i*3)*43758.5)%1;if(h<.28)return;const z=.10+.16*h;A.spark.poly(a.x,a.y,a.z,8,j=>{const w=j*.785+h*3,l=z*(j%2?.34:1);return [Math.cos(w)*l,Math.sin(w)*l]},V(.86,.95,1),.25);for(let j=0;j<5;j++){const g=(t*2.3+j*.21+i*.4)%1,w=j*2.4+f*.01;A.spark.poly(a.x+Math.cos(w)*g*.6,a.y+.25*g-1.3*g*g,a.z+Math.sin(w)*g*.3,4,k=>[Math.cos(k*1.571)*.030,Math.sin(k*1.571)*.030],V(1,.72,.30),.2)}});A.spark.end()}
   // the three on the crest, side by side on their bellies
   if(n===1||n===3){const lay=(r,k,o)=>{K.put(r,LIE[k][0],0,LIE[k][1],o.yaw||0);K.prone(r,o);return r},br=.008*Math.sin(t*1.4),up=n===1?sm(.5,1.6,u-4):1-sm(.15,1.25,u-18),hs=sm(1.3,2.4,u-18)*(n===3?1:0);

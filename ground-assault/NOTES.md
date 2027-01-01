@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.38**
+Version: **GA v0.39**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -1628,6 +1628,7 @@ being prepared then). The lobby's step is dearer than in v0.28 because every arm
 After the last shot `msnG().sceneOver(name, then)` plays a scene over the mission (`cmpOpen(name, then, 1)`); the end card comes when it is over, skipped or could not be loaded. `quit` puts the camera's width back to 75.
 
 ## Version history
+- GA v0.39 — "The Convoy": the folded headquarters drives in the line, the biggest thing in it (shot 2, where Crowe walks past it, shots 3, 4, 5 and the ridge); the same truck as in "They're Here", its code now in `army.js`. Dravec says "A farm, two hours north."; the farmers have an ice drill. Files in `campaign/m2g/`.
 - GA v0.38 — Campaign: mission 2 can be played. Its battle is the RTS page's (docs/MISSION2.md there): Play shows the opening the first time, then posts `{ga:'battle',mode:'new'|'continue'}`; the scene's last picture stays (`cmpKeep`) until the RTS has faded this page away. Continue and Start over when `extinctionEvent.mission2` exists; a check mark from `ga-camp`'s `m2.done`. The scenes' files are unchanged.
 - GA v0.37 — "They're Here": new order (ridge, watch post, setting up, rally, face to face), and the army comes over the ridge at 21 km/h, heavy, in a 9 s shot. Files in `campaign/m2f/`.
 - GA v0.36 — "The Convoy", shot 1: the poster reads SERVE. BE WORTHY OF GRACE. Files in `campaign/m2e/`.

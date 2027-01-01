@@ -6,7 +6,7 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 ## Mission 1 is locked; each mission has its own folder (the rule since GA v0.32)
 - **Mission 1 is finished and locked**: "The Pipeline", "The Lunch", "The Clinic" (mission and map) and "Stitches". No file in `campaign/r10/` is changed, moved or renamed, and the folder keeps its name. Don't play, test, photograph or improve any of it.
 - Later missions may load the shared parts of r10 as they are (`stage.js`, `cast.js`, `props.js`). If one needs something new, it is written in the new mission's folder.
-- **Each mission gets its own folder with its own version name** (mission 2: `campaign/m2f/`; a changed file there means a new name, `m2g`, in `CMPC` in index.html and where `m2f/here` is loaded), so work on one never touches another.
+- **Each mission gets its own folder with its own version name** (mission 2: `campaign/m2g/`; a changed file there means a new name, `m2h`, in `CMPC` in index.html and where `m2g/here` is loaded), so work on one never touches another.
 
 ## The Campaign screen
 - The RTS main menu's Campaign button opens it, in the same frame as Solo Op (`gaOpen('campaign')` in src/ui/menus.js). A frame loaded early gets `{ga:'show', screen:'campaign'}`; without one the
@@ -98,23 +98,24 @@ In shot 1 the truck is drawn mirrored (`scale.x = -1`), so that its driver's sid
 
 Its only words are Gideon's. Crowe's face is never seen, and nobody calls the two anything but their names.
 
-## Mission 2, "Keeping Order": its opening, "The Convoy" (GA v0.35)
-The Red Oath sets out to crush a few farmers who dug their own well. Nobody says that. The feeling: a huge, proud, well-run army, far too big for the job. 112.9 s, opened with `cmpOpen('convoy')`; "They're Here" follows it without a break.
+## Mission 2, "Keeping Order": its opening, "The Convoy" (GA v0.39)
+The Red Oath sets out to crush a few farmers who have an ice drill of their own. Nobody says that. The feeling: a huge, proud, well-run army, far too big for the job. 112.9 s, opened with `cmpOpen('convoy')`; "They're Here" follows it without a break.
 
 | Shot | From | What |
 |---|---|---|
 | 1 square, 16 s | 0 | Canaan in the morning, a chime and a flat loudspeaker voice (two lines; the last one runs on into shot 2): the statue, the poster (SERVE. BE WORTHY OF GRACE.), a line of 19 for the water (5 of them children), 5 Marines, rifles low. Closer, at 5.4 s: a child shows the card, an adult right behind |
-| 2 machines, 19.4 s | 16 | Crowe walks along the line, the crews stand up. Last cut (11.6 s): he stops at a loose strap; a soldier who stands with the crew from the first frame sees it, hurries over and pulls it tight (`XT`, `RUN`, `GO`, `LAST`) |
-| 3 dravec, 20 s | 35.4 | Dravec at the end of the line; the folded map |
+| 2 machines, 19.4 s | 16 | Crowe walks along the line, the crews stand up. Second cut (6 s): past the folded headquarters, which towers over him. Last cut (11.6 s): he stops at a loose strap; a soldier who stands with the crew from the first frame sees it, hurries over and pulls it tight (`XT`, `RUN`, `GO`, `LAST`) |
+| 3 dravec, 20 s | 35.4 | Dravec at the end of the line ("Same people who hit the clinic. A farm, two hours north."); the folded map |
 | 4 rolling, 10 s | 55.4 | Crowe gets in, one second of stillness, then everything rolls at once |
 | 5 edge, 8 s | 65.4 | The green stops in one straight line |
 | 6 cab, 13.5 s | 73.4 | Petrova from the knees to the chin, her boot up on her other knee, the pale rag, the dried blood (4.5 s); "That old man."; Crowe looks out of his window |
 | 7 ridge, 26 s | 86.9 | The convoy stops below the crest (4 s); Crowe, Dunn and Petrova on their bellies on the edge (4 s); through his field glasses, the armed ones, then the families on the road (10 s); he lowers them, the camera rises (8 s); then "They're Here" |
 
 - **Colonel Dravec**: Line Marine helmet, Oathguard everything else; black, dark red, bone, red visor, the Oathguard's own shoulders (nothing added to them), short red cape. Always spotless, everyone else dusty. His helmet stays on.
-- Files, in `campaign/m2f/`, loaded after r10's stage, cast and props (`CMPC`; a name with a folder in it is loaded from there): `kit.js` (materials, dirt, seats, hands that hold, sounds), `army.js` (truck, cargo truck, carrier, tank,
-  walker and the lead truck with its cab and door, after the RTS's own art; a simpler one from 34 m), `places.js` (square, motor pool, edge, road, ridge and farm), `convoy.js` (the scene: `SHOTS` and what moves in each).
-- The convoy is `LINE` in convoy.js: one letter a vehicle, 18 of them, 3 walkers. At most 340,000 triangles a shot (most now: 330,916, shot 1).
+- Files, in `campaign/m2g/`, loaded after r10's stage, cast and props (`CMPC`; a name with a folder in it is loaded from there): `kit.js` (materials, dirt, seats, hands that hold, sounds), `army.js` (truck, cargo truck, carrier, tank,
+  walker and the lead truck with its cab and door, after the RTS's own art; a simpler one from 34 m; and the headquarters, `hq`), `places.js` (square, motor pool, edge, road, ridge and farm), `convoy.js` (the scene: `SHOTS` and what moves in each).
+- The convoy is `LINE` in convoy.js: one letter a vehicle, 18 of them, 3 walkers, and the headquarters. `zOf(i)` says where each stands. At most 340,000 triangles a shot (most now: 338,312, shot 3: next to nothing is left there).
+- **The headquarters, folded up as a truck** (`hq` in army.js, GA v0.39): one version for both scenes, 17 m long and 7.5 m high. `pose()` is folded; `pose(u, T2)` unfolds it in "They're Here". In the convoy it is the 8th in line, right behind the truck with the loose strap (`HQZ`; those behind it stand 20.5 m farther back), in the motor pool 1.1 m to the right (`HQX`), so that there is a way past it. `grime`: as dusty as the others in the convoy (.5), cleaner in "They're Here" (.20). On the ridge in "They're Here" it is in the middle of the line. `CREW`: where the crew sits beside it, clear of its legs.
 - **Sizes in the line.** Adults stand at their normal size (`K.person`), a Marine beside them only a little taller, as in mission 1. A child is never an adult made smaller: `K.child(R, clothes, height)` gives a big head, short arms and legs and narrow shoulders, 1.0 to 1.35 m.
 - Kids are seen from behind or the side, never their faces.
 - **The farm** (`ridge()` in places.js, its ground at -42, seen from the ridge with +x on the left): a couple hundred fighters' worth of it: 14 buildings, 12 tents, pickups, sandbags, 3 watch posts of scrap, two tractors (one gets plates welded on), fields all round. Poor and homemade, never military. The rebels' mark on the pump house: a rust-colored hand with one finger cut short.
@@ -123,7 +124,7 @@ The Red Oath sets out to crush a few farmers who dug their own well. Nobody says
 - Checks: `node dev/bodycheck.js convoy` (`SH=square,cab:4.5,machines:11.6-19.4` only those shots, a shot's first seconds, a part of a shot); `node dev/convoytest.js play | size | shots` (real time with Pause, Resume and Skip; 667x375 and triangles; `screenshots/scene-convoy-<shot>-<n>.png`).
 
 ## Mission 2, "They're Here" (GA v0.37)
-The army sets up like a machine; the farmers scramble. 35.8 s, `campaign/m2f/here.js`, loaded while "The Convoy" plays and joined to it by a clean cut. "Watch opening" plays both, Skip skips both. At its end: the Campaign screen, until the battle exists.
+The army sets up like a machine; the farmers scramble. 35.8 s, `campaign/m2g/here.js`, loaded while "The Convoy" plays and joined to it by a clean cut. "Watch opening" plays both, Skip skips both. At its end: the Campaign screen, until the battle exists.
 
 | Shot | What |
 |---|---|
@@ -134,7 +135,7 @@ The army sets up like a machine; the farmers scramble. 35.8 s, `campaign/m2f/her
 | 5 face, 6.6 s | The base stands finished, nothing of the army moves any more (in shot 4 too) and its dust has settled. From beside the sandbags back and up to the last picture, still for the last 1.4 s |
 
 - **The distance (the owner's rule):** at least 250 m of empty red desert between the army and the farm's green. No vehicle and no Marine goes past the base toward the farm: the army stops, sets up and waits. `DZ` moves the whole base, `RZ` the ridge behind it, `BASE` and `TAIL` say where each vehicle stands.
-- The headquarters copies the RTS's own building. Players see `hqBody5` (src/render/buildings-rework-5d.js); it replaced `hqBody` in buildings-lastfist.js.
+- The headquarters (`hq` in army.js; its place and times here) copies the RTS's own building. Players see `hqBody5` (src/render/buildings-rework-5d.js); it replaced `hqBody` in buildings-lastfist.js.
 - Checks: `SH=over,setup,post,rally,face node dev/bodycheck.js convoy`; `node dev/heretest.js` (real time from the last shot of "The Convoy", one Pause); `node dev/still.js convoy <prefix> face:6.4`. Most triangles: 327,140 (shot 5).
 
 ### The last picture: the battle map copies this

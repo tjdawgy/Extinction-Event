@@ -1,11 +1,11 @@
 // Mission 2's opening, "The Convoy" (GA v0.33), and only that. node dev/convoytest.js play: once in real time from the Campaign screen with one Pause and Resume, then opened again and skipped;
 // size: every line at 667x375, triangles of the shots in SH=a,b (every shot without it); shots [folder]: the pictures of SHOTS at 844x390, N=1,7 only those shots
 const K=require('./kit.js');const what=process.argv[2]||'play',OUT=process.argv[3]||__dirname+'/../screenshots';let bad=0;const ok=(c,m,x='')=>{console.log((c?'ok   ':'FAIL ')+m,x);if(!c)bad++};
-const SHOTS=[[3.6,'1'],[15.2,'1'],[16.5,'2'],[34.4,'3'],[40.4,'3'],[73.9,'6'],[75.5,'6'],[89.6,'7'],[93.3,'7'],[95.8,'7'],[99.6,'7'],[103,'7'],[111.9,'7']],SH=process.env.SH&&process.env.SH.split(','),ONE=process.env.N&&process.env.N.split(',');
+const SHOTS=[[3.6,'1'],[15.2,'1'],[16.5,'2'],[23.9,'2'],[32.6,'2'],[37.5,'3'],[40.4,'3'],[56.2,'4'],[64.3,'4'],[68.4,'5'],[72.9,'5'],[73.9,'6'],[75.5,'6'],[89.6,'7'],[93.3,'7'],[95.8,'7'],[99.6,'7'],[103,'7'],[111.9,'7']],SH=process.env.SH&&process.env.SH.split(','),ONE=process.env.N&&process.env.N.split(',');
 (async()=>{const b=await K.chromium.launch({args:['--autoplay-policy=no-user-gesture-required']}),sm=what==='size',{page,errs}=await K.open(b,sm?{w:667,h:375}:{dsf:what==='shots'?2:1});await page.evaluate(()=>GA.campShow());
  const ready=()=>page.waitForFunction(()=>GA.SCN&&GA.SCN.ready,null,{timeout:90000}),T=()=>page.evaluate(()=>GA.SCN&&GA.SCN.t);
  const camp=()=>page.evaluate(()=>!GA.SCN&&!document.getElementById('cmp')&&getComputedStyle(document.getElementById('camp')).display==='grid');
- const rows=await page.evaluate(()=>[...document.querySelectorAll('#cpL>div')].map(x=>x.textContent.trim()));ok(rows.length===13&&/^2Keeping Order/.test(rows[1])&&/Watch opening/.test(rows[1])&&/Battle coming next/.test(rows[1])&&rows.slice(2).join()===[...Array(11)].map((_,i)=>i+3+'Locked').join(),'the Campaign screen',rows.slice(0,3).join(' | '));
+ const rows=await page.evaluate(()=>[...document.querySelectorAll('#cpL>div')].map(x=>x.textContent.trim()));ok(rows.length===13&&/^2Keeping Order/.test(rows[1])&&/Watch opening/.test(rows[1])&&rows.slice(2).join()===[...Array(11)].map((_,i)=>i+3+'Locked').join(),'the Campaign screen',rows.slice(0,3).join(' | '));
  if(sm)await page.screenshot({path:(process.env.OUT||'/tmp')+'/campaign-667.png'});
  await page.tap('#cpW2');await ready();
  if(what==='play'){const sub=[],t=Date.now();let p=0;for(;;){const q=await T();if(q==null||q===false)break;const x=await page.evaluate(()=>{const e=document.querySelector('#cmp .sb');return e&&+e.style.opacity?e.textContent:''}).catch(()=>'');if(x&&x!==sub[sub.length-1])sub.push(x);
