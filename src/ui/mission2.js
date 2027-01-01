@@ -72,6 +72,7 @@ function m2Talk(dt) { // one line at a time
 // Every frame of a mission: the opening view, the lines, the end
 function m2Tick(real) {
   const g = game, m = g.m2; if (M2V.left) return;
+  if (M2V.intro && paused) return;
   if (M2V.intro) { // the wide view stands for M2V.hold s once the frame has gone, then moves to the base; the battle waits for it
     if (!GA.open) M2V.it += real;
     const k = clamp((M2V.it - M2V.hold) / M2V.move, 0, 1); introCamera(k); if (k > 0.75) document.body.classList.remove('m2in');

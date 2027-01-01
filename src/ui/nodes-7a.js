@@ -48,7 +48,9 @@ function showNode7(n) {
 // The capture and cache toasts (handleEvents): the type's name and what it gives
 function nodeToast7(e) {
   const me = e.side === myS(), nm = N7[e.t7].name;
+  if (game.m2 && !me) return; // v3.37: the rebels holding or losing their own fields is no news
   if (e.lost) toast(me ? `You lost a ${nm}` : `Enemy lost a ${nm}`, me ? 'warn' : 'ok');
+  else if (game.m2) toast(`Field taken: ${nm}`, 'ok');
   else toast(me ? `${nm} captured${e.t7 === 'ref' ? `: +${NODE_INC.c} credits, +${NODE_INC.e} energy per second` : ''}` : `Enemy captured a ${nm}`, me ? 'ok' : 'warn');
 }
 // The layout at the start of a match: one line per side's half of the map, from your side outward

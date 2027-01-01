@@ -140,7 +140,7 @@ const GA_HREF = 'ground-assault/'; // its start page, ground-assault/index.html 
    every music setting. Offline: sw.js serves the frame's page from its own cached copy (the "ga" lines).
    v3.30: the Campaign screen is a page of the same frame: gaOpen('campaign') uses the frame loaded early, or makes one with
    ?campaign. It posts {ga:'show', screen:'campaign'} and shows the frame only once that has answered {ga:'campaign'} (its Campaign
-   screen is up), so Solo Op's menu is never seen on the way.  Leaving either screen removes the frame, so the next one starts fresh.
+   screen is up), so Solo Op's menu is never seen on the way. Leaving either screen removes the frame, so the next one starts fresh.
    v3.36: a tap on Campaign or Solo Op shows a dark "Loading" page at once (gaLoad), until the frame can be shown. A frame that is still
    loading is never thrown away or started again: after GA_FRAME.wait the Loading page only gets a Back button (gaLate). {ga:'battle',
    mode}: the Campaign screen starts mission 2's battle, which is made ready behind the frame (m2Enter, src/ui/mission2.js; GA.battle). */

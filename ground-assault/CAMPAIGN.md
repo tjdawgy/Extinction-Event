@@ -11,7 +11,7 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 ## The Campaign screen
 - The RTS main menu's Campaign button opens it, in the same frame as Solo Op (`gaOpen('campaign')` in src/ui/menus.js). A frame loaded early gets `{ga:'show', screen:'campaign'}`; without one the
   frame is made with `?campaign`. Either way `campShow()` puts the screen up and the page answers `{ga:'campaign'}`; only then does the RTS show the frame, so Solo Op's menu is never seen first.
-- "Campaign 1: Mars": mission 1, "The Clinic", with Watch opening; mission 2, "Keeping Order", with Watch opening and "Battle coming next" where Play will be; missions 3 to 13 are locked rows with a number and "Locked", never a name. Back posts `{ga:'exit'}`: the RTS removes the frame,
+- "Campaign 1: Mars": mission 1, "The Clinic", with Watch opening; mission 2, "Keeping Order", with Play (the opening the first time, then its battle on the RTS page, GA v0.38), Continue and Start over while one is saved, Watch opening and a check mark when finished; missions 3 to 13 are locked rows with a number and "Locked", never a name. Back posts `{ga:'exit'}`: the RTS removes the frame,
   so Solo Op and Campaign always start fresh.
 - Behind it nothing of the game is drawn or built (`CMPS`, `frame()`). A scene that ends or is skipped returns here; one that could not be loaded says so here.
 - Title music: as with Solo Op, `match-start` when a scene opens, `match-end` when it is over.

@@ -2,6 +2,12 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## Campaign mission 2 and Classic's new look (v3.35 to v3.37): docs/MISSION2.md, every fingerprint as v3.34
+- The sensible bot wins 10 of 10 (target 6 to 9), in 11:22 to 11:42; the careless one 0 of 6. Both tuning rounds were used. First levers if it is too easy for people: `M2.raid.list`, `M2.pool`.
+- The push nearly always comes by the clock (10:00), not by the count.
+- Credits pile up late: the army limit, not money, holds the player back.
+- Not verified on a phone: the change from the scene to the battle (memory, speed), the sounds of the ending.
+
 ## The Mars rebels (v3.33): five units for campaign mission 2, no switch, every fingerprint as v3.32
 - In the Test Range only. Their numbers are starting numbers: one Test Range fight (10 Farmhands, 8 Riflemen, 3 Bottle Throwers, 2 Gun Trucks, 1 Tractor against 10 Marines, 2 Heavies, 1 Tank, both attacking) was won by the rebels; placement changes it. The next batch tunes them in the real battle.
 

@@ -1179,7 +1179,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.36'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.37'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -23453,7 +23453,9 @@ function showNode7(n) {
 // The capture and cache toasts (handleEvents): the type's name and what it gives
 function nodeToast7(e) {
   const me = e.side === myS(), nm = N7[e.t7].name;
+  if (game.m2 && !me) return; // v3.37: the rebels holding or losing their own fields is no news
   if (e.lost) toast(me ? `You lost a ${nm}` : `Enemy lost a ${nm}`, me ? 'warn' : 'ok');
+  else if (game.m2) toast(`Field taken: ${nm}`, 'ok');
   else toast(me ? `${nm} captured${e.t7 === 'ref' ? `: +${NODE_INC.c} credits, +${NODE_INC.e} energy per second` : ''}` : `Enemy captured a ${nm}`, me ? 'ok' : 'warn');
 }
 // The layout at the start of a match: one line per side's half of the map, from your side outward
@@ -24322,7 +24324,7 @@ const GA_HREF = 'ground-assault/'; // its start page, ground-assault/index.html 
    every music setting. Offline: sw.js serves the frame's page from its own cached copy (the "ga" lines).
    v3.30: the Campaign screen is a page of the same frame: gaOpen('campaign') uses the frame loaded early, or makes one with
    ?campaign. It posts {ga:'show', screen:'campaign'} and shows the frame only once that has answered {ga:'campaign'} (its Campaign
-   screen is up), so Solo Op's menu is never seen on the way.  Leaving either screen removes the frame, so the next one starts fresh.
+   screen is up), so Solo Op's menu is never seen on the way. Leaving either screen removes the frame, so the next one starts fresh.
    v3.36: a tap on Campaign or Solo Op shows a dark "Loading" page at once (gaLoad), until the frame can be shown. A frame that is still
    loading is never thrown away or started again: after GA_FRAME.wait the Loading page only gets a Back button (gaLate). {ga:'battle',
    mode}: the Campaign screen starts mission 2's battle, which is made ready behind the frame (m2Enter, src/ui/mission2.js; GA.battle). */
@@ -25417,6 +25419,7 @@ function m2Talk(dt) { // one line at a time
 // Every frame of a mission: the opening view, the lines, the end
 function m2Tick(real) {
   const g = game, m = g.m2; if (M2V.left) return;
+  if (M2V.intro && paused) return;
   if (M2V.intro) { // the wide view stands for M2V.hold s once the frame has gone, then moves to the base; the battle waits for it
     if (!GA.open) M2V.it += real;
     const k = clamp((M2V.it - M2V.hold) / M2V.move, 0, 1); introCamera(k); if (k > 0.75) document.body.classList.remove('m2in');
