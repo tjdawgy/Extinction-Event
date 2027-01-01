@@ -154,7 +154,7 @@ The army sets up like a machine; the farmers scramble. 30.4 s, `campaign/m2d/her
 | Ground | `#c1613b`, large flat darker patches `#a94f30`; near the horizon `#c9896e`; the road a pale `#cf8a62` with ruts `#9a4f35` |
 | Ridge, mesas | `#bc6a47`, `#93452f`; the mesas' shade `#9a5844` |
 | Fields | grass `#547b3a` and a lighter `#628f38`, plants `#3f6a31` |
-| The Red Oath | one color: dark red `#6b1a20`, with gray-black `#3a3c42` and small yellow stripes `#f2c23a` |
+| The Red Oath | one color: dark red `#74202a`, with gray-black `#2a2c33` and `#3a3d45` and small yellow stripes `#f2c23a` |
 | The farm | many colors, none of them dark red: white and gray walls, brown wood `#8a6a48`, tan sandbags and tents, blue, orange and green pickups and tractors |
 
 ## Changing a shot
