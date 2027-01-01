@@ -9,7 +9,7 @@ UNIT_TIPS.rbpost = ['Infantry in the open', 'Tanks, a group of Marines'];
 const M2_SAVE = 'extinctionEvent.mission2';
 const M2V = { intro: 0, it: 0, hold: 1, move: 1.7, fade: 800, q: [], cur: null, cd: 0, wt: 0, ct: 0, cam: null, left: false, amb: null, pre: false, bar: null };
 const M2L = { // word for word, each once: [speaker, line, seconds]; no speaker: nothing is said
-  tractor: [['Petrova', 'That\'s a tractor.', 3]],
+  tractor: [['Petrov', 'That\'s a tractor.', 3]],
   field: [['Soldier', 'They\'re growing tomatoes up here.', 3.2], ['Dunn', 'Any good?', 2], ['', '', 3], ['Soldier', 'Yeah.', 2.4]],
   drill: [['Soldier', 'That\'s a drill.', 2.8], ['Dunn', 'They found ice.', 3]],
   end: [['Dravec', 'Cap it.', 3]],
@@ -42,12 +42,12 @@ function m2Save() { // never the save of a normal match (SAVE_KEY)
 const m2Clr = () => { try { localStorage.removeItem(M2_SAVE); } catch (e) {} };
 function m2Done() { try { const o = JSON.parse(localStorage.getItem('ga-camp') || '{}') || {}; (o.m2 = o.m2 || {}).done = 1; localStorage.setItem('ga-camp', JSON.stringify(o)); } catch (e) {} }
 function m2Off() { // everything of the mission off the screen (menuReset)
-  document.body.classList.remove('m2', 'm2in'); for (const k of ['m2r', 'm2c', 'm2bk', 'm2o', 'm2t']) $(k).classList.add('hide');
+  VOX.stop(); document.body.classList.remove('m2', 'm2in'); for (const k of ['m2r', 'm2c', 'm2bk', 'm2o', 'm2t']) $(k).classList.add('hide');
   Object.assign(M2V, { intro: 0, it: 0, q: [], cur: null, wt: 0, ct: 0, cam: null, left: false, pre: false, bar: null }); m2Amb(0);
 }
 // how: 'new' (the wide view first), 'again' (at once), 'continue' (the saved battle; a new one if there is none)
 function m2Start(how) {
-  tutOff(); trOff(); m2Off(); document.body.classList.remove('spectate', 'ext-on'); clearTimeout(endTimer); endTimer = null;
+  tutOff(); trOff(); m2Off(); VOX.load(VOX.keys('m2-rts')); document.body.classList.remove('spectate', 'ext-on'); clearTimeout(endTimer); endTimer = null;
   let g = null;
   if (how === 'continue') { try { g = deserialize(localStorage.getItem(M2_SAVE)); } catch (e) { g = null; } if (!g || !g.m2 || g.m2.v !== M2.v) { g = null; how = 'new'; m2Clr(); } } // v3.39: a battle saved by an older version starts anew
   if (!g) { g = m2Game(Math.floor(Math.random() * 2 ** 31)); g.tc = ['oath', 'reb']; }
@@ -80,7 +80,7 @@ function m2Pause() {
   setTimeout(() => { if (paused && $('bM2Back')) m2Pre(); }, 700);
 }
 function m2Lost() {
-  m2Clr(); m2Pre(); closePanel(); hideInfo(); endAim(); $('m2r').classList.add('hide');
+  VOX.stop(); m2Clr(); m2Pre(); closePanel(); hideInfo(); endAim(); $('m2r').classList.add('hide');
   overlay('<h1>The HQ is lost</h1><div class="row"><button class="big" id="bM2Again">Try again</button><button class="ghost" id="bM2Back">Back</button></div>');
   $('bM2Again').addEventListener('click', () => m2Start('again')); $('bM2Back').addEventListener('click', m2Leave);
 }
@@ -88,7 +88,7 @@ const m2Quiet = () => !!(game && game.m2 && game.m2.won); // no music from the l
 function m2Say(k) { const S = game.m2.said; if (S[k]) return; S[k] = 1; M2V.q.push(...M2L[k]); }
 function m2Talk(dt) { // one line at a time
   if (M2V.cur && (M2V.cd -= dt) <= 0) { M2V.cur = null; $('m2r').classList.add('hide'); M2V.cd = 0.35; return; }
-  if (!M2V.cur && (M2V.cd -= dt) <= 0 && M2V.q.length) { const [who, txt, s] = M2V.cur = M2V.q.shift(); M2V.cd = s; if (who) { setHTML($('m2r'), `<b>${who}:</b> ${txt}`); $('m2r').classList.remove('hide'); } }
+  if (!M2V.cur && (M2V.cd -= dt) <= 0 && M2V.q.length) { const [who, txt, s] = M2V.cur = M2V.q.shift(); M2V.cd = s; if (who) { M2V.cd = Math.max(s, VOX.play(`${who}|${txt}`) + 0.05); /* v3.42: its voice; the line stays at least as long */ setHTML($('m2r'), `<b>${who}:</b> ${txt}`); $('m2r').classList.remove('hide'); } }
   $('m2r').classList.toggle('up', !!(aim || wpt) || !$('aim').classList.contains('hide'));
 }
 // Not in the middle of the push: none of it left, and nobody of his hit for 4 s
@@ -96,6 +96,7 @@ const m2Calm = g => !g.m2.push || (!g.m2.q.length && !g.ents.some(e => e.hp > 0 
 // Every frame of a mission: the opening view, the lines, the end
 function m2Tick(real) {
   const g = game, m = g.m2; if (M2V.left) return;
+  if (g.over) VOX.stop(); else VOX.hold(!!paused); // v3.42
   if (M2V.intro && paused) return;
   if (M2V.intro) { // the wide view stands for M2V.hold s once the frame has gone, then moves to the base; the battle waits for it
     if (!GA.open) M2V.it += real;
@@ -115,7 +116,7 @@ function m2Tick(real) {
     m2Talk(real); return;
   }
   // the last one is dead, and the barn is down
-  if (!M2V.wt) { M2V.wt = 1e-6; M2V.bar = null; $('m2t').classList.add('hide'); M2V.q = []; M2V.cur = null; M2V.cd = 0; $('m2r').classList.add('hide'); speed = 1; $('bSpeed').textContent = '1×'; $('alerts').textContent = ''; musicTick(); }
+  if (!M2V.wt) { M2V.wt = 1e-6; M2V.bar = null; $('m2t').classList.add('hide'); M2V.q = []; M2V.cur = null; M2V.cd = 0; VOX.stop(); $('m2r').classList.add('hide'); speed = 1; $('bSpeed').textContent = '1×'; $('alerts').textContent = ''; musicTick(); }
   M2V.wt += real;
   if (M2V.wt > 4 && !m.said.end) m2Say('end');
   m2Talk(real);

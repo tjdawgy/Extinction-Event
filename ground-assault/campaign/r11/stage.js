@@ -229,27 +229,28 @@ C.play=(G,name,done,warm)=>{const T=G.THREE,def=C.scenes[name];if(!document.getE
  const D=el('',document.body);D.id='cmp';let R,over=false;
  try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){D.remove();done(e);return null}
  D.appendChild(R.domElement);const bk=el('bk',D),bt=el('bt',D),bb=el('bb',D),sb=el('sb',bb),tt=el('tt',D),ld=el('ld',D),ct=el('ct',D),pa=el('pa',ct,'button'),sk=el('sk',ct,'button');pa.textContent='Pause';sk.textContent='Skip';ld.textContent='Loading';if(name==='stitches')ld.style.animationDelay='4s';R.autoClear=true;R.setClearColor(0,1);
- if(warm)D.style.display='none';const S=C.stage(G);S.snd=warm?null:C.sound(G.AC(),G.out());const cam=S.cam,U=S.U;let W=1,H=1,ph=1,dpr=Math.min(devicePixelRatio||1,2);
+ if(warm)D.style.display='none';const VX=G.vox||{load:()=>({n:0}),play(){},hold(){},stop(){}},vkeys=d=>d.shots.flatMap(s=>(s.lines||[]).map(w=>w[2]+'|'+w[3])),VJ=VX.load(vkeys(def)); // the voices of this scene (index.html, VOX): each starts with its subtitle
+ const S=C.stage(G);S.snd=warm?null:C.sound(G.AC(),G.out());const cam=S.cam,U=S.U;let W=1,H=1,ph=1,dpr=Math.min(devicePixelRatio||1,2);
  const size=()=>{if(warm){R.setPixelRatio(1);R.setSize(64,32);cam.aspect=2;return}W=innerWidth||844;H=innerHeight||390;  const t=Math.round(H*.095),low=Math.round(Math.max(H*.15,40+(parseFloat(getComputedStyle(pad).paddingBottom)||0)));ph=H-t-low;bt.style.height=t+'px';bb.style.height=low+'px';bb.style.paddingTop=Math.round((low-(parseFloat(getComputedStyle(pad).paddingBottom)||0)-22)/2)+'px';bb.style.boxSizing='border-box';
   R.setPixelRatio(dpr);R.setSize(W,ph);R.domElement.style.top=t+'px';cam.aspect=W/ph;dirty=1};
  const pad=el('',D);pad.style.cssText='position:absolute;visibility:hidden;padding-bottom:var(--sa-b)';
  let sh=[],at=0;const put=d=>{for(const s of d.shots){sh.push({...s,def:d,t0:at});at+=s.dur}};put(def);const X={S,sh,len:at,next:null,t:0,i:-1,ready:0,hold:0,paused:false,D,R,fps:[],get pr(){return dpr}};
- const stop=e=>{if(over)return;over=true;removeEventListener('resize',size);document.removeEventListener('visibilitychange',vis);removeEventListener('pagehide',away);removeEventListener('keydown',key);clearTimeout(skT);if(X.paused){X.paused=false;S.snd.mute(true);ac('resume')}if(S.snd)S.snd.end();
+ const stop=e=>{if(over)return;over=true;removeEventListener('resize',size);document.removeEventListener('visibilitychange',vis);removeEventListener('pagehide',away);removeEventListener('keydown',key);clearTimeout(skT);VX.stop();if(X.paused){X.paused=false;S.snd.mute(true);ac('resume')}if(S.snd)S.snd.end();
   try{S.scene.traverse(o=>{if(o.geometry)o.geometry.dispose()});for(const m of Object.values(S.M))m.dispose();R.dispose();R.forceContextLoss()}catch(x){}D.remove();done(e)};
  // one tap: Pause and Skip, for a few seconds. Paused: the clock stands still, and with it picture, titles and subtitles (all worked out from it); the sound machine itself is halted, so every sound stops
  // where it is and goes on from there. The buttons stay (Resume, Skip). Leaving the app or locking the phone pauses too, and it stays paused until Resume
  let skT=0,dirty=0;const ac=k=>{try{const a=G.AC(),p=a&&a[k]();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
  const show=()=>{ct.classList.add('on');clearTimeout(skT);if(!X.paused)skT=setTimeout(()=>ct.classList.remove('on'),3500)};
- const pause=on=>{if(over||!X.ready||X.paused===on)return;X.paused=on;pa.textContent=on?'Resume':'Pause';ac(on?'suspend':'resume');X.now=performance.now();if(on)show();else{clearTimeout(skT);ct.classList.remove('on')}};
+ const pause=on=>{if(over||!X.ready||X.paused===on)return;X.paused=on;VX.hold(on);pa.textContent=on?'Resume':'Pause';ac(on?'suspend':'resume');X.now=performance.now();if(on)show();else{clearTimeout(skT);ct.classList.remove('on')}};
  const away=()=>pause(true),vis=()=>{if(document.hidden){S.snd.mute(true);away()}else{S.snd.mute(false);dirty=1}},key=e=>{if(e.code==='Escape')stop();else if((e.code==='Space'||e.code==='KeyP')&&!e.repeat){e.preventDefault();pause(!X.paused)}};X.pause=pause;
  D.addEventListener('pointerup',e=>{e.preventDefault();if(!ct.contains(e.target))show()});for(const k of ['click','pointerdown'])D.addEventListener(k,e=>e.stopPropagation());
  sk.addEventListener('click',e=>{e.stopPropagation();stop()});pa.addEventListener('click',e=>{e.stopPropagation();if(X.ready)pause(!X.paused)});R.domElement.addEventListener('webglcontextrestored',()=>{dirty=1});
  const listen=()=>{addEventListener('resize',size);document.addEventListener('visibilitychange',vis);addEventListener('pagehide',away);addEventListener('keydown',key)};if(!warm)listen();size();R.domElement.addEventListener('webglcontextlost',()=>{X.dead=1});
  // everything is built behind the black opening, a few milliseconds a frame; then every shot is drawn once out of sight, so none of them stutters when it comes
- const job=(function*(){yield*def.build(S);R.compile(S.scene,cam);yield;if(warm){const a=performance.now();while(warm&&performance.now()-a<900)yield 'w'}for(const s of sh)for(const c of s.cuts){set(s.t0+c.at+.05,true);draw();yield}X.i=-1;set(0,true)})();
+ const job=(function*(){yield*def.build(S);R.compile(S.scene,cam);yield;if(warm){const a=performance.now();while(warm&&performance.now()-a<900)yield 'w'}for(const s of sh)for(const c of s.cuts){set(s.t0+c.at+.05,true);draw();yield}{const a=performance.now();while(VJ.n&&performance.now()-a<4000)yield 'w'}X.i=-1;set(0,true)})(); // (at most 4 s for voices still on their way: then the subtitle alone)
  // a second scene that follows straight on: built and drawn once out of sight (into a tiny picture nobody sees) a few milliseconds a frame while the first one plays, most of it behind the black
  // titles. From then on it is simply more shots. If its time comes sooner than it is ready, the rest is done at once; if it can't be made, the opening ends where the first scene ends
- X.add=n=>{const d=C.scenes[n];if(over||X.next||!d)return;const k=sh.length,t0=at;put(d);X.len=at;const rt=new T.WebGLRenderTarget(64,32),N=X.next={t0,ready:0,most:0};N.job=(function*(){yield*d.build(S);for(let i=k;i<sh.length;i++)for(const c of sh[i].cuts){pose(sh[i],c.at+.05,sh[i].t0+c.at+.05,1e9);R.setRenderTarget(rt);R.render(S.scene,cam);R.setRenderTarget(null);yield}})();
+ X.add=n=>{const d=C.scenes[n];if(over||X.next||!d)return;VX.load(vkeys(d));const k=sh.length,t0=at;put(d);X.len=at;const rt=new T.WebGLRenderTarget(64,32),N=X.next={t0,ready:0,most:0};N.job=(function*(){yield*d.build(S);for(let i=k;i<sh.length;i++)for(const c of sh[i].cuts){pose(sh[i],c.at+.05,sh[i].t0+c.at+.05,1e9);R.setRenderTarget(rt);R.render(S.scene,cam);R.setRenderTarget(null);yield}})();
   N.run=ms=>{const a=performance.now();try{do{const b=performance.now(),e=N.job.next().done;N.most=Math.max(N.most,performance.now()-b);if(e){N.ready=1;rt.dispose();return}}while(performance.now()-a<ms)}catch(e){console.error(e);R.setRenderTarget(null);sh.length=k;X.len=at=t0;N.ready=1}}};
  // the state of the whole scene at a time: everything is worked out from the clock, so any moment can be jumped to
  const L3=(a,b,k)=>a+(b-a)*k,EA={in:k=>k*k,out:k=>1-(1-k)*(1-k),io:k=>k*k*(3-2*k),lin:k=>k};
@@ -262,13 +263,13 @@ C.play=(G,name,done,warm)=>{const T=G.THREE,def=C.scenes[name];if(!document.getE
   X.t=t;X.u=u;if(id!==X.i||jump){X.i=id;X.last=u;if(!X.ready)X.last=1e9}pose(s,u,t,X.last);X.last=u;
   let bl=s.black?1:0;const fi=s.fin||0,fo=s.fout||0;if(fi&&u<fi)bl=1-u/fi;if(s.cut&&u>=s.cut)bl=1;if(fo&&u>s.dur-fo)bl=Math.max(bl,(u-s.dur+fo)/fo);bk.style.opacity=X.ready?bl:1;
   const lt=(s.titles||[]);while(tt.children.length<lt.length)el('',tt);[...tt.children].forEach((q,j)=>{const w=lt[j];if(!w){q.style.opacity=0;return}if(q.textContent!==w[2])q.textContent=w[2];q.style.opacity=Math.max(0,Math.min(1,(u-w[0])/.7,(w[1]-u)/.7))});
-  const w=(s.lines||[]).find(q=>u>=q[0]&&u<q[1]),x=w?w[2]+'|'+w[3]:'';if(x!==X.sub){X.sub=x;sb.style.opacity=w?1:0;if(w){sb.textContent='';el('',sb,'b').textContent=w[2];sb.append(w[3])}}
+  const w=(s.lines||[]).find(q=>u>=q[0]&&u<q[1]),x=w?w[2]+'|'+w[3]:'';if(x!==X.sub){X.sub=x;sb.style.opacity=w?1:0;if(w&&X.ready&&!X.hold)VX.play(x);if(w){sb.textContent='';el('',sb,'b').textContent=w[2];sb.append(w[3])}}
   for(const q of ['wind','engine','pour','murmur','room']){const v=(s.snd||{})[q],r=typeof v==='function'?v(u):v||0;if(X.ready)S.snd.set(q,...(Array.isArray(r)?r:[r]))}}
  function draw(){R.render(S.scene,cam)}
  // one frame, from the game's own loop. Slow phones: the picture gets a little coarser instead of jerky
  X.frame=()=>{if(over)return;const now=performance.now(),dt=Math.min(.05,(now-(X.now||now))/1000);X.now=now;
   if(!X.ready){const a=now;try{while(performance.now()-a<14)if(job.next().done){X.ready=1;ld.remove();X.now=performance.now();break}}catch(e){console.error(e);stop(e)}return}
-  if(X.hold||W<H&&matchMedia('(pointer:coarse)').matches)return;
+  if(X.hold)return;if(W<H&&matchMedia('(pointer:coarse)').matches)return VX.hold(true);if(!X.paused)VX.hold(false);
   if(X.paused){if(dirty){dirty=0;set(X.t);if(!sh[X.i/10|0].black)draw()}return}dirty=0; // resized or back from the background: the still picture once more
   X.fps.push(dt);if(X.fps.length>90){const m=X.fps.reduce((a,b)=>a+b)/X.fps.length;X.fps.length=0;if(m>.026&&dpr>1.01){dpr=Math.max(1,dpr-.5);size()}}
   if(X.t+dt>=X.len)return stop();try{set(X.t+dt);const bl=sh[X.i/10|0].black;if(!bl)draw();if(X.next&&!X.next.ready)X.next.run(bl?9:2)}catch(e){console.error(e);stop(e)}};

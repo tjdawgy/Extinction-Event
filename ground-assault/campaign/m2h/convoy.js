@@ -31,7 +31,7 @@ const SHOTS=[
  {name:'dravec',dur:20,snd:{wind:.10,engine:[.42,.9]},cuts:[
   {at:0,cam:[at3(.0,-6.4,1.50),at3(0,0,1.33),41]},
   {at:13.8,near:.1,cam:[at3(HALF+1.50,-2.25,1.86),at3(.02,-.16,1.47),48]}],
-  lines:[[1.1,4.9,'Dravec','Same people who hit the clinic. A farm, two hours north.'],[5.5,6.7,'Crowe','How many?'],[7.1,9.7,'Dravec','Couple hundred, armed. They paint hands on everything.'],[10.2,11.2,'Crowe','Hands.'],[11.6,13.6,'Dravec','Some crowd on Earth does it.'],[17.0,18.8,'Dravec','Be back by dark.']]},
+  lines:[[1.1,5.1,'Dravec','Same people who hit the clinic. A farm, two hours north.'],[5.5,6.7,'Crowe','How many?'],[7.1,10.3,'Dravec','Couple hundred, armed. They paint hands on everything.'],[10.5,11.3,'Crowe','Hands.'],[11.6,13.6,'Dravec','Some crowd on Earth does it.'],[17.0,18.8,'Dravec','Be back by dark.']]},
  {name:'rolling',dur:10,snd:{wind:.06,engine:u=>u<ROLL?[.40,.9]:[lp(.5,1,sm(ROLL,ROLL+1.5,u)),.9+.55*sm(ROLL,ROLL+2.2,u)]},cuts:[
   {at:0,cam:[[-5.7,1.95,9.3],[-1.15,1.80,1.2],36]},
   {at:4.5,cam:[[-18.5,10.5,25],[-1.5,0,-34],58]}]},
@@ -45,7 +45,7 @@ const SHOTS=[
   {at:4,ease:'lin',cam:[[2.95,3.25,-.55],[-.02,-.42,5.0],58,[2.90,3.20,-.42],[-.02,-.42,5.0],58]},
   {at:GL,near:1,cam:[[0,0,0],[0,0,0],8.6],path:()=>EYE,look:(k,u)=>{const w=u-GL,p=pan(w);return [p[0]+.10*Math.sin(w*1.9)+.05*Math.sin(w*4.3+1),p[1]+.07*Math.sin(w*2.6+2)+.03*Math.sin(w*5.7),p[2]]}},
   {at:18,wait:3.1,move:6.8,ease:'io',cam:[[0,0,0],[0,0,0],62],path:k=>[lp(2.90,-4,k),3.20+27.8*Math.pow(k,1.25),lp(-.42,15,k)],look:k=>[lp(-.02,-4,k),lp(-.42,-42,Math.pow(k,.8)),lp(5.0,123,Math.pow(k,.8))]}],
-  lines:[[14.0,15.5,'Crowe','There\'s families.'],[15.8,17.3,'Dravec (radio)','There\'s a road, too.']]}];
+  lines:[[14.0,15.5,'Crowe','There\'s families.'],[15.8,17.6,'Dravec (radio)','There\'s a road, too.']]}];
 C.scenes.convoy={shots:SHOTS,*build(S){const {THREE,V,G,U,M}=S,K=C.m2kit(S),P=C.props(S),R=C.cast(S),A=S.A={};yield;const AR=A.ar=C.m2army(S,K,P),PL=C.m2places(S,K,P,R);Object.assign(A,{K,P,R});yield;
  const h=(k,v)=>U[k].value.copy(S.hex(v));U.uSun.value.set(1.10,1.04,.94);U.uShd.value.set(.46,.47,.56);h('uK0',0xdfd9cf);h('uK1',0xc9d0d2);h('uK2',0xb0c2cc);h('uK3',0x97b0c0);h('uK4',0x809fb4);h('uFogC',0xd3d4d0);
  A.gnd=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000).rotateX(-CUR),M.gnd);S.scene.add(A.gnd);
@@ -93,14 +93,14 @@ C.scenes.convoy={shots:SHOTS,*build(S){const {THREE,V,G,U,M}=S,K=C.m2kit(S),P=C.
    fin(b,[[.038,-.006,.186],[.056,.010,.150],[.046,.0235,.112],[.030,.0225,.076]],.0140,k)},pl,.0032);
  const mp=A.map=new THREE.Group();T.add(mp);mp.add(own(b=>{for(let i=0;i<4;i++)b.bx(i%2?'P':'Q',0,-.0052+i*.0035,.0,.150-(i%2)*.004,.0033,.232-(i%2)*.003,{o:i===3?.8:.3});b.q('T',0,0,0,0,0);b.at([0,.0074,0],[-CUR,0,0],()=>{b.q('T',-.030,.040,0,.070,.090);b.q('V',.035,.050,0,.040,.060);b.q('V',.030,-.050,0,.060,.070);b.st('R',-.060,-.10,.055,.095,.0006,.004,.0004,{o:0});b.q('R',.052,.088,.001,.014,.014)})},S.pal(0xe9e0c8,0xd6cab0,0xc78f63,0x9fb089,{R:0xa02a30,A:0}),.0028));
  A.give=pinch(['S','P','T'],A.dravec.pal);A.give.rotation.y=PI;A.give.scale.x=-1;A.take=pinch(R.CGL,crowe.pal);mp.add(A.give,A.take);A.wG=V(0,-.006,-.262);A.wT=V(0,-.006,.262);
- // ---- in the cab: Dunn's hands on the wheel, Petrova's rag and the blood on her boot
+ // ---- in the cab: Dunn's hands on the wheel, Petrov's rag and the blood on his boot
  const L=A.lead;A.fists=[['R',-1],['L',1]].map(([k,s])=>{const g=new THREE.Group(),m=R.ropeHand(dunn,1);m.material=K.clean;if(s>0)m.scale.x=-1;g.add(m);L.wheel.add(g);const a=s>0?.22:PI-.22,p=V(Math.cos(a)*L.R,Math.sin(a)*L.R,0);g.matrixAutoUpdate=false;g.matrix.copy(K.basis(p,V(-Math.sin(a)*s,Math.cos(a)*s,0),V(-Math.cos(a)*.55,-.25,.80)));return [k,g,R.fistW.clone().multiply(V(-s,1,1))]});
  {const r=P.raw(),k=S.rnd(3);for(let i=0;i<11;i++){const a=i*2.4;r.blob(i%4===1?0xb7685c:i%4===3?0xd8ccb4:0xf0e8d6,Math.cos(a)*.040,-.095+Math.sin(a)*.040,-.046+(k()-.5)*.016,.046,.038,.022,k,.5)}for(const [x,y] of [[-.050,-.160],[.030,-.180],[.075,-.110],[-.07,-.09]])r.blob(0xe6dcc6,x,y,-.040,.028,.050,.009,k,.4);A.rag=K.mesh(r.geo(),K.clean,null);A.rag.scale.set(.82,.82,1);A.rag.position.y=-.018;pet.J.haR.add(A.rag)}
  // the blood: dried, dark red, on the outer side of the boot and over its toe. Flat patches with a ragged edge [x, y, z on the boot, size]
  A.blood=[[-.050,-.052,.085,.046],[-.049,-.030,.020,.036],[-.046,-.070,.140,.028],[-.050,-.078,.045,.022],[-.036,-.012,.100,.030],[-.050,.020,-.008,.026],[-.050,-.068,-.030,.018]].map(([x,y,z,r],i)=>{const q=P.raw(),k=S.rnd(i+4),n=11,e=[...Array(n)].map((_,j)=>{const a=j/n*6.283,d=r*1.35*(.62+k()*.62);return [-.0035,Math.sin(a)*d*.82,Math.cos(a)*d]});for(let j=0;j<n;j++){const a=e[j],b=e[(j+1)%n],o=[-.0075,0,0];q.tri(o,a,b,i%3===1?0x6e1a17:0x5a1012);q.tri(o,b,a,i%3===1?0x6e1a17:0x5a1012)}const m=K.mesh(q.geo(),K.clean,null);m.position.set(x,y,z);pet.J.ftR.add(m);return m});
  // dust: low round the wheels of the standing column, behind the moving one
  A.dust=P.dust(54);S.scene.add(A.dust.g);A.haze=K.haze(P,34);S.scene.add(A.haze.g);
- // ---- on the crest: Crowe's field glasses, Petrova's rifle with its scope, and what lies over their backs
+ // ---- on the crest: Crowe's field glasses, Petrov's rifle with its scope, and what lies over their backs
  const pd=S.pal(0x2c2e35,0x3b3d45,0x74202a,0xdccfae,{A:0,N:0x17181c,M:0x8a8f96,S:0x8a5a34,B:0x9fc4d6}),sol=(f,ow,pl=pd)=>{const m=K.mesh(S.geo(D(f),pl,ow),K.thing);S.scene.add(m);m.visible=false;return m};
  A.bino=sol(b=>{for(const s of [1,-1]){b.co('P',[s*.040,0,.010],[s*.040,0,.090],.026,.030,{n:12});b.co('P',[s*.046,0,.090],[s*.046,0,.180],.036,.041,{n:12});b.co('N',[s*.040,0,-.010],[s*.040,0,.012],.023,.026,{n:12,o:.5});b.co('T',[s*.046,0,.166],[s*.046,0,.172],.0415,.0415,{n:12,o:0});b.co('B',[s*.046,0,.1805],[s*.046,0,.182],.034,.034,{n:12,o:0})}b.bx('Q',0,.004,.060,.070,.022,.050,{o:.6});b.co('M',[0,.020,.030],[0,.020,.075],.011,.011,{n:8,o:.5})},.0045);
  // (its grip at 0, 0, 0; the barrel ahead, +z)

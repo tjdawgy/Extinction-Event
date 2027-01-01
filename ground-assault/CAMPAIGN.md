@@ -4,9 +4,9 @@ Story scenes play inside Solo Op with our own 3D engine and models. They are not
 on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, **"The Lunch"** (82 seconds). Skip skips all that is left of both.
 
 ## Mission 1 is locked; each mission has its own folder (the rule since GA v0.32)
-- **Mission 1 is finished and locked**: "The Pipeline", "The Lunch", "The Clinic" (mission and map) and "Stitches". No file in `campaign/r10/` is changed, moved or renamed, and the folder keeps its name. Don't play, test, photograph or improve any of it.
-- Later missions may load the shared parts of r10 as they are (`stage.js`, `cast.js`, `props.js`). If one needs something new, it is written in the new mission's folder.
-- **Each mission gets its own folder with its own version name** (mission 2: `campaign/m2g/`; a changed file there means a new name, `m2h`, in `CMPC` in index.html and where `m2g/here` is loaded), so work on one never touches another.
+- **Mission 1 is finished and locked**: "The Pipeline", "The Lunch", "The Clinic" (mission and map) and "Stitches". No file in `campaign/r11/` is changed, moved or renamed, and the folder keeps its name (it was opened once, for GA v0.40: the voices and Petrov's name only, r10 -> r11). Don't play, test, photograph or improve any of it.
+- Later missions may load the shared parts of r11 as they are (`stage.js`, `cast.js`, `props.js`). If one needs something new, it is written in the new mission's folder.
+- **Each mission gets its own folder with its own version name** (mission 2: `campaign/m2h/`; a changed file there means a new name, `m2i`, in `CMPC` in index.html and where `m2h/here` is loaded), so work on one never touches another.
 
 ## The Campaign screen
 - The RTS main menu's Campaign button opens it, in the same frame as Solo Op (`gaOpen('campaign')` in src/ui/menus.js). A frame loaded early gets `{ga:'show', screen:'campaign'}`; without one the
@@ -24,8 +24,8 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 - Movement is simple and natural. Fewer, better motions beat many stiff ones. If a motion looks stiff, choose an angle that hides it.
 - Flat, crisp, solid colours. No glow, blur or halos. Late-afternoon light with long, hard shadows.
 - Black bars at the top and bottom.
-- Sound: wind, engines, footsteps, rope, water. No music. Every sound is made in code.
-- Dialogue is subtitles only, inside the lower bar: the speaker's name, one line at a time, easy to read on a phone.
+- Sound: wind, engines, footsteps, rope, water. No music. Every sound but the voices is made in code.
+- Dialogue is a recorded voice and always a subtitle, inside the lower bar: the speaker's name, one line at a time, easy to read on a phone.
 - Mars, 2352: red desert almost everywhere. Green exists only where there is water.
 - The Red Oath's seal is its badge (`CUE[0]`, drawn from `OATH` in index.html): bone fist, ring, three thin arcs and a drop on dark red. `seal()` paints it on things, `sealRaw()` on buildings; small
   ones leave out the arcs.
@@ -35,14 +35,14 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 - Everything fits 667x375 and 844x390, inside the phone's safe areas.
 
 ## The characters
-Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r10/cast.js` holds them;
+Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r11/cast.js` holds them;
 the player's saved loadout is never read or changed.
 
 | Who | Armour | Colours | Known by |
 |---|---|---|---|
 | Malachi Crowe (`crowe()`) | Veteran, Veteran, Line, Veteran, Line, Pathfinder | Gunmetal, Black, Dark red, Gold | a gunslinger: wide brim, red scarf, torn black cape. Full armour on BOTH arms, plates over hands and fingers (GA v0.28). His left arm is bare only in "Stitches", where it is sewn |
 | Dunn (`dunn()`) | full Breacher | Dark red, Black, Bone, Orange | the widest, boxiest shape |
-| Petrova (`petrova()`) | full Pathfinder | Black, Dark red, Bone, Red | hood, cloak, thin aerial |
+| Petrov (a man; in the code still `petrova()`) | full Pathfinder | Black, Dark red, Bone, Red | hood, cloak, thin aerial |
 | The guard (`guard()`) | full Line | Black, Dark red, Bone, Pale blue | dusty and plain, stands still, rifle across the waist |
 | The tied man (`tiedMan()`) | none | a torn canvas work shirt with a collar, worn boots | the one with a face: about 45, sunburned, cracked lips, stubble, sunken tired eyes, short dusty hair; rope marks on his wrists |
 | Gideon (`C.people(S).gideon()`, gideon.js) | none: slim, a white coat with one small blood spot, teal shirt, sleeves rolled up | white, teal | late 20s, warm tan skin, a long solid face with a wide flat chin, dark brown hair with a jagged fringe, thick dark brows, gray-blue eyes, big round dark glasses, pale teal mask; rows of old needle scars inside both forearms. The approved drawing is `dev/gideon.svg`; his head (`head.js`) is built from it. His face is first seen when he pulls the mask down in shot 9 |
@@ -66,7 +66,7 @@ bread are drawn on the thing they hold (`cupHand`, `breadHand`) and the arm reac
 The line in shot 1 of "The Lunch" has a third baked pose (`crowd(list, true)`): head down, arms at the sides, half a step back, each at their own moment as Crowe comes level (`REACT` in stage.js).
 
 ## The files (loaded only when a scene is opened)
-They are in **`campaign/r10/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r10`, and `CMPV` in index.html): then a phone gets all
+They are in **`campaign/r11/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r11`, and `CMPV` in index.html): then a phone gets all
 the new files at once, never a mix of old and new.
 - `stage.js` — the player: canvas, light, ground, sky, shadows, sounds, bars, titles, subtitles, Pause and Skip, the clock. `X.add(name)` puts a second scene behind the first: it is built, and every cut of it drawn once out of sight, in small pieces while the first plays.
 - `cast.js` — the characters. Joints with feet and hands placed by target, so feet don't slide (`walk(metres)`, `foot`, `arm`, `hips`, `back`, `head`).
@@ -83,7 +83,7 @@ A scene has its own canvas and WebGL context. The game's renderer, maps, caches,
 ## "The Lunch", shot by shot
 | | Shot | Seconds | What we see |
 |---|---|---|---|
-| 1 | walk | 12 | outside, low behind the line: Crowe shuts the truck's door and walks past the line to the hospital; the talk stops, people step back, a mother turns her child's head away. Dunn climbs down and leans on the truck, Petrova sits on its back. The glass doors slide apart (7.7 to 8.7 s) and close behind him (10.1 to 11.05 s) |
+| 1 | walk | 12 | outside, low behind the line: Crowe shuts the truck's door and walks past the line to the hospital; the talk stops, people step back, a mother turns her child's head away. Dunn climbs down and leans on the truck, Petrov sits on its back. The glass doors slide apart (7.7 to 8.7 s) and close behind him (10.1 to 11.05 s) |
 | 2 | hall | 9 | the whole hall, still; a medic at the far end, the line passing the lobby door |
 | 3 | arm | 9 | over Gideon's shoulder: his scarred forearms, the old woman's arm, the needle, blood rising to the A+ bag |
 | 4 | door | 8.8 | only the line behind the doorway; boots, then the nearest people look and make room, a shadow slides across the floor, and Crowe comes round the corner (`WAY`), takes two steps in and stops. Gideon doesn't look up |
@@ -105,14 +105,14 @@ The Red Oath sets out to crush a few farmers who have an ice drill of their own.
 |---|---|---|
 | 1 square, 16 s | 0 | Canaan in the morning, a chime and a flat loudspeaker voice (two lines; the last one runs on into shot 2): the statue, the poster (SERVE. BE WORTHY OF GRACE.), a line of 19 for the water (5 of them children), 5 Marines, rifles low. Closer, at 5.4 s: a child shows the card, an adult right behind |
 | 2 machines, 19.4 s | 16 | Crowe walks along the line, the crews stand up. Second cut (6 s): past the folded headquarters, which towers over him. Last cut (11.6 s): he stops at a loose strap; a soldier who stands with the crew from the first frame sees it, hurries over and pulls it tight (`XT`, `RUN`, `GO`, `LAST`) |
-| 3 dravec, 20 s | 35.4 | Dravec at the end of the line ("Same people who hit the clinic. A farm, two hours north."); the folded map |
+| 3 dravec, 20 s | 35.4 | Dravec at the end of the line ("Same people who hit the clinic. A farm, two hours north."); the folded map; "Hands." at 10.5 s, just after his line (GA v0.40) |
 | 4 rolling, 10 s | 55.4 | Crowe gets in, one second of stillness, then everything rolls at once |
 | 5 edge, 8 s | 65.4 | The green stops in one straight line |
-| 6 cab, 13.5 s | 73.4 | Petrova from the knees to the chin, her boot up on her other knee, the pale rag, the dried blood (4.5 s); "That old man."; Crowe looks out of his window |
-| 7 ridge, 26 s | 86.9 | The convoy stops below the crest (4 s); Crowe, Dunn and Petrova on their bellies on the edge (4 s); through his field glasses, the armed ones, then the families on the road (10 s); he lowers them, the camera rises (8 s); then "They're Here" |
+| 6 cab, 13.5 s | 73.4 | Petrov from the knees to the chin, his boot up on his other knee, the pale rag, the dried blood (4.5 s); "That old man."; Crowe looks out of his window |
+| 7 ridge, 26 s | 86.9 | The convoy stops below the crest (4 s); Crowe, Dunn and Petrov on their bellies on the edge (4 s); through his field glasses, the armed ones, then the families on the road (10 s); he lowers them, the camera rises (8 s); then "They're Here" |
 
 - **Colonel Dravec**: Line Marine helmet, Oathguard everything else; black, dark red, bone, red visor, the Oathguard's own shoulders (nothing added to them), short red cape. Always spotless, everyone else dusty. His helmet stays on.
-- Files, in `campaign/m2g/`, loaded after r10's stage, cast and props (`CMPC`; a name with a folder in it is loaded from there): `kit.js` (materials, dirt, seats, hands that hold, sounds), `army.js` (truck, cargo truck, carrier, tank,
+- Files, in `campaign/m2h/`, loaded after r11's stage, cast and props (`CMPC`; a name with a folder in it is loaded from there): `kit.js` (materials, dirt, seats, hands that hold, sounds), `army.js` (truck, cargo truck, carrier, tank,
   walker and the lead truck with its cab and door, after the RTS's own art; a simpler one from 34 m; and the headquarters, `hq`), `places.js` (square, motor pool, edge, road, ridge and farm), `convoy.js` (the scene: `SHOTS` and what moves in each).
 - The convoy is `LINE` in convoy.js: one letter a vehicle, 18 of them, 3 walkers, and the headquarters. `zOf(i)` says where each stands. At most 340,000 triangles a shot (most now: 338,312, shot 3: next to nothing is left there).
 - **The headquarters, folded up as a truck** (`hq` in army.js, GA v0.39): one version for both scenes, 17 m long and 7.5 m high. `pose()` is folded; `pose(u, T2)` unfolds it in "They're Here". In the convoy it is the 8th in line, right behind the truck with the loose strap (`HQZ`; those behind it stand 20.5 m farther back), in the motor pool 1.1 m to the right (`HQX`), so that there is a way past it. `grime`: as dusty as the others in the convoy (.5), cleaner in "They're Here" (.20). On the ridge in "They're Here" it is in the middle of the line. `CREW`: where the crew sits beside it, clear of its legs.
@@ -124,7 +124,7 @@ The Red Oath sets out to crush a few farmers who have an ice drill of their own.
 - Checks: `node dev/bodycheck.js convoy` (`SH=square,cab:4.5,machines:11.6-19.4` only those shots, a shot's first seconds, a part of a shot); `node dev/convoytest.js play | size | shots` (real time with Pause, Resume and Skip; 667x375 and triangles; `screenshots/scene-convoy-<shot>-<n>.png`).
 
 ## Mission 2, "They're Here" (GA v0.37)
-The army sets up like a machine; the farmers scramble. 35.8 s, `campaign/m2g/here.js`, loaded while "The Convoy" plays and joined to it by a clean cut. "Watch opening" plays both, Skip skips both. At its end: the Campaign screen, until the battle exists.
+The army sets up like a machine; the farmers scramble. 35.8 s, `campaign/m2h/here.js`, loaded while "The Convoy" plays and joined to it by a clean cut. "Watch opening" plays both, Skip skips both. At its end: the Campaign screen, until the battle exists.
 
 | Shot | What |
 |---|---|
@@ -157,6 +157,22 @@ The army sets up like a machine; the farmers scramble. 35.8 s, `campaign/m2g/her
 | Fields | grass `#547b3a` and a lighter `#628f38`, plants `#3f6a31` |
 | The Red Oath | one color: dark red `#74202a`, with gray-black `#2a2c33` and `#3a3d45` and small yellow stripes `#f2c23a` |
 | The farm | many colors, none of them dark red: white and gray walls, brown wood `#8a6a48`, tan sandbags and tents, blue, orange and green pickups and tractors |
+
+## Voices (GA v0.40, RTS v3.42)
+Every spoken line of missions 1 and 2 is a recorded clip in `campaign/voice/`, made with the free Kokoro model (Apache 2.0; the model is never committed). The Loudspeaker is not recorded: it keeps its wordless horn. The owner chose the first seven voices by ear: don't change them. No voices made from oscillators.
+
+**To add a line**
+1. Write it where it is spoken: `lines` in a scene, `say(who, words, seconds, person)` in a mission (`person`: whoever stands somewhere, so that he gets quieter with the distance), `M2L` in src/ui/mission2.js.
+2. Add one entry to `tools/voices/lines.json`: `{"id":"m3-...","who":"Crowe","words":"..."}`, word for word as in the code. `"page":"rts"` for a line on the RTS page. The id starts with the mission (`m1-` is what the mission loads). A new speaker gets a row in `CAST` (tools/voices/make.py). "(radio)" in the speaker's name gives the radio sound. The other fields are explained at the top of make.py: `helmet`, `cast`, `say` (when the model reads a word wrong), `fit`, `cut`.
+   - A person's recording: put the file in `tools/voices/` and add `"file":"name.wav"`. It gets only the filters.
+3. `pip install kokoro-onnx soundfile`, ffmpeg, and into one folder outside the repo kokoro-v1.0.onnx and voices-v1.0.bin from github.com/thewh1teagle/kokoro-onnx (release model-files-v1.0). Then `python3 tools/voices/make.py --model <folder>`, then `npm run build`. It records only what is new or changed, deletes what nobody says any more and writes the tables of both pages (between the `<voices>` marks; never by hand).
+4. `python3 tools/voices/check.py` (loudness, silence; `--asr` what a speech recognizer hears), `node --test tests/voices.test.js` (words, times), `node dev/voicetest.js controls | pipeline | convoy | stitches | mission`.
+
+- A clip's name ends in a hash of all that makes it: a changed line has a new name, so no phone plays an old one, and the folder keeps its name.
+- **In a scene a clip must end before its subtitle does, and the subtitle before the next line** (the test checks it). Too long: move the line or the next by up to 0.6 s, then `fit` up to 1.08.
+- The player is `tools/voices/player.js`, copied into both pages (`VOX`): `load`, `play`, `hold` (Pause), `stop`. All other sounds and the music go through one gain (`DUCKB`; `SND.duck` on the RTS page) that drops by about a third while someone speaks; the voices go past it at the Sound Effects volume.
+- In the mission a subtitle stays at least as long as its clip, nobody starts while another one speaks, a voice ends with the one who speaks, and the old man's is cut off by the shot.
+- A clip that is missing or late (4 s at most) leaves the subtitle alone. The switch "Voices" is in both pages' Settings (`extinctionEvent.voices`). sw.js saves this folder's mp3 files as they are fetched: a scene or mission opened once speaks offline too.
 
 ## Changing a shot
 One line in `SHOTS`: `dur` (seconds), `lines` ([from, to, speaker, words]), `titles`, `snd` (wind, engine, pour, murmur: 0 to 1), and `cuts`, each with `at` (seconds into the shot) and
@@ -225,11 +241,11 @@ The tools, each for a batch that changed what it looks at:
 
 ## Mission 1, "The Clinic" (GA v0.27, reworked in v0.28 and v0.29)
 It plays after "The Lunch" and from the Campaign screen: Play (the first time with both scenes), Continue and Start over once a checkpoint is saved, Watch opening, a check mark when finished.
-Four files in `campaign/r10/`, loaded only for it:
+Four files in `campaign/r11/`, loaded only for it:
 
 | File | What is in it |
 |---|---|
-| `folk.js` | the people: `fig(look)`, one mesh each; the rebels' ten looks (`REB`) and the old man, the civilians (`CIV`), Gideon, Dunn, Petrova; the poses (`P`) and what is held (`THINGS`) |
+| `folk.js` | the people: `fig(look)`, one mesh each; the rebels' ten looks (`REB`) and the old man, the civilians (`CIV`), Gideon, Dunn, Petrov; the poses (`P`) and what is held (`THINGS`) |
 | `clinicset.js` | what changes in the building, `SETS`: `b` (the chain on Stair C, the bags on the table), `attack`, `bay` (the truck), `late` (desk, party, photo), `red` (the cold room), `dark`, `gate`, `open`, `hole`, `shut`, `whole` (Lights out). From Lights out on `BASE` is joined into one mesh a room; small fires, sparks, ash; first-aid boxes |
 | `dark.js` | the light of "Lights out": every material gets a dark twin with the helmet's beam and up to four small lights in it; no lamp of the engine, no extra draw call |
 | `mission.js` | the story. "who and where" at the top holds every person's place; `STAGES` is the story in order, one per checkpoint; `RB` the rebels' numbers |
@@ -248,7 +264,7 @@ Places are the plan's metres (x 0-75, z 0-42) and a floor (0-2). In `STAGES`, `y
 - **The walk**: Gideon takes a box and leads: the player's speed, about 3 m ahead, waits and looks back when the player falls behind, never stops in a door or on a stair. People nod to him and look away from Crowe.
 - **The marker**: stands on a real place (a door, the foot of a stair, a room) and jumps to the next when that is reached. Small, with metres, faint near the crosshair. In the walk only after 8 s of standing still or going the wrong way.
 - **The front doors**: rebels hold them for the patients and one carries an old woman. "Go on. Get out." They leave with them and shoot only if shot at; then the fight starts.
-- **The lobby**: 21 rebels in three pushes of seven, at most 10 alive. Dunn (heavy shotgun) takes the middle, Petrova (marksman rifle) a side. They get 6 to 8 of the 21 (`share()` steers it; it counts from the first push).
+- **The lobby**: 21 rebels in three pushes of seven, at most 10 alive. Dunn (heavy shotgun) takes the middle, Petrov (marksman rifle) a side. They get 6 to 8 of the 21 (`share()` steers it; it counts from the first push).
 - **The way back**: two rebels come down Stair A, then Lights out with its seven, then the last short fights to the cold room, with an alarm, dripping, crying and far gunfire between them.
 - **Lights out** waits only by `when()`: until the rebels who are awake and near, or see the player, are down (`calm`), and never more than 8 s. Whoever ran past them all is followed out of it (`tail`).
 - **Lights out** (`lightsOut`, checkpoint 5): at the top of Stair A the power fails. The corridor to Stair B is blocked by the ceiling; the way is Ward 1, Gideon's room, the supply room, through holes in the walls (`FILL`, `HOLES` in clinicset.js: plain wall from the start of the mission, broken open here).

@@ -293,6 +293,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
   <div class="srow"><label for="sMus">Music volume</label><input type="range" id="sMus" min="0" max="100" step="5" value="50"><span id="sMusv">50%</span></div>
   <div class="srow"><label id="lshk">Screen shake<small>Nearby explosions and boss attacks</small></label><button class="tog" id="tShk" aria-labelledby="lshk">On</button></div>
   <div class="srow"><label for="sSfx">Sound Effects volume</label><input type="range" id="sSfx" min="0" max="100" step="5" value="100"><span id="sSfxv">100%</span></div>
+  <div class="srow"><label id="lvox">Voices<small>In the campaign</small></label><button class="tog" id="tVox" aria-labelledby="lvox">On</button></div>
   </div>
   <div class="row"><button class="mbig" id="setX">Done</button></div>
 </div></div>
@@ -335,7 +336,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.39';
+const GA_VERSION='GA v0.40';
 const $c={},$=id=>{const e=$c[id];return e&&e.isConnected?e:$c[id]=document.getElementById(id)}; // (GA v0.13) looked up once, not every frame
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -361,8 +362,69 @@ const FOES={bloomhost:{name:'Thrum',on:1},axiarchs:{name:'Axiarchs',on:1},lastfi
 const SET={aim:1,map:'outpost',foe:'bloomhost',num:true,shake:true,music:true,mus:.5,sfx:1,g0:'pistol',g1:'rifle',eq:'frag'}; // (GA v0.10.2) num: damage numbers, shake: screen shake
 try{const o=JSON.parse(localStorage.getItem('ga-settings')||'null');if(o&&typeof o==='object'){if(+o.aim>=.5&&+o.aim<=2)SET.aim=+o.aim;if(MAPS[o.map]&&MAPS[o.map].on)SET.map=o.map;if(FOES[o.foe]&&FOES[o.foe].on)SET.foe=o.foe;for(const k of ['num','shake','music'])if(typeof o[k]==='boolean')SET[k]=o[k];for(const k of ['g0','g1','eq'])if(typeof o[k]==='string')SET[k]=o[k];for(const k of ['mus','sfx'])if(typeof o[k]==='number'&&o[k]>=0&&o[k]<=1)SET[k]=o[k]}}catch(e){}
 function saveSet(){try{localStorage.setItem('ga-settings',JSON.stringify(SET))}catch(e){}}
+// ---------- the campaign's voices (GA v0.40, CAMPAIGN.md "Voices"): written by tools/voices/make.py, never by hand
+let DUCKB=null,VOXB=null;const VOXG=1.25; // the gain everything but the voices goes through; the voices' own, beside it
+/*<voices>*/
+const VOT={
+"Crowe|What'd he take?":["m1-pipe-crowe-take.57c3bc5d",0.98],
+"Guard|Forty liters.":["m1-pipe-guard-liters.8a1af537",1.17],
+"Crowe|How long's he got?":["m1-pipe-crowe-long.36c5b070",1.08],
+"Guard|Till tomorrow.":["m1-pipe-guard-tomorrow.8d9c42a0",1.04],
+"Gideon|You're tracking dust.":["m1-lunch-gideon-dust.3575337c",1.2],
+"Gideon|Third floor. Since you're standing there.":["m1-gideon-third.d23315f0",1.93],
+"Woman|I was one day late.":["m1-woman-late.d33605f4",1.26],
+"Clerk|Then it's half water till the first.":["m1-clerk-half.dcdc89d2",1.9],
+"Crowe|Why's he need the type?":["m1-crowe-type.1c5ea0ed",1.17],
+"Gideon|They send labels. I stick them on.":["m1-gideon-labels.11bc3bb7",2.08],
+"Gideon|Truck's Thursday. They want an escort this time. You around?":["m1-gideon-thursday.5182d834",3.21],
+"Crowe|Thursday's fine.":["m1-crowe-thursday.240c0ba1",0.98],
+"Dunn (radio)|Front doors. Two trucks. Thirty of them, maybe more.":["m1-dunn-doors.edf047e7",2.52],
+"Rebel|Go on. Get out.":["m1-rebel-out.6e51b73e",1.21],
+"Petrov|They walked right past the pharmacy.":["m1-petrov-pharmacy.c0976ade",2.36],
+"Dunn|Wards.":["m1-dunn-wards.fb708a39",0.58],
+"Petrov|Back stairs.":["m1-petrov-stairs.b266a56e",1.14],
+"Rebel|Come closer and I'll shoot!":["m1-host-closer.8ef578f0",1.54],
+"Rebel|I'll do it! I will!":["m1-host-will.8b28631b",1.2],
+"Old man|You ever had to give—":["m1-old-give.703d1a12",1.5],
+"Gideon|That all of them?":["m1-stitch-gideon-all.1a16bd7e",1.08],
+"Crowe|Yeah.":["m1-stitch-crowe-yeah.70e9afc8",0.64],
+"Dravec|Same people who hit the clinic. A farm, two hours north.":["m2-convoy-dravec-clinic.5e9f4b88",3.91],
+"Crowe|How many?":["m2-convoy-crowe-many.885c6be3",0.75],
+"Dravec|Couple hundred, armed. They paint hands on everything.":["m2-convoy-dravec-hundred.6ba8736f",3.08],
+"Crowe|Hands.":["m2-convoy-crowe-hands.b528c4f9",0.65],
+"Dravec|Some crowd on Earth does it.":["m2-convoy-dravec-earth.c8281405",1.87],
+"Dravec|Be back by dark.":["m2-convoy-dravec-dark.b4bbf74b",1.41],
+"Dunn|That old man.":["m2-convoy-dunn-old.ee9553cd",0.73],
+"Crowe|There's families.":["m2-convoy-crowe-families.00ad5f9e",0.93],
+"Dravec (radio)|There's a road, too.":["m2-convoy-dravec-road.b65c5cbd",1.63],
+"Rebel|They're here!":["m2-here-rebel-here.5c49c666",0.85]};
+// Plays the campaign's recorded voices. This text is tools/voices/player.js: make.py copies it, with the table VOT above it ("speaker|words": [file, seconds]), into ground-assault/index.html and
+// src/ui/voice.js. Change it there and run make.py --tables. E: dir (where the clips are), ctx() (the page's AudioContext, once a tap has started it), out() (the gain the voices go into), duck() (the
+// gain every other sound and the music go through: a third lower while someone speaks).
+// A clip that is missing, not loaded yet or switched off only means silence: play() then gives 0 and the subtitle stands as long as it always did.
+const VOICE_KEY='extinctionEvent.voices',makeVox=E=>{const B={},LOW=.64;let cur=null;
+ const on=()=>{try{return localStorage.getItem(VOICE_KEY)!=='0'}catch(e){return true}};
+ const dec=b=>{const a=E.ctx();if(!a||!b.raw)return null;const r=b.raw;b.raw=null;return new Promise((y,n)=>{const p=a.decodeAudioData(r,y,n);if(p&&p.catch)p.catch(n)}).then(d=>{b.buf=d})};
+ const duck=v=>{const d=E.duck(),a=E.ctx();if(d&&a)try{d.gain.cancelScheduledValues(a.currentTime);d.gain.setTargetAtTime(v,a.currentTime,v<1?.07:.22)}catch(e){}};
+ const cut=c=>{const a=E.ctx(),s=c.s;c.s=null;if(!s)return;s.onended=null;try{c.g.gain.cancelScheduledValues(a.currentTime);c.g.gain.setTargetAtTime(0,a.currentTime,.003);s.stop(a.currentTime+.015)}catch(e){}};
+ const go=c=>{const a=E.ctx(),s=c.s=a.createBufferSource(),g=c.g=a.createGain();s.buffer=c.b;g.gain.value=c.vol();s.connect(g);g.connect(E.out());s.onended=()=>{if(c.s===s){c.s=null;s.disconnect();g.disconnect();if(cur===c){cur=null;duck(1)}}};c.t=a.currentTime;s.start(0,Math.min(c.off,c.b.duration));duck(LOW)};
+ const V={on,cur:()=>cur&&cur.k,log:[],
+  set(v){try{localStorage.setItem(VOICE_KEY,v?'1':'0')}catch(e){}if(!v)V.stop()},
+  // gives {n}: how many of them are still on their way
+  load(L){const J={n:0};for(const k of L){if(!VOT[k]||B[k]&&!B[k].bad)continue;const b=B[k]={};J.n++;fetch(E.dir+VOT[k][0]+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(r=>{b.raw=r;return dec(b)}).catch(()=>{b.bad=1}).then(()=>{J.n--})}return J},
+  keys:p=>Object.keys(VOT).filter(k=>VOT[k][0].startsWith(p)),
+  // k: "speaker|words". vol: how loud (0 to 1) at this moment, for someone who stands somewhere. Gives the clip's seconds
+  play(k,vol){V.stop();const b=B[k],a=E.ctx();if(!b||!a||!E.out()||!on())return 0;if(!b.buf){const p=dec(b);if(p)p.catch(()=>{b.bad=1});return 0}if(a.state!=='running')try{const p=a.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+   cur={k,b:b.buf,off:0,vol:vol||(()=>1)};try{go(cur)}catch(e){cur=null;duck(1);return 0}V.log.push(k);return b.buf.duration},
+  // pause and go on where it was
+  hold(v){const c=cur,a=E.ctx();if(!c||!a)return;if(v&&c.s){c.off+=Math.max(0,a.currentTime-c.t);cut(c);duck(1)}else if(!v&&!c.s)go(c)},
+  stop(){const c=cur;cur=null;if(c){cut(c);duck(1)}},
+  tick(){const c=cur,a=E.ctx();if(c&&c.s)c.g.gain.setTargetAtTime(c.vol(),a.currentTime,.1)}};return V};
+/*</voices>*/
+const VOX=makeVox({dir:'campaign/voice/',ctx:()=>AC,out:()=>VOXB,duck:()=>DUCKB});
 function showSet(){$('aim').value=SET.aim;$('aimv').textContent=SET.aim.toFixed(1)+'×';for(const [id,k] of [['sMus','mus'],['sSfx','sfx']]){$(id).value=Math.round(SET[k]*100);$(id+'v').textContent=Math.round(SET[k]*100)+'%'}
- for(const [id,k] of [['tNum','num'],['tShk','shake'],['tMus','music']]){$(id).textContent=SET[k]?'On':'Off';$(id).classList.toggle('on',SET[k]);$(id).setAttribute('aria-pressed',SET[k])}}
+ for(const [id,k] of [['tNum','num'],['tShk','shake'],['tMus','music']]){$(id).textContent=SET[k]?'On':'Off';$(id).classList.toggle('on',SET[k]);$(id).setAttribute('aria-pressed',SET[k])}
+ {const v=VOX.on();$('tVox').textContent=v?'On':'Off';$('tVox').classList.toggle('on',v);$('tVox').setAttribute('aria-pressed',v)}}
 let setBack=null;
 {const PRESS='button,a.ghost';let held=null;const up=()=>{if(held){held.classList.remove('pd');held=null}};
  addEventListener('pointerdown',ev=>{const b=ev.target.closest&&ev.target.closest(PRESS);if(b&&!b.disabled&&b.closest('#ov,#set,#pz,#upg,#sum,#prp,#ldp,#bk,#rec,#bkQ,#camp')){up();held=b;b.classList.add('pd')}},true);
@@ -370,6 +432,7 @@ let setBack=null;
  addEventListener('pointermove',ev=>{if(held&&!held.contains(document.elementFromPoint(ev.clientX,ev.clientY)))up()},true)}
 function openSet(back){setBack=back;showSet();$('set').style.display='grid'}
 for(const [id,k] of [['tNum','num'],['tShk','shake'],['tMus','music']])$(id).addEventListener('click',()=>{SET[k]=!SET[k];showSet();saveSet()});
+$('tVox').addEventListener('click',()=>{VOX.set(!VOX.on());showSet()}); // the same switch as on the RTS page
 for(const [id,k] of [['sMus','mus'],['sSfx','sfx']]){$(id).addEventListener('input',()=>{SET[k]=Math.round(+$(id).value)/100;showSet();saveSet();audVol()});
  if(k==='sfx')$(id).addEventListener('change',()=>{initAudio();snd('pistol')})} // letting go of Sound Effects plays a shot at the new volume
 $('aim').addEventListener('input',()=>{SET.aim=Math.round(+$('aim').value*10)/10;showSet();saveSet()});
@@ -4472,7 +4535,7 @@ function statKill(e,head){if(PR.on)return;STAT[foe==='axiarchs'?'ax':foe==='last
 function statAdd(k){if(PR.on)return;STAT[k]++;statNew=1;saveStat()}
 const statBuy=()=>statAdd('gb');
 function statWave(n){if(PR.on)return;if(n>(STAT.bw[SET.map]||0)){STAT.bw[SET.map]=n;statNew=1}if(n>=15&&U.used&&!RUN.ls){RUN.ls=1;STAT.ls++;statNew=1}saveStat()} // (GA v0.20) ls: a run where Last Stand had saved you and a wave from 15 on began after it
-addEventListener('pagehide',saveStat);document.addEventListener('visibilitychange',()=>{if(document.hidden){saveStat();if(MSN)pauseGame()}});
+addEventListener('pagehide',saveStat);document.addEventListener('visibilitychange',()=>{if(document.hidden){saveStat();if(MSN){pauseGame();if(!SCN)VOX.hold(true)}}});
 // what an item needs: [goal, how far you are, the words after the count, the goal in words]
 const qK=(n,k,w)=>[n,()=>STAT[k],w,n.toLocaleString('en-US')+' '+w],qW=(n,m)=>[n,()=>m?STAT.bw[m]||0:Math.max(UNW.wave,...Object.values(STAT.bw)),m?'waves on '+MAPS[m].name:'waves on any map','reach wave '+n+' on '+(m?MAPS[m].name:'any map')];
 CUS[2].q=[1000,()=>STAT.bh+STAT.ax+STAT.lf,'total kills','1,000 total kills'];CUS[3].q=qW(12);
@@ -4944,8 +5007,8 @@ function startWarp(type,at,br){const [x,z,y]=at||warpSpot(),big=TYPES[type].boss
 // audio
 let AC,NB,SFXB,MUSB; // every effect goes through SFXB, every song through MUSB (Settings' two volumes)
 function initAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(!(SCN&&SCN.paused))AC.resume();if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
- if(!SFXB){SFXB=AC.createGain();SFXB.connect(AC.destination);MUSB=AC.createGain();MUSB.connect(AC.destination);audVol()}}catch(e){}}
-function audVol(){try{if(SFXB){SFXB.gain.value=SET.sfx;MUSB.gain.value=SET.mus}}catch(e){}for(const d of MUS.d)mVol(d)}
+ if(!SFXB){DUCKB=AC.createGain();DUCKB.connect(AC.destination);SFXB=AC.createGain();SFXB.connect(DUCKB);MUSB=AC.createGain();MUSB.connect(DUCKB);VOXB=AC.createGain();VOXB.connect(AC.destination);audVol()}}catch(e){}}
+function audVol(){try{if(SFXB){SFXB.gain.value=SET.sfx;MUSB.gain.value=SET.mus;VOXB.gain.value=SET.sfx*VOXG}}catch(e){}for(const d of MUS.d)mVol(d)}
 // gun and effect sounds: [lowpass Hz, seconds, volume, low thump Hz]
 const SNZ={pistol:[2800,.07,.26],mpistol:[2100,.045,.16],hcannon:[750,.3,.42,90],scatter:[1050,.24,.42,70],launch:[420,.12,.3,140],boom:[320,.6,.5,55],flame:[900,.12,.05],swap:[3200,.04,.08],reload:[2600,.05,.07],longshot:[1250,.42,.46,95],shred:[2500,.035,.11],breach:[360,.3,.36,80],flare:[1600,.16,.22],disc:[3000,.09,.16],cryo:[4200,.1,.045],cpistol:[3000,.06,.2],toss:[1500,.1,.14],stim:[5200,.22,.12],tink:[3600,.035,.12],hop:[5200,.09,.09],blink:[3400,.16,.16],crack:[1500,.38,.5,62],lfr:[2300,.06,.13],lfmg:[1700,.05,.11],lfsn:[1100,.4,.32,100]};
 function snd(k,vm){if(!AC)return;vm=vm||1;try{const t=AC.currentTime,g=AC.createGain();g.connect(SFXB);
@@ -5602,7 +5665,7 @@ function put(el,k,v){let o=SC.get(el);if(!o)SC.set(el,o={});if(o[k]===v)return;o
  if(k==='text')el.textContent=v;else if(k[0]==='.')el.classList.toggle(k.slice(1),v);else el.style[k]=v}
 const PERF={n:0,ms:0,max:0};let FREEZE=false,READY=false,onReady=()=>toParent('ready'); // FREEZE: test hook only (?test), stops the game clock for screenshots
 let lastR=0,RC=0; // RC: frames drawn (test hook)
-function frame(){if(!ASLEEP)requestAnimationFrame(frame);const f0=performance.now();if(SCN){SCN.frame();if(PREM&&SCN)PREM.run(3);return}if(SCW&&MSN&&state==='play')SCW.run(3);if(CMPS)return; // a campaign scene is on: nothing of the game runs or draws
+function frame(){if(!ASLEEP)requestAnimationFrame(frame);const f0=performance.now();if(SCN){SCN.frame();if(PREM&&SCN)PREM.run(3);return}if(MSN)VOX.hold(state!=='play');if(SCW&&MSN&&state==='play')SCW.run(3);if(CMPS)return; // a campaign scene is on: nothing of the game runs or draws
  const paused=state==='play'&&!touch&&!locked()&&!noLock;
  // a menu or the pause screen is up: the 3D backdrop renders at 30 fps
  if((state!=='play'||paused)&&!CU.on&&f0-lastR<31)return bgRun(MAP.id?4:20);lastR=f0;const dt=Math.min(.05,clock.getDelta());if(state!=='play'&&!PREP&&(cuTQ.length||cuTG))cuPump(6);if(CU.on){cuFrame(FREEZE?0:dt);RC++;bgRun(2);return}
@@ -5632,10 +5695,10 @@ function frame(){if(!ASLEEP)requestAnimationFrame(frame);const f0=performance.no
 // the Barracks' shapes and colours to read (cmpG): no map, save, setting or loadout is touched
 // CMPV: the folder of the scene's files. sw.js answers a file it knows from its cache first, so a changed file needs a new address: rename the folder (r2 -> r3) with EVERY change to any of
 // them, and a phone gets all the new files at once, never old and new together
-const CMPV='r10',CMP=['stage','cast','props','pipeline'],CMP2=['head','gideon','hall','lunch']; // CMP2: the second scene of the opening, loaded and built while the first one plays
-const cmpG=()=>({THREE,cuB,cuGeo,cuPaint,cuPal,cuMix,cuLum,CUS,CUC,CUE,CUN,CUT,CUJ,CUGM,CUH,cuHM,cuSuit,cuArms,cuBadge,cuEp,rifle:()=>GM.rifle,AC:()=>AC,out:()=>SFXB});
+const CMPV='r11',CMP=['stage','cast','props','pipeline'],CMP2=['head','gideon','hall','lunch']; // CMP2: the second scene of the opening, loaded and built while the first one plays
+const cmpG=()=>({THREE,cuB,cuGeo,cuPaint,cuPal,cuMix,cuLum,CUS,CUC,CUE,CUN,CUT,CUJ,CUGM,CUH,cuHM,cuSuit,cuArms,cuBadge,cuEp,rifle:()=>GM.rifle,AC:()=>AC,out:()=>SFXB,vox:VOX});
 // mission 2's opening (GA v0.32): its own files are in a folder of their own, beside the shared stage, cast and props
-const CMPC=['stage','cast','props','m2g/kit','m2g/army','m2g/places','m2g/convoy'];
+const CMPC=['stage','cast','props','m2h/kit','m2h/army','m2h/places','m2h/convoy'];
 // loads the files of L (of campaign/CMPV, or with their own folder in the name) that aren't in yet, one after the other
 const cmpLoad=(L,ok,no,i=0)=>{if(i===L.length)return ok();const n=L[i],go=()=>cmpLoad(L,ok,no,i+1);if(window.GACAMP&&GACAMP['ok_'+n])return go();const s=document.createElement('script');s.src='campaign/'+(n.includes('/')?n:CMPV+'/'+n)+'.js';s.onload=()=>{GACAMP['ok_'+n]=1;go()};s.onerror=()=>{s.remove();no(new Error(s.src+' did not load'))};document.head.append(s)};
 // ---------- mission 2's battle (GA v0.38) is played in the RTS page around this frame: {ga:'battle',mode:'new'|'continue'} asks for it. The RTS makes it ready behind this page, then fades the page away and removes it.
@@ -5644,7 +5707,7 @@ const M2SV='extinctionEvent.mission2',m2sv=()=>{try{return !!localStorage.getIte
 // The opening's end, or Skip: the last picture of "They're Here" stays on the page (a copy of it: the scene itself is taken down) until the RTS has faded the page away. x: the scene, run: what follows
 function cmpKeep(x){const el=x.D;let on=0;
  const keep=()=>{const pic=document.createElement('div'),cv=document.createElement('canvas'),s=x.D.querySelector('canvas'),q=s.getBoundingClientRect();pic.style.cssText='position:fixed;inset:0;z-index:9;background:#000';cv.width=s.width;cv.height=s.height;x.seek(x.len-.7);cv.getContext('2d').drawImage(s,0,0);cv.style.cssText=`position:absolute;left:${q.left}px;top:${q.top}px;width:${q.width}px;height:${q.height}px`;pic.append(cv);document.body.append(pic);x.stop()};
- const go=()=>{if(on)return;on=1;x.pause(false);if(x.S.snd)x.S.snd.mute(true);const ld=document.createElement('div');ld.style.cssText='position:fixed;inset:0;z-index:9;background:#000;color:#9fb0cc;display:grid;place-items:center;font:700 16px system-ui';ld.textContent='Loading';document.body.append(ld);const t0=performance.now();
+ const go=()=>{if(on)return;on=1;x.pause(false);VOX.stop();if(x.S.snd)x.S.snd.mute(true);const ld=document.createElement('div');ld.style.cssText='position:fixed;inset:0;z-index:9;background:#000;color:#9fb0cc;display:grid;place-items:center;font:700 16px system-ui';ld.textContent='Loading';document.body.append(ld);const t0=performance.now();
   x.frame=()=>{if(!x.ready){x.run(20);return}if(!x.next&&performance.now()-t0<15000&&!x.noNext)return;if(x.next&&!x.next.ready){x.next.run(20);return}try{keep()}catch(e){console.error(e);x.stop()}ld.remove()}};
  const f=x.frame;x.frame=()=>{if(x.ready&&x.next&&x.next.ready&&!x.paused&&x.t>=x.len-.12){on=1;keep()}else f()};
  el.addEventListener('click',e=>{if(e.target.closest('.sk')){e.stopPropagation();e.preventDefault();go()}},true);const k=e=>{if(!el.isConnected)return removeEventListener('keydown',k,true);if(e.code==='Escape'){e.stopImmediatePropagation();go()}};addEventListener('keydown',k,true)}
@@ -5654,7 +5717,7 @@ const cmpErr=e=>{console.error('campaign: '+(e.message||e));$('cpN').textContent
 function cmpOpen(name,then,over){if(SCN||PREP||CU.on||!over&&state!=='menu')return;initAudio();$('cpN').textContent='';const wt=document.createElement('div');wt.style.cssText='position:fixed;inset:0;z-index:8;background:#000';document.body.append(wt);
  const end=e=>{if(!SCN)return;SCN=null;clock.getDelta();if(then&&(over||!e)){then();wt.remove();if(e)console.error('campaign: '+(e.message||e));return}wt.remove();PREM=null;toParent('match-end');if(e)cmpErr(e)};SCN={frame(){},stop:end};if(!over)toParent('match-start');
  cmpLoad(name==='stitches'?CMPE:name==='convoy'?CMPC:CMP,()=>{if(!SCN)return;let x=null;const w=SCW;SCW=null;try{if(over&&w&&w.name===name&&!w.dead){x=w;w.go(end)}else{if(w)w.stop();x=GACAMP.play(cmpG(),name,end)}}catch(e){return end(e)}if(!x||!SCN)return;SCN=x;if(then)document.body.append(wt),wt.style.zIndex=7;else wt.remove();
-  if(name==='convoy'){if(then)cmpKeep(x);cmpLoad([...CMPC,'m2g/here'],()=>{if(SCN===x)x.add('here')},e=>{x.noNext=1;console.warn('campaign: '+e.message)})}
+  if(name==='convoy'){if(then)cmpKeep(x);cmpLoad([...CMPC,'m2h/here'],()=>{if(SCN===x)x.add('here')},e=>{x.noNext=1;console.warn('campaign: '+e.message)})}
   if(name==='pipeline')cmpLoad(CMP2,()=>{if(SCN===x)x.add('lunch');if(then)msnPrep()},e=>console.warn('campaign: '+e.message))},end)} // (the second scene missing: the opening ends after the first)
 // ---------- a mission (GA v0.27): its files load when it starts, and everything it needs is built a few milliseconds a frame while the opening plays (PREM), else behind black.
 // The game asks MSN at a few places (its shots, a death, the pause screen's Quit, the step of a frame) and is otherwise the same; null = no mission, and nothing changes
@@ -5815,7 +5878,7 @@ const lit=()=>{document.body.classList.add('ready');READY=true;onReady();if(PRE)
 function preMap(){if(!ASLEEP||CMPS||MAPC[SET.map])return;const t=performance.now(),j=jobOf('m-'+SET.map);while(!MAPC[SET.map]&&performance.now()-t<12)j.g.next();if(MAPC[SET.map]){pickMap();frame()}else setTimeout(preMap,4)}
 if(PRE){document.body.classList.add('now');setTimeout(lit,0)}else requestAnimationFrame(lit);
 function showPre(){if(!ASLEEP)return;ASLEEP=false;clock.getDelta();lastR=0;const r=CA.get('pic');if(r&&r.k===picKey())finish('b-');if(innerWidth&&innerHeight&&(innerWidth!==VW||innerHeight!==VH)){onSize();frame()}else requestAnimationFrame(frame)} // the arena is already drawn at this size: the menu needn't wait for another picture of it
-if(/[?&]test\b/.test(location.search))window.GA={msnG,msnGo,msnPrep,msnEnd,SAV,get MSN(){return MSN},get PREM(){return PREM},get SCW(){return SCW},renderer,clZone,CLZ,BK,bkOff,glHit,glBlast,hemi,sun,cmpOpen,cmpG,campShow,get AC(){return AC},CMPV,cuEp,get CMPS(){return CMPS},get SCN(){return SCN},lfMk,cuSnap,cuMan,cuB,cuGeo,CUJ,CUR,armsRl,CU,CUS,CUC,CUH,CUP,CUGM,cuHM,cuClean,cuPart,cuFp,cuUse,cuPal,cuPaint,cuPut,cuShow,CUW,CUE,STAT,statKill,saveStat,cuOpen,cuOpenAll,cuOwn,cuSave,cuRevert,cuDirty,cuLocks,leaveBk,cuProg,cuBadge,setCamo,REC,recIt,recShow,cuTQ,CUTH,MAPS,cuPic,cuSet,statWave,gunMB,gunMD,gunML,CUSC,cuRandom,em,openBk,closeBk,get cuM(){cuInit();return cuM},cuDress,armR,armL,trimM,gun,GM,get LOOK(){return LOOK},get cuS(){cuInit();return cuS},get cuCam(){cuInit();return cuCam},BG,JB,CA,MAPC,finish,mapReady,get PREP(){return PREP},LEV,LVS,lvAlt,lvDip,levIn,levMark,levD,spClear,updatePT,MCH,MCS,RKT,inCone,gRocket,weakHit,byKill,ARM,ARS,BRG,SPO,spotOn,spotOff,spotSee,spotMark,barrage,artSpot,artReady,lfIn,airOrb,makeMach,HZL,armReset,lavaSheet,lavaD,rdRow,RDG,RDC,RDF,rdSpot,rdOk,rdAdd,rdClear,wbRun,WBK,get DYK(){return DYK},ncx,ncz,NAX,AXT,AXC,AXB,axTick,axMark,axReset,riftSpot,sniperSpot,flyGrid,wingSpot,PY,PYC,PYLS,pylSpot,inField,pylHurt,pylWave,resetHaz,gClass,metAt,packAt,setHead:v=>{HEADQ=v},setFire:v=>{firing=v},SITE,SITES,PRICE,SCRAP,PICK,AMK,SHOP,resMax,resOf,ammoLeft,fillAll,fillMag,endless,dry,buySite,nearSite,offer,earn,dropRare,siteBuild,ammoPack,BRK,NBB,NBT,wyrmL,ruinAct,ruinSpot,longD,nearSpot,NBS,NBC,CORP,DRT,goreSpot,goreAct,ownPose,stunP,addPool,weakHit,dreadRun,bhFall,CREEP,CR,SURGE,FRENZY,BHSP,creepReset,creepSeed,creepAt,creepClear,creepBurn,creepMesh,creepTick,bhTick,eqUse:()=>eqUse(),setFoe:f=>{foe=f},navF:navFieldL,flyClip,airLine,RZ,FLY,FLYS,flyGrid,flyField,flockIn,flyFree,flySpot,WAVES,TIER,BPOOL,BMET,nextBoss,bossIn,HZN,coverDist,castE,drawBars,artPose,artOf,artGren,ART,WL,SWL,SEN,STIM,get SN(){return SN},get WK(){return WK},wallSeg,wallCut,wallHurt,snHurt,placeWall,placeSentry,eqTake,startEq,bigG,fragG,GFC,beamAim,lfLob,BST2:BST,EQ,Q,FRAG,FR,ARC,eqPress,eqRelease,eqUse,eqMax,eqCd,UNW,UNL,loadout,startGuns,showLoad,PR,FT,shove,updatePT,PT,PODS,GR,RK,DK,FR,FX,GL,LG,WP,POOL,DRT,DB,ftStart,ftGo,ftStop,SPB,PRF,PRS,startPractice,leavePractice,spawnDummy,setShields,clearRange,prGun,prDps,MUS,RUN,SUM,runData,startMatch,musicTick,get MUSB(){return MUSB},get SFXB(){return SFXB},HD,dirTo,MK,DN,DB,SPL,BOD,SHK,shake,hitDir,showSet,saveSet,get hitT(){return hitT},GL,BSS,BST,POOL,bossNow,bossMove,bossBan,sacHit,sacAt,podSpot,podSiege,UPS,UPN,U,UP_IDS,upCards,openUp,pickUp,takeUp,upReset,upOk,maxHp,relT,magOf,swT,recM,gunMul,jump2V,spdM,HPK,CQ,blast,hurtPlayer,set DSRC(v){DSRC=v},get DSRC(){return DSRC},reload,shootBullets,CRO,setCrouch,toggleCrouch,canStand,SPR,stamTick,stamHud,sprTick,get jr(){return jr},set jr(v){jr=v},set joyId(v){joyId=v},get pyH(){return pyH},step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,GR,showModel,selectSlot,swapGun,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,freeAt,leapOk,CB,HOLD,meleeSpot,shotSpot,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
+if(/[?&]test\b/.test(location.search))window.GA={msnG,msnGo,msnPrep,msnEnd,SAV,get MSN(){return MSN},get PREM(){return PREM},get SCW(){return SCW},renderer,clZone,CLZ,BK,bkOff,glHit,glBlast,hemi,sun,cmpOpen,cmpG,campShow,get AC(){return AC},VOX,VOT,get BUS(){return [DUCKB,VOXB]},CMPV,cuEp,get CMPS(){return CMPS},get SCN(){return SCN},lfMk,cuSnap,cuMan,cuB,cuGeo,CUJ,CUR,armsRl,CU,CUS,CUC,CUH,CUP,CUGM,cuHM,cuClean,cuPart,cuFp,cuUse,cuPal,cuPaint,cuPut,cuShow,CUW,CUE,STAT,statKill,saveStat,cuOpen,cuOpenAll,cuOwn,cuSave,cuRevert,cuDirty,cuLocks,leaveBk,cuProg,cuBadge,setCamo,REC,recIt,recShow,cuTQ,CUTH,MAPS,cuPic,cuSet,statWave,gunMB,gunMD,gunML,CUSC,cuRandom,em,openBk,closeBk,get cuM(){cuInit();return cuM},cuDress,armR,armL,trimM,gun,GM,get LOOK(){return LOOK},get cuS(){cuInit();return cuS},get cuCam(){cuInit();return cuCam},BG,JB,CA,MAPC,finish,mapReady,get PREP(){return PREP},LEV,LVS,lvAlt,lvDip,levIn,levMark,levD,spClear,updatePT,MCH,MCS,RKT,inCone,gRocket,weakHit,byKill,ARM,ARS,BRG,SPO,spotOn,spotOff,spotSee,spotMark,barrage,artSpot,artReady,lfIn,airOrb,makeMach,HZL,armReset,lavaSheet,lavaD,rdRow,RDG,RDC,RDF,rdSpot,rdOk,rdAdd,rdClear,wbRun,WBK,get DYK(){return DYK},ncx,ncz,NAX,AXT,AXC,AXB,axTick,axMark,axReset,riftSpot,sniperSpot,flyGrid,wingSpot,PY,PYC,PYLS,pylSpot,inField,pylHurt,pylWave,resetHaz,gClass,metAt,packAt,setHead:v=>{HEADQ=v},setFire:v=>{firing=v},SITE,SITES,PRICE,SCRAP,PICK,AMK,SHOP,resMax,resOf,ammoLeft,fillAll,fillMag,endless,dry,buySite,nearSite,offer,earn,dropRare,siteBuild,ammoPack,BRK,NBB,NBT,wyrmL,ruinAct,ruinSpot,longD,nearSpot,NBS,NBC,CORP,DRT,goreSpot,goreAct,ownPose,stunP,addPool,weakHit,dreadRun,bhFall,CREEP,CR,SURGE,FRENZY,BHSP,creepReset,creepSeed,creepAt,creepClear,creepBurn,creepMesh,creepTick,bhTick,eqUse:()=>eqUse(),setFoe:f=>{foe=f},navF:navFieldL,flyClip,airLine,RZ,FLY,FLYS,flyGrid,flyField,flockIn,flyFree,flySpot,WAVES,TIER,BPOOL,BMET,nextBoss,bossIn,HZN,coverDist,castE,drawBars,artPose,artOf,artGren,ART,WL,SWL,SEN,STIM,get SN(){return SN},get WK(){return WK},wallSeg,wallCut,wallHurt,snHurt,placeWall,placeSentry,eqTake,startEq,bigG,fragG,GFC,beamAim,lfLob,BST2:BST,EQ,Q,FRAG,FR,ARC,eqPress,eqRelease,eqUse,eqMax,eqCd,UNW,UNL,loadout,startGuns,showLoad,PR,FT,shove,updatePT,PT,PODS,GR,RK,DK,FR,FX,GL,LG,WP,POOL,DRT,DB,ftStart,ftGo,ftStop,SPB,PRF,PRS,startPractice,leavePractice,spawnDummy,setShields,clearRange,prGun,prDps,MUS,RUN,SUM,runData,startMatch,musicTick,get MUSB(){return MUSB},get SFXB(){return SFXB},HD,dirTo,MK,DN,DB,SPL,BOD,SHK,shake,hitDir,showSet,saveSet,get hitT(){return hitT},GL,BSS,BST,POOL,bossNow,bossMove,bossBan,sacHit,sacAt,podSpot,podSiege,UPS,UPN,U,UP_IDS,upCards,openUp,pickUp,takeUp,upReset,upOk,maxHp,relT,magOf,swT,recM,gunMul,jump2V,spdM,HPK,CQ,blast,hurtPlayer,set DSRC(v){DSRC=v},get DSRC(){return DSRC},reload,shootBullets,CRO,setCrouch,toggleCrouch,canStand,SPR,stamTick,stamHud,sprTick,get jr(){return jr},set jr(v){jr=v},set joyId(v){joyId=v},get pyH(){return pyH},step:(n,dt)=>{for(let i=0;i<n&&state==='play';i++){update(dt||1/30);if(i%3===0)scene.updateMatrixWorld()}},SLOG,STUCK,inSight,scene,get rc(){return RC},pauseGame:()=>pauseGame(),get READY(){return READY},L,GUNS,GR,showModel,selectSlot,swapGun,fire:()=>fire(),get respawns(){return respawns},respawn,EARW,jump,navField,freeze:v=>{FREEZE=v},get map(){return MAP},H,HZ,useMap,lavaAt,topAt,THREE,lancerAim,makeEnemy,drop:dropEnemy,hold:v=>{W.brk=v?1e9:2;if(v)W.q.length=0},rinfo:()=>({calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),perf:()=>({frames:PERF.n,avgMs:+(PERF.ms/Math.max(1,PERF.n)).toFixed(2),maxMs:+PERF.max.toFixed(1),calls:renderer.info.render.calls,tris:renderer.info.render.triangles}),move:(x,z)=>{mvx=x;mvz=z},losTo:e=>{for(const h of e.hh?[e.T.size,e.hh*.8]:[e.T.size]){ro.copy(cam.position);rd.set(e.x,e.y+h,e.z).sub(ro);const L=rd.length();rd.normalize();if(coverDist(ro,rd,L)>=L-.5)return true}return false},get t(){return simT},P,E,W,SET,BEST,WP,FX,TYPES,startWave,startWarp,get foe(){return foe},set firing(v){firing=v},makeEnemy,aimTarget,cam,hurt:hurtPlayer,get state(){return state},get OB(){return OB},NV:()=>MAP.NV,floorL,ceilL,nodeOf,spotL,navFieldL,flowL,hzAtL,freeAt,leapOk,CB,HOLD,meleeSpot,shotSpot,solidAt,CT,RAMP,RLOG,hurtEnemy,LK,lkOk,lkTry,doorSet,ZM,SP,RK,DK,CH,LS,chillMul,toggleZoom,zoomSet,markEnemy,isHead,barOn,get fov(){return cam.fov},get LKP(){return LKP},LOCK,LF,LFS,LG,PODS,set onShot(f){LFH=f},CAMP,goalField,lfCoverTry,sniperSpot,titanSpot,startPod,lfThrow,fireSpot,lfClear,lfSees,leftN,lfWave,LFW,get SUPA(){return SUPA},get gfc(){return GFC.size}};
 })();
 </script>
 </body>

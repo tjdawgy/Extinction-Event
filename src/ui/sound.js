@@ -31,7 +31,7 @@ audLoad();
 function audSave() { try { localStorage.setItem(AUDIO_KEY, JSON.stringify(AUD)); } catch (e) {} }
 const audSfxLv = () => AUD.sfxOn ? AUD.sfx : 0, audMusLv = () => AUD.musicOn ? AUD.music : 0;
 function audApply() { // the three controls, at once (a slider calls this on every move)
-  if (SND.ctx) { SND.out.gain.value = AUD.master; SND.sfxBus.gain.value = audSfxLv(); SND.musBus.gain.value = audMusLv(); }
+  if (SND.ctx) { SND.out.gain.value = AUD.master; SND.sfxBus.gain.value = audSfxLv(); SND.musBus.gain.value = audMusLv(); SND.voxBus.gain.value = audSfxLv() * 1.25; }
   for (const d of musDecks()) deckVol(d); // no Web Audio yet: the elements' own volume
 }
 function audSet(patch) { // change settings (the Settings screen): save, apply, and let the music follow
@@ -41,7 +41,7 @@ function audSet(patch) { // change settings (the Settings screen): save, apply, 
   if (AUD.off.join() !== offWas || AUD.shuffle !== shufWas) musicTracksChanged();
   musicTick();
 }
-function audReset() { audSet({ ...AUD_DEF, off: [] }); }
+function audReset() { VOX.set(true); audSet({ ...AUD_DEF, off: [] }); }
 
 /* ---------- Sound (Web Audio, generated in code; no files) ----------
    One AudioContext, a master gain and a compressor so big fights don't clip. Each sound is 2–5 short-lived nodes
@@ -51,8 +51,9 @@ function audReset() { audSet({ ...AUD_DEF, off: [] }); }
    come only from the effects code, which already skips anything hidden in the fog. iOS: audio starts on the first
    tap, is suspended in the background and resumed on return (or on the next tap).
    v3.02: the graph is effects → master (0.7) → compressor → Sound Effects gain ─┐
-                                    music decks → Music gain ─────────────────────┴→ Master gain → speakers */
-const SND = { ctx: null, master: null, out: null, sfxBus: null, musBus: null, noise: null, bufs: {}, gain: {}, tok: 4, tokT: 0, live_v: [], voices: 0, live: 0, per: {}, last: {}, rnd: mulberry(77), played: 0, dropped: 0 };
+                                    music decks → Music gain ─────────────────────┴→ duck → Master gain → speakers
+   v3.42: duck lowers all of it a little while a campaign voice speaks (src/ui/voice.js); the voices go past it, at the Sound Effects volume. */
+const SND = { ctx: null, master: null, out: null, sfxBus: null, musBus: null, duck: null, voxBus: null, noise: null, bufs: {}, gain: {}, tok: 4, tokT: 0, live_v: [], voices: 0, live: 0, per: {}, last: {}, rnd: mulberry(77), played: 0, dropped: 0 };
 const SND_MAX = 14, SND_ROOM = [[3, 8, 14], [6, 10, 14], [9, 12, 14]]; // room per priority, by effect quality level (low, medium, full)
 
 function sndInit() {
@@ -60,13 +61,13 @@ function sndInit() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   try {
-    const ctx = new AC(), comp = ctx.createDynamicsCompressor(), master = ctx.createGain(), out = ctx.createGain(), sfxBus = ctx.createGain(), musBus = ctx.createGain();
+    const ctx = new AC(), comp = ctx.createDynamicsCompressor(), master = ctx.createGain(), out = ctx.createGain(), sfxBus = ctx.createGain(), musBus = ctx.createGain(), duck = ctx.createGain(), voxBus = ctx.createGain();
     comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
-    master.gain.value = 0.7; master.connect(comp); comp.connect(sfxBus); sfxBus.connect(out); musBus.connect(out); out.connect(ctx.destination);
+    master.gain.value = 0.7; master.connect(comp); comp.connect(sfxBus); sfxBus.connect(duck); musBus.connect(duck); duck.connect(out); voxBus.connect(out); out.connect(ctx.destination);
     const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = nb.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = SND.rnd() * 2 - 1;
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); // iOS unlock
-    Object.assign(SND, { ctx, master, out, sfxBus, musBus, noise: nb });
+    Object.assign(SND, { ctx, master, out, sfxBus, musBus, duck, voxBus, noise: nb });
     audApply();
     sndBake();
   } catch (e) { SND.ctx = null; } // no audio: the game plays on silently

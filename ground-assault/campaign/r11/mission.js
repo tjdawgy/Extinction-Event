@@ -54,7 +54,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  // on the walk Gideon never stands still in a doorway or on a stair: [x0, x1, z0, z1, from floor, to floor]
  const NOSTOP=[[21.2,24.8,29,36,0,0],[35,43,36.4,41.8,0,0],[35.4,42.6,21.6,40,0,1],[69.4,75,8,15.8,1,1],[56,72,6.6,14.4,1,2],[53.8,58.6,8.6,16.2,2,2],[13.4,19.6,16,20.4,2,2]];
  // where each checkpoint starts: [x, z, floor, facing (degrees: 0 = -z, 90 = -x as the game turns)], the building's state, and the least ammunition it gives back
- // the lobby: where the rebels take cover [x, z], where Dunn and Petrova do (Petrova's are at the sides, one is part of the way up Stair A: its height last)
+ // the lobby: where the rebels take cover [x, z], where Dunn and Petrov do (Petrov's are at the sides, one is part of the way up Stair A: its height last)
  const COV=[[25.5,34],[24.8,26.6],[26.6,28.5],[29.3,31.4],[29.2,29.4],[31.9,37.2],[31.9,38.9],[34.6,38.4],[43.0,39.4],[42.8,37.2],[47.4,38.2],[50.2,38.2],[52.6,35.2],[53.2,27.2],[42.6,25.4],[44.6,25.0],[33.4,24.4],[29.2,24.6],[27.0,37.0],[35.2,33.6],[44.4,31.0],[52.8,38.4],[25.0,30.6],[30.6,33.4]],
   DSP=[[43.9,33.2],[43.4,29.4],[42.7,36.6],[34.9,34.6],[31.6,31.6],[29.3,34.4],[34.2,37.9],[42.7,25.0],[34.4,25.4],[45.6,36.4],[47.2,35.6],[39.0,40.0],[31.8,29.2]],
   PSP=[[37.0,33.4,1.95],[37.0,35.6,1.15],[45.0,27.4],[51.6,35.2],[45.0,34.9],[24.8,36.2],[24.9,25.4],[52.6,26.2],[33.0,24.2],[33.2,39.2],[45.2,39.4]];
@@ -99,7 +99,10 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  const save=()=>{const o=SAV.get(),m=o.m1=o.m1||{};Object.assign(m,{v:2,cp:M.cp,over:0,t:Math.round(M.time),rf:M.rf,am:M.rf?L.ammo.rifle+L.res.rifle:0,aid:A.aids.map(a=>a.used),ph:M.photo?1:m.ph||0,bd:bodies.slice(-26).map(b=>[b.f.k,+(b.f.ft||b.f).x.toFixed(2),b.fy,+(b.f.ft||b.f).z.toFixed(2),+(b.f.ft||b.f).yaw.toFixed(2),b.v,+(b.f.pt||0).toFixed(3)])});SAV.set(o)};
  const check=n=>{if(n<=M.cp)return;M.cp=n;save()};
  // subtitles, the objective, the short prompts
- const say=function*(who,text,s){sB.textContent='';el('',sB,'b').textContent=who;sB.append(text);sB.classList.add('on');M.say=who+': '+text;(M.said=M.said||[]).push(M.say);subT=s||1.2+text.length*.055;yield()=>subT<=0;yield .35};
+ // at: whoever says it, when he stands somewhere in the building (his voice gets quieter with the distance, never below .4, and ends with him). Nobody starts while another voice is still heard (voT)
+ const VX=G.vox||{load:()=>({n:0}),keys:()=>[],play:()=>0,hold(){},stop(){},tick(){}};let voT=0,spk=null;const mute=()=>{VX.stop();voT=0;spk=null};
+ const voice=(k,e)=>{spk=e||null;return voT=VX.play(k,e&&(()=>.4+.6*far(e.x,e.z,e.y)))};
+ const say=function*(who,text,s,e){if(voT>0)yield()=>voT<=0;sB.textContent='';el('',sB,'b').textContent=who;sB.append(text);sB.classList.add('on');M.say=who+': '+text;(M.said=M.said||[]).push(M.say);subT=Math.max(s||1.2+text.length*.055,voice(who+'|'+text,e)+.05);yield()=>subT<=0;yield .35};
  const objective=t=>{oB.textContent=t;oB.classList.add('on');objT=6;M.obj=t},prompt=(t,s=6)=>{pR.textContent=t;pR.classList.toggle('on',!!t);prT=t?s:0};
  const go=(...it)=>tasks.push(...it.map(i=>({i,w:0})));
  // ---- people -------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -148,7 +151,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  const TR=[];for(let i=0;i<5;i++){const m=new THREE.Mesh(G.boxG,new THREE.MeshBasicMaterial({color:0xffe7a8}));m.visible=false;scene.add(m);TR.push({m,t:0})}
  const FLM=new THREE.MeshBasicMaterial({color:0xffd36b,side:2}),flG=new THREE.CircleGeometry(.16,5);
  const tracer=(a,b)=>{const q=TR.find(t=>t.t<=0)||TR[0];q.t=.07;q.m.visible=true;q.m.position.copy(a).add(b).multiplyScalar(.5);q.m.scale.set(.010,.010,a.distanceTo(b));q.m.lookAt(b)};
- // a shot at Dunn or Petrova: it goes past them into whatever is behind
+ // a shot at Dunn or Petrov: it goes past them into whatever is behind
  function shotAt(e,q){const mz=new THREE.Vector3(0,.02,.82).applyMatrix4(e.J.gun.matrixWorld);v2.set(q.x+rnd(.8,.35)*(Math.random()<.5?-1:1),q.y+rnd(1.7,.5),q.z+rnd(.5,-.5)).sub(mz).normalize();const l=Math.min(60,G.coverDist(mz,v2,60)),h=mz.clone().addScaledVector(v2,l);SF.gun(.2+.5*far(e.x,e.z,e.y));tracer(mz,h);if(l<59)G.burst(h.x,h.y,h.z,0xd8d0c4,4,2.4);G.burst(mz.x,mz.y,mz.z,0xffd36b,3,2);q.duck2=.5}
  const seesOne=(e,q)=>{eye(e,v1);v2.set(q.x,q.y+1.2,q.z).sub(v1);const d=v2.length();if(d>26)return 0;v2.divideScalar(d);return G.coverDist(v1,v2,d)>=d-.5?d:0};
  // in the lobby they go from cover to cover, each time nearer, to different sides; those who carry a pipe or a shovel go for the player or for Dunn
@@ -181,7 +184,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   // on his way to the place he picked: in a hurry, not steady
   if(e.mv){const l=Math.hypot(e.mv[0]-e.x,e.mv[1]-e.z),s=step(e,RB.walk*(1.3+.25*Math.sin(e.t*6)),dt,e.mv);PO.rifle(e,e.t,0,{walk:e.d,run:1});e.mvs=s<.4?(e.mvs||0)+dt:0;if(l<.3||(e.mvT-=dt)<=0||e.mvs>.35){e.mv=null;e.mvs=e.idl=0;e.mt=Math.min(Math.max(e.mt,.05),.35)}return}
   // low: to his spot, or after you when he has not seen you for a while
-  // not more guns up at a time than AIM says (the living only). Some of them shoot at Dunn and Petrova instead
+  // not more guns up at a time than AIM says (the living only). Some of them shoot at Dunn and Petrov instead
   const room=()=>{let n=0;for(const o of M.reb)if(o.mode==='up'&&!o.at&&o.hp>0)n++;return n<aimMax()&&!M.still||(e.mt=rnd(.7,.3),false)};
   if(e.adv){if((e.cvT=(e.cvT||0)-dt)<=0&&P.y<3)covPick(e);if(hidT>3.2&&!e.quit&&P.y<3){e.quit=1;e.spot=null;e.cvT=rnd(6,4)}
    if(e.mt<=0&&(!e.see||Math.random()<.02)&&(e.aT=(e.aT||0)-dt)<=0){e.aT=.6;const q=M.ally.find(a=>Math.random()<.7&&seesOne(e,a));if(q&&Math.random()<.6&&!onLine(e,q)){e.at=q;e.mode='up';e.mt=RB.RA;return}}}
@@ -245,8 +248,8 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  const bleed=e=>{const f=e.ft||e,s=Math.sign(e.pt||-1)*1.15,x=f.x+Math.sin(f.yaw)*s,z=f.z+Math.cos(f.yaw)*s;mark(x,G.floorL(x,z,(e.fy==null?f.y:e.fy)+.5,0),z,f.yaw)};
  const amG=F.S.geo(F.draw(b=>{b.bx('B',0,.06,0,.20,.12,.13);b.bx('B-',0,.125,0,.205,.015,.135,{o:.5});for(let i=0;i<4;i++)b.co('H',[-.06+i*.04,.12,0],[-.06+i*.04,.165,0],.011,.009,{n:6,o:.4})}),G.CUN,.004);
  yield;
- // ---- Dunn and Petrova --------------------------------------------------------------------------------------------------------------------------------------------------------
- // Dunn: a heavy shotgun, up the middle, whoever comes close. Petrova: a long rifle, from the side or a little higher, those at the back. They go from cover to cover on their own, look where they
+ // ---- Dunn and Petrov --------------------------------------------------------------------------------------------------------------------------------------------------------
+ // Dunn: a heavy shotgun, up the middle, whoever comes close. Petrov: a long rifle, from the side or a little higher, those at the back. They go from cover to cover on their own, look where they
  // shoot, reload behind something, and move toward M.front when a push ends. Never through the player's line: they wait for it to be clear. A third of the kills between them: when they are ahead they miss more
  const AL={dunn:{n:6,rl:3.0,cd:[1.7,1.15],far:15,best:7,sp:4.4,spots:DSP},petrova:{n:5,rl:2.7,cd:[2.9,2.1],far:40,best:15,sp:4.6,spots:PSP}};
  function ally(k,x,z,f,deg){const e=person(k,x,z,f,deg);Object.assign(e,{T:{r:.38},ali:1,k,cd:rnd(2,1),up:0,d:0,rl:0,n:AL[k].n,kl:0,mvT:0,low:0,rk:0});M.ally.push(e);allyT(e,0);e.pose();return e}
@@ -255,7 +258,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  const inLine=(x,z,y)=>{const dx=x-P.x,dz=z-P.z,l=Math.hypot(dx,dz);if(l>16||l<.01||Math.abs(y-P.y)>2.4)return false;const f=-dx*Math.sin(P.yaw)-dz*Math.cos(P.yaw),s=Math.abs(dx*Math.cos(P.yaw)-dz*Math.sin(P.yaw));return f>.2&&s<.55+f*.05};
  function spotFor(e,T2){const q=AL[e.k];let b=null,bs=1e9;for(const c of q.spots){const x=X(c[0]),z=Z(c[1]),y=c[2]||0,me=near2(e,{x,z});if(Math.hypot(x-P.x,z-P.z)<1.8||M.ally.some(a=>a!==e&&(a.sp3===c||near2(a,{x,z})<1.6))||inLine(x,z,y))continue;let s=me*.35+rnd(2.5);if(T2){const d=near2(T2,{x,z});s+=Math.abs(d-q.best)*(d<q.best?1.6:.9);v1.set(x,y+1.4,z);v2.set(T2.x,T2.y+1.1,T2.z).sub(v1);const l=v2.length();if(G.coverDist(v1,v2.divideScalar(l),l)<l-.6)s+=6}if(M.front)s+=Math.hypot(x-X(M.front[0]),z-Z(M.front[1]))*(T2?.25:1.1);if(e.k==='petrova'&&c[2])s-=1.5;if(s<bs){bs=s;b=c}}if(b){e.sp3=b;e.goal=[X(b[0]),Z(b[1]),b[2]||0]}}
  function allyT(e,dt){e.t+=dt;e.pitch=0;if(e.act){e.act(e,dt);return}const q=AL[e.k];e.duck2=Math.max(0,(e.duck2||0)-dt);
-  // whom: Dunn the nearest, Petrova the one farthest back
+  // whom: Dunn the nearest, Petrov the one farthest back
   if((e.lk=(e.lk||0)-dt)<=0){e.lk=.25;let b=null,bs=1e9;for(const r of M.reb)if(r.hp>0&&r.aw&&!r.leave&&Math.abs(r.y-e.y)<4){const d=near2(r,e);if(d>q.far)continue;eye(e,v1);v2.set(r.x,r.y+1.1,r.z).sub(v1).normalize();if(G.coverDist(v1,v2,d)<d-.6)continue;const s=e.k==='dunn'?d:d<3.5?-9:-d*.5+(r.gun?0:4);if(s<bs){bs=s;b=r}}e.tg=b}
   const b=e.tg&&e.tg.hp>0?e.tg:e.tg=null,bd=b?near2(b,e):99;
   if(e.auto&&!e.goal&&(e.mvT-=dt)<=0&&e.rl<=0){let n=b;if(!n){let d=1e9;for(const r of M.reb)if(r.hp>0&&r.aw&&!r.wv){const l=near2(r,e);if(l<d){d=l;n=r}}}const o=e.sp3;spotFor(e,n);if(e.sp3===o)e.goal=null;e.mvT=rnd(7,4)}
@@ -293,12 +296,12 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   e.hp-=dmg;e.hurt=.45;e.wait=0;e.flash(1);e.flT=.07;wake(e);if(e.hp<=0){G.killFx();kill(e,head)}else if(e.gun&&e.mode==='up'&&Math.random()<.5){e.mode='low';e.mt=.5}else if(e.gun&&!e.brave&&Math.random()<.18){e.mode='panic';e.mv=null;e.sw=0;e.mt=1.2}};
  M.slot=i=>!(M.hold||i===1&&!M.rf);
  // ---- losing and leaving ------------------------------------------------------------------------------------------------------------------------------------------------------
- function lose(why){if(M.lost)return;M.lost=why;(M.losses=M.losses||[]).push(why);G.dropInputs();hush(1);G.state('paused');try{document.exitPointerLock()}catch(e){}$('hurt').style.opacity=0;card(why==='civ'?'You shot a civilian.':'','',[['Try again',()=>M.start(M.cp)],['Leave',()=>M.quit()]])}
+ function lose(why){if(M.lost)return;M.lost=why;mute();(M.losses=M.losses||[]).push(why);G.dropInputs();hush(1);G.state('paused');try{document.exitPointerLock()}catch(e){}$('hurt').style.opacity=0;card(why==='civ'?'You shot a civilian.':'','',[['Try again',()=>M.start(M.cp)],['Leave',()=>M.quit()]])}
  M.died=()=>lose('dead');
  M.quit=()=>{off();if(cam.fov!==75){cam.fov=75;cam.updateProjectionMatrix()}G.msnEnd()};
  const hush=v=>{if(SD)SD.mute(v)};
  const watch=()=>{if(SD)hush(document.hidden||G.state()!=='play'?1:0)};let wid=0;
- function clear(){tasks=[];dkEnd();for(const e of [...M.reb,...M.ally])e.free();for(const b of bodies)if(!M.reb.includes(b.f))b.f.free();for(const c of M.civ)free(c);for(const o of M.drops)scene.remove(o.m);if(host){host.r.free();free(host.m);if(host.gun)scene.remove(host.gun)}if(old)old.free();if(gid)gid.free();if(CRT)scene.remove(CRT);if(CR2)scene.remove(CR2);CR2=null;M.lead=0;M.mk=M.pg=null;M.pt=0;if(slv){scene.remove(slv);slv=null}
+ function clear(){tasks=[];mute();dkEnd();for(const e of [...M.reb,...M.ally])e.free();for(const b of bodies)if(!M.reb.includes(b.f))b.f.free();for(const c of M.civ)free(c);for(const o of M.drops)scene.remove(o.m);if(host){host.r.free();free(host.m);if(host.gun)scene.remove(host.gun)}if(old)old.free();if(gid)gid.free();if(CRT)scene.remove(CRT);if(CR2)scene.remove(CR2);CR2=null;M.lead=0;M.mk=M.pg=null;M.pt=0;if(slv){scene.remove(slv);slv=null}
   blA.array.fill(0);blA.needsUpdate=true;bln=0;for(const f of M.extra)f.free();M.extra=[];M.reb=[];M.ally=[];M.two=null;M.civ=[];M.drops=[];bodies=[];host=old=gid=CRT=cam2=null;M.hitE=null;M.door=null;for(const t of TR){t.t=0;t.m.visible=false}for(const m of MKS)m.style.display='none';for(const e of [oB,pR,sB])e.classList.remove('on');M.obj='';prT=objT=subT=0;goalP=null;endK=0;carry.visible=false;G.gun.visible=true;document.body.classList.remove('msnc','msne')}
  function off(){clear();A.off();document.body.classList.remove('msn','msnh','msn1','msnc','msne');ui.remove();bl.remove();cd.remove();G.hemi.intensity=hem0;G.sun.intensity=sun0;hem0=0;clearInterval(wid);if(SD){SD.end();SD=null}if(M.lbl)M.lbl.textContent=M.lbl0;M.lost=0;cam.remove(carry);scene.remove(blM);for(const t of TR)scene.remove(t.m)}
  const light=()=>{G.hemi.intensity=hem0*(1-.27*mood)*(1-lamp)*(1-dark);G.sun.intensity=sun0*(1-.35*mood)*(1-lamp)*(1-dark)};
@@ -340,14 +343,14 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  // 0: the crate, the walk, the cold room
  function*(){for(const c of DAY)civ(...c);black(1);M.still=true;G.gun.visible=false;
   const g=gideon(5.9,31.2,0,90);CRT=crate();scene.add(CRT);g.crate=1;CR2=crate();scene.add(CR2);CR2.position.set(X(5.5),.17,Z(30.2));CR2.rotation.y=PI/2;yield .5;hit('helmet',.8);yield .8;hit('clasp',1);yield .35;hit('hiss',.6);yield .25;
-  for(let k=1;k>0;k-=.055){black(Math.max(0,k));yield}black(0);M.still=false;yield .5;yield*say('Gideon','Third floor. Since you\'re standing there.',3);
+  for(let k=1;k>0;k-=.055){black(Math.max(0,k));yield}black(0);M.still=false;yield .5;yield*say('Gideon','Third floor. Since you\'re standing there.',3,g);
   // the crate changes hands
   g.crate=0;scene.remove(CRT);CRT=null;carry.visible=true;carry.position.y=-.5;hit('cloth');hit('soft');for(let i=0;i<14;i++){carry.position.y=-.5*(1-(i+1)/14);yield}M.carry=1;g.pz='lift';g.lf=0;
   objective('Take the crate to cold storage.');yield .8;const y0=P.yaw;go(walkTalk());go(partyTalk());markTo(...WAY[0]);let lk=0;prompt(T()?'Drag on the right to look around':'Move the mouse to look around',9);const y1=P.yaw;yield()=>(lk+=.02)>7||Math.abs(P.yaw-y1)>.5;const px=P.x,pz=P.z;prompt(T()?'Left thumb moves':'W A S D to move',8);
   let i=0;while(i<WAY.length){const w=WAY[i];markTo(...w);yield()=>{for(let j=WAY.length-1;j>=i;j--)if(at(WAY[j][0],WAY[j][1],j===WAY.length-1?1.6:3.4,WAY[j][2])){i=j;return true}return P.y>9&&i<6&&(i=5)<0};if(Math.hypot(P.x-px,P.z-pz)>4)prompt('');i++}M.lead=0;
   // set down on the table: the label can be read
   markTo();prompt('');M.carry=0;M.sp=1;carry.visible=false;CRT=crate();scene.add(CRT);CRT.position.set(X(28.6),10+tableH,Z(12.75));CRT.rotation.y=.25+Math.atan2(P.x-X(28.6),P.z-Z(12.75));hit('door',.5);yield 1.2;let gw=0;yield()=>g.pz==='label'||(gw+=M.dt)>14;if(g.pz!=='label'){g.box=0;setBox2();g.put(X(27.6),10,Z(11.6),yawOf(75));g.pz='label'}yield .4;
-  yield*say('Crowe','Why\'s he need the type?');g.pz='talk';yield*say('Gideon','They send labels. I stick them on.');g.pz='sign';hit('paper',.6);yield 2.2;g.pz='talk';yield*say('Gideon','Truck\'s Thursday. They want an escort this time. You around?',4.2);yield*say('Crowe','Thursday\'s fine.');yield 1.1;
+  yield*say('Crowe','Why\'s he need the type?');g.pz='talk';yield*say('Gideon','They send labels. I stick them on.',0,g);g.pz='sign';hit('paper',.6);yield 2.2;g.pz='talk';yield*say('Gideon','Truck\'s Thursday. They want an escort this time. You around?',4.2,g);yield*say('Crowe','Thursday\'s fine.');yield 1.1;
   go(STAGES[1](1))},
  // 1: the attack, then the third floor
  function*(fresh){if(fresh){SF.quake();G.shake(1);M.atk=1;if(SD)SD.set('murmur',0);for(let i=0;i<26;i++)G.burst(P.x+rnd(9,-9),P.y+4.4,P.z+rnd(6,-6),0xd6cdbf,3,1.2);go(flicker(3.2));yield .5;SF.glass(.5);SF.scream(.8);yield .4;G.shake(.6);SF.alarm(4);if(gid){const g=gid;g.pz='run';hit('cloth')}yield 1.0;
@@ -369,7 +372,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   SF.crash();G.shake(.9);A.set([...CPS[3].on,'bay']);go(flicker(.8));yield 1.0;M.front=[37,25.5];yield*push('lobby2',.3);yield()=>alive()<=4;yield .6;
   // the third: the front and the Tithe hall together
   M.front=[33,34];SF.scream(.4);yield*push('lobby3',.25);yield()=>!alive();M.front=[37,37];d.mvT=p.mvT=0;yield 2.2;
-  markTo(45,35,0);yield()=>P.y<1.5;yield*say('Petrova','They walked right past the pharmacy.');yield .5;SF.lift();G.shake(.18);yield 2.6;d.auto=p.auto=0;M.allyK=[d.kl,p.kl,(M.dead||0)-(M.dead0||0)];yield*say('Dunn','Wards.',1.3);d.goal=[X(12),Z(33),0];d.sp=4.4;yield*say('Petrova','Back stairs.',1.6);p.goal=[X(63),Z(4),1];p.sp=4.4;go(gone(d),gone(p));
+  markTo(45,35,0);yield()=>P.y<1.5;yield*say('Petrov','They walked right past the pharmacy.',0,p);yield .5;SF.lift();G.shake(.18);yield 2.6;d.auto=p.auto=0;M.allyK=[d.kl,p.kl,(M.dead||0)-(M.dead0||0)];yield*say('Dunn','Wards.',1.3,d);d.goal=[X(12),Z(33),0];d.sp=4.4;yield*say('Petrov','Back stairs.',1.6,p);p.goal=[X(63),Z(4),1];p.sp=4.4;go(gone(d),gone(p));
   objective('Get back to cold storage.');yield .5;giveRifle();go(STAGES[4](1))},
  // 4: the same way back, alone
  function*(fresh){A.set(CPS[4].on);for(const c of M.civ)if(c.f.y>1&&Math.hypot(c.f.x-X(45.5),c.f.z-Z(2.3))<0){}M.cp=Math.max(M.cp,3);if(fresh)check(4);else objective('Get back to cold storage.');amb=1;ambT=4;route(39,23.8,1);
@@ -467,7 +470,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   quiet=0}
  // a push: they come in one after another, never more than ten alive, and not while the player looks at the very spot
  function*push(n,every){const L2=[];for(const g of REB[n]){let w=0;yield()=>alive()<cap&&((w+=M.dt)>4||!(inView(X(g[2]),g[4]*5+1.2,Z(g[3]))&&sees(X(g[2]),g[4]*5+1.4,Z(g[3]))));const e=rebel(g,{run:1,adv:1});e.aw=1;e.lost=-6;if(!e.gun&&M.ally.length&&Math.random()<.45)e.at=M.ally[0];L2.push(e);M.maxA=Math.max(M.maxA||0,alive());yield rnd(every*1.4,every*.6)}return L2}
- function*walkTalk(){yield()=>at(...DESK,9.6,0);const w=M.civ[0],c=M.civ[1];yield .2;hit('paper',.4);yield*say('Woman','I was one day late.',2.4);yield*say('Clerk','Then it\'s half water till the first.',3.2)}
+ function*walkTalk(){yield()=>at(...DESK,9.6,0);const w=M.civ[0],c=M.civ[1];yield .2;hit('paper',.4);yield*say('Woman','I was one day late.',2.4,w.f);yield*say('Clerk','Then it\'s half water till the first.',3.2,c.f)}
  function*partyTalk(){for(;;){yield .5;const d=Math.hypot(P.x-X(45.5),P.z-Z(3));if(SD&&!M.atk)SD.set('murmur',.35+.65*cl(1-(d-4)/22,0,1)*(P.y<3?1:.2));if(M.atk)return}}
  // the ordinary day is swapped for the attack as soon as nobody is in sight of the player: those he can see run off first
  let swp=0;function swapScene(){if(!M.atk)return false;for(const c of M.civ.slice()){if(c.pose==='hide')continue;const s=vis(c.f)&&inView(c.f.x,c.f.y+1,c.f.z)&&sees(c.f.x,c.f.y+1.2,c.f.z);if(!s){free(c);M.civ.splice(M.civ.indexOf(c),1)}else if(!c.run)runOff(c,[X(57),Z(9),10])}
@@ -481,7 +484,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   const wo=person('wom3',30,34,0,0);cr.y=0;cr.cy=wo;M.extra.push(wo);cr.wv=2;const OUT=[[30.4,47.0],[47.8,47.0]],Q=[];
   const add=(k,x,z,i)=>{const c=civ(k,x,z,0,90,'stand');c.f.T={r:.34};c.wp=[[X(38.4+(i%3)*.6),Z(40.6)],[X(39+(i%2?.7:-.7)),Z(43.8)],[X(OUT[i%2][0]),Z(OUT[i%2][1])]];c.run=(o,dt)=>{const f=o.f,q=D2.go||D2.shot?o.wp[0]:null,s=q?step(f,o.sv||2.5,dt,[q[0],q[1],0]):0;if(q&&Math.hypot(f.x-q[0],f.z-q[1])<.8)o.wp.shift();if(!o.wp.length)o.gone=1;s>.2?PO.hurry(f):PO.stand(f,o.t)};Q.push(c)};
   add('gown2',36.6,40.2,0);add('man1',34.0,39.9,1);add('wom2',43.2,40.4,2);add('late',35.2,38.6,3);markTo(39,39.6,0);yield()=>P.y<4.4||D2.shot;D2.go=1;markTo();let n=0;const q=[['clerk',28.2,36.2],['gown1',47.0,40.2],['med1',25.4,33.4],['man2',50.6,40.0]];
-  yield .2;go(say('Rebel','Go on. Get out.',2.2));cr.st1=1;let t=0;
+  yield .2;go(say('Rebel','Go on. Get out.',2.2,h1));cr.st1=1;let t=0;
   while((Q.some(c=>!c.gone)||n<q.length||!cr.gone)&&!D2.shot&&t<16){yield .25;t+=.25;if(n<q.length&&t>.6*(n+1)){add(q[n][0],q[n][1],q[n][2],4+n);n++}}
   if(D2.shot){for(const c of Q)c.sv=4.8;for(const e of [h1,h2]){e.wv=0;e.adv=1;e.range=RB.see;wake(e)}cr.sv=4.6;yield()=>h1.hp<=0&&h2.hp<=0||(t+=M.dt)>40}
   else{for(const e of [h1,h2]){e.wv=0;e.aw=1;e.leave=[X(e===h1?49.4:28.6),Z(47),0]}yield()=>(t+=M.dt)>24||[h1,h2].every(e=>e.gone||e.hp<=0)}M.door=null;yield .5}
@@ -496,7 +499,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   h.dt=(h.dt||0)+dt;const k=Math.min(1,h.dt*1.9);if(!r.ft)falls(r,0);r.r.stand&&0;lie(r,k);h.fy=r.fy;if(!h.gun){r.hold(null);const g=h.gun=new THREE.Mesh(F.thingG('pistol-open'),MAT);g.rotation.set(0,.7,PI/2);const sx=Math.cos(r.yaw),sz=-Math.sin(r.yaw);g.position.set(r.x-sx*1.0+Math.sin(r.yaw)*.35,h.fy+.025,r.z-sz*1.0+Math.cos(r.yaw)*.35);{const t=r.ft,c=Math.sign(r.pt);lay(g,t.x+Math.sin(t.yaw)*c*1.3+Math.cos(t.yaw)*.3,t.z+Math.cos(t.yaw)*c*1.3-Math.sin(t.yaw)*.3,h.fy,.12,0,PI/2,.025)}scene.add(g);pop(2100,.10,.05,.45,'bandpass',4)}
   if(h.dt<1.75){const n=ss(.05,.55,h.dt),q=m.r;q.hips(0,-.50*n,0,[.1*n,0,0]);q.back(.35*n,0,0);q.head(.45*n,0,0);q.foot('L',[.12,.12,-.30*n],[.1,-.2,1],.9*n);q.foot('R',[-.12,.12,-.34*n],[-.1,-.2,1],.9*n);q.arm('L',[.16,.78-.2*n+.3*(1-n),.40],[1,.2,-.4],[-.7,0,0],{body:1});q.arm('R',[-.14,.78-.2*n+.3*(1-n),.42],[-1,.2,-.4],[-.7,0,0],{body:1});if(h.dt>1.6)h.m.up=0}
   else if(!h.m.run){h.m.up=1;m.J.root.scale.setScalar(1);const near=P.x<r.x-3;runOff(h.m,[X(8),Z(9.5),5],4.9)}else h.m.run(h.m,dt)}
- function*shouts(){yield*say('Rebel','Come closer and I\'ll shoot!',3);let t=0;yield()=>(t+=.0166)>10||!host||host.shot;if(host&&!host.shot)yield*say('Rebel','I\'ll do it! I will!',2.6)}
+ function*shouts(){yield*say('Rebel','Come closer and I\'ll shoot!',3,host&&host.r);let t=0;yield()=>(t+=.0166)>10||!host||host.shot;if(host&&!host.shot)yield*say('Rebel','I\'ll do it! I will!',2.6,host.r)}
  // ---- the end --------------------------------------------------------------------------------------------------------------------------------------------------------------------
  function oldMan(){old=person('old',OLDP.x,OLDP.z,OLDP.f,OLDP.yaw);old.r.fast=0;old.hp=1;old.on=0;old.low=1;old.st=0;old.arm=0;old.lookAt=0;PO.slump(old,0);old.pose();const g=new THREE.Mesh(F.thingG('rifle'),MAT);lay(g,old.x+.72,old.z-.55,old.y,.48,0,PI/2,.045);scene.add(g);M.drops.push({m:g,x:0,z:0,y:-99});
   // his left sleeve, which he pulls back himself
@@ -512,7 +515,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
     const g=ss(.15,1,a),R=[L4(-.41,q.x,g)-.05*Math.sin(PI*Math.min(1,a*1.25)),L4(.18,q.y,g)+.26*Math.sin(PI*Math.min(1,a*1.25)),L4(.15,q.z,g)];o.r.arm('R',R,[-1,.05,-.1],[-.5*g,0,.25*g],B)}}
   else{const k=o.fk=Math.min(1,(o.fk||0)+dt*2.6),e=k*k;PO.slump(o,0);o.r.foot('R',[-.19,.12,.68],[-.3,1,.3],0,-.2);o.r.back(.10+.30*e,0,.22*e);o.r.head(.16+.55*e,.2*e,.25*e);{const u=1-ss(0,.55,k),B={body:1},L6=(a,b)=>b+(a-b)*u;o.r.arm('L',[L6(.35,.30),L6(.75,.13),L6(.33,.30)+.05*Math.sin(PI*u)],[1,-.3,-.3+.5*u],[-.25*u,0,0],B);o.r.arm('R',[L6(.20,-.41)-.16*Math.sin(PI*u),L6(.52,.16)+.30*Math.sin(PI*u),L6(.34,.15)+.05*Math.sin(PI*u)],[-1,-.05,-.2],[-.4*u,0,.2*u],B)}}
   o.pose();if(slv){slv.visible=vis(o);const p=ss(0,1,o.pull||0);slv.matrix.copy(o.J.faL.matrixWorld).multiply(new THREE.Matrix4().makeScale(1+.22*p,1-.78*p,1+.22*p));slv.matrixWorld.copy(slv.matrix)}}
- // Dunn and Petrova come to the doorway and stand there
+ // Dunn and Petrov come to the doorway and stand there
  function stand2(e,x,z,dl){let w=dl;const gx=X(x),gz=Z(z);e.to2=[gx,gz];e.act=(q,dt)=>{w-=dt;const l=Math.hypot(gx-q.x,gz-q.z);if(w<0&&l>.06&&!q.set2){const s=Math.min(l,3.0*dt);q.x+=(gx-q.x)/l*s;q.z+=(gz-q.z)/l*s;q.d+=s;turn(q,Math.atan2(gx-q.x,gz-q.z),dt*4);PO.rifle(q,q.t,0,{walk:q.d});if((q.sf=(q.sf||0)+s)>.66){q.sf=0;hit('step',.4*far(q.x,q.z,q.y))}return}
    if(old)turn(q,Math.atan2(old.x-q.x,old.z-q.z),dt*2.4);if(q.rel){q.rk=Math.min(1,(q.rk||0)+dt/2.0);PO.rifle(q,q.t,0,{rl:cl(q.rk,.01,1)});q.J.hed.rotation.x+=.25}else PO.rifle(q,q.t,0);if(q.floor){q.fk=Math.min(1,(q.fk||0)+dt*2.2);q.J.hed.rotation.x+=.62*ss(0,1,q.fk);q.J.hed.rotation.y-=.25*q.fk}}}
  // the way to a spot on this floor, along the routing grid, its corners rounded: {L: [x, z, how far along], len}
@@ -520,14 +523,14 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   let Q=[];for(let i=1;i<L.length;i++){const [a,c]=[L[i-1],L[i]],m=Math.max(1,Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1])/.25));for(let j=0;j<m;j++)Q.push([a[0]+(c[0]-a[0])*j/m,a[1]+(c[1]-a[1])*j/m])}Q.push(T2);for(let r=0;r<14;r++)Q=Q.map((q,i)=>{if(!i||i===Q.length-1)return q;const o={x:(Q[i-1][0]+q[0]*2+Q[i+1][0])/4,z:(Q[i-1][1]+q[1]*2+Q[i+1][1])/4,y:P.y,T:b.T};G.pushOutL(o,.36);return [o.x,o.z]});
   let l=0;return {L:Q.map((q,i)=>{if(i)l+=Math.hypot(q[0]-Q[i-1][0],q[1]-Q[i-1][1]);return [...q,l]}),get len(){return l}}}
  // from losing control to the shot: under four seconds (M.endT). Everything runs on one clock
- function*ending(){M.hold=M.still=true;G.setCrouchOff();G.dropInputs();document.body.classList.add('msne');cls();markTo();for(const m of MKS)m.style.display='none';prompt('');oB.classList.remove('on');sB.classList.remove('on');subT=0;cough=0;old.cg=0;if(SD)SD.set('room',.15);
+ function*ending(){M.hold=M.still=true;G.setCrouchOff();G.dropInputs();document.body.classList.add('msne');cls();markTo();for(const m of MKS)m.style.display='none';prompt('');oB.classList.remove('on');sB.classList.remove('on');subT=0;mute();cough=0;old.cg=0;if(SD)SD.set('room',.15);
   // from farther off, or with the crates between them: he lowers the gun and walks up to him by himself, along the floor, in about two seconds
   const T2=[old.x+.02,old.z-1.30],far0=Math.hypot(P.x-old.x,P.z-old.z)>4.6||P.z>old.z-.35;endK=1;M.gunLow=0;if(far0){const W=wayTo(T2),len=W.len;let w=0,sf=0;const T=cl(.55+len*.10,.9,2.2);cam2={way:W,p0:[P.x,P.z],T2,q0:cam.quaternion.clone(),k:0,dur:T,tx:old.x+.02,ty:old.y+.80,tz:old.z};yield()=>{w+=M.dt;M.gunLow=ss(0,.45,w);if((sf+=M.dt)>.36){sf=0;hit('step',.5)}return cam2.k>=1}}const low0=M.gunLow;
   cam2={p0:[P.x,P.z],T2,q0:cam.quaternion.clone(),k:0,dur:.85,tx:old.x+.02,ty:old.y+.80,tz:old.z};for(const e of M.two||[])if(Math.hypot(e.x-e.to2[0],e.z-e.to2[1])>.1&&!(inView(e.x,e.y+1,e.z)&&sees(e.x,e.y+1.2,e.z))){e.x=e.to2[0];e.z=e.to2[1];e.yaw=Math.atan2(old.x-e.x,old.z-e.z)}
   let t=0;const [d,p]=M.two||[],until=s=>()=>(t+=M.dt)>=s;
   hit('cloth',1);{let gone2=0;yield()=>{t+=M.dt;M.gunLow=t<2.55?Math.max(low0,ss(0,.4,t)):1-ss(2.55,2.86,t);if(t>.5&&L.cur!==0){L.cur=L.swapTo=0;G.showModel()}old.arm=cl(t/.55,0,1);old.pull=cl((t-.42)/.75,0,1);old.dn=ss(.1,.5,t)*(1-ss(1.2,1.6,t));old.lookAt=ss(1.2,1.6,t);
-    if(!gone2&&t>1.55){gone2=1;const w='You ever had to give\u2014';sB.textContent='';el('',sB,'b').textContent='Old man';sB.append(w);sB.classList.add('on');M.say='Old man: '+w;(M.said=M.said||[]).push(M.say);subT=9}return t>=2.95};
-   sB.classList.remove('on');sB.style.transition='none';subT=0;M.endT=t;snd('pistol');M.fl=.05;P.kick=1;old.hp=0;old.fallen=1;v1.set(old.x,old.y+.72,old.z);G.burst(v1.x,v1.y,v1.z,0x7a1019,5,1.8)}
+    if(!gone2&&t>1.55){gone2=1;const w='You ever had to give\u2014';sB.textContent='';el('',sB,'b').textContent='Old man';sB.append(w);sB.classList.add('on');M.say='Old man: '+w;(M.said=M.said||[]).push(M.say);subT=9;voice('Old man|'+w)}return t>=2.95};
+   sB.classList.remove('on');sB.style.transition='none';subT=0;M.endT=t;mute();snd('pistol');M.fl=.05;P.kick=1;old.hp=0;old.fallen=1;v1.set(old.x,old.y+.72,old.z);G.burst(v1.x,v1.y,v1.z,0x7a1019,5,1.8)}
   t=0;cam2.k2=0;if(d)d.floor=1;let rl2=0;yield()=>{t+=M.dt;M.gunLow=ss(.35,.8,t);if(!rl2&&t>.3){rl2=1;if(p)p.rel=1;snd('reload',.5)}return t>=2};sB.style.transition='';black(1);hush(1);M.done=1;cam2=null;cam.fov=75;cam.updateProjectionMatrix();
   const o=SAV.get(),m=o.m1=o.m1||{};Object.assign(m,{done:1,over:1,seen:1,t:Math.round(M.time),best:Math.min(m.best||1e9,Math.round(M.time)),ph:M.photo?1:m.ph||0,cp:0,bd:null,aid:null});SAV.set(o);
   // the closing scene (stitches.js), then the card
@@ -540,7 +543,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
  M.gun=dt=>{if(M.carry){const s=Math.sin(P.walk),m=Math.min(1,(P.sp||0)/4);carry.position.x=Math.sin(P.walk*.5)*.012*m;carry.position.y=s*.012*m}if(M.hold&&!endK)G.gun.visible=false;if(endK&&M.gunLow!=null){G.gun.position.x=G.GX*(1-.62*(1-M.gunLow));G.gun.position.y=G.GY-.42*M.gunLow+.045*(1-M.gunLow);G.gun.rotation.x=-.55*M.gunLow+P.kick*.06;if(M.fl>0){M.fl-=dt;G.flash.visible=true}else G.flash.visible=false}};
  M.tick=dt=>{if(M.lost){G.state('paused');return}M.dt=dt;if(M.done&&G.state()!=='play')return;M.time+=dt;
   for(const t of tasks.slice()){let n=0;while(n++<20){if(typeof t.w==='function'){if(!t.w())break}else if(t.w>0){t.w-=dt;break}const r=t.i.next();if(M.lost||G.state()!=='play')return;if(r.done){tasks.splice(tasks.indexOf(t),1);break}t.w=r.value==null?1e-9:r.value;if(r.value==null)break}}
-  if(subT>0&&(subT-=dt)<=0)sB.classList.remove('on');if(objT>0&&(objT-=dt)<=0)oB.classList.remove('on');if(prT>0&&(prT-=dt)<=0)pR.classList.remove('on');for(const t of TR)if(t.t>0&&(t.t-=dt)<=0)t.m.visible=false;
+  if(voT>0&&(voT-=dt)<=0)spk=null;if(spk&&(spk.hp<=0||host&&spk===host.r&&host.done))mute();VX.tick();if(subT>0&&(subT-=dt)<=0)sB.classList.remove('on');if(objT>0&&(objT-=dt)<=0)oB.classList.remove('on');if(prT>0&&(prT-=dt)<=0)pR.classList.remove('on');for(const t of TR)if(t.t>0&&(t.t-=dt)<=0)t.m.visible=false;
   // everyone: moved always, posed and drawn only where the player could see them
   for(const e of M.reb){if(e.flT>0&&(e.flT-=dt)<=0)e.flash(0);if(e.wv===2&&e.hp>0){carrier(e,dt);e.pose();e.show(vis(e));if(e.cy)e.cy.show(vis(e));continue}if(e.wv&&e.hp>0){e.t+=dt;PO.rifle(e,e.t,0);e.r.arm('L',[.34,1.52+.05*Math.sin(e.t*5),.30+.16*Math.sin(e.t*5)],[1,-.6,-.2],[-1,0,0],{body:1});e.pose();e.show(vis(e));continue}if(e.dead&&e.dk>=1){e.show(vis(e)&&near2(e,P)<FARB);continue}think(e,dt);if(M.lost)return;e.pose();e.show(vis(e))}
   for(const e of M.reb)if(e.tail&&e.hp>0&&(e.tl=e.see?0:(e.tl||0)+dt)>6&&!sees(e.x,e.y+1.2,e.z))e.gone=1;
@@ -578,6 +581,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   for(;used<3;used++)MKS[used].style.display='none'}
  // a look ahead for the graphics card: every material drawn once out of sight, so nothing stutters when it first comes
  {const f=fig('cap');f.put(0,-40,0,0).pose();const o=new THREE.Mesh(labG,lab);scene.add(o);yield;try{G.renderer.compile(scene,cam)}catch(e){}scene.remove(o);f.free()}yield;yield*DK.warm();
+ {const J=VX.load(VX.keys('m1-')),a=performance.now();while(J.n&&performance.now()-a<4000)yield} // the voices, before it starts; one that is missing leaves its subtitle alone
  cam.remove(carry);for(const t of TR)scene.remove(t.m);
  M.COV=COV;M.fit=fit;M.kill=kill;M.lie=lie;M.rebel=rebel;M.mark=()=>blG;M.DSP=DSP;M.PSP=PSP;M.host=()=>host;M.oldM=()=>old;M.goal=()=>goalP;M.WAY=WAY;M.HIDE=HIDE;M.CPS=CPS;M.HOST=HOST;M.REBS=REB;M.save=save;M.bodies=()=>bodies;M.task=()=>tasks.length;M.gidF=()=>gid;M.los=los;M.sees=sees;M.RB=RB;M.DK=DK;M.dkO=()=>dkO;M.dkR=()=>M.dkr;M.dkC=()=>M.dkc;return C.m1=M};
 })();

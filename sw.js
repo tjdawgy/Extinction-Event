@@ -20,7 +20,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (/\.mp3$/i.test(url.pathname)) return; // v3.01: the title music streams from the network (media range requests); offline it is simply silent
+  const voice = url.pathname.includes('/ground-assault/campaign/voice/'); // v3.42: the campaign's voices, fetched whole: saved like the scenes' files, so they speak offline too
+  if (/\.mp3$/i.test(url.pathname) && !voice) return; // v3.01: the title music streams from the network (media range requests); offline it is simply silent
   const page = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
   if (page) { // network first, cached copy offline. v2.97: 'no-cache' revalidates with the server every time, so the phone's HTTP
     // cache (GitHub Pages sends max-age=600) can't hand back an older index.html while online. A navigate request can't be
@@ -32,6 +33,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => { // cache first, refreshed in the background
+    if (hit && voice) return hit; // a changed clip has a new name: never an old one to refresh
     const net = fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; }).catch(() => hit);
     return hit || net;
   }));

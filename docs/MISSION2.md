@@ -1,4 +1,4 @@
-# Campaign mission 2, "Keeping Order" (v3.36 to v3.41)
+# Campaign mission 2, "Keeping Order" (v3.36 to v3.42)
 
 The Red Oath against the Mars rebels, on the RTS engine, on Farm ("Classic" before v3.38). Exciting at first, hollow at the end. One difficulty; the bots' battles last about 10 minutes (v3.39: the farm itself has to be taken).
 
@@ -6,7 +6,8 @@ The Red Oath against the Mars rebels, on the RTS engine, on Farm ("Classic" befo
 - Rules: `src/sim/mission2.js`. `M2` holds every number; `g.m2` is the whole state (plain data, saved with the game). Hooks in shared files act only when `g.m2` exists.
 - Drawing: `src/render/mission2.js`: the farm (one cached image), the ice drill (`M2A.drill`, `m2DrillArt`, `m2DrillLive`), five rows with one small sprinkler each (`M2A.rows`), drip pipes, tomato plots with a standpipe for the nodes, sandbags, watch posts, the barn (`m2BarnArt`, `M2BN`, two damage steps, `m2BarnFall`; `m2Order` who stands before it, `m2Round` how a raid comes round it and who runs home goes in at its doors: drawing only; `m2Over` its bar and mark).
 - Screen: `src/ui/mission2.js`: start, opening view, radio lines (`M2L`), the quiet ending, the drill, its save; `m2Tap` (the barn's and the posts' card, the barn as a target), the objective line (`m2Goals`), the tip and its arrow (`m2Tip`, `M2TIP`), the locks (`m2PickHTML`, `M2LKT`).
-- Campaign screen: `ground-assault/index.html` (GA v0.39): Play, Continue, Start over, the check mark, `cmpKeep` (the scene's last picture stays), `toBattle`.
+- Campaign screen: `ground-assault/index.html` (GA v0.40): Play, Continue, Start over, the check mark, `cmpKeep` (the scene's last picture stays), `toBattle`.
+- Voices (v3.42): the radio lines (`M2L`) are spoken; `VOX` in `src/ui/voice.js`, written by `tools/voices/make.py`; how to add a line: ground-assault/CAMPAIGN.md, "Voices". A line stays at least as long as its clip; pausing holds it; leaving, losing and the last death stop it. The soldier who was Petrova is Petrov, a man.
 
 ## The rebels
 - 200 people, 4 more Riflemen and a home guard of 30: and two on the barn's roof: the counter starts at 236 (234 before v3.41). Farmhand, Rifleman, Bottle Thrower 1 each, Gun Truck 2, Tractor 3, a watch post 2 (they jump off when it falls).

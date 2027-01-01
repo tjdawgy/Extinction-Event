@@ -1,5 +1,5 @@
 // The body check over the mission itself (dev/bodycheck.js mission): the bot plays it, a page for each checkpoint up to the next one and through the ending, and everybody who is shown is looked at ten
-// times a second of game time: rebels, civilians and children, Dunn, Petrova, Gideon with his crate, the hostage and her man, the old man, the fallen. Twice: the bot does not play the same way each time.
+// times a second of game time: rebels, civilians and children, Dunn, Petrov, Gideon with his crate, the hostage and her man, the old man, the fallen. Twice: the bot does not play the same way each time.
 const K=require('./kit.js'),BOT=require('./m1bot.js');
 const HOOK=`window.BM={F:[],n:0,k:0,seen:{}};(()=>{const st=GA.step,B=window.BM;GA.step=(n,dt)=>{for(let i=0;i<n;i++){st(1,dt);if(++B.k%3)continue;const M=GA.MSN;if(!M||!M.F)continue;BC.S=M.F.S;const L=[];const add=(f,w)=>{if(f&&f.m&&f.m.visible&&f.J)L.push([f,w])};
  for(const e of M.reb)if(e.hp>0||e.dk<1||!e.bcd){add(e,e.hp>0?(e.mode==='panic'?'panic':e.wv===2?'carrier':e.gun?'rifle':'club'):'falls');if(e.hp<=0&&e.dk>=1)e.bcd=1}for(const c of M.civ){add(c.f,c.run?'runs':c.pose);if(c.kid)add(c.kid,'held')}for(const e of M.ally)add(e,e.rl>0?'reloads':'ally');for(const f of M.extra)add(f,'carried');
