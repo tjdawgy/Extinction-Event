@@ -17,7 +17,7 @@ for (const name in START) test(`a lost touch, 10 times: ${name}`, { skip: !findP
     const drag = async (x0, y0, x1, y1, hold = 0) => { await T('touchStart', [x0, y0]); if (hold) await page.waitForTimeout(hold); for (let i = 1; i <= 4; i++) await T('touchMove', [x0 + (x1 - x0) * i / 4, y0 + (y1 - y0) * i / 4]); await T('touchEnd'); };
     await page.evaluate(START[name]);
     await page.evaluate(() => { const g = game; g.countdown = 0; hideCountdown(); updateIntro(); for (const s of g.sides) s.aiT = 1e9; if (g.m2) g.m2.next = 1e9; homeCamera(); camTouched = true;
-      const w = toWorld(430, 210); window.__u = spawnUnit(g, 0, 'tank', w.x, w.y / DY); ctlStay(g, __u, __u.u, __u.v); __u.hp = __u.maxHp = 1e6; for (const e of g.ents) if (e.kind === 'u' && e !== __u) { e.hp = 0; e.dead = true; }
+      const w = toWorld(430, 210); window.__u = spawnUnit(g, 0, 'tank', w.x, w.y / DY); ctlStay(g, __u, __u.u, __u.v); __u.hp = __u.maxHp = 1e6; for (const e of g.ents) if (e.kind === 'u' && e !== __u && e.type !== 'rbbarn' /* v3.40: its fall would start mission 2's push, and a rebel would stand where the test taps */) { e.hp = 0; e.dead = true; }
       window.__show = () => { ctlStay(game, __u, __u.u, __u.v); cam.x = P(__u.u, __u.v).x; cam.vx = 0; if (MAP.open) cam.y = P(__u.u, __u.v).y - Y_BOT - (200 - V.A) / V.S; clampCam(); selClear(); closePanel(); const p = uScreen(__u); return [p.x, p.y]; }; });
     const lost = ['press', 'drag', 'two fingers', 'minimap'];
     for (let i = 0; i < 10; i++) {
