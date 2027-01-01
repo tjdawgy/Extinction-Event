@@ -96,7 +96,7 @@ C.m2army=(S,K,P)=>{const {THREE,V,G,M}=S,PI=Math.PI,CUR=PI/2,{cuB}=G,pal=S.pal(0
   else{// its legs reach for the ground: a foot stays where it is set down. step(d): metres covered
    const B=lod('wb'),L=[1,-1].map(s=>{const t=lod('wt'),h=lod('ws'),f=lod('wf');t.g.add(h.g);h.g.position.y=-TL;h.g.add(f.g);f.g.position.y=-TS;t.g.position.set(s*.78,4.1,-.1);g.add(t.g);return [s,t,h,f]});g.add(B.g);v.fit=d=>{for(const o of [B,...L.flatMap(l=>l.slice(1))])o.near(d<near*1.4)};
    // (standing is one moment of the walk: both feet down, one ahead. k: which)
-   v.step=(d,t=0,k=0)=>{const ST=2.3,cy=d/(2*ST)+.37+k*.5,bob=-.16-.10*Math.cos(cy*4*PI);B.g.position.y=bob+Math.sin(t*1.3)*.012;B.g.rotation.z=.030*Math.sin(cy*2*PI);B.g.rotation.x=.02*Math.sin(cy*4*PI+.6);
+   v.step=(d,t=0,k=0,ST=2.3)=>{const cy=d/(2*ST)+.37+k*.5,bob=-.16-.10*Math.cos(cy*4*PI);B.g.position.y=bob+Math.sin(t*1.3)*.012;B.g.rotation.z=.030*Math.sin(cy*2*PI);B.g.rotation.x=.02*Math.sin(cy*4*PI+.6);
     for(const [s,th,sh,ft] of L){const f=((cy+(s>0?.20:.70))%1+1)%1,du=.64,LL=ST*du;let z,y=.45,p=0;if(f<du)z=LL-2*LL*f/du;else{const q=(f-du)/(1-du),e=q*q*(3-2*q);z=-LL+2*LL*e;y+=.75*Math.sin(q*PI);p=.35*Math.sin(q*PI)}
      const hy=4.1+bob-y,dz=z+.1,l=Math.min(TL+TS-.02,Math.hypot(hy,dz)),a=Math.atan2(dz,hy),c=Math.acos(Math.max(-1,Math.min(1,(TL*TL+l*l-TS*TS)/(2*TL*l)))),e=Math.acos(Math.max(-1,Math.min(1,(TL*TL+TS*TS-l*l)/(2*TL*TS))));
      th.g.position.y=4.1+bob;th.g.rotation.x=-a+c;/* the knee goes back */sh.g.rotation.x=-(PI-e);ft.g.rotation.x=-(th.g.rotation.x+sh.g.rotation.x)+p}return Math.floor(cy*2+.4)};v.step(0)}
