@@ -560,6 +560,15 @@ html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-beh
 .scrrow{display:flex;align-items:center;gap:8px;margin-top:6px}.scrrow .lbl{color:var(--muted);font-size:12px;white-space:nowrap}.scrrow .seg button{height:26px;min-width:32px;font-size:12px}.scrrow>div:last-child{min-width:0;flex:1}.scrrow b{font-size:11px}.scrrow .scrinf{margin:0}
 @media (max-width:560px){.scrrow{flex-wrap:wrap}.scrrow>div:last-child{flex:1 1 100%}}
 @media (max-height:440px){.box .scrrow{margin-top:2px}.box .scrrow .scrinf{position:static;text-align:left}}
+/* v3.36: campaign mission 2 (src/ui/mission2.js) */
+#rbN{display:none;align-items:center;gap:5px;flex:0 0 auto;font-weight:800} #rbN span{font-size:11px;color:#f0c9a4} #rbN b{font-size:15px;min-width:27px;font-variant-numeric:tabular-nums;color:#ffb47e} .m2 #rbN{display:flex}
+.m2 #abil,.m2 #ext,.m2 #od,.m2 #bpUp,.m2 #bpPick,.m2 #bpNext,.m2 #bpPips{display:none!important}
+#hud,#panel,#lanes{transition:opacity .35s linear} .m2in #hud,.m2in #panel,.m2in #lanes,.m2in #toasts,.m2in #grps{opacity:0;pointer-events:none}
+#m2r{position:fixed;z-index:4;left:calc(env(safe-area-inset-left,0px) + 62px);bottom:calc(env(safe-area-inset-bottom,0px) + 11px + var(--pan));max-width:min(50vw,430px);padding:5px 11px;border-radius:9px;background:#14100e;border:1px solid #5b4a40;color:#f3e9dc;font-size:13px;line-height:1.3;font-weight:600;pointer-events:none}
+#m2r b{color:#ffb47e;font-weight:800;margin-right:3px} #m2r.up{transform:translateY(-46px)} #m2r.hide,#m2c.hide,#m2bk.hide{display:none}
+#m2c{position:fixed;z-index:4;left:0;top:0;height:46px;padding:0 20px;border-radius:12px;border:2px solid #1d1813;background:#efe3cf;color:#2a1c12;font:800 15px -apple-system,system-ui,sans-serif;white-space:nowrap}
+#m2bk{position:fixed;inset:0;z-index:20;background:#000;opacity:0}
+#gaLoad{position:fixed;inset:0;z-index:2147482990;background:#070d1a;color:#9fb0cc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px} #gaLoad b{font-size:16px;font-weight:700} #gaLoad button{min-width:110px;min-height:44px} #gaLoad .hide{display:none}
 </style>
 </head>
 <body>
@@ -571,6 +580,7 @@ html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-beh
     <div class="res" id="resP"><i class="ico p"></i><div><b id="vP">0/0</b><small>army</small></div></div>
     <div class="hqr" id="hq0" role="img" aria-label="Your HQ"><svg class="shd" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1l5 2v4c0 3-2.2 5-5 6C3.2 12 1 10 1 7V3z"/><path class="x" d="M3.6 4.6l4.8 4.8M8.4 4.6L3.6 9.4"/></svg><b class="hn"></b><div><span class="hb"><i></i></span><small></small></div></div>
     <canvas id="mm" aria-label="Battlefield overview: tap to jump"></canvas>
+    <div id="rbN" aria-label="Rebels left"><span>Rebels</span><b id="vR">200</b></div>
     <div id="trTop" role="toolbar" aria-label="Test Range"><button id="trSet">Setup</button><button id="trGo">Start</button><button id="trReset" aria-label="Reset: replay the same setup">Reset</button><button id="trClear">Clear</button><button id="trSpd" aria-label="Speed">1×</button><b class="trt" id="trT">0:00</b><button id="trCfg" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button><button id="trExit">Exit</button></div>
     <button class="hbtn" id="bSpeed" aria-label="Game speed">1×</button>
     <button class="hbtn" id="bPause" aria-label="Pause"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg></button>
@@ -13877,9 +13887,10 @@ function palFaction(mine, foe, rnd = Math.random) {
 }
 const TEAM_NEUTRAL = TEAM[2], TEAM_SLATE = { main: '#a9b3c2', light: '#eef2f7', hull: '#4a5263', glow: '200,210,224', face: ['#c6cfdb', '#8c97a8', '#69748a'] };
 let TEAM_KEY = 'blue,red';
-const palGet = k => k === '?' ? TEAM_HIDE : PALETTE[k];
+const TEAM_REB = { name: 'Rebels', main: '#c8703c', light: '#f0c9a4', hull: '#5c2c18', glow: '240,170,120', face: ['#cf7a4c', '#a8502a', '#7d3a1e'], mark: '#ffb47e' }; // v3.36: the rebels' side in campaign mission 2 (key 'reb': never rolled or chosen)
+const palGet = k => k === '?' ? TEAM_HIDE : k === 'reb' ? TEAM_REB : PALETTE[k];
 function setTeams(tc) { // tc: [side 0's key, side 1's key] ('?': a hidden opponent, batch 9f); anything else: Blue and Red
-  const k = Array.isArray(tc) && (palOk(tc[0], tc[1]) || (tc[0] === '?' && PALETTE[tc[1]]) || (tc[1] === '?' && PALETTE[tc[0]])) ? tc.slice(0, 2) : ['blue', 'red'], key = k.join();
+  const k = Array.isArray(tc) && (palOk(tc[0], tc[1]) || (tc[1] === 'reb' && PALETTE[tc[0]]) || (tc[0] === '?' && PALETTE[tc[1]]) || (tc[1] === '?' && PALETTE[tc[0]])) ? tc.slice(0, 2) : ['blue', 'red'], key = k.join();
   if (key === TEAM_KEY) return false;
   TEAM_KEY = key; TEAM[0] = palGet(k[0]); TEAM[1] = palGet(k[1]); TEAM[2] = k.includes('gold') ? TEAM_SLATE : TEAM_NEUTRAL;
   if (typeof teamRebuild === 'function') teamRebuild();
@@ -20302,6 +20313,134 @@ function marsMeteor(c, m, k, ry, time) {
 }
 // A crisp dark rim around a union of ground patches (creep): a slightly larger ellipse under every one
 function marsEdge(c, patches, col, w) { c.fillStyle = col; for (const p of patches) if (p.r >= 2) { c.beginPath(); c.ellipse(p.u, p.v * DY, p.r + w, (p.r + w) * DY, 0, 0, 7); c.fill(); } }
+/* ---------- Campaign mission 2's field (v3.36): the farm where Classic's right-hand base would stand ----------
+   Scenery only, after the last picture of "They're Here": a low green field with rows of plants, the gray pump house with the rust hand, the
+   dark water tower, white and gray houses with round trees, tents and pickups. Everything that never moves is drawn once into one image
+   (m2Ground); the sprinklers turn, and stop row by row once the well is capped (g.m2.cap). The nodes are tomato plots with a hand pump.
+   Flat crisp shapes, no glow. Only a game with g.m2 draws any of it. */
+const M2A = {
+  u0: 1176, y0: -152, w: 1050, h: 330, // the farm's image, in world units
+  pump: [1462, -150], // the pump house (its front's middle): where "Cap the well" sits
+  // the sprinklers: [u, v], row by row; a row stops M2A.each s after the one before
+  rows: [[[1268, -140], [1368, -146], [1560, -146], [1660, -146]], [[1236, -92], [1420, -96], [1610, -94]], [[1300, 92], [1480, 96], [1660, 92]], [[1250, 140], [1390, 146], [1540, 144], [1690, 146]], [[1320, 196], [1470, 200], [1620, 198]]],
+  each: 1.1, last: 1.4, // 5 rows: silent after about 6 s
+  img: null, k: 0, plot: {},
+};
+const m2Dry = (g, r) => g.m2.cap ? clamp((g.t - g.m2.cap - r * M2A.each) / M2A.last, 0, 1) : 0; // how far row r has run dry
+const m2Clear = g => !!g.m2 && (g.m2.won > 0 || (typeof M2V !== 'undefined' && M2V.intro > 0)); // no fog in the opening view and once it is over
+function m2House(c, x, y, w, h, wall, side, roof, door = 1) { // a flat-roofed box, a little of its left side showing
+  const d = w * 0.22;
+  rbFill(c, [[x - w / 2 - d, y - d * 0.5], [x - w / 2, y], [x - w / 2, y - h], [x - w / 2 - d, y - h - d * 0.5]], side, 0.8);
+  rbFill(c, [[x - w / 2, y], [x + w / 2, y], [x + w / 2, y - h], [x - w / 2, y - h]], wall, 0.8);
+  rbFill(c, [[x - w / 2 - d, y - h - d * 0.5], [x + w / 2 - d, y - h - d * 0.5], [x + w / 2, y - h], [x - w / 2, y - h]], roof, 0.8);
+  c.fillStyle = '#3f4a52'; if (door) c.fillRect(x - w * 0.08, y - h * 0.62, w * 0.17, h * 0.62);
+  for (const k of w > 30 ? [-0.36, 0.22, 0.36] : [0.24]) c.fillRect(x + w * k - w * 0.05, y - h * 0.66, w * 0.11, h * 0.26);
+}
+function m2Tree(c, x, y, s) {
+  c.fillStyle = 'rgba(30,40,14,0.4)'; c.beginPath(); c.ellipse(x, y, s * 1.1, s * 0.34, 0, 0, 7); c.fill();
+  rbFill(c, [[x - s * 0.12, y], [x + s * 0.12, y], [x + s * 0.1, y - s], [x - s * 0.1, y - s]], RBC.wood, 0.5);
+  rbDisc(c, x, y - s * 1.5, s, '#3f6a31', 0.9); c.fillStyle = '#55843d'; c.beginPath(); c.arc(x - s * 0.25, y - s * 1.75, s * 0.58, 0, 7); c.fill();
+}
+function m2Tent(c, x, y, s, col, dk) {
+  rbFill(c, [[x - s, y], [x - s * 0.1, y - s * 1.05], [x + s * 0.9, y - s * 0.9], [x + s * 1.3, y]], col, 0.8);
+  rbFill(c, [[x - s, y], [x - s * 0.1, y - s * 1.05], [x + s * 0.1, y]], dk, 0.7);
+}
+function m2Pickup(c, x, y, col, dir = 1) {
+  c.save(); c.translate(x, y); c.scale(dir, 1); c.fillStyle = 'rgba(30,20,10,0.42)'; c.beginPath(); c.ellipse(0, 0, 21, 4, 0, 0, 7); c.fill();
+  rbFill(c, [[-19, -4], [-19, -11], [-2, -11], [0, -18], [8, -18], [12, -11], [19, -10], [20, -4]], col, 0.9); c.fillStyle = '#37444a'; poly(c, [[1.4, -16.6], [7.4, -16.6], [10, -11.6], [0.4, -11.6]]); c.fill();
+  rbWheel(c, -11, -3.6, 4.2, '#a89a7c', 0, 9); rbWheel(c, 12, -3.6, 4.2, '#a89a7c', 0.4, 9); c.restore();
+}
+function m2Tuft(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x - s, y); c.lineTo(x - s * 0.9, y - s * 0.8); c.lineTo(x - s * 0.3, y - s * 1.5); c.lineTo(x + s * 0.4, y - s * 1.3); c.lineTo(x + s, y - s * 0.6); c.lineTo(x + s, y); c.closePath(); c.fill(); }
+function m2FarmArt(c) { // in world units (x = u, y = v * DY)
+  const R = mulberry(61), X0 = M2A.u0 + 14, X1 = M2A.u0 + M2A.w, edge = (x, up) => { const k = clamp((x - X0) / 130, 0, 1); return (up ? -1 : 1) * (18 + 72 * Math.sqrt(k)) * (up ? 0.98 : 1.28); };
+  const field = (off, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(X0 - off, 0); for (let x = X0; x <= X1; x += 26) c.lineTo(x, Math.max(-124, edge(x, 1) - off * 0.5 - R() * 4)); for (let x = X1; x >= X0; x -= 26) c.lineTo(x, edge(x, 0) + off * 0.5 + R() * 4); c.closePath(); c.fill(); };
+  field(7, '#8f4a2e'); field(0, '#628f38');
+  c.fillStyle = '#547b3a'; for (let i = 0; i < 26; i++) { const x = X0 + 60 + R() * (X1 - X0 - 60), y = (R() * 2 - 1) * 78; if (Math.abs(y) < 62 && R() < 0.6) continue; marsPatch(c, x, clamp(y, -86, 104), 30 + R() * 60, 4 + R() * 7, R); c.fill(); }
+  // the lane through it: trampled and pale, so every unit stands out; the road on to the houses
+  c.fillStyle = '#a3ab6c'; c.beginPath(); c.moveTo(X0 + 4, 0); for (let x = X0 + 20; x <= X1; x += 30) c.lineTo(x, -Math.min(50, 14 + (x - X0) * 0.5) - R() * 3); for (let x = X1; x >= X0 + 20; x -= 30) c.lineTo(x, Math.min(50, 14 + (x - X0) * 0.5) + R() * 3); c.closePath(); c.fill();
+  const line = (off, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = M2A.u0; x <= X1; x += 20) { const y = 4 * Math.sin(x * 0.004) + 2 * Math.sin(x * 0.013 + 1) + off; x > M2A.u0 ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
+  line(0, 19, '#dcb892'); line(-4, 1.6, MARS.rut); line(4, 1.6, MARS.rut);
+  // rows of plants, far and near
+  for (const y of [-112, -104, -60, 58, 66, 78, 88, 104, 112]) {
+    const s = 3.2 + (y + 120) / 240 * 2.4; c.fillStyle = '#6b4a2c';
+    for (let x = X0 + 40; x < X1; x += 300) { const a = Math.max(x, X0 + 44 + Math.abs(y) * 1.1), b = Math.min(x + 268, X1); if (b > a + 20) c.fillRect(a, y - 1, b - a, 2.6); }
+    for (let x = X0 + 48 + Math.abs(y) * 1.1; x < X1; x += s * 2.5) { if ((x - X0 - 40) % 300 > 264 || (y < -50 && Math.abs(x - M2A.pump[0]) < 62)) continue; m2Tuft(c, x, y + 1, s, R() < 0.5 ? '#3f6a31' : '#4b7a38'); if (y > 0 && R() < 0.3) { c.fillStyle = '#e0452b'; c.fillRect(x - 1, y - s * 0.9, 2, 2); } }
+  }
+  // the houses and trees, behind the lane, to the right
+  for (const [x, y, w, h, a, b] of [[1610, -92, 44, 20, '#e9e3d6', '#b9b2a4'], [1672, -97, 36, 17, '#a9adab', '#80847f'], [1736, -90, 52, 23, '#efe9dc', '#bfb8a9'], [1812, -95, 40, 18, '#e4ddcf', '#b3ac9d'], [1880, -88, 50, 22, '#a4a8a6', '#7c807c'], [1960, -92, 44, 20, '#e9e3d6', '#b9b2a4'], [1770, -70, 40, 21, '#a9adab', '#80847f'], [1690, -71, 44, 22, '#efe9dc', '#bfb8a9']]) m2House(c, x, y, w, h, a, b, '#cfc8b8');
+  for (const [x, y, s] of [[1582, -84, 9], [1645, -80, 10], [1716, -76, 11], [1790, -98, 8], [1838, -76, 11], [1910, -82, 10], [1396, -103, 7], [1352, -104, 7], [1738, -62, 10]]) m2Tree(c, x, y, s);
+  // the water tower: a dark drum on four legs with braces
+  { const x = 1540, y = -76; c.fillStyle = 'rgba(30,20,10,0.4)'; c.beginPath(); c.ellipse(x, y, 24, 5, 0, 0, 7); c.fill(); c.strokeStyle = '#2c2a2b'; c.lineWidth = 2.6; c.beginPath(); for (const k of [-15, -6, 6, 15]) { c.moveTo(x + k, y); c.lineTo(x + k * 0.62, y - 46); } c.moveTo(x - 14, y - 12); c.lineTo(x + 11, y - 34); c.moveTo(x + 14, y - 12); c.lineTo(x - 11, y - 34); c.stroke();
+    rbFill(c, [[x - 15, y - 44], [x + 15, y - 44], [x + 15, y - 68], [x - 15, y - 68]], '#3d3a3b', 1); c.fillStyle = '#575254'; c.fillRect(x - 15, y - 62, 30, 3); c.fillRect(x - 15, y - 50, 30, 2); rbFill(c, [[x - 17, y - 68], [x + 17, y - 68], [x, y - 79]], '#2c2a2b', 1); }
+  // the pump house, its pipe and the hand on its front
+  { const [x, v] = M2A.pump, y = v * DY; c.strokeStyle = '#4b4a46'; c.lineWidth = 5; c.beginPath(); c.moveTo(x + 20, y - 5); c.lineTo(x + 52, y - 5); c.lineTo(x + 52, y + 12); c.stroke(); c.strokeStyle = '#8f928b'; c.lineWidth = 2.6; c.stroke();
+    m2House(c, x, y, 54, 32, '#8f9390', '#6a6d6a', '#a9ada8', 0); c.fillStyle = '#3f4a52'; c.fillRect(x + 8, y - 19, 11, 19); rbMark(c, x - 12, y - 7, 17); rbFill(c, [[x - 20, y - 32], [x - 20, y - 46], [x - 14, y - 46], [x - 14, y - 32]], RBC.steelD, 0.8); rbFill(c, [[x + 4, y - 32], [x + 4, y - 38], [x + 20, y - 38], [x + 20, y - 32]], RBC.steel, 0.8); }
+  // tents, crates and pickups
+  m2Tent(c, 1330, -74, 15, '#d8c49a', '#b39c70'); m2Tent(c, 1364, -71, 13, '#c9b78d', '#a18d64'); m2Tent(c, 1600, -62, 15, '#d8c49a', '#b39c70'); m2Tent(c, 1420, 128, 17, '#d8c49a', '#b39c70'); m2Tent(c, 1462, 132, 15, '#c2b88e', '#978d66'); m2Tent(c, 1756, 126, 17, '#d8c49a', '#b39c70');
+  m2Pickup(c, 1290, -72, '#5b86ad'); m2Pickup(c, 1650, -60, '#d98a3a', -1); m2Pickup(c, 1560, 130, '#d98a3a'); m2Pickup(c, 1316, 126, '#6d9a5a', -1); m2Pickup(c, 1840, -58, '#5b86ad');
+  for (const [x, y] of [[1404, -66], [1414, -65], [1409, -73], [1506, 130], [1517, 131]]) rbFill(c, [[x - 5, y], [x + 5, y], [x + 5, y - 8], [x - 5, y - 8]], '#a87a4a', 0.7);
+}
+function m2Ground(c, g, time) { // under everything on the field
+  const k = clamp(Math.ceil(V.dpr * V.S0 * 2) / 2, 1, 2);
+  if (!M2A.img || M2A.k !== k) { M2A.k = k; const im = M2A.img = document.createElement('canvas'); im.width = M2A.w * k; im.height = M2A.h * k; const q = im.getContext('2d'); q.setTransform(k, 0, 0, k, -M2A.u0 * k, -M2A.y0 * k); m2FarmArt(q); }
+  c.drawImage(M2A.img, M2A.u0, M2A.y0, M2A.w, M2A.h);
+}
+function m2Spray(c, g, time) { // the turning jets: two arcs a head, white-blue, each with a few drops
+  c.lineCap = 'round';
+  M2A.rows.forEach((row, r) => row.forEach(([u, v], i) => {
+    const k = 1 - m2Dry(g, r), x = u, y = v * DY; if (Math.abs(x - cam.x) > V.cw / 2 / V.S + 70) return;
+    c.strokeStyle = '#3a3330'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 11); c.stroke(); c.lineWidth = 1.6; c.beginPath(); const a = (g.m2.cap ? Math.min(g.t, g.m2.cap + r * M2A.each + M2A.last) : g.t) * 1.5 + i * 1.3 + r * 0.8; c.moveTo(x - Math.cos(a) * 4, y - 11 - Math.sin(a) * 1.5); c.lineTo(x + Math.cos(a) * 4, y - 11 + Math.sin(a) * 1.5); c.stroke();
+    if (k <= 0.02) return;
+    for (const s of [0, Math.PI]) {
+      const R = 46 * k, ex = x + Math.cos(a + s) * R, ey = y + Math.sin(a + s) * R * DY, mx = (x + ex) / 2, my = (y + ey) / 2 - 11 - 26 * k;
+      c.strokeStyle = '#a9cfe2'; c.lineWidth = 3.4 * (0.4 + 0.6 * k); c.beginPath(); c.moveTo(x, y - 11); c.quadraticCurveTo(mx, my, ex, ey); c.stroke(); c.strokeStyle = '#f4fbff'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#f4fbff'; for (let j = 0; j < 4; j++) { const q = (time * 1.7 + j / 4 + i * 0.3) % 1, w = 1 - q, px = w * w * x + 2 * w * q * mx + q * q * ex, py = w * w * (y - 11) + 2 * w * q * my + q * q * ey; c.fillRect(px + Math.sin(j * 3) * 3, py + 3 + q * 3, 1.8, 2.6); }
+    }
+  }));
+  c.lineCap = 'butt';
+}
+// A field: a plot of tomatoes on dark soil with a hand pump, its pennant in the holder's colour
+function m2Plot(c, n, time) {
+  const big = (n.r || NODE_R) >= 60, w = P(n.u, n.v), W = big ? 88 : 62, H = big ? 70 : 36, k = clamp(Math.ceil(V.dpr * V.S0 * 2) / 2, 1, 2), key = (big ? 'b' : 's') + k;
+  let im = M2A.plot[key];
+  if (!im) {
+    im = M2A.plot[key] = document.createElement('canvas'); im.width = (W + 12) * k; im.height = (H + 20) * k; const q = im.getContext('2d'), R = mulberry(big ? 5 : 9); q.setTransform(k, 0, 0, k, (W / 2 + 6) * k, (H / 2 + 14) * k);
+    q.fillStyle = '#5a3420'; q.beginPath(); q.moveTo(-W / 2, -H / 2); q.lineTo(W / 2 - 3, -H / 2 - 1); q.lineTo(W / 2 + 2, H / 2); q.lineTo(-W / 2 - 3, H / 2 + 1); q.closePath(); q.fill(); q.strokeStyle = '#3c2012'; q.lineWidth = 1.4; q.stroke();
+    const n2 = big ? 6 : 4; for (let j = 0; j < n2; j++) { const y = -H / 2 + 9 + j * (H - 10) / (n2 - 1); q.fillStyle = '#74462b'; q.fillRect(-W / 2 + 2, y - 1, W - 4, 2.4); for (let x = -W / 2 + 6; x < W / 2 - 2; x += 8) { m2Tuft(q, x, y, 3.6, R() < 0.5 ? '#3f6a31' : '#558a3c'); if (R() < 0.75) { q.fillStyle = '#ef4a2c'; q.beginPath(); q.arc(x - 1.6 + R() * 3, y - 1.6 - R() * 2.6, 1.35, 0, 7); q.fill(); } } }
+  }
+  c.drawImage(im, w.x - W / 2 - 6, w.y - H / 2 - 14, W + 12, H + 20);
+  c.save(); c.translate(w.x, w.y + 4); // the pump
+  rbFill(c, [[-9, 0], [9, 0], [7, -4], [-7, -4]], '#9b9a90', 0.8); rbFill(c, [[-3, -3], [3, -3], [2.4, -20], [-2.4, -20]], '#4f7f8c', 0.8); rbFill(c, [[2, -14], [10, -14], [10, -9], [7.6, -9], [7.6, -11.6], [2, -11.6]], '#4f7f8c', 0.7); rbLimb(c, [[-1, -20], [-6, -24], [-13, -18]], 1.6, '#3a5a63');
+  c.strokeStyle = RBC.line; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -20); c.lineTo(0, -42); c.stroke();
+  const q = Math.sin(time * 3 + n.u) * 1.4; rbFill(c, [[0, -42], [15, -39 + q], [0, -33]], n.owner === null ? '#efe6d2' : TEAM[n.owner].main, 0.8); c.restore();
+}
+// Sandbags: a low wall across the near side of a field, bag by bag, so units stand in front of it or behind it
+function m2Bags(list, g) {
+  for (const F of g.m2.F) { const n = Math.max(3, Math.round(F.bh * 2 / 13)); for (let i = 0; i < n; i++) { const v = F.v - F.bh + (i + 0.5) * F.bh * 2 / n; list.push({ kind: 'm2', u: F.bu, v, f: m2Bag, i }); } }
+  for (const p of g.m2.posts) if (p.st) list.push({ kind: 'm2', u: p.u, v: p.v, f: m2OldPost, i: p.st });
+}
+function m2Bag(c, e) {
+  const w = P(e.u, e.v), o = e.i % 2 ? 2.4 : -1; c.fillStyle = 'rgba(40,14,8,0.5)'; c.fillRect(w.x - 9 + o, w.y - 1, 20, 3.4);
+  const bag = (x, y, col) => { c.beginPath(); c.moveTo(x - 7.6, y - 1); c.quadraticCurveTo(x - 8.6, y - 6.4, x - 5, y - 6.6); c.lineTo(x + 5, y - 6.6); c.quadraticCurveTo(x + 8.6, y - 6.4, x + 7.6, y - 1); c.quadraticCurveTo(x, y + 1.4, x - 7.6, y - 1); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#2a1c12'; c.lineWidth = 1; c.stroke(); };
+  bag(w.x + o, w.y + 0.6, '#c9b083'); bag(w.x - o * 0.6, w.y - 5.4, '#dcc598'); if (e.i % 3 === 1) bag(w.x + 1, w.y - 11, '#d2ba8b');
+}
+// A watch post: a scaffold of poles and planks, a tin roof, two rifles on top. The art box faces right like every unit's
+function m2Scaffold(c, men) {
+  c.strokeStyle = RBC.line; c.lineWidth = 3; c.beginPath(); for (const [a, b] of [[-14, -11], [14, 11], [-5, -4], [7, 6]]) { c.moveTo(a, 0); c.lineTo(b, -37); } c.stroke();
+  c.strokeStyle = '#a87a4a'; c.lineWidth = 1.7; c.stroke(); c.strokeStyle = '#7d5834'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-13, -5); c.lineTo(11, -31); c.moveTo(13, -5); c.lineTo(-11, -31); c.moveTo(-13, -18); c.lineTo(13, -18); c.stroke();
+  if (men) { const A = RBL.rbrifle[1], B = RBL.rbrifle[0]; for (const [x, L] of [[-7, A], [5, B]]) { c.save(); c.translate(x, -38); rbPerson(c, { ...L, coat: 0 }, 0, 0.2); c.translate(1.4, -13); rbArm(c, L, [[0, -0.6], [3.4, 2.6], [6.4, 1.2]], 0); rbGun(c, 0, 0, 0.95); rbArm(c, L, [[-2.2, -0.8], [-0.8, 3.2], [1.6, 1.4]]); c.restore(); } }
+  rbFill(c, [[-17, -36], [17, -36], [17, -39.5], [-17, -39.5]], RBC.wood, 0.8); rbFill(c, [[-16, -39], [-1, -39], [-1, -47], [-16, -46]], '#9fa39d', 0.8); rbFill(c, [[0, -39], [16.5, -39], [16.5, -47.5], [0, -46.5]], '#b18e48', 0.8); rbMark(c, -9, -39.6, 5.6);
+}
+DRAW_U.rbpost = c => m2Scaffold(c, 1);
+RBL.rbpost = [{}]; RB_BOX.rbpost = [-22, -72, 46, 76]; RB_STEP.rbpost = [8, 1]; UVIS.rbpost = { h: 68, w: 19 };
+function m2OldPost(c, e) { // destroyed: a heap of its timber; left empty: the scaffold alone
+  const w = P(e.u, e.v); c.fillStyle = MARS.shadow; c.beginPath(); c.ellipse(w.x, w.y, 22, 5, 0, 0, 7); c.fill(); c.save(); c.translate(w.x, w.y); c.scale(-US, US);
+  if (e.i === 2) m2Scaffold(c, 0);
+  else for (const [a, x, y, l, col] of [[0.3, -8, -3, 24, '#a87a4a'], [-0.5, 4, -4, 22, '#7d5834'], [0.05, -2, -7, 26, '#a87a4a'], [-0.15, 2, -2, 30, '#8a6a48'], [0.8, 8, -6, 14, '#9fa39d']]) { c.save(); c.translate(x, y); c.rotate(a); rbFill(c, [[-l / 2, -1.5], [l / 2, -1.5], [l / 2, 1.5], [-l / 2, 1.5]], col, 0.8); c.restore(); }
+  c.restore();
+}
+// The minimap: the farm's green, and the pipe's spot
+function m2Mini(c, mx, h) { c.fillStyle = '#5e8a3c'; c.fillRect(mx(M2A.u0 + 14), 2, mx(UMAX) - mx(M2A.u0 + 14), h - 4); c.fillStyle = '#e6cda8'; c.fillRect(mx(M2A.u0 + 14), h / 2 - 1, mx(UMAX) - mx(M2A.u0 + 14), 2); }
 /* ---------- Backdrop: sky, mountains and the ground plane ---------- */
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let BG; const mapBackdrop = () => { BG = (() => {
@@ -21196,7 +21335,7 @@ const onView = x => Math.abs(x - cam.x) < V.cw / 2 / V.S + 80;
 // What the screen shows of the field (v2.38): the player's fog, or for a spectator (dev menu) everything. Render only:
 // the SIM keeps each side's own fog
 function viewFog(g) {
-  if (!g.spectate) return g.fog[myS()];
+  if (!g.spectate && !(g.m2 && m2Clear(g))) /* v3.36: mission 2's opening view and its end have no fog */ return g.fog[myS()];
   if (!g._sf) { const one = () => new Uint8Array(FOG_N).fill(1); g._sf = Object.assign(Object.create(g.fog[0]), { vis: one(), seen: one(), exp: one(), ghosts: {} }); }
   return g._sf;
 }
@@ -22068,13 +22207,14 @@ function render0(c, g, time, sel, selPad) {
   if (groundCache) c.drawImage(groundCache, GB.x0, GB.y0, GB.x1 - GB.x0, GB.y1 - GB.y0); else drawGround(c);
   if (mars) marsBack(c);
   if (!g) return;
+  if (g.m2) m2Ground(c, g, time); // v3.36: campaign mission 2: the farm (src/render/mission2.js)
   // Everything below is drawn from the player's point of view: enemies only inside friendly vision
-  const F = viewFog(g), seen = e => e.side === myS() || !!g.spectate || visibleTo(g, myS(), e), lit = (x, y) => F.vis[cellOf(x, y)] === 1; // v2.65: depth too (a grid map)
+  const F = viewFog(g), seen = e => e.side === myS() || !!g.spectate || (g.m2 && m2Clear(g)) || visibleTo(g, myS(), e), lit = (x, y) => F.vis[cellOf(x, y)] === 1; // v2.65: depth too (a grid map)
   const ghosts = Object.values(F.ghosts).filter(gh => !cellsLit(F.vis, gh.u, gh.half, gh.v));
   drawCreep(c, g, F); // under everything on the field (v2.18)
   drawField(c, g, F); // the Axiarch power field (v2.26), also under everything
 
-  for (let s = 0; s < 2 && !g.range; s++) { // v2.81: the Test Range has no bases
+  for (let s = 0; s < (g.m2 ? 1 : 2) && !g.range; s++) { // v2.81: the Test Range has no bases
     const fac = g.sides[s].faction, hpos = hqPos(s), hp = P(hpos.u, hpos.v);
     // v2.17: enemy pads stay hidden until their ground has been in view (their look would give the faction away)
     if (s === myS() || cellsLit(F.seen, hpos.u, HQ_PAD_H, hpos.v)) drawPad(c, hp.x, hp.y, HQ_PAD_H, s, false, time, sel && sel.type === 'hq' && sel.side === s, fac);
@@ -22086,7 +22226,7 @@ function render0(c, g, time, sel, selPad) {
       drawPad(c, w.x, w.y, PAD_H, s, !known, time, s === myS() && (selPad === i || (sel && sel === b)), fac);
       if (!b && rubbleAt(g, s, i) && (s === myS() || lit(p.u, p.v))) drawRubble(c, w.x, w.y, (g.sides[s].rubble[i] - g.t) / BREAK.rubble.t, i + s * 8); // v2.69 (c)
     }
-    if (sigPadOn() && SIG.on && BD(fac, 'sigA')) { // v2.43: the signature pad, marked in gold
+    if (sigPadOn() && SIG.on && !g.m2 && BD(fac, 'sigA')) { // v2.43: the signature pad, marked in gold
       const p = slotPos(s, SIG_SLOT), w = P(p.u, p.v), b = sigOnPad(g, s);
       if (s === myS() || cellsLit(F.seen, p.u, PAD_H, p.v)) {
         const known = s === myS() ? b : (b && seen(b)) || ghosts.some(gh => gh.slot === SIG_SLOT);
@@ -22125,6 +22265,7 @@ function render0(c, g, time, sel, selPad) {
   for (const x of g.guards || []) if (x.hp > 0 && (g.spectate || visibleTo(g, myS(), x))) list.push(x); // v2.71: relic guards (neutral gold)
   if (!g.range && g.sides[myS()].direct && !g.over) { const B = ctlBase(myS()); list.push({ kind: 'flag', u: B.u, v: B.v - 2, on: true }); } // v2.81: none in the Test Range (g.range); v2.76: the base rally point (one flag; v2.74 had one per lane)
   else if (!g.range && !g.sides[myS()].direct && g.sides[myS()].stance !== 'attack') list.push({ kind: 'flag', u: rallyU(myS(), g) + 30 * dirOf(myS()), v: -20, on: true }); // spectating: the rally point
+  if (g.m2) m2Bags(list, g);
   ridgeSlabs(g, list, lit); // v2.83: a Worldbreaker's ridges, slab by slab among the units
   list.sort((a, b) => (a.v - b.v) || (a.u - b.u));
   const ride = new Map(); for (const e of list) if (e.kind === 'u' && e.lt && e.hp > 0) { const a = ride.get(e.lt); if (a) a.push(e); else ride.set(e.lt, [e]); } // v2.84: latched Leapers, drawn on their host
@@ -22133,7 +22274,8 @@ function render0(c, g, time, sel, selPad) {
     else if (e.kind === 'slab') drawSlab(c, g, e);
     else if (e.kind === 'ghost') drawGhost(c, e.gh);
     else if (e.kind === 'u') { if (e.lt && ride.size && g.ents.some(h => h.id === e.lt && seen(h))) continue; drawUnit(c, e); const R = ride.get(e.id); if (R) R.forEach((r, i) => { RIDE.set(r, i - (R.length - 1) / 2); drawUnit(c, r); }); }
-    else if (e.kind === 'node') drawNode(c, e.n, time);
+    else if (e.kind === 'm2') e.f(c, e);
+    else if (e.kind === 'node') { if (g.m2) m2Plot(c, e.n, time); else drawNode(c, e.n, time); }
     else {
       const w = P(e.u, e.v);
       c.globalAlpha = e.on ? 1 : 0.7;
@@ -22148,6 +22290,7 @@ function render0(c, g, time, sel, selPad) {
     }
   }
   drawBuildingSel(c, g, time, true);
+  if (g.m2) m2Spray(c, g, time);
   drawFog(c, F);
   for (const p of g.projs) {
     if (p.side !== myS() && !lit(p.u, p.v)) continue;
@@ -22311,6 +22454,7 @@ function drawMinimap(c, g, w, h) {
   c.strokeStyle = 'rgba(120,150,200,0.3)'; c.lineWidth = 1; c.stroke();
   const k = (w - 8) / (UMAX - UMIN), mx = u => 4 + (u - UMIN) * k, my = v => mmY(v, h);
   const F = g && viewFog(g);
+  if (g && g.m2) m2Mini(c, mx, h); // v3.36
   if (MAP_LANED || MAP.blockers.length) { // v2.65: the lanes and the blockers (the Two-Lane ridge)
     if (MAP.isles) drawMinimapIsles7d(c, mx, my); // v3.11 (b7d): the islands (src/render/events-7d.js)
     c.lineCap = 'round'; c.lineJoin = 'round';
@@ -22710,6 +22854,10 @@ function showInfo(kind, type) {
       (type === 'sigA' && facOf(pFac()) === 'lastfist' ? `<div class="irow">Upgrades your Salvage: kills near your forces return credits. Lose the ${d.name} and Salvage drops back to ${Math.round(SALVAGE.pct * 100)}% and ${SALVAGE.cap} a minute.</div>` : '') +
       (type === 'sigB' && facOf(pFac()) === 'lastfist' ? `<div class="irow"><em>Node Bunker</em> ${BD(pFac(), 'bunker').hp} HP, ${Math.round(BD(pFac(), 'bunker').gun[1].dmg / BD(pFac(), 'bunker').gun[1].cd)} damage/s, ${BD(pFac(), 'bunker').gun[1].range} range. Free: one per node you hold, back ${BUNKER.rebuild} s after it falls while you hold the node. Lose the ${d.name} and every bunker goes with it.</div>` : '');
   }
+  if (game && game.m2 && kind !== 'a') { // v3.36: no tiers, paths or upgrades in campaign mission 2
+    if (kind === 'u') sub = BD(pFac(), UDEF[type].from).name;
+    else { const d = BD(pFac(), type); sub = d.req ? `Requires ${BD(pFac(), d.req).name}` : ''; body = `<div class="istats">${stat('HP', bHp9c(NEW9C, type, d.hp))}${stat('Build time', bTime9c(NEW9C, type, d.time) + 's')}${stat('Credits', d.cost.c)}${stat('Energy', d.cost.e)}</div><div class="irow">${d.tiers[1]}</div>`; }
+  }
   $('infoName').textContent = name; $('infoSub').textContent = sub; $('infoBody').innerHTML = body;
   const ipb = $('infoPb'); if (ipb) { const h = kind === 'b' ? prodBadge(pFac(), type) : ''; ipb.innerHTML = h; ipb.classList.toggle('hide', !h); } // v3.04
   $('info').classList.remove('hide'); document.body.classList.add('info-open');
@@ -22720,7 +22868,7 @@ let lp = null;
 
 function buildCards() {
   const wrap = $('cards'); wrap.innerHTML = '';
-  const list = tab === 'build' ? BUILD_ORDER.filter(t => BD(pFac(), t) && (!BD(pFac(), t).sig || SIG.on)) : UNIT_ORDER.filter(t => !game || unitVisible(game, t)); // v2.32: signature roles only where the faction has them
+  const list = tab === 'build' ? BUILD_ORDER.filter(t => BD(pFac(), t) && (!BD(pFac(), t).sig || SIG.on) && !(game && game.m2 && !M2.build.includes(t))) /* v3.36 */ : UNIT_ORDER.filter(t => !game || unitVisible(game, t)); // v2.32: signature roles only where the faction has them
   trainSig = game ? trainSigOf(game) : '';
   for (const type of list) {
     const d = tab === 'build' ? BD(pFac(), type) : UDEF[type];
@@ -22735,7 +22883,7 @@ function buildCards() {
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('click', () => { if (lp && lp.el === el && lp.fired) { lp.fired = false; return; } hideInfo(); onCard(type, el); });
     el.addEventListener('animationend', () => el.classList.remove('shake'));
-    if (tab === 'train' && UNIT_PATH[type]) el.insertAdjacentHTML('beforeend', `<span class="path">${UNIT_PATH[type].path.short}</span>`);
+    if (tab === 'train' && UNIT_PATH[type] && !(game && game.m2)) el.insertAdjacentHTML('beforeend', `<span class="path">${UNIT_PATH[type].path.short}</span>`);
     if (tab === 'build') el.insertAdjacentHTML('beforeend', prodBadge(pFac(), type)); // v3.04: what it produces
     if (tab === 'build' && d.sig && sigPadOn()) el.insertAdjacentHTML('beforeend', '<span class="path sg">★ SIG PAD</span>'); // v2.43: builds on the signature pad
     if (tab === 'train' && (type === 'rifle' || type === 'skitterling' || type === 'razor6')) el.insertAdjacentHTML('beforeend', '<span class="path pr"></span>');
@@ -22947,6 +23095,7 @@ function refreshUI(force) {
     setAria(el, `${k ? 'Enemy' : 'Your'} HQ: ${st.stale ? 'last seen with ' : ''}${Math.ceil(st.hp)} of ${Math.round(st.maxHp)} HP, ${HQ_STATE[st.state].toLowerCase()}`);
   }
   $('resP').classList.toggle('full', used >= cap);
+  if (game.m2) setText($('vR'), m2Count(game)); // v3.36
   refreshCtl(); // v2.74: the left column and the command bar
   if (tab === 'train' && trainSigOf(game) !== trainSig) { buildCards(); return; } // what you can train changed
   else for (const el of $('cards').children) {
@@ -23462,7 +23611,7 @@ function refreshPanel() {
     up.disabled = true; setText(up, d.lockMsg); up.classList.remove('poor'); up.classList.add('soon'); $('bp').classList.add('wide'); return;
   }
   up.classList.remove('soon');
-  const T = treeOf(b.fac, b.type), P = T && (b.path || b.upPath) ? T[b.path || b.upPath] : null, pick = T && b.tier === 1 && !b.upgrading;
+  const T = treeOf(b.fac, b.type), P = T && (b.path || b.upPath) ? T[b.path || b.upPath] : null, pick = T && b.tier === 1 && !b.upgrading && !game.m2; // v3.36: no upgrades in campaign mission 2
   const tierTxt = (t, named) => P && t >= 2 ? (named ? `${P.name}: ` : '') + P.steps[t].short : d.tiers[t];
   $('bp').classList.toggle('wide', !!pick);
   $('bpPick').classList.toggle('hide', !pick);
@@ -23600,6 +23749,7 @@ function handleEvents() {
     else if (e.type === 'node' && e.t7) { if (e.side === myS() && !e.lost) sndPlay('node'); nodeToast7(e); } // v3.07 (b7a)
     else if (e.type === 'cache7') { toast(e.side === myS() ? `Supply Cache: +${e.c} credits, +${e.e} energy` : 'The enemy emptied a Supply Cache', e.side === myS() ? 'ok' : 'warn'); if (e.side === myS()) sndPlay('node'); } // v3.07 (b7a)
     else if (e.type === 'node') { if (e.side === myS() && !e.lost) sndPlay('node'); toast(e.lost ? (e.side === myS() ? 'You lost a field node' : 'Enemy lost a field node') : (e.side === myS() ? `Field node captured: +${NODE_INC.c} credits, +${NODE_INC.e} energy per second` : 'Enemy captured a field node'), (e.side === myS()) === !e.lost ? 'ok' : 'warn'); }
+    else if (e.type === 'm2push') { sndPlay('m2pipe'); toast('The pipe rings three times', 'warn'); } // v3.36: the rebels' push
     else if (e.type === 'go') { showGo(); if (game.n7) toast(layoutLine7(game), ''); } // v3.07 (b7a): the match's node layout
     else if (e.type === 'extWarn') { sndPlay('siren'); toast('The Extinction Event starts in 30 seconds: finish it or lose your base', 'bad'); }
     else if (e.type === 'extStart') sndPlay('rumble');
@@ -23668,7 +23818,7 @@ function thingTap(x, y) { // what stands on the field under a tap: a node, a for
     const p = slotPos(myS(), k), q = P(p.u, p.v);
     if (!game.sides[myS()].slots[k] && inDiamond(w.x, w.y, q.x, q.y, PAD_H + 4)) { openPad(k); return true; }
   }
-  if (sigPadOn() && SIG.on && BD(pFac(), 'sigA') && !sigOnPad(game, myS())) { const p = slotPos(myS(), SIG_SLOT), q = P(p.u, p.v); if (inDiamond(w.x, w.y, q.x, q.y, PAD_H + 4)) { openPad(SIG_SLOT); return true; } } // v2.43
+  if (sigPadOn() && SIG.on && !game.m2 && BD(pFac(), 'sigA') && !sigOnPad(game, myS())) { const p = slotPos(myS(), SIG_SLOT), q = P(p.u, p.v); if (inDiamond(w.x, w.y, q.x, q.y, PAD_H + 4)) { openPad(SIG_SLOT); return true; } } // v2.43
   return fwdTap(x, y);
 }
 cv.addEventListener('pointerdown', e => {
@@ -24032,7 +24182,7 @@ function cxNeutral7() {
 }
 /* ---------- Menus ---------- */
 function overlay(html) { $('box').className = 'box'; $('box').innerHTML = html; $('ov').classList.remove('hide'); $('box').scrollTop = 0; } // each screen starts at its top (set once shown: a hidden box ignores it)
-function hideOverlay() { $('ov').classList.add('hide'); gaDrop(); } // v3.26: the field is in view: no Solo Op frame behind it
+function hideOverlay() { $('ov').classList.add('hide'); if (!GA.battle) gaDrop(); } // v3.26: the field is in view: no Solo Op frame behind it
 function diffSeg() {
   return `<div class="seg" id="diffSeg">${Object.keys(DIFF).map(k => `<button data-d="${k}" class="${k === diffKey ? 'on' : ''}">${DIFF[k].label}</button>`).join('')}</div>`;
 }
@@ -24117,6 +24267,7 @@ function wireDiff() {
 }
 const SAVE_KEY = 'colonyMobile.save';
 function saveGame() {
+  if (game && game.m2) { m2Save(); return; } // v3.36: campaign mission 2 has a save of its own
   if (!game || game.over || game.spectate || game.tut || game.range) return; // v2.81: nor the Test Range; a spectated match is never saved over the player's (v2.46: nor a tutorial match)
   try { localStorage.setItem(SAVE_KEY, serialize(game, { camX: cam.x, speed })); } catch (e) {}
 }
@@ -24129,6 +24280,7 @@ function peekSave() {
 // Command (the RTS: showMC), Solo Op (its own page, ground-assault/index.html, by a relative link) and Settings. Everything the
 // v3.12 main menu held for the RTS (resume, the match setup, Codex, Test Range) is on the Military Command screen.
 function menuReset() {
+  m2Off(); // v3.36
   tutOff(); // v2.46
   trOff(); // v2.81
   document.body.classList.remove('spectate'); // v2.38
@@ -24170,10 +24322,12 @@ const GA_HREF = 'ground-assault/'; // its start page, ground-assault/index.html 
    every music setting. Offline: sw.js serves the frame's page from its own cached copy (the "ga" lines).
    v3.30: the Campaign screen is a page of the same frame: gaOpen('campaign') uses the frame loaded early, or makes one with
    ?campaign. It posts {ga:'show', screen:'campaign'} and shows the frame only once that has answered {ga:'campaign'} (its Campaign
-   screen is up), so Solo Op's menu is never seen on the way. A frame loaded early that isn't ready within GA_FRAME.wait is replaced
-   by one with ?campaign, which never shows that menu. Leaving either screen removes the frame, so the next one starts fresh. */
+   screen is up), so Solo Op's menu is never seen on the way.  Leaving either screen removes the frame, so the next one starts fresh.
+   v3.36: a tap on Campaign or Solo Op shows a dark "Loading" page at once (gaLoad), until the frame can be shown. A frame that is still
+   loading is never thrown away or started again: after GA_FRAME.wait the Loading page only gets a Back button (gaLate). {ga:'battle',
+   mode}: the Campaign screen starts mission 2's battle, which is made ready behind the frame (m2Enter, src/ui/mission2.js; GA.battle). */
 const GA_FRAME = { wait: 4000, idle: 1000 };
-const GA = { el: null, open: false, ready: false, match: false, t: 0, pt: 0, screen: '' }; // open: the player tapped the button; ready: the frame said so; screen: 'campaign' or '' (Solo Op)
+const GA = { el: null, open: false, ready: false, match: false, t: 0, pt: 0, screen: '', battle: false }; // open: the player tapped the button; ready: the frame said so; screen: 'campaign' or '' (Solo Op)
 function gaInsets() {
   const p = document.createElement('div');
   p.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
@@ -24188,7 +24342,7 @@ function gaShow() { // shown and woken ({ga:'show'} means nothing to a frame loa
   gaOn(); gaPost({ ga: 'show' });
 }
 function gaOn() {
-  clearTimeout(GA.t); GA.el.classList.add('on');
+  clearTimeout(GA.t); GA.el.classList.add('on'); gaLoadOff();
   try { GA.el.contentWindow.focus(); } catch (_) {}
 }
 const gaOut = href => { try { const u = new URL(href, GA.el.contentWindow.location.href); return u.origin === location.origin && !u.pathname.includes('/ground-assault/'); } catch (_) { return false; } };
@@ -24205,6 +24359,7 @@ function gaMake(q) { // q: '' or what follows the address (?preload, ?campaign)
   if (pre) f.className = 'pre';
   f.addEventListener('load', () => {
     if (GA.el !== f || gaLeft(f)) return;
+    if (GA.open && !GA.ready) try { void f.contentWindow.location.pathname; } catch (_) { gaLate('Could not be loaded. Check your connection.'); return; } // v3.36
     if (!GA.open) try { void f.contentWindow.location.pathname; } catch (_) { gaDrop(); return; } // an early load that failed (the browser's error page): the button tries afresh
     gaSendInsets(); gaLinks(f); if (GA.open) try { f.contentWindow.focus(); } catch (_) {}
   });
@@ -24219,18 +24374,23 @@ function gaPreload() { // only with the main menu in view: not under the title s
 function gaOpen(screen = '') {
   if (GA.open) return;
   clearTimeout(GA.pt); GA.open = true; GA.screen = screen;
+  gaLoadOn();
   if (!GA.el) gaMake(screen ? '?' + screen : '');
-  GA.el.classList.remove('pre'); gaSendInsets();
-  if (GA.ready) gaShow(); else GA.t = setTimeout(screen ? gaLate : gaShow, GA_FRAME.wait);
+  GA.el.classList.remove('pre'); gaSendInsets(); GA.t = setTimeout(gaLate, GA_FRAME.wait);
+  if (GA.ready) gaShow();
 }
-function gaLate() { // the Campaign screen still isn't ready: a dark page until it is
-  if (!GA.el || !GA.open) return;
-  if (!GA.el.src.endsWith('?campaign')) { GA.el.remove(); gaMake('?campaign'); }
-  gaOn();
+function gaLoadOn() { // v3.36: the dark page under the frame, from the tap until the frame is shown
+  if (!$('gaLoad')) document.body.insertAdjacentHTML('beforeend', '<div id="gaLoad" role="status"><b>Loading</b><button class="ghost hide">Back</button></div>');
+  $('gaLoad').querySelector('button').addEventListener('click', gaClose);
+}
+function gaLoadOff() { const e = $('gaLoad'); if (e) e.remove(); }
+function gaLate(msg) { // still not ready: it goes on loading; a way back, in case it never comes
+  const e = $('gaLoad'); if (!e || !GA.open) return;
+  if (msg) e.querySelector('b').textContent = msg; e.querySelector('button').classList.remove('hide');
 }
 function gaDrop() { // the frame goes, whatever its state
-  clearTimeout(GA.t); clearTimeout(GA.pt); if (GA.el) GA.el.remove();
-  Object.assign(GA, { el: null, open: false, ready: false, match: false, screen: '' });
+  clearTimeout(GA.t); clearTimeout(GA.pt); gaLoadOff(); if (GA.el) GA.el.remove();
+  Object.assign(GA, { el: null, open: false, ready: false, match: false, screen: '', battle: false });
 }
 function gaClose() {
   if (!GA.el) return;
@@ -24243,6 +24403,7 @@ window.addEventListener('message', e => {
   if (m === 'ready') { GA.ready = true; gaShow(); }
   else if (!GA.open) return; // loaded early: nothing else counts until it is opened
   else if (m === 'campaign') { if (GA.screen) gaOn(); }
+  else if (m === 'battle') m2Enter(e.data.mode); // v3.36: mission 2
   else if (m === 'match-start') { GA.match = true; musicTick(); }
   else if (m === 'match-end') { GA.match = false; musicTick(); }
   else if (m === 'exit') gaClose();
@@ -24450,6 +24611,7 @@ function lanesTip() {
 function pauseGame(restored) {
   if (game && game.range) { trHalt(); return; } // v2.81: the Test Range has its own Start / Pause
   paused = true; endAim(); saveGame();
+  if (game.m2) { m2Pause(); return; } // v3.36
   if (game.tut) { // v2.46: the tutorial's pause menu
     overlay(`<h1>Paused</h1><p>Tutorial: ${cxEsc(TUT_CH[TUT.ch] ? TUT_CH[TUT.ch].name : '')}</p><div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bEndTut">End Tutorial</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bSettings">Settings</button></div>`);
     wireSettings(() => pauseGame());
@@ -24975,7 +25137,7 @@ function musicTick(ev) {
   if (tw && !T.live) { if (MUSIC.armed) { deckPlay(T, T.track, T.ga ? MUSIC.fade : 0.3, T.rewind !== false); T.rewind = false; T.ga = false; } }
   else if (!tw && T.live && !document.hidden) { T.ga = ok && ga; T.rewind = !T.ga; deckStop(T, AUD.musicOn ? MUSIC.fade : 0); } // a match (or Music Off) restarts it from the top
   // the battle playlist
-  if (ok && !menu) {
+  if (ok && !menu && !m2Quiet()) { // v3.36: silence once the last rebel is dead
     if (!MUSIC.cur) { if (MUSIC.armed && battleOn().length && (ev || performance.now() >= MUSIC.waitT)) musStart(MUSIC.fade); }
     else { const a = MUSIC.cur.el, left = a.duration - a.currentTime; if (isFinite(left) && a.duration > MUSIC.xf * 2 && left <= MUSIC.xf * (a.playbackRate || 1) && !a.paused) musNext(MUSIC.xf); else musWatch(ev); }
   } else if (!document.hidden && (MUSIC.cur || MUSIC.deck.some(d => d.live))) { // back at the menu, or Music Off: fade out
@@ -25029,6 +25191,7 @@ function chitter(v, f, n, gap, peak, delay = 0) { for (let i = 0; i < n; i++) hi
 // v2.36: Bloomhost (wet squelches, chitters, organic thumps) and Axiarch (zaps, hums, shield pings) weapons have their own;
 // SFX_FAC lists them, and their loudness is matched to Last Fist's (sndLevel)
 const SFX = {
+  m2pipe:   [2, 1, 1, 1, v => { for (let i = 0; i < 3; i++) { tone(v, 'triangle', 640, 632, 0.5, 0.5, i * 0.52); tone(v, 'sine', 1710, 1690, 0.34, 0.28, i * 0.52); hiss(v, 'bandpass', 3200, 2600, 3, 0.03, 0.4, i * 0.52); } }], // v3.36: the rebels' pipe, three times
   rifle:    [0, 2, 0.07, 0, v => hiss(v, 'bandpass', 2400, 1600, 1.2, 0.05, 0.5)],
   gatling:  [0, 2, 0.12, 0, v => { hiss(v, 'bandpass', 1800, 1300, 1.4, 0.045, 0.5); hiss(v, 'bandpass', 1800, 1300, 1.4, 0.045, 0.45, 0.08); }],
   hydra:    [0, 2, 0.12, 0, v => { hiss(v, 'bandpass', 2200, 1500, 1.4, 0.04, 0.45); hiss(v, 'bandpass', 2200, 1500, 1.4, 0.04, 0.4, 0.07); }],
@@ -25180,6 +25343,127 @@ function saveHistory(g) {
   } catch (e) {}
 }
 
+/* ---------- Campaign mission 2 on the screen (v3.36) ----------
+   The battle's rules are src/sim/mission2.js, its drawing src/render/mission2.js. Here: how it starts out of the last picture of "They're
+   Here" and goes back to the Campaign screen (both in ground-assault/, in the frame GA of src/ui/menus.js), its own save, the radio lines,
+   the quiet ending and the well. Messages from the frame: {ga:'battle', mode:'new'|'continue'}: the battle is made ready behind the frame,
+   which then fades away. The Campaign screen reads two things from localStorage: M2_SAVE (Continue) and ga-camp's m2.done (the check mark).
+   Everything that only tells the story runs on real seconds (M2V), and what has been said is kept in g.m2.said, saved with the battle. */
+const M2_SAVE = 'extinctionEvent.mission2';
+const M2V = { intro: 0, it: 0, hold: 1, move: 1.7, fade: 800, q: [], cur: null, cd: 0, wt: 0, ct: 0, cam: null, left: false, amb: null, pre: false };
+const M2L = { // word for word, each once: [speaker, line, seconds]; no speaker: nothing is said
+  tractor: [['Petrova', 'That\'s a tractor.', 3]],
+  field: [['Soldier', 'They\'re growing tomatoes up here.', 3.2], ['Dunn', 'Any good?', 2], ['', '', 3], ['Soldier', 'Yeah.', 2.4]],
+  end: [['Dravec', 'Cap it.', 3]],
+};
+document.body.insertAdjacentHTML('beforeend', '<div id="m2r" class="hide" aria-live="polite"></div><button id="m2c" class="hide">Cap the well</button><div id="m2bk" class="hide"></div>');
+function m2Save() { // never the save of a normal match (SAVE_KEY)
+  const g = game; if (!g || !g.m2) return;
+  if (g.over || g.m2.cap) { m2Clr(); return; }
+  try { localStorage.setItem(M2_SAVE, serialize(g, { camX: cam.x, speed })); } catch (e) {}
+}
+const m2Clr = () => { try { localStorage.removeItem(M2_SAVE); } catch (e) {} };
+function m2Done() { try { const o = JSON.parse(localStorage.getItem('ga-camp') || '{}') || {}; (o.m2 = o.m2 || {}).done = 1; localStorage.setItem('ga-camp', JSON.stringify(o)); } catch (e) {} }
+function m2Off() { // everything of the mission off the screen (menuReset)
+  document.body.classList.remove('m2', 'm2in'); for (const k of ['m2r', 'm2c', 'm2bk']) $(k).classList.add('hide');
+  Object.assign(M2V, { intro: 0, it: 0, q: [], cur: null, wt: 0, ct: 0, cam: null, left: false, pre: false }); m2Amb(0);
+}
+// how: 'new' (the wide view first), 'again' (at once), 'continue' (the saved battle; a new one if there is none)
+function m2Start(how) {
+  tutOff(); trOff(); m2Off(); document.body.classList.remove('spectate', 'ext-on'); clearTimeout(endTimer); endTimer = null;
+  let g = null;
+  if (how === 'continue') { try { g = deserialize(localStorage.getItem(M2_SAVE)); } catch (e) { g = null; } if (!g || !g.m2) { g = null; how = 'new'; } }
+  if (!g) { g = m2Game(Math.floor(Math.random() * 2 ** 31)); g.tc = ['oath', 'reb']; }
+  game = g; setTeams(g.tc); document.body.classList.add('m2');
+  buildAbil(); ctlStart(); hideCountdown(); camTouched = false; applyZoom(1); resize(); closePanel(); hideInfo(); endAim(); simAcc = 0;
+  speed = (g.extra && g.extra.speed) || 1; $('bSpeed').textContent = speed + '×';
+  running = true; paused = false; tab = 'build';
+  for (const x of document.querySelectorAll('.tabs button')) x.classList.toggle('on', x.dataset.tab === 'build');
+  if (g.extra && typeof g.extra.camX === 'number') { cam.x = g.extra.camX; cam.vx = 0; clampCam(); } else homeCamera();
+  if (how === 'new') { M2V.intro = 1; document.body.classList.add('m2in'); introCamera(0); }
+  hideOverlay(); buildCards(); refreshUI(true); saveGame(); last = performance.now(); musicTick();
+}
+// From the frame: made ready and drawn behind its last picture, then the frame fades away (nothing black, no menu in between)
+function m2Enter(mode) {
+  if (!GA.el || !GA.open || GA.battle) return;
+  GA.battle = true; GA.match = false; gaLoadOff(); const f = GA.el;
+  m2Start(mode === 'continue' ? 'continue' : 'new');
+  setTimeout(() => { if (GA.el !== f) return; f.style.transition = `opacity ${M2V.fade}ms linear`; f.style.opacity = '0'; f.style.pointerEvents = 'none'; setTimeout(() => { if (GA.el === f) gaDrop(); }, M2V.fade + 60); }, 450);
+}
+function m2Leave() { // back to the Campaign screen; the main menu only lies under it
+  M2V.left = true; showStart(); gaOpen('campaign'); musicTick();
+}
+const m2Pre = () => { if (!GA.el && game && game.m2 && !document.hidden) gaMake('?preload'); }; // the Campaign screen made ready early: it is there at once
+function m2Pause() {
+  overlay(`<h1>Paused</h1><p>Keeping Order</p><div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bRe">Start over</button><button class="ghost" id="bM2Back">Back</button><button class="ghost" id="bSettings">Settings</button></div><p class="sub">Back saves the battle. Continue it from the Campaign screen.</p>`);
+  wireSettings(() => pauseGame());
+  $('bRes').addEventListener('click', () => { paused = false; hideOverlay(); });
+  $('bRe').addEventListener('click', () => m2Start('again'));
+  $('bM2Back').addEventListener('click', m2Leave);
+  setTimeout(() => { if (paused && $('bM2Back')) m2Pre(); }, 700);
+}
+function m2Lost() {
+  m2Clr(); m2Pre(); closePanel(); hideInfo(); endAim(); $('m2r').classList.add('hide');
+  overlay('<h1>The HQ is lost</h1><div class="row"><button class="big" id="bM2Again">Try again</button><button class="ghost" id="bM2Back">Back</button></div>');
+  $('bM2Again').addEventListener('click', () => m2Start('again')); $('bM2Back').addEventListener('click', m2Leave);
+}
+const m2Quiet = () => !!(game && game.m2 && game.m2.won); // no music from the last death on (musicTick)
+function m2Say(k) { const S = game.m2.said; if (S[k]) return; S[k] = 1; M2V.q.push(...M2L[k]); }
+function m2Talk(dt) { // one line at a time
+  if (M2V.cur && (M2V.cd -= dt) <= 0) { M2V.cur = null; $('m2r').classList.add('hide'); M2V.cd = 0.35; return; }
+  if (!M2V.cur && (M2V.cd -= dt) <= 0 && M2V.q.length) { const [who, txt, s] = M2V.cur = M2V.q.shift(); M2V.cd = s; if (who) { setHTML($('m2r'), `<b>${who}:</b> ${txt}`); $('m2r').classList.remove('hide'); } }
+  $('m2r').classList.toggle('up', !!(aim || wpt) || !$('aim').classList.contains('hide'));
+}
+// Every frame of a mission: the opening view, the lines, the end
+function m2Tick(real) {
+  const g = game, m = g.m2; if (M2V.left) return;
+  if (M2V.intro) { // the wide view stands for M2V.hold s once the frame has gone, then moves to the base; the battle waits for it
+    if (!GA.open) M2V.it += real;
+    const k = clamp((M2V.it - M2V.hold) / M2V.move, 0, 1); introCamera(k); if (k > 0.75) document.body.classList.remove('m2in');
+    if (k >= 1) { M2V.intro = 0; applyZoom(1); if (!camTouched) homeCamera(); toast('Keep your HQ standing. Take the fields.', 'ok'); }
+    return;
+  }
+  const live = running && !paused && !g.over; m2Amb(m.won && live ? 1 : 0);
+  if (!live) return;
+  if (!m.won) {
+    if (!m.said.tractor && g.ents.some(e => e.type === 'rbtractor' && e.hp > 0 && visibleTo(g, 0, e))) m2Say('tractor');
+    if (!m.said.field) { const F = m.F.find(F => g.nodes[F.n].owner === 0); // the first field, when it is quiet there
+      if (F && !g.ents.some(e => e.kind === 'u' && e.hp > 0 && (e.side === 1 ? Math.hypot(e.u - F.u, e.v - F.v) < 250 && visibleTo(g, 0, e) : Math.hypot(e.u - F.u, e.v - F.v) < 200 && g.t - e.lastHurt < 4))) m2Say('field'); }
+    m2Talk(real); return;
+  }
+  // the last one is dead
+  if (!M2V.wt) { M2V.wt = 1e-6; M2V.q = []; M2V.cur = null; M2V.cd = 0; $('m2r').classList.add('hide'); speed = 1; $('bSpeed').textContent = '1×'; $('alerts').textContent = ''; musicTick(); }
+  M2V.wt += real;
+  if (M2V.wt > 4 && !m.said.end) m2Say('end');
+  m2Talk(real);
+  const btn = $('m2c'), w = P(...M2A.pump);
+  if (!m.cap && m.said.end && M2V.wt > 5.2 && !M2V.q.length) {
+    if (btn.classList.contains('hide')) { btn.classList.remove('hide'); closePanel(); if (Math.abs(w.x - cam.x) * V.S > V.cw / 2 - 120) M2V.cam = w.x; }
+    const x = clamp((w.x - cam.x) * V.S + V.cw / 2, 120, V.cw - 120), y = (w.y - 50 - YB()) * V.S + V.A; btn.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.max(y, V.ft + 30))}px) translate(-50%,-100%)`;
+  }
+  if (M2V.cam !== null) { if (gest) M2V.cam = null; else { const d = M2V.cam - cam.x, was = cam.x; cam.x += d * Math.min(1, real * 2.4); cam.vx = 0; clampCam(); if (Math.abs(d) < 2 || was === cam.x) M2V.cam = null; } }
+  if (m.cap) {
+    M2V.ct += real; // the rows stop over about 6 s, 3 s of silence, then black
+    if (M2V.ct > 6.2 && !M2V.pre) { M2V.pre = true; m2Pre(); }
+    if (M2V.ct > 9) { const b = $('m2bk'); b.classList.remove('hide'); b.style.opacity = Math.min(1, (M2V.ct - 9) / 1.4); if (M2V.ct > 10.6) m2Leave(); }
+  }
+}
+$('m2c').addEventListener('click', () => { if (!game || !game.m2 || !m2Cap(game)) return; $('m2c').classList.add('hide'); M2V.ct = 0; m2Done(); m2Clr(); selClear(); closePanel(); });
+// Wind and sprinklers, made here from the noise every other sound uses: on = 0 or 1, the sprinklers quieter with every row that stops
+function m2Amb(on) {
+  const A = M2V.amb, c = SND.ctx; if (!A && (!on || !c || !SND.noise)) return;
+  try {
+    if (!A) {
+      const mk = (type, f, q, rate) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = SND.noise; s.loop = true; s.playbackRate.value = rate; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(SND.master); s.start(); return { s, b, g }; };
+      const lfo = (f, d, to) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.value = d; o.connect(g); g.connect(to); o.start(); return o; };
+      const wind = mk('lowpass', 340, 0.6, 0.55), spr = mk('bandpass', 5200, 1.1, 1), beat = c.createGain(); spr.g.disconnect(); beat.gain.value = 0.55; spr.g.connect(beat); beat.connect(SND.master);
+      M2V.amb = { wind, spr, osc: [lfo(0.13, 130, wind.b.frequency), lfo(4.6, 0.45, beat.gain)] }; return;
+    }
+    const m = game && game.m2, rows = M2A.rows.length; let wet = 0; if (m) for (let r = 0; r < rows; r++) wet += 1 - m2Dry(game, r);
+    const t = c.currentTime; A.wind.g.gain.setTargetAtTime(on * 0.34 * (m && m.cap ? 0.25 + 0.75 * wet / rows : 1) * (M2V.ct > 6.2 ? 0 : 1), t, 0.4); A.spr.g.gain.setTargetAtTime(on * 0.2 * wet / rows, t, 0.15);
+    if (!on && !(game && game.m2)) { M2V.amb = null; setTimeout(() => { for (const s of [A.wind.s, A.spr.s, ...A.osc]) try { s.stop(); } catch (e) {} A.wind.g.disconnect(); A.spr.g.disconnect(); }, 1500); }
+  } catch (e) {}
+}
 /* ---------- Main loop ---------- */
 let uiT = 0, saveT = 5;
 // v2.43 (audit phase 7c, the speed check): a fixed timestep. Real time since the last frame (at most CATCH_UP seconds of it,
@@ -25485,7 +25769,7 @@ function trPlace(rows, u, v, tool = TR.tool, side = TR.pick.side, n = TR.pick.n)
 }
 const trFacName = k => k === 'rebels' ? 'Mars rebels' : factionShort(k); // v3.33: a choice of the Test Range only, not a faction
 // The colour a side's unit tiles and tool chip show: what the side will have once one is placed (v3.34)
-const trTeam = (s, fac) => { const o = TR.games[0] && TR.games[0].tc; return fac === 'lastfist' && !window.EE_FIXED_TEAMS && trTc(0)[s] === 'auto' && !TR.set.items.some(i => i.row === 0 && i.side === s) && o && palOk('oath', o[1 - s]) ? PALETTE.oath : o ? PALETTE[o[s]] : TEAM[s]; };
+const trTeam = (s, fac) => { if (fac === 'rebels') return TEAM_RB; const o = TR.games[0] && TR.games[0].tc; return fac === 'lastfist' && !window.EE_FIXED_TEAMS && trTc(0)[s] === 'auto' && !TR.set.items.some(i => i.row === 0 && i.side === s) && o && palOk('oath', o[1 - s]) ? PALETTE.oath : o ? PALETTE[o[s]] : TEAM[s]; };
 const trPl = t => PLURAL[t] || UDEF[t].name + 's';
 const trName = t => t.kind === 'u' ? UDEF[t.type].name : BD(t.fac, t.type).name;
 const trRows = k => TR.pick.all ? TR.games.map((g, i) => i) : [k];
@@ -25725,7 +26009,9 @@ function trTopUI() {
 }
 // v3.34: the sides' names and numbers in the colours their units wear (Oath red and Onyx in a lighter shade, to be read on the dark panel)
 const trInk = P => P === PALETTE.oath ? '#e0656c' : P === PALETTE.onyx ? P.light : P.mark || P.main;
-function trInks(el, tc) { const k = tc.join(); if (el._tk === k) return; el._tk = k; tc.forEach((c, s) => el.style.setProperty('--t' + s, trInk(PALETTE[c]))); }
+// v3.36: a side of rebels is named in their rust (a lighter shade, to be read on the dark panel): they never wear its team colour
+const trReb = (g, s) => { const us = g.ents.filter(e => e.side === s && e.kind === 'u' && e.hp > 0); return us.length ? us.every(e => UDEF[e.type].rb) : TR.pick.fac === 'rebels' && TR.pick.side === s && !g.ents.some(e => e.side === s); };
+function trInks(el, tc, g) { const I = tc.map((c, s) => g && trReb(g, s) ? '#dc7a45' : trInk(PALETTE[c])), k = I.join(); if (el._tk === k) return; el._tk = k; I.forEach((c, s) => el.style.setProperty('--t' + s, c)); }
 function trBarUI() {
   const t = TR.tool, s = TR.pick.side;
   setHTML($('trTool'), t ? `<i style="background:${trTeam(s, t.fac).main}"></i><span><b>${cxEsc(trName(t))}${t.kind === 'u' ? ` ×${TR.pick.n}` : ''}</b><small>${TR_SIDE[s]}: tap the field to place</small></span>` : '<span><b>Setup</b><small>pick what to place</small></span>');
@@ -25736,7 +26022,7 @@ function trBarUI() {
   }
 }
 function trUI() { // every UI refresh: the readouts, the clock, the info card, the army controls
-  trTopUI(); trInfoFill(false); refreshCtl(); if (TR.games[0]) trInks($('trBar'), TR.games[0].tc);
+  trTopUI(); trInfoFill(false); refreshCtl(); if (TR.games[0]) trInks($('trBar'), TR.games[0].tc, TR.games[0]);
   const box = $('trRead'), n = TR.games.length;
   while (box.children.length < n) box.appendChild(document.createElement('div'));
   while (box.children.length > n) box.lastChild.remove();
@@ -25744,7 +26030,7 @@ function trUI() { // every UI refresh: the readouts, the clock, the info card, t
     const R = rangeRead(g), T = trView(k), el = box.children[k];
     const who = s => { const c = {}; for (const e of g.ents) if (e.side === s && e.hp > 0) { const nm = e.kind === 'u' ? UDEF[e.type].name : bdOf(e).name; c[nm] = (c[nm] || 0) + 1; } const a = Object.entries(c).sort((x, y) => y[1] - x[1]); return a.length ? a.slice(0, 2).map(([nm, m]) => `${cxEsc(nm)} ×${m}`).join(', ') + (a.length > 2 ? ' …' : '') : 'none'; };
     const w = R.wipe ? ` · <b class="w">${TR_SIDE[R.wipe.side]} wiped out at ${fmtTime(R.wipe.t)}</b>` : '';
-    trInks(el, g.tc);
+    trInks(el, g.tc, g);
     setHTML(el, `${n > 1 ? `<b>Row ${k + 1}</b> <i class="rw">${cxEsc(trRwTag(k))}</i> ` : TR_RW.every(([key]) => trRw(0)[key]) ? '' : `<i class="rw">${cxEsc(trRwTag(0))}</i> `}<span class="b">${who(0)}</span> vs <span class="r">${who(1)}</span> · damage <span class="b">${txN(Math.round(R.dmg[0]))}</span> / <span class="r">${txN(Math.round(R.dmg[1]))}</span> · kills <span class="b">${R.kills[0]}</span> / <span class="r">${R.kills[1]}</span>${w}`);
     el.style.left = (T.F.l + 6) + 'px'; el.style.top = (n > 1 ? T.y0 + 2 : T.y1 - 20) + 'px'; // one row: the bottom (toasts show at the top); Compare: each strip's top, above its units el.style.maxWidth = (T.F.r - T.F.l - 12) + 'px';
   });
@@ -26100,17 +26386,18 @@ function tutFirstPrompt() {
 function frame(ts) {
   requestAnimationFrame(frame);
   const fw0 = performance.now(), fdt = ts - last; // v3.16 (b7f2): the frame-rate readout and the stress test (src/ui/b7f2.js)
-  if (CX.open || GA.open) { last = ts; return; } // the Codex covers the screen: nothing to draw (the match is paused); v3.15: so does Solo Op's frame once opened (src/ui/menus.js)
+  if (CX.open || (GA.open && !GA.battle)) { last = ts; return; } // the Codex covers the screen: nothing to draw (the match is paused); v3.15: so does Solo Op's frame once opened (src/ui/menus.js)
   if (TR.on) { trFrame(ts); return; } // v2.81: the Test Range steps and draws its own rows
   vfxQuality(ts - last, !!(game && running && !paused));
   const real = Math.min(CATCH_UP, Math.max(0, (ts - last) / 1000)); last = ts;
   const dt = Math.min(0.05, real); // camera glide and the end screen's effects (as before)
-  if (game && running && !paused && !(TUT.on && TUT.hold)) { // v2.46: a tutorial bubble that explains holds the match still
+  if (game && running && !paused && !(TUT.on && TUT.hold) && !M2V.intro) { // v2.46: a tutorial bubble that explains holds the match still
     simAcc += real * (game.countdown > 0 ? 1 : speed); // the countdown always takes real seconds
     while (simAcc >= SIM_STEP) { update(game, SIM_STEP); simAcc -= SIM_STEP; }
     updateIntro();
     handleEvents();
-    if (game.over && !endTimer && !game.tut) { clearSave(); saveHistory(game); /* v2.51 */ /* v2.46: the tutorial ends its own match (and never touches the save) */ endTimer = setTimeout(() => { endTimer = null; if (game && game.over) { running = false; showEnd(); } }, 1900); }
+    if (game.over && !endTimer && game.m2) endTimer = setTimeout(() => { endTimer = null; if (game && game.over && game.m2) { running = false; m2Lost(); } }, 1900); // v3.36
+    else if (game.over && !endTimer && !game.tut) { clearSave(); saveHistory(game); /* v2.51 */ /* v2.46: the tutorial ends its own match (and never touches the save) */ endTimer = setTimeout(() => { endTimer = null; if (game && game.over) { running = false; showEnd(); } }, 1900); }
     saveT -= real;
     if (saveT <= 0 && !game.over) { saveT = 5; saveGame(); }
     uiT -= real;
@@ -26118,6 +26405,7 @@ function frame(ts) {
   } else if (game && game.over) update(game, dt);
   if (!gest && Math.abs(cam.vx) > 5) { cam.x += cam.vx * dt; cam.vx *= Math.pow(0.03, dt); clampCam(); }
   if (TUT.on) tutTick(real);
+  if (game && game.m2) m2Tick(real); // v3.36
   render(ctx, game, ts / 1000, sel, selPad); drawCtlOverlay(ctx); // v2.74: the box (v2.78) and the move marker
   drawMinimapNow(); draw7fUi(); // v3.14 (b7f): the open map's corner minimap
   fps7Tick(fdt, performance.now() - fw0); // v3.16 (b7f2)

@@ -65,7 +65,7 @@ function refreshPanel() {
     up.disabled = true; setText(up, d.lockMsg); up.classList.remove('poor'); up.classList.add('soon'); $('bp').classList.add('wide'); return;
   }
   up.classList.remove('soon');
-  const T = treeOf(b.fac, b.type), P = T && (b.path || b.upPath) ? T[b.path || b.upPath] : null, pick = T && b.tier === 1 && !b.upgrading;
+  const T = treeOf(b.fac, b.type), P = T && (b.path || b.upPath) ? T[b.path || b.upPath] : null, pick = T && b.tier === 1 && !b.upgrading && !game.m2; // v3.36: no upgrades in campaign mission 2
   const tierTxt = (t, named) => P && t >= 2 ? (named ? `${P.name}: ` : '') + P.steps[t].short : d.tiers[t];
   $('bp').classList.toggle('wide', !!pick);
   $('bpPick').classList.toggle('hide', !pick);
@@ -203,6 +203,7 @@ function handleEvents() {
     else if (e.type === 'node' && e.t7) { if (e.side === myS() && !e.lost) sndPlay('node'); nodeToast7(e); } // v3.07 (b7a)
     else if (e.type === 'cache7') { toast(e.side === myS() ? `Supply Cache: +${e.c} credits, +${e.e} energy` : 'The enemy emptied a Supply Cache', e.side === myS() ? 'ok' : 'warn'); if (e.side === myS()) sndPlay('node'); } // v3.07 (b7a)
     else if (e.type === 'node') { if (e.side === myS() && !e.lost) sndPlay('node'); toast(e.lost ? (e.side === myS() ? 'You lost a field node' : 'Enemy lost a field node') : (e.side === myS() ? `Field node captured: +${NODE_INC.c} credits, +${NODE_INC.e} energy per second` : 'Enemy captured a field node'), (e.side === myS()) === !e.lost ? 'ok' : 'warn'); }
+    else if (e.type === 'm2push') { sndPlay('m2pipe'); toast('The pipe rings three times', 'warn'); } // v3.36: the rebels' push
     else if (e.type === 'go') { showGo(); if (game.n7) toast(layoutLine7(game), ''); } // v3.07 (b7a): the match's node layout
     else if (e.type === 'extWarn') { sndPlay('siren'); toast('The Extinction Event starts in 30 seconds: finish it or lose your base', 'bad'); }
     else if (e.type === 'extStart') sndPlay('rumble');
@@ -271,7 +272,7 @@ function thingTap(x, y) { // what stands on the field under a tap: a node, a for
     const p = slotPos(myS(), k), q = P(p.u, p.v);
     if (!game.sides[myS()].slots[k] && inDiamond(w.x, w.y, q.x, q.y, PAD_H + 4)) { openPad(k); return true; }
   }
-  if (sigPadOn() && SIG.on && BD(pFac(), 'sigA') && !sigOnPad(game, myS())) { const p = slotPos(myS(), SIG_SLOT), q = P(p.u, p.v); if (inDiamond(w.x, w.y, q.x, q.y, PAD_H + 4)) { openPad(SIG_SLOT); return true; } } // v2.43
+  if (sigPadOn() && SIG.on && !game.m2 && BD(pFac(), 'sigA') && !sigOnPad(game, myS())) { const p = slotPos(myS(), SIG_SLOT), q = P(p.u, p.v); if (inDiamond(w.x, w.y, q.x, q.y, PAD_H + 4)) { openPad(SIG_SLOT); return true; } } // v2.43
   return fwdTap(x, y);
 }
 cv.addEventListener('pointerdown', e => {

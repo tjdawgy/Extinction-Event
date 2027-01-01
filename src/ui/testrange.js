@@ -110,7 +110,7 @@ function trPlace(rows, u, v, tool = TR.tool, side = TR.pick.side, n = TR.pick.n)
 }
 const trFacName = k => k === 'rebels' ? 'Mars rebels' : factionShort(k); // v3.33: a choice of the Test Range only, not a faction
 // The colour a side's unit tiles and tool chip show: what the side will have once one is placed (v3.34)
-const trTeam = (s, fac) => { const o = TR.games[0] && TR.games[0].tc; return fac === 'lastfist' && !window.EE_FIXED_TEAMS && trTc(0)[s] === 'auto' && !TR.set.items.some(i => i.row === 0 && i.side === s) && o && palOk('oath', o[1 - s]) ? PALETTE.oath : o ? PALETTE[o[s]] : TEAM[s]; };
+const trTeam = (s, fac) => { if (fac === 'rebels') return TEAM_RB; const o = TR.games[0] && TR.games[0].tc; return fac === 'lastfist' && !window.EE_FIXED_TEAMS && trTc(0)[s] === 'auto' && !TR.set.items.some(i => i.row === 0 && i.side === s) && o && palOk('oath', o[1 - s]) ? PALETTE.oath : o ? PALETTE[o[s]] : TEAM[s]; };
 const trPl = t => PLURAL[t] || UDEF[t].name + 's';
 const trName = t => t.kind === 'u' ? UDEF[t.type].name : BD(t.fac, t.type).name;
 const trRows = k => TR.pick.all ? TR.games.map((g, i) => i) : [k];
@@ -350,7 +350,9 @@ function trTopUI() {
 }
 // v3.34: the sides' names and numbers in the colours their units wear (Oath red and Onyx in a lighter shade, to be read on the dark panel)
 const trInk = P => P === PALETTE.oath ? '#e0656c' : P === PALETTE.onyx ? P.light : P.mark || P.main;
-function trInks(el, tc) { const k = tc.join(); if (el._tk === k) return; el._tk = k; tc.forEach((c, s) => el.style.setProperty('--t' + s, trInk(PALETTE[c]))); }
+// v3.36: a side of rebels is named in their rust (a lighter shade, to be read on the dark panel): they never wear its team colour
+const trReb = (g, s) => { const us = g.ents.filter(e => e.side === s && e.kind === 'u' && e.hp > 0); return us.length ? us.every(e => UDEF[e.type].rb) : TR.pick.fac === 'rebels' && TR.pick.side === s && !g.ents.some(e => e.side === s); };
+function trInks(el, tc, g) { const I = tc.map((c, s) => g && trReb(g, s) ? '#dc7a45' : trInk(PALETTE[c])), k = I.join(); if (el._tk === k) return; el._tk = k; I.forEach((c, s) => el.style.setProperty('--t' + s, c)); }
 function trBarUI() {
   const t = TR.tool, s = TR.pick.side;
   setHTML($('trTool'), t ? `<i style="background:${trTeam(s, t.fac).main}"></i><span><b>${cxEsc(trName(t))}${t.kind === 'u' ? ` ×${TR.pick.n}` : ''}</b><small>${TR_SIDE[s]}: tap the field to place</small></span>` : '<span><b>Setup</b><small>pick what to place</small></span>');
@@ -361,7 +363,7 @@ function trBarUI() {
   }
 }
 function trUI() { // every UI refresh: the readouts, the clock, the info card, the army controls
-  trTopUI(); trInfoFill(false); refreshCtl(); if (TR.games[0]) trInks($('trBar'), TR.games[0].tc);
+  trTopUI(); trInfoFill(false); refreshCtl(); if (TR.games[0]) trInks($('trBar'), TR.games[0].tc, TR.games[0]);
   const box = $('trRead'), n = TR.games.length;
   while (box.children.length < n) box.appendChild(document.createElement('div'));
   while (box.children.length > n) box.lastChild.remove();
@@ -369,7 +371,7 @@ function trUI() { // every UI refresh: the readouts, the clock, the info card, t
     const R = rangeRead(g), T = trView(k), el = box.children[k];
     const who = s => { const c = {}; for (const e of g.ents) if (e.side === s && e.hp > 0) { const nm = e.kind === 'u' ? UDEF[e.type].name : bdOf(e).name; c[nm] = (c[nm] || 0) + 1; } const a = Object.entries(c).sort((x, y) => y[1] - x[1]); return a.length ? a.slice(0, 2).map(([nm, m]) => `${cxEsc(nm)} ×${m}`).join(', ') + (a.length > 2 ? ' …' : '') : 'none'; };
     const w = R.wipe ? ` · <b class="w">${TR_SIDE[R.wipe.side]} wiped out at ${fmtTime(R.wipe.t)}</b>` : '';
-    trInks(el, g.tc);
+    trInks(el, g.tc, g);
     setHTML(el, `${n > 1 ? `<b>Row ${k + 1}</b> <i class="rw">${cxEsc(trRwTag(k))}</i> ` : TR_RW.every(([key]) => trRw(0)[key]) ? '' : `<i class="rw">${cxEsc(trRwTag(0))}</i> `}<span class="b">${who(0)}</span> vs <span class="r">${who(1)}</span> · damage <span class="b">${txN(Math.round(R.dmg[0]))}</span> / <span class="r">${txN(Math.round(R.dmg[1]))}</span> · kills <span class="b">${R.kills[0]}</span> / <span class="r">${R.kills[1]}</span>${w}`);
     el.style.left = (T.F.l + 6) + 'px'; el.style.top = (n > 1 ? T.y0 + 2 : T.y1 - 20) + 'px'; // one row: the bottom (toasts show at the top); Compare: each strip's top, above its units el.style.maxWidth = (T.F.r - T.F.l - 12) + 'px';
   });

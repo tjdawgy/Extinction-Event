@@ -533,3 +533,12 @@ html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-beh
 .scrrow{display:flex;align-items:center;gap:8px;margin-top:6px}.scrrow .lbl{color:var(--muted);font-size:12px;white-space:nowrap}.scrrow .seg button{height:26px;min-width:32px;font-size:12px}.scrrow>div:last-child{min-width:0;flex:1}.scrrow b{font-size:11px}.scrrow .scrinf{margin:0}
 @media (max-width:560px){.scrrow{flex-wrap:wrap}.scrrow>div:last-child{flex:1 1 100%}}
 @media (max-height:440px){.box .scrrow{margin-top:2px}.box .scrrow .scrinf{position:static;text-align:left}}
+/* v3.36: campaign mission 2 (src/ui/mission2.js) */
+#rbN{display:none;align-items:center;gap:5px;flex:0 0 auto;font-weight:800} #rbN span{font-size:11px;color:#f0c9a4} #rbN b{font-size:15px;min-width:27px;font-variant-numeric:tabular-nums;color:#ffb47e} .m2 #rbN{display:flex}
+.m2 #abil,.m2 #ext,.m2 #od,.m2 #bpUp,.m2 #bpPick,.m2 #bpNext,.m2 #bpPips{display:none!important}
+#hud,#panel,#lanes{transition:opacity .35s linear} .m2in #hud,.m2in #panel,.m2in #lanes,.m2in #toasts,.m2in #grps{opacity:0;pointer-events:none}
+#m2r{position:fixed;z-index:4;left:calc(env(safe-area-inset-left,0px) + 62px);bottom:calc(env(safe-area-inset-bottom,0px) + 11px + var(--pan));max-width:min(50vw,430px);padding:5px 11px;border-radius:9px;background:#14100e;border:1px solid #5b4a40;color:#f3e9dc;font-size:13px;line-height:1.3;font-weight:600;pointer-events:none}
+#m2r b{color:#ffb47e;font-weight:800;margin-right:3px} #m2r.up{transform:translateY(-46px)} #m2r.hide,#m2c.hide,#m2bk.hide{display:none}
+#m2c{position:fixed;z-index:4;left:0;top:0;height:46px;padding:0 20px;border-radius:12px;border:2px solid #1d1813;background:#efe3cf;color:#2a1c12;font:800 15px -apple-system,system-ui,sans-serif;white-space:nowrap}
+#m2bk{position:fixed;inset:0;z-index:20;background:#000;opacity:0}
+#gaLoad{position:fixed;inset:0;z-index:2147482990;background:#070d1a;color:#9fb0cc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px} #gaLoad b{font-size:16px;font-weight:700} #gaLoad button{min-width:110px;min-height:44px} #gaLoad .hide{display:none}

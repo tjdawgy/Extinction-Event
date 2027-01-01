@@ -61,7 +61,7 @@ const onView = x => Math.abs(x - cam.x) < V.cw / 2 / V.S + 80;
 // What the screen shows of the field (v2.38): the player's fog, or for a spectator (dev menu) everything. Render only:
 // the SIM keeps each side's own fog
 function viewFog(g) {
-  if (!g.spectate) return g.fog[myS()];
+  if (!g.spectate && !(g.m2 && m2Clear(g))) /* v3.36: mission 2's opening view and its end have no fog */ return g.fog[myS()];
   if (!g._sf) { const one = () => new Uint8Array(FOG_N).fill(1); g._sf = Object.assign(Object.create(g.fog[0]), { vis: one(), seen: one(), exp: one(), ghosts: {} }); }
   return g._sf;
 }
@@ -933,13 +933,14 @@ function render0(c, g, time, sel, selPad) {
   if (groundCache) c.drawImage(groundCache, GB.x0, GB.y0, GB.x1 - GB.x0, GB.y1 - GB.y0); else drawGround(c);
   if (mars) marsBack(c);
   if (!g) return;
+  if (g.m2) m2Ground(c, g, time); // v3.36: campaign mission 2: the farm (src/render/mission2.js)
   // Everything below is drawn from the player's point of view: enemies only inside friendly vision
-  const F = viewFog(g), seen = e => e.side === myS() || !!g.spectate || visibleTo(g, myS(), e), lit = (x, y) => F.vis[cellOf(x, y)] === 1; // v2.65: depth too (a grid map)
+  const F = viewFog(g), seen = e => e.side === myS() || !!g.spectate || (g.m2 && m2Clear(g)) || visibleTo(g, myS(), e), lit = (x, y) => F.vis[cellOf(x, y)] === 1; // v2.65: depth too (a grid map)
   const ghosts = Object.values(F.ghosts).filter(gh => !cellsLit(F.vis, gh.u, gh.half, gh.v));
   drawCreep(c, g, F); // under everything on the field (v2.18)
   drawField(c, g, F); // the Axiarch power field (v2.26), also under everything
 
-  for (let s = 0; s < 2 && !g.range; s++) { // v2.81: the Test Range has no bases
+  for (let s = 0; s < (g.m2 ? 1 : 2) && !g.range; s++) { // v2.81: the Test Range has no bases
     const fac = g.sides[s].faction, hpos = hqPos(s), hp = P(hpos.u, hpos.v);
     // v2.17: enemy pads stay hidden until their ground has been in view (their look would give the faction away)
     if (s === myS() || cellsLit(F.seen, hpos.u, HQ_PAD_H, hpos.v)) drawPad(c, hp.x, hp.y, HQ_PAD_H, s, false, time, sel && sel.type === 'hq' && sel.side === s, fac);
@@ -951,7 +952,7 @@ function render0(c, g, time, sel, selPad) {
       drawPad(c, w.x, w.y, PAD_H, s, !known, time, s === myS() && (selPad === i || (sel && sel === b)), fac);
       if (!b && rubbleAt(g, s, i) && (s === myS() || lit(p.u, p.v))) drawRubble(c, w.x, w.y, (g.sides[s].rubble[i] - g.t) / BREAK.rubble.t, i + s * 8); // v2.69 (c)
     }
-    if (sigPadOn() && SIG.on && BD(fac, 'sigA')) { // v2.43: the signature pad, marked in gold
+    if (sigPadOn() && SIG.on && !g.m2 && BD(fac, 'sigA')) { // v2.43: the signature pad, marked in gold
       const p = slotPos(s, SIG_SLOT), w = P(p.u, p.v), b = sigOnPad(g, s);
       if (s === myS() || cellsLit(F.seen, p.u, PAD_H, p.v)) {
         const known = s === myS() ? b : (b && seen(b)) || ghosts.some(gh => gh.slot === SIG_SLOT);
@@ -990,6 +991,7 @@ function render0(c, g, time, sel, selPad) {
   for (const x of g.guards || []) if (x.hp > 0 && (g.spectate || visibleTo(g, myS(), x))) list.push(x); // v2.71: relic guards (neutral gold)
   if (!g.range && g.sides[myS()].direct && !g.over) { const B = ctlBase(myS()); list.push({ kind: 'flag', u: B.u, v: B.v - 2, on: true }); } // v2.81: none in the Test Range (g.range); v2.76: the base rally point (one flag; v2.74 had one per lane)
   else if (!g.range && !g.sides[myS()].direct && g.sides[myS()].stance !== 'attack') list.push({ kind: 'flag', u: rallyU(myS(), g) + 30 * dirOf(myS()), v: -20, on: true }); // spectating: the rally point
+  if (g.m2) m2Bags(list, g);
   ridgeSlabs(g, list, lit); // v2.83: a Worldbreaker's ridges, slab by slab among the units
   list.sort((a, b) => (a.v - b.v) || (a.u - b.u));
   const ride = new Map(); for (const e of list) if (e.kind === 'u' && e.lt && e.hp > 0) { const a = ride.get(e.lt); if (a) a.push(e); else ride.set(e.lt, [e]); } // v2.84: latched Leapers, drawn on their host
@@ -998,7 +1000,8 @@ function render0(c, g, time, sel, selPad) {
     else if (e.kind === 'slab') drawSlab(c, g, e);
     else if (e.kind === 'ghost') drawGhost(c, e.gh);
     else if (e.kind === 'u') { if (e.lt && ride.size && g.ents.some(h => h.id === e.lt && seen(h))) continue; drawUnit(c, e); const R = ride.get(e.id); if (R) R.forEach((r, i) => { RIDE.set(r, i - (R.length - 1) / 2); drawUnit(c, r); }); }
-    else if (e.kind === 'node') drawNode(c, e.n, time);
+    else if (e.kind === 'm2') e.f(c, e);
+    else if (e.kind === 'node') { if (g.m2) m2Plot(c, e.n, time); else drawNode(c, e.n, time); }
     else {
       const w = P(e.u, e.v);
       c.globalAlpha = e.on ? 1 : 0.7;
@@ -1013,6 +1016,7 @@ function render0(c, g, time, sel, selPad) {
     }
   }
   drawBuildingSel(c, g, time, true);
+  if (g.m2) m2Spray(c, g, time);
   drawFog(c, F);
   for (const p of g.projs) {
     if (p.side !== myS() && !lit(p.u, p.v)) continue;

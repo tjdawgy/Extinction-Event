@@ -58,9 +58,10 @@ function palFaction(mine, foe, rnd = Math.random) {
 }
 const TEAM_NEUTRAL = TEAM[2], TEAM_SLATE = { main: '#a9b3c2', light: '#eef2f7', hull: '#4a5263', glow: '200,210,224', face: ['#c6cfdb', '#8c97a8', '#69748a'] };
 let TEAM_KEY = 'blue,red';
-const palGet = k => k === '?' ? TEAM_HIDE : PALETTE[k];
+const TEAM_REB = { name: 'Rebels', main: '#c8703c', light: '#f0c9a4', hull: '#5c2c18', glow: '240,170,120', face: ['#cf7a4c', '#a8502a', '#7d3a1e'], mark: '#ffb47e' }; // v3.36: the rebels' side in campaign mission 2 (key 'reb': never rolled or chosen)
+const palGet = k => k === '?' ? TEAM_HIDE : k === 'reb' ? TEAM_REB : PALETTE[k];
 function setTeams(tc) { // tc: [side 0's key, side 1's key] ('?': a hidden opponent, batch 9f); anything else: Blue and Red
-  const k = Array.isArray(tc) && (palOk(tc[0], tc[1]) || (tc[0] === '?' && PALETTE[tc[1]]) || (tc[1] === '?' && PALETTE[tc[0]])) ? tc.slice(0, 2) : ['blue', 'red'], key = k.join();
+  const k = Array.isArray(tc) && (palOk(tc[0], tc[1]) || (tc[1] === 'reb' && PALETTE[tc[0]]) || (tc[0] === '?' && PALETTE[tc[1]]) || (tc[1] === '?' && PALETTE[tc[0]])) ? tc.slice(0, 2) : ['blue', 'red'], key = k.join();
   if (key === TEAM_KEY) return false;
   TEAM_KEY = key; TEAM[0] = palGet(k[0]); TEAM[1] = palGet(k[1]); TEAM[2] = k.includes('gold') ? TEAM_SLATE : TEAM_NEUTRAL;
   if (typeof teamRebuild === 'function') teamRebuild();

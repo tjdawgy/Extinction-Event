@@ -1,6 +1,6 @@
 /* ---------- Menus ---------- */
 function overlay(html) { $('box').className = 'box'; $('box').innerHTML = html; $('ov').classList.remove('hide'); $('box').scrollTop = 0; } // each screen starts at its top (set once shown: a hidden box ignores it)
-function hideOverlay() { $('ov').classList.add('hide'); gaDrop(); } // v3.26: the field is in view: no Solo Op frame behind it
+function hideOverlay() { $('ov').classList.add('hide'); if (!GA.battle) gaDrop(); } // v3.26: the field is in view: no Solo Op frame behind it
 function diffSeg() {
   return `<div class="seg" id="diffSeg">${Object.keys(DIFF).map(k => `<button data-d="${k}" class="${k === diffKey ? 'on' : ''}">${DIFF[k].label}</button>`).join('')}</div>`;
 }
@@ -85,6 +85,7 @@ function wireDiff() {
 }
 const SAVE_KEY = 'colonyMobile.save';
 function saveGame() {
+  if (game && game.m2) { m2Save(); return; } // v3.36: campaign mission 2 has a save of its own
   if (!game || game.over || game.spectate || game.tut || game.range) return; // v2.81: nor the Test Range; a spectated match is never saved over the player's (v2.46: nor a tutorial match)
   try { localStorage.setItem(SAVE_KEY, serialize(game, { camX: cam.x, speed })); } catch (e) {}
 }
@@ -97,6 +98,7 @@ function peekSave() {
 // Command (the RTS: showMC), Solo Op (its own page, ground-assault/index.html, by a relative link) and Settings. Everything the
 // v3.12 main menu held for the RTS (resume, the match setup, Codex, Test Range) is on the Military Command screen.
 function menuReset() {
+  m2Off(); // v3.36
   tutOff(); // v2.46
   trOff(); // v2.81
   document.body.classList.remove('spectate'); // v2.38
@@ -138,10 +140,12 @@ const GA_HREF = 'ground-assault/'; // its start page, ground-assault/index.html 
    every music setting. Offline: sw.js serves the frame's page from its own cached copy (the "ga" lines).
    v3.30: the Campaign screen is a page of the same frame: gaOpen('campaign') uses the frame loaded early, or makes one with
    ?campaign. It posts {ga:'show', screen:'campaign'} and shows the frame only once that has answered {ga:'campaign'} (its Campaign
-   screen is up), so Solo Op's menu is never seen on the way. A frame loaded early that isn't ready within GA_FRAME.wait is replaced
-   by one with ?campaign, which never shows that menu. Leaving either screen removes the frame, so the next one starts fresh. */
+   screen is up), so Solo Op's menu is never seen on the way.  Leaving either screen removes the frame, so the next one starts fresh.
+   v3.36: a tap on Campaign or Solo Op shows a dark "Loading" page at once (gaLoad), until the frame can be shown. A frame that is still
+   loading is never thrown away or started again: after GA_FRAME.wait the Loading page only gets a Back button (gaLate). {ga:'battle',
+   mode}: the Campaign screen starts mission 2's battle, which is made ready behind the frame (m2Enter, src/ui/mission2.js; GA.battle). */
 const GA_FRAME = { wait: 4000, idle: 1000 };
-const GA = { el: null, open: false, ready: false, match: false, t: 0, pt: 0, screen: '' }; // open: the player tapped the button; ready: the frame said so; screen: 'campaign' or '' (Solo Op)
+const GA = { el: null, open: false, ready: false, match: false, t: 0, pt: 0, screen: '', battle: false }; // open: the player tapped the button; ready: the frame said so; screen: 'campaign' or '' (Solo Op)
 function gaInsets() {
   const p = document.createElement('div');
   p.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
@@ -156,7 +160,7 @@ function gaShow() { // shown and woken ({ga:'show'} means nothing to a frame loa
   gaOn(); gaPost({ ga: 'show' });
 }
 function gaOn() {
-  clearTimeout(GA.t); GA.el.classList.add('on');
+  clearTimeout(GA.t); GA.el.classList.add('on'); gaLoadOff();
   try { GA.el.contentWindow.focus(); } catch (_) {}
 }
 const gaOut = href => { try { const u = new URL(href, GA.el.contentWindow.location.href); return u.origin === location.origin && !u.pathname.includes('/ground-assault/'); } catch (_) { return false; } };
@@ -173,6 +177,7 @@ function gaMake(q) { // q: '' or what follows the address (?preload, ?campaign)
   if (pre) f.className = 'pre';
   f.addEventListener('load', () => {
     if (GA.el !== f || gaLeft(f)) return;
+    if (GA.open && !GA.ready) try { void f.contentWindow.location.pathname; } catch (_) { gaLate('Could not be loaded. Check your connection.'); return; } // v3.36
     if (!GA.open) try { void f.contentWindow.location.pathname; } catch (_) { gaDrop(); return; } // an early load that failed (the browser's error page): the button tries afresh
     gaSendInsets(); gaLinks(f); if (GA.open) try { f.contentWindow.focus(); } catch (_) {}
   });
@@ -187,18 +192,23 @@ function gaPreload() { // only with the main menu in view: not under the title s
 function gaOpen(screen = '') {
   if (GA.open) return;
   clearTimeout(GA.pt); GA.open = true; GA.screen = screen;
+  gaLoadOn();
   if (!GA.el) gaMake(screen ? '?' + screen : '');
-  GA.el.classList.remove('pre'); gaSendInsets();
-  if (GA.ready) gaShow(); else GA.t = setTimeout(screen ? gaLate : gaShow, GA_FRAME.wait);
+  GA.el.classList.remove('pre'); gaSendInsets(); GA.t = setTimeout(gaLate, GA_FRAME.wait);
+  if (GA.ready) gaShow();
 }
-function gaLate() { // the Campaign screen still isn't ready: a dark page until it is
-  if (!GA.el || !GA.open) return;
-  if (!GA.el.src.endsWith('?campaign')) { GA.el.remove(); gaMake('?campaign'); }
-  gaOn();
+function gaLoadOn() { // v3.36: the dark page under the frame, from the tap until the frame is shown
+  if (!$('gaLoad')) document.body.insertAdjacentHTML('beforeend', '<div id="gaLoad" role="status"><b>Loading</b><button class="ghost hide">Back</button></div>');
+  $('gaLoad').querySelector('button').addEventListener('click', gaClose);
+}
+function gaLoadOff() { const e = $('gaLoad'); if (e) e.remove(); }
+function gaLate(msg) { // still not ready: it goes on loading; a way back, in case it never comes
+  const e = $('gaLoad'); if (!e || !GA.open) return;
+  if (msg) e.querySelector('b').textContent = msg; e.querySelector('button').classList.remove('hide');
 }
 function gaDrop() { // the frame goes, whatever its state
-  clearTimeout(GA.t); clearTimeout(GA.pt); if (GA.el) GA.el.remove();
-  Object.assign(GA, { el: null, open: false, ready: false, match: false, screen: '' });
+  clearTimeout(GA.t); clearTimeout(GA.pt); gaLoadOff(); if (GA.el) GA.el.remove();
+  Object.assign(GA, { el: null, open: false, ready: false, match: false, screen: '', battle: false });
 }
 function gaClose() {
   if (!GA.el) return;
@@ -211,6 +221,7 @@ window.addEventListener('message', e => {
   if (m === 'ready') { GA.ready = true; gaShow(); }
   else if (!GA.open) return; // loaded early: nothing else counts until it is opened
   else if (m === 'campaign') { if (GA.screen) gaOn(); }
+  else if (m === 'battle') m2Enter(e.data.mode); // v3.36: mission 2
   else if (m === 'match-start') { GA.match = true; musicTick(); }
   else if (m === 'match-end') { GA.match = false; musicTick(); }
   else if (m === 'exit') gaClose();
@@ -418,6 +429,7 @@ function lanesTip() {
 function pauseGame(restored) {
   if (game && game.range) { trHalt(); return; } // v2.81: the Test Range has its own Start / Pause
   paused = true; endAim(); saveGame();
+  if (game.m2) { m2Pause(); return; } // v3.36
   if (game.tut) { // v2.46: the tutorial's pause menu
     overlay(`<h1>Paused</h1><p>Tutorial: ${cxEsc(TUT_CH[TUT.ch] ? TUT_CH[TUT.ch].name : '')}</p><div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bEndTut">End Tutorial</button><button class="ghost" id="bCodex">Codex</button><button class="ghost" id="bSettings">Settings</button></div>`);
     wireSettings(() => pauseGame());

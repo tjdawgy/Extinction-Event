@@ -302,7 +302,7 @@ function musicTick(ev) {
   if (tw && !T.live) { if (MUSIC.armed) { deckPlay(T, T.track, T.ga ? MUSIC.fade : 0.3, T.rewind !== false); T.rewind = false; T.ga = false; } }
   else if (!tw && T.live && !document.hidden) { T.ga = ok && ga; T.rewind = !T.ga; deckStop(T, AUD.musicOn ? MUSIC.fade : 0); } // a match (or Music Off) restarts it from the top
   // the battle playlist
-  if (ok && !menu) {
+  if (ok && !menu && !m2Quiet()) { // v3.36: silence once the last rebel is dead
     if (!MUSIC.cur) { if (MUSIC.armed && battleOn().length && (ev || performance.now() >= MUSIC.waitT)) musStart(MUSIC.fade); }
     else { const a = MUSIC.cur.el, left = a.duration - a.currentTime; if (isFinite(left) && a.duration > MUSIC.xf * 2 && left <= MUSIC.xf * (a.playbackRate || 1) && !a.paused) musNext(MUSIC.xf); else musWatch(ev); }
   } else if (!document.hidden && (MUSIC.cur || MUSIC.deck.some(d => d.live))) { // back at the menu, or Music Off: fade out
@@ -356,6 +356,7 @@ function chitter(v, f, n, gap, peak, delay = 0) { for (let i = 0; i < n; i++) hi
 // v2.36: Bloomhost (wet squelches, chitters, organic thumps) and Axiarch (zaps, hums, shield pings) weapons have their own;
 // SFX_FAC lists them, and their loudness is matched to Last Fist's (sndLevel)
 const SFX = {
+  m2pipe:   [2, 1, 1, 1, v => { for (let i = 0; i < 3; i++) { tone(v, 'triangle', 640, 632, 0.5, 0.5, i * 0.52); tone(v, 'sine', 1710, 1690, 0.34, 0.28, i * 0.52); hiss(v, 'bandpass', 3200, 2600, 3, 0.03, 0.4, i * 0.52); } }], // v3.36: the rebels' pipe, three times
   rifle:    [0, 2, 0.07, 0, v => hiss(v, 'bandpass', 2400, 1600, 1.2, 0.05, 0.5)],
   gatling:  [0, 2, 0.12, 0, v => { hiss(v, 'bandpass', 1800, 1300, 1.4, 0.045, 0.5); hiss(v, 'bandpass', 1800, 1300, 1.4, 0.045, 0.45, 0.08); }],
   hydra:    [0, 2, 0.12, 0, v => { hiss(v, 'bandpass', 2200, 1500, 1.4, 0.04, 0.45); hiss(v, 'bandpass', 2200, 1500, 1.4, 0.04, 0.4, 0.07); }],

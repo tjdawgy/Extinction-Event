@@ -231,6 +231,10 @@ function showInfo(kind, type) {
       (type === 'sigA' && facOf(pFac()) === 'lastfist' ? `<div class="irow">Upgrades your Salvage: kills near your forces return credits. Lose the ${d.name} and Salvage drops back to ${Math.round(SALVAGE.pct * 100)}% and ${SALVAGE.cap} a minute.</div>` : '') +
       (type === 'sigB' && facOf(pFac()) === 'lastfist' ? `<div class="irow"><em>Node Bunker</em> ${BD(pFac(), 'bunker').hp} HP, ${Math.round(BD(pFac(), 'bunker').gun[1].dmg / BD(pFac(), 'bunker').gun[1].cd)} damage/s, ${BD(pFac(), 'bunker').gun[1].range} range. Free: one per node you hold, back ${BUNKER.rebuild} s after it falls while you hold the node. Lose the ${d.name} and every bunker goes with it.</div>` : '');
   }
+  if (game && game.m2 && kind !== 'a') { // v3.36: no tiers, paths or upgrades in campaign mission 2
+    if (kind === 'u') sub = BD(pFac(), UDEF[type].from).name;
+    else { const d = BD(pFac(), type); sub = d.req ? `Requires ${BD(pFac(), d.req).name}` : ''; body = `<div class="istats">${stat('HP', bHp9c(NEW9C, type, d.hp))}${stat('Build time', bTime9c(NEW9C, type, d.time) + 's')}${stat('Credits', d.cost.c)}${stat('Energy', d.cost.e)}</div><div class="irow">${d.tiers[1]}</div>`; }
+  }
   $('infoName').textContent = name; $('infoSub').textContent = sub; $('infoBody').innerHTML = body;
   const ipb = $('infoPb'); if (ipb) { const h = kind === 'b' ? prodBadge(pFac(), type) : ''; ipb.innerHTML = h; ipb.classList.toggle('hide', !h); } // v3.04
   $('info').classList.remove('hide'); document.body.classList.add('info-open');
@@ -241,7 +245,7 @@ let lp = null;
 
 function buildCards() {
   const wrap = $('cards'); wrap.innerHTML = '';
-  const list = tab === 'build' ? BUILD_ORDER.filter(t => BD(pFac(), t) && (!BD(pFac(), t).sig || SIG.on)) : UNIT_ORDER.filter(t => !game || unitVisible(game, t)); // v2.32: signature roles only where the faction has them
+  const list = tab === 'build' ? BUILD_ORDER.filter(t => BD(pFac(), t) && (!BD(pFac(), t).sig || SIG.on) && !(game && game.m2 && !M2.build.includes(t))) /* v3.36 */ : UNIT_ORDER.filter(t => !game || unitVisible(game, t)); // v2.32: signature roles only where the faction has them
   trainSig = game ? trainSigOf(game) : '';
   for (const type of list) {
     const d = tab === 'build' ? BD(pFac(), type) : UDEF[type];
@@ -256,7 +260,7 @@ function buildCards() {
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('click', () => { if (lp && lp.el === el && lp.fired) { lp.fired = false; return; } hideInfo(); onCard(type, el); });
     el.addEventListener('animationend', () => el.classList.remove('shake'));
-    if (tab === 'train' && UNIT_PATH[type]) el.insertAdjacentHTML('beforeend', `<span class="path">${UNIT_PATH[type].path.short}</span>`);
+    if (tab === 'train' && UNIT_PATH[type] && !(game && game.m2)) el.insertAdjacentHTML('beforeend', `<span class="path">${UNIT_PATH[type].path.short}</span>`);
     if (tab === 'build') el.insertAdjacentHTML('beforeend', prodBadge(pFac(), type)); // v3.04: what it produces
     if (tab === 'build' && d.sig && sigPadOn()) el.insertAdjacentHTML('beforeend', '<span class="path sg">★ SIG PAD</span>'); // v2.43: builds on the signature pad
     if (tab === 'train' && (type === 'rifle' || type === 'skitterling' || type === 'razor6')) el.insertAdjacentHTML('beforeend', '<span class="path pr"></span>');

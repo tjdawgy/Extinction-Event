@@ -286,17 +286,18 @@ function tutFirstPrompt() {
 function frame(ts) {
   requestAnimationFrame(frame);
   const fw0 = performance.now(), fdt = ts - last; // v3.16 (b7f2): the frame-rate readout and the stress test (src/ui/b7f2.js)
-  if (CX.open || GA.open) { last = ts; return; } // the Codex covers the screen: nothing to draw (the match is paused); v3.15: so does Solo Op's frame once opened (src/ui/menus.js)
+  if (CX.open || (GA.open && !GA.battle)) { last = ts; return; } // the Codex covers the screen: nothing to draw (the match is paused); v3.15: so does Solo Op's frame once opened (src/ui/menus.js)
   if (TR.on) { trFrame(ts); return; } // v2.81: the Test Range steps and draws its own rows
   vfxQuality(ts - last, !!(game && running && !paused));
   const real = Math.min(CATCH_UP, Math.max(0, (ts - last) / 1000)); last = ts;
   const dt = Math.min(0.05, real); // camera glide and the end screen's effects (as before)
-  if (game && running && !paused && !(TUT.on && TUT.hold)) { // v2.46: a tutorial bubble that explains holds the match still
+  if (game && running && !paused && !(TUT.on && TUT.hold) && !M2V.intro) { // v2.46: a tutorial bubble that explains holds the match still
     simAcc += real * (game.countdown > 0 ? 1 : speed); // the countdown always takes real seconds
     while (simAcc >= SIM_STEP) { update(game, SIM_STEP); simAcc -= SIM_STEP; }
     updateIntro();
     handleEvents();
-    if (game.over && !endTimer && !game.tut) { clearSave(); saveHistory(game); /* v2.51 */ /* v2.46: the tutorial ends its own match (and never touches the save) */ endTimer = setTimeout(() => { endTimer = null; if (game && game.over) { running = false; showEnd(); } }, 1900); }
+    if (game.over && !endTimer && game.m2) endTimer = setTimeout(() => { endTimer = null; if (game && game.over && game.m2) { running = false; m2Lost(); } }, 1900); // v3.36
+    else if (game.over && !endTimer && !game.tut) { clearSave(); saveHistory(game); /* v2.51 */ /* v2.46: the tutorial ends its own match (and never touches the save) */ endTimer = setTimeout(() => { endTimer = null; if (game && game.over) { running = false; showEnd(); } }, 1900); }
     saveT -= real;
     if (saveT <= 0 && !game.over) { saveT = 5; saveGame(); }
     uiT -= real;
@@ -304,6 +305,7 @@ function frame(ts) {
   } else if (game && game.over) update(game, dt);
   if (!gest && Math.abs(cam.vx) > 5) { cam.x += cam.vx * dt; cam.vx *= Math.pow(0.03, dt); clampCam(); }
   if (TUT.on) tutTick(real);
+  if (game && game.m2) m2Tick(real); // v3.36
   render(ctx, game, ts / 1000, sel, selPad); drawCtlOverlay(ctx); // v2.74: the box (v2.78) and the move marker
   drawMinimapNow(); draw7fUi(); // v3.14 (b7f): the open map's corner minimap
   fps7Tick(fdt, performance.now() - fw0); // v3.16 (b7f2)
