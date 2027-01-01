@@ -26,6 +26,7 @@ const PARTS = [
   // RENDER: drawing (ends at the RENDER END marker)
   'render/core.js', 'render/buildings-lastfist.js', 'render/buildings-bloomhost.js', 'render/buildings-axiarchs-units.js', 'render/units-rework.js', 'render/units-rework-2b.js', 'render/units-rework-3a.js', 'render/units-rework-3b.js', 'render/units-rework-4a.js', 'render/units-rework-4b.js', 'render/units-rework-5b.js', 'render/units-rework-5a.js', 'render/units-rework-5c.js', 'render/units-rework-6h.js', 'render/units-rework-6i.js', 'render/buildings-rework-5d.js', 'render/expansions-7g.js', 'render/ferals-7h.js', 'render/rebels.js', 'render/nodes-7a.js', 'render/events-7b.js', 'render/events-7c.js', 'render/events-7d.js', 'render/events-7e.js', // v2.98: batch 6h (the Queen, Broodback, Chitin Warden, Mite; effects)
    // v2.91: batch 5d (every building redrawn); v2.82: rework batch 2a art; v2.83: batch 2b; v2.84: batch 3a; v2.85: batch 3b; v2.88: batch 5b; v2.89: batch 5a (Last Fist art); v2.90: batch 5c (Axiarch art)
+  'render/mars.js', // v3.35: Classic's Mars by day
   'render/backdrop.js', 'render/effects.js', 'render/minimap.js',
   // UI: HUD, input, menus, report, sound, main loop, Codex, tutorial
   'ui/core.js', 'ui/hud.js', 'ui/army-abilities.js', 'ui/controls.js', 'ui/nodes-7a.js', 'ui/events-7b.js', 'ui/panel-alerts-input.js', 'ui/open-7f.js', 'ui/b7f2.js', 'ui/expansions-7g.js', 'ui/ferals-7h.js', 'ui/menus.js', 'ui/report.js', 'ui/sound.js',

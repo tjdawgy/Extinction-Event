@@ -181,7 +181,7 @@ const drawBOf = fac => fac === 'bloomhost' ? DRAW_B_BH : fac === 'axiarchs' ? DR
 function drawNodeZone(c, n, time, inView = true) { // ownership is public; progress and contest only when in view
   const NODE_R = n.r || NODE_R0(), d2 = MAP_2D || n.x7, w = P(n.u, d2 ? n.v : 0), col = n.dp7 ? '110,110,120' : n.owner === null ? '210,195,255' : TEAM[n.owner].glow, ry = d2 ? NODE_R * DY : (LANE_V + 18) * DY; // v3.07 (b7a): Classic's flank nodes are circles; a spent Supply Cache greys // v2.65: a circle on a grid map
   c.fillStyle = `rgba(${col},0.05)`; c.beginPath(); c.ellipse(w.x, w.y, NODE_R, ry, 0, 0, 7); c.fill();
-  c.setLineDash([6, 6]); c.strokeStyle = `rgba(${col},0.35)`; c.lineWidth = 1.3; c.stroke(); c.setLineDash([]);
+  if (marsOn()) { c.fillStyle = `rgba(${col},0.1)`; c.fill(); } c.setLineDash([6, 6]); c.strokeStyle = `rgba(${col},${marsOn() ? 0.95 : 0.35})`; c.lineWidth = 1.3; marsUnder(c, 0.6, 1.8); c.stroke(); c.setLineDash([]);
   if (inView && (Math.abs(n.prog) > 0.5 && n.owner === null || (n.owner !== null && Math.abs(n.prog) < 100))) {
     const side = n.prog > 0 ? 0 : 1;
     c.strokeStyle = TEAM[side].main; c.lineWidth = 3.5;

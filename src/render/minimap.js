@@ -5,7 +5,7 @@ const mmY = (v, h) => h / 2 + clamp(v / mmDepth(), -1, 1) * (h / 2 - 4);
 const mmV = (y, h) => clamp((y - h / 2) / (h / 2 - 4), -1, 1) * mmDepth();
 function drawMinimap(c, g, w, h) {
   c.clearRect(0, 0, w, h);
-  c.fillStyle = 'rgba(0,0,0,0.3)'; rr(c, 0.5, 0.5, w - 1, h - 1, 7); c.fill();
+  c.fillStyle = marsOn() ? '#38201a' : 'rgba(0,0,0,0.3)'; /* v3.35 */ rr(c, 0.5, 0.5, w - 1, h - 1, 7); c.fill();
   c.strokeStyle = 'rgba(120,150,200,0.3)'; c.lineWidth = 1; c.stroke();
   const k = (w - 8) / (UMAX - UMIN), mx = u => 4 + (u - UMIN) * k, my = v => mmY(v, h);
   const F = g && viewFog(g);

@@ -252,6 +252,7 @@ function drawMapThumb(cv, m) {
   const H = Math.max(m.size.h / 2, 220), pad = 8, k = Math.min((w - 2 * pad) / m.size.w, (h - 2 * pad) / (2 * H)), ox = (w - m.size.w * k) / 2, X = x => ox + x * k, Y = y => h / 2 + y * k;
   const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, m.display.thumb && m.display.thumb.tint || '#24324a'); bg.addColorStop(1, '#0b1220');
   c.fillStyle = bg; rr(c, 0, 0, w, h, 8); c.fill();
+  const mars = m.id === 'classic'; if (mars) marsThumb(c, w, h); // v3.35
   c.lineCap = 'round'; c.lineJoin = 'round';
   if (m.isles) { // v3.11 (b7d): Shattered Isles: sea, islands, bridges (the lanes below), cliff islands
     c.fillStyle = 'rgba(30,80,120,0.55)'; c.fillRect(X(0), Y(-m.size.h / 2), m.size.w * k, m.size.h * k);
@@ -259,19 +260,19 @@ function drawMapThumb(cv, m) {
     c.fillStyle = '#8c7f5a'; for (const S of m.isles.small) { c.beginPath(); c.ellipse(X(S.c[0]), Y(S.c[1]), S.R * k, S.R * k, 0, 0, 7); c.fill(); }
   }
   if (m.open) { c.fillStyle = 'rgba(190,160,110,0.28)'; c.fillRect(X(0), Y(-m.size.h / 2), m.size.w * k, m.size.h * k); } // v3.14 (b7f): an open map: the whole field is ground
-  if (!m.open) for (const ln of m.lanes) { c.strokeStyle = m.isles ? '#7a5a3a' : 'rgba(190,175,140,0.35)'; c.lineWidth = ln.width * k; c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke(); }
+  if (!m.open && !mars) for (const ln of m.lanes) { c.strokeStyle = m.isles ? '#7a5a3a' : 'rgba(190,175,140,0.35)'; c.lineWidth = ln.width * k; c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke(); }
   for (const b of m.blockers || []) { c.fillStyle = '#3a4054'; c.strokeStyle = 'rgba(200,210,240,0.35)'; c.lineWidth = 1; c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); c.stroke(); }
   if (m.isles) for (const C of m.isles.cliff) { c.fillStyle = '#4a4038'; c.strokeStyle = '#d6c7aa'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(X(C.c[0]), Y(C.c[1]), C.R * k, C.R * k, 0, 0, 7); c.fill(); c.stroke(); } // v3.11: cliff islands (aircraft only)
   if (m.citadel) { const F = m.citadel; c.fillStyle = '#2c2a33'; c.fillRect(X(F.c[0] - F.hx), Y(F.c[1] - F.hy), 2 * F.hx * k, 2 * F.hy * k); c.fillStyle = '#d6cfe2'; for (const q of walls7e(m)) { const [a, b, d, e] = q.r; c.fillRect(X(a), Y(b), Math.max(1.5, (d - a) * k), Math.max(1.5, (e - b) * k)); } } // v3.13: The Citadel's fortress
   if (m.flood) { c.fillStyle = 'rgba(70,130,180,0.4)'; for (const L of m.flood) if (L.lvl === 1) { c.beginPath(); L.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); } } // v3.17 (b7g): Frontier's basin (floods late)
   if (m.sites) for (const S of m.sites) { c.strokeStyle = S.kind === 'safe' ? '#c8d7aa' : '#f0c878'; c.lineWidth = 1.5; c.beginPath(); c.arc(X(S.at[0]), Y(S.at[1]), Math.max(3, 110 * k), 0, 7); c.stroke(); } // v3.17: expansion sites
   if (m.canyon) { c.strokeStyle = '#e7c9a0'; c.lineWidth = 2; for (const Q of m.canyon.pass) { c.beginPath(); c.moveTo(X(Q.x), Y(Q.y0) - 1); c.lineTo(X(Q.x), Y(Q.y1) + 1); c.stroke(); } } // v3.10: Rift Canyon's burrow passages
-  m.bases.forEach((b, s) => { const you = startPick === 'right' ? 1 : startPick === 'left' ? 0 : -1; c.fillStyle = you < 0 ? '#9aa6bd' : s === you ? '#39c8ff' : '#ff4d4d'; /* v2.93: your start base in blue */ for (const p of b.pads) c.fillRect(X(p[0]) - 1.5, Y(p[1]) - 1.5, 3, 3); c.fillRect(X(b.hq[0]) - 4, Y(b.hq[1]) - 4, 8, 8); });
+  m.bases.forEach((b, s) => { const you = startPick === 'right' ? 1 : startPick === 'left' ? 0 : -1; c.fillStyle = you < 0 ? '#9aa6bd' : s === you ? '#39c8ff' : '#ff4d4d'; /* v2.93: your start base in blue */ if (mars) { const f = c.fillStyle; c.fillStyle = '#2a0e08'; c.fillRect(X(b.hq[0]) - 5.5, Y(b.hq[1]) - 5.5, 11, 11); for (const p of b.pads) c.fillRect(X(p[0]) - 2.5, Y(p[1]) - 2.5, 5, 5); c.fillStyle = f; } for (const p of b.pads) c.fillRect(X(p[0]) - 1.5, Y(p[1]) - 1.5, 3, 3); c.fillRect(X(b.hq[0]) - 4, Y(b.hq[1]) - 4, 8, 8); });
   for (const n of m.nodes) {
     const x = X(n.at[0]), y = Y(n.at[1]);
     if (n.type === 'watchtower') { c.fillStyle = '#ffd34d'; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 4, y + 3); c.lineTo(x - 4, y + 3); c.closePath(); c.fill(); }
     else if (n.type === 'forwardPad') { c.strokeStyle = '#9fb3d8'; c.lineWidth = 1.2; for (const p of n.pads) c.strokeRect(X(p[0]) - 2.5, Y(p[1]) - 2.5, 5, 5); }
-    else { const r = n.yieldMul > 1 ? 5 : 3.5; c.fillStyle = '#ddd2ff'; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.8, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.8, y); c.closePath(); c.fill(); }
+    else { const r = n.yieldMul > 1 ? 5 : 3.5; c.fillStyle = '#ddd2ff'; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.8, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.8, y); c.closePath(); if (mars) { c.strokeStyle = '#2a0e08'; c.lineWidth = 2.5; c.stroke(); } c.fill(); }
   }
   c.lineCap = 'butt';
 }

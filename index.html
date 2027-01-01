@@ -86,6 +86,7 @@ html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-beh
 .hqr.stale{opacity:.55}
 .hqr.stale small{color:var(--muted)}
 #cd{position:absolute;inset:0;padding-top:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;text-shadow:0 2px 16px rgba(0,0,0,.75);z-index:3}
+.day #cd small,.day #cd b{color:#fff;-webkit-text-stroke:4px #2a0e08;paint-order:stroke fill;text-shadow:none} /* v3.35 */
 #cd.hide{display:none}
 #cd small{font-size:15px;font-weight:900;letter-spacing:.3em;color:var(--blue)}
 #cd b{font-size:64px;line-height:1.05;font-weight:900;color:var(--text);min-height:1em}
@@ -1168,7 +1169,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.34'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.35'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -14666,7 +14667,7 @@ const drawBOf = fac => fac === 'bloomhost' ? DRAW_B_BH : fac === 'axiarchs' ? DR
 function drawNodeZone(c, n, time, inView = true) { // ownership is public; progress and contest only when in view
   const NODE_R = n.r || NODE_R0(), d2 = MAP_2D || n.x7, w = P(n.u, d2 ? n.v : 0), col = n.dp7 ? '110,110,120' : n.owner === null ? '210,195,255' : TEAM[n.owner].glow, ry = d2 ? NODE_R * DY : (LANE_V + 18) * DY; // v3.07 (b7a): Classic's flank nodes are circles; a spent Supply Cache greys // v2.65: a circle on a grid map
   c.fillStyle = `rgba(${col},0.05)`; c.beginPath(); c.ellipse(w.x, w.y, NODE_R, ry, 0, 0, 7); c.fill();
-  c.setLineDash([6, 6]); c.strokeStyle = `rgba(${col},0.35)`; c.lineWidth = 1.3; c.stroke(); c.setLineDash([]);
+  if (marsOn()) { c.fillStyle = `rgba(${col},0.1)`; c.fill(); } c.setLineDash([6, 6]); c.strokeStyle = `rgba(${col},${marsOn() ? 0.95 : 0.35})`; c.lineWidth = 1.3; marsUnder(c, 0.6, 1.8); c.stroke(); c.setLineDash([]);
   if (inView && (Math.abs(n.prog) > 0.5 && n.owner === null || (n.owner !== null && Math.abs(n.prog) < 100))) {
     const side = n.prog > 0 ? 0 : 1;
     c.strokeStyle = TEAM[side].main; c.lineWidth = 3.5;
@@ -19694,7 +19695,8 @@ function drawMeteors7b(c, g, time) {
   const X = g.x7b, t = te7b(g);
   for (const m of X.mt) {
     const k = clamp(1 - (m.t - t) / m.w, 0, 1), ry = m.r * DY;
-    c.fillStyle = m.big ? 'rgba(220,38,38,0.30)' : 'rgba(239,68,68,0.24)'; c.beginPath(); c.ellipse(m.u, m.v * DY, m.r * k, ry * k, 0, 0, 7); c.fill();
+    c.fillStyle = marsOn() ? 'rgba(70,10,6,0.5)' : m.big ? 'rgba(220,38,38,0.30)' : 'rgba(239,68,68,0.24)'; c.beginPath(); c.ellipse(m.u, m.v * DY, m.r * k, ry * k, 0, 0, 7); c.fill();
+    if (marsOn()) { marsMeteor(c, m, k, ry, time); continue; } // v3.35: dark and bone on the red ground (src/render/mars.js)
     c.strokeStyle = m.big ? '#dc2626' : '#f87171'; c.lineWidth = m.big ? 3 : 2; c.setLineDash([8, 6]); c.lineDashOffset = -time * 30;
     c.beginPath(); c.ellipse(m.u, m.v * DY, m.r, ry, 0, 0, 7); c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
     c.strokeStyle = '#fecaca'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(m.u - 6, m.v * DY); c.lineTo(m.u + 6, m.v * DY); c.moveTo(m.u, m.v * DY - 4); c.lineTo(m.u, m.v * DY + 4); c.stroke();
@@ -20020,6 +20022,109 @@ function drawMinimap7e(c, g, mx, my) {
   c.fillStyle = '#d6cfe2';
   for (const [a, b, d, e] of wallsUp7e(g)) c.fillRect(mx(a), my(b), Math.max(1.5, mx(d) - mx(a)), Math.max(1.5, my(e) - my(b)));
 }
+/* ---------- Classic: Mars by day (v3.35) ----------
+   Looks only, on every Classic field (matches, the tutorial, the Test Range, campaign mission 2): the last picture of "They're Here"
+   (ground-assault/CAMPAIGN.md, "The last picture"): flat bands of pale sky with thin clouds, red desert, the ridge behind the left base,
+   two flat-topped mesas on the right, one pale dirt road down the lane. Flat crisp shapes only. The strip where armies meet (LANE_V deep)
+   is paler and dustier than any unit; what is drawn on it gets a dark edge here (marsUnder), never another team colour.
+   The ground is baked into groundCache, the sky into SKY.bg, the ridge and mesas are a few dozen flat polygons a frame. */
+const marsOn = () => MAP.id === 'classic';
+const MARS = {
+  sky: [[0.34, '#b0c2cc'], [0.62, '#c9d0d2'], [0.84, '#e5dfd5'], [1.01, '#d3d4d0']], cloud: '#eae4d9', cloudLow: '#f0ece4',
+  ground: '#bf613c', far: '#c9896e', far2: '#c47a5a', dark: '#a94f30', light: '#ca6f48', strip: '#d79b78', stripIn: '#dfab8a', road: '#edcba9', rut: '#b9805f',
+  ink: 'rgba(44,14,8,', shadow: 'rgba(38,12,6,0.62)', shadowAir: 'rgba(38,12,6,0.4)',
+  creep: 'rgba(78,34,72,0.74)', field: 'rgba(132,196,224,0.34)',
+  fog: { grey: [124, 88, 68, 0.56], dark: [116, 80, 60, 1] },
+};
+const marsInk = a => MARS.ink + a + ')';
+function marsSky(c, cw, ch, hy, x0 = 0) {
+  const H = Math.max(hy, 10);
+  c.fillStyle = MARS.ground; c.fillRect(0, Math.max(0, hy) - 1, cw, ch);
+  let a = 0; // the bands bow a little, as in the picture (lowest in the middle)
+  for (let i = MARS.sky.length - 1; i >= 0; i--) { // from the horizon up, each band laid over the one under it
+    const k = MARS.sky[i][0], y = H * k, d = i < MARS.sky.length - 1 ? H * 0.06 : 0;
+    c.fillStyle = MARS.sky[i][1]; c.beginPath(); c.moveTo(0, 0); c.lineTo(cw, 0); c.lineTo(cw, y - d); c.quadraticCurveTo(cw / 2, y + d, 0, y - d); c.closePath(); c.fill(); a = i;
+  }
+  const R = mulberry(41); // thin flat clouds: pointed at both ends, longer and thinner toward the horizon
+  for (let i = 0; i < 34; i++) {
+    const k = 0.04 + 0.72 * R(), y = H * k, w = (18 + R() * 90) * (cw / 844) * (1.2 - 0.5 * k), h = Math.max(1, (1.4 + R() * 4.2) * (1.15 - k) * clamp(H / 90, 0.5, 2.4)), x = R() * (cw + 120) - 60, s = (R() - 0.5) * h;
+    c.fillStyle = k > 0.6 ? MARS.cloudLow : MARS.cloud;
+    c.beginPath(); c.moveTo(x - w, y + s); c.bezierCurveTo(x - w * 0.6, y - h, x - w * 0.1, y - h * 0.5, x + w * 0.2, y - h * 0.9); c.quadraticCurveTo(x + w * 0.7, y - h * 0.8, x + w, y - s);
+    c.quadraticCurveTo(x + w * 0.4, y + h * 0.9, x - w * 0.1, y + h * 0.5); c.quadraticCurveTo(x - w * 0.6, y + h, x - w, y + s); c.closePath(); c.fill();
+  }
+}
+// The ridge (behind the left base, running into the distance) and the two mesas, as facets made once: [points, colour]
+const MARSB = (() => {
+  const R = mulberry(77), ridge = [], tones = ['#bc6a47', '#a9583a', '#93452f', '#c47450', '#9d4d34'];
+  const N = 30, rows = []; // three rows of points: the crest, the shoulder and the foot, lower and closer to the horizon to the right
+  for (let i = 0; i <= N; i++) { const k = i / N, x = -560 + 1230 * k, h = 40 * Math.pow(1 - k, 0.8) + 2, f = 34 * Math.pow(1 - k, 0.7); rows.push([[x + R() * 18, -h * (0.72 + R() * 0.4)], [x + R() * 24, -h * 0.3 + f * 0.2 + R() * 5], [x + R() * 20, f * (0.72 + R() * 0.35) + 1]]); }
+  for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = rows[i][j], b = rows[i + 1][j], d = rows[i][j + 1], e = rows[i + 1][j + 1];
+    const t = k => tones[(R() * 2 + k) % 5 | 0]; if (R() < 0.5) ridge.push([[a, b, d], t(j)], [[b, e, d], t(j + 2)]); else ridge.push([[a, b, e], t(j)], [[a, e, d], t(j + 2)]); }
+  const mesa = (x, w, h, seed) => { // a flat cap, three courses of cliff in flat blocks, a skirt of fallen rock
+    const r = mulberry(seed), out = [], cap = ['#a9583f', '#b5654a', '#93452f', '#c07152'], lev = [0, 0.16, 0.36, 0.55], wd = [0.5, 0.52, 0.54, 0.57];
+    for (let q = 0; q < 3; q++) for (let i = 0; i < 7; i++) { const a = i / 7 * 2 - 1, b = (i + 1) / 7 * 2 - 1, y0 = -h * (1 - lev[q]), y1 = -h * (1 - lev[q + 1]); out.push([[[x + a * w * wd[q], y0], [x + b * w * wd[q] + 0.4, y0], [x + b * w * wd[q + 1] + 0.4, y1 + 0.4], [x + a * w * wd[q + 1], y1 + 0.4]], i < 2 ? '#7d4434' : cap[(r() * 4) | 0]]); }
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 2 - 1, b = (i + 1) / 7 * 2 - 1; out.push([[[x + a * w * 0.57, -h * 0.45], [x + b * w * 0.57 + 0.4, -h * 0.45], [x + b * w + 0.4, 9], [x + a * w, 9]], i < 2 ? '#8b4a37' : i % 2 ? '#bc6a47' : '#b56443']); }
+    out.push([[[x - w * 0.5, -h], [x - w * 0.42, -h * 1.05], [x + w * 0.4, -h * 1.06], [x + w * 0.5, -h]], '#c9794f']);
+    return out;
+  };
+  return { ridge, mesas: [...mesa(1290, 92, 46, 5), ...mesa(1700, 150, 62, 8)] };
+})();
+function marsBack(c) { // behind the ground's own things: the mesas stand far off and barely drift, the ridge belongs to the field
+  const part = (list, p) => { c.save(); c.translate((cam.x - L / 2) * (1 - p), HORIZON); for (const [pts, col] of list) { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fillStyle = col; c.strokeStyle = col; c.lineWidth = 0.5; c.fill(); c.stroke(); } c.restore(); };
+  part(MARSB.mesas, 0.8); part(MARSB.ridge, 1);
+}
+// A long flat patch with a loose edge, n points around
+function marsPatch(c, x, y, rx, ry, R, n = 14) {
+  const P_ = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, k = 0.72 + R() * 0.5; P_.push([x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k]); }
+  c.beginPath(); for (let i = 0; i < n; i++) { const a = P_[i], b = P_[(i + 1) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; i ? c.quadraticCurveTo(a[0], a[1], m[0], m[1]) : c.moveTo((P_[n - 1][0] + a[0]) / 2, (P_[n - 1][1] + a[1]) / 2) || c.quadraticCurveTo(a[0], a[1], m[0], m[1]); } c.closePath(); c.fill();
+}
+function marsGround(c) {
+  const X0 = GB.x0, X1 = GB.x1, W = X1 - X0, R = mulberry(23);
+  c.save(); c.beginPath(); c.rect(X0, HORIZON, W, GB.y1 - HORIZON); c.clip();
+  c.fillStyle = MARS.ground; c.fillRect(X0, HORIZON, W, GB.y1 - HORIZON);
+  c.fillStyle = MARS.far; c.fillRect(X0, HORIZON, W, 7); c.fillStyle = MARS.far2; c.fillRect(X0, HORIZON + 7, W, 7);
+  for (let i = 0; i < 60; i++) { const v = GV0 + 40 + R() * (GV1 - GV0 - 40), k = 0.5 + (v - GV0) / (GV1 - GV0); c.fillStyle = R() < 0.5 ? MARS.dark : MARS.light; c.globalAlpha = 0.55; marsPatch(c, X0 + R() * W, v * DY, (60 + R() * 150) * k, (5 + R() * 12) * k, R); }
+  c.globalAlpha = 1;
+  const band = (hv, j, col, seed) => { const r = mulberry(seed), st = 46, up = [], dn = []; for (let x = X0 - st; x <= X1 + st; x += st) { up.push([x, (-hv - r() * j) * DY]); dn.push([x, (hv + r() * j) * DY]); } // the dusty strip: trampled ground, flat, with a loose edge
+    c.fillStyle = col; c.beginPath(); up.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); for (let i = dn.length - 1; i >= 0; i--) c.lineTo(dn[i][0], dn[i][1]); c.closePath(); c.fill(); };
+  band(LANE_V + 34, 34, '#cb8159', 3); band(LANE_V + 14, 22, MARS.strip, 4); band(LANE_V - 26, 24, MARS.stripIn, 5);
+  const road = x => 4 * Math.sin(x * 0.004) + 2 * Math.sin(x * 0.013 + 1); // the road, nearly straight, two ruts
+  const line = (off, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = X0; x <= X1; x += 20) { const y = road(x) + off; x > X0 ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
+  line(0, 17, MARS.road); line(-4, 1.6, MARS.rut); line(4, 1.6, MARS.rut);
+  for (const k of BG.craters) { const [x, y] = gp(k.u, k.v); c.fillStyle = '#b06a48'; c.beginPath(); c.ellipse(x, y, k.r, k.r * DY, 0, 0, 7); c.fill(); c.fillStyle = '#c98660'; c.beginPath(); c.ellipse(x + 1, y + k.r * 0.12, k.r * 0.8, k.r * DY * 0.72, 0, 0, 7); c.fill(); }
+  for (const r of BG.rocks) { // a few dark stones, flat, off the strip
+    if (Math.abs(r.v) < LANE_V + 20 && r.r > 2.6) continue;
+    const [x, y] = gp(r.u, r.v), s = r.r * (0.6 + 0.6 * (r.v - GV0) / (GV1 - GV0)) * 0.8;
+    c.fillStyle = '#7b3a26'; c.beginPath(); c.moveTo(x - s * 1.4, y); c.lineTo(x - s * 0.7, y - s * 0.8); c.lineTo(x + s * 0.5, y - s * 0.9); c.lineTo(x + s * 1.5, y); c.closePath(); c.fill();
+    c.fillStyle = '#a9593c'; c.beginPath(); c.moveTo(x - s * 0.7, y - s * 0.8); c.lineTo(x + s * 0.5, y - s * 0.9); c.lineTo(x + s * 0.2, y - s * 0.35); c.closePath(); c.fill();
+  }
+  c.restore();
+}
+// The path on c now gets a dark edge under its coming stroke (rings, markers and lines on the pale strip)
+function marsUnder(c, a = 0.6, w = 2) { if (!marsOn()) return; const s = c.strokeStyle, l = c.lineWidth; c.strokeStyle = marsInk(a); c.lineWidth = l + w; c.stroke(); c.strokeStyle = s; c.lineWidth = l; }
+// Classic's picture in the map choice: the same bands, mesas, strip and road behind the bases and nodes
+function marsThumb(c, w, h) {
+  c.save(); rr(c, 0, 0, w, h, 8); c.clip();
+  const hy = h * 0.26; let y = 0; for (const [k, col] of MARS.sky) { c.fillStyle = col; c.fillRect(0, y, w, hy * k - y + 1); y = hy * k; }
+  c.fillStyle = MARS.ground; c.fillRect(0, hy, w, h - hy); c.fillStyle = MARS.far; c.fillRect(0, hy, w, 2);
+  const mesa = (x, b, t) => { c.fillStyle = '#a9583f'; c.beginPath(); c.moveTo(x - b, hy + 1); c.lineTo(x - b * 0.55, hy - t * 0.45); c.lineTo(x - b * 0.5, hy - t); c.lineTo(x + b * 0.5, hy - t); c.lineTo(x + b * 0.55, hy - t * 0.45); c.lineTo(x + b, hy + 1); c.closePath(); c.fill(); c.fillStyle = '#7d4434'; c.beginPath(); c.moveTo(x - b, hy + 1); c.lineTo(x - b * 0.55, hy - t * 0.45); c.lineTo(x - b * 0.5, hy - t); c.lineTo(x - b * 0.2, hy - t); c.lineTo(x - b * 0.3, hy + 1); c.closePath(); c.fill(); };
+  mesa(w * 0.74, w * 0.07, h * 0.13); mesa(w * 0.95, w * 0.1, h * 0.17);
+  c.fillStyle = '#a9583a'; c.beginPath(); c.moveTo(0, hy + h * 0.1); c.lineTo(0, hy - h * 0.09); c.lineTo(w * 0.08, hy - h * 0.06); c.lineTo(w * 0.14, hy - h * 0.08); c.lineTo(w * 0.24, hy - h * 0.03); c.lineTo(w * 0.36, hy); c.lineTo(w * 0.2, hy + h * 0.06); c.closePath(); c.fill();
+  c.fillStyle = MARS.strip; c.fillRect(0, h * 0.5 - h * 0.13, w, h * 0.26); c.fillStyle = MARS.road; c.fillRect(0, h / 2 - 1.5, w, 3);
+  c.restore();
+}
+// Classic's meteors: a dark filling disc, a dashed bone ring over a dark one, a cross; the fall a dark rock with a fire-orange streak, both edged
+function marsMeteor(c, m, k, ry, time) {
+  const y0 = m.v * DY, ring = (col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.ellipse(m.u, y0, m.r, ry, 0, 0, 7); c.stroke(); };
+  ring('#2a0905', m.big ? 6 : 4.5); c.setLineDash([8, 6]); c.lineDashOffset = -time * 30; ring(m.big ? '#ffd34d' : '#fff3dd', m.big ? 3.2 : 2.2); c.setLineDash([]); c.lineDashOffset = 0;
+  for (const [col, w] of [['#2a0905', 4], ['#fff3dd', 1.8]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(m.u - 7, y0); c.lineTo(m.u + 7, y0); c.moveTo(m.u, y0 - 5); c.lineTo(m.u, y0 + 5); c.stroke(); }
+  if (k <= 0.72) return;
+  const f = (k - 0.72) / 0.28, x = m.u - 160 * (1 - f), y = y0 - 420 * (1 - f), s = m.big ? 2 : 1.2, tri = (w, col, l) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - 50 * l, y - 131 * l); c.lineTo(x + w, y - w * 0.3); c.lineTo(x - w, y + w * 0.3); c.closePath(); c.fill(); };
+  tri(8 * s, '#3a0f08', 1); tri(5.5 * s, '#e2541b', 0.94); tri(2.6 * s, '#ffd98a', 0.6);
+  c.fillStyle = '#4a2418'; c.strokeStyle = '#1c0703'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 7 * s, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#e2541b'; c.beginPath(); c.arc(x + 1.5 * s, y + 2 * s, 3.4 * s, 0, 7); c.fill();
+}
+// A crisp dark rim around a union of ground patches (creep): a slightly larger ellipse under every one
+function marsEdge(c, patches, col, w) { c.fillStyle = col; for (const p of patches) if (p.r >= 2) { c.beginPath(); c.ellipse(p.u, p.v * DY, p.r + w, (p.r + w) * DY, 0, 0, 7); c.fill(); } }
 /* ---------- Backdrop: sky, mountains and the ground plane ---------- */
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let BG; const mapBackdrop = () => { BG = (() => {
@@ -20040,6 +20145,7 @@ let BG; const mapBackdrop = () => { BG = (() => {
 mapBackdrop(); MAP_HOOKS.push(mapBackdrop); // v2.65: per map (the ground's size)
 
 function drawGround(c) {
+  if (marsOn()) return marsGround(c); // v3.35: Mars by day (src/render/mars.js)
   const A = gp(GU0, GV0), B = gp(GU1, GV0), C = gp(GU1, GV1), D = gp(GU0, GV1);
   c.save();
   poly(c, [A, B, C, D]); c.clip();
@@ -20143,6 +20249,7 @@ function buildGroundCache() {
 // (during the intro zoom they are drawn live); the stars still twinkle and drift every frame.
 const SKY = { key: '', last: '', bg: null, pkey: '', planet: null };
 function skyLayer(c, cw, ch, hy, tint = 0) {
+  if (marsOn()) return marsSky(c, cw, ch, hy);
   const g = c.createLinearGradient(0, 0, 0, Math.max(hy, 10));
   g.addColorStop(0, '#04060f'); g.addColorStop(0.55, '#0e1532'); g.addColorStop(1, '#30255a');
   c.fillStyle = g; c.fillRect(0, 0, cw, Math.max(0, hy) + 2);
@@ -20164,10 +20271,11 @@ function cached(key, w, h, dpr, draw) { // a canvas the size of w×h points, dra
 }
 function drawSky(c, time, hy, tint = 0) {
   const { cw, ch, S, dpr } = V;
-  const key = `${cw}|${ch}|${hy}|${dpr}|${tint}`, geo = `${cw}|${ch}|${hy}|${dpr}`, still = geo === SKY.lastGeo;
+  const key = `${cw}|${ch}|${hy}|${dpr}|${tint}|${marsOn()}`, geo = `${cw}|${ch}|${hy}|${dpr}`, still = geo === SKY.lastGeo;
   SKY.lastGeo = geo;
   if (SKY.key !== key && still) { SKY.key = key; SKY.bg = cached(key, cw, ch, dpr, k => skyLayer(k, cw, ch, hy, tint)); }
   if (SKY.key === key) c.drawImage(SKY.bg, 0, 0, cw, ch); else skyLayer(c, cw, ch, hy, tint);
+  if (marsOn()) return; // v3.35: no stars, no planet by day
   const sw = cw * 1.5;
   for (const s of BG.stars) {
     const y = s.y * hy * 0.95;
@@ -20277,11 +20385,13 @@ function creepCanvas(side, patches) {
   const c = cv.getContext('2d'), T = TEAM[side];
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
   c.setTransform(CRV.k, 0, 0, CRV.k, -CRV.x0 * CRV.k, -CRV.y0 * CRV.k);
+  if (marsOn()) marsEdge(c, patches, '#2c1029', 3); // v3.35
   for (const p of patches) { // fleshy ground first, all patches, so overlaps read as one growth
     if (p.r < 2) continue;
     const x = p.u, y = p.v * DY, rx = p.r, rnd = mulberry(creepSeed(p.k));
     const gr = c.createRadialGradient(x, y, 0, x, y, rx);
-    gr.addColorStop(0, 'rgba(88,36,76,0.46)'); gr.addColorStop(0.75, 'rgba(72,30,64,0.36)'); gr.addColorStop(1, 'rgba(66,26,58,0)');
+    if (marsOn()) gr.addColorStop(0, MARS.creep); // v3.35: flat and dark on the red ground
+    else { gr.addColorStop(0, 'rgba(88,36,76,0.46)'); gr.addColorStop(0.75, 'rgba(72,30,64,0.36)'); gr.addColorStop(1, 'rgba(66,26,58,0)'); }
     c.save(); c.translate(x, y); c.scale(1, DY); c.translate(-x, -y);
     c.fillStyle = gr; c.beginPath(); c.arc(x, y, rx, 0, 7); c.fill();
     c.fillStyle = 'rgba(104,44,86,0.18)'; // lumps along the edge
@@ -20296,7 +20406,7 @@ function creepCanvas(side, patches) {
       const a = (i + rnd() * 0.6) / n * Math.PI * 2, len = 0.6 + rnd() * 0.35, bend = (rnd() - 0.5) * 0.8;
       const ex = x + Math.cos(a) * rx * len, ey = y + Math.sin(a) * ry * len, mx = x + Math.cos(a + bend) * rx * len * 0.5, my = y + Math.sin(a + bend) * ry * len * 0.5;
       c.strokeStyle = 'rgba(40,14,34,0.55)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
-      c.strokeStyle = `rgba(${T.glow},0.2)`; c.lineWidth = 1; c.stroke();
+      c.strokeStyle = `rgba(${T.glow},${marsOn() ? 0.5 : 0.2})`; c.lineWidth = 1; c.stroke();
       const bx = mx + (ex - mx) * 0.4, by = my + (ey - my) * 0.4, b2 = a + (rnd() - 0.5) * 1.6; // one branch
       c.strokeStyle = 'rgba(40,14,34,0.45)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + Math.cos(b2) * rx * 0.25, by + Math.sin(b2) * ry * 0.25); c.stroke();
       c.fillStyle = `rgba(${T.glow},0.28)`; c.beginPath(); c.arc(ex, ey, 1.4, 0, 7); c.fill(); // a glowing node at the tip
@@ -20324,18 +20434,19 @@ function fieldCanvas(side, patches) {
     const x = p.u, y = p.v * DY;
     c.save(); c.translate(x, y); c.scale(1, DY);
     const gr = c.createRadialGradient(0, 0, 0, 0, 0, p.r);
-    gr.addColorStop(0, 'rgba(120,210,255,0.10)'); gr.addColorStop(0.8, 'rgba(110,200,255,0.07)'); gr.addColorStop(1, 'rgba(110,200,255,0)');
+    if (marsOn()) gr.addColorStop(0, MARS.field); // v3.35
+    else { gr.addColorStop(0, 'rgba(120,210,255,0.10)'); gr.addColorStop(0.8, 'rgba(110,200,255,0.07)'); gr.addColorStop(1, 'rgba(110,200,255,0)'); }
     c.fillStyle = gr; c.beginPath(); c.arc(0, 0, p.r, 0, 7); c.fill();
     c.restore();
   }
   for (const p of patches) { // the lattice: diamonds every 40 units, six spokes, and the team-coloured edge
     if (p.r < 8) continue;
     const x = p.u, y = p.v * DY, ry = DY;
-    c.strokeStyle = 'rgba(170,225,255,0.13)'; c.lineWidth = 1;
+    c.strokeStyle = marsOn() ? 'rgba(226,248,255,0.5)' : 'rgba(170,225,255,0.13)'; c.lineWidth = 1;
     for (let r = 40; r < p.r - 6; r += 40) { c.beginPath(); c.moveTo(x - r, y); c.lineTo(x, y - r * ry); c.lineTo(x + r, y); c.lineTo(x, y + r * ry); c.closePath(); c.stroke(); }
     c.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.26; c.moveTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14 * ry); c.lineTo(x + Math.cos(a) * p.r * 0.92, y + Math.sin(a) * p.r * 0.92 * ry); } c.stroke();
-    c.strokeStyle = `rgba(${T.glow},0.32)`; c.lineWidth = 1.2; c.setLineDash([10, 6]);
-    c.beginPath(); c.ellipse(x, y, p.r, p.r * ry, 0, 0, 7); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = `rgba(${T.glow},${marsOn() ? 0.95 : 0.32})`; c.lineWidth = 1.2; c.setLineDash([10, 6]);
+    c.beginPath(); c.ellipse(x, y, p.r, p.r * ry, 0, 0, 7); marsUnder(c, 0.55, 1.8); c.stroke(); c.setLineDash([]);
   }
   return cv;
 }
@@ -20358,7 +20469,7 @@ function drawField(c, g, F) {
 function drawWarpMark(c, g) {
   const wp = warpMark6g(g, myS()), w = P(wp.u, wp.v), /* v2.97 (b6g): the safe spot its next unit takes */ /* v2.96: warpAt (b6f: the default beside the base rally point) */ set = !!g.sides[myS()].warp, k = 0.6 + 0.4 * Math.sin(VFX.lastT * 3);
   c.strokeStyle = `rgba(159,232,255,${(set ? 0.8 : 0.45) * k})`; c.lineWidth = set ? 1.8 : 1.2;
-  c.beginPath(); c.moveTo(w.x - 12, w.y); c.lineTo(w.x, w.y - 6); c.lineTo(w.x + 12, w.y); c.lineTo(w.x, w.y + 6); c.closePath(); c.stroke();
+  c.beginPath(); c.moveTo(w.x - 12, w.y); c.lineTo(w.x, w.y - 6); c.lineTo(w.x + 12, w.y); c.lineTo(w.x, w.y + 6); c.closePath(); marsUnder(c, 0.7, 2.4); c.stroke();
   c.beginPath(); c.moveTo(w.x - 6, w.y); c.lineTo(w.x, w.y - 3); c.lineTo(w.x + 6, w.y); c.lineTo(w.x, w.y + 3); c.closePath(); c.stroke();
   if (set) { c.beginPath(); c.moveTo(w.x, w.y - 3); c.lineTo(w.x, w.y - 16); c.stroke(); }
 }
@@ -20369,6 +20480,7 @@ function drawWarps(c, g, lit, time) {
     if (w.side !== myS() && !lit(w.u)) continue;
     if (!VFX.warpSeen.has(w)) { VFX.warpSeen.add(w); if (VFX.primed) sfx('warp', P(w.u, w.v).x); }
     const p = P(w.u, w.v), k = clamp((g.t - w.t0) / WARP.ch, 0, 1), d = UDEF[w.type], h = (d.air ? 70 : 34) + 10 * k;
+    if (marsOn()) { c.strokeStyle = marsInk(0.7); c.lineWidth = 4; c.beginPath(); c.ellipse(p.x, p.y, 16 - 4 * k, (16 - 4 * k) * 0.42, 0, 0, 7); c.stroke(); } // v3.35
     c.globalCompositeOperation = 'lighter';
     const gr = c.createLinearGradient(0, p.y, 0, p.y - h);
     gr.addColorStop(0, `rgba(160,230,255,${0.15 + 0.4 * k})`); gr.addColorStop(1, 'rgba(160,230,255,0)');
@@ -20664,7 +20776,7 @@ function fog8(F) { // the image, up to date
   if (!G.off || G.n !== FOG_N) { G.off = document.createElement('canvas'); G.off.width = FOG_NX; G.off.height = FOG_NY; G.oc = G.off.getContext('2d'); G.img = G.oc.createImageData(FOG_NX, FOG_NY); G.a = new Float32Array(FOG_N); G.m = new Float32Array(FOG_N); G.n = FOG_N; G.F = null; }
   const snap = G.F !== F, k = snap ? 1 : Math.min(1, (now - G.last) / 1000 / G.t); if (!snap && k < 0.03) return G.off; // twice in one frame (the field, the minimaps)
   G.F = F; G.last = now;
-  const a = G.a, m = G.m, d = G.img.data, E = G.grey, D = G.dark, vis = F.vis, exp = F.exp; let ch = snap;
+  const a = G.a, m = G.m, d = G.img.data, E = marsOn() ? MARS.fog.grey : G.grey, D = marsOn() ? MARS.fog.dark : G.dark, vis = F.vis, exp = F.exp; let ch = snap;
   for (let i = 0; i < FOG_N; i++) {
     const ta = vis[i] ? 0 : exp[i] ? E[3] : D[3], tm = vis[i] || exp[i] ? 0 : 1; let x = a[i], y = m[i];
     if (!snap && x === ta && y === tm) continue;
@@ -20690,7 +20802,7 @@ function drawFog8(c, F) {
   } else {
     const strip = (y, h) => { c.drawImage(im, 0, 0, FOG_NX, 1, 0, y, FOG_NX * FOG_CELL, h); if (GB.x0 < 0) c.drawImage(im, 0, 0, 1, 1, GB.x0, y, -GB.x0 + 1, h); const e = FOG_NX * FOG_CELL; if (GB.x1 > e) c.drawImage(im, FOG_NX - 1, 0, 1, 1, e - 1, y, GB.x1 - e + 1, h); };
     strip(HORIZON, GB.y1 - HORIZON);
-    for (let k = 1; k <= 6; k++) { c.globalAlpha = 1 - k / 7; strip(HORIZON - k * 20, 20); } // fade out over the ridges
+    if (!marsOn()) for (let k = 1; k <= 6; k++) { c.globalAlpha = 1 - k / 7; strip(HORIZON - k * 20, 20); } // fade out over the ridges
   }
   c.restore();
 }
@@ -20722,10 +20834,10 @@ function drawUnit(c, u) {
   const b2b = !!VFX.g;
   if (b2b && u.type === 'titan') drawCoverRing(c, u, w, VFX.lastT); // v2.83: the reach of its cover
   const ex = u.exT > VFX.lastT; // v2.82: exiled: faded, washed out, a violet shimmer and a ring for the time left
-  c.fillStyle = d.air ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.32)';
+  c.fillStyle = marsOn() ? d.air ? MARS.shadowAir : MARS.shadow : d.air ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.32)'; // v3.35: darker on the pale strip
   const big = u.type === 'leviathan' || u.type === 'worldrender' || u.type === 'sovereign' || u.type === 'skywyrm' ? 2.4 : u.type === 'broodtyrant' || u.type === 'voidcarrier' || u.type === 'talonmaw' ? 1.6 : u.type === 'razor6' ? 0.6 : u.type === 'drone' || u.type === 'needlewing' || u.type === 'prismwing' ? 0.5 : 1; // a Leviathan's shadow is seen coming
   const lift = u.lt && VFX.g ? latchLift(VFX.g, u) : 0, rk = rvScale(u); // v2.84: a latched Leaper rides on its host's back (no shadow of its own); a Ravager's stacks make it bigger
-  if (!lift) { c.beginPath(); c.ellipse(w.x, w.y, (d.air ? 16 * big : UVIS[u.type] ? UVIS[u.type].w * rk : Math.max(8, d.h * 0.7)) * US, (d.air ? 3.5 * big : 2.6) * US, 0, 0, 7); c.fill(); }
+  if (!lift) { c.beginPath(); c.ellipse(w.x, w.y, (d.air ? 16 * big : UVIS[u.type] ? UVIS[u.type].w * rk : Math.max(8, d.h * 0.7)) * US, (d.air ? 3.5 * big : marsOn() ? 3.6 : 2.6) * US, 0, 0, 7); c.fill(); }
   if (u.sgN) drawSurge5(c, u, w, VFX.lastT); // v2.88: a batch 5b swarm's motion streak at high surge
   if (u.crg) drawChargeDust(c, u, VFX.lastT); // v2.85: a Dreadthorn's charge kicks up dust behind it
   if (u.type === 'voidcarrier' && VFX.g) drawVcRing(c, u, w, VFX.lastT); // v2.87: its power field's reach on the ground
@@ -21567,7 +21679,7 @@ function drawSelection(c, g, time) { // v2.74: a ring under each selected unit (
   for (const e of g.ents) {
     if (e.kind !== 'u' || e.side !== myS() || e.hp <= 0 || !SELN.has(e.id)) continue;
     const w = P(e.u, e.v), r = (UDEF[e.type].air ? 13 : UDEF[e.type].pop >= 3 ? 17 : 10) * US;
-    c.beginPath(); c.ellipse(w.x, w.y, r, r * 0.45, 0, 0, 7); c.stroke();
+    c.beginPath(); c.ellipse(w.x, w.y, r, r * 0.45, 0, 0, 7); marsUnder(c, 0.8, 2.6); c.stroke();
   }
 }
 // The selected building or pad (v2.35, audit): a pulsing gold glow on its pad (under), brackets around the building (over),
@@ -21774,9 +21886,10 @@ function render0(c, g, time, sel, selPad) {
   const shake = g && VFX.q > 0 ? g.shake + VFX.shake : 0; // no shake at the lowest quality level
   if (shake > 0) { sx = vr(-1, 1) * shake; sy = vr(-1, 1) * shake; }
   c.setTransform(dpr * S, 0, 0, dpr * S, dpr * (cw / 2 - cam.x * S + sx), dpr * (A - YB() * S + sy));
-  drawRidge(c, BG.far, 0.25, '#1a1a3c', 'rgba(170,150,240,0.35)');
-  drawRidge(c, BG.near, 0.5, '#13152c', 'rgba(120,110,200,0.2)');
+  const mars = marsOn(); // v3.35: Classic by day
+  if (!mars) { drawRidge(c, BG.far, 0.25, '#1a1a3c', 'rgba(170,150,240,0.35)'); drawRidge(c, BG.near, 0.5, '#13152c', 'rgba(120,110,200,0.2)'); }
   if (groundCache) c.drawImage(groundCache, GB.x0, GB.y0, GB.x1 - GB.x0, GB.y1 - GB.y0); else drawGround(c);
+  if (mars) marsBack(c);
   if (!g) return;
   // Everything below is drawn from the player's point of view: enemies only inside friendly vision
   const F = viewFog(g), seen = e => e.side === myS() || !!g.spectate || visibleTo(g, myS(), e), lit = (x, y) => F.vis[cellOf(x, y)] === 1; // v2.65: depth too (a grid map)
@@ -21823,7 +21936,7 @@ function render0(c, g, time, sel, selPad) {
   drawMarks(c, g, lit); drawTrails(c, g, lit); // v2.82: telegraphed shells' markers, Gorebore burrow trails
   drawRuptures(c, g, lit); drawTunnelMouths(c, g, time); // v2.83: Worldbreaker cracks, tunnel entrances
   drawRemains(c, g, lit); // v2.84: remains of the fallen
-  if (g.sides[myS()].direct && !g.over && !g.range) { const B = ctlBase(myS()), w = P(B.u, B.v); c.save(); c.globalAlpha = 0.22; c.strokeStyle = TEAM[myS()].main; c.lineWidth = 1.5; c.setLineDash([6, 6]); c.beginPath(); c.ellipse(w.x, w.y, CTRL.healR, CTRL.healR, 0, 0, 7); c.stroke(); c.restore(); } // v2.76: where the base rally point heals
+  if (g.sides[myS()].direct && !g.over && !g.range) { const B = ctlBase(myS()), w = P(B.u, B.v); c.save(); c.globalAlpha = 0.22; c.strokeStyle = TEAM[myS()].main; c.lineWidth = 1.5; c.setLineDash([6, 6]); c.beginPath(); c.ellipse(w.x, w.y, CTRL.healR, CTRL.healR, 0, 0, 7); if (mars) { c.globalAlpha = 0.6; marsUnder(c, 0.5, 1.5); } c.stroke(); c.restore(); } // v2.76: where the base rally point heals
   if (g) { drawSelection(c, g, time); drawBuildingSel(c, g, time, false); }
   drawWrecks(c, time);
   // everything on the field, back to front
@@ -21862,6 +21975,7 @@ function render0(c, g, time, sel, selPad) {
   for (const p of g.projs) {
     if (p.side !== myS() && !lit(p.u, p.v)) continue;
     const a = P(p.pu, p.pv, p.pz), b = P(p.u, p.v, p.z), wp = p.weapon;
+    if (mars) { c.strokeStyle = marsInk(0.55); c.lineWidth = 3.4; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); } // v3.35: a dark line under every shot
     if (wp === 'exile') { drawOrb(c, g, p, b); continue; } // v2.82: a Severance's rift orb
     if (p.gs) { drawGsMissile(c, p, a, b); continue; } // v2.86: a Gunship's salvo missile
     if (wp === 'spew6') { drawSpew6(c, p, a, b); continue; } // v2.99: a Skywyrm's acid spew (batch 6i)
@@ -22016,7 +22130,7 @@ const mmY = (v, h) => h / 2 + clamp(v / mmDepth(), -1, 1) * (h / 2 - 4);
 const mmV = (y, h) => clamp((y - h / 2) / (h / 2 - 4), -1, 1) * mmDepth();
 function drawMinimap(c, g, w, h) {
   c.clearRect(0, 0, w, h);
-  c.fillStyle = 'rgba(0,0,0,0.3)'; rr(c, 0.5, 0.5, w - 1, h - 1, 7); c.fill();
+  c.fillStyle = marsOn() ? '#38201a' : 'rgba(0,0,0,0.3)'; /* v3.35 */ rr(c, 0.5, 0.5, w - 1, h - 1, 7); c.fill();
   c.strokeStyle = 'rgba(120,150,200,0.3)'; c.lineWidth = 1; c.stroke();
   const k = (w - 8) / (UMAX - UMIN), mx = u => 4 + (u - UMIN) * k, my = v => mmY(v, h);
   const F = g && viewFog(g);
@@ -22122,6 +22236,7 @@ let facPick = { me: DEFAULT_FACTION, foe: DEFAULT_FACTION };
 try { const o = JSON.parse(localStorage.getItem(FACTION_KEY) || 'null'); if (o && FAC_PICKS.includes(o.me) && FAC_PICKS.includes(o.foe)) facPick = { me: o.me, foe: o.foe }; } catch (e) {}
 try { diffKey = localStorage.getItem('colonyMobile.diff') || 'normal'; if (!DIFF[diffKey]) diffKey = 'normal'; } catch (e) {}
 groundCache = buildGroundCache();
+const dayCss = () => document.body.classList.toggle('day', marsOn()); dayCss(); MAP_HOOKS.push(dayCss); // v3.35: text over Classic's pale sky gets a dark edge
 MAP_HOOKS.push(() => { groundCache = buildGroundCache(); if (typeof clampCam === 'function') clampCam(); }); // v2.65: a new map's ground
 
 // Assigning a canvas's width or height clears it, even to the same value, so only touch it on a real change
@@ -23992,6 +24107,7 @@ function drawMapThumb(cv, m) {
   const H = Math.max(m.size.h / 2, 220), pad = 8, k = Math.min((w - 2 * pad) / m.size.w, (h - 2 * pad) / (2 * H)), ox = (w - m.size.w * k) / 2, X = x => ox + x * k, Y = y => h / 2 + y * k;
   const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, m.display.thumb && m.display.thumb.tint || '#24324a'); bg.addColorStop(1, '#0b1220');
   c.fillStyle = bg; rr(c, 0, 0, w, h, 8); c.fill();
+  const mars = m.id === 'classic'; if (mars) marsThumb(c, w, h); // v3.35
   c.lineCap = 'round'; c.lineJoin = 'round';
   if (m.isles) { // v3.11 (b7d): Shattered Isles: sea, islands, bridges (the lanes below), cliff islands
     c.fillStyle = 'rgba(30,80,120,0.55)'; c.fillRect(X(0), Y(-m.size.h / 2), m.size.w * k, m.size.h * k);
@@ -23999,19 +24115,19 @@ function drawMapThumb(cv, m) {
     c.fillStyle = '#8c7f5a'; for (const S of m.isles.small) { c.beginPath(); c.ellipse(X(S.c[0]), Y(S.c[1]), S.R * k, S.R * k, 0, 0, 7); c.fill(); }
   }
   if (m.open) { c.fillStyle = 'rgba(190,160,110,0.28)'; c.fillRect(X(0), Y(-m.size.h / 2), m.size.w * k, m.size.h * k); } // v3.14 (b7f): an open map: the whole field is ground
-  if (!m.open) for (const ln of m.lanes) { c.strokeStyle = m.isles ? '#7a5a3a' : 'rgba(190,175,140,0.35)'; c.lineWidth = ln.width * k; c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke(); }
+  if (!m.open && !mars) for (const ln of m.lanes) { c.strokeStyle = m.isles ? '#7a5a3a' : 'rgba(190,175,140,0.35)'; c.lineWidth = ln.width * k; c.beginPath(); ln.path.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke(); }
   for (const b of m.blockers || []) { c.fillStyle = '#3a4054'; c.strokeStyle = 'rgba(200,210,240,0.35)'; c.lineWidth = 1; c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); c.stroke(); }
   if (m.isles) for (const C of m.isles.cliff) { c.fillStyle = '#4a4038'; c.strokeStyle = '#d6c7aa'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(X(C.c[0]), Y(C.c[1]), C.R * k, C.R * k, 0, 0, 7); c.fill(); c.stroke(); } // v3.11: cliff islands (aircraft only)
   if (m.citadel) { const F = m.citadel; c.fillStyle = '#2c2a33'; c.fillRect(X(F.c[0] - F.hx), Y(F.c[1] - F.hy), 2 * F.hx * k, 2 * F.hy * k); c.fillStyle = '#d6cfe2'; for (const q of walls7e(m)) { const [a, b, d, e] = q.r; c.fillRect(X(a), Y(b), Math.max(1.5, (d - a) * k), Math.max(1.5, (e - b) * k)); } } // v3.13: The Citadel's fortress
   if (m.flood) { c.fillStyle = 'rgba(70,130,180,0.4)'; for (const L of m.flood) if (L.lvl === 1) { c.beginPath(); L.poly.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fill(); } } // v3.17 (b7g): Frontier's basin (floods late)
   if (m.sites) for (const S of m.sites) { c.strokeStyle = S.kind === 'safe' ? '#c8d7aa' : '#f0c878'; c.lineWidth = 1.5; c.beginPath(); c.arc(X(S.at[0]), Y(S.at[1]), Math.max(3, 110 * k), 0, 7); c.stroke(); } // v3.17: expansion sites
   if (m.canyon) { c.strokeStyle = '#e7c9a0'; c.lineWidth = 2; for (const Q of m.canyon.pass) { c.beginPath(); c.moveTo(X(Q.x), Y(Q.y0) - 1); c.lineTo(X(Q.x), Y(Q.y1) + 1); c.stroke(); } } // v3.10: Rift Canyon's burrow passages
-  m.bases.forEach((b, s) => { const you = startPick === 'right' ? 1 : startPick === 'left' ? 0 : -1; c.fillStyle = you < 0 ? '#9aa6bd' : s === you ? '#39c8ff' : '#ff4d4d'; /* v2.93: your start base in blue */ for (const p of b.pads) c.fillRect(X(p[0]) - 1.5, Y(p[1]) - 1.5, 3, 3); c.fillRect(X(b.hq[0]) - 4, Y(b.hq[1]) - 4, 8, 8); });
+  m.bases.forEach((b, s) => { const you = startPick === 'right' ? 1 : startPick === 'left' ? 0 : -1; c.fillStyle = you < 0 ? '#9aa6bd' : s === you ? '#39c8ff' : '#ff4d4d'; /* v2.93: your start base in blue */ if (mars) { const f = c.fillStyle; c.fillStyle = '#2a0e08'; c.fillRect(X(b.hq[0]) - 5.5, Y(b.hq[1]) - 5.5, 11, 11); for (const p of b.pads) c.fillRect(X(p[0]) - 2.5, Y(p[1]) - 2.5, 5, 5); c.fillStyle = f; } for (const p of b.pads) c.fillRect(X(p[0]) - 1.5, Y(p[1]) - 1.5, 3, 3); c.fillRect(X(b.hq[0]) - 4, Y(b.hq[1]) - 4, 8, 8); });
   for (const n of m.nodes) {
     const x = X(n.at[0]), y = Y(n.at[1]);
     if (n.type === 'watchtower') { c.fillStyle = '#ffd34d'; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 4, y + 3); c.lineTo(x - 4, y + 3); c.closePath(); c.fill(); }
     else if (n.type === 'forwardPad') { c.strokeStyle = '#9fb3d8'; c.lineWidth = 1.2; for (const p of n.pads) c.strokeRect(X(p[0]) - 2.5, Y(p[1]) - 2.5, 5, 5); }
-    else { const r = n.yieldMul > 1 ? 5 : 3.5; c.fillStyle = '#ddd2ff'; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.8, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.8, y); c.closePath(); c.fill(); }
+    else { const r = n.yieldMul > 1 ? 5 : 3.5; c.fillStyle = '#ddd2ff'; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.8, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.8, y); c.closePath(); if (mars) { c.strokeStyle = '#2a0e08'; c.lineWidth = 2.5; c.stroke(); } c.fill(); }
   }
   c.lineCap = 'butt';
 }

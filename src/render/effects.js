@@ -721,7 +721,7 @@ function drawSelection(c, g, time) { // v2.74: a ring under each selected unit (
   for (const e of g.ents) {
     if (e.kind !== 'u' || e.side !== myS() || e.hp <= 0 || !SELN.has(e.id)) continue;
     const w = P(e.u, e.v), r = (UDEF[e.type].air ? 13 : UDEF[e.type].pop >= 3 ? 17 : 10) * US;
-    c.beginPath(); c.ellipse(w.x, w.y, r, r * 0.45, 0, 0, 7); c.stroke();
+    c.beginPath(); c.ellipse(w.x, w.y, r, r * 0.45, 0, 0, 7); marsUnder(c, 0.8, 2.6); c.stroke();
   }
 }
 // The selected building or pad (v2.35, audit): a pulsing gold glow on its pad (under), brackets around the building (over),
@@ -928,9 +928,10 @@ function render0(c, g, time, sel, selPad) {
   const shake = g && VFX.q > 0 ? g.shake + VFX.shake : 0; // no shake at the lowest quality level
   if (shake > 0) { sx = vr(-1, 1) * shake; sy = vr(-1, 1) * shake; }
   c.setTransform(dpr * S, 0, 0, dpr * S, dpr * (cw / 2 - cam.x * S + sx), dpr * (A - YB() * S + sy));
-  drawRidge(c, BG.far, 0.25, '#1a1a3c', 'rgba(170,150,240,0.35)');
-  drawRidge(c, BG.near, 0.5, '#13152c', 'rgba(120,110,200,0.2)');
+  const mars = marsOn(); // v3.35: Classic by day
+  if (!mars) { drawRidge(c, BG.far, 0.25, '#1a1a3c', 'rgba(170,150,240,0.35)'); drawRidge(c, BG.near, 0.5, '#13152c', 'rgba(120,110,200,0.2)'); }
   if (groundCache) c.drawImage(groundCache, GB.x0, GB.y0, GB.x1 - GB.x0, GB.y1 - GB.y0); else drawGround(c);
+  if (mars) marsBack(c);
   if (!g) return;
   // Everything below is drawn from the player's point of view: enemies only inside friendly vision
   const F = viewFog(g), seen = e => e.side === myS() || !!g.spectate || visibleTo(g, myS(), e), lit = (x, y) => F.vis[cellOf(x, y)] === 1; // v2.65: depth too (a grid map)
@@ -977,7 +978,7 @@ function render0(c, g, time, sel, selPad) {
   drawMarks(c, g, lit); drawTrails(c, g, lit); // v2.82: telegraphed shells' markers, Gorebore burrow trails
   drawRuptures(c, g, lit); drawTunnelMouths(c, g, time); // v2.83: Worldbreaker cracks, tunnel entrances
   drawRemains(c, g, lit); // v2.84: remains of the fallen
-  if (g.sides[myS()].direct && !g.over && !g.range) { const B = ctlBase(myS()), w = P(B.u, B.v); c.save(); c.globalAlpha = 0.22; c.strokeStyle = TEAM[myS()].main; c.lineWidth = 1.5; c.setLineDash([6, 6]); c.beginPath(); c.ellipse(w.x, w.y, CTRL.healR, CTRL.healR, 0, 0, 7); c.stroke(); c.restore(); } // v2.76: where the base rally point heals
+  if (g.sides[myS()].direct && !g.over && !g.range) { const B = ctlBase(myS()), w = P(B.u, B.v); c.save(); c.globalAlpha = 0.22; c.strokeStyle = TEAM[myS()].main; c.lineWidth = 1.5; c.setLineDash([6, 6]); c.beginPath(); c.ellipse(w.x, w.y, CTRL.healR, CTRL.healR, 0, 0, 7); if (mars) { c.globalAlpha = 0.6; marsUnder(c, 0.5, 1.5); } c.stroke(); c.restore(); } // v2.76: where the base rally point heals
   if (g) { drawSelection(c, g, time); drawBuildingSel(c, g, time, false); }
   drawWrecks(c, time);
   // everything on the field, back to front
@@ -1016,6 +1017,7 @@ function render0(c, g, time, sel, selPad) {
   for (const p of g.projs) {
     if (p.side !== myS() && !lit(p.u, p.v)) continue;
     const a = P(p.pu, p.pv, p.pz), b = P(p.u, p.v, p.z), wp = p.weapon;
+    if (mars) { c.strokeStyle = marsInk(0.55); c.lineWidth = 3.4; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); } // v3.35: a dark line under every shot
     if (wp === 'exile') { drawOrb(c, g, p, b); continue; } // v2.82: a Severance's rift orb
     if (p.gs) { drawGsMissile(c, p, a, b); continue; } // v2.86: a Gunship's salvo missile
     if (wp === 'spew6') { drawSpew6(c, p, a, b); continue; } // v2.99: a Skywyrm's acid spew (batch 6i)

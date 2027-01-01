@@ -18,6 +18,7 @@ let BG; const mapBackdrop = () => { BG = (() => {
 mapBackdrop(); MAP_HOOKS.push(mapBackdrop); // v2.65: per map (the ground's size)
 
 function drawGround(c) {
+  if (marsOn()) return marsGround(c); // v3.35: Mars by day (src/render/mars.js)
   const A = gp(GU0, GV0), B = gp(GU1, GV0), C = gp(GU1, GV1), D = gp(GU0, GV1);
   c.save();
   poly(c, [A, B, C, D]); c.clip();
@@ -121,6 +122,7 @@ function buildGroundCache() {
 // (during the intro zoom they are drawn live); the stars still twinkle and drift every frame.
 const SKY = { key: '', last: '', bg: null, pkey: '', planet: null };
 function skyLayer(c, cw, ch, hy, tint = 0) {
+  if (marsOn()) return marsSky(c, cw, ch, hy);
   const g = c.createLinearGradient(0, 0, 0, Math.max(hy, 10));
   g.addColorStop(0, '#04060f'); g.addColorStop(0.55, '#0e1532'); g.addColorStop(1, '#30255a');
   c.fillStyle = g; c.fillRect(0, 0, cw, Math.max(0, hy) + 2);
@@ -142,10 +144,11 @@ function cached(key, w, h, dpr, draw) { // a canvas the size of w×h points, dra
 }
 function drawSky(c, time, hy, tint = 0) {
   const { cw, ch, S, dpr } = V;
-  const key = `${cw}|${ch}|${hy}|${dpr}|${tint}`, geo = `${cw}|${ch}|${hy}|${dpr}`, still = geo === SKY.lastGeo;
+  const key = `${cw}|${ch}|${hy}|${dpr}|${tint}|${marsOn()}`, geo = `${cw}|${ch}|${hy}|${dpr}`, still = geo === SKY.lastGeo;
   SKY.lastGeo = geo;
   if (SKY.key !== key && still) { SKY.key = key; SKY.bg = cached(key, cw, ch, dpr, k => skyLayer(k, cw, ch, hy, tint)); }
   if (SKY.key === key) c.drawImage(SKY.bg, 0, 0, cw, ch); else skyLayer(c, cw, ch, hy, tint);
+  if (marsOn()) return; // v3.35: no stars, no planet by day
   const sw = cw * 1.5;
   for (const s of BG.stars) {
     const y = s.y * hy * 0.95;
@@ -255,11 +258,13 @@ function creepCanvas(side, patches) {
   const c = cv.getContext('2d'), T = TEAM[side];
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
   c.setTransform(CRV.k, 0, 0, CRV.k, -CRV.x0 * CRV.k, -CRV.y0 * CRV.k);
+  if (marsOn()) marsEdge(c, patches, '#2c1029', 3); // v3.35
   for (const p of patches) { // fleshy ground first, all patches, so overlaps read as one growth
     if (p.r < 2) continue;
     const x = p.u, y = p.v * DY, rx = p.r, rnd = mulberry(creepSeed(p.k));
     const gr = c.createRadialGradient(x, y, 0, x, y, rx);
-    gr.addColorStop(0, 'rgba(88,36,76,0.46)'); gr.addColorStop(0.75, 'rgba(72,30,64,0.36)'); gr.addColorStop(1, 'rgba(66,26,58,0)');
+    if (marsOn()) gr.addColorStop(0, MARS.creep); // v3.35: flat and dark on the red ground
+    else { gr.addColorStop(0, 'rgba(88,36,76,0.46)'); gr.addColorStop(0.75, 'rgba(72,30,64,0.36)'); gr.addColorStop(1, 'rgba(66,26,58,0)'); }
     c.save(); c.translate(x, y); c.scale(1, DY); c.translate(-x, -y);
     c.fillStyle = gr; c.beginPath(); c.arc(x, y, rx, 0, 7); c.fill();
     c.fillStyle = 'rgba(104,44,86,0.18)'; // lumps along the edge
@@ -274,7 +279,7 @@ function creepCanvas(side, patches) {
       const a = (i + rnd() * 0.6) / n * Math.PI * 2, len = 0.6 + rnd() * 0.35, bend = (rnd() - 0.5) * 0.8;
       const ex = x + Math.cos(a) * rx * len, ey = y + Math.sin(a) * ry * len, mx = x + Math.cos(a + bend) * rx * len * 0.5, my = y + Math.sin(a + bend) * ry * len * 0.5;
       c.strokeStyle = 'rgba(40,14,34,0.55)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
-      c.strokeStyle = `rgba(${T.glow},0.2)`; c.lineWidth = 1; c.stroke();
+      c.strokeStyle = `rgba(${T.glow},${marsOn() ? 0.5 : 0.2})`; c.lineWidth = 1; c.stroke();
       const bx = mx + (ex - mx) * 0.4, by = my + (ey - my) * 0.4, b2 = a + (rnd() - 0.5) * 1.6; // one branch
       c.strokeStyle = 'rgba(40,14,34,0.45)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + Math.cos(b2) * rx * 0.25, by + Math.sin(b2) * ry * 0.25); c.stroke();
       c.fillStyle = `rgba(${T.glow},0.28)`; c.beginPath(); c.arc(ex, ey, 1.4, 0, 7); c.fill(); // a glowing node at the tip
@@ -302,18 +307,19 @@ function fieldCanvas(side, patches) {
     const x = p.u, y = p.v * DY;
     c.save(); c.translate(x, y); c.scale(1, DY);
     const gr = c.createRadialGradient(0, 0, 0, 0, 0, p.r);
-    gr.addColorStop(0, 'rgba(120,210,255,0.10)'); gr.addColorStop(0.8, 'rgba(110,200,255,0.07)'); gr.addColorStop(1, 'rgba(110,200,255,0)');
+    if (marsOn()) gr.addColorStop(0, MARS.field); // v3.35
+    else { gr.addColorStop(0, 'rgba(120,210,255,0.10)'); gr.addColorStop(0.8, 'rgba(110,200,255,0.07)'); gr.addColorStop(1, 'rgba(110,200,255,0)'); }
     c.fillStyle = gr; c.beginPath(); c.arc(0, 0, p.r, 0, 7); c.fill();
     c.restore();
   }
   for (const p of patches) { // the lattice: diamonds every 40 units, six spokes, and the team-coloured edge
     if (p.r < 8) continue;
     const x = p.u, y = p.v * DY, ry = DY;
-    c.strokeStyle = 'rgba(170,225,255,0.13)'; c.lineWidth = 1;
+    c.strokeStyle = marsOn() ? 'rgba(226,248,255,0.5)' : 'rgba(170,225,255,0.13)'; c.lineWidth = 1;
     for (let r = 40; r < p.r - 6; r += 40) { c.beginPath(); c.moveTo(x - r, y); c.lineTo(x, y - r * ry); c.lineTo(x + r, y); c.lineTo(x, y + r * ry); c.closePath(); c.stroke(); }
     c.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.26; c.moveTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14 * ry); c.lineTo(x + Math.cos(a) * p.r * 0.92, y + Math.sin(a) * p.r * 0.92 * ry); } c.stroke();
-    c.strokeStyle = `rgba(${T.glow},0.32)`; c.lineWidth = 1.2; c.setLineDash([10, 6]);
-    c.beginPath(); c.ellipse(x, y, p.r, p.r * ry, 0, 0, 7); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = `rgba(${T.glow},${marsOn() ? 0.95 : 0.32})`; c.lineWidth = 1.2; c.setLineDash([10, 6]);
+    c.beginPath(); c.ellipse(x, y, p.r, p.r * ry, 0, 0, 7); marsUnder(c, 0.55, 1.8); c.stroke(); c.setLineDash([]);
   }
   return cv;
 }
@@ -336,7 +342,7 @@ function drawField(c, g, F) {
 function drawWarpMark(c, g) {
   const wp = warpMark6g(g, myS()), w = P(wp.u, wp.v), /* v2.97 (b6g): the safe spot its next unit takes */ /* v2.96: warpAt (b6f: the default beside the base rally point) */ set = !!g.sides[myS()].warp, k = 0.6 + 0.4 * Math.sin(VFX.lastT * 3);
   c.strokeStyle = `rgba(159,232,255,${(set ? 0.8 : 0.45) * k})`; c.lineWidth = set ? 1.8 : 1.2;
-  c.beginPath(); c.moveTo(w.x - 12, w.y); c.lineTo(w.x, w.y - 6); c.lineTo(w.x + 12, w.y); c.lineTo(w.x, w.y + 6); c.closePath(); c.stroke();
+  c.beginPath(); c.moveTo(w.x - 12, w.y); c.lineTo(w.x, w.y - 6); c.lineTo(w.x + 12, w.y); c.lineTo(w.x, w.y + 6); c.closePath(); marsUnder(c, 0.7, 2.4); c.stroke();
   c.beginPath(); c.moveTo(w.x - 6, w.y); c.lineTo(w.x, w.y - 3); c.lineTo(w.x + 6, w.y); c.lineTo(w.x, w.y + 3); c.closePath(); c.stroke();
   if (set) { c.beginPath(); c.moveTo(w.x, w.y - 3); c.lineTo(w.x, w.y - 16); c.stroke(); }
 }
@@ -347,6 +353,7 @@ function drawWarps(c, g, lit, time) {
     if (w.side !== myS() && !lit(w.u)) continue;
     if (!VFX.warpSeen.has(w)) { VFX.warpSeen.add(w); if (VFX.primed) sfx('warp', P(w.u, w.v).x); }
     const p = P(w.u, w.v), k = clamp((g.t - w.t0) / WARP.ch, 0, 1), d = UDEF[w.type], h = (d.air ? 70 : 34) + 10 * k;
+    if (marsOn()) { c.strokeStyle = marsInk(0.7); c.lineWidth = 4; c.beginPath(); c.ellipse(p.x, p.y, 16 - 4 * k, (16 - 4 * k) * 0.42, 0, 0, 7); c.stroke(); } // v3.35
     c.globalCompositeOperation = 'lighter';
     const gr = c.createLinearGradient(0, p.y, 0, p.y - h);
     gr.addColorStop(0, `rgba(160,230,255,${0.15 + 0.4 * k})`); gr.addColorStop(1, 'rgba(160,230,255,0)');
@@ -642,7 +649,7 @@ function fog8(F) { // the image, up to date
   if (!G.off || G.n !== FOG_N) { G.off = document.createElement('canvas'); G.off.width = FOG_NX; G.off.height = FOG_NY; G.oc = G.off.getContext('2d'); G.img = G.oc.createImageData(FOG_NX, FOG_NY); G.a = new Float32Array(FOG_N); G.m = new Float32Array(FOG_N); G.n = FOG_N; G.F = null; }
   const snap = G.F !== F, k = snap ? 1 : Math.min(1, (now - G.last) / 1000 / G.t); if (!snap && k < 0.03) return G.off; // twice in one frame (the field, the minimaps)
   G.F = F; G.last = now;
-  const a = G.a, m = G.m, d = G.img.data, E = G.grey, D = G.dark, vis = F.vis, exp = F.exp; let ch = snap;
+  const a = G.a, m = G.m, d = G.img.data, E = marsOn() ? MARS.fog.grey : G.grey, D = marsOn() ? MARS.fog.dark : G.dark, vis = F.vis, exp = F.exp; let ch = snap;
   for (let i = 0; i < FOG_N; i++) {
     const ta = vis[i] ? 0 : exp[i] ? E[3] : D[3], tm = vis[i] || exp[i] ? 0 : 1; let x = a[i], y = m[i];
     if (!snap && x === ta && y === tm) continue;
@@ -668,7 +675,7 @@ function drawFog8(c, F) {
   } else {
     const strip = (y, h) => { c.drawImage(im, 0, 0, FOG_NX, 1, 0, y, FOG_NX * FOG_CELL, h); if (GB.x0 < 0) c.drawImage(im, 0, 0, 1, 1, GB.x0, y, -GB.x0 + 1, h); const e = FOG_NX * FOG_CELL; if (GB.x1 > e) c.drawImage(im, FOG_NX - 1, 0, 1, 1, e - 1, y, GB.x1 - e + 1, h); };
     strip(HORIZON, GB.y1 - HORIZON);
-    for (let k = 1; k <= 6; k++) { c.globalAlpha = 1 - k / 7; strip(HORIZON - k * 20, 20); } // fade out over the ridges
+    if (!marsOn()) for (let k = 1; k <= 6; k++) { c.globalAlpha = 1 - k / 7; strip(HORIZON - k * 20, 20); } // fade out over the ridges
   }
   c.restore();
 }
@@ -700,10 +707,10 @@ function drawUnit(c, u) {
   const b2b = !!VFX.g;
   if (b2b && u.type === 'titan') drawCoverRing(c, u, w, VFX.lastT); // v2.83: the reach of its cover
   const ex = u.exT > VFX.lastT; // v2.82: exiled: faded, washed out, a violet shimmer and a ring for the time left
-  c.fillStyle = d.air ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.32)';
+  c.fillStyle = marsOn() ? d.air ? MARS.shadowAir : MARS.shadow : d.air ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.32)'; // v3.35: darker on the pale strip
   const big = u.type === 'leviathan' || u.type === 'worldrender' || u.type === 'sovereign' || u.type === 'skywyrm' ? 2.4 : u.type === 'broodtyrant' || u.type === 'voidcarrier' || u.type === 'talonmaw' ? 1.6 : u.type === 'razor6' ? 0.6 : u.type === 'drone' || u.type === 'needlewing' || u.type === 'prismwing' ? 0.5 : 1; // a Leviathan's shadow is seen coming
   const lift = u.lt && VFX.g ? latchLift(VFX.g, u) : 0, rk = rvScale(u); // v2.84: a latched Leaper rides on its host's back (no shadow of its own); a Ravager's stacks make it bigger
-  if (!lift) { c.beginPath(); c.ellipse(w.x, w.y, (d.air ? 16 * big : UVIS[u.type] ? UVIS[u.type].w * rk : Math.max(8, d.h * 0.7)) * US, (d.air ? 3.5 * big : 2.6) * US, 0, 0, 7); c.fill(); }
+  if (!lift) { c.beginPath(); c.ellipse(w.x, w.y, (d.air ? 16 * big : UVIS[u.type] ? UVIS[u.type].w * rk : Math.max(8, d.h * 0.7)) * US, (d.air ? 3.5 * big : marsOn() ? 3.6 : 2.6) * US, 0, 0, 7); c.fill(); }
   if (u.sgN) drawSurge5(c, u, w, VFX.lastT); // v2.88: a batch 5b swarm's motion streak at high surge
   if (u.crg) drawChargeDust(c, u, VFX.lastT); // v2.85: a Dreadthorn's charge kicks up dust behind it
   if (u.type === 'voidcarrier' && VFX.g) drawVcRing(c, u, w, VFX.lastT); // v2.87: its power field's reach on the ground

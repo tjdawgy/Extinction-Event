@@ -59,6 +59,7 @@ html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-beh
 .hqr.stale{opacity:.55}
 .hqr.stale small{color:var(--muted)}
 #cd{position:absolute;inset:0;padding-top:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;text-shadow:0 2px 16px rgba(0,0,0,.75);z-index:3}
+.day #cd small,.day #cd b{color:#fff;-webkit-text-stroke:4px #2a0e08;paint-order:stroke fill;text-shadow:none} /* v3.35 */
 #cd.hide{display:none}
 #cd small{font-size:15px;font-weight:900;letter-spacing:.3em;color:var(--blue)}
 #cd b{font-size:64px;line-height:1.05;font-weight:900;color:var(--text);min-height:1em}

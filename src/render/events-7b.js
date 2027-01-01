@@ -59,7 +59,8 @@ function drawMeteors7b(c, g, time) {
   const X = g.x7b, t = te7b(g);
   for (const m of X.mt) {
     const k = clamp(1 - (m.t - t) / m.w, 0, 1), ry = m.r * DY;
-    c.fillStyle = m.big ? 'rgba(220,38,38,0.30)' : 'rgba(239,68,68,0.24)'; c.beginPath(); c.ellipse(m.u, m.v * DY, m.r * k, ry * k, 0, 0, 7); c.fill();
+    c.fillStyle = marsOn() ? 'rgba(70,10,6,0.5)' : m.big ? 'rgba(220,38,38,0.30)' : 'rgba(239,68,68,0.24)'; c.beginPath(); c.ellipse(m.u, m.v * DY, m.r * k, ry * k, 0, 0, 7); c.fill();
+    if (marsOn()) { marsMeteor(c, m, k, ry, time); continue; } // v3.35: dark and bone on the red ground (src/render/mars.js)
     c.strokeStyle = m.big ? '#dc2626' : '#f87171'; c.lineWidth = m.big ? 3 : 2; c.setLineDash([8, 6]); c.lineDashOffset = -time * 30;
     c.beginPath(); c.ellipse(m.u, m.v * DY, m.r, ry, 0, 0, 7); c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
     c.strokeStyle = '#fecaca'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(m.u - 6, m.v * DY); c.lineTo(m.u + 6, m.v * DY); c.moveTo(m.u, m.v * DY - 4); c.lineTo(m.u, m.v * DY + 4); c.stroke();
