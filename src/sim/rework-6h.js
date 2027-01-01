@@ -378,6 +378,7 @@ function body6h(g, dt) {
         if ((A.tgt === B.id && UDEF[A.type].melee) || (B.tgt === A.id && UDEF[B.type].melee)) continue;
         if ((a.h8 || b.h8) && (a.h8 && b.h8 || (A.side === B.side && (A.moving || B.moving)))) continue; // v3.19 (b8a): a unit on the player's Hold never gives way; friends on the move slip past it
         if (g.m2 && A.side === 1 && B.side === 1 && (A.m2v || B.m2v) && A.m2r !== B.m2r) continue; // v3.38 (mission 2): a pack on its march walks through the rebels dug in at a field without a stop
+        if (g.m2 && A.side === 1 && B.side === 1 && (!A.m2h !== !B.m2h || A.type === 'rbbarn' || B.type === 'rbbarn')) continue; // v3.39 (mission 2): raids and the push walk through the home guard and past the barn
         if (A.qm === B.id || B.qm === A.id) continue; // a Queen and her own Mites swarm through each other // a melee unit stops at its target's edge: no push between them
         let min = a.r + b.r - BODY6.allow;
         if (A.side !== B.side) { const ma = UDEF[A.type].melee ? rwD(g, A.type).range * 0.8 : 1e9, mb = UDEF[B.type].melee ? rwD(g, B.type).range * 0.8 : 1e9; min = Math.min(min, ma, mb); } // a melee unit can always close to its reach on an enemy

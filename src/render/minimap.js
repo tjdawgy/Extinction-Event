@@ -19,7 +19,7 @@ function drawMinimap(c, g, w, h) {
     if (MAP.citadel) drawMinimap7e(c, g, mx, my); // v3.13 (b7e): The Citadel's walls (src/render/events-7e.js)
     c.lineCap = 'butt';
   }
-  if (g && rwB8a(g)) { // v3.19 (b8a): the field's own fog image
+  if (g && g.m2) { /* v3.39: no fog */ } else if (g && rwB8a(g)) { // v3.19 (b8a): the field's own fog image
     const im = fog8(F); c.save(); c.beginPath(); c.rect(2, 1.5, w - 4, h - 3); c.clip(); c.imageSmoothingEnabled = true; c.globalAlpha = 0.9;
     const y0 = MAP_2D ? my(FOG_Y0) : 0; c.drawImage(im, 0, 0, FOG_NX, FOG_NY, mx(0), y0, k * FOG_CELL * FOG_NX, MAP_2D ? my(-FOG_Y0) - y0 : h); c.restore();
   } else if (g && MAP_2D) { // fog cells, a few rows at a time (the minimap is small)

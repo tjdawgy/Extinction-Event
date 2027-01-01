@@ -936,7 +936,7 @@ function render0(c, g, time, sel, selPad) {
   if (g.m2) m2Ground(c, g, time); // v3.36: campaign mission 2: the farm (src/render/mission2.js)
   else if (mars) farmOld(c); // v3.38: what is left of it, far back (src/render/mars.js)
   // Everything below is drawn from the player's point of view: enemies only inside friendly vision
-  const F = viewFog(g), seen = e => e.side === myS() || !!g.spectate || (g.m2 && m2Clear(g)) || visibleTo(g, myS(), e), lit = (x, y) => F.vis[cellOf(x, y)] === 1; // v2.65: depth too (a grid map)
+  const F = viewFog(g), seen = e => e.side === myS() || !!g.spectate || (g.m2 && (e.type === 'rbbarn' || m2Clear(g))) /* v3.39: the barn is always drawn */ || visibleTo(g, myS(), e), lit = (x, y) => F.vis[cellOf(x, y)] === 1; // v2.65: depth too (a grid map)
   const ghosts = Object.values(F.ghosts).filter(gh => !cellsLit(F.vis, gh.u, gh.half, gh.v));
   drawCreep(c, g, F); // under everything on the field (v2.18)
   drawField(c, g, F); // the Axiarch power field (v2.26), also under everything
@@ -1019,7 +1019,7 @@ function render0(c, g, time, sel, selPad) {
   }
   drawBuildingSel(c, g, time, true);
   if (g.m2) m2Spray(c, g, time);
-  drawFog(c, F);
+  if (!g.m2) drawFog(c, F); // v3.39: no fog in campaign mission 2
   for (const p of g.projs) {
     if (p.side !== myS() && !lit(p.u, p.v)) continue;
     const a = P(p.pu, p.pv, p.pz), b = P(p.u, p.v, p.z), wp = p.weapon;

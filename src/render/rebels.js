@@ -170,6 +170,7 @@ DRAW_U.rbtractor = (c, T, u) => {
 const RB_STEP = { rbhand: [9, 6], rbrifle: [8, 6], rbflame: [8.5, 6], rbtruck: [8, 6], rbtractor: [2.4, 24] };
 function rbPose(u) {
   const box = RB_BOX[u.type]; if (!box) return null;
+  if (u.type === 'rbbarn') { const D = m2BarnStep(u); return { key: 'rbbarn.' + D, box, u: { rbD: D } }; } // v3.39: mission 2's barn
   const rc = u.recoil > 0.02 ? Math.ceil(u.recoil * 4) / 4 : 0, L = rbLook(u), A = u.rbA || 1, cd = u.cd || 0;
   const B = u.type === 'rbrifle' ? (cd > 0.55 && cd < 1.45 ? 1 : 0) : u.type === 'rbflame' ? (cd > 1 && !rc ? 1 : 0) : 0;
   let q = 0, anim = 0;

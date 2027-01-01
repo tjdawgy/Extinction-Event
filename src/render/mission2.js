@@ -1,17 +1,21 @@
 /* ---------- Campaign mission 2's field (v3.36): the farm where Classic's right-hand base would stand ----------
    Scenery only, after the last picture of "They're Here": a low green field with rows of plants, the gray pump house with the rust hand, the
    dark water tower, white and gray houses with round trees, tents and pickups. Everything that never moves is drawn once into one image
-   (m2Ground); the sprinklers turn, and stop row by row once the well is capped (g.m2.cap). The nodes are tomato plots with a hand pump.
+   (m2Ground). v3.39: the ice drill (m2DrillArt, its string and steam live in m2DrillLive), scenery only; the barn (DRAW_U.rbbarn, a unit that
+   never moves) and its heap. Once the drill is capped (g.m2.cap) its string slows, the steam dies and the five rows run dry one by one, one
+   small sprinkler each. The nodes are tomato plots with a standpipe.
    Flat crisp shapes, no glow. Only a game with g.m2 draws any of it. */
 const M2A = {
   u0: 1176, y0: -152, w: 1050, h: 330, // the farm's image, in world units
-  pump: [1462, -150], // the pump house (its front's middle): where "Cap the well" sits
-  // the sprinklers: [u, v], row by row; a row stops M2A.each s after the one before
-  rows: [[[1268, -140], [1368, -146], [1560, -146], [1660, -146]], [[1236, -92], [1420, -96], [1610, -94]], [[1300, 92], [1480, 96], [1660, 92]], [[1250, 140], [1390, 146], [1540, 144], [1690, 146]], [[1320, 196], [1470, 200], [1620, 198]]],
-  each: 1.1, last: 1.4, // 5 rows: silent after about 6 s
-  img: null, k: 0, plot: {},
+  pump: [1462, -150], // the pump house (its front's middle)
+  drill: [1400, -150], top: 92, // the drill's foot, and how high it stands: "Cap the drill" sits above it
+  // the sprinklers: [u, v], one a row; a row stops M2A.each s after the one before
+  rows: [[1282, -122], [1524, -112], [1318, 120], [1566, 152], [1420, 200]],
+  slow: 2.2, steam: 3.2, wait: 3.2, each: 1.1, last: 1.4, // the cap: the string stands after slow s, the steam is gone after steam s, then the rows: silent after about 9 s
+  img: null, dr: null, k: 0, plot: {},
 };
-const m2Dry = (g, r) => g.m2.cap ? clamp((g.t - g.m2.cap - r * M2A.each) / M2A.last, 0, 1) : 0; // how far row r has run dry
+const m2Dry = (g, r) => g.m2.cap ? clamp((g.t - g.m2.cap - M2A.wait - r * M2A.each) / M2A.last, 0, 1) : 0; // how far row r has run dry
+const m2Spin = g => g.m2.cap ? clamp(1 - (g.t - g.m2.cap) / M2A.slow, 0, 1) : 1; // how fast the drill still turns
 const m2Clear = g => !!g.m2 && (g.m2.won > 0 || (typeof M2V !== 'undefined' && M2V.intro > 0)); // no fog in the opening view and once it is over
 function m2House(c, x, y, w, h, wall, side, roof, door = 1) { // a flat-roofed box, a little of its left side showing
   const d = w * 0.22;
@@ -48,12 +52,12 @@ function m2FarmArt(c) { // in world units (x = u, y = v * DY)
   // rows of plants, far and near
   for (const y of [-112, -104, -60, 58, 66, 78, 88, 104, 112]) {
     const s = 3.2 + (y + 120) / 240 * 2.4; c.fillStyle = '#6b4a2c';
-    for (let x = X0 + 40; x < X1; x += 300) { const a = Math.max(x, X0 + 44 + Math.abs(y) * 1.1), b = Math.min(x + 268, X1); if (b > a + 20) c.fillRect(a, y - 1, b - a, 2.6); }
-    for (let x = X0 + 48 + Math.abs(y) * 1.1; x < X1; x += s * 2.5) { if ((x - X0 - 40) % 300 > 264 || (y < -50 && Math.abs(x - M2A.pump[0]) < 62)) continue; m2Tuft(c, x, y + 1, s, R() < 0.5 ? '#3f6a31' : '#4b7a38'); if (y > 0 && R() < 0.3) { c.fillStyle = '#e0452b'; c.fillRect(x - 1, y - s * 0.9, 2, 2); } }
+    for (let x = X0 + 40; x < X1; x += 300) { const a = Math.max(x, X0 + 44 + Math.abs(y) * 1.1), b = Math.min(x + 268, X1); if (b > a + 20) { c.fillStyle = '#6b4a2c'; c.fillRect(a, y - 1, b - a, 2.6); c.fillStyle = '#2f3a40'; c.fillRect(a, y + 1.9, b - a, 1.1); c.fillStyle = '#9fc4d2'; for (let x = a + 5; x < b; x += 15) c.fillRect(x, y + 2.8, 1.1, 1.6); } } // the thin drip pipe along the row
+    for (let x = X0 + 48 + Math.abs(y) * 1.1; x < X1; x += s * 2.5) { if ((x - X0 - 40) % 300 > 264 || (y < -50 && x > 1352 && x < 1524)) continue; m2Tuft(c, x, y + 1, s, R() < 0.5 ? '#3f6a31' : '#4b7a38'); if (y > 0 && R() < 0.3) { c.fillStyle = '#e0452b'; c.fillRect(x - 1, y - s * 0.9, 2, 2); } }
   }
   // the houses and trees, behind the lane, to the right
-  for (const [x, y, w, h, a, b] of [[1610, -92, 44, 20, '#e9e3d6', '#b9b2a4'], [1672, -97, 36, 17, '#a9adab', '#80847f'], [1736, -90, 52, 23, '#efe9dc', '#bfb8a9'], [1812, -95, 40, 18, '#e4ddcf', '#b3ac9d'], [1880, -88, 50, 22, '#a4a8a6', '#7c807c'], [1960, -92, 44, 20, '#e9e3d6', '#b9b2a4'], [1770, -70, 40, 21, '#a9adab', '#80847f'], [1690, -71, 44, 22, '#efe9dc', '#bfb8a9']]) m2House(c, x, y, w, h, a, b, '#cfc8b8');
-  for (const [x, y, s] of [[1582, -84, 9], [1645, -80, 10], [1716, -76, 11], [1790, -98, 8], [1838, -76, 11], [1910, -82, 10], [1396, -103, 7], [1352, -104, 7], [1738, -62, 10]]) m2Tree(c, x, y, s);
+  for (const [x, y, w, h, a, b] of [[1292, -80, 40, 18, '#e9e3d6', '#b9b2a4'], [1338, -83, 32, 15, '#a9adab', '#80847f'], [1736, -90, 52, 23, '#efe9dc', '#bfb8a9'], [1812, -95, 40, 18, '#e4ddcf', '#b3ac9d'], [1880, -88, 50, 22, '#a4a8a6', '#7c807c'], [1960, -92, 44, 20, '#e9e3d6', '#b9b2a4'], [1770, -70, 40, 21, '#a9adab', '#80847f']]) m2House(c, x, y, w, h, a, b, '#cfc8b8');
+  for (const [x, y, s] of [[1716, -76, 11], [1790, -98, 8], [1838, -76, 11], [1910, -82, 10], [1262, -72, 8], [1363, -86, 8], [1738, -62, 10]]) m2Tree(c, x, y, s);
   // the water tower: a dark drum on four legs with braces
   { const x = 1540, y = -76; c.fillStyle = 'rgba(30,20,10,0.4)'; c.beginPath(); c.ellipse(x, y, 24, 5, 0, 0, 7); c.fill(); c.strokeStyle = '#2c2a2b'; c.lineWidth = 2.6; c.beginPath(); for (const k of [-15, -6, 6, 15]) { c.moveTo(x + k, y); c.lineTo(x + k * 0.62, y - 46); } c.moveTo(x - 14, y - 12); c.lineTo(x + 11, y - 34); c.moveTo(x + 14, y - 12); c.lineTo(x - 11, y - 34); c.stroke();
     rbFill(c, [[x - 15, y - 44], [x + 15, y - 44], [x + 15, y - 68], [x - 15, y - 68]], '#3d3a3b', 1); c.fillStyle = '#575254'; c.fillRect(x - 15, y - 62, 30, 3); c.fillRect(x - 15, y - 50, 30, 2); rbFill(c, [[x - 17, y - 68], [x + 17, y - 68], [x, y - 79]], '#2c2a2b', 1); }
@@ -61,30 +65,77 @@ function m2FarmArt(c) { // in world units (x = u, y = v * DY)
   { const [x, v] = M2A.pump, y = v * DY; c.strokeStyle = '#4b4a46'; c.lineWidth = 5; c.beginPath(); c.moveTo(x + 20, y - 5); c.lineTo(x + 52, y - 5); c.lineTo(x + 52, y + 12); c.stroke(); c.strokeStyle = '#8f928b'; c.lineWidth = 2.6; c.stroke();
     m2House(c, x, y, 54, 32, '#8f9390', '#6a6d6a', '#a9ada8', 0); c.fillStyle = '#3f4a52'; c.fillRect(x + 8, y - 19, 11, 19); rbMark(c, x - 12, y - 7, 17); rbFill(c, [[x - 20, y - 32], [x - 20, y - 46], [x - 14, y - 46], [x - 14, y - 32]], RBC.steelD, 0.8); rbFill(c, [[x + 4, y - 32], [x + 4, y - 38], [x + 20, y - 38], [x + 20, y - 32]], RBC.steel, 0.8); }
   // tents, crates and pickups
-  m2Tent(c, 1330, -74, 15, '#d8c49a', '#b39c70'); m2Tent(c, 1364, -71, 13, '#c9b78d', '#a18d64'); m2Tent(c, 1600, -62, 15, '#d8c49a', '#b39c70'); m2Tent(c, 1420, 128, 17, '#d8c49a', '#b39c70'); m2Tent(c, 1462, 132, 15, '#c2b88e', '#978d66'); m2Tent(c, 1756, 126, 17, '#d8c49a', '#b39c70');
-  m2Pickup(c, 1290, -72, '#5b86ad'); m2Pickup(c, 1650, -60, '#d98a3a', -1); m2Pickup(c, 1560, 130, '#d98a3a'); m2Pickup(c, 1316, 126, '#6d9a5a', -1); m2Pickup(c, 1840, -58, '#5b86ad');
-  for (const [x, y] of [[1404, -66], [1414, -65], [1409, -73], [1506, 130], [1517, 131]]) rbFill(c, [[x - 5, y], [x + 5, y], [x + 5, y - 8], [x - 5, y - 8]], '#a87a4a', 0.7);
+  m2Tent(c, 1322, -66, 13, '#c9b78d', '#a18d64'); m2Tent(c, 1420, 128, 17, '#d8c49a', '#b39c70'); m2Tent(c, 1462, 132, 15, '#c2b88e', '#978d66'); m2Tent(c, 1756, 126, 17, '#d8c49a', '#b39c70');
+  m2Pickup(c, 1274, -62, '#5b86ad'); m2Pickup(c, 1560, 130, '#d98a3a'); m2Pickup(c, 1316, 126, '#6d9a5a', -1); m2Pickup(c, 1840, -58, '#5b86ad');
+  for (const [x, y] of [[1502, -66], [1512, -65], [1507, -73], [1506, 130], [1517, 131]]) rbFill(c, [[x - 5, y], [x + 5, y], [x + 5, y - 8], [x - 5, y - 8]], '#a87a4a', 0.7);
 }
 function m2Ground(c, g, time) { // under everything on the field
   const k = clamp(Math.ceil(V.dpr * V.S0 * 2) / 2, 1, 2);
   if (!M2A.img || M2A.k !== k) { M2A.k = k; const im = M2A.img = document.createElement('canvas'); im.width = M2A.w * k; im.height = M2A.h * k; const q = im.getContext('2d'); q.setTransform(k, 0, 0, k, -M2A.u0 * k, -M2A.y0 * k); m2FarmArt(q); }
   c.drawImage(M2A.img, M2A.u0, M2A.y0, M2A.w, M2A.h);
+  const x = M2A.drill[0], y = M2A.drill[1] * DY;
+  if (!M2A.dr || M2A.dk !== k) { M2A.dk = k; const im = M2A.dr = document.createElement('canvas'); im.width = 110 * k; im.height = 120 * k; const q = im.getContext('2d'); q.setTransform(k, 0, 0, k, 60 * k, 104 * k); m2DrillArt(q); }
+  c.drawImage(M2A.dr, x - 60, y - 104, 110, 120); c.save(); c.translate(x, y); m2DrillLive(c, g, time); c.restore();
 }
-function m2Spray(c, g, time) { // the turning jets: two arcs a head, white-blue, each with a few drops
+// The ice drill: a homemade derrick of scrap steel and pipe, its foot at (0, 0), taller than the water tower
+function m2DrillArt(c) {
+  const bar = (x0, y0, x1, y1, w, col) => { c.lineCap = 'butt'; c.strokeStyle = RBC.line; c.lineWidth = w + 1.6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+  const X = y => 20 + y * 0.17; // half the tower's width at height y (up is -y)
+  c.fillStyle = 'rgba(30,20,10,0.4)'; c.beginPath(); c.ellipse(-2, 1, 40, 7, 0, 0, 7); c.fill();
+  c.fillStyle = '#6e4a34'; marsPatch(c, 4, 2, 26, 5, mulberry(3)); // the mud round the hole
+  // the pipe to the pump house
+  c.strokeStyle = '#4b4a46'; c.lineWidth = 5; c.beginPath(); c.moveTo(4, -6); c.lineTo(30, -6); c.stroke(); c.strokeStyle = '#8f928b'; c.lineWidth = 2.6; c.stroke(); for (const x of [14, 25]) rbFill(c, [[x - 1.4, -9.4], [x + 1.4, -9.4], [x + 1.4, -2.6], [x - 1.4, -2.6]], RBC.steelD, 0.6);
+  // far legs, then the braces, then the near legs: no two alike
+  bar(-13, -5, -4, -84, 2.2, '#6d5a49'); bar(13, -5, 4, -84, 2.2, '#5d605c');
+  const lv = [-14, -32, -48, -63, -76], col = ['#b06a3c', RBC.steelD, '#a5793f', RBC.steel];
+  for (let i = 0; i < 4; i++) { const a = X(lv[i]), b = X(lv[i + 1]); bar(-a, lv[i], b, lv[i + 1], 1.3, col[i]); bar(a, lv[i], -b, lv[i + 1], 1.3, col[(i + 2) % 4]); bar(-b - 0.6, lv[i + 1], b + 0.6, lv[i + 1], 1.7, col[(i + 1) % 4]); }
+  bar(-20, 0, -5, -86, 3, RBC.steel); bar(20, 0, 5, -86, 3, '#a5673c');
+  bar(-17.4, -15, -14.4, -32, 3.4, '#a5793f'); bar(12.4, -43.5, 9.8, -58, 3.4, RBC.steel); // splints on the legs
+  // the crown: a plank platform and the wheel the cable runs over
+  rbFill(c, [[-9, -84], [9, -84], [9, -87], [-9, -87]], RBC.wood, 0.8); rbDisc(c, 0, -89, 3.2, RBC.steelD, 0.9); rbDisc(c, 0, -89, 1.1, RBC.line, 0);
+  // the drill floor
+  rbFill(c, [[-21, -12], [21, -12], [21, -15.4], [-21, -15.4]], '#9c7146', 0.9); c.fillStyle = RBC.line; for (const x of [-13, -4, 6, 14]) c.fillRect(x, -15, 0.8, 2.8);
+  // the casing under it, frost on its lower half and on the near feet
+  rbFill(c, [[-4.4, 0], [4.4, 0], [4.4, -12], [-4.4, -12]], RBC.steelD, 0.8);
+  c.fillStyle = '#dcebee'; poly(c, [[-4, 0], [4, 0], [4, -6.4], [2.2, -8.2], [1, -5.8], [-0.8, -9.2], [-2.4, -6.4], [-4, -7.6]]); c.fill(); poly(c, [[-21.4, 0], [-18, 0], [-17, -5], [-18.4, -4], [-19.8, -7]]); c.fill(); poly(c, [[21.4, 0], [18, 0], [17.4, -4.4], [18.8, -3.6], [19.8, -6]]); c.fill(); poly(c, [[6, -8], [13, -8], [12, -5.6], [9.6, -6.8], [7.6, -5.2]]); c.fill();
+  c.fillStyle = '#b4d0d8'; c.fillRect(-4, -2, 8, 2);
+  // the heater: an old drum on bricks, patched, with its chimney and a hose to the hole
+  c.strokeStyle = '#2b2724'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-27, -8); c.quadraticCurveTo(-16, -2, -4, -8); c.stroke();
+  rbFill(c, [[-46, 1], [-28, 1], [-28, -2], [-46, -2]], '#7d4a34', 0.7); rbFill(c, [[-46, -2], [-28, -2], [-28, -22], [-46, -22]], '#8b5a3c', 1); rbFill(c, [[-43, -6], [-35, -6.6], [-35, -14], [-43, -13.4]], RBC.steel, 0.7); rbFill(c, [[-34, -12], [-29, -12], [-29, -19], [-34, -19]], '#a5793f', 0.7); c.fillStyle = '#5d3a26'; c.fillRect(-45.4, -18, 16.8, 1.3); c.fillRect(-45.4, -4.6, 16.8, 1.3);
+  rbFill(c, [[-41, -22], [-36.4, -22], [-36.4, -35], [-41, -35]], RBC.steelD, 0.8); rbFill(c, [[-42.4, -35], [-35, -35], [-35, -37.4], [-42.4, -37.4]], RBC.steelD, 0.7);
+  // the rebels' hand on a sheet of tin, wired to the near side
+  rbFill(c, [[-9.8, -33.6], [9.4, -34.4], [9.8, -51], [-9.4, -50.4]], RBC.cream, 0.9); rbMark(c, -0.6, -35.6, 12.6); c.fillStyle = RBC.line; for (const [x, y] of [[-8.6, -35.6], [7.6, -36.2], [-8.2, -49.4], [7.8, -49.8]]) c.fillRect(x, y, 1.2, 1.2);
+  // dirty ice at its foot
+  for (const [x, y, s, a, b] of [[28, 5, 6, '#c3dae0', '#8fb0ba'], [37, 7, 4.4, '#b2ccd3', '#84a3ad'], [21, 8, 3.6, '#d5e6ea', '#9bb9c2'], [-22, 7, 4, '#c3dae0', '#8fb0ba']]) { rbFill(c, [[x - s, y], [x - s * 0.9, y - s * 0.8], [x - s * 0.1, y - s * 1.35], [x + s * 0.8, y - s], [x + s * 1.1, y]], a, 0.8); c.fillStyle = b; poly(c, [[x + s * 0.1, y - 0.3], [x - s * 0.1, y - s * 1.2], [x + s * 0.75, y - s * 0.9], [x + s, y - 0.3]]); c.fill(); c.fillStyle = '#7b5a46'; c.fillRect(x - s * 0.6, y - s * 0.4, s * 0.6, 1.1); }
+}
+function m2DrillLive(c, g, time) { // the cable, the string that turns, the heater's steam
+  const cap = g.m2.cap, q = cap ? Math.min(g.t - cap, M2A.slow) : 0, turn = ((cap || g.t) + (cap ? q - q * q / (2 * M2A.slow) : 0)) * 1.5;
+  c.strokeStyle = RBC.line; c.lineWidth = 1; c.beginPath(); c.moveTo(-1.6, -86); c.lineTo(-1.6, -62); c.moveTo(1.6, -86); c.lineTo(1.6, -62); c.stroke();
+  rbFill(c, [[-3.6, -56], [3.6, -56], [2.8, -63], [-2.8, -63]], '#c99a3c', 0.8); // the block it hangs from
+  for (const [a, b] of [[-56, -51], [-33.6, -15.4]]) { // the string, above and below the tin sheet, its flats going round
+    c.fillStyle = RBC.line; c.fillRect(-2.9, a, 5.8, b - a); c.fillStyle = '#8f928b'; c.fillRect(-2.1, a, 4.2, b - a);
+    for (let i = 0; i < 3; i++) { const p = ((turn + i / 3) % 1 + 1) % 1, x = -2.1 + p * 4.2; c.fillStyle = i ? '#5d605c' : '#dfe3dc'; c.fillRect(x - 0.5, a, Math.max(0.2, 1.3 * Math.sin(p * Math.PI)), b - a); }
+  }
+  for (let i = 0; i < 4; i++) { const a = turn * Math.PI * 2 / 3 + i * Math.PI / 2; if (Math.sin(a) > -0.2) { c.fillStyle = RBC.line; c.fillRect(Math.cos(a) * 8 - 1.8, -18 + Math.sin(a) * 1.4, 3.6, 2.8); c.fillStyle = '#c99a3c'; c.fillRect(Math.cos(a) * 8 - 1.1, -17.4 + Math.sin(a) * 1.4, 2.2, 1.6); } } // the lugs of the turntable
+  const k = cap ? clamp(1 - (g.t - cap) / M2A.steam, 0, 1) : 1; if (k <= 0) return;
+  for (let i = 0; i < 4; i++) { const p = (time * 0.32 + i / 4) % 1, R = (1.6 + 4.4 * p) * (p > 0.7 ? (1 - p) / 0.3 : 1) * k; if (R < 0.5) continue; c.fillStyle = i % 2 ? '#e9ece8' : '#cfd6d4'; c.beginPath(); c.arc(-38.6 - p * p * 12 + Math.sin(i * 2.4) * p * 2, -38 - p * 22, R, 0, 7); c.fill(); c.strokeStyle = '#8b9492'; c.lineWidth = 0.6; c.stroke(); }
+}
+function m2Spray(c, g, time) { // one small, low sprinkler a row: two short jets
   c.lineCap = 'round';
-  M2A.rows.forEach((row, r) => row.forEach(([u, v], i) => {
-    const k = 1 - m2Dry(g, r), x = u, y = v * DY; if (Math.abs(x - cam.x) > V.cw / 2 / V.S + 70) return;
-    c.strokeStyle = '#3a3330'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 11); c.stroke(); c.lineWidth = 1.6; c.beginPath(); const a = (g.m2.cap ? Math.min(g.t, g.m2.cap + r * M2A.each + M2A.last) : g.t) * 1.5 + i * 1.3 + r * 0.8; c.moveTo(x - Math.cos(a) * 4, y - 11 - Math.sin(a) * 1.5); c.lineTo(x + Math.cos(a) * 4, y - 11 + Math.sin(a) * 1.5); c.stroke();
+  M2A.rows.forEach(([u, v], r) => {
+    const k = 1 - m2Dry(g, r), x = u, y = v * DY; if (Math.abs(x - cam.x) > V.cw / 2 / V.S + 40) return;
+    const a = (g.m2.cap ? Math.min(g.t, g.m2.cap + M2A.wait + r * M2A.each + M2A.last) : g.t) * 1.5 + r * 1.1;
+    c.strokeStyle = '#3a3330'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 7); c.stroke(); c.lineWidth = 1.4; c.beginPath(); c.moveTo(x - Math.cos(a) * 3, y - 7 - Math.sin(a)); c.lineTo(x + Math.cos(a) * 3, y - 7 + Math.sin(a)); c.stroke();
     if (k <= 0.02) return;
     for (const s of [0, Math.PI]) {
-      const R = 46 * k, ex = x + Math.cos(a + s) * R, ey = y + Math.sin(a + s) * R * DY, mx = (x + ex) / 2, my = (y + ey) / 2 - 11 - 26 * k;
-      c.strokeStyle = '#a9cfe2'; c.lineWidth = 3.4 * (0.4 + 0.6 * k); c.beginPath(); c.moveTo(x, y - 11); c.quadraticCurveTo(mx, my, ex, ey); c.stroke(); c.strokeStyle = '#f4fbff'; c.lineWidth = 1.5; c.stroke();
-      c.fillStyle = '#f4fbff'; for (let j = 0; j < 4; j++) { const q = (time * 1.7 + j / 4 + i * 0.3) % 1, w = 1 - q, px = w * w * x + 2 * w * q * mx + q * q * ex, py = w * w * (y - 11) + 2 * w * q * my + q * q * ey; c.fillRect(px + Math.sin(j * 3) * 3, py + 3 + q * 3, 1.8, 2.6); }
+      const R = 21 * k, ex = x + Math.cos(a + s) * R, ey = y + Math.sin(a + s) * R * DY, mx = (x + ex) / 2, my = (y + ey) / 2 - 7 - 8 * k;
+      c.strokeStyle = '#a9cfe2'; c.lineWidth = 2 * (0.4 + 0.6 * k); c.beginPath(); c.moveTo(x, y - 7); c.quadraticCurveTo(mx, my, ex, ey); c.stroke(); c.strokeStyle = '#f4fbff'; c.lineWidth = 0.9; c.stroke();
+      c.fillStyle = '#f4fbff'; for (let j = 0; j < 2; j++) { const q = (time * 1.7 + j / 2 + r * 0.3) % 1, w = 1 - q; c.fillRect(w * w * x + 2 * w * q * mx + q * q * ex, w * w * (y - 7) + 2 * w * q * my + q * q * ey + 1.5, 1.4, 1.9); }
     }
-  }));
+  });
   c.lineCap = 'butt';
 }
-// A field: a plot of tomatoes on dark soil with a hand pump, its pennant in the holder's colour
+// A field: a plot of tomatoes on dark soil with a standpipe on a pipe, its pennant in the holder's colour
 function m2Plot(c, n, time) {
   const big = (n.r || NODE_R) >= 60, w = P(n.u, n.v), W = big ? 88 : 62, H = big ? 70 : 36, k = clamp(Math.ceil(V.dpr * V.S0 * 2) / 2, 1, 2), key = (big ? 'b' : 's') + k;
   let im = M2A.plot[key];
@@ -94,16 +145,22 @@ function m2Plot(c, n, time) {
     const n2 = big ? 6 : 4; for (let j = 0; j < n2; j++) { const y = -H / 2 + 9 + j * (H - 10) / (n2 - 1); q.fillStyle = '#74462b'; q.fillRect(-W / 2 + 2, y - 1, W - 4, 2.4); for (let x = -W / 2 + 6; x < W / 2 - 2; x += 8) { m2Tuft(q, x, y, 3.6, R() < 0.5 ? '#3f6a31' : '#558a3c'); if (R() < 0.75) { q.fillStyle = '#ef4a2c'; q.beginPath(); q.arc(x - 1.6 + R() * 3, y - 1.6 - R() * 2.6, 1.35, 0, 7); q.fill(); } } }
   }
   c.drawImage(im, w.x - W / 2 - 6, w.y - H / 2 - 14, W + 12, H + 20);
-  c.save(); c.translate(w.x, w.y + 4); // the pump
-  rbFill(c, [[-9, 0], [9, 0], [7, -4], [-7, -4]], '#9b9a90', 0.8); rbFill(c, [[-3, -3], [3, -3], [2.4, -20], [-2.4, -20]], '#4f7f8c', 0.8); rbFill(c, [[2, -14], [10, -14], [10, -9], [7.6, -9], [7.6, -11.6], [2, -11.6]], '#4f7f8c', 0.7); rbLimb(c, [[-1, -20], [-6, -24], [-13, -18]], 1.6, '#3a5a63');
+  c.save(); c.translate(w.x, w.y + 4); // the standpipe: a pipe along the ground, a riser with a tap, a red valve wheel
+  c.strokeStyle = RBC.line; c.lineWidth = 4.2; c.beginPath(); c.moveTo(-20, 0); c.lineTo(20, 0); c.stroke(); c.strokeStyle = '#8f928b'; c.lineWidth = 2.6; c.stroke(); for (const x of [-15, 15]) rbFill(c, [[x - 1.2, -3], [x + 1.2, -3], [x + 1.2, 3], [x - 1.2, 3]], RBC.steelD, 0.6);
+  rbFill(c, [[-2, 1.6], [2, 1.6], [2, -19], [-2, -19]], '#8f928b', 0.8); rbFill(c, [[1.8, -17], [8.6, -17], [8.6, -11], [6, -11], [6, -14], [1.8, -14]], '#8f928b', 0.7);
+  rbFill(c, [[-3, 1.8], [3, 1.8], [3, -2.4], [-3, -2.4]], RBC.steelD, 0.7); c.strokeStyle = RBC.line; c.lineWidth = 3.2; c.beginPath(); c.ellipse(-0.4, -9, 5.2, 5, 0, 0, 7); c.stroke(); c.strokeStyle = '#c4452e'; c.lineWidth = 1.8; c.stroke(); c.lineWidth = 1.2; c.beginPath(); c.moveTo(-5.4, -9); c.lineTo(4.6, -9); c.moveTo(-0.4, -13.8); c.lineTo(-0.4, -4.2); c.stroke(); rbDisc(c, -0.4, -9, 1.3, RBC.steelD, 0.5);
   c.strokeStyle = RBC.line; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -20); c.lineTo(0, -42); c.stroke();
   const q = Math.sin(time * 3 + n.u) * 1.4; rbFill(c, [[0, -42], [15, -39 + q], [0, -33]], n.owner === null ? '#efe6d2' : TEAM[n.owner].main, 0.8); c.restore();
 }
 // Sandbags: a low wall across the near side of a field, two bags deep and one high (v3.38), among the units: whoever stands behind one shows all but the boots
 function m2Bags(list, g) {
   for (const F of g.m2.F) { const n = Math.max(3, Math.round(F.bh * 2 / 13)); for (let i = 0; i < n; i++) { const v = F.v - F.bh + (i + 0.5) * F.bh * 2 / n; list.push({ kind: 'm2', u: F.bu, v, f: m2Bag, i }); } }
-  for (const p of g.m2.posts) if (p.st) list.push({ kind: 'm2', u: p.u, v: p.v, f: m2OldPost, i: p.st });
+  for (const p of g.m2.posts) if (p.st) list.push({ kind: 'm2', u: p.u, v: p.v, f: m2OldPost });
+  const B = g.m2.barn; if (B.st) list.push({ kind: 'm2', u: B.u, v: B.v, f: m2BarnFall, k: clamp((g.t - B.t) / 1.1, 0, 1) });
+  for (const [u, v, n] of M2HB) for (let i = 0; i < n; i++) list.push({ kind: 'm2', u, v: v + i * 13, f: m2Bag, i }); for (const [u, v] of M2HC) list.push({ kind: 'm2', u, v, f: m2Crate });
 }
+const M2HB = [[1334, -104, 4], [1534, -100, 4], [1534, -20, 2]], M2HC = [[1338, -36], [1346, -26], [1474, -100], [1690, -100], [1538, -62]]; // the home guard's sandbags [u, v, how many] and crates: scenery
+function m2Crate(c, e) { const { x, y } = P(e.u, e.v); c.fillStyle = MARS.shadow; c.fillRect(x - 7, y - 1, 17, 2.6); rbFill(c, [[x - 6, y], [x + 6, y], [x + 6, y - 9.6], [x - 6, y - 9.6]], '#a87a4a', 0.8); c.strokeStyle = '#7d5834'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - 5, y - 1.4); c.lineTo(x + 5, y - 8.4); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y - 5); c.stroke(); }
 function m2Bag(c, e) {
   const w = P(e.u, e.v), o = e.i % 2 ? 2.4 : -1; c.fillStyle = 'rgba(40,14,8,0.5)'; c.fillRect(w.x - 12 + o, w.y - 1, 32, 3.4);
   const bag = (x, y, col) => { c.beginPath(); c.moveTo(x - 7.6, y - 1); c.quadraticCurveTo(x - 8.6, y - 6.4, x - 5, y - 6.6); c.lineTo(x + 5, y - 6.6); c.quadraticCurveTo(x + 8.6, y - 6.4, x + 7.6, y - 1); c.quadraticCurveTo(x, y + 1.4, x - 7.6, y - 1); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#2a1c12'; c.lineWidth = 1; c.stroke(); };
@@ -118,11 +175,58 @@ function m2Scaffold(c, men) {
 }
 DRAW_U.rbpost = c => m2Scaffold(c, 1);
 RBL.rbpost = [{}]; RB_BOX.rbpost = [-22, -72, 46, 76]; RB_STEP.rbpost = [8, 1]; UVIS.rbpost = { h: 68, w: 19 };
-function m2OldPost(c, e) { // destroyed: a heap of its timber; left empty: the scaffold alone
+function m2OldPost(c, e) { // destroyed: a heap of its timber
   const w = P(e.u, e.v); c.fillStyle = MARS.shadow; c.beginPath(); c.ellipse(w.x, w.y, 22, 5, 0, 0, 7); c.fill(); c.save(); c.translate(w.x, w.y); c.scale(-US, US);
-  if (e.i === 2) m2Scaffold(c, 0);
-  else for (const [a, x, y, l, col] of [[0.3, -8, -3, 24, '#a87a4a'], [-0.5, 4, -4, 22, '#7d5834'], [0.05, -2, -7, 26, '#a87a4a'], [-0.15, 2, -2, 30, '#8a6a48'], [0.8, 8, -6, 14, '#9fa39d']]) { c.save(); c.translate(x, y); c.rotate(a); rbFill(c, [[-l / 2, -1.5], [l / 2, -1.5], [l / 2, 1.5], [-l / 2, 1.5]], col, 0.8); c.restore(); }
+  for (const [a, x, y, l, col] of [[0.3, -8, -3, 24, '#a87a4a'], [-0.5, 4, -4, 22, '#7d5834'], [0.05, -2, -7, 26, '#a87a4a'], [-0.15, 2, -2, 30, '#8a6a48'], [0.8, 8, -6, 14, '#9fa39d']]) { c.save(); c.translate(x, y); c.rotate(a); rbFill(c, [[-l / 2, -1.5], [l / 2, -1.5], [l / 2, 1.5], [-l / 2, 1.5]], col, 0.8); c.restore(); }
   c.restore();
 }
-// The minimap: the farm's green, and the pipe's spot
-function m2Mini(c, mx, h) { c.fillStyle = '#5e8a3c'; c.fillRect(mx(M2A.u0 + 14), 2, mx(UMAX) - mx(M2A.u0 + 14), h - 4); c.fillStyle = '#e6cda8'; c.fillRect(mx(M2A.u0 + 14), h / 2 - 1, mx(UMAX) - mx(M2A.u0 + 14), 2); }
+// The barn (v3.39): drawn in world units, unmirrored; (0, 0) the middle of its foot. D: 0 whole, 1 battered, 2 about to fall
+const m2BarnStep = e => e.hp > e.maxHp * 0.66 ? 0 : e.hp > e.maxHp * 0.33 ? 1 : 2;
+function m2BarnArt(c, D) {
+  const W = '#9b6a44', WD = '#7b5234', T = '#98a19f', TD = '#727b7a', R = '#a9713f', hole = '#231a15', lw = 0.9;
+  const planks = (x0, x1, y0, y1, n, col) => { c.strokeStyle = col; c.lineWidth = 0.8; c.beginPath(); for (let i = 1; i < n; i++) { const x = x0 + (x1 - x0) * i / n; c.moveTo(x, y0); c.lineTo(x, y1); } c.stroke(); };
+  // the long side to the right and its roof
+  rbFill(c, [[10, 0], [53, -5], [53, -35], [10, -32]], WD, lw); c.strokeStyle = '#5f3f28'; c.lineWidth = 0.8; c.beginPath(); for (let i = 1; i < 8; i++) { const x = 10 + i * 5.4; c.moveTo(x, -i * 0.62); c.lineTo(x, -32 - i * 0.37); } c.stroke();
+  rbFill(c, [[17, -3], [30, -4.4], [30, -22], [17, -21]], T, 0.8); rbFill(c, [[35, -12], [47, -13], [47, -26], [35, -25]], R, 0.8); // sheet metal over the gaps
+  rbFill(c, [[6, -49], [13, -31], [56, -34.4], [50, -52]], T, lw); rbFill(c, [[-21, -65], [6, -49], [50, -52], [25, -67]], '#b3bab6', lw); // the roof: two slopes of tin
+  rbFill(c, [[22, -50], [34, -50.8], [39, -33], [27, -32]], R, 0.7); rbFill(c, [[0, -61], [12, -62.4], [25, -53.6], [13, -52.4]], '#8a5a33', 0.7); c.strokeStyle = TD; c.lineWidth = 0.7; c.beginPath(); for (let i = 1; i < 7; i++) { c.moveTo(6 + i * 6.3, -49 - i * 0.4); c.lineTo(13 + i * 6.1, -31 - i * 0.5); } c.stroke();
+  // the front: a gambrel gable of planks
+  rbFill(c, [[-52, 0], [10, 0], [10, -32], [6, -49], [-21, -65], [-48, -49], [-52, -32]], W, 1.1); planks(-52, 10, -1, -32, 13, WD); c.strokeStyle = WD; c.beginPath(); for (let i = -3; i <= 3; i++) { const x = -21 + i * 7.6; c.moveTo(x, -33); c.lineTo(x, -62 + Math.abs(i) * 4.4); } c.stroke();
+  rbFill(c, [[-55, -31], [-50, -50], [-21, -68], [8, -50], [13, -31], [9.6, -31], [5.4, -48], [-21, -64], [-47.4, -48], [-51.6, -31]], '#8d9592', 0.9); // the edge of the roof
+  rbFill(c, [[-50, -2], [-41, -2], [-41, -16], [-50, -15]], T, 0.8); rbFill(c, [[1, -14], [9, -14.6], [9, -28], [1, -27]], R, 0.8);
+  // the wide doorway: dark, hay and a workbench inside, both doors standing open
+  rbFill(c, [[-38, 0], [-4, 0], [-4, -29], [-38, -29]], hole, 1); rbFill(c, [[-20, 0], [-5, 0], [-5, -9], [-9, -13], [-17, -11.4]], RBC.strawD, 0.7); rbWheel(c, -29, -7, 6.6, '#a89a7c', 0, 9); c.fillStyle = '#4b3a2e'; c.fillRect(-37, -20, 32, 1.6);
+  const door = (x, d) => { rbFill(c, [[x, 0], [x + 12 * d, 4], [x + 12 * d, -25], [x, -29]], '#b07a4c', 0.9); c.strokeStyle = RBC.cream; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 1.4 * d, -1); c.lineTo(x + 10.8 * d, -23.6); c.moveTo(x + 1.4 * d, -27); c.lineTo(x + 10.8 * d, 2); c.stroke(); };
+  door(-38, -1); if (D < 2) door(-4, 1); else { rbFill(c, [[-2, 6], [20, 8], [24, 4], [2, 2]], '#b07a4c', 0.9); }
+  // the rust hand over the door
+  rbFill(c, [[-30.5, -32], [-11.5, -32], [-11.5, -50.5], [-30.5, -50.5]], RBC.cream, 0.9); rbMark(c, -22, -33.8, 14.4);
+  if (D) { // step 1: holes shot through it, planks gone
+    for (const P0 of [[[22, -58], [33, -60], [38, -54], [28, -52.6]], [[-49, -20], [-41, -22], [-42.4, -29], [-48, -30]], [[40, -16], [50, -18], [48, -28], [42, -27]], [[3, -3], [8, -4], [8, -11], [4, -12]]]) rbFill(c, P0, hole, 0.8);
+    c.strokeStyle = RBC.wood; c.lineWidth = 1.6; c.beginPath(); c.moveTo(25, -53.4); c.lineTo(31, -59.4); c.moveTo(-46, -20.6); c.lineTo(-44.4, -29); c.moveTo(45, -17); c.lineTo(45.4, -27); c.stroke();
+    rbFill(c, [[-56, 3], [-44, 5], [-43, 3], [-55, 1]], WD, 0.7); rbFill(c, [[30, 1], [44, -1], [45, 1], [31, 3]], T, 0.7);
+  }
+  if (D > 1) { // step 2: the roof broken in, the corner down, scorched
+    rbFill(c, [[6, -49], [-4, -56], [4, -62], [10, -55], [18, -64], [26, -56], [34, -61], [42, -52], [46, -44], [40, -36], [33, -41], [26, -33], [18, -40], [12, -33]], hole, 1);
+    c.strokeStyle = RBC.wood; c.lineWidth = 2; c.beginPath(); c.moveTo(4, -54); c.lineTo(20, -36); c.moveTo(16, -58); c.lineTo(30, -37); c.moveTo(29, -58); c.lineTo(40, -40); c.moveTo(0, -57); c.lineTo(44, -46); c.stroke();
+    rbFill(c, [[36, -6.6], [53, -5], [55, -20], [46, -30], [40, -18]], hole, 0.9); rbFill(c, [[38, 0], [58, 2], [60, -2], [41, -5]], WD, 0.8); c.fillStyle = '#3a2a20'; poly(c, [[-37, -30], [-31.4, -32], [-32, -44], [-36, -50], [-40, -40]]); c.fill(); poly(c, [[-10, -31], [-3, -31], [0, -44], [-6, -50], [-10.6, -42]]); c.fill();
+  }
+  // tractor parts outside
+  rbWheel(c, 27, -6, 8.4, '#d0ad68', 0.3, 11); rbFill(c, [[38, 4], [52, 4], [52, -5], [47, -7], [38, -6]], '#c75a40', 0.8); c.fillStyle = RBC.line; for (let i = 0; i < 4; i++) c.fillRect(40 + i * 2.2, -4, 1, 6); rbFill(c, [[-60, 3], [-50, 4], [-48, -3], [-52, 0], [-58, -1]], RBC.steel, 0.8);
+}
+DRAW_U.rbbarn = (c, T, u) => { c.save(); c.scale(-1 / US, 1 / US); m2BarnArt(c, u.rbD || 0); c.restore(); };
+RBL.rbbarn = [{}]; RB_BOX.rbbarn = [-52, -56, 104, 66]; RB_STEP.rbbarn = [8, 1]; UVIS.rbbarn = { h: 53, w: 44 };
+function m2BarnFall(c, e) { // it goes down within a second; the heap stays
+  const w = P(e.u, e.v), k = e.k; c.fillStyle = MARS.shadow; c.beginPath(); c.ellipse(w.x, w.y, 60, 9, 0, 0, 7); c.fill(); c.save(); c.translate(w.x, w.y);
+  if (k < 1) { c.save(); c.translate(Math.sin(k * 40) * 1.6 * (1 - k), 0); c.transform(1 + 0.12 * k, 0, 0.25 * k, 1 - 0.78 * k * k, 0, 0); m2BarnArt(c, 2); c.restore(); }
+  if (k > 0.55) {
+    rbFill(c, [[-54, 3], [-40, -8], [-16, -15], [6, -18], [30, -13], [52, -4], [58, 4], [20, 8], [-30, 8]], '#4a3526', 0.9);
+    for (const [x, y, a, l, h, col] of [[-30, -8, -0.3, 44, 4, '#9b6a44'], [14, -12, 0.25, 50, 4, '#7b5234'], [-8, -14, -0.75, 30, 3.4, '#8a5a33'], [34, -8, 0.5, 34, 3.4, '#9b6a44'], [-36, 1, 0.12, 34, 4, '#7b5234'], [4, -2, -0.1, 58, 4, '#a87a4a'], [24, -16, -1.1, 22, 3, '#8a5a33'], [-20, -16, 1.2, 20, 3, '#9b6a44']]) { c.save(); c.translate(x, y); c.rotate(a); rbFill(c, [[-l / 2, -h / 2], [l / 2, -h / 2], [l / 2, h / 2], [-l / 2, h / 2]], col, 0.9); c.restore(); }
+    rbFill(c, [[6, -16], [30, -19], [38, -9], [13, -5]], '#98a19f', 0.9); rbFill(c, [[-46, -4], [-26, -10], [-20, -2], [-40, 4]], '#a9713f', 0.9); rbFill(c, [[30, 2], [50, -3], [54, 3], [36, 7]], '#b3bab6', 0.9);
+    c.save(); c.translate(-4, 1); c.rotate(-0.2); rbFill(c, [[-9, 4], [9, 4], [9, -9], [-9, -9]], RBC.cream, 0.9); rbMark(c, -1, 2.6, 11); c.restore(); rbWheel(c, 27, 0, 8.4, '#d0ad68', 0.3, 11);
+  }
+  c.restore();
+}
+// The minimap: the farm's green, the drill and the barn
+function m2Mini(c, mx, h) { c.fillStyle = '#5e8a3c'; c.fillRect(mx(M2A.u0 + 14), 2, mx(UMAX) - mx(M2A.u0 + 14), h - 4); c.fillStyle = '#e6cda8'; c.fillRect(mx(M2A.u0 + 14), h / 2 - 1, mx(UMAX) - mx(M2A.u0 + 14), 2);
+  const d = mx(M2A.drill[0]); c.fillStyle = '#e4f1f4'; c.fillRect(d - 1, 3, 2, 7); c.fillStyle = RBC.line; c.fillRect(d - 2.5, 9, 5, 1.6);
+  const B = game && game.m2 && game.m2.barn; if (B) { const x = mx(B.u); c.fillStyle = RBC.line; c.fillRect(x - 3.5, 3.5, 7, 6); c.fillStyle = B.st ? '#7b5234' : '#ffb47e'; c.fillRect(x - 2.5, 4.5, 5, 4); } }

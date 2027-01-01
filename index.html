@@ -1179,7 +1179,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.38'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.39'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -7863,6 +7863,7 @@ function body6h(g, dt) {
         if ((A.tgt === B.id && UDEF[A.type].melee) || (B.tgt === A.id && UDEF[B.type].melee)) continue;
         if ((a.h8 || b.h8) && (a.h8 && b.h8 || (A.side === B.side && (A.moving || B.moving)))) continue; // v3.19 (b8a): a unit on the player's Hold never gives way; friends on the move slip past it
         if (g.m2 && A.side === 1 && B.side === 1 && (A.m2v || B.m2v) && A.m2r !== B.m2r) continue; // v3.38 (mission 2): a pack on its march walks through the rebels dug in at a field without a stop
+        if (g.m2 && A.side === 1 && B.side === 1 && (!A.m2h !== !B.m2h || A.type === 'rbbarn' || B.type === 'rbbarn')) continue; // v3.39 (mission 2): raids and the push walk through the home guard and past the barn
         if (A.qm === B.id || B.qm === A.id) continue; // a Queen and her own Mites swarm through each other // a melee unit stops at its target's edge: no push between them
         let min = a.r + b.r - BODY6.allow;
         if (A.side !== B.side) { const ma = UDEF[A.type].melee ? rwD(g, A.type).range * 0.8 : 1e9, mb = UDEF[B.type].melee ? rwD(g, B.type).range * 0.8 : 1e9; min = Math.min(min, ma, mb); } // a melee unit can always close to its reach on an enemy
@@ -11479,14 +11480,15 @@ function rbBottle(g, p) {
   const w = P(p.u, p.v, 0); g.fx.push({ k: 'rbglass', side: p.side, u: p.u, x: w.x, y: w.y, t: 0, life: 0.4 });
 }
 // A Tractor destroyed (kill()): its riders land beside it at the end of the same tick, as Riflemen with its order
-function rbJump(g, e) { (g.rbq || (g.rbq = [])).push({ s: e.side, u: e.u, v: e.v, f: e.face, po: e.po && (e.po.o === 'target' || e.po.o === 'attack') ? { ...e.po } : null }); }
+function rbJump(g, e) { (g.rbq || (g.rbq = [])).push({ s: e.side, u: e.u, v: e.v, f: e.face, po: e.po && (e.po.o === 'target' || e.po.o === 'attack') ? { ...e.po } : null, ...(e.type === 'rbpost' ? { h: 1 } : {}) }); } // h: v3.39 (mission 2): the crew of a watch post stays with the farm
 function rbLand(g) {
   const Q = g.rbq; g.rbq = undefined;
   if (g.over) return;
   for (const q of Q) for (let i = 0; i < RBR.n; i++) {
     const e = spawnUnit(g, q.s, 'rbrifle', clamp(q.u - q.f * (4 + i * 14), 0, L), q.v + (i ? 14 : -14));
     e.face = q.f; e.cd = 0.5 + i * 0.4;
-    if (q.po) { e.po = { ...q.po }; e.holdU = undefined; e.holdV = undefined; }
+    if (q.h && g.m2) m2Stay(g, e);
+    else if (q.po) { e.po = { ...q.po }; e.holdU = undefined; e.holdV = undefined; }
   }
 }
 /* ---------- Batch 8a (v3.19, docs/MAPS.md "8a", docs/CONTROLS.md): StarCraft-style controls, better fog, open-map AI fixes ----------
@@ -13540,14 +13542,20 @@ function rangeRead(g) { // the readout: damage dealt (HP and shields), kills (un
    waiting in the farm by type; m2Count = the pool + everyone on the field, never a running counter.
    The course: three fields (F), all garrisons in place from the start behind their sandbags; raids (R) from M2.raid.first on, each bigger, going for
    the base and for a field of his in turn; a fallen field brings the next one sooner and bigger. Then the push (push = its time): at M2.push.left
-   people, once he has held all three fields for M2.push.hold s, or at M2.push.at: everyone who is left comes, nobody stays behind.
+   people who can join it (m2Join), once he has held all three fields for M2.push.hold s, at M2.push.at, or when the barn is hit: everyone in the
+   fields and the farm comes. v3.39: the home guard (m2h: its place m2s, M2.home) and the crews of the watch posts never do: they stay with the
+   farm, the drill and the barn (rbbarn, m.barn), fight whoever comes near or shoots at them and walk back (m2Home).
    A raid and the push walk as a formation (m2Form): Tractors in front, trucks on the sides, people behind. They come out at the farm's edge row by
    row (q: who, when, where) and go at one pace, the slowest one's (u.m2v), with one far order each, until the fight starts (m2March, free).
-   won = the time the last one died; cap = the time the well was capped. */
+   won = the time the last one had died and the barn was down; cap = the time the drill was capped. */
 const M2 = {
   res: { c: 500 }, marines: 8, build: ['refinery', 'reactor', 'habitat', 'barracks', 'turret', 'factory'], train: ['rifle', 'heavy', 'tank'],
-  people: { rbhand: 1, rbrifle: 1, rbflame: 1, rbtruck: 2, rbtractor: 3, rbpost: 2 },
-  pool: { rbhand: 70, rbrifle: 56, rbflame: 18, rbtruck: 13, rbtractor: 10 }, // 200 people
+  v: 3, // the saved battle's version: an older one is not continued (m2Start)
+  people: { rbhand: 1, rbrifle: 1, rbflame: 1, rbtruck: 2, rbtractor: 3, rbpost: 2, rbbarn: 0 },
+  pool: { rbhand: 70, rbrifle: 60, rbflame: 18, rbtruck: 13, rbtractor: 10 }, spare: 4, // 204 people: spare, the Riflemen who walk in the push since the crews of the posts stay up (v3.39); no raid takes them
+  // the home guard, not from the pool: 14 Riflemen, 12 Farmhands, 4 Bottle Throwers; half before the barn, half at the drill's foot ([u, v] the first one's place); r: how far from their place they fight
+  home: { n: { rbrifle: 14, rbflame: 4, rbhand: 12 }, at: [[1352, -94], [1556, -94]], row: 5, du: 25, dv: 27, r: 260 },
+  barn: [1624, -138],
   max: 110, // at most about this many on the field before the push
   // a field: its garrison [Farmhands, Riflemen, Bottle Throwers], how many stand side by side, half the wall's length: 14, 20 and 25 people
   gar: { west: [6, 6, 2], centre: [8, 9, 3], east: [10, 11, 4] }, row: { west: 4, centre: 5, east: 5 }, wall: { west: 84, centre: 98, east: 104 },
@@ -13564,6 +13572,10 @@ const M2T = ['rbhand', 'rbrifle', 'rbflame', 'rbtruck', 'rbtractor'];
 UDEF.rbpost = { name: 'Watch post', desc: 'A tower of scrap with two Riflemen on top. They see and shoot further from up there.', fac: 'mission2', tier: 1, cost: { c: 60, e: 0 }, pop: 0, hp: 300, dmg: 0, cd: 1, range: 0, speed: 0, hitsAir: false, armor: 'building', time: 0, h: 52, noTrain: true, noCap: true, rb: 'post' };
 Object.assign(PLURAL, { rbpost: 'Watch posts' }); SIGHT.rbpost = 240; GROUP_OF.rbpost = 'inf'; BODY6H.rbpost = 'large'; MUZ.rbpost = [0, 40];
 
+// The barn (v3.39): the one building he must destroy; built like a watch post, unarmed, nobody in it. Ten mixed units need about 20 s
+UDEF.rbbarn = { name: 'The barn', desc: 'The rebels\' command post, a farm barn of wood and sheet metal. It has no weapon. Destroy it, and every rebel, to win.', fac: 'mission2', tier: 1, cost: { c: 300, e: 0 }, pop: 0, hp: 2000, dmg: 0, cd: 1, range: 0, speed: 0, hitsAir: false, armor: 'building', time: 0, h: 50, noTrain: true, noCap: true, rb: 'barn' };
+PLURAL.rbbarn = 'Barns'; SIGHT.rbbarn = 200; GROUP_OF.rbbarn = 'arm'; BODY6H.rbbarn = 'huge'; MUZ.rbbarn = [0, 30];
+
 function m2Game(seed) {
   const g = newGame('normal', { map: 'classic', seed, factions: ['lastfist', 'lastfist'], countdown: 0 });
   g.noStorm = true; delete g.x7b;
@@ -13573,7 +13585,7 @@ function m2Game(seed) {
   A.res.c = M2.res.c;
   const b = mkBuilding(g, 0, 'barracks', 4); b.built = true; b.progress = 1; b.hp = b.maxHp;
   for (let i = 0; i < M2.marines; i++) { const at = [400 + (i % 4) * 26, i < 4 ? -14 : 14], e = spawnUnit(g, 0, 'rifle', at[0], at[1]); ctlStay(g, e, at[0], at[1]); }
-  const m = g.m2 = { v: 2, pool: { ...M2.pool }, F: [], R: [], q: [], posts: [], next: M2.raid.first, raids: 0, up: 0, tf: 0, h3: 0, push: 0, won: 0, cap: 0, said: {} };
+  const m = g.m2 = { v: M2.v, pool: { ...M2.pool }, F: [], R: [], q: [], posts: [], next: M2.raid.first, raids: 0, up: 0, tf: 0, h3: 0, push: 0, won: 0, cap: 0, said: {} };
   for (const n of g.nodes) {
     const k = id7(n), G = M2.gar[k]; if (!G) continue;
     const F = { n: n.id, k, u: n.u, v: n.v, bu: n.u - M2.bag.at, bh: M2.wall[k], n0: G[0] + G[1] + G[2], fell: 0 };
@@ -13581,6 +13593,9 @@ function m2Game(seed) {
     [...Array(G[1]).fill('rbrifle'), ...Array(G[2]).fill('rbflame'), ...Array(G[0]).fill('rbhand')].forEach((t, i) => m2Post(g, F, t, i));
   }
   M2.post.forEach(([u, v], i) => { m.pool.rbrifle -= 2; const e = spawnUnit(g, 1, 'rbpost', u, v); e.u = u; e.v = v; e.face = -1; e.m2p = i; ctlHold(e, u, v); m.posts.push({ id: e.id, u, v, st: 0 }); });
+  { const e = spawnUnit(g, 1, 'rbbarn', ...M2.barn); [e.u, e.v] = M2.barn; e.face = -1; ctlHold(e, e.u, e.v); m.barn = { id: e.id, u: e.u, v: e.v, st: 0 }; }
+  { const H = M2.home, list = []; for (const t in H.n) for (let i = 0; i < H.n[t]; i++) list.push(t);
+    list.forEach((t, i) => { const [u, v] = H.at[i % 2], j = i >> 1, R = Math.floor(j / H.row); m2Stay(g, spawnUnit(g, 1, t, u + (j % H.row) * H.du + (R % 2) * H.du / 2, v + R * H.dv)); }); }
   for (const f of g.fog) f.ghosts = {};
   updateVision(g);
   return g;
@@ -13588,12 +13603,7 @@ function m2Game(seed) {
 function m2NoBase(g) { const B = g.sides[1]; B.hq.u = RANGE.away; B.hq.v = 0; B.hq.shielded = false; B.aiT = 1e9; B.slots.fill(null); }
 // After a load: the rebels' side has no HQ in the save (hq: the fresh game's)
 function m2Load(g, o, hq) {
-  const m = g.m2 = o.m2;
-  if (m.v < 2) { // v3.38: a battle saved before the three fields: its seven fields and their garrisons stand as they are
-    for (const F of m.F) F.n0 = Math.max(1, g.ents.filter(e => e.m2f === F.n && e.hp > 0).length);
-    Object.assign(m, { v: 2, q: [], up: 0, tf: 0, h3: 0 }); for (const R of m.R) R.sp = R.sp || 30;
-    if (m.push) { m.R.push({ id: 1, u: M2.raid.home, v: 0, free: 1, sp: 30 }); m2Wave(g, 1, (m.out || []).slice()); delete m.out; delete m.P; }
-  }
+  g.m2 = o.m2;
   g.noStorm = true; delete g.x7b; g.sides[1].hq = hq; m2NoBase(g); }
 
 const m2People = t => M2.people[t] || 0;
@@ -13605,6 +13615,13 @@ function m2Count(g) {
   return n;
 }
 const m2Field = g => { let n = 0; for (const e of g.ents) if (e.side === 1 && e.kind === 'u' && e.hp > 0) n += m2People(e.type); return n; };
+// Those who can join the push: everyone but the home guard and the crews of the watch posts
+function m2Join(g) {
+  let n = m2Count(g);
+  for (const e of g.ents) if (e.side === 1 && e.kind === 'u' && e.hp > 0 && (e.m2h || e.type === 'rbpost')) n -= m2People(e.type);
+  for (const q of g.rbq || []) if (q.h) n -= RBR.n;
+  return n;
+}
 // One person (or machine) out of the farm: of type t, or whoever is left on foot. null: nobody is left
 function m2Take(m, t) {
   if (m.pool[t] > 0) { m.pool[t]--; return t; }
@@ -13623,6 +13640,17 @@ function m2Post(g, F, t, i) {
   const k = m2Take(g.m2, t); if (!k) return;
   const [u, v] = m2Spot(F, i), e = spawnUnit(g, 1, k, u, v);
   e.m2f = F.n; e.m2s = [u, v]; e.face = -1; ctlStay(g, e, u, v);
+}
+// The home guard: e's place is where it stands now (rbLand too: the two off a fallen watch post)
+function m2Stay(g, e) { e.m2h = 1; e.m2s = [e.u, e.v]; e.face = -1; ctlStay(g, e, e.u, e.v); }
+function m2Home(g, e) {
+  const [hu, hv] = e.m2s, R = M2.home.r, far = Math.hypot(e.u - hu, e.v - hv), d = UDEF[e.type]; let T = null, bd = 1e9;
+  for (const f of g.ents) { if (f.side !== 0 || f.hp <= 0 || f.shielded || f.gone || !rangeHurts(d, f) || Math.hypot(f.u - hu, f.v - hv) > R) continue; const k = Math.hypot(f.u - e.u, f.v - e.v); if (k < bd) { bd = k; T = f; } }
+  if (!T && g.t - e.lastHurt < 1.5 && !(e.m2o > g.t)) { // shot from further off: at the shooter, as far as it may go; no one in reach there: back home, out of the fire
+    if (far > R - 24) { if (!e.tgt) e.m2o = g.t + 6; } else T = m2Prey(g, e);
+  }
+  if (T) { const k = Math.min(1, R / (Math.hypot(T.u - hu, T.v - hv) || 1)); m2Go(e, hu + (T.u - hu) * k, clamp(hv + (T.v - hv) * k, -LANE_V, LANE_V)); }
+  else if (far > 16 && (!e.tgt || e.m2o > g.t)) m2Go(e, hu, hv);
 }
 // A formation: [type, how far behind the front, its depth across the lane]. deep: at least this far from the front to the last row
 function m2Form(list, deep = 0) {
@@ -13647,7 +13675,7 @@ const m2Make = (b, type) => M2.train.includes(type) && b.kind === 'b' && b.type 
 const M2NO = { ok: false, msg: 'Not in this battle' };
 // Behind the sandbags of any field, hit by a gun
 function m2Cover(g, e, weapon) {
-  if (e.side !== 1 || e.kind !== 'u' || e.type === 'rbpost' || noCover(weapon)) return false;
+  if (e.side !== 1 || e.kind !== 'u' || e.type === 'rbpost' || e.type === 'rbbarn' || noCover(weapon)) return false;
   for (const F of g.m2.F) { const a = e.u - F.bu; if (a > -6 && a <= M2.bag.deep && Math.abs(e.v - F.v) <= F.bh + 8) return true; }
   return false;
 }
@@ -13669,18 +13697,21 @@ function m2March(g, us, R) {
   }
   for (const e of us) { e.m2v = undefined; e.m2w = 1; const T = m2Prey(g, e); if (T) m2Go(e, T.u, Math.abs(T.u - e.u) > 170 ? clamp(e.v, -LANE_V, LANE_V) : T.v); }
 }
+const m2Barn = g => { const e = g.m2.barn.st ? null : ctlEnt(g, g.m2.barn.id); return e ? e.hp : 0; };
+const m2Left = g => m2Count(g) || (g.m2.barn.st ? 0 : 'Barn'); // the counter: what is left to do
 function m2Step(g) {
   const m = g.m2; if (m.won) return;
   for (const p of m.posts) { if (p.st) continue; const e = ctlEnt(g, p.id); if (!e || e.hp <= 0) { p.st = 1; continue; } e.u = p.u; e.v = p.v; e.moving = false; }
+  const B = m.barn, Be = B.st ? null : ctlEnt(g, B.id); if (!B.st) { if (!Be || Be.hp <= 0) { B.st = 1; B.t = g.t; } else { Be.u = B.u; Be.v = B.v; Be.moving = false; } }
   m.k = (m.k | 0) + 1; if (m.k % 20 !== 1) return; // three times a second
-  const us = g.ents.filter(e => e.side === 1 && e.kind === 'u' && e.hp > 0 && e.type !== 'rbpost'), left = m2Count(g);
+  const reb = g.ents.filter(e => e.side === 1 && e.kind === 'u' && e.hp > 0), us = reb.filter(e => e.type !== 'rbpost' && e.type !== 'rbbarn' && !e.m2h), left = m2Count(g);
   m.left = left;
-  if (!left) { m.won = g.t; return; }
+  for (const e of reb) if (e.m2h) m2Home(g, e);
+  if (!left && B.st) { m.won = g.t; return; }
   if (m.F.every(F => g.nodes[F.n].owner === 0)) { if (!m.h3) m.h3 = g.t; } else m.h3 = 0;
-  if (!m.push && (left <= M2.push.left || g.t >= M2.push.at || (m.h3 && g.t - m.h3 >= M2.push.hold))) { // the pipe rings: everyone
+  if (!m.push && (m2Join(g) <= M2.push.left || B.st || Be.hp < Be.maxHp || g.t >= M2.push.at || (m.h3 && g.t - m.h3 >= M2.push.hold))) { // the pipe rings: everyone
     m.push = g.t; ev(g, { type: 'm2push' }); m.q = [];
     for (const R of m.R) { R.u = M2.raid.home; R.v = 0; for (const e of us) if (e.m2r === R.id) e.m2w = undefined; } // a raid still out goes on, to the base
-    for (const p of m.posts) if (!p.st) { const e = ctlEnt(g, p.id); p.st = 2; if (!e) continue; e.hp = 0; e.dead = true; for (let i = 0; i < 2; i++) us.push(spawnUnit(g, 1, 'rbrifle', p.u + 10, p.v + (i ? 10 : -10))); } // they climb down; the post stands empty
     for (const e of us) if (!e.m2r) { if (e.m2x) { e.po = null; ctlHere(g, e); } e.m2f = undefined; e.m2x = undefined; } // those on the field wait for the wave and walk with it
     const list = []; for (const t of M2T) for (let i = 0; i < m.pool[t]; i++) list.push(t);
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(simRnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
@@ -13707,7 +13738,7 @@ function m2Step(g) {
     } else if (e.m2f === undefined && !e.m2r) { let best = null, bd = 260; for (const r of m.R) for (const x of us) if (x.m2r === r.id) { const k = Math.abs(x.u - e.u); if (k < bd) { bd = k; best = r; } } if (best) e.m2r = best.id; else e.m2x = 1; } // jumped off a Tractor: with the raid, else home
     // the raids
     if (g.t >= m.next) {
-      const S = M2.raid.list[Math.min(m.raids + m.up, M2.raid.list.length - 1)], room = M2.max - m2Field(g), have = { ...m.pool };
+      const S = M2.raid.list[Math.min(m.raids + m.up, M2.raid.list.length - 1)], room = M2.max - m2Field(g) + reb.filter(e => e.m2h).length, have = { ...m.pool }; have.rbrifle -= M2.spare;
       let list = []; M2T.forEach((t, i) => { for (let j = 0; j < S[i]; j++) if (have[t]-- > 0) list.push(t); else if (have.rbhand-- > 0) list.push('rbhand'); });
       while (list.reduce((a, t) => a + m2People(t), 0) > room && list.length) list.shift();
       if (list.length < 5) m.next = g.t + 5;
@@ -19701,6 +19732,7 @@ DRAW_U.rbtractor = (c, T, u) => {
 const RB_STEP = { rbhand: [9, 6], rbrifle: [8, 6], rbflame: [8.5, 6], rbtruck: [8, 6], rbtractor: [2.4, 24] };
 function rbPose(u) {
   const box = RB_BOX[u.type]; if (!box) return null;
+  if (u.type === 'rbbarn') { const D = m2BarnStep(u); return { key: 'rbbarn.' + D, box, u: { rbD: D } }; } // v3.39: mission 2's barn
   const rc = u.recoil > 0.02 ? Math.ceil(u.recoil * 4) / 4 : 0, L = rbLook(u), A = u.rbA || 1, cd = u.cd || 0;
   const B = u.type === 'rbrifle' ? (cd > 0.55 && cd < 1.45 ? 1 : 0) : u.type === 'rbflame' ? (cd > 1 && !rc ? 1 : 0) : 0;
   let q = 0, anim = 0;
@@ -20361,17 +20393,21 @@ function farmOld(c) {
 /* ---------- Campaign mission 2's field (v3.36): the farm where Classic's right-hand base would stand ----------
    Scenery only, after the last picture of "They're Here": a low green field with rows of plants, the gray pump house with the rust hand, the
    dark water tower, white and gray houses with round trees, tents and pickups. Everything that never moves is drawn once into one image
-   (m2Ground); the sprinklers turn, and stop row by row once the well is capped (g.m2.cap). The nodes are tomato plots with a hand pump.
+   (m2Ground). v3.39: the ice drill (m2DrillArt, its string and steam live in m2DrillLive), scenery only; the barn (DRAW_U.rbbarn, a unit that
+   never moves) and its heap. Once the drill is capped (g.m2.cap) its string slows, the steam dies and the five rows run dry one by one, one
+   small sprinkler each. The nodes are tomato plots with a standpipe.
    Flat crisp shapes, no glow. Only a game with g.m2 draws any of it. */
 const M2A = {
   u0: 1176, y0: -152, w: 1050, h: 330, // the farm's image, in world units
-  pump: [1462, -150], // the pump house (its front's middle): where "Cap the well" sits
-  // the sprinklers: [u, v], row by row; a row stops M2A.each s after the one before
-  rows: [[[1268, -140], [1368, -146], [1560, -146], [1660, -146]], [[1236, -92], [1420, -96], [1610, -94]], [[1300, 92], [1480, 96], [1660, 92]], [[1250, 140], [1390, 146], [1540, 144], [1690, 146]], [[1320, 196], [1470, 200], [1620, 198]]],
-  each: 1.1, last: 1.4, // 5 rows: silent after about 6 s
-  img: null, k: 0, plot: {},
+  pump: [1462, -150], // the pump house (its front's middle)
+  drill: [1400, -150], top: 92, // the drill's foot, and how high it stands: "Cap the drill" sits above it
+  // the sprinklers: [u, v], one a row; a row stops M2A.each s after the one before
+  rows: [[1282, -122], [1524, -112], [1318, 120], [1566, 152], [1420, 200]],
+  slow: 2.2, steam: 3.2, wait: 3.2, each: 1.1, last: 1.4, // the cap: the string stands after slow s, the steam is gone after steam s, then the rows: silent after about 9 s
+  img: null, dr: null, k: 0, plot: {},
 };
-const m2Dry = (g, r) => g.m2.cap ? clamp((g.t - g.m2.cap - r * M2A.each) / M2A.last, 0, 1) : 0; // how far row r has run dry
+const m2Dry = (g, r) => g.m2.cap ? clamp((g.t - g.m2.cap - M2A.wait - r * M2A.each) / M2A.last, 0, 1) : 0; // how far row r has run dry
+const m2Spin = g => g.m2.cap ? clamp(1 - (g.t - g.m2.cap) / M2A.slow, 0, 1) : 1; // how fast the drill still turns
 const m2Clear = g => !!g.m2 && (g.m2.won > 0 || (typeof M2V !== 'undefined' && M2V.intro > 0)); // no fog in the opening view and once it is over
 function m2House(c, x, y, w, h, wall, side, roof, door = 1) { // a flat-roofed box, a little of its left side showing
   const d = w * 0.22;
@@ -20408,12 +20444,12 @@ function m2FarmArt(c) { // in world units (x = u, y = v * DY)
   // rows of plants, far and near
   for (const y of [-112, -104, -60, 58, 66, 78, 88, 104, 112]) {
     const s = 3.2 + (y + 120) / 240 * 2.4; c.fillStyle = '#6b4a2c';
-    for (let x = X0 + 40; x < X1; x += 300) { const a = Math.max(x, X0 + 44 + Math.abs(y) * 1.1), b = Math.min(x + 268, X1); if (b > a + 20) c.fillRect(a, y - 1, b - a, 2.6); }
-    for (let x = X0 + 48 + Math.abs(y) * 1.1; x < X1; x += s * 2.5) { if ((x - X0 - 40) % 300 > 264 || (y < -50 && Math.abs(x - M2A.pump[0]) < 62)) continue; m2Tuft(c, x, y + 1, s, R() < 0.5 ? '#3f6a31' : '#4b7a38'); if (y > 0 && R() < 0.3) { c.fillStyle = '#e0452b'; c.fillRect(x - 1, y - s * 0.9, 2, 2); } }
+    for (let x = X0 + 40; x < X1; x += 300) { const a = Math.max(x, X0 + 44 + Math.abs(y) * 1.1), b = Math.min(x + 268, X1); if (b > a + 20) { c.fillStyle = '#6b4a2c'; c.fillRect(a, y - 1, b - a, 2.6); c.fillStyle = '#2f3a40'; c.fillRect(a, y + 1.9, b - a, 1.1); c.fillStyle = '#9fc4d2'; for (let x = a + 5; x < b; x += 15) c.fillRect(x, y + 2.8, 1.1, 1.6); } } // the thin drip pipe along the row
+    for (let x = X0 + 48 + Math.abs(y) * 1.1; x < X1; x += s * 2.5) { if ((x - X0 - 40) % 300 > 264 || (y < -50 && x > 1352 && x < 1524)) continue; m2Tuft(c, x, y + 1, s, R() < 0.5 ? '#3f6a31' : '#4b7a38'); if (y > 0 && R() < 0.3) { c.fillStyle = '#e0452b'; c.fillRect(x - 1, y - s * 0.9, 2, 2); } }
   }
   // the houses and trees, behind the lane, to the right
-  for (const [x, y, w, h, a, b] of [[1610, -92, 44, 20, '#e9e3d6', '#b9b2a4'], [1672, -97, 36, 17, '#a9adab', '#80847f'], [1736, -90, 52, 23, '#efe9dc', '#bfb8a9'], [1812, -95, 40, 18, '#e4ddcf', '#b3ac9d'], [1880, -88, 50, 22, '#a4a8a6', '#7c807c'], [1960, -92, 44, 20, '#e9e3d6', '#b9b2a4'], [1770, -70, 40, 21, '#a9adab', '#80847f'], [1690, -71, 44, 22, '#efe9dc', '#bfb8a9']]) m2House(c, x, y, w, h, a, b, '#cfc8b8');
-  for (const [x, y, s] of [[1582, -84, 9], [1645, -80, 10], [1716, -76, 11], [1790, -98, 8], [1838, -76, 11], [1910, -82, 10], [1396, -103, 7], [1352, -104, 7], [1738, -62, 10]]) m2Tree(c, x, y, s);
+  for (const [x, y, w, h, a, b] of [[1292, -80, 40, 18, '#e9e3d6', '#b9b2a4'], [1338, -83, 32, 15, '#a9adab', '#80847f'], [1736, -90, 52, 23, '#efe9dc', '#bfb8a9'], [1812, -95, 40, 18, '#e4ddcf', '#b3ac9d'], [1880, -88, 50, 22, '#a4a8a6', '#7c807c'], [1960, -92, 44, 20, '#e9e3d6', '#b9b2a4'], [1770, -70, 40, 21, '#a9adab', '#80847f']]) m2House(c, x, y, w, h, a, b, '#cfc8b8');
+  for (const [x, y, s] of [[1716, -76, 11], [1790, -98, 8], [1838, -76, 11], [1910, -82, 10], [1262, -72, 8], [1363, -86, 8], [1738, -62, 10]]) m2Tree(c, x, y, s);
   // the water tower: a dark drum on four legs with braces
   { const x = 1540, y = -76; c.fillStyle = 'rgba(30,20,10,0.4)'; c.beginPath(); c.ellipse(x, y, 24, 5, 0, 0, 7); c.fill(); c.strokeStyle = '#2c2a2b'; c.lineWidth = 2.6; c.beginPath(); for (const k of [-15, -6, 6, 15]) { c.moveTo(x + k, y); c.lineTo(x + k * 0.62, y - 46); } c.moveTo(x - 14, y - 12); c.lineTo(x + 11, y - 34); c.moveTo(x + 14, y - 12); c.lineTo(x - 11, y - 34); c.stroke();
     rbFill(c, [[x - 15, y - 44], [x + 15, y - 44], [x + 15, y - 68], [x - 15, y - 68]], '#3d3a3b', 1); c.fillStyle = '#575254'; c.fillRect(x - 15, y - 62, 30, 3); c.fillRect(x - 15, y - 50, 30, 2); rbFill(c, [[x - 17, y - 68], [x + 17, y - 68], [x, y - 79]], '#2c2a2b', 1); }
@@ -20421,30 +20457,77 @@ function m2FarmArt(c) { // in world units (x = u, y = v * DY)
   { const [x, v] = M2A.pump, y = v * DY; c.strokeStyle = '#4b4a46'; c.lineWidth = 5; c.beginPath(); c.moveTo(x + 20, y - 5); c.lineTo(x + 52, y - 5); c.lineTo(x + 52, y + 12); c.stroke(); c.strokeStyle = '#8f928b'; c.lineWidth = 2.6; c.stroke();
     m2House(c, x, y, 54, 32, '#8f9390', '#6a6d6a', '#a9ada8', 0); c.fillStyle = '#3f4a52'; c.fillRect(x + 8, y - 19, 11, 19); rbMark(c, x - 12, y - 7, 17); rbFill(c, [[x - 20, y - 32], [x - 20, y - 46], [x - 14, y - 46], [x - 14, y - 32]], RBC.steelD, 0.8); rbFill(c, [[x + 4, y - 32], [x + 4, y - 38], [x + 20, y - 38], [x + 20, y - 32]], RBC.steel, 0.8); }
   // tents, crates and pickups
-  m2Tent(c, 1330, -74, 15, '#d8c49a', '#b39c70'); m2Tent(c, 1364, -71, 13, '#c9b78d', '#a18d64'); m2Tent(c, 1600, -62, 15, '#d8c49a', '#b39c70'); m2Tent(c, 1420, 128, 17, '#d8c49a', '#b39c70'); m2Tent(c, 1462, 132, 15, '#c2b88e', '#978d66'); m2Tent(c, 1756, 126, 17, '#d8c49a', '#b39c70');
-  m2Pickup(c, 1290, -72, '#5b86ad'); m2Pickup(c, 1650, -60, '#d98a3a', -1); m2Pickup(c, 1560, 130, '#d98a3a'); m2Pickup(c, 1316, 126, '#6d9a5a', -1); m2Pickup(c, 1840, -58, '#5b86ad');
-  for (const [x, y] of [[1404, -66], [1414, -65], [1409, -73], [1506, 130], [1517, 131]]) rbFill(c, [[x - 5, y], [x + 5, y], [x + 5, y - 8], [x - 5, y - 8]], '#a87a4a', 0.7);
+  m2Tent(c, 1322, -66, 13, '#c9b78d', '#a18d64'); m2Tent(c, 1420, 128, 17, '#d8c49a', '#b39c70'); m2Tent(c, 1462, 132, 15, '#c2b88e', '#978d66'); m2Tent(c, 1756, 126, 17, '#d8c49a', '#b39c70');
+  m2Pickup(c, 1274, -62, '#5b86ad'); m2Pickup(c, 1560, 130, '#d98a3a'); m2Pickup(c, 1316, 126, '#6d9a5a', -1); m2Pickup(c, 1840, -58, '#5b86ad');
+  for (const [x, y] of [[1502, -66], [1512, -65], [1507, -73], [1506, 130], [1517, 131]]) rbFill(c, [[x - 5, y], [x + 5, y], [x + 5, y - 8], [x - 5, y - 8]], '#a87a4a', 0.7);
 }
 function m2Ground(c, g, time) { // under everything on the field
   const k = clamp(Math.ceil(V.dpr * V.S0 * 2) / 2, 1, 2);
   if (!M2A.img || M2A.k !== k) { M2A.k = k; const im = M2A.img = document.createElement('canvas'); im.width = M2A.w * k; im.height = M2A.h * k; const q = im.getContext('2d'); q.setTransform(k, 0, 0, k, -M2A.u0 * k, -M2A.y0 * k); m2FarmArt(q); }
   c.drawImage(M2A.img, M2A.u0, M2A.y0, M2A.w, M2A.h);
+  const x = M2A.drill[0], y = M2A.drill[1] * DY;
+  if (!M2A.dr || M2A.dk !== k) { M2A.dk = k; const im = M2A.dr = document.createElement('canvas'); im.width = 110 * k; im.height = 120 * k; const q = im.getContext('2d'); q.setTransform(k, 0, 0, k, 60 * k, 104 * k); m2DrillArt(q); }
+  c.drawImage(M2A.dr, x - 60, y - 104, 110, 120); c.save(); c.translate(x, y); m2DrillLive(c, g, time); c.restore();
 }
-function m2Spray(c, g, time) { // the turning jets: two arcs a head, white-blue, each with a few drops
+// The ice drill: a homemade derrick of scrap steel and pipe, its foot at (0, 0), taller than the water tower
+function m2DrillArt(c) {
+  const bar = (x0, y0, x1, y1, w, col) => { c.lineCap = 'butt'; c.strokeStyle = RBC.line; c.lineWidth = w + 1.6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+  const X = y => 20 + y * 0.17; // half the tower's width at height y (up is -y)
+  c.fillStyle = 'rgba(30,20,10,0.4)'; c.beginPath(); c.ellipse(-2, 1, 40, 7, 0, 0, 7); c.fill();
+  c.fillStyle = '#6e4a34'; marsPatch(c, 4, 2, 26, 5, mulberry(3)); // the mud round the hole
+  // the pipe to the pump house
+  c.strokeStyle = '#4b4a46'; c.lineWidth = 5; c.beginPath(); c.moveTo(4, -6); c.lineTo(30, -6); c.stroke(); c.strokeStyle = '#8f928b'; c.lineWidth = 2.6; c.stroke(); for (const x of [14, 25]) rbFill(c, [[x - 1.4, -9.4], [x + 1.4, -9.4], [x + 1.4, -2.6], [x - 1.4, -2.6]], RBC.steelD, 0.6);
+  // far legs, then the braces, then the near legs: no two alike
+  bar(-13, -5, -4, -84, 2.2, '#6d5a49'); bar(13, -5, 4, -84, 2.2, '#5d605c');
+  const lv = [-14, -32, -48, -63, -76], col = ['#b06a3c', RBC.steelD, '#a5793f', RBC.steel];
+  for (let i = 0; i < 4; i++) { const a = X(lv[i]), b = X(lv[i + 1]); bar(-a, lv[i], b, lv[i + 1], 1.3, col[i]); bar(a, lv[i], -b, lv[i + 1], 1.3, col[(i + 2) % 4]); bar(-b - 0.6, lv[i + 1], b + 0.6, lv[i + 1], 1.7, col[(i + 1) % 4]); }
+  bar(-20, 0, -5, -86, 3, RBC.steel); bar(20, 0, 5, -86, 3, '#a5673c');
+  bar(-17.4, -15, -14.4, -32, 3.4, '#a5793f'); bar(12.4, -43.5, 9.8, -58, 3.4, RBC.steel); // splints on the legs
+  // the crown: a plank platform and the wheel the cable runs over
+  rbFill(c, [[-9, -84], [9, -84], [9, -87], [-9, -87]], RBC.wood, 0.8); rbDisc(c, 0, -89, 3.2, RBC.steelD, 0.9); rbDisc(c, 0, -89, 1.1, RBC.line, 0);
+  // the drill floor
+  rbFill(c, [[-21, -12], [21, -12], [21, -15.4], [-21, -15.4]], '#9c7146', 0.9); c.fillStyle = RBC.line; for (const x of [-13, -4, 6, 14]) c.fillRect(x, -15, 0.8, 2.8);
+  // the casing under it, frost on its lower half and on the near feet
+  rbFill(c, [[-4.4, 0], [4.4, 0], [4.4, -12], [-4.4, -12]], RBC.steelD, 0.8);
+  c.fillStyle = '#dcebee'; poly(c, [[-4, 0], [4, 0], [4, -6.4], [2.2, -8.2], [1, -5.8], [-0.8, -9.2], [-2.4, -6.4], [-4, -7.6]]); c.fill(); poly(c, [[-21.4, 0], [-18, 0], [-17, -5], [-18.4, -4], [-19.8, -7]]); c.fill(); poly(c, [[21.4, 0], [18, 0], [17.4, -4.4], [18.8, -3.6], [19.8, -6]]); c.fill(); poly(c, [[6, -8], [13, -8], [12, -5.6], [9.6, -6.8], [7.6, -5.2]]); c.fill();
+  c.fillStyle = '#b4d0d8'; c.fillRect(-4, -2, 8, 2);
+  // the heater: an old drum on bricks, patched, with its chimney and a hose to the hole
+  c.strokeStyle = '#2b2724'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-27, -8); c.quadraticCurveTo(-16, -2, -4, -8); c.stroke();
+  rbFill(c, [[-46, 1], [-28, 1], [-28, -2], [-46, -2]], '#7d4a34', 0.7); rbFill(c, [[-46, -2], [-28, -2], [-28, -22], [-46, -22]], '#8b5a3c', 1); rbFill(c, [[-43, -6], [-35, -6.6], [-35, -14], [-43, -13.4]], RBC.steel, 0.7); rbFill(c, [[-34, -12], [-29, -12], [-29, -19], [-34, -19]], '#a5793f', 0.7); c.fillStyle = '#5d3a26'; c.fillRect(-45.4, -18, 16.8, 1.3); c.fillRect(-45.4, -4.6, 16.8, 1.3);
+  rbFill(c, [[-41, -22], [-36.4, -22], [-36.4, -35], [-41, -35]], RBC.steelD, 0.8); rbFill(c, [[-42.4, -35], [-35, -35], [-35, -37.4], [-42.4, -37.4]], RBC.steelD, 0.7);
+  // the rebels' hand on a sheet of tin, wired to the near side
+  rbFill(c, [[-9.8, -33.6], [9.4, -34.4], [9.8, -51], [-9.4, -50.4]], RBC.cream, 0.9); rbMark(c, -0.6, -35.6, 12.6); c.fillStyle = RBC.line; for (const [x, y] of [[-8.6, -35.6], [7.6, -36.2], [-8.2, -49.4], [7.8, -49.8]]) c.fillRect(x, y, 1.2, 1.2);
+  // dirty ice at its foot
+  for (const [x, y, s, a, b] of [[28, 5, 6, '#c3dae0', '#8fb0ba'], [37, 7, 4.4, '#b2ccd3', '#84a3ad'], [21, 8, 3.6, '#d5e6ea', '#9bb9c2'], [-22, 7, 4, '#c3dae0', '#8fb0ba']]) { rbFill(c, [[x - s, y], [x - s * 0.9, y - s * 0.8], [x - s * 0.1, y - s * 1.35], [x + s * 0.8, y - s], [x + s * 1.1, y]], a, 0.8); c.fillStyle = b; poly(c, [[x + s * 0.1, y - 0.3], [x - s * 0.1, y - s * 1.2], [x + s * 0.75, y - s * 0.9], [x + s, y - 0.3]]); c.fill(); c.fillStyle = '#7b5a46'; c.fillRect(x - s * 0.6, y - s * 0.4, s * 0.6, 1.1); }
+}
+function m2DrillLive(c, g, time) { // the cable, the string that turns, the heater's steam
+  const cap = g.m2.cap, q = cap ? Math.min(g.t - cap, M2A.slow) : 0, turn = ((cap || g.t) + (cap ? q - q * q / (2 * M2A.slow) : 0)) * 1.5;
+  c.strokeStyle = RBC.line; c.lineWidth = 1; c.beginPath(); c.moveTo(-1.6, -86); c.lineTo(-1.6, -62); c.moveTo(1.6, -86); c.lineTo(1.6, -62); c.stroke();
+  rbFill(c, [[-3.6, -56], [3.6, -56], [2.8, -63], [-2.8, -63]], '#c99a3c', 0.8); // the block it hangs from
+  for (const [a, b] of [[-56, -51], [-33.6, -15.4]]) { // the string, above and below the tin sheet, its flats going round
+    c.fillStyle = RBC.line; c.fillRect(-2.9, a, 5.8, b - a); c.fillStyle = '#8f928b'; c.fillRect(-2.1, a, 4.2, b - a);
+    for (let i = 0; i < 3; i++) { const p = ((turn + i / 3) % 1 + 1) % 1, x = -2.1 + p * 4.2; c.fillStyle = i ? '#5d605c' : '#dfe3dc'; c.fillRect(x - 0.5, a, Math.max(0.2, 1.3 * Math.sin(p * Math.PI)), b - a); }
+  }
+  for (let i = 0; i < 4; i++) { const a = turn * Math.PI * 2 / 3 + i * Math.PI / 2; if (Math.sin(a) > -0.2) { c.fillStyle = RBC.line; c.fillRect(Math.cos(a) * 8 - 1.8, -18 + Math.sin(a) * 1.4, 3.6, 2.8); c.fillStyle = '#c99a3c'; c.fillRect(Math.cos(a) * 8 - 1.1, -17.4 + Math.sin(a) * 1.4, 2.2, 1.6); } } // the lugs of the turntable
+  const k = cap ? clamp(1 - (g.t - cap) / M2A.steam, 0, 1) : 1; if (k <= 0) return;
+  for (let i = 0; i < 4; i++) { const p = (time * 0.32 + i / 4) % 1, R = (1.6 + 4.4 * p) * (p > 0.7 ? (1 - p) / 0.3 : 1) * k; if (R < 0.5) continue; c.fillStyle = i % 2 ? '#e9ece8' : '#cfd6d4'; c.beginPath(); c.arc(-38.6 - p * p * 12 + Math.sin(i * 2.4) * p * 2, -38 - p * 22, R, 0, 7); c.fill(); c.strokeStyle = '#8b9492'; c.lineWidth = 0.6; c.stroke(); }
+}
+function m2Spray(c, g, time) { // one small, low sprinkler a row: two short jets
   c.lineCap = 'round';
-  M2A.rows.forEach((row, r) => row.forEach(([u, v], i) => {
-    const k = 1 - m2Dry(g, r), x = u, y = v * DY; if (Math.abs(x - cam.x) > V.cw / 2 / V.S + 70) return;
-    c.strokeStyle = '#3a3330'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 11); c.stroke(); c.lineWidth = 1.6; c.beginPath(); const a = (g.m2.cap ? Math.min(g.t, g.m2.cap + r * M2A.each + M2A.last) : g.t) * 1.5 + i * 1.3 + r * 0.8; c.moveTo(x - Math.cos(a) * 4, y - 11 - Math.sin(a) * 1.5); c.lineTo(x + Math.cos(a) * 4, y - 11 + Math.sin(a) * 1.5); c.stroke();
+  M2A.rows.forEach(([u, v], r) => {
+    const k = 1 - m2Dry(g, r), x = u, y = v * DY; if (Math.abs(x - cam.x) > V.cw / 2 / V.S + 40) return;
+    const a = (g.m2.cap ? Math.min(g.t, g.m2.cap + M2A.wait + r * M2A.each + M2A.last) : g.t) * 1.5 + r * 1.1;
+    c.strokeStyle = '#3a3330'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 7); c.stroke(); c.lineWidth = 1.4; c.beginPath(); c.moveTo(x - Math.cos(a) * 3, y - 7 - Math.sin(a)); c.lineTo(x + Math.cos(a) * 3, y - 7 + Math.sin(a)); c.stroke();
     if (k <= 0.02) return;
     for (const s of [0, Math.PI]) {
-      const R = 46 * k, ex = x + Math.cos(a + s) * R, ey = y + Math.sin(a + s) * R * DY, mx = (x + ex) / 2, my = (y + ey) / 2 - 11 - 26 * k;
-      c.strokeStyle = '#a9cfe2'; c.lineWidth = 3.4 * (0.4 + 0.6 * k); c.beginPath(); c.moveTo(x, y - 11); c.quadraticCurveTo(mx, my, ex, ey); c.stroke(); c.strokeStyle = '#f4fbff'; c.lineWidth = 1.5; c.stroke();
-      c.fillStyle = '#f4fbff'; for (let j = 0; j < 4; j++) { const q = (time * 1.7 + j / 4 + i * 0.3) % 1, w = 1 - q, px = w * w * x + 2 * w * q * mx + q * q * ex, py = w * w * (y - 11) + 2 * w * q * my + q * q * ey; c.fillRect(px + Math.sin(j * 3) * 3, py + 3 + q * 3, 1.8, 2.6); }
+      const R = 21 * k, ex = x + Math.cos(a + s) * R, ey = y + Math.sin(a + s) * R * DY, mx = (x + ex) / 2, my = (y + ey) / 2 - 7 - 8 * k;
+      c.strokeStyle = '#a9cfe2'; c.lineWidth = 2 * (0.4 + 0.6 * k); c.beginPath(); c.moveTo(x, y - 7); c.quadraticCurveTo(mx, my, ex, ey); c.stroke(); c.strokeStyle = '#f4fbff'; c.lineWidth = 0.9; c.stroke();
+      c.fillStyle = '#f4fbff'; for (let j = 0; j < 2; j++) { const q = (time * 1.7 + j / 2 + r * 0.3) % 1, w = 1 - q; c.fillRect(w * w * x + 2 * w * q * mx + q * q * ex, w * w * (y - 7) + 2 * w * q * my + q * q * ey + 1.5, 1.4, 1.9); }
     }
-  }));
+  });
   c.lineCap = 'butt';
 }
-// A field: a plot of tomatoes on dark soil with a hand pump, its pennant in the holder's colour
+// A field: a plot of tomatoes on dark soil with a standpipe on a pipe, its pennant in the holder's colour
 function m2Plot(c, n, time) {
   const big = (n.r || NODE_R) >= 60, w = P(n.u, n.v), W = big ? 88 : 62, H = big ? 70 : 36, k = clamp(Math.ceil(V.dpr * V.S0 * 2) / 2, 1, 2), key = (big ? 'b' : 's') + k;
   let im = M2A.plot[key];
@@ -20454,16 +20537,22 @@ function m2Plot(c, n, time) {
     const n2 = big ? 6 : 4; for (let j = 0; j < n2; j++) { const y = -H / 2 + 9 + j * (H - 10) / (n2 - 1); q.fillStyle = '#74462b'; q.fillRect(-W / 2 + 2, y - 1, W - 4, 2.4); for (let x = -W / 2 + 6; x < W / 2 - 2; x += 8) { m2Tuft(q, x, y, 3.6, R() < 0.5 ? '#3f6a31' : '#558a3c'); if (R() < 0.75) { q.fillStyle = '#ef4a2c'; q.beginPath(); q.arc(x - 1.6 + R() * 3, y - 1.6 - R() * 2.6, 1.35, 0, 7); q.fill(); } } }
   }
   c.drawImage(im, w.x - W / 2 - 6, w.y - H / 2 - 14, W + 12, H + 20);
-  c.save(); c.translate(w.x, w.y + 4); // the pump
-  rbFill(c, [[-9, 0], [9, 0], [7, -4], [-7, -4]], '#9b9a90', 0.8); rbFill(c, [[-3, -3], [3, -3], [2.4, -20], [-2.4, -20]], '#4f7f8c', 0.8); rbFill(c, [[2, -14], [10, -14], [10, -9], [7.6, -9], [7.6, -11.6], [2, -11.6]], '#4f7f8c', 0.7); rbLimb(c, [[-1, -20], [-6, -24], [-13, -18]], 1.6, '#3a5a63');
+  c.save(); c.translate(w.x, w.y + 4); // the standpipe: a pipe along the ground, a riser with a tap, a red valve wheel
+  c.strokeStyle = RBC.line; c.lineWidth = 4.2; c.beginPath(); c.moveTo(-20, 0); c.lineTo(20, 0); c.stroke(); c.strokeStyle = '#8f928b'; c.lineWidth = 2.6; c.stroke(); for (const x of [-15, 15]) rbFill(c, [[x - 1.2, -3], [x + 1.2, -3], [x + 1.2, 3], [x - 1.2, 3]], RBC.steelD, 0.6);
+  rbFill(c, [[-2, 1.6], [2, 1.6], [2, -19], [-2, -19]], '#8f928b', 0.8); rbFill(c, [[1.8, -17], [8.6, -17], [8.6, -11], [6, -11], [6, -14], [1.8, -14]], '#8f928b', 0.7);
+  rbFill(c, [[-3, 1.8], [3, 1.8], [3, -2.4], [-3, -2.4]], RBC.steelD, 0.7); c.strokeStyle = RBC.line; c.lineWidth = 3.2; c.beginPath(); c.ellipse(-0.4, -9, 5.2, 5, 0, 0, 7); c.stroke(); c.strokeStyle = '#c4452e'; c.lineWidth = 1.8; c.stroke(); c.lineWidth = 1.2; c.beginPath(); c.moveTo(-5.4, -9); c.lineTo(4.6, -9); c.moveTo(-0.4, -13.8); c.lineTo(-0.4, -4.2); c.stroke(); rbDisc(c, -0.4, -9, 1.3, RBC.steelD, 0.5);
   c.strokeStyle = RBC.line; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -20); c.lineTo(0, -42); c.stroke();
   const q = Math.sin(time * 3 + n.u) * 1.4; rbFill(c, [[0, -42], [15, -39 + q], [0, -33]], n.owner === null ? '#efe6d2' : TEAM[n.owner].main, 0.8); c.restore();
 }
 // Sandbags: a low wall across the near side of a field, two bags deep and one high (v3.38), among the units: whoever stands behind one shows all but the boots
 function m2Bags(list, g) {
   for (const F of g.m2.F) { const n = Math.max(3, Math.round(F.bh * 2 / 13)); for (let i = 0; i < n; i++) { const v = F.v - F.bh + (i + 0.5) * F.bh * 2 / n; list.push({ kind: 'm2', u: F.bu, v, f: m2Bag, i }); } }
-  for (const p of g.m2.posts) if (p.st) list.push({ kind: 'm2', u: p.u, v: p.v, f: m2OldPost, i: p.st });
+  for (const p of g.m2.posts) if (p.st) list.push({ kind: 'm2', u: p.u, v: p.v, f: m2OldPost });
+  const B = g.m2.barn; if (B.st) list.push({ kind: 'm2', u: B.u, v: B.v, f: m2BarnFall, k: clamp((g.t - B.t) / 1.1, 0, 1) });
+  for (const [u, v, n] of M2HB) for (let i = 0; i < n; i++) list.push({ kind: 'm2', u, v: v + i * 13, f: m2Bag, i }); for (const [u, v] of M2HC) list.push({ kind: 'm2', u, v, f: m2Crate });
 }
+const M2HB = [[1334, -104, 4], [1534, -100, 4], [1534, -20, 2]], M2HC = [[1338, -36], [1346, -26], [1474, -100], [1690, -100], [1538, -62]]; // the home guard's sandbags [u, v, how many] and crates: scenery
+function m2Crate(c, e) { const { x, y } = P(e.u, e.v); c.fillStyle = MARS.shadow; c.fillRect(x - 7, y - 1, 17, 2.6); rbFill(c, [[x - 6, y], [x + 6, y], [x + 6, y - 9.6], [x - 6, y - 9.6]], '#a87a4a', 0.8); c.strokeStyle = '#7d5834'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - 5, y - 1.4); c.lineTo(x + 5, y - 8.4); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y - 5); c.stroke(); }
 function m2Bag(c, e) {
   const w = P(e.u, e.v), o = e.i % 2 ? 2.4 : -1; c.fillStyle = 'rgba(40,14,8,0.5)'; c.fillRect(w.x - 12 + o, w.y - 1, 32, 3.4);
   const bag = (x, y, col) => { c.beginPath(); c.moveTo(x - 7.6, y - 1); c.quadraticCurveTo(x - 8.6, y - 6.4, x - 5, y - 6.6); c.lineTo(x + 5, y - 6.6); c.quadraticCurveTo(x + 8.6, y - 6.4, x + 7.6, y - 1); c.quadraticCurveTo(x, y + 1.4, x - 7.6, y - 1); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#2a1c12'; c.lineWidth = 1; c.stroke(); };
@@ -20478,14 +20567,61 @@ function m2Scaffold(c, men) {
 }
 DRAW_U.rbpost = c => m2Scaffold(c, 1);
 RBL.rbpost = [{}]; RB_BOX.rbpost = [-22, -72, 46, 76]; RB_STEP.rbpost = [8, 1]; UVIS.rbpost = { h: 68, w: 19 };
-function m2OldPost(c, e) { // destroyed: a heap of its timber; left empty: the scaffold alone
+function m2OldPost(c, e) { // destroyed: a heap of its timber
   const w = P(e.u, e.v); c.fillStyle = MARS.shadow; c.beginPath(); c.ellipse(w.x, w.y, 22, 5, 0, 0, 7); c.fill(); c.save(); c.translate(w.x, w.y); c.scale(-US, US);
-  if (e.i === 2) m2Scaffold(c, 0);
-  else for (const [a, x, y, l, col] of [[0.3, -8, -3, 24, '#a87a4a'], [-0.5, 4, -4, 22, '#7d5834'], [0.05, -2, -7, 26, '#a87a4a'], [-0.15, 2, -2, 30, '#8a6a48'], [0.8, 8, -6, 14, '#9fa39d']]) { c.save(); c.translate(x, y); c.rotate(a); rbFill(c, [[-l / 2, -1.5], [l / 2, -1.5], [l / 2, 1.5], [-l / 2, 1.5]], col, 0.8); c.restore(); }
+  for (const [a, x, y, l, col] of [[0.3, -8, -3, 24, '#a87a4a'], [-0.5, 4, -4, 22, '#7d5834'], [0.05, -2, -7, 26, '#a87a4a'], [-0.15, 2, -2, 30, '#8a6a48'], [0.8, 8, -6, 14, '#9fa39d']]) { c.save(); c.translate(x, y); c.rotate(a); rbFill(c, [[-l / 2, -1.5], [l / 2, -1.5], [l / 2, 1.5], [-l / 2, 1.5]], col, 0.8); c.restore(); }
   c.restore();
 }
-// The minimap: the farm's green, and the pipe's spot
-function m2Mini(c, mx, h) { c.fillStyle = '#5e8a3c'; c.fillRect(mx(M2A.u0 + 14), 2, mx(UMAX) - mx(M2A.u0 + 14), h - 4); c.fillStyle = '#e6cda8'; c.fillRect(mx(M2A.u0 + 14), h / 2 - 1, mx(UMAX) - mx(M2A.u0 + 14), 2); }
+// The barn (v3.39): drawn in world units, unmirrored; (0, 0) the middle of its foot. D: 0 whole, 1 battered, 2 about to fall
+const m2BarnStep = e => e.hp > e.maxHp * 0.66 ? 0 : e.hp > e.maxHp * 0.33 ? 1 : 2;
+function m2BarnArt(c, D) {
+  const W = '#9b6a44', WD = '#7b5234', T = '#98a19f', TD = '#727b7a', R = '#a9713f', hole = '#231a15', lw = 0.9;
+  const planks = (x0, x1, y0, y1, n, col) => { c.strokeStyle = col; c.lineWidth = 0.8; c.beginPath(); for (let i = 1; i < n; i++) { const x = x0 + (x1 - x0) * i / n; c.moveTo(x, y0); c.lineTo(x, y1); } c.stroke(); };
+  // the long side to the right and its roof
+  rbFill(c, [[10, 0], [53, -5], [53, -35], [10, -32]], WD, lw); c.strokeStyle = '#5f3f28'; c.lineWidth = 0.8; c.beginPath(); for (let i = 1; i < 8; i++) { const x = 10 + i * 5.4; c.moveTo(x, -i * 0.62); c.lineTo(x, -32 - i * 0.37); } c.stroke();
+  rbFill(c, [[17, -3], [30, -4.4], [30, -22], [17, -21]], T, 0.8); rbFill(c, [[35, -12], [47, -13], [47, -26], [35, -25]], R, 0.8); // sheet metal over the gaps
+  rbFill(c, [[6, -49], [13, -31], [56, -34.4], [50, -52]], T, lw); rbFill(c, [[-21, -65], [6, -49], [50, -52], [25, -67]], '#b3bab6', lw); // the roof: two slopes of tin
+  rbFill(c, [[22, -50], [34, -50.8], [39, -33], [27, -32]], R, 0.7); rbFill(c, [[0, -61], [12, -62.4], [25, -53.6], [13, -52.4]], '#8a5a33', 0.7); c.strokeStyle = TD; c.lineWidth = 0.7; c.beginPath(); for (let i = 1; i < 7; i++) { c.moveTo(6 + i * 6.3, -49 - i * 0.4); c.lineTo(13 + i * 6.1, -31 - i * 0.5); } c.stroke();
+  // the front: a gambrel gable of planks
+  rbFill(c, [[-52, 0], [10, 0], [10, -32], [6, -49], [-21, -65], [-48, -49], [-52, -32]], W, 1.1); planks(-52, 10, -1, -32, 13, WD); c.strokeStyle = WD; c.beginPath(); for (let i = -3; i <= 3; i++) { const x = -21 + i * 7.6; c.moveTo(x, -33); c.lineTo(x, -62 + Math.abs(i) * 4.4); } c.stroke();
+  rbFill(c, [[-55, -31], [-50, -50], [-21, -68], [8, -50], [13, -31], [9.6, -31], [5.4, -48], [-21, -64], [-47.4, -48], [-51.6, -31]], '#8d9592', 0.9); // the edge of the roof
+  rbFill(c, [[-50, -2], [-41, -2], [-41, -16], [-50, -15]], T, 0.8); rbFill(c, [[1, -14], [9, -14.6], [9, -28], [1, -27]], R, 0.8);
+  // the wide doorway: dark, hay and a workbench inside, both doors standing open
+  rbFill(c, [[-38, 0], [-4, 0], [-4, -29], [-38, -29]], hole, 1); rbFill(c, [[-20, 0], [-5, 0], [-5, -9], [-9, -13], [-17, -11.4]], RBC.strawD, 0.7); rbWheel(c, -29, -7, 6.6, '#a89a7c', 0, 9); c.fillStyle = '#4b3a2e'; c.fillRect(-37, -20, 32, 1.6);
+  const door = (x, d) => { rbFill(c, [[x, 0], [x + 12 * d, 4], [x + 12 * d, -25], [x, -29]], '#b07a4c', 0.9); c.strokeStyle = RBC.cream; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 1.4 * d, -1); c.lineTo(x + 10.8 * d, -23.6); c.moveTo(x + 1.4 * d, -27); c.lineTo(x + 10.8 * d, 2); c.stroke(); };
+  door(-38, -1); if (D < 2) door(-4, 1); else { rbFill(c, [[-2, 6], [20, 8], [24, 4], [2, 2]], '#b07a4c', 0.9); }
+  // the rust hand over the door
+  rbFill(c, [[-30.5, -32], [-11.5, -32], [-11.5, -50.5], [-30.5, -50.5]], RBC.cream, 0.9); rbMark(c, -22, -33.8, 14.4);
+  if (D) { // step 1: holes shot through it, planks gone
+    for (const P0 of [[[22, -58], [33, -60], [38, -54], [28, -52.6]], [[-49, -20], [-41, -22], [-42.4, -29], [-48, -30]], [[40, -16], [50, -18], [48, -28], [42, -27]], [[3, -3], [8, -4], [8, -11], [4, -12]]]) rbFill(c, P0, hole, 0.8);
+    c.strokeStyle = RBC.wood; c.lineWidth = 1.6; c.beginPath(); c.moveTo(25, -53.4); c.lineTo(31, -59.4); c.moveTo(-46, -20.6); c.lineTo(-44.4, -29); c.moveTo(45, -17); c.lineTo(45.4, -27); c.stroke();
+    rbFill(c, [[-56, 3], [-44, 5], [-43, 3], [-55, 1]], WD, 0.7); rbFill(c, [[30, 1], [44, -1], [45, 1], [31, 3]], T, 0.7);
+  }
+  if (D > 1) { // step 2: the roof broken in, the corner down, scorched
+    rbFill(c, [[6, -49], [-4, -56], [4, -62], [10, -55], [18, -64], [26, -56], [34, -61], [42, -52], [46, -44], [40, -36], [33, -41], [26, -33], [18, -40], [12, -33]], hole, 1);
+    c.strokeStyle = RBC.wood; c.lineWidth = 2; c.beginPath(); c.moveTo(4, -54); c.lineTo(20, -36); c.moveTo(16, -58); c.lineTo(30, -37); c.moveTo(29, -58); c.lineTo(40, -40); c.moveTo(0, -57); c.lineTo(44, -46); c.stroke();
+    rbFill(c, [[36, -6.6], [53, -5], [55, -20], [46, -30], [40, -18]], hole, 0.9); rbFill(c, [[38, 0], [58, 2], [60, -2], [41, -5]], WD, 0.8); c.fillStyle = '#3a2a20'; poly(c, [[-37, -30], [-31.4, -32], [-32, -44], [-36, -50], [-40, -40]]); c.fill(); poly(c, [[-10, -31], [-3, -31], [0, -44], [-6, -50], [-10.6, -42]]); c.fill();
+  }
+  // tractor parts outside
+  rbWheel(c, 27, -6, 8.4, '#d0ad68', 0.3, 11); rbFill(c, [[38, 4], [52, 4], [52, -5], [47, -7], [38, -6]], '#c75a40', 0.8); c.fillStyle = RBC.line; for (let i = 0; i < 4; i++) c.fillRect(40 + i * 2.2, -4, 1, 6); rbFill(c, [[-60, 3], [-50, 4], [-48, -3], [-52, 0], [-58, -1]], RBC.steel, 0.8);
+}
+DRAW_U.rbbarn = (c, T, u) => { c.save(); c.scale(-1 / US, 1 / US); m2BarnArt(c, u.rbD || 0); c.restore(); };
+RBL.rbbarn = [{}]; RB_BOX.rbbarn = [-52, -56, 104, 66]; RB_STEP.rbbarn = [8, 1]; UVIS.rbbarn = { h: 53, w: 44 };
+function m2BarnFall(c, e) { // it goes down within a second; the heap stays
+  const w = P(e.u, e.v), k = e.k; c.fillStyle = MARS.shadow; c.beginPath(); c.ellipse(w.x, w.y, 60, 9, 0, 0, 7); c.fill(); c.save(); c.translate(w.x, w.y);
+  if (k < 1) { c.save(); c.translate(Math.sin(k * 40) * 1.6 * (1 - k), 0); c.transform(1 + 0.12 * k, 0, 0.25 * k, 1 - 0.78 * k * k, 0, 0); m2BarnArt(c, 2); c.restore(); }
+  if (k > 0.55) {
+    rbFill(c, [[-54, 3], [-40, -8], [-16, -15], [6, -18], [30, -13], [52, -4], [58, 4], [20, 8], [-30, 8]], '#4a3526', 0.9);
+    for (const [x, y, a, l, h, col] of [[-30, -8, -0.3, 44, 4, '#9b6a44'], [14, -12, 0.25, 50, 4, '#7b5234'], [-8, -14, -0.75, 30, 3.4, '#8a5a33'], [34, -8, 0.5, 34, 3.4, '#9b6a44'], [-36, 1, 0.12, 34, 4, '#7b5234'], [4, -2, -0.1, 58, 4, '#a87a4a'], [24, -16, -1.1, 22, 3, '#8a5a33'], [-20, -16, 1.2, 20, 3, '#9b6a44']]) { c.save(); c.translate(x, y); c.rotate(a); rbFill(c, [[-l / 2, -h / 2], [l / 2, -h / 2], [l / 2, h / 2], [-l / 2, h / 2]], col, 0.9); c.restore(); }
+    rbFill(c, [[6, -16], [30, -19], [38, -9], [13, -5]], '#98a19f', 0.9); rbFill(c, [[-46, -4], [-26, -10], [-20, -2], [-40, 4]], '#a9713f', 0.9); rbFill(c, [[30, 2], [50, -3], [54, 3], [36, 7]], '#b3bab6', 0.9);
+    c.save(); c.translate(-4, 1); c.rotate(-0.2); rbFill(c, [[-9, 4], [9, 4], [9, -9], [-9, -9]], RBC.cream, 0.9); rbMark(c, -1, 2.6, 11); c.restore(); rbWheel(c, 27, 0, 8.4, '#d0ad68', 0.3, 11);
+  }
+  c.restore();
+}
+// The minimap: the farm's green, the drill and the barn
+function m2Mini(c, mx, h) { c.fillStyle = '#5e8a3c'; c.fillRect(mx(M2A.u0 + 14), 2, mx(UMAX) - mx(M2A.u0 + 14), h - 4); c.fillStyle = '#e6cda8'; c.fillRect(mx(M2A.u0 + 14), h / 2 - 1, mx(UMAX) - mx(M2A.u0 + 14), 2);
+  const d = mx(M2A.drill[0]); c.fillStyle = '#e4f1f4'; c.fillRect(d - 1, 3, 2, 7); c.fillStyle = RBC.line; c.fillRect(d - 2.5, 9, 5, 1.6);
+  const B = game && game.m2 && game.m2.barn; if (B) { const x = mx(B.u); c.fillStyle = RBC.line; c.fillRect(x - 3.5, 3.5, 7, 6); c.fillStyle = B.st ? '#7b5234' : '#ffb47e'; c.fillRect(x - 2.5, 4.5, 5, 4); } }
 /* ---------- Backdrop: sky, mountains and the ground plane ---------- */
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let BG; const mapBackdrop = () => { BG = (() => {
@@ -22255,7 +22391,7 @@ function render0(c, g, time, sel, selPad) {
   if (g.m2) m2Ground(c, g, time); // v3.36: campaign mission 2: the farm (src/render/mission2.js)
   else if (mars) farmOld(c); // v3.38: what is left of it, far back (src/render/mars.js)
   // Everything below is drawn from the player's point of view: enemies only inside friendly vision
-  const F = viewFog(g), seen = e => e.side === myS() || !!g.spectate || (g.m2 && m2Clear(g)) || visibleTo(g, myS(), e), lit = (x, y) => F.vis[cellOf(x, y)] === 1; // v2.65: depth too (a grid map)
+  const F = viewFog(g), seen = e => e.side === myS() || !!g.spectate || (g.m2 && (e.type === 'rbbarn' || m2Clear(g))) /* v3.39: the barn is always drawn */ || visibleTo(g, myS(), e), lit = (x, y) => F.vis[cellOf(x, y)] === 1; // v2.65: depth too (a grid map)
   const ghosts = Object.values(F.ghosts).filter(gh => !cellsLit(F.vis, gh.u, gh.half, gh.v));
   drawCreep(c, g, F); // under everything on the field (v2.18)
   drawField(c, g, F); // the Axiarch power field (v2.26), also under everything
@@ -22338,7 +22474,7 @@ function render0(c, g, time, sel, selPad) {
   }
   drawBuildingSel(c, g, time, true);
   if (g.m2) m2Spray(c, g, time);
-  drawFog(c, F);
+  if (!g.m2) drawFog(c, F); // v3.39: no fog in campaign mission 2
   for (const p of g.projs) {
     if (p.side !== myS() && !lit(p.u, p.v)) continue;
     const a = P(p.pu, p.pv, p.pz), b = P(p.u, p.v, p.z), wp = p.weapon;
@@ -22511,7 +22647,7 @@ function drawMinimap(c, g, w, h) {
     if (MAP.citadel) drawMinimap7e(c, g, mx, my); // v3.13 (b7e): The Citadel's walls (src/render/events-7e.js)
     c.lineCap = 'butt';
   }
-  if (g && rwB8a(g)) { // v3.19 (b8a): the field's own fog image
+  if (g && g.m2) { /* v3.39: no fog */ } else if (g && rwB8a(g)) { // v3.19 (b8a): the field's own fog image
     const im = fog8(F); c.save(); c.beginPath(); c.rect(2, 1.5, w - 4, h - 3); c.clip(); c.imageSmoothingEnabled = true; c.globalAlpha = 0.9;
     const y0 = MAP_2D ? my(FOG_Y0) : 0; c.drawImage(im, 0, 0, FOG_NX, FOG_NY, mx(0), y0, k * FOG_CELL * FOG_NX, MAP_2D ? my(-FOG_Y0) - y0 : h); c.restore();
   } else if (g && MAP_2D) { // fog cells, a few rows at a time (the minimap is small)
@@ -23142,7 +23278,7 @@ function refreshUI(force) {
     setAria(el, `${k ? 'Enemy' : 'Your'} HQ: ${st.stale ? 'last seen with ' : ''}${Math.ceil(st.hp)} of ${Math.round(st.maxHp)} HP, ${HQ_STATE[st.state].toLowerCase()}`);
   }
   $('resP').classList.toggle('full', used >= cap);
-  if (game.m2) setText($('vR'), m2Count(game)); // v3.36
+  if (game.m2) setText($('vR'), m2Left(game)); // v3.36
   refreshCtl(); // v2.74: the left column and the command bar
   if (tab === 'train' && trainSigOf(game) !== trainSig) { buildCards(); return; } // what you can train changed
   else for (const el of $('cards').children) {
@@ -25417,18 +25553,20 @@ function saveHistory(g) {
 /* ---------- Campaign mission 2 on the screen (v3.36) ----------
    The battle's rules are src/sim/mission2.js, its drawing src/render/mission2.js. Here: how it starts out of the last picture of "They're
    Here" and goes back to the Campaign screen (both in ground-assault/, in the frame GA of src/ui/menus.js), its own save, the radio lines,
-   the quiet ending and the well. Messages from the frame: {ga:'battle', mode:'new'|'continue'}: the battle is made ready behind the frame,
+   the quiet ending and the drill. Messages from the frame: {ga:'battle', mode:'new'|'continue'}: the battle is made ready behind the frame,
    which then fades away. The Campaign screen reads two things from localStorage: M2_SAVE (Continue) and ga-camp's m2.done (the check mark).
    Everything that only tells the story runs on real seconds (M2V), and what has been said is kept in g.m2.said, saved with the battle. */
+UNIT_TIPS.rbbarn = ['Nothing: it has no weapon', 'Everyone you have; Tanks most of all'];
 UNIT_TIPS.rbpost = ['Infantry in the open', 'Tanks, a group of Marines'];
 const M2_SAVE = 'extinctionEvent.mission2';
 const M2V = { intro: 0, it: 0, hold: 1, move: 1.7, fade: 800, q: [], cur: null, cd: 0, wt: 0, ct: 0, cam: null, left: false, amb: null, pre: false };
 const M2L = { // word for word, each once: [speaker, line, seconds]; no speaker: nothing is said
   tractor: [['Petrova', 'That\'s a tractor.', 3]],
   field: [['Soldier', 'They\'re growing tomatoes up here.', 3.2], ['Dunn', 'Any good?', 2], ['', '', 3], ['Soldier', 'Yeah.', 2.4]],
+  drill: [['Soldier', 'That\'s a drill.', 2.8], ['Dunn', 'They found ice.', 3]],
   end: [['Dravec', 'Cap it.', 3]],
 };
-document.body.insertAdjacentHTML('beforeend', '<div id="m2r" class="hide" aria-live="polite"></div><button id="m2c" class="hide">Cap the well</button><div id="m2bk" class="hide"></div>');
+document.body.insertAdjacentHTML('beforeend', '<div id="m2r" class="hide" aria-live="polite"></div><button id="m2c" class="hide">Cap the drill</button><div id="m2bk" class="hide"></div>');
 function m2Save() { // never the save of a normal match (SAVE_KEY)
   const g = game; if (!g || !g.m2) return;
   if (g.over || g.m2.cap) { m2Clr(); return; }
@@ -25444,7 +25582,7 @@ function m2Off() { // everything of the mission off the screen (menuReset)
 function m2Start(how) {
   tutOff(); trOff(); m2Off(); document.body.classList.remove('spectate', 'ext-on'); clearTimeout(endTimer); endTimer = null;
   let g = null;
-  if (how === 'continue') { try { g = deserialize(localStorage.getItem(M2_SAVE)); } catch (e) { g = null; } if (!g || !g.m2) { g = null; how = 'new'; } }
+  if (how === 'continue') { try { g = deserialize(localStorage.getItem(M2_SAVE)); } catch (e) { g = null; } if (!g || !g.m2 || g.m2.v !== M2.v) { g = null; how = 'new'; m2Clr(); } } // v3.39: a battle saved by an older version starts anew
   if (!g) { g = m2Game(Math.floor(Math.random() * 2 ** 31)); g.tc = ['oath', 'reb']; }
   game = g; setTeams(g.tc); document.body.classList.add('m2');
   buildAbil(); ctlStart(); hideCountdown(); camTouched = false; applyZoom(1); resize(); closePanel(); hideInfo(); endAim(); simAcc = 0;
@@ -25486,6 +25624,8 @@ function m2Talk(dt) { // one line at a time
   if (!M2V.cur && (M2V.cd -= dt) <= 0 && M2V.q.length) { const [who, txt, s] = M2V.cur = M2V.q.shift(); M2V.cd = s; if (who) { setHTML($('m2r'), `<b>${who}:</b> ${txt}`); $('m2r').classList.remove('hide'); } }
   $('m2r').classList.toggle('up', !!(aim || wpt) || !$('aim').classList.contains('hide'));
 }
+// Not in the middle of the push: none of it left, and nobody of his hit for 4 s
+const m2Calm = g => !g.m2.push || (!g.m2.q.length && !g.ents.some(e => e.hp > 0 && (e.side === 1 ? e.m2r === 1 : e.side === 0 && g.t - e.lastHurt < 4)));
 // Every frame of a mission: the opening view, the lines, the end
 function m2Tick(real) {
   const g = game, m = g.m2; if (M2V.left) return;
@@ -25496,33 +25636,35 @@ function m2Tick(real) {
     if (k >= 1) { M2V.intro = 0; applyZoom(1); if (!camTouched) homeCamera(); toast('Keep your HQ standing. Take the fields.', 'ok'); }
     return;
   }
+  if (m.barn.st && !m.said.barn) { m.said.barn = 1; if (onView(m.barn.u)) sfx('collapse', m.barn.u); }
   const live = running && !paused && !g.over; m2Amb(m.won && live ? 1 : 0);
   if (!live) return;
   if (!m.won) {
     if (!m.said.tractor && g.ents.some(e => e.type === 'rbtractor' && e.hp > 0 && visibleTo(g, 0, e))) m2Say('tractor');
     if (!m.said.field) { const F = m.F.find(F => g.nodes[F.n].owner === 0); // the first field, when it is quiet there
       if (F && !g.ents.some(e => e.kind === 'u' && e.hp > 0 && (e.side === 1 ? Math.hypot(e.u - F.u, e.v - F.v) < 250 && visibleTo(g, 0, e) : Math.hypot(e.u - F.u, e.v - F.v) < 200 && g.t - e.lastHurt < 4))) m2Say('field'); }
+    if (!m.said.drill && m2Calm(g) && g.ents.some(e => e.side === 0 && e.kind === 'u' && e.hp > 0 && Math.hypot(e.u - M2A.drill[0], e.v - M2A.drill[1]) < sight8a(g, e.type))) m2Say('drill'); // v3.39
     m2Talk(real); return;
   }
-  // the last one is dead
+  // the last one is dead, and the barn is down
   if (!M2V.wt) { M2V.wt = 1e-6; M2V.q = []; M2V.cur = null; M2V.cd = 0; $('m2r').classList.add('hide'); speed = 1; $('bSpeed').textContent = '1×'; $('alerts').textContent = ''; musicTick(); }
   M2V.wt += real;
   if (M2V.wt > 4 && !m.said.end) m2Say('end');
   m2Talk(real);
-  const btn = $('m2c'), w = P(...M2A.pump);
+  const btn = $('m2c'), w = P(...M2A.drill);
   if (!m.cap && m.said.end && M2V.wt > 5.2 && !M2V.q.length) {
     if (btn.classList.contains('hide')) { btn.classList.remove('hide'); closePanel(); if (Math.abs(w.x - cam.x) * V.S > V.cw / 2 - 120) M2V.cam = w.x; }
-    const x = clamp((w.x - cam.x) * V.S + V.cw / 2, 120, V.cw - 120), y = (w.y - 50 - YB()) * V.S + V.A; btn.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.max(y, V.ft + 30))}px) translate(-50%,-100%)`;
+    const x = clamp((w.x - cam.x) * V.S + V.cw / 2, 120, V.cw - 120), y = (w.y - M2A.top - 4 - YB()) * V.S + V.A; btn.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.max(y, V.ft + 46))}px) translate(-50%,-100%)`;
   }
   if (M2V.cam !== null) { if (gest) M2V.cam = null; else { const d = M2V.cam - cam.x, was = cam.x; cam.x += d * Math.min(1, real * 2.4); cam.vx = 0; clampCam(); if (Math.abs(d) < 2 || was === cam.x) M2V.cam = null; } }
   if (m.cap) {
-    M2V.ct += real; // the rows stop over about 6 s, 3 s of silence, then black
-    if (M2V.ct > 6.2 && !M2V.pre) { M2V.pre = true; m2Pre(); }
-    if (M2V.ct > 9) { const b = $('m2bk'); b.classList.remove('hide'); b.style.opacity = Math.min(1, (M2V.ct - 9) / 1.4); if (M2V.ct > 10.6) m2Leave(); }
+    M2V.ct += real; // the drill, then the rows stop over about 9 s, 3 s of silence, then black
+    if (M2V.ct > 9.4 && !M2V.pre) { M2V.pre = true; m2Pre(); }
+    if (M2V.ct > 12.2) { const b = $('m2bk'); b.classList.remove('hide'); b.style.opacity = Math.min(1, (M2V.ct - 12.2) / 1.4); if (M2V.ct > 13.8) m2Leave(); }
   }
 }
 $('m2c').addEventListener('click', () => { if (!game || !game.m2 || !m2Cap(game)) return; $('m2c').classList.add('hide'); M2V.ct = 0; m2Done(); m2Clr(); selClear(); closePanel(); });
-// Wind and sprinklers, made here from the noise every other sound uses: on = 0 or 1, the sprinklers quieter with every row that stops
+// Wind, sprinklers and the drill's low hum, made here from the noise every other sound uses: on = 0 or 1, the sprinklers quieter with every row that stops
 function m2Amb(on) {
   const A = M2V.amb, c = SND.ctx; if (!A && (!on || !c || !SND.noise)) return;
   try {
@@ -25530,11 +25672,12 @@ function m2Amb(on) {
       const mk = (type, f, q, rate) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = SND.noise; s.loop = true; s.playbackRate.value = rate; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(SND.master); s.start(); return { s, b, g }; };
       const lfo = (f, d, to) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.value = d; o.connect(g); g.connect(to); o.start(); return o; };
       const wind = mk('lowpass', 340, 0.6, 0.55), spr = mk('bandpass', 5200, 1.1, 1), beat = c.createGain(); spr.g.disconnect(); beat.gain.value = 0.55; spr.g.connect(beat); beat.connect(SND.master);
-      M2V.amb = { wind, spr, osc: [lfo(0.13, 130, wind.b.frequency), lfo(4.6, 0.45, beat.gain)] }; return;
+      const hum = { s: c.createOscillator(), b: c.createBiquadFilter(), g: c.createGain() }; hum.s.type = 'sawtooth'; hum.s.frequency.value = 46; hum.b.type = 'lowpass'; hum.b.frequency.value = 190; hum.g.gain.value = 0; hum.s.connect(hum.b); hum.b.connect(hum.g); hum.g.connect(SND.master); hum.s.start();
+      M2V.amb = { wind, spr, hum, osc: [lfo(0.13, 130, wind.b.frequency), lfo(4.6, 0.45, beat.gain)] }; return;
     }
     const m = game && game.m2, rows = M2A.rows.length; let wet = 0; if (m) for (let r = 0; r < rows; r++) wet += 1 - m2Dry(game, r);
-    const t = c.currentTime; A.wind.g.gain.setTargetAtTime(on * 0.34 * (m && m.cap ? 0.25 + 0.75 * wet / rows : 1) * (M2V.ct > 6.2 ? 0 : 1), t, 0.4); A.spr.g.gain.setTargetAtTime(on * 0.2 * wet / rows, t, 0.15);
-    if (!on && !(game && game.m2)) { M2V.amb = null; setTimeout(() => { for (const s of [A.wind.s, A.spr.s, ...A.osc]) try { s.stop(); } catch (e) {} A.wind.g.disconnect(); A.spr.g.disconnect(); }, 1500); }
+    const t = c.currentTime, tr = m ? m2Spin(game) : 0; A.hum.g.gain.setTargetAtTime(on * 0.085 * tr, t, 0.25); A.hum.s.frequency.setTargetAtTime(18 + 28 * tr, t, 0.2); // it slows, drops and is gone A.wind.g.gain.setTargetAtTime(on * 0.34 * (m && m.cap ? 0.25 + 0.75 * wet / rows : 1) * (M2V.ct > 9.4 ? 0 : 1), t, 0.4); A.spr.g.gain.setTargetAtTime(on * 0.2 * wet / rows, t, 0.15);
+    if (!on && !(game && game.m2)) { M2V.amb = null; setTimeout(() => { for (const s of [A.wind.s, A.spr.s, A.hum.s, ...A.osc]) try { s.stop(); } catch (e) {} A.wind.g.disconnect(); A.spr.g.disconnect(); A.hum.g.disconnect(); }, 1500); }
   } catch (e) {}
 }
 /* ---------- Main loop ---------- */

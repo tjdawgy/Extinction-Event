@@ -105,7 +105,7 @@ function refreshUI(force) {
     setAria(el, `${k ? 'Enemy' : 'Your'} HQ: ${st.stale ? 'last seen with ' : ''}${Math.ceil(st.hp)} of ${Math.round(st.maxHp)} HP, ${HQ_STATE[st.state].toLowerCase()}`);
   }
   $('resP').classList.toggle('full', used >= cap);
-  if (game.m2) setText($('vR'), m2Count(game)); // v3.36
+  if (game.m2) setText($('vR'), m2Left(game)); // v3.36
   refreshCtl(); // v2.74: the left column and the command bar
   if (tab === 'train' && trainSigOf(game) !== trainSig) { buildCards(); return; } // what you can train changed
   else for (const el of $('cards').children) {

@@ -89,13 +89,14 @@ function rbBottle(g, p) {
   const w = P(p.u, p.v, 0); g.fx.push({ k: 'rbglass', side: p.side, u: p.u, x: w.x, y: w.y, t: 0, life: 0.4 });
 }
 // A Tractor destroyed (kill()): its riders land beside it at the end of the same tick, as Riflemen with its order
-function rbJump(g, e) { (g.rbq || (g.rbq = [])).push({ s: e.side, u: e.u, v: e.v, f: e.face, po: e.po && (e.po.o === 'target' || e.po.o === 'attack') ? { ...e.po } : null }); }
+function rbJump(g, e) { (g.rbq || (g.rbq = [])).push({ s: e.side, u: e.u, v: e.v, f: e.face, po: e.po && (e.po.o === 'target' || e.po.o === 'attack') ? { ...e.po } : null, ...(e.type === 'rbpost' ? { h: 1 } : {}) }); } // h: v3.39 (mission 2): the crew of a watch post stays with the farm
 function rbLand(g) {
   const Q = g.rbq; g.rbq = undefined;
   if (g.over) return;
   for (const q of Q) for (let i = 0; i < RBR.n; i++) {
     const e = spawnUnit(g, q.s, 'rbrifle', clamp(q.u - q.f * (4 + i * 14), 0, L), q.v + (i ? 14 : -14));
     e.face = q.f; e.cd = 0.5 + i * 0.4;
-    if (q.po) { e.po = { ...q.po }; e.holdU = undefined; e.holdV = undefined; }
+    if (q.h && g.m2) m2Stay(g, e);
+    else if (q.po) { e.po = { ...q.po }; e.holdU = undefined; e.holdV = undefined; }
   }
 }

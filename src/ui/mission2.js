@@ -1,18 +1,20 @@
 /* ---------- Campaign mission 2 on the screen (v3.36) ----------
    The battle's rules are src/sim/mission2.js, its drawing src/render/mission2.js. Here: how it starts out of the last picture of "They're
    Here" and goes back to the Campaign screen (both in ground-assault/, in the frame GA of src/ui/menus.js), its own save, the radio lines,
-   the quiet ending and the well. Messages from the frame: {ga:'battle', mode:'new'|'continue'}: the battle is made ready behind the frame,
+   the quiet ending and the drill. Messages from the frame: {ga:'battle', mode:'new'|'continue'}: the battle is made ready behind the frame,
    which then fades away. The Campaign screen reads two things from localStorage: M2_SAVE (Continue) and ga-camp's m2.done (the check mark).
    Everything that only tells the story runs on real seconds (M2V), and what has been said is kept in g.m2.said, saved with the battle. */
+UNIT_TIPS.rbbarn = ['Nothing: it has no weapon', 'Everyone you have; Tanks most of all'];
 UNIT_TIPS.rbpost = ['Infantry in the open', 'Tanks, a group of Marines'];
 const M2_SAVE = 'extinctionEvent.mission2';
 const M2V = { intro: 0, it: 0, hold: 1, move: 1.7, fade: 800, q: [], cur: null, cd: 0, wt: 0, ct: 0, cam: null, left: false, amb: null, pre: false };
 const M2L = { // word for word, each once: [speaker, line, seconds]; no speaker: nothing is said
   tractor: [['Petrova', 'That\'s a tractor.', 3]],
   field: [['Soldier', 'They\'re growing tomatoes up here.', 3.2], ['Dunn', 'Any good?', 2], ['', '', 3], ['Soldier', 'Yeah.', 2.4]],
+  drill: [['Soldier', 'That\'s a drill.', 2.8], ['Dunn', 'They found ice.', 3]],
   end: [['Dravec', 'Cap it.', 3]],
 };
-document.body.insertAdjacentHTML('beforeend', '<div id="m2r" class="hide" aria-live="polite"></div><button id="m2c" class="hide">Cap the well</button><div id="m2bk" class="hide"></div>');
+document.body.insertAdjacentHTML('beforeend', '<div id="m2r" class="hide" aria-live="polite"></div><button id="m2c" class="hide">Cap the drill</button><div id="m2bk" class="hide"></div>');
 function m2Save() { // never the save of a normal match (SAVE_KEY)
   const g = game; if (!g || !g.m2) return;
   if (g.over || g.m2.cap) { m2Clr(); return; }
@@ -28,7 +30,7 @@ function m2Off() { // everything of the mission off the screen (menuReset)
 function m2Start(how) {
   tutOff(); trOff(); m2Off(); document.body.classList.remove('spectate', 'ext-on'); clearTimeout(endTimer); endTimer = null;
   let g = null;
-  if (how === 'continue') { try { g = deserialize(localStorage.getItem(M2_SAVE)); } catch (e) { g = null; } if (!g || !g.m2) { g = null; how = 'new'; } }
+  if (how === 'continue') { try { g = deserialize(localStorage.getItem(M2_SAVE)); } catch (e) { g = null; } if (!g || !g.m2 || g.m2.v !== M2.v) { g = null; how = 'new'; m2Clr(); } } // v3.39: a battle saved by an older version starts anew
   if (!g) { g = m2Game(Math.floor(Math.random() * 2 ** 31)); g.tc = ['oath', 'reb']; }
   game = g; setTeams(g.tc); document.body.classList.add('m2');
   buildAbil(); ctlStart(); hideCountdown(); camTouched = false; applyZoom(1); resize(); closePanel(); hideInfo(); endAim(); simAcc = 0;
@@ -70,6 +72,8 @@ function m2Talk(dt) { // one line at a time
   if (!M2V.cur && (M2V.cd -= dt) <= 0 && M2V.q.length) { const [who, txt, s] = M2V.cur = M2V.q.shift(); M2V.cd = s; if (who) { setHTML($('m2r'), `<b>${who}:</b> ${txt}`); $('m2r').classList.remove('hide'); } }
   $('m2r').classList.toggle('up', !!(aim || wpt) || !$('aim').classList.contains('hide'));
 }
+// Not in the middle of the push: none of it left, and nobody of his hit for 4 s
+const m2Calm = g => !g.m2.push || (!g.m2.q.length && !g.ents.some(e => e.hp > 0 && (e.side === 1 ? e.m2r === 1 : e.side === 0 && g.t - e.lastHurt < 4)));
 // Every frame of a mission: the opening view, the lines, the end
 function m2Tick(real) {
   const g = game, m = g.m2; if (M2V.left) return;
@@ -80,33 +84,35 @@ function m2Tick(real) {
     if (k >= 1) { M2V.intro = 0; applyZoom(1); if (!camTouched) homeCamera(); toast('Keep your HQ standing. Take the fields.', 'ok'); }
     return;
   }
+  if (m.barn.st && !m.said.barn) { m.said.barn = 1; if (onView(m.barn.u)) sfx('collapse', m.barn.u); }
   const live = running && !paused && !g.over; m2Amb(m.won && live ? 1 : 0);
   if (!live) return;
   if (!m.won) {
     if (!m.said.tractor && g.ents.some(e => e.type === 'rbtractor' && e.hp > 0 && visibleTo(g, 0, e))) m2Say('tractor');
     if (!m.said.field) { const F = m.F.find(F => g.nodes[F.n].owner === 0); // the first field, when it is quiet there
       if (F && !g.ents.some(e => e.kind === 'u' && e.hp > 0 && (e.side === 1 ? Math.hypot(e.u - F.u, e.v - F.v) < 250 && visibleTo(g, 0, e) : Math.hypot(e.u - F.u, e.v - F.v) < 200 && g.t - e.lastHurt < 4))) m2Say('field'); }
+    if (!m.said.drill && m2Calm(g) && g.ents.some(e => e.side === 0 && e.kind === 'u' && e.hp > 0 && Math.hypot(e.u - M2A.drill[0], e.v - M2A.drill[1]) < sight8a(g, e.type))) m2Say('drill'); // v3.39
     m2Talk(real); return;
   }
-  // the last one is dead
+  // the last one is dead, and the barn is down
   if (!M2V.wt) { M2V.wt = 1e-6; M2V.q = []; M2V.cur = null; M2V.cd = 0; $('m2r').classList.add('hide'); speed = 1; $('bSpeed').textContent = '1×'; $('alerts').textContent = ''; musicTick(); }
   M2V.wt += real;
   if (M2V.wt > 4 && !m.said.end) m2Say('end');
   m2Talk(real);
-  const btn = $('m2c'), w = P(...M2A.pump);
+  const btn = $('m2c'), w = P(...M2A.drill);
   if (!m.cap && m.said.end && M2V.wt > 5.2 && !M2V.q.length) {
     if (btn.classList.contains('hide')) { btn.classList.remove('hide'); closePanel(); if (Math.abs(w.x - cam.x) * V.S > V.cw / 2 - 120) M2V.cam = w.x; }
-    const x = clamp((w.x - cam.x) * V.S + V.cw / 2, 120, V.cw - 120), y = (w.y - 50 - YB()) * V.S + V.A; btn.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.max(y, V.ft + 30))}px) translate(-50%,-100%)`;
+    const x = clamp((w.x - cam.x) * V.S + V.cw / 2, 120, V.cw - 120), y = (w.y - M2A.top - 4 - YB()) * V.S + V.A; btn.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.max(y, V.ft + 46))}px) translate(-50%,-100%)`;
   }
   if (M2V.cam !== null) { if (gest) M2V.cam = null; else { const d = M2V.cam - cam.x, was = cam.x; cam.x += d * Math.min(1, real * 2.4); cam.vx = 0; clampCam(); if (Math.abs(d) < 2 || was === cam.x) M2V.cam = null; } }
   if (m.cap) {
-    M2V.ct += real; // the rows stop over about 6 s, 3 s of silence, then black
-    if (M2V.ct > 6.2 && !M2V.pre) { M2V.pre = true; m2Pre(); }
-    if (M2V.ct > 9) { const b = $('m2bk'); b.classList.remove('hide'); b.style.opacity = Math.min(1, (M2V.ct - 9) / 1.4); if (M2V.ct > 10.6) m2Leave(); }
+    M2V.ct += real; // the drill, then the rows stop over about 9 s, 3 s of silence, then black
+    if (M2V.ct > 9.4 && !M2V.pre) { M2V.pre = true; m2Pre(); }
+    if (M2V.ct > 12.2) { const b = $('m2bk'); b.classList.remove('hide'); b.style.opacity = Math.min(1, (M2V.ct - 12.2) / 1.4); if (M2V.ct > 13.8) m2Leave(); }
   }
 }
 $('m2c').addEventListener('click', () => { if (!game || !game.m2 || !m2Cap(game)) return; $('m2c').classList.add('hide'); M2V.ct = 0; m2Done(); m2Clr(); selClear(); closePanel(); });
-// Wind and sprinklers, made here from the noise every other sound uses: on = 0 or 1, the sprinklers quieter with every row that stops
+// Wind, sprinklers and the drill's low hum, made here from the noise every other sound uses: on = 0 or 1, the sprinklers quieter with every row that stops
 function m2Amb(on) {
   const A = M2V.amb, c = SND.ctx; if (!A && (!on || !c || !SND.noise)) return;
   try {
@@ -114,10 +120,11 @@ function m2Amb(on) {
       const mk = (type, f, q, rate) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = SND.noise; s.loop = true; s.playbackRate.value = rate; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(SND.master); s.start(); return { s, b, g }; };
       const lfo = (f, d, to) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.value = d; o.connect(g); g.connect(to); o.start(); return o; };
       const wind = mk('lowpass', 340, 0.6, 0.55), spr = mk('bandpass', 5200, 1.1, 1), beat = c.createGain(); spr.g.disconnect(); beat.gain.value = 0.55; spr.g.connect(beat); beat.connect(SND.master);
-      M2V.amb = { wind, spr, osc: [lfo(0.13, 130, wind.b.frequency), lfo(4.6, 0.45, beat.gain)] }; return;
+      const hum = { s: c.createOscillator(), b: c.createBiquadFilter(), g: c.createGain() }; hum.s.type = 'sawtooth'; hum.s.frequency.value = 46; hum.b.type = 'lowpass'; hum.b.frequency.value = 190; hum.g.gain.value = 0; hum.s.connect(hum.b); hum.b.connect(hum.g); hum.g.connect(SND.master); hum.s.start();
+      M2V.amb = { wind, spr, hum, osc: [lfo(0.13, 130, wind.b.frequency), lfo(4.6, 0.45, beat.gain)] }; return;
     }
     const m = game && game.m2, rows = M2A.rows.length; let wet = 0; if (m) for (let r = 0; r < rows; r++) wet += 1 - m2Dry(game, r);
-    const t = c.currentTime; A.wind.g.gain.setTargetAtTime(on * 0.34 * (m && m.cap ? 0.25 + 0.75 * wet / rows : 1) * (M2V.ct > 6.2 ? 0 : 1), t, 0.4); A.spr.g.gain.setTargetAtTime(on * 0.2 * wet / rows, t, 0.15);
-    if (!on && !(game && game.m2)) { M2V.amb = null; setTimeout(() => { for (const s of [A.wind.s, A.spr.s, ...A.osc]) try { s.stop(); } catch (e) {} A.wind.g.disconnect(); A.spr.g.disconnect(); }, 1500); }
+    const t = c.currentTime, tr = m ? m2Spin(game) : 0; A.hum.g.gain.setTargetAtTime(on * 0.085 * tr, t, 0.25); A.hum.s.frequency.setTargetAtTime(18 + 28 * tr, t, 0.2); // it slows, drops and is gone A.wind.g.gain.setTargetAtTime(on * 0.34 * (m && m.cap ? 0.25 + 0.75 * wet / rows : 1) * (M2V.ct > 9.4 ? 0 : 1), t, 0.4); A.spr.g.gain.setTargetAtTime(on * 0.2 * wet / rows, t, 0.15);
+    if (!on && !(game && game.m2)) { M2V.amb = null; setTimeout(() => { for (const s of [A.wind.s, A.spr.s, A.hum.s, ...A.osc]) try { s.stop(); } catch (e) {} A.wind.g.disconnect(); A.spr.g.disconnect(); A.hum.g.disconnect(); }, 1500); }
   } catch (e) {}
 }
