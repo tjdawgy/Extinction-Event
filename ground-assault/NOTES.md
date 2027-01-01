@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.29**
+Version: **GA v0.32**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -1628,6 +1628,7 @@ being prepared then). The lobby's step is dearer than in v0.28 because every arm
 After the last shot `msnG().sceneOver(name, then)` plays a scene over the mission (`cmpOpen(name, then, 1)`); the end card comes when it is over, skipped or could not be loaded. `quit` puts the camera's width back to 75.
 
 ## Version history
+- GA v0.32 — Campaign: mission 2, "Keeping Order", has its row and its opening scene, "The Convoy" (`campaign/m2a/`, CAMPAIGN.md). Mission 1 is locked: nothing in `campaign/r10/` changes any more.
 - GA v0.31 — "The Clinic" is harder: four rebels may aim at once instead of two, five in the lobby (`AIM`, a setting for each mission, null for no limit), the shorter pauses are back, and two rebels never hit within 0.25 s of each other (CAMPAIGN.md). Health, damage, hit chance, numbers and ammunition as before. `dev/m1test.js bot` tells the damage for each checkpoint (`byCp`), the most guns up (`up`) and the shortest time between two rebels' hits (`gap`). Campaign files in `campaign/r10/`.
 - GA v0.30 — "The Clinic": nobody ignores the player any more, riflemen move, back away, swing the gun and step aside, no script waits for ever for one rebel, and rebels shot dead while aiming no longer keep the others from shooting (CAMPAIGN.md, "Nobody ignores the player"). Health, damage, hit chance, numbers and ammunition as before. `dev/m1react.js`, `dev/m1reactshots.js`. A new rule: test only what the batch changed. Campaign files in `campaign/r9/`.
 - GA v0.29 — "The Clinic", last changes: a new section, "Lights out", with the light on Crowe's helmet; the old man's moment can't be missed; "Stitches" shots 1 and 5, and half a second of black before it; Gideon's half smile in "The Lunch"; arms kept out of bodies in every scene (`dev/bodycheck.js`, a rule in CAMPAIGN.md). On the map, in Solo Op too: four open wall corners closed, brackets on the fire extinguishers, blood bags on their shelves, small things that floated set down, the table of rooms seen from rooms made again. Campaign files in `campaign/r8/`. Solo Op otherwise plays as before

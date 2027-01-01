@@ -3,10 +3,15 @@
 Story scenes play inside Solo Op with our own 3D engine and models. They are not video files. The opening of mission 1 is two scenes, played with "Watch opening"
 on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, **"The Lunch"** (82 seconds). Skip skips all that is left of both.
 
+## Mission 1 is locked; each mission has its own folder (the rule since GA v0.32)
+- **Mission 1 is finished and locked**: "The Pipeline", "The Lunch", "The Clinic" (mission and map) and "Stitches". No file in `campaign/r10/` is changed, moved or renamed, and the folder keeps its name. Don't play, test, photograph or improve any of it.
+- Later missions may load the shared parts of r10 as they are (`stage.js`, `cast.js`, `props.js`). If one needs something new, it is written in the new mission's folder.
+- **Each mission gets its own folder with its own version name** (mission 2: `campaign/m2a/`; a changed file there means a new name, `m2b`, in `CMPC` in index.html), so work on one never touches another.
+
 ## The Campaign screen
 - The RTS main menu's Campaign button opens it, in the same frame as Solo Op (`gaOpen('campaign')` in src/ui/menus.js). A frame loaded early gets `{ga:'show', screen:'campaign'}`; without one the
   frame is made with `?campaign`. Either way `campShow()` puts the screen up and the page answers `{ga:'campaign'}`; only then does the RTS show the frame, so Solo Op's menu is never seen first.
-- "Campaign 1: Mars": mission 1, "The Clinic", with Watch opening; missions 2 to 13 are locked rows with a number and "Locked", never a name. Back posts `{ga:'exit'}`: the RTS removes the frame,
+- "Campaign 1: Mars": mission 1, "The Clinic", with Watch opening; mission 2, "Keeping Order", with Watch opening and "Battle coming next" where Play will be; missions 3 to 13 are locked rows with a number and "Locked", never a name. Back posts `{ga:'exit'}`: the RTS removes the frame,
   so Solo Op and Campaign always start fresh.
 - Behind it nothing of the game is drawn or built (`CMPS`, `frame()`). A scene that ends or is skipped returns here; one that could not be loaded says so here.
 - Title music: as with Solo Op, `match-start` when a scene opens, `match-end` when it is over.
@@ -93,6 +98,26 @@ In shot 1 the truck is drawn mirrored (`scale.x = -1`), so that its driver's sid
 
 Its only words are Gideon's. Crowe's face is never seen, and nobody calls the two anything but their names.
 
+## Mission 2, "Keeping Order": its opening, "The Convoy" (GA v0.32)
+The Red Oath sets out to crush a few farmers who dug their own well. Nobody says that. The feeling: a huge, proud, well-run army, far too big for the job. 102 s, opened with `cmpOpen('convoy')`.
+
+| Shot | From | What |
+|---|---|---|
+| 1 square, 14 s | 0 | Canaan in the morning: the statue, the water, the kids with their cards, the poster |
+| 2 machines, 18 s | 14 | Crowe walks along the line, the crews stand up, a loose strap is pulled tight |
+| 3 dravec, 20 s | 32 | Dravec at the end of the line; the folded map |
+| 4 rolling, 10 s | 52 | Crowe gets in, one second of stillness, then everything rolls at once |
+| 5 edge, 8 s | 62 | The green stops in one straight line |
+| 6 cab, 13.5 s | 70 | Petrova's boot and the rag; "That old man."; Crowe looks out of his window |
+| 7 ridge, 18.5 s | 83.5 | The farm below, families leaving; the camera rises. **The battle starts from its last picture** |
+
+- **Colonel Dravec**: Line Marine helmet, Oathguard everything else; black, dark red, bone, red visor, winged shoulders, short red cape. Always spotless, everyone else dusty. His helmet stays on.
+- Files, in `campaign/m2a/`, loaded after r10's stage, cast and props (`CMPC`; a name with a folder in it is loaded from there): `kit.js` (materials, dirt, seats, hands that hold, sounds), `army.js` (truck, cargo truck, carrier, tank,
+  walker and the lead truck with its cab and door, after the RTS's own art; a simpler one from 34 m), `places.js` (square, motor pool, edge, road, ridge and farm), `convoy.js` (the scene: `SHOTS` and what moves in each).
+- The convoy is `LINE` in convoy.js: one letter a vehicle, 18 of them, 3 walkers. At most 340,000 triangles a shot (most now: 310,232, shot 3).
+- Kids are seen from behind or the side, never their faces.
+- Checks: `node dev/bodycheck.js convoy`; `node dev/convoytest.js play | size | shots` (real time with Pause, Resume and Skip; 667x375 and triangles; `screenshots/scene-convoy-<shot>-<1|2>.png`).
+
 ## Changing a shot
 One line in `SHOTS`: `dur` (seconds), `lines` ([from, to, speaker, words]), `titles`, `snd` (wind, engine, pour, murmur: 0 to 1), and `cuts`, each with `at` (seconds into the shot) and
 `cam: [where, what it looks at, width in degrees, and the same three again at the end of the move]`. Leave the last three out for a still camera. Everything is worked out from the
@@ -120,7 +145,7 @@ clock, so any moment can be opened alone and a longer or shorter shot needs no o
 
 **No new scene, shot or pose is finished until `node dev/bodycheck.js` reports 0 findings for it**, and only for it: `ONLY=butt,aside node dev/bodycheck.js poses` for new poses, `SH=water node dev/bodycheck.js opening` for a changed shot. It can look at every person on screen in "The Pipeline", "The Lunch", the whole mission (played by the bot from every checkpoint) and "Stitches",
 ten times a second: hands, forearms, upper arms and held things against that person's own chest, belly, head, thighs and other arm. It works from the real joints and shapes, not from pictures. Allowed: 1.5 cm of light contact, 2 cm for sleeves and the other arm.
-- Parts: `node dev/bodycheck.js opening | stitches | poses | mission`. `poses` puts every pose of `folk.js` on thin, broad, coated and plain bodies; a new pose goes into its list. `SH=water` one shot, `CPN=3,4` some checkpoints, `STEP=.1`, `V=1` every finding with its time.
+- Parts: `node dev/bodycheck.js opening | stitches | convoy | poses | mission`. `poses` puts every pose of `folk.js` on thin, broad, coated and plain bodies; a new pose goes into its list. `SH=water` one shot, `CPN=3,4` some checkpoints, `STEP=.1`, `V=1` every finding with its time.
 - The rig helps: `arm()` (cast.js) swings the elbow round, and if needed moves the hand off the body, when the arm asked for would go through it. `exact:1`: the hand stays where it is, `free:1`: as asked for. That is a net, not a pose: a big correction looks odd.
   **Look at the picture as well**: ask for an arm that needs little or no correction.
 - People in the mission are posed every frame, so there the correction found is remembered (`r.fast`). Dunn's chest is so wide that he can't fold his arms.
