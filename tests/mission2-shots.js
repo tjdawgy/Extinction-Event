@@ -24,7 +24,7 @@ const DEV = { width: 844, height: 390, insets: { top: 0, bottom: 21, left: 47, r
   await page.evaluate(() => applyZoom(1)); await page.evaluate(() => { window.__at = [480, 0]; });
   await run(590, `g => g.m2.raids >= 6 && g.ents.filter(e => e.m2r > 1 && e.u < 760).length >= 9`); const ru = await page.evaluate(() => { const r = game.ents.filter(e => e.m2r > 1).map(e => e.u).sort((a, b) => a - b); return r[r.length >> 1]; }); await at(ru - 60); if (!only || only === 'raid') await shot('raid');
   await run(700, `g => g.m2.push && g.ents.filter(e => e.side === 1 && e.u < 760).length > 14`); await at(560); if (!only || only === 'push') await shot('push');
-  await page.evaluate(() => { const g = game; for (const e of g.ents) if (e.side === 1 && e.kind === 'u') { e.hp = 0; e.dead = true; } g.rbq = []; for (const t in g.m2.pool) g.m2.pool[t] = 0; g.m2.out = []; for (let i = 0; i < 60; i++) update(g, TICK); g.events.length = 0; paused = false; });
+  await page.evaluate(() => { const g = game; for (const e of g.ents) if (e.side === 1 && e.kind === 'u') { e.hp = 0; e.dead = true; } g.rbq = []; for (const t in g.m2.pool) g.m2.pool[t] = 0; g.m2.q = []; for (let i = 0; i < 60; i++) update(g, TICK); g.events.length = 0; paused = false; });
   await page.waitForSelector('#m2c:not(.hide)', { timeout: 20000 }); await page.waitForTimeout(2500); if (!only || only === 'cap') await shot('cap');
   await page.click('#m2c'); await page.waitForTimeout(7300); if (!only || only === 'dry') await shot('dry');
   console.log('errors', errors); await b.close();

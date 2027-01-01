@@ -970,6 +970,7 @@ function render0(c, g, time, sel, selPad) {
   if (g.ex7) drawSites7g(c, g, time, selPad); // v3.17 (b7g): expansion sites and their pads (src/render/expansions-7g.js)
   if (MAP.citadel) drawCitadel7e(c, g, time); // v3.13 (b7e): The Citadel's floor, walls, gates and breaches (src/render/events-7e.js)
   if (g.x7b) { drawHaz7b(c, g, time); drawDormant7b(c, g); } // v3.08 (b7b): lava, water, meteor markers, dormant nodes (src/render/events-7b.js)
+  if (g.m2) for (const n of g.nodes) m2Plot(c, n, time); // v3.38: the soil, the plants and the pump lie on the ground: nobody stands behind them
   for (const n of g.nodes) drawNodeZone(c, n, time, lit(n.u, n.v));
   if (g.n7) drawZones7(c, g, time, lit); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
   for (const b of g.ents) if (b.type === 'bunker' && b.hp > 0 && b.tier >= 2 && seen(b)) drawHealRing(c, b, time); // v2.32: Depot T2
@@ -988,7 +989,7 @@ function render0(c, g, time, sel, selPad) {
   const vx0 = cam.x - V.cw / 2 / V.S - 260, vx1 = cam.x + V.cw / 2 / V.S + 260, vy0 = YB() - V.A / V.S - 300, vy1 = YB() + (V.ch - V.A) / V.S + 200, onV = e => { if (e.kind !== 'u') return true; const w = P(e.u, e.v); return w.x >= vx0 && w.x <= vx1 && w.y - (e.z || 0) >= vy0 && w.y - (e.z || 0) <= vy1; };
   const list = g.range || !(V.S > 0) ? g.ents.filter(seen) : g.ents.filter(e => seen(e) && onV(e)); // not in the Test Range (its rows draw their own views)
   for (const gh of ghosts) list.push({ kind: 'ghost', u: gh.u, v: gh.v, gh });
-  for (const n of g.nodes) list.push({ kind: 'node', u: n.u, v: n.v - 1, n });
+  if (!g.m2) for (const n of g.nodes) list.push({ kind: 'node', u: n.u, v: n.v - 1, n });
   for (const x of g.guards || []) if (x.hp > 0 && (g.spectate || visibleTo(g, myS(), x))) list.push(x); // v2.71: relic guards (neutral gold)
   if (!g.range && g.sides[myS()].direct && !g.over) { const B = ctlBase(myS()); list.push({ kind: 'flag', u: B.u, v: B.v - 2, on: true }); } // v2.81: none in the Test Range (g.range); v2.76: the base rally point (one flag; v2.74 had one per lane)
   else if (!g.range && !g.sides[myS()].direct && g.sides[myS()].stance !== 'attack') list.push({ kind: 'flag', u: rallyU(myS(), g) + 30 * dirOf(myS()), v: -20, on: true }); // spectating: the rally point
@@ -1002,7 +1003,7 @@ function render0(c, g, time, sel, selPad) {
     else if (e.kind === 'ghost') drawGhost(c, e.gh);
     else if (e.kind === 'u') { if (e.lt && ride.size && g.ents.some(h => h.id === e.lt && seen(h))) continue; drawUnit(c, e); const R = ride.get(e.id); if (R) R.forEach((r, i) => { RIDE.set(r, i - (R.length - 1) / 2); drawUnit(c, r); }); }
     else if (e.kind === 'm2') e.f(c, e);
-    else if (e.kind === 'node') { if (g.m2) m2Plot(c, e.n, time); else drawNode(c, e.n, time); }
+    else if (e.kind === 'node') drawNode(c, e.n, time);
     else {
       const w = P(e.u, e.v);
       c.globalAlpha = e.on ? 1 : 0.7;

@@ -99,15 +99,15 @@ function m2Plot(c, n, time) {
   c.strokeStyle = RBC.line; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -20); c.lineTo(0, -42); c.stroke();
   const q = Math.sin(time * 3 + n.u) * 1.4; rbFill(c, [[0, -42], [15, -39 + q], [0, -33]], n.owner === null ? '#efe6d2' : TEAM[n.owner].main, 0.8); c.restore();
 }
-// Sandbags: a low wall across the near side of a field, bag by bag, so units stand in front of it or behind it
+// Sandbags: a low wall across the near side of a field, two bags deep and one high (v3.38), among the units: whoever stands behind one shows all but the boots
 function m2Bags(list, g) {
   for (const F of g.m2.F) { const n = Math.max(3, Math.round(F.bh * 2 / 13)); for (let i = 0; i < n; i++) { const v = F.v - F.bh + (i + 0.5) * F.bh * 2 / n; list.push({ kind: 'm2', u: F.bu, v, f: m2Bag, i }); } }
   for (const p of g.m2.posts) if (p.st) list.push({ kind: 'm2', u: p.u, v: p.v, f: m2OldPost, i: p.st });
 }
 function m2Bag(c, e) {
-  const w = P(e.u, e.v), o = e.i % 2 ? 2.4 : -1; c.fillStyle = 'rgba(40,14,8,0.5)'; c.fillRect(w.x - 9 + o, w.y - 1, 20, 3.4);
+  const w = P(e.u, e.v), o = e.i % 2 ? 2.4 : -1; c.fillStyle = 'rgba(40,14,8,0.5)'; c.fillRect(w.x - 12 + o, w.y - 1, 32, 3.4);
   const bag = (x, y, col) => { c.beginPath(); c.moveTo(x - 7.6, y - 1); c.quadraticCurveTo(x - 8.6, y - 6.4, x - 5, y - 6.6); c.lineTo(x + 5, y - 6.6); c.quadraticCurveTo(x + 8.6, y - 6.4, x + 7.6, y - 1); c.quadraticCurveTo(x, y + 1.4, x - 7.6, y - 1); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#2a1c12'; c.lineWidth = 1; c.stroke(); };
-  bag(w.x + o, w.y + 0.6, '#c9b083'); bag(w.x - o * 0.6, w.y - 5.4, '#dcc598'); if (e.i % 3 === 1) bag(w.x + 1, w.y - 11, '#d2ba8b');
+  bag(w.x + 11 - o, w.y - 0.8, '#c9b083'); bag(w.x - 3 + o, w.y + 0.6, e.i % 3 === 1 ? '#d2ba8b' : '#dcc598');
 }
 // A watch post: a scaffold of poles and planks, a tin roof, two rifles on top. The art box faces right like every unit's
 function m2Scaffold(c, men) {

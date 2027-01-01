@@ -7,7 +7,7 @@ const S = loadSim(), TICK = 1 / 60;
 function play(seed, careless, verbose) {
   const g = S.m2Game(seed), side = g.sides[0], has = t => g.ents.filter(e => e.kind === 'b' && e.side === 0 && e.type === t && e.hp > 0).length;
   const plan = careless ? ['refinery', 'habitat', 'barracks', 'barracks', 'habitat'] : ['refinery', 'refinery', 'habitat', 'reactor', 'factory', 'habitat', 'habitat'];
-  let tgt = null, log = [], pushAt = 0, low = 1e9, home = true;
+  let tgt = null, at = -1, log = [], pushAt = 0, low = 1e9, home = true;
   for (let k = 0; !g.over && !g.m2.won && g.t < 1500; k++) {
     if (k % 90 === 0) { // the thinking: every 1.5 s, like a person with a plan
       const cap = S.popCap(g, 0), used = S.popUsed(g, 0), us = g.ents.filter(e => e.kind === 'u' && e.side === 0 && e.hp > 0);
@@ -24,9 +24,9 @@ function play(seed, careless, verbose) {
       const ids = us.map(e => e.id), power = us.reduce((a, e) => a + S.UDEF[e.type].cost.c, 0);
       if (!careless && ids.length) {
         const left = S.m2Count(g), F = g.m2.F.find(f => g.nodes[f.n].owner !== 0 && !(g.nodes[f.n].dp7)), late = g.m2.push || left <= 80 || g.t > 560;
-        const fit = tgt ? power > 450 : power >= (F ? [700, 900, 900, 1100, 1500, 1600, 1700][g.m2.F.indexOf(F)] : 1e9);
+        const fit = tgt && F && F.n === at ? power > 450 : power >= (F ? [700, 1100, 1600][g.m2.F.indexOf(F)] : 1e9);
         const go = !late && F && fit ? [F.u - 20, F.v * 0.8] : [480, 0], key = go.join();
-        if (key !== tgt2(tgt) || k % 540 === 0) { tgt = !late && F && fit ? go : null; const far = us.filter(e => Math.hypot(e.u - go[0], e.v - go[1]) > 110).map(e => e.id); if (far.length) S.command(g, 0, far, tgt || late ? 'attack' : 'attack', go[0], go[1]); }
+        if (key !== tgt2(tgt) || k % 540 === 0) { tgt = !late && F && fit ? go : null; at = tgt ? F.n : -1; const far = us.filter(e => Math.hypot(e.u - go[0], e.v - go[1]) > 110).map(e => e.id); if (far.length) S.command(g, 0, far, tgt || late ? 'attack' : 'attack', go[0], go[1]); }
       }
     }
     S.update(g, TICK); g.events.length = 0;
@@ -34,6 +34,7 @@ function play(seed, careless, verbose) {
     low = Math.min(low, side.hq.hp / side.hq.maxHp);
     if (verbose && k % 3600 === 0) console.log(mm(g.t), 'rebels', S.m2Count(g), 'field', S.m2Field(g), 'mine', g.ents.filter(e => e.kind === 'u' && e.side === 0).map(e => e.type[0]).sort().join(''), 'res', side.res.c | 0, side.res.e | 0, 'nodes', g.nodes.filter(n => n.owner === 0).length, 'bld', g.ents.filter(e => e.kind === 'b').length);
   }
+  if (g.t >= 1499 && verbose) console.log(g.ents.filter(e => e.side === 1 && e.hp > 0).map(e => `${e.type}@${e.u | 0},${e.v | 0} r${e.m2r} t${e.tgt} ${e.po && e.po.o}`).join('\n'), g.m2.q.length, JSON.stringify(g.m2.pool), g.rbq && g.rbq.length);
   return { win: !!g.m2.won, t: g.t, left: S.m2Count(g), log: log.join('; '), nodes: g.nodes.filter(n => n.owner === 0).length, low: Math.round(low * 100), army: g.ents.filter(e => e.kind === 'u' && e.side === 0).length };
 }
 const tgt2 = t => t ? t.join() : '480,0', mm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;

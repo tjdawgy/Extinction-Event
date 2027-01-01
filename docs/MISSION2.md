@@ -1,6 +1,6 @@
-# Campaign mission 2, "Keeping Order" (v3.36, v3.37)
+# Campaign mission 2, "Keeping Order" (v3.36 to v3.38)
 
-The Red Oath against the Mars rebels, on the RTS engine, on Classic ("Mars by day", v3.35). Exciting at first, hollow at the end. 10 to 12 minutes, one difficulty.
+The Red Oath against the Mars rebels, on the RTS engine, on Farm ("Classic" before v3.38). Exciting at first, hollow at the end. One difficulty; the bots' battles last about 7 minutes (v3.38).
 
 ## Files
 - Rules: `src/sim/mission2.js`. `M2` holds every number; `g.m2` is the whole state (plain data, saved with the game). Hooks in shared files act only when `g.m2` exists.
@@ -10,12 +10,15 @@ The Red Oath against the Mars rebels, on the RTS engine, on Classic ("Mars by da
 
 ## The rebels
 - 200 people: Farmhand, Rifleman, Bottle Thrower 1 each, Gun Truck 2, Tractor 3, a watch post 2 (they jump off when it falls).
-- Fields: 10 on the nearest, 14 on the three in the middle, 18 on the three far ones. Sandbags: 30% less damage from guns.
-- Raids from 1:30, about every 70 s, 7 to 16 people.
-- The push: at 70 left or at 10:00. Everyone comes.
+- Three fields (v3.38), garrisons of 14, 20 and 25 in place from the start, behind a low wall of sandbags on the player's side: 30% less damage from guns.
+- Raids from 1:30, every 80 s, 7 to 24 people with up to 2 Tractors and 2 Gun Trucks; for the base, then for a field the player holds, in turn. A fallen field: the next one within 45 s and one step bigger.
+- The push: at 70 left, or 20 s after the player holds all three fields, or at 10:00. Everyone comes: Tractors in front, trucks on the sides, people behind, over 300 deep and as wide as the lane.
+- On the march a raid or the push has one far order each and one pace (`u.m2v`), the slowest one's, until the fight starts (`m2March`, `R.free`); it walks through its own garrisons (the exception in `body6h`).
+- The soil, the plants and the pump are drawn on the ground; only the sandbags stand among the units.
+- A battle saved before v3.38 (seven fields) loads and plays on (`m2Load`).
 
 ## The player
-HQ, a Barracks, 8 Marines, 300 credits. Refinery, Reactor, Habitat, Barracks, Turret, War Factory; Marine, Heavy, Tank. No upgrades, abilities, signature building, storm or time limit.
+HQ, a Barracks, 8 Marines, 500 credits. Refinery, Reactor, Habitat, Barracks, Turret, War Factory; Marine, Heavy, Tank. No upgrades, abilities, signature building, storm or time limit.
 
 ## From the scene to the battle and back
 1. The Campaign screen posts `{ga:'battle', mode:'new'|'continue'}`.
@@ -27,5 +30,7 @@ HQ, a Barracks, 8 Marines, 300 credits. Refinery, Reactor, Habitat, Barracks, Tu
 | | result |
 |---|---|
 | Equal-value fight, 20 matches | Red Oath 20 of 20, 26% left (before: rebels 20 of 20, 67% left) |
-| Sensible bot, 10 tries | 10 won, 11:22 to 11:42 (target 6 to 9 won) |
+| Sensible bot, 10 tries | 8 won in about 7:05, the push at about 5:00 with 120 left (target 6 to 8 won) |
 | Careless bot, 6 tries | 0 won |
+
+Rounds of v3.38 (same seeds 1 to 10): 3 won (300 credits, raids every 70 s, a field's raid within 30 s); 5 won (400, 80 s, 45 s, a stuck raid and the bot's rush from field to field fixed); 7 won (500 credits). Then only places and pushing changed (garrisons spread out, room made sideways on the march): 8, 9, and 8 won as it ships. Most wins leave an army of 1 to 6.

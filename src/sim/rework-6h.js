@@ -377,6 +377,7 @@ function body6h(g, dt) {
         const A = a.e, B = b.e;
         if ((A.tgt === B.id && UDEF[A.type].melee) || (B.tgt === A.id && UDEF[B.type].melee)) continue;
         if ((a.h8 || b.h8) && (a.h8 && b.h8 || (A.side === B.side && (A.moving || B.moving)))) continue; // v3.19 (b8a): a unit on the player's Hold never gives way; friends on the move slip past it
+        if (g.m2 && A.side === 1 && B.side === 1 && (A.m2v || B.m2v) && A.m2r !== B.m2r) continue; // v3.38 (mission 2): a pack on its march walks through the rebels dug in at a field without a stop
         if (A.qm === B.id || B.qm === A.id) continue; // a Queen and her own Mites swarm through each other // a melee unit stops at its target's edge: no push between them
         let min = a.r + b.r - BODY6.allow;
         if (A.side !== B.side) { const ma = UDEF[A.type].melee ? rwD(g, A.type).range * 0.8 : 1e9, mb = UDEF[B.type].melee ? rwD(g, B.type).range * 0.8 : 1e9; min = Math.min(min, ma, mb); } // a melee unit can always close to its reach on an enemy
@@ -385,6 +386,7 @@ function body6h(g, dt) {
         if (d >= min) continue;
         let nx, ny;
         if (d > 1e-6) { nx = du / d; ny = dy2 / d; } else { const an = (A.id * 7 + B.id * 13) % 628 / 100; nx = Math.cos(an); ny = Math.sin(an); }
+        if (A.m2v && B.m2v) { ny = ny < 0 || (!ny && A.id > B.id) ? -1 : 1; nx = 0; } // and two of one pack make room sideways only: nobody is held back
         const mp = mitePush6j(g, A, B), o = (min - d) * (a.air ? BODY6.kAir : B6K.k), wa = a.h8 ? 0 : b.h8 ? 1 : mp ? (mp === 1 ? 1 : 0) : b.m / (a.m + b.m), wb = b.h8 ? 0 : a.h8 ? 1 : mp ? (mp === 2 ? 1 : 0) : a.m / (a.m + b.m); // v3.00 (b6jfix): a Mite takes the whole push from its own side
         a.pu -= nx * o * wa; a.pv -= ny * o * wa; b.pu += nx * o * wb; b.pv += ny * o * wb;
         if (wa) a.n++; if (wb) b.n++;

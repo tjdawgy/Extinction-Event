@@ -22,14 +22,14 @@ function captureTime(g, n, s, type) {
   return Infinity;
 }
 
-test('7a: hand-made layouts: mirrored, each side\'s closest node a Refinery, 4-6 types, all different mixes', () => {
+test('7a: hand-made layouts: mirrored, each side\'s closest node a Refinery, 4-6 types (Farm 2), all different mixes', () => {
   const mixes = [];
   for (const map of ['classic', 'twolane', 'threelane']) {
     const g = sim.newGame('normal', { seed: 3, map });
     const typed = g.nodes.filter(n => n.t7), W = g.map.size.w;
     for (const n of typed) { const m = typed.find(o => Math.abs(o.u - (W - n.u)) < 1e-6 && Math.abs((o.v || 0) - (n.v || 0)) < 1e-6); assert.ok(m, `${map}: ${n.id} has a mirror`); assert.strictEqual(m.t7, n.t7, `${map}: mirrored types`); }
     for (const h of sim.home7(g)) assert.strictEqual(h.t7, 'ref', `${map}: home node a Refinery`);
-    const kinds = new Set(typed.map(n => n.t7)); assert.ok(kinds.size >= 4 && kinds.size <= 6, `${map}: ${kinds.size} types`);
+    const kinds = new Set(typed.map(n => n.t7)); assert.ok(map === 'classic' ? kinds.size === 2 && typed.length === 3 : kinds.size >= 4 && kinds.size <= 6, `${map}: ${kinds.size} types`); // v3.38: Farm has its three nodes only
     mixes.push([...kinds].sort().join());
     assert.ok(typed.filter(n => n.t7 === 'gun').length <= 1);
   }
@@ -54,7 +54,7 @@ test('7a: Shuffle nodes: mirrored over 20 seeds per map, Refinery rule, one Cach
 });
 
 test('7a: capture times are multiples of T (one Marine from neutral)', () => {
-  for (const [map, t] of [['classic', 'forge'], ['classic', 'spring'], ['classic', 'cache'], ['twolane', 'gun'], ['twolane', 'tower'], ['twolane', 'relay'], ['twolane', 'ref']]) {
+  for (const [map, t] of [['threelane', 'forge'], ['classic', 'spring'], ['threelane', 'cache'], ['twolane', 'gun'], ['twolane', 'tower'], ['twolane', 'relay'], ['twolane', 'ref']]) {
     const g = quiet(map), n = node(g, t), want = sim.CAP7_T * sim.N7[t].cap;
     const got = captureTime(g, n, 0);
     assert.ok(Math.abs(got - want) < 0.6, `${map} ${t}: ${got.toFixed(2)} s, want ${want}`);
@@ -62,7 +62,7 @@ test('7a: capture times are multiples of T (one Marine from neutral)', () => {
 });
 
 test('7a: contested capture pauses (enemy on the node)', () => {
-  const g = quiet('classic'), n = node(g, 'forge');
+  const g = quiet('threelane'), n = node(g, 'forge');
   put(g, 0, 'rifle', n.u, n.v); steps(g, 5); const p = n.prog; assert.ok(p > 0);
   const foe = put(g, 1, 'skitterling', n.u + 5, n.v); foe.hp = foe.maxHp = 1e6; g.sides[1].stance = 'hold';
   for (const e of g.ents) if (e.kind === 'u') { e.hp = e.maxHp = 1e6; }
@@ -71,8 +71,8 @@ test('7a: contested capture pauses (enemy on the node)', () => {
 
 test('7a: a Refinery pays income in full, the other lasting types N7[t].inc of it (0.5), a Supply Cache and a map watchtower nothing', () => {
   const pay = (map, t, pick = n => n.t7 === t) => { const g = quiet(map); const n = g.nodes.find(pick); Object.assign(n, { owner: 0, prog: 100 }); const c0 = g.sides[0].res.c; steps(g, 10); return g.sides[0].res.c - c0; };
-  const none = (() => { const g = quiet('classic'); const c0 = g.sides[0].res.c; steps(g, 10); return g.sides[0].res.c - c0; })();
-  const ref = pay('classic', 'ref') - none, forge = pay('classic', 'forge') - none, spring = pay('classic', 'spring') - none, cache = pay('classic', 'cache') - none;
+  const none = (m = 'classic') => { const g = quiet(m); const c0 = g.sides[0].res.c; steps(g, 10); return g.sides[0].res.c - c0; };
+  const ref = pay('classic', 'ref') - none(), forge = pay('threelane', 'forge') - none('threelane'), spring = pay('classic', 'spring') - none(), cache = pay('threelane', 'cache') - none('threelane');
   assert.ok(Math.abs(ref - 10 * sim.NODE_INC.c) < 1.5, `Refinery ${ref}`);
   assert.strictEqual(sim.N7.forge.inc, 0.5); assert.ok(Math.abs(forge - ref * 0.5) < 1.5, `Forge ${forge} of ${ref}`);
   assert.ok(Math.abs(spring - ref * 0.5) < 1.5, `Spring ${spring}`); assert.ok(Math.abs(cache) < 1, `Supply Cache ${cache} (its one-time payout needs the capture)`);
@@ -87,7 +87,7 @@ test('7a: Watchtower: its holder sees 350 around it', () => {
 });
 
 test('7a: Forge: production 15% faster, two do not stack', () => {
-  const g = quiet('classic'); const fs = g.nodes.filter(n => n.t7 === 'forge'); assert.strictEqual(fs.length, 2);
+  const g = quiet('threelane'); const fs = g.nodes.filter(n => n.t7 === 'forge'); assert.strictEqual(fs.length, 2);
   assert.strictEqual(sim.forge7(g, 0), 1); fs[0].owner = 0; assert.strictEqual(sim.forge7(g, 0), 1.15); fs[1].owner = 0; assert.strictEqual(sim.forge7(g, 0), 1.15);
 });
 
@@ -113,12 +113,12 @@ test('7a: Gun Emplacement: 40 every 2 s within 200 at enemy ground units, never 
 });
 
 test('7a: Supply Cache: 300/100 once to the first capturer, then depleted; an interrupted capture pays nothing', () => {
-  const g = quiet('classic'), n = node(g, 'cache');
+  const g = quiet('threelane'), n = node(g, 'cache');
   const m = put(g, 0, 'rifle', n.u, n.v); steps(g, 20); assert.ok(n.prog > 0 && n.owner === null);
   m.hp = 0; m.u = -999; g.ents = g.ents.filter(e => e !== m); const c0 = g.sides[0].res.c;
   steps(g, 30); assert.strictEqual(n.owner, null); assert.ok(!n.dp7, 'interrupted: not paid');
   const t = captureTime(g, n, 0); assert.ok(t < Infinity);
-  const g2 = quiet('classic'), n2 = node(g2, 'cache'), c1 = g2.sides[1].res.c, e1 = g2.sides[1].res.e;
+  const g2 = quiet('threelane'), n2 = node(g2, 'cache'), c1 = g2.sides[1].res.c, e1 = g2.sides[1].res.e;
   captureTime(g2, n2, 1, 'rifle');
   // captureTime returns at owner === 1; a Cache pays at once and goes depleted (owner back to null)
   assert.ok(n2.dp7 === 1 && n2.owner === null);
@@ -176,4 +176,11 @@ test('7a: the AI captures node types and picks signature buildings beyond the ol
     for (const s of [0, 1]) picks.add(f + sim.sig7a(g, s, g.sides[s].persona));
   }
   for (const k of ['lastfistsigA', 'lastfistsigB', 'bloomhostsigA', 'bloomhostsigB', 'axiarchssigA', 'axiarchssigB']) assert.ok(picks.has(k), `${k} picked`);
+});
+
+test('v3.38: Farm has three nodes; a match saved with seven (v3.37 and before) loads and plays on', () => {
+  const g = sim.newGame('hard', { seed: 9, map: 'classic', autoPlayer: true, autoDiff: 'hard' }); assert.strictEqual(g.nodes.length, 3);
+  sim.X7_CLASSIC.forEach((x, k) => g.nodes.push({ id: g.nodes.length, u: x.at[0], v: x.at[1], prog: k % 2 ? -100 : 100, owner: k % 2, c: [0, 0], r: x.r, x7: k + 1, t7: k < 2 ? 'forge' : 'cache' }));
+  const h = sim.deserialize(sim.serialize(g)); assert.strictEqual(h.nodes.length, 7); assert.deepStrictEqual(h.nodes.slice(3).map(n => n.t7), ['forge', 'forge', 'cache', 'cache']);
+  for (let i = 0; i < 60 * 90; i++) { sim.update(h, sim.TICK); h.events.length = 0; } assert.ok(h.t > 89 && h.nodes.length === 7);
 });

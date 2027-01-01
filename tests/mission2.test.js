@@ -1,4 +1,4 @@
-// v3.36: campaign mission 2, "Keeping Order" (src/sim/mission2.js, src/ui/mission2.js): the count from 200 to 0, a field's garrison, a raid, the push by
+// v3.36, v3.38: campaign mission 2, "Keeping Order" (src/sim/mission2.js, src/ui/mission2.js): the count from 200 to 0, a field's garrison, a raid, the push by
 // number and by time, losing, capping the well, saving and continuing, what the player can build and train.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -22,33 +22,51 @@ test('200 people at the start, each death counted, down to 0; the last one dead:
 
 test('a field: its garrison behind the sandbags, 30% less from guns; it falls and the last ones run home', () => {
   const g = m2Game(4), F = g.m2.F.find(f => f.k === 'west'), G = () => reb(g, e => e.m2f === F.n); safe(g);
-  assert.strictEqual(G().length, 10);
+  assert.deepStrictEqual(g.m2.F.map(f => [f.k, reb(g, e => e.m2f === f.n).length]), [['west', 14], ['centre', 20], ['east', 25]]); assert.strictEqual(g.nodes.length, 3);
+  for (const f of g.m2.F) { const A = reb(g, e => e.m2f === f.n); for (const a of A) for (const b of A) if (a !== b) assert.ok(Math.hypot(a.u - b.u, a.v - b.v) > 20, 'each one can be seen'); assert.ok(A.every(e => e.u > f.bu), 'behind the sandbags'); }
   const e = G().find(x => x.type === 'rbrifle'); assert.ok(sim.m2Cover(g, e, 'rifle')); e.hp = e.maxHp = 1000; sim.damage(g, e, 100, 'rifle', 0); const in1 = 1000 - e.hp; e.u += 400; e.hp = 1000; sim.damage(g, e, 100, 'rifle', 0); const out = 1000 - e.hp; e.u -= 400;
   assert.ok(Math.abs(in1 / out - 0.7) < 0.02, `${in1} / ${out}`);
-  const before = m2Count(g); kill(g, G().slice(0, 7)); run(g, 1); assert.ok(F.fell > 0); assert.strictEqual(before - m2Count(g), 7);
-  const r = reb(g, x => x.m2x); assert.strictEqual(r.length, 3); const u0 = r.map(x => x.u); run(g, 4); assert.ok(r.every((x, i) => x.u > u0[i] + 40), 'running for the farm');
+  const before = m2Count(g); kill(g, G().slice(0, 10)); run(g, 1); assert.ok(F.fell > 0); assert.strictEqual(before - m2Count(g), 10); assert.ok(g.m2.up === 1 && g.m2.next <= g.t + M2.raid.soon, 'the next raid sooner and bigger');
+  const r = reb(g, x => x.m2x); assert.strictEqual(r.length, 4); const u0 = r.map(x => x.u); run(g, 4); assert.ok(r.every((x, i) => x.u > u0[i] + 40), 'running for the farm');
 });
 
 test('raids: none in the first 90 s, then mixed, together, bigger each time', () => {
   const g = m2Game(5); safe(g); run(g, 89); assert.strictEqual(g.m2.raids, 0);
   run(g, 2); assert.strictEqual(g.m2.raids, 1); const R = reb(g, e => e.m2r === 2); assert.strictEqual(R.length, 7); assert.ok(new Set(R.map(e => e.type)).size > 1);
   run(g, 9); const us = R.filter(e => e.hp > 0).map(e => e.u); assert.ok(Math.max(...us) - Math.min(...us) < 260, 'a pack: ' + us.map(Math.round));
-  const n = l => l.reduce((a, b, i) => a + b * [1, 1, 1, 2, 3][i], 0); M2.raid.list.reduce((a, l) => { assert.ok(n(l) >= a); return n(l); }, 0); assert.strictEqual(n(M2.raid.list.at(-1)), 16);
+  const n = l => l.reduce((a, b, i) => a + b * [1, 1, 1, 2, 3][i], 0); M2.raid.list.reduce((a, l) => { assert.ok(n(l) >= a); return n(l); }, 0); assert.deepStrictEqual([n(M2.raid.list[0]), n(M2.raid.list.at(-1))], [7, 24]);
 });
 
-test('the push: at 70 left, or at 10:00; everyone comes, the pipe rings once', () => {
-  for (const how of ['number', 'time']) {
+test('on a march no rebel stops before the fight starts; the push is a wave, over 300 deep and as wide as the lane', () => {
+  for (const how of ['raids', 'push']) {
+    const g = m2Game(5), last = new Map(); safe(g); if (how === 'push') { g.m2.next = 1e9; g.t = M2.push.at - 2; }
+    let seen = 0, deep = 0, wide = 0;
+    for (let i = 0; i < 60 * (how === 'push' ? 40 : 260); i++) {
+      update(g, TICK); g.events.length = 0;
+      for (const e of reb(g, e => e.m2r)) {
+        const R = g.m2.R.find(r => r.id === e.m2r), p = last.get(e.id); last.set(e.id, e.u);
+        if (!e.m2v || R.free || e.tgt || p === undefined || e.u > 1680) continue; // m2v: it has its order; tgt: it shoots, the fight is on
+        seen++; assert.ok((p - e.u) / TICK > R.sp * 0.9, `${how}: a ${e.type} at ${e.u | 0}, ${e.v | 0} stops at ${g.t.toFixed(1)} s`);
+      }
+      const W = how === 'push' ? reb(g, e => e.m2r === 1 && e.m2b !== undefined) : []; if (g.m2.push && !g.m2.q.length && !deep) { const u = W.map(e => e.u), v = W.map(e => e.v); deep = Math.max(...u) - Math.min(...u); wide = Math.max(...v) - Math.min(...v); }
+    }
+    assert.ok(seen > 5000, how); if (how === 'push') assert.ok(deep >= 300 && wide >= 200, `${deep} deep, ${wide} wide`);
+  }
+});
+
+test('the push: at 70 left, with all three fields his for 20 s, or at 10:00; everyone comes, the pipe rings once', () => {
+  for (const how of ['number', 'fields', 'time']) {
     const g = m2Game(6); safe(g); let rings = 0;
-    if (how === 'number') { g.m2.pool.rbhand = 0; g.m2.pool.rbrifle = 0; g.m2.pool.rbflame = 0; kill(g, reb(g).slice(0, 12)); assert.ok(m2Count(g) < 75 + 30); while (m2Count(g) > 70) { if (g.m2.pool.rbtractor > 2) g.m2.pool.rbtractor--; else kill(g, [reb(g, e => e.type !== 'rbpost')[0]]); } } else { g.m2.next = 1e9; g.t = M2.push.at - 2; }
-    run(g, 12, x => { rings += x.events.filter(e => e.type === 'm2push').length; return false; });
-    assert.ok(g.m2.push > 0 && (how === 'number' ? g.m2.push < 5 : g.m2.push >= M2.push.at), how); assert.strictEqual(rings, 1);
+    if (how === 'number') { g.m2.pool.rbhand = 0; g.m2.pool.rbrifle = 0; g.m2.pool.rbflame = 0; kill(g, reb(g).slice(0, 20)); while (m2Count(g) > 70) { if (g.m2.pool.rbtractor > 2) g.m2.pool.rbtractor--; else kill(g, [reb(g, e => e.type !== 'rbpost')[0]]); } } else { g.m2.next = 1e9; if (how === 'time') g.t = M2.push.at - 2; else { kill(g, reb(g, e => e.m2f !== undefined)); for (const F of g.m2.F) { const n = g.nodes[F.n]; n.owner = 0; n.prog = 100; } run(g, 17); assert.ok(!g.m2.push, 'not before 20 s'); } }
+    run(g, how === 'fields' ? 30 : 26, x => { rings += x.events.filter(e => e.type === 'm2push').length; return false; });
+    assert.ok(g.m2.push > 0 && (how === 'number' ? g.m2.push < 5 : how === 'fields' ? g.m2.push < 23 : g.m2.push >= M2.push.at), how); assert.strictEqual(rings, 1);
     assert.strictEqual(Object.values(g.m2.pool).reduce((a, b) => a + b, 0), 0, 'nobody left in the farm'); assert.ok(!reb(g, e => e.type === 'rbpost').length, 'nor on the posts');
-    run(g, 14); assert.ok(reb(g).every(e => e.u < 1500), 'nobody stays behind');
+    run(g, 14); assert.ok(reb(g).every(e => e.u < 1560), 'nobody stays behind');
   }
 });
 
 test('no time limit; the HQ lost: the match is over and lost', () => {
-  const g = m2Game(7); safe(g); g.m2.next = 1e9; g.m2.push = 1; g.m2.out = []; g.m2.outN = 0; g.m2.P = { u: 430, v: 0, free: 0 }; for (const e of reb(g)) e.po = null; g.t = 1900; run(g, 3); assert.ok(!g.over, 'nothing ends it at 30:00');
+  const g = m2Game(7); safe(g); g.m2.next = 1e9; g.m2.push = 1; for (const e of reb(g)) e.po = null; g.t = 1900; run(g, 3); assert.ok(!g.over, 'nothing ends it at 30:00');
   const h = m2Game(8); kill(h, mine(h).filter(e => e !== h.sides[0].hq)); run(h, 0.2); h.sides[0].hq.shielded = false; kill(h, [h.sides[0].hq]); run(h, 1); assert.ok(h.over && h.winner !== 0);
 });
 

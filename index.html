@@ -3253,7 +3253,7 @@ function updateUnit(g, u, foes, dt) {
   if (p7) st = 'p7';
   const h8 = !!po && strict8a(g, u); if (h8 && !u.leaping) { u.holdU = u.u; u.holdV = u.v; } // v3.19 (b8a): the player's Hold: nothing below moves it (src/sim/rework-8a.js)
   if (d.pounce && !h8) pounce6h(g, u, d, st, cs, A); // v2.98 (b6h): a lunge into contact (src/sim/rework-6h.js)
-  const sp = u.bur ? (d.bore ? BORE.speed / d.speed : 1) : (d.fac === 'bloomhost' && !d.air && onCreep(g, u.side, u.u, u.v) ? CREEP.speed : 1) * (frz ? ABIL.frenzy.speed : 1) * (u.slowT > g.t ? 1 - u.slow : 1) * (u.snT > g.t ? 0 : 1) * (u.ltT > g.t ? 1 - LATCH.slow : 1) * (pin ? 0 : 1) * (u.sgN ? surgeMul(u) : 1) * (u.pcT > g.t ? B6H.pounce.mul : 1) * (u.bb6 === g.t ? B6H.brood.move : 1) * (u.fl6N ? 1 + Math.min(B6I.razor.max, u.fl6N * B6I.razor.per) : 1) * (u.wt7 && u.wt7 < 3 ? 1 - EV7B.flood.slow : 1); // v2.99 (b6i): a Razorwing flock's speed // v2.98 (b6h): Pounce, a Bile Bloom // v2.88: batch 5b swarm surge (sgN never set with b5b off) // v2.86: pinned; v2.84: Leapers latched on it // creep (v2.18), Frenzy Bloom (v2.20), a Gravemantle's slow (v2.27), a Rootheart's snare (v2.33)
+  const sp = u.bur ? (d.bore ? BORE.speed / d.speed : 1) : (d.fac === 'bloomhost' && !d.air && onCreep(g, u.side, u.u, u.v) ? CREEP.speed : 1) * (frz ? ABIL.frenzy.speed : 1) * (u.slowT > g.t ? 1 - u.slow : 1) * (u.snT > g.t ? 0 : 1) * (u.ltT > g.t ? 1 - LATCH.slow : 1) * (pin ? 0 : 1) * (u.sgN ? surgeMul(u) : 1) * (u.pcT > g.t ? B6H.pounce.mul : 1) * (u.bb6 === g.t ? B6H.brood.move : 1) * (u.m2v || 1) /* v3.38: a rebel pack of mission 2 walks at one pace */ * (u.fl6N ? 1 + Math.min(B6I.razor.max, u.fl6N * B6I.razor.per) : 1) * (u.wt7 && u.wt7 < 3 ? 1 - EV7B.flood.slow : 1); // v2.99 (b6i): a Razorwing flock's speed // v2.98 (b6h): Pounce, a Bile Bloom // v2.88: batch 5b swarm surge (sgN never set with b5b off) // v2.86: pinned; v2.84: Leapers latched on it // creep (v2.18), Frenzy Bloom (v2.20), a Gravemantle's slow (v2.27), a Rootheart's snare (v2.33)
   if (d.latch && (u.ltH || u.lt) && latchRide(g, u, d, side, dt)) return; // v2.84: a batch 3a Leaper in flight onto its host, or riding it
   if (u.leaping) { // mid-leap (v2.19): fly to the landing spot, nothing else
     const du = u.lu - u.u, dv = u.lv - u.v, dd = Math.hypot(du, dv), st = d.leap.speed * dt;
@@ -7862,6 +7862,7 @@ function body6h(g, dt) {
         const A = a.e, B = b.e;
         if ((A.tgt === B.id && UDEF[A.type].melee) || (B.tgt === A.id && UDEF[B.type].melee)) continue;
         if ((a.h8 || b.h8) && (a.h8 && b.h8 || (A.side === B.side && (A.moving || B.moving)))) continue; // v3.19 (b8a): a unit on the player's Hold never gives way; friends on the move slip past it
+        if (g.m2 && A.side === 1 && B.side === 1 && (A.m2v || B.m2v) && A.m2r !== B.m2r) continue; // v3.38 (mission 2): a pack on its march walks through the rebels dug in at a field without a stop
         if (A.qm === B.id || B.qm === A.id) continue; // a Queen and her own Mites swarm through each other // a melee unit stops at its target's edge: no push between them
         let min = a.r + b.r - BODY6.allow;
         if (A.side !== B.side) { const ma = UDEF[A.type].melee ? rwD(g, A.type).range * 0.8 : 1e9, mb = UDEF[B.type].melee ? rwD(g, B.type).range * 0.8 : 1e9; min = Math.min(min, ma, mb); } // a melee unit can always close to its reach on an enemy
@@ -7870,6 +7871,7 @@ function body6h(g, dt) {
         if (d >= min) continue;
         let nx, ny;
         if (d > 1e-6) { nx = du / d; ny = dy2 / d; } else { const an = (A.id * 7 + B.id * 13) % 628 / 100; nx = Math.cos(an); ny = Math.sin(an); }
+        if (A.m2v && B.m2v) { ny = ny < 0 || (!ny && A.id > B.id) ? -1 : 1; nx = 0; } // and two of one pack make room sideways only: nobody is held back
         const mp = mitePush6j(g, A, B), o = (min - d) * (a.air ? BODY6.kAir : B6K.k), wa = a.h8 ? 0 : b.h8 ? 1 : mp ? (mp === 1 ? 1 : 0) : b.m / (a.m + b.m), wb = b.h8 ? 0 : a.h8 ? 1 : mp ? (mp === 2 ? 1 : 0) : a.m / (a.m + b.m); // v3.00 (b6jfix): a Mite takes the whole push from its own side
         a.pu -= nx * o * wa; a.pv -= ny * o * wa; b.pu += nx * o * wb; b.pv += ny * o * wb;
         if (wa) a.n++; if (wb) b.n++;
@@ -13536,23 +13538,26 @@ function rangeRead(g) { // the readout: damage dealt (HP and shields), kills (un
    g.m2 exists: a normal match never has one and plays exactly as before.
    People: a Farmhand, Rifleman or Bottle Thrower is 1, a Gun Truck 2, a Tractor 3, a watch post the 2 on it. g.m2.pool holds those still
    waiting in the farm by type; m2Count = the pool + everyone on the field, never a running counter.
-   The course: garrisons dug in on the fields (F), raids (R) from M2.raid.first on, then the push (push = its time) at M2.push.left people or
-   M2.push.at: everyone who is left comes, nobody stays behind. won = the time the last one died; cap = the time the well was capped. */
+   The course: three fields (F), all garrisons in place from the start behind their sandbags; raids (R) from M2.raid.first on, each bigger, going for
+   the base and for a field of his in turn; a fallen field brings the next one sooner and bigger. Then the push (push = its time): at M2.push.left
+   people, once he has held all three fields for M2.push.hold s, or at M2.push.at: everyone who is left comes, nobody stays behind.
+   A raid and the push walk as a formation (m2Form): Tractors in front, trucks on the sides, people behind. They come out at the farm's edge row by
+   row (q: who, when, where) and go at one pace, the slowest one's (u.m2v), with one far order each, until the fight starts (m2March, free).
+   won = the time the last one died; cap = the time the well was capped. */
 const M2 = {
-  res: { c: 300 }, marines: 8, build: ['refinery', 'reactor', 'habitat', 'barracks', 'turret', 'factory'], train: ['rifle', 'heavy', 'tank'],
+  res: { c: 500 }, marines: 8, build: ['refinery', 'reactor', 'habitat', 'barracks', 'turret', 'factory'], train: ['rifle', 'heavy', 'tank'],
   people: { rbhand: 1, rbrifle: 1, rbflame: 1, rbtruck: 2, rbtractor: 3, rbpost: 2 },
-  pool: { rbhand: 80, rbrifle: 46, rbflame: 18, rbtruck: 13, rbtractor: 10 }, // 200 people
-  max: 48, // at most about this many on the field before the push
-  // a garrison by node: [Farmhands, Riflemen, Bottle Throwers]: 10 on the nearest field, 14 on the three in the middle, 18 on the three far ones
-  gar: { west: [5, 4, 1], centre: [3, 2, 1], east: [4, 3, 1] },
-  far: ['east'], farN: 2, // the far fields have this many each until the first field falls; then the rest come out
+  pool: { rbhand: 70, rbrifle: 56, rbflame: 18, rbtruck: 13, rbtractor: 10 }, // 200 people
+  max: 110, // at most about this many on the field before the push
+  // a field: its garrison [Farmhands, Riflemen, Bottle Throwers], how many stand side by side, half the wall's length: 14, 20 and 25 people
+  gar: { west: [6, 6, 2], centre: [8, 9, 3], east: [10, 11, 4] }, row: { west: 4, centre: 5, east: 5 }, wall: { west: 84, centre: 98, east: 104 },
   flee: 0.3, // a field falls when this share of its garrison is left (at least 2): they run for the farm
-  bag: { cut: 0.3, deep: 46 }, // behind the sandbags: this much less from guns
+  bag: { at: 56, cut: 0.3, deep: 60 }, // the wall stands this far on the player's side of the field's middle; behind it: this much less from guns
   post: [[1196, -98], [1196, 98]], postR: 40,
-  raid: { first: 90, gap: 70, home: 430, pack: 120, loose: 230,
-    list: [[5, 2, 0, 0, 0], [5, 2, 1, 0, 0], [5, 3, 1, 0, 0], [5, 3, 1, 1, 0], [5, 3, 1, 1, 0], [5, 3, 1, 1, 1], [6, 3, 2, 1, 1]] }, // the last one repeats
-  push: { left: 70, at: 600, out: 5, pack: 190, loose: 330 },
-  farm: 1560, // where they come out (to the map's edge)
+  raid: { first: 90, gap: 80, soon: 45, home: 430, near: 230, // soon: a field fell: the next raid at most this much later, and one step bigger
+    list: [[4, 2, 1, 0, 0], [5, 2, 0, 1, 0], [5, 3, 1, 1, 0], [5, 3, 1, 1, 1], [6, 3, 2, 1, 1], [7, 4, 1, 2, 1], [7, 4, 1, 2, 2], [8, 4, 2, 2, 2]] }, // 7 to 24 people; the last one repeats
+  push: { left: 70, hold: 20, at: 600, deep: 320, join: 45 }, // deep: from the front to the last row at least
+  farm: 1560, // where they run to, and the far end of it, where they come out
 };
 const M2T = ['rbhand', 'rbrifle', 'rbflame', 'rbtruck', 'rbtractor'];
 // A watch post: an old scaffold with two rifles on top. A unit that never moves, so it is aimed at, hit and saved like any other
@@ -13568,14 +13573,12 @@ function m2Game(seed) {
   A.res.c = M2.res.c;
   const b = mkBuilding(g, 0, 'barracks', 4); b.built = true; b.progress = 1; b.hp = b.maxHp;
   for (let i = 0; i < M2.marines; i++) { const at = [400 + (i % 4) * 26, i < 4 ? -14 : 14], e = spawnUnit(g, 0, 'rifle', at[0], at[1]); ctlStay(g, e, at[0], at[1]); }
-  const m = g.m2 = { v: 1, pool: { ...M2.pool }, F: [], R: [], posts: [], next: M2.raid.first, raids: 0, push: 0, out: null, won: 0, cap: 0, said: {} };
+  const m = g.m2 = { v: 2, pool: { ...M2.pool }, F: [], R: [], q: [], posts: [], next: M2.raid.first, raids: 0, up: 0, tf: 0, h3: 0, push: 0, won: 0, cap: 0, said: {} };
   for (const n of g.nodes) {
     const k = id7(n), G = M2.gar[k]; if (!G) continue;
-    const big = (n.r || NODE_R) >= 60, F = { n: n.id, k, u: n.u, v: n.v, bu: n.u - (k === 'west' ? 8 : big ? 54 : 32), bh: big ? 50 : 30, n0: G[0] + G[1] + G[2], fell: 0, full: 0 };
+    const F = { n: n.id, k, u: n.u, v: n.v, bu: n.u - M2.bag.at, bh: M2.wall[k], n0: G[0] + G[1] + G[2], fell: 0 };
     m.F.push(F);
-    let list = [...Array(G[1]).fill('rbrifle'), ...Array(G[2]).fill('rbflame'), ...Array(G[0]).fill('rbhand')];
-    if (M2.far.includes(k)) list = list.slice(0, M2.farN); else F.full = 1;
-    list.forEach((t, i) => m2Post(g, F, t, i, 1));
+    [...Array(G[1]).fill('rbrifle'), ...Array(G[2]).fill('rbflame'), ...Array(G[0]).fill('rbhand')].forEach((t, i) => m2Post(g, F, t, i));
   }
   M2.post.forEach(([u, v], i) => { m.pool.rbrifle -= 2; const e = spawnUnit(g, 1, 'rbpost', u, v); e.u = u; e.v = v; e.face = -1; e.m2p = i; ctlHold(e, u, v); m.posts.push({ id: e.id, u, v, st: 0 }); });
   for (const f of g.fog) f.ghosts = {};
@@ -13584,7 +13587,14 @@ function m2Game(seed) {
 }
 function m2NoBase(g) { const B = g.sides[1]; B.hq.u = RANGE.away; B.hq.v = 0; B.hq.shielded = false; B.aiT = 1e9; B.slots.fill(null); }
 // After a load: the rebels' side has no HQ in the save (hq: the fresh game's)
-function m2Load(g, o, hq) { g.m2 = o.m2; g.noStorm = true; delete g.x7b; g.sides[1].hq = hq; m2NoBase(g); }
+function m2Load(g, o, hq) {
+  const m = g.m2 = o.m2;
+  if (m.v < 2) { // v3.38: a battle saved before the three fields: its seven fields and their garrisons stand as they are
+    for (const F of m.F) F.n0 = Math.max(1, g.ents.filter(e => e.m2f === F.n && e.hp > 0).length);
+    Object.assign(m, { v: 2, q: [], up: 0, tf: 0, h3: 0 }); for (const R of m.R) R.sp = R.sp || 30;
+    if (m.push) { m.R.push({ id: 1, u: M2.raid.home, v: 0, free: 1, sp: 30 }); m2Wave(g, 1, (m.out || []).slice()); delete m.out; delete m.P; }
+  }
+  g.noStorm = true; delete g.x7b; g.sides[1].hq = hq; m2NoBase(g); }
 
 const m2People = t => M2.people[t] || 0;
 function m2Count(g) {
@@ -13603,20 +13613,34 @@ function m2Take(m, t) {
   return null;
 }
 const m2Go = (e, u, v) => { if (e.po && e.po.o === 'attack' && Math.abs(e.po.au - u) < 14 && Math.abs(e.po.av - v) < 14) return; e.po = { o: 'attack', au: u, av: v, b8: 1 }; e.holdU = undefined; e.holdV = undefined; };
-function m2Out(g, i) { return [clamp(M2.farm + (i * 37 % 130), 0, L - 6), ((i * 61) % 200) - 100]; } // the farm's doors
-// A place in field F's garrison: the rifles and bottles right behind the sandbags, the rest among the plants. now: already there
-function m2Spot(F, t, i) {
-  const big = F.bh > 40;
-  if (t !== 'rbhand') { const n = big ? 5 : 3, k = i % n; return [F.bu + 15 + 17 * Math.floor(i / n), F.v + (k - (n - 1) / 2) * (big ? 20 : 20)]; }
-  return [F.bu + (big ? 52 : 36) + (i % 3) * (big ? 18 : 14), F.v + ((i * 29) % (big ? 90 : 46)) - (big ? 45 : 23)];
+// A place in field F's garrison: ranks side by side behind the sandbags, each rank half a place over from the one before, so that each one can be
+// seen: the rifles and bottles right behind the bags, the rest among the plants
+function m2Spot(F, i) {
+  const n = M2.row[F.k], r = Math.floor(i / n), k = i % n, last = Math.min(n, F.n0 - r * n), w = (F.bh * 2 - 12) / (n - 0.5);
+  return [F.bu + 18 + r * 27 + (k % 2) * 12, F.v + (k - (last - 1) / 2) * w + (r % 2 ? 0.25 : -0.25) * w * (last === n || (n - last) % 2 === 0 ? 1 : -1)];
 }
-function m2Post(g, F, t, i, now) {
+function m2Post(g, F, t, i) {
   const k = m2Take(g.m2, t); if (!k) return;
-  const [u, v] = m2Spot(F, k, i), at = now ? [u, v] : m2Out(g, i), e = spawnUnit(g, 1, k, at[0], at[1]);
-  e.m2f = F.n; e.m2s = [u, v]; e.face = -1;
-  if (now) ctlStay(g, e, u, v); else m2Go(e, u, v);
+  const [u, v] = m2Spot(F, i), e = spawnUnit(g, 1, k, u, v);
+  e.m2f = F.n; e.m2s = [u, v]; e.face = -1; ctlStay(g, e, u, v);
 }
-function m2Spawn(g, t, i) { const at = m2Out(g, i), e = spawnUnit(g, 1, t, at[0], at[1]); e.face = -1; return e; }
+// A formation: [type, how far behind the front, its depth across the lane]. deep: at least this far from the front to the last row
+function m2Form(list, deep = 0) {
+  const T = list.filter(t => t === 'rbtractor'), K = list.filter(t => t === 'rbtruck'), H = list.filter(t => t !== 'rbtractor' && t !== 'rbtruck'), out = [], W = LANE_V - 17;
+  T.forEach((t, i) => { const l = i >> 2, n = Math.min(4, T.length - l * 4); out.push([t, l * 66, n > 1 ? ((i % 4) / (n - 1) * 2 - 1) * Math.min(W - 10, (n - 1) * 46) + (l % 2 ? 14 : -7) : 0]); });
+  const fr = Math.ceil(T.length / 4) * 66, ts = Math.max(66, K.length ? (deep - fr) / Math.ceil(K.length / 2) * 0.9 : 0), side = Math.ceil(K.length / 2) * ts; K.forEach((t, i) => out.push([t, fr + (i >> 1) * ts + (i % 2) * 20, i % 2 ? W : -W])); // both sides of the people
+  const rows = []; for (let i = 0, b = fr; i < H.length; b += 30) { const n = b < fr + side ? 5 : 7; rows.push(H.slice(i, i + n)); i += n; }
+  const pitch = Math.max(30, rows.length > 1 ? (deep - fr) / (rows.length - 1) : 30);
+  rows.forEach((R, r) => { const w = fr + r * pitch < fr + side ? W - 34 : W, st = R.length > 1 ? Math.min(2 * w / (R.length - 1), 34) : 0; R.forEach((t, k) => out.push([t, fr + r * pitch + (k % 2) * 14, (k - (R.length - 1) / 2) * st + (r % 2 ? 5 : -5)])); });
+  return out;
+}
+// A raid or the push (id) sets off: who comes out when and where; they stay in the pool, and in the count, until they do
+function m2Wave(g, id, list, deep) {
+  const m = g.m2, R = m.R.find(r => r.id === id); if (!list.length) return;
+  R.sp = Math.min(...list.map(t => UDEF[t].speed));
+  for (const [t, b, v] of m2Form(list, deep)) m.q.push([g.t + b / R.sp, t, clamp(v, -LANE_V, LANE_V), id, b]);
+  m.q.sort((a, b) => a[0] - b[0]);
+}
 
 // The mission's rules for the player's side
 const m2Make = (b, type) => M2.train.includes(type) && b.kind === 'b' && b.type === UDEF[type].from && b.built && b.hp > 0; // Heavies from any Barracks: there are no upgrades here
@@ -13633,19 +13657,17 @@ function m2Prey(g, e) {
   for (const f of g.ents) { if (f.side !== 0 || f.hp <= 0 || f.shielded || f.gone || !rangeHurts(d, f)) continue; const k = Math.hypot(f.u - e.u, (f.v - e.v) * 0.6); if (k < bd) { bd = k; T = f; } }
   return T;
 }
-// A pack on its way: nobody gets more than `pack` ahead of the last one, so they arrive together and mixed. Within `loose` of its target, or of
-// anything of the player's, everyone goes for the nearest thing there is
-function m2March(g, us, R, pack, loose) {
+// A pack on its way: one far order each, at one pace, everyone keeping their place. Its front near his buildings or three of his units (or at its
+// goal): the fight starts, the pace is off and everyone goes for the nearest thing there is, still spread over the lane until close
+function m2March(g, us, R) {
   if (!us.length) return;
   if (!R.free) {
-    let rear = -1e9, lead = 1e9; for (const e of us) { rear = Math.max(rear, e.u); lead = Math.min(lead, e.u); }
-    const mid = us.map(e => e.u).sort((a, b) => a - b)[us.length >> 1];
-    let near = lead - R.u <= loose * 0.5 && mid - R.u <= loose;
-    if (!near) for (const f of g.ents) if (f.side === 0 && f.hp > 0 && f.type !== 'drone' && mid - f.u < loose * 0.8 && f.u - mid < 120) { near = true; break; }
-    if (near) R.free = 1;
-    else { const goal = Math.max(R.u, rear - pack); for (const e of us) { const [o, q] = e.m2o || (e.m2o = [(simRnd() - 0.5) * 50, (simRnd() - 0.5) * 190]); const u = goal + o; if (u < e.u) m2Go(e, u, clamp(R.v + q, -LANE_V, LANE_V)); } return; }
+    let lead = 1e9, near = 0, back = 1e9; for (const e of us) { back = Math.min(back, e.m2b || 0); lead = Math.min(lead, e.u); if (e.tgt) near = 3; } // one of them shoots: that is the fight
+    for (const f of g.ents) if (f.side === 0 && f.hp > 0 && f.type !== 'drone' && lead - f.u < M2.raid.near && f.u - lead < 120) near += f.kind === 'b' ? 3 : 1;
+    if (near >= 3 || lead - R.u - back < 60) R.free = 1;
+    else { for (const e of us) if (!e.m2w) { e.m2w = 1; e.m2v = Math.min(1, R.sp / UDEF[e.type].speed); m2Go(e, R.u + (e.m2b || 0), clamp(e.v, -LANE_V, LANE_V)); } return; }
   }
-  for (const e of us) { const T = m2Prey(g, e); if (T) m2Go(e, T.u, T.v); }
+  for (const e of us) { e.m2v = undefined; e.m2w = 1; const T = m2Prey(g, e); if (T) m2Go(e, T.u, Math.abs(T.u - e.u) > 170 ? clamp(e.v, -LANE_V, LANE_V) : T.v); }
 }
 function m2Step(g) {
   const m = g.m2; if (m.won) return;
@@ -13654,47 +13676,50 @@ function m2Step(g) {
   const us = g.ents.filter(e => e.side === 1 && e.kind === 'u' && e.hp > 0 && e.type !== 'rbpost'), left = m2Count(g);
   m.left = left;
   if (!left) { m.won = g.t; return; }
-  if (!m.push && (left <= M2.push.left || g.t >= M2.push.at)) { // the pipe rings: everyone
-    m.push = g.t; ev(g, { type: 'm2push' });
-    m.out = []; for (const t of M2T) for (let i = 0; i < m.pool[t]; i++) m.out.push(t);
-    for (let i = m.out.length - 1; i > 0; i--) { const j = Math.floor(simRnd() * (i + 1)); [m.out[i], m.out[j]] = [m.out[j], m.out[i]]; }
-    m.outN = m.out.length; m.P = { u: M2.raid.home, v: 0, free: 0 }; m.R = [];
+  if (m.F.every(F => g.nodes[F.n].owner === 0)) { if (!m.h3) m.h3 = g.t; } else m.h3 = 0;
+  if (!m.push && (left <= M2.push.left || g.t >= M2.push.at || (m.h3 && g.t - m.h3 >= M2.push.hold))) { // the pipe rings: everyone
+    m.push = g.t; ev(g, { type: 'm2push' }); m.q = [];
+    for (const R of m.R) { R.u = M2.raid.home; R.v = 0; for (const e of us) if (e.m2r === R.id) e.m2w = undefined; } // a raid still out goes on, to the base
     for (const p of m.posts) if (!p.st) { const e = ctlEnt(g, p.id); p.st = 2; if (!e) continue; e.hp = 0; e.dead = true; for (let i = 0; i < 2; i++) us.push(spawnUnit(g, 1, 'rbrifle', p.u + 10, p.v + (i ? 10 : -10))); } // they climb down; the post stands empty
-    for (const e of us) { e.m2f = undefined; e.m2r = 1; e.m2x = undefined; e.po = null; ctlHere(g, e); }
+    for (const e of us) if (!e.m2r) { if (e.m2x) { e.po = null; ctlHere(g, e); } e.m2f = undefined; e.m2x = undefined; } // those on the field wait for the wave and walk with it
+    const list = []; for (const t of M2T) for (let i = 0; i < m.pool[t]; i++) list.push(t);
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(simRnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    m.R.push({ id: 1, u: M2.raid.home, v: 0, free: 0, t: g.t, sp: 30 }); m2Wave(g, 1, list, M2.push.deep);
+  }
+  while (m.q.length && m.q[0][0] <= g.t) { // out of the farm
+    const [, t, v, id, b] = m.q.shift(), k = m2Take(m, t); if (!k) continue;
+    const e = spawnUnit(g, 1, k, L - 6, v); e.face = -1; e.m2r = id; e.m2b = b; us.push(e);
   }
   if (m.push) {
-    const due = Math.ceil(m.outN * clamp((g.t - m.push) / M2.push.out, 0, 1));
-    while (m.out.length && m.outN - m.out.length < due) { const t = m.out.pop(); m.pool[t]--; const e = m2Spawn(g, t, m.out.length); e.m2r = 1; us.push(e); }
-    if (!m.out.length && g.t >= m.push + M2.push.out + 1) m2March(g, us, m.P, M2.push.pack, M2.push.loose);
-    return;
-  }
-  // the fields
-  for (const F of m.F) {
-    if (F.fell) continue;
-    const G = us.filter(e => e.m2f === F.n), full = F.full ? F.n0 : M2.farN;
-    if (G.length <= Math.max(full > 3 ? 2 : 1, Math.round(full * M2.flee)) && G.length < full) { F.fell = g.t; for (const e of G) { e.m2f = undefined; e.m2x = 1; } continue; }
-    for (const e of G) if (e.po && e.po.o === 'hold' && Math.hypot(e.u - e.m2s[0], e.v - e.m2s[1]) > 30 && g.t - e.lastHurt > 4 && !e.tgt) m2Go(e, e.m2s[0], e.m2s[1]); // back to its place
-  }
-  if (m.F.some(F => F.fell)) for (const F of m.F) if (!F.full && !F.fell) { F.full = 1; const [h, r, f] = M2.gar[F.k], all = [...Array(r).fill('rbrifle'), ...Array(f).fill('rbflame'), ...Array(h).fill('rbhand')]; all.slice(M2.farN).forEach((t, i) => m2Post(g, F, t, i + M2.farN, 0)); }
-  for (const e of us) if (e.m2x) { // running home
-    if (e.u >= M2.farm) { e.hp = 0; e.dead = true; m.pool[e.type]++; continue; }
-    if (!e.po || e.po.o !== 'go') { e.po = { o: 'go', u: M2.farm + 20, v: clamp(e.v, -90, 90) }; e.holdU = undefined; e.holdV = undefined; }
-  } else if (e.m2f === undefined && !e.m2r) { let best = null, bd = 260; for (const r of m.R) for (const x of us) if (x.m2r === r.id) { const k = Math.abs(x.u - e.u); if (k < bd) { bd = k; best = r; } } if (best) e.m2r = best.id; else e.m2x = 1; } // jumped off a Tractor: with the raid, else home
-  // the raids
-  if (g.t >= m.next) {
-    const S = M2.raid.list[Math.min(m.raids, M2.raid.list.length - 1)], room = M2.max - m2Field(g);
-    let list = []; M2T.forEach((t, i) => { for (let j = 0; j < S[i]; j++) list.push(t); });
-    while (list.reduce((a, t) => a + m2People(t), 0) > room && list.length) list.shift();
-    if (list.length < 5) m.next = g.t + 5;
-    else {
-      m.raids++; m.next += M2.raid.gap; if (m.next < g.t + 20) m.next = g.t + 20;
-      const mine = m.F.filter(F => g.nodes[F.n].owner === 0), F = mine.length && simRnd() < 0.5 ? mine[Math.floor(simRnd() * mine.length)] : null;
-      const R = { id: m.raids + 1, u: F ? F.u : M2.raid.home, v: F ? F.v : 0, free: 0, t: g.t, n: 0 }; m.R.push(R);
-      list.forEach((t, i) => { const k = m2Take(m, t); if (!k) return; const e = m2Spawn(g, k, i * 3 + m.raids); e.m2r = R.id; R.n++; });
+    const W = us.filter(e => e.m2r === 1), all = !m.q.length && !W.length || g.t - m.push > M2.push.join; let front = 1e9; for (const e of W) front = Math.min(front, e.u);
+    for (const e of us) if (!e.m2r && (all || front <= e.u + 30)) e.m2r = 1;
+  } else {
+    // the fields
+    for (const F of m.F) {
+      if (F.fell) continue;
+      const G = us.filter(e => e.m2f === F.n);
+      if (G.length <= Math.max(F.n0 > 3 ? 2 : 1, Math.round(F.n0 * M2.flee)) && G.length < F.n0) { F.fell = g.t; for (const e of G) { e.m2f = undefined; e.m2x = 1; } m.up++; m.next = Math.min(m.next, g.t + M2.raid.soon); continue; }
+      for (const e of G) if (e.po && e.po.o === 'hold' && Math.hypot(e.u - e.m2s[0], e.v - e.m2s[1]) > 30 && g.t - e.lastHurt > 4 && !e.tgt) m2Go(e, e.m2s[0], e.m2s[1]); // back to its place
+    }
+    for (const e of us) if (e.m2x) { // running home
+      if (e.u >= M2.farm) { e.hp = 0; e.dead = true; m.pool[e.type]++; continue; }
+      if (!e.po || e.po.o !== 'go') { e.po = { o: 'go', u: M2.farm + 20, v: clamp(e.v, -90, 90) }; e.holdU = undefined; e.holdV = undefined; }
+    } else if (e.m2f === undefined && !e.m2r) { let best = null, bd = 260; for (const r of m.R) for (const x of us) if (x.m2r === r.id) { const k = Math.abs(x.u - e.u); if (k < bd) { bd = k; best = r; } } if (best) e.m2r = best.id; else e.m2x = 1; } // jumped off a Tractor: with the raid, else home
+    // the raids
+    if (g.t >= m.next) {
+      const S = M2.raid.list[Math.min(m.raids + m.up, M2.raid.list.length - 1)], room = M2.max - m2Field(g), have = { ...m.pool };
+      let list = []; M2T.forEach((t, i) => { for (let j = 0; j < S[i]; j++) if (have[t]-- > 0) list.push(t); else if (have.rbhand-- > 0) list.push('rbhand'); });
+      while (list.reduce((a, t) => a + m2People(t), 0) > room && list.length) list.shift();
+      if (list.length < 5) m.next = g.t + 5;
+      else {
+        m.raids++; m.next = g.t + M2.raid.gap;
+        const mine = m.F.filter(F => g.nodes[F.n].owner === 0), F = mine.length && !m.tf ? mine[Math.floor(simRnd() * mine.length)] : null; m.tf = F ? 1 : 0; // a field of his, then the base, in turn
+        m.R.push({ id: m.raids + 1, u: F ? F.u : M2.raid.home, v: F ? F.v : 0, free: 0, t: g.t }); m2Wave(g, m.raids + 1, list);
+      }
     }
   }
-  for (const R of m.R) if (R.t < g.t) m2March(g, us.filter(e => e.m2r === R.id), R, M2.raid.pack, M2.raid.loose);
-  m.R = m.R.filter(R => g.ents.some(e => e.m2r === R.id));
+  for (const R of m.R) m2March(g, us.filter(e => e.m2r === R.id), R);
+  m.R = m.R.filter(R => R.id === 1 || m.q.some(q => q[3] === R.id) || g.ents.some(e => e.m2r === R.id));
 }
 // What the player's capture of a field meets: a rebel there contests it; only a raid takes one back (never a Supply Cache)
 const m2Weight = (n, e) => e.m2r && n.t7 !== 'cache' ? 1 : 0;
@@ -20434,15 +20459,15 @@ function m2Plot(c, n, time) {
   c.strokeStyle = RBC.line; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -20); c.lineTo(0, -42); c.stroke();
   const q = Math.sin(time * 3 + n.u) * 1.4; rbFill(c, [[0, -42], [15, -39 + q], [0, -33]], n.owner === null ? '#efe6d2' : TEAM[n.owner].main, 0.8); c.restore();
 }
-// Sandbags: a low wall across the near side of a field, bag by bag, so units stand in front of it or behind it
+// Sandbags: a low wall across the near side of a field, two bags deep and one high (v3.38), among the units: whoever stands behind one shows all but the boots
 function m2Bags(list, g) {
   for (const F of g.m2.F) { const n = Math.max(3, Math.round(F.bh * 2 / 13)); for (let i = 0; i < n; i++) { const v = F.v - F.bh + (i + 0.5) * F.bh * 2 / n; list.push({ kind: 'm2', u: F.bu, v, f: m2Bag, i }); } }
   for (const p of g.m2.posts) if (p.st) list.push({ kind: 'm2', u: p.u, v: p.v, f: m2OldPost, i: p.st });
 }
 function m2Bag(c, e) {
-  const w = P(e.u, e.v), o = e.i % 2 ? 2.4 : -1; c.fillStyle = 'rgba(40,14,8,0.5)'; c.fillRect(w.x - 9 + o, w.y - 1, 20, 3.4);
+  const w = P(e.u, e.v), o = e.i % 2 ? 2.4 : -1; c.fillStyle = 'rgba(40,14,8,0.5)'; c.fillRect(w.x - 12 + o, w.y - 1, 32, 3.4);
   const bag = (x, y, col) => { c.beginPath(); c.moveTo(x - 7.6, y - 1); c.quadraticCurveTo(x - 8.6, y - 6.4, x - 5, y - 6.6); c.lineTo(x + 5, y - 6.6); c.quadraticCurveTo(x + 8.6, y - 6.4, x + 7.6, y - 1); c.quadraticCurveTo(x, y + 1.4, x - 7.6, y - 1); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#2a1c12'; c.lineWidth = 1; c.stroke(); };
-  bag(w.x + o, w.y + 0.6, '#c9b083'); bag(w.x - o * 0.6, w.y - 5.4, '#dcc598'); if (e.i % 3 === 1) bag(w.x + 1, w.y - 11, '#d2ba8b');
+  bag(w.x + 11 - o, w.y - 0.8, '#c9b083'); bag(w.x - 3 + o, w.y + 0.6, e.i % 3 === 1 ? '#d2ba8b' : '#dcc598');
 }
 // A watch post: a scaffold of poles and planks, a tin roof, two rifles on top. The art box faces right like every unit's
 function m2Scaffold(c, men) {
@@ -22264,6 +22289,7 @@ function render0(c, g, time, sel, selPad) {
   if (g.ex7) drawSites7g(c, g, time, selPad); // v3.17 (b7g): expansion sites and their pads (src/render/expansions-7g.js)
   if (MAP.citadel) drawCitadel7e(c, g, time); // v3.13 (b7e): The Citadel's floor, walls, gates and breaches (src/render/events-7e.js)
   if (g.x7b) { drawHaz7b(c, g, time); drawDormant7b(c, g); } // v3.08 (b7b): lava, water, meteor markers, dormant nodes (src/render/events-7b.js)
+  if (g.m2) for (const n of g.nodes) m2Plot(c, n, time); // v3.38: the soil, the plants and the pump lie on the ground: nobody stands behind them
   for (const n of g.nodes) drawNodeZone(c, n, time, lit(n.u, n.v));
   if (g.n7) drawZones7(c, g, time, lit); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
   for (const b of g.ents) if (b.type === 'bunker' && b.hp > 0 && b.tier >= 2 && seen(b)) drawHealRing(c, b, time); // v2.32: Depot T2
@@ -22282,7 +22308,7 @@ function render0(c, g, time, sel, selPad) {
   const vx0 = cam.x - V.cw / 2 / V.S - 260, vx1 = cam.x + V.cw / 2 / V.S + 260, vy0 = YB() - V.A / V.S - 300, vy1 = YB() + (V.ch - V.A) / V.S + 200, onV = e => { if (e.kind !== 'u') return true; const w = P(e.u, e.v); return w.x >= vx0 && w.x <= vx1 && w.y - (e.z || 0) >= vy0 && w.y - (e.z || 0) <= vy1; };
   const list = g.range || !(V.S > 0) ? g.ents.filter(seen) : g.ents.filter(e => seen(e) && onV(e)); // not in the Test Range (its rows draw their own views)
   for (const gh of ghosts) list.push({ kind: 'ghost', u: gh.u, v: gh.v, gh });
-  for (const n of g.nodes) list.push({ kind: 'node', u: n.u, v: n.v - 1, n });
+  if (!g.m2) for (const n of g.nodes) list.push({ kind: 'node', u: n.u, v: n.v - 1, n });
   for (const x of g.guards || []) if (x.hp > 0 && (g.spectate || visibleTo(g, myS(), x))) list.push(x); // v2.71: relic guards (neutral gold)
   if (!g.range && g.sides[myS()].direct && !g.over) { const B = ctlBase(myS()); list.push({ kind: 'flag', u: B.u, v: B.v - 2, on: true }); } // v2.81: none in the Test Range (g.range); v2.76: the base rally point (one flag; v2.74 had one per lane)
   else if (!g.range && !g.sides[myS()].direct && g.sides[myS()].stance !== 'attack') list.push({ kind: 'flag', u: rallyU(myS(), g) + 30 * dirOf(myS()), v: -20, on: true }); // spectating: the rally point
@@ -22296,7 +22322,7 @@ function render0(c, g, time, sel, selPad) {
     else if (e.kind === 'ghost') drawGhost(c, e.gh);
     else if (e.kind === 'u') { if (e.lt && ride.size && g.ents.some(h => h.id === e.lt && seen(h))) continue; drawUnit(c, e); const R = ride.get(e.id); if (R) R.forEach((r, i) => { RIDE.set(r, i - (R.length - 1) / 2); drawUnit(c, r); }); }
     else if (e.kind === 'm2') e.f(c, e);
-    else if (e.kind === 'node') { if (g.m2) m2Plot(c, e.n, time); else drawNode(c, e.n, time); }
+    else if (e.kind === 'node') drawNode(c, e.n, time);
     else {
       const w = P(e.u, e.v);
       c.globalAlpha = e.on ? 1 : 0.7;
