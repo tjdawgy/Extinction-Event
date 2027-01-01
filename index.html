@@ -20431,15 +20431,14 @@ function hazeImg(F) {
   Z.writes++; return Z;
 }
 function marsHaze(c, F, time = 0) {
-  const Z = hazeImg(F); c.save(); c.imageSmoothingEnabled = true;
-  c.drawImage(Z.im.v, Z.x0 * FOG_CELL, HORIZON, Z.nx * FOG_CELL, GB.y1 - HORIZON); hazeBanks(c, Z, time); c.restore();
+  const Z = hazeImg(F); c.save(); c.imageSmoothingEnabled = true; hazeBanks(c, Z, time); c.restore();
 }
 /* v3.40: banks of dust in it, so that it reads as fog and not as a shadow: wide, low, flat shapes in three close tones, soft at the ends, in one image
-   that repeats and drifts slowly. What is in view of it is laid on a second canvas as large as the view, cut by a mask of the haze (HAZE.mk: none in
-   view, full where nobody was) and drawn: three image copies a frame, and none with no haze on the screen. */
-const BANK = { w: 1400, h: 376, tones: ['#dcb594', '#cfa17f', '#c09070'], a: [0.62, 0.55, 0.5], sp: 5, img: null, cut: null, q: null };
+   that repeats and drifts slowly. The part in view is put on a small canvas (BANK.k pixels a world unit), cut by a mask of the haze (HAZE.mk: none in
+   view, full where nobody was), laid over the haze itself there, and that one picture is stretched over the field: the screen is covered once. */
+const BANK = { k: 0.5, w: 1400, h: 376, tones: ['#dcb594', '#cfa17f', '#c09070'], a: [0.62, 0.55, 0.5], sp: 5, img: null, cut: null, q: null };
 function bankArt() {
-  const B = BANK, R = mulberry(404), o = document.createElement('canvas'), q = o.getContext('2d'); o.width = B.w; o.height = B.h;
+  const B = BANK, R = mulberry(404), o = document.createElement('canvas'), q = o.getContext('2d'); o.width = B.w * B.k; o.height = B.h * B.k; q.scale(B.k, B.k);
   const bank = (x, y, len, hi, col, al) => { // flat below, two or three long low humps above; its ends thin out
     const n = 3 + Math.floor(R() * 2), top = []; for (let i = 1; i < n; i++) top.push([x - len / 2 + len * (i + R() * 0.4 - 0.2) / n, y - hi * (0.55 + R() * 0.45)]);
     const r = parseInt(col.slice(1, 3), 16), g = parseInt(col.slice(3, 5), 16), b = parseInt(col.slice(5, 7), 16), f = k => `rgba(${r},${g},${b},${al * k})`;
@@ -20454,14 +20453,15 @@ function bankArt() {
   return o;
 }
 function hazeBanks(c, Z, time) {
-  const B = BANK, hw = V.cw / 2 / V.S, x0 = Math.max(Math.floor(cam.x - hw) - 2, Math.floor(GB.x0)), x1 = Math.min(Math.ceil(cam.x + hw) + 2, Math.ceil(GB.x1)), y0 = Math.floor(HORIZON), w = x1 - x0, h = Math.min(B.h, Math.ceil(GB.y1 - HORIZON)); if (!(w > 0) || w > 4000) return;
+  const B = BANK, hw = V.cw / 2 / V.S, x0 = Math.max(Math.floor((cam.x - hw) / 4) * 4 - 4, Math.floor(GB.x0 / 4) * 4), x1 = Math.min(Math.ceil(cam.x + hw) + 4, Math.ceil(GB.x1)), w = x1 - x0, h = Math.ceil(GB.y1 - HORIZON); if (!(w > 0) || w > 4000) return;
   let any = false; for (let i = clamp(Math.floor(x0 / FOG_CELL), 0, FOG_N - 1), e = clamp(Math.floor(x1 / FOG_CELL), 0, FOG_N - 1); i <= e && !any; i++) any = Z.a[i] > 0.02; if (!any) return;
   if (!B.img) B.img = bankArt(); if (!B.cut) { B.cut = document.createElement('canvas'); B.q = B.cut.getContext('2d'); }
-  const k = clamp(Math.ceil(V.dpr * V.S0), 1, 2), W = Math.ceil(w * k), H = Math.ceil(h * k); if (B.cut.width !== W || B.cut.height !== H) { B.cut.width = W; B.cut.height = H; }
+  const k = B.k, W = Math.ceil(w * k), H = Math.ceil(h * k); if (B.cut.width !== W || B.cut.height !== H) { B.cut.width = W; B.cut.height = H; }
   const q = B.q; q.setTransform(k, 0, 0, k, -x0 * k, 0); q.globalCompositeOperation = 'copy'; q.imageSmoothingEnabled = true;
-  const at = ((time * B.sp) % B.w + B.w) % B.w; let first = true; for (let x = Math.floor((x0 - at) / B.w) * B.w + at; x < x1; x += B.w) { q.drawImage(B.img, x, 0); if (first) { q.globalCompositeOperation = 'source-over'; first = false; } }
+  const at = ((time * B.sp) % B.w + B.w) % B.w; let first = true; for (let x = Math.floor((x0 - at) / B.w) * B.w + at; x < x1; x += B.w) { q.drawImage(B.img, x, 0, B.w, B.h); if (first) { q.globalCompositeOperation = 'source-over'; first = false; } }
   q.globalCompositeOperation = 'destination-in'; q.drawImage(Z.mk.v, Z.x0 * FOG_CELL, 0, Z.nx * FOG_CELL, GB.y1 - HORIZON);
-  c.drawImage(B.cut, x0, y0, W / k, H / k);
+  q.globalCompositeOperation = 'destination-over'; q.drawImage(Z.im.v, Z.x0 * FOG_CELL, 0, Z.nx * FOG_CELL, GB.y1 - HORIZON);
+  c.drawImage(B.cut, x0, HORIZON, W / k, H / k);
 }
 function marsHazeMini(c, F, mx, h) { const Z = hazeImg(F); c.imageSmoothingEnabled = true; c.drawImage(Z.mm.v, mx(0), 0, mx(FOG_N * FOG_CELL) - mx(0), h); }
 /* Through a haze you can see: what it must not tell. Farm's nodes out of view are drawn as the player last saw them (who held them, a spent Cache),
