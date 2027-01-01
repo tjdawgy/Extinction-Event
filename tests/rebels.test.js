@@ -93,8 +93,9 @@ test('never in a normal match: factions, training groups and the AI know nothing
 
 test('save and load with rebels on the field: the same fight goes on', () => {
   const g = sim.newGame('normal', { seed: 11, factions: ['lastfist', 'axiarchs'] });
-  for (const [t, u, v] of [['rbhand', 900, 0], ['rbrifle', 940, 20], ['rbflame', 920, -20], ['rbtruck', 960, 40], ['rbtractor', 900, -40]]) sim.spawnUnit(g, 1, t, u, v);
-  for (let i = 0; i < 4; i++) { const h = sim.spawnUnit(g, 0, 'heavy', 790, -30 + i * 20); h.hp = h.maxHp = 2000; h.cd = 4; }
+  for (const [t, u, v] of [['rbhand', 900, 0], ['rbrifle', 940, 20], ['rbflame', 900, -20], ['rbtruck', 960, 40], ['rbtractor', 900, -40]]) { const r = sim.spawnUnit(g, 1, t, u, v); r.hp = r.maxHp = 400; }
+  for (let i = 0; i < 4; i++) { const h = sim.spawnUnit(g, 0, 'heavy', 790, -30 + i * 20); h.hp = h.maxHp = 900; }
+  g.sides[1].aiT = 1e9; g.sides[1].stance = 'attack'; // (the AI would fall back first)
   for (let i = 0; i < 60 * 20 && !g.acid.some(a => a.kind === 'rbfire'); i++) sim.update(g, 1 / 60);
   assert.ok(g.acid.some(a => a.kind === 'rbfire'), 'a patch burns as it is saved');
   const h = sim.deserialize(sim.serialize(g)), key = x => JSON.stringify(x.ents.map(e => [e.id, e.type, +e.u.toFixed(3), +e.v.toFixed(3), +e.hp.toFixed(3)])) + x.acid.length;
