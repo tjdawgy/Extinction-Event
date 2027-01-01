@@ -149,6 +149,7 @@ function cxGo(item) {
 }
 // The deep link: opens the Codex on a tab ('how' or a faction key; another value: the player's faction) and an item
 function openCodex(tabKey, item) {
+  gestOff(); // v3.38
   if (game && running && !paused && !game.over && !game.tut) pauseGame(); // mid-match: pause first; closing leaves the paused match
   if (TUT.on && TUT.cxHold === null) { TUT.cxHold = TUT.hold; TUT.hold = true; } // v2.46: from the tutorial, the match holds still
   $('cxX').textContent = TUT.on ? 'Back to Tutorial' : 'Close';

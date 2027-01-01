@@ -246,4 +246,4 @@ function refreshGroups(on) {
   for (const b of box.children) { const n = groupUnits(game, myS(), +b.dataset.g).length; setHTML(b.querySelector('i'), n ? String(n) : '–'); b.classList.toggle('empty', !n); }
 }
 // A new or resumed match: under direct control, nothing selected, the column for its map
-function ctlStart() { SELN.clear(); grpTap = { t: 0, k: -1 }; ctlMark = null; ctlLoop = null; if (game && !game.spectate) directControl(game, myS()); buildLanes(); }
+function ctlStart() { gestOff(); atk7fEnd(); SELN.clear(); grpTap = { t: 0, k: -1 }; ctlMark = null; ctlLoop = null; if (game && !game.spectate) directControl(game, myS()); buildLanes(); }

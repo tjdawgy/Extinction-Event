@@ -1,5 +1,5 @@
 /* ---------- Menus ---------- */
-function overlay(html) { $('box').className = 'box'; $('box').innerHTML = html; $('ov').classList.remove('hide'); $('box').scrollTop = 0; } // each screen starts at its top (set once shown: a hidden box ignores it)
+function overlay(html) { gestOff(); $('box').className = 'box'; $('box').innerHTML = html; $('ov').classList.remove('hide'); $('box').scrollTop = 0; } // each screen starts at its top (set once shown: a hidden box ignores it)
 function hideOverlay() { $('ov').classList.add('hide'); if (!GA.battle) gaDrop(); } // v3.26: the field is in view: no Solo Op frame behind it
 function diffSeg() {
   return `<div class="seg" id="diffSeg">${Object.keys(DIFF).map(k => `<button data-d="${k}" class="${k === diffKey ? 'on' : ''}">${DIFF[k].label}</button>`).join('')}</div>`;
@@ -98,7 +98,7 @@ function peekSave() {
 // Command (the RTS: showMC), Solo Op (its own page, ground-assault/index.html, by a relative link) and Settings. Everything the
 // v3.12 main menu held for the RTS (resume, the match setup, Codex, Test Range) is on the Military Command screen.
 function menuReset() {
-  m2Off(); // v3.36
+  gestOff(); m2Off(); // v3.36
   tutOff(); // v2.46
   trOff(); // v2.81
   document.body.classList.remove('spectate'); // v2.38
@@ -191,7 +191,7 @@ function gaPreload() { // only with the main menu in view: not under the title s
 }
 function gaOpen(screen = '') {
   if (GA.open) return;
-  clearTimeout(GA.pt); GA.open = true; GA.screen = screen;
+  gestOff(); clearTimeout(GA.pt); GA.open = true; GA.screen = screen;
   gaLoadOn();
   if (!GA.el) gaMake(screen ? '?' + screen : '');
   GA.el.classList.remove('pre'); gaSendInsets(); GA.t = setTimeout(gaLate, GA_FRAME.wait);
@@ -207,7 +207,7 @@ function gaLate(msg) { // still not ready: it goes on loading; a way back, in ca
   if (msg) e.querySelector('b').textContent = msg; e.querySelector('button').classList.remove('hide');
 }
 function gaDrop() { // the frame goes, whatever its state
-  clearTimeout(GA.t); clearTimeout(GA.pt); gaLoadOff(); if (GA.el) GA.el.remove();
+  if (GA.open) gestOff(); clearTimeout(GA.t); clearTimeout(GA.pt); gaLoadOff(); if (GA.el) GA.el.remove();
   Object.assign(GA, { el: null, open: false, ready: false, match: false, screen: '', battle: false });
 }
 function gaClose() {

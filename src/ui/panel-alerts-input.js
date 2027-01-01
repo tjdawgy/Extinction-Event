@@ -222,6 +222,25 @@ function handleEvents() {
 
 /* ---------- Touch: drag left/right to scroll, tap a building or pad ---------- */
 let gest = null;
+/* v3.38: no lost event may lock the field. Everything a finger holds (gest, the two-finger pan P7F, the two minimap drags) is let go by gestOff:
+   - a primary pointerdown while something is still held: that finger is gone, its pointerup never came (iOS); the new one starts fresh;
+   - the last finger off the screen (touchend, touchcancel), or a lone touchstart while an older finger is still held;
+   - the canvas lost the pointer (lostpointercapture), the page is hidden, a menu, the Codex or the Campaign page opens or goes, a match starts or is loaded.
+   And an error inside a tap can't keep it either: endPtr lets go first, then acts. */
+let downN = 0, downId = null; // how many fingers have gone down on the field, and the last one
+function gestOff() {
+  if (gest) { clearTimeout(gest.armT); clearTimeout(gest.longT); gest = null; }
+  P7F.on = false; P7F.pts.clear(); mmDrag = false; mm7fDrag = false; cam.vx = 0;
+}
+const gestHeld = () => !!(gest || P7F.on || mmDrag || mm7fDrag);
+function touchGone(e) { // after the pointer events of the same touch, whichever order the browser sends them in
+  if (e.touches.length || !gestHeld()) return;
+  const n = downN, G = gest; setTimeout(() => { if (n === downN && G === gest && gestHeld()) gestOff(); }, 0);
+}
+for (const t of ['touchend', 'touchcancel']) window.addEventListener(t, touchGone, { capture: true, passive: true });
+window.addEventListener('touchstart', e => { if (e.touches.length === 1 && (P7F.on || (gest && gest.id !== downId))) gestOff(); }, { capture: true, passive: true });
+for (const t of ['pagehide', 'pageshow']) window.addEventListener(t, gestOff);
+document.addEventListener('visibilitychange', gestOff);
 const toWorld = (x, y) => ({ x: (x - V.cw / 2) / V.S + cam.x, y: (y - V.A) / V.S + YB() });
 function localXY(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 function inDiamond(wx, wy, cx, cy, h) { return Math.abs(wx - cx) / (2 * h * IX) + Math.abs(wy - cy) / (2 * h * IY) <= 1; }
@@ -276,6 +295,8 @@ function thingTap(x, y) { // what stands on the field under a tap: a node, a for
   return fwdTap(x, y);
 }
 cv.addEventListener('pointerdown', e => {
+  downN++; downId = e.pointerId;
+  if (e.isPrimary && gestHeld()) gestOff(); // v3.38: the finger before this one is gone
   if (P7F.on) return; // v3.14 (b7f): two fingers already panning
   if (gest) { pan7fStart(e); return; } // one finger at a time (v3.14, b7f: on an open map a second finger pans with the first, src/ui/open-7f.js)
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
@@ -309,19 +330,20 @@ cv.addEventListener('pointermove', e => {
 function endPtr(e) {
   if (pan7fEnd(e)) return; // v3.14 (b7f)
   if (!gest || e.pointerId !== gest.id) return;
-  const p = localXY(e);
-  clearTimeout(gest.armT); clearTimeout(gest.longT);
-  if (gest.lp) { gest = null; return; } // v3.19 (b8a)
-  if (gest.box && e.type === 'pointerup') { // v2.78: a box drawn (a hold without dragging is still a tap)
-    if (Math.max(Math.abs(p.x - gest.sx), Math.abs(p.y - gest.sy)) >= CT.lassoMin) boxSelect(gest.sx, gest.sy, p.x, p.y);
-    else if (gest.moved < 10 && performance.now() - gest.t0 < 800) handleTap(p.x, p.y);
-    gest = null; return;
+  const p = localXY(e), G = gest;
+  clearTimeout(G.armT); clearTimeout(G.longT);
+  gest = null; // v3.38: let go first: an error in what follows left it set, and the field dead
+  if (G.lp) return; // v3.19 (b8a)
+  if (G.box && e.type === 'pointerup') { // v2.78: a box drawn (a hold without dragging is still a tap)
+    if (Math.max(Math.abs(p.x - G.sx), Math.abs(p.y - G.sy)) >= CT.lassoMin) boxSelect(G.sx, G.sy, p.x, p.y);
+    else if (G.moved < 10 && performance.now() - G.t0 < 800) handleTap(p.x, p.y);
+    return;
   }
-  if (e.type === 'pointerup' && gest.moved < 10 && (gest.beam || performance.now() - gest.t0 < 500)) { cam.vx = 0; handleTap(p.x, p.y); }
-  gest = null;
+  if (e.type === 'pointerup' && G.moved < 10 && (G.beam || performance.now() - G.t0 < 500)) { cam.vx = 0; handleTap(p.x, p.y); }
 }
 cv.addEventListener('pointerup', endPtr);
 cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('lostpointercapture', e => { if (!pan7fEnd(e) && gest && gest.id === e.pointerId) gestOff(); }); // v3.38: comes after pointerup, when nothing is held any more; alone, the finger is gone
 // Overview map in the top bar: tap or drag to jump
 let mmDrag = false;
 function mmJump(e) { camTouched = true; TUT.sig.mm = true; const r = mm.getBoundingClientRect(), k = (r.width - 8) / (UMAX - UMIN); cam.x = UMIN + (e.clientX - r.left - 4) / k; cam.vx = 0; if (CAMY.max > CAMY.min) cam.y = mmV(e.clientY - r.top, r.height) * DY - (Y_TOP + Y_BOT) / 2; // v2.65: and its depth
@@ -332,7 +354,7 @@ mm.addEventListener('pointerdown', e => {
   mmDrag = true; try { mm.setPointerCapture(e.pointerId); } catch (_) {} mmJump(e); });
 mm.addEventListener('pointermove', e => { if (mmDrag) mmJump(e); });
 mm.addEventListener('pointerup', () => { mmDrag = false; });
-mm.addEventListener('pointercancel', () => { mmDrag = false; });
+for (const t of ['pointercancel', 'lostpointercapture']) mm.addEventListener(t, () => { mmDrag = false; });
 cv.addEventListener('wheel', e => { e.preventDefault(); camTouched = true; cam.x += (e.deltaX || e.deltaY) / V.S; clampCam(); }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault());
 

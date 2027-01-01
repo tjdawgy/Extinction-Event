@@ -51,7 +51,7 @@ function mm7fJump(e) {
 mm7f.addEventListener('pointerdown', e => { e.stopPropagation(); if (mmAtk8a(mm7f, e)) return; mm7fDrag = true; try { mm7f.setPointerCapture(e.pointerId); } catch (_) {} mm7fJump(e); });
 mm7f.addEventListener('pointermove', e => { if (mm7fDrag) mm7fJump(e); });
 mm7f.addEventListener('pointerup', () => { mm7fDrag = false; });
-mm7f.addEventListener('pointercancel', () => { mm7fDrag = false; });
+for (const t of ['pointercancel', 'lostpointercapture']) mm7f.addEventListener(t, () => { mm7fDrag = false; });
 $('bHome7f').addEventListener('click', () => { camTouched = true; home7f(); });
 function draw7fUi() { // each frame: show or hide the corner minimap and draw it
   const on = open7f() && !game.spectate, box = $('mm7f');

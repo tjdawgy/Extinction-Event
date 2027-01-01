@@ -1179,7 +1179,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.37'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.38'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -23402,7 +23402,7 @@ function refreshGroups(on) {
   for (const b of box.children) { const n = groupUnits(game, myS(), +b.dataset.g).length; setHTML(b.querySelector('i'), n ? String(n) : '–'); b.classList.toggle('empty', !n); }
 }
 // A new or resumed match: under direct control, nothing selected, the column for its map
-function ctlStart() { SELN.clear(); grpTap = { t: 0, k: -1 }; ctlMark = null; ctlLoop = null; if (game && !game.spectate) directControl(game, myS()); buildLanes(); }
+function ctlStart() { gestOff(); atk7fEnd(); SELN.clear(); grpTap = { t: 0, k: -1 }; ctlMark = null; ctlLoop = null; if (game && !game.spectate) directControl(game, myS()); buildLanes(); }
 /* ---------- Batch 7a (v3.07): node types in the UI (b7a; nothing here acts without game.n7) ----------
    A tap on a typed node (nothing selected) opens the info card: its type, holder, capture time and effect; on a Relay you hold, the
    faction's button (Last Fist: drop new units here; Axiarchs: warp in here; Bloomhost: the Tunnel order exits here). Toasts for
@@ -23770,6 +23770,25 @@ function handleEvents() {
 
 /* ---------- Touch: drag left/right to scroll, tap a building or pad ---------- */
 let gest = null;
+/* v3.38: no lost event may lock the field. Everything a finger holds (gest, the two-finger pan P7F, the two minimap drags) is let go by gestOff:
+   - a primary pointerdown while something is still held: that finger is gone, its pointerup never came (iOS); the new one starts fresh;
+   - the last finger off the screen (touchend, touchcancel), or a lone touchstart while an older finger is still held;
+   - the canvas lost the pointer (lostpointercapture), the page is hidden, a menu, the Codex or the Campaign page opens or goes, a match starts or is loaded.
+   And an error inside a tap can't keep it either: endPtr lets go first, then acts. */
+let downN = 0, downId = null; // how many fingers have gone down on the field, and the last one
+function gestOff() {
+  if (gest) { clearTimeout(gest.armT); clearTimeout(gest.longT); gest = null; }
+  P7F.on = false; P7F.pts.clear(); mmDrag = false; mm7fDrag = false; cam.vx = 0;
+}
+const gestHeld = () => !!(gest || P7F.on || mmDrag || mm7fDrag);
+function touchGone(e) { // after the pointer events of the same touch, whichever order the browser sends them in
+  if (e.touches.length || !gestHeld()) return;
+  const n = downN, G = gest; setTimeout(() => { if (n === downN && G === gest && gestHeld()) gestOff(); }, 0);
+}
+for (const t of ['touchend', 'touchcancel']) window.addEventListener(t, touchGone, { capture: true, passive: true });
+window.addEventListener('touchstart', e => { if (e.touches.length === 1 && (P7F.on || (gest && gest.id !== downId))) gestOff(); }, { capture: true, passive: true });
+for (const t of ['pagehide', 'pageshow']) window.addEventListener(t, gestOff);
+document.addEventListener('visibilitychange', gestOff);
 const toWorld = (x, y) => ({ x: (x - V.cw / 2) / V.S + cam.x, y: (y - V.A) / V.S + YB() });
 function localXY(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 function inDiamond(wx, wy, cx, cy, h) { return Math.abs(wx - cx) / (2 * h * IX) + Math.abs(wy - cy) / (2 * h * IY) <= 1; }
@@ -23824,6 +23843,8 @@ function thingTap(x, y) { // what stands on the field under a tap: a node, a for
   return fwdTap(x, y);
 }
 cv.addEventListener('pointerdown', e => {
+  downN++; downId = e.pointerId;
+  if (e.isPrimary && gestHeld()) gestOff(); // v3.38: the finger before this one is gone
   if (P7F.on) return; // v3.14 (b7f): two fingers already panning
   if (gest) { pan7fStart(e); return; } // one finger at a time (v3.14, b7f: on an open map a second finger pans with the first, src/ui/open-7f.js)
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
@@ -23857,19 +23878,20 @@ cv.addEventListener('pointermove', e => {
 function endPtr(e) {
   if (pan7fEnd(e)) return; // v3.14 (b7f)
   if (!gest || e.pointerId !== gest.id) return;
-  const p = localXY(e);
-  clearTimeout(gest.armT); clearTimeout(gest.longT);
-  if (gest.lp) { gest = null; return; } // v3.19 (b8a)
-  if (gest.box && e.type === 'pointerup') { // v2.78: a box drawn (a hold without dragging is still a tap)
-    if (Math.max(Math.abs(p.x - gest.sx), Math.abs(p.y - gest.sy)) >= CT.lassoMin) boxSelect(gest.sx, gest.sy, p.x, p.y);
-    else if (gest.moved < 10 && performance.now() - gest.t0 < 800) handleTap(p.x, p.y);
-    gest = null; return;
+  const p = localXY(e), G = gest;
+  clearTimeout(G.armT); clearTimeout(G.longT);
+  gest = null; // v3.38: let go first: an error in what follows left it set, and the field dead
+  if (G.lp) return; // v3.19 (b8a)
+  if (G.box && e.type === 'pointerup') { // v2.78: a box drawn (a hold without dragging is still a tap)
+    if (Math.max(Math.abs(p.x - G.sx), Math.abs(p.y - G.sy)) >= CT.lassoMin) boxSelect(G.sx, G.sy, p.x, p.y);
+    else if (G.moved < 10 && performance.now() - G.t0 < 800) handleTap(p.x, p.y);
+    return;
   }
-  if (e.type === 'pointerup' && gest.moved < 10 && (gest.beam || performance.now() - gest.t0 < 500)) { cam.vx = 0; handleTap(p.x, p.y); }
-  gest = null;
+  if (e.type === 'pointerup' && G.moved < 10 && (G.beam || performance.now() - G.t0 < 500)) { cam.vx = 0; handleTap(p.x, p.y); }
 }
 cv.addEventListener('pointerup', endPtr);
 cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('lostpointercapture', e => { if (!pan7fEnd(e) && gest && gest.id === e.pointerId) gestOff(); }); // v3.38: comes after pointerup, when nothing is held any more; alone, the finger is gone
 // Overview map in the top bar: tap or drag to jump
 let mmDrag = false;
 function mmJump(e) { camTouched = true; TUT.sig.mm = true; const r = mm.getBoundingClientRect(), k = (r.width - 8) / (UMAX - UMIN); cam.x = UMIN + (e.clientX - r.left - 4) / k; cam.vx = 0; if (CAMY.max > CAMY.min) cam.y = mmV(e.clientY - r.top, r.height) * DY - (Y_TOP + Y_BOT) / 2; // v2.65: and its depth
@@ -23880,7 +23902,7 @@ mm.addEventListener('pointerdown', e => {
   mmDrag = true; try { mm.setPointerCapture(e.pointerId); } catch (_) {} mmJump(e); });
 mm.addEventListener('pointermove', e => { if (mmDrag) mmJump(e); });
 mm.addEventListener('pointerup', () => { mmDrag = false; });
-mm.addEventListener('pointercancel', () => { mmDrag = false; });
+for (const t of ['pointercancel', 'lostpointercapture']) mm.addEventListener(t, () => { mmDrag = false; });
 cv.addEventListener('wheel', e => { e.preventDefault(); camTouched = true; cam.x += (e.deltaX || e.deltaY) / V.S; clampCam(); }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault());
 
@@ -23948,7 +23970,7 @@ function mm7fJump(e) {
 mm7f.addEventListener('pointerdown', e => { e.stopPropagation(); if (mmAtk8a(mm7f, e)) return; mm7fDrag = true; try { mm7f.setPointerCapture(e.pointerId); } catch (_) {} mm7fJump(e); });
 mm7f.addEventListener('pointermove', e => { if (mm7fDrag) mm7fJump(e); });
 mm7f.addEventListener('pointerup', () => { mm7fDrag = false; });
-mm7f.addEventListener('pointercancel', () => { mm7fDrag = false; });
+for (const t of ['pointercancel', 'lostpointercapture']) mm7f.addEventListener(t, () => { mm7fDrag = false; });
 $('bHome7f').addEventListener('click', () => { camTouched = true; home7f(); });
 function draw7fUi() { // each frame: show or hide the corner minimap and draw it
   const on = open7f() && !game.spectate, box = $('mm7f');
@@ -24183,7 +24205,7 @@ function cxNeutral7() {
     + `<h3>The Ferals</h3>${FERAL7.map(card).join('')}`;
 }
 /* ---------- Menus ---------- */
-function overlay(html) { $('box').className = 'box'; $('box').innerHTML = html; $('ov').classList.remove('hide'); $('box').scrollTop = 0; } // each screen starts at its top (set once shown: a hidden box ignores it)
+function overlay(html) { gestOff(); $('box').className = 'box'; $('box').innerHTML = html; $('ov').classList.remove('hide'); $('box').scrollTop = 0; } // each screen starts at its top (set once shown: a hidden box ignores it)
 function hideOverlay() { $('ov').classList.add('hide'); if (!GA.battle) gaDrop(); } // v3.26: the field is in view: no Solo Op frame behind it
 function diffSeg() {
   return `<div class="seg" id="diffSeg">${Object.keys(DIFF).map(k => `<button data-d="${k}" class="${k === diffKey ? 'on' : ''}">${DIFF[k].label}</button>`).join('')}</div>`;
@@ -24282,7 +24304,7 @@ function peekSave() {
 // Command (the RTS: showMC), Solo Op (its own page, ground-assault/index.html, by a relative link) and Settings. Everything the
 // v3.12 main menu held for the RTS (resume, the match setup, Codex, Test Range) is on the Military Command screen.
 function menuReset() {
-  m2Off(); // v3.36
+  gestOff(); m2Off(); // v3.36
   tutOff(); // v2.46
   trOff(); // v2.81
   document.body.classList.remove('spectate'); // v2.38
@@ -24375,7 +24397,7 @@ function gaPreload() { // only with the main menu in view: not under the title s
 }
 function gaOpen(screen = '') {
   if (GA.open) return;
-  clearTimeout(GA.pt); GA.open = true; GA.screen = screen;
+  gestOff(); clearTimeout(GA.pt); GA.open = true; GA.screen = screen;
   gaLoadOn();
   if (!GA.el) gaMake(screen ? '?' + screen : '');
   GA.el.classList.remove('pre'); gaSendInsets(); GA.t = setTimeout(gaLate, GA_FRAME.wait);
@@ -24391,7 +24413,7 @@ function gaLate(msg) { // still not ready: it goes on loading; a way back, in ca
   if (msg) e.querySelector('b').textContent = msg; e.querySelector('button').classList.remove('hide');
 }
 function gaDrop() { // the frame goes, whatever its state
-  clearTimeout(GA.t); clearTimeout(GA.pt); gaLoadOff(); if (GA.el) GA.el.remove();
+  if (GA.open) gestOff(); clearTimeout(GA.t); clearTimeout(GA.pt); gaLoadOff(); if (GA.el) GA.el.remove();
   Object.assign(GA, { el: null, open: false, ready: false, match: false, screen: '', battle: false });
 }
 function gaClose() {
@@ -25627,6 +25649,7 @@ function cxGo(item) {
 }
 // The deep link: opens the Codex on a tab ('how' or a faction key; another value: the player's faction) and an item
 function openCodex(tabKey, item) {
+  gestOff(); // v3.38
   if (game && running && !paused && !game.over && !game.tut) pauseGame(); // mid-match: pause first; closing leaves the paused match
   if (TUT.on && TUT.cxHold === null) { TUT.cxHold = TUT.hold; TUT.hold = true; } // v2.46: from the tutorial, the match holds still
   $('cxX').textContent = TUT.on ? 'Back to Tutorial' : 'Close';
