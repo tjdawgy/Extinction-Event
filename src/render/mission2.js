@@ -190,7 +190,7 @@ const m2BarnStep = e => e.hp > e.maxHp * 0.66 ? 0 : e.hp > e.maxHp * 0.33 ? 1 : 
 const m2BarnFoot = (() => { const q = (x, k, d) => [x * M2BN.k, (d + k * (x - 10) + M2BN.y) * M2BN.k]; return [q(-52, M2BN.f, 0), q(10, 0, 0), q(53, M2BN.s, -5)]; })();
 // Does whoever stands at (x, y) from its foot stand before its walls? If not, the barn hides them: they come out of its doors, or round it
 const m2Before = (x, y) => { const [a, b, c] = m2BarnFoot, q = x < b[0] ? a : c; return y > b[1] + (q[1] - b[1]) * clamp((x - b[0]) / (q[0] - b[0]), 0, 1.4); };
-function m2Prone(c, x, y, L, r) { // a Rifleman on his belly on the roof, his rifle over its edge; (x, y) his chest at the edge, r the kick
+function m2Prone(c, x, y, L, r) { // a rebel on his belly on the roof, his rifle over its edge; (x, y) his chest at the edge, r the kick
   c.save(); c.translate(x, y); c.scale(-1.15, 1.15); c.save(); c.rotate(0.3);
   rbLimb(c, [[-7, -1], [-12.4, -3.4], [-18.4, -2.2]], 2.3, shadeRb(L.legs)); rbLimb(c, [[-7, -0.6], [-13, 0.4], [-19, 1]], 2.5, L.legs); rbFill(c, [[-21.6, -0.6], [-18.6, -0.8], [-18.4, 2.2], [-21.4, 2.4]], RBC.boot, 0.5); rbFill(c, [[-21, -3.8], [-18, -3.6], [-18, -1], [-20.8, -1]], RBC.boot, 0.5);
   rbFill(c, [[-8.6, -2.6], [-1, -4.6], [2, -3.2], [1.6, 0.6], [-8.4, 1.4]], L.top, 0.8); rbFill(c, [[-4.8, -3.8], [-2.8, -4.3], [-2.4, 0.8], [-4.4, 1]], RBRUST, 0.5); c.restore();
