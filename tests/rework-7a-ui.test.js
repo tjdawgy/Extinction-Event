@@ -44,7 +44,7 @@ for (const map of ['classic', 'twolane', 'threelane']) {
       const u = map => map === 'classic' ? W / 2 : W / 2; eval(view)(W / 2, 0);
       return { n: ns.length, types: [...new Set(ns.map(n => n.t7))], line: layoutLine7(g), home: home7(g).map(n => n.t7) };
     }, [view]);
-    assert.ok(r.n >= 7 && r.types.length >= 4 && r.types.length <= 6, JSON.stringify(r));
+    assert.ok(map === 'classic' ? r.n === 3 && r.types.length === 2 : r.n >= 7 && r.types.length >= 4 && r.types.length <= 6, JSON.stringify(r)); // v3.38: Farm has three nodes
     assert.deepStrictEqual(r.home, ['ref', 'ref']);
     assert.match(r.line, /^Nodes: Refinery ×/);
     await snap(page, `field-${map}`);
