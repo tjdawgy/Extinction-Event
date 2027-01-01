@@ -19,7 +19,9 @@ function drawMinimap(c, g, w, h) {
     if (MAP.citadel) drawMinimap7e(c, g, mx, my); // v3.13 (b7e): The Citadel's walls (src/render/events-7e.js)
     c.lineCap = 'butt';
   }
-  if (g && g.m2) { /* v3.39: no fog */ } else if (g && rwB8a(g)) { // v3.19 (b8a): the field's own fog image
+  if (g && g.m2) { /* v3.39: no fog */ } else if (hazeOn(g)) { // v3.39: Farm's haze
+    c.save(); c.beginPath(); c.rect(2, 1.5, w - 4, h - 3); c.clip(); marsHazeMini(c, F, mx, h); c.restore();
+  } else if (g && rwB8a(g)) { // v3.19 (b8a): the field's own fog image
     const im = fog8(F); c.save(); c.beginPath(); c.rect(2, 1.5, w - 4, h - 3); c.clip(); c.imageSmoothingEnabled = true; c.globalAlpha = 0.9;
     const y0 = MAP_2D ? my(FOG_Y0) : 0; c.drawImage(im, 0, 0, FOG_NX, FOG_NY, mx(0), y0, k * FOG_CELL * FOG_NX, MAP_2D ? my(-FOG_Y0) - y0 : h); c.restore();
   } else if (g && MAP_2D) { // fog cells, a few rows at a time (the minimap is small)
@@ -30,7 +32,7 @@ function drawMinimap(c, g, w, h) {
     const a = fogAlpha(F);
     for (let i = 0; i < FOG_N; i++) if (a[i] > 0.02) { c.fillStyle = `rgba(${FOG_RGB},${a[i] * 0.9})`; c.fillRect(mx(i * FOG_CELL), 1, k * FOG_CELL + 0.6, h - 2); }
   }
-  if (g) for (const n of g.nodes) {
+  if (g) for (const n of nodesSeen(g)) {
     c.fillStyle = n.dm7 ? '#7b8494' : n.owner === null ? '#ddd2ff' : teamMark(n.owner); // v3.08 (b7b): a dormant node grey
     const x = mx(n.u), y = mmDeep() ? my(n.v) : h / 2 + (n.x7 ? Math.sign(n.v) * 5 : 0), r = mmDeep() ? 3 : 4; if (n.t7 && n.t7 !== 'ref') { mmNode7(c, n, x, y, r + 1); continue; } /* v3.07 (b7a) */ c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.9, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.9, y); c.closePath(); c.fill();
   }

@@ -19,7 +19,7 @@ const M2 = {
   people: { rbhand: 1, rbrifle: 1, rbflame: 1, rbtruck: 2, rbtractor: 3, rbpost: 2, rbbarn: 0 },
   pool: { rbhand: 70, rbrifle: 60, rbflame: 18, rbtruck: 13, rbtractor: 10 }, spare: 4, // 204 people: spare, the Riflemen who walk in the push since the crews of the posts stay up (v3.39); no raid takes them
   // the home guard, not from the pool: 14 Riflemen, 12 Farmhands, 4 Bottle Throwers; half before the barn, half at the drill's foot ([u, v] the first one's place); r: how far from their place they fight
-  home: { n: { rbrifle: 14, rbflame: 4, rbhand: 12 }, at: [[1352, -94], [1556, -94]], row: 5, du: 25, dv: 27, r: 260 },
+  home: { n: { rbrifle: 14, rbflame: 4, rbhand: 12 }, at: [[1352, -94], [1556, -94]], row: 5, du: 33, dv: 31, r: 260 },
   barn: [1624, -138],
   max: 110, // at most about this many on the field before the push
   // a field: its garrison [Farmhands, Riflemen, Bottle Throwers], how many stand side by side, half the wall's length: 14, 20 and 25 people

@@ -191,7 +191,7 @@ const stat = (label, val) => `<div><small>${label}</small><b>${val}</b></div>`;
 function showInfo(kind, type) {
   let name, sub, body;
   if (kind === 'u') {
-    const d = rwShow(game && !game.over ? game : null, type), arm = { light: 'Light', heavy: 'Heavy', vehicle: 'Vehicle', air: 'Air' }[d.armor];
+    const d = rwShow(game && !game.over ? game : null, type), arm = { light: 'Light', heavy: 'Heavy', vehicle: 'Vehicle', air: 'Air', building: 'Building' }[d.armor];
     const hits = d.hitsGround === false ? 'Air only' : d.hitsAir ? 'Ground, air' : 'Ground only';
     name = d.name; sub = d.fac === 'neutral' ? 'Neutral guardian · never trained' : d.fac === 'rebels' || d.fac === 'mission2' ? 'Mars rebel · never trained' : d.spawned ? `Spawned by the ${BD(d.fac, d.from).name} · free, temporary` : `${BD(d.fac, d.from).name} T${d.tier}`; // v2.33: the Mite; v3.18 (b7h): the Ferals
     body = `<div class="istats">${stat('HP', d.hp)}${d.shp ? stat('Shields', d.shp) : ''}${d.weapon ? stat('Damage/s', Math.round(d.dmg / d.cd)) + stat('Range', d.range + (d.minRange ? ` (min ${d.minRange})` : '')) : d.heal ? stat('Heals', `${d.heal * 100}%/s`) + stat('Radius', d.healR) : stat('Sight', SIGHT[type]) + stat('Max', d.max)}${stat('Speed', d.speed)}
@@ -199,6 +199,7 @@ function showInfo(kind, type) {
       <div class="irow"><em>Cost</em> ${d.spawned ? 'None: spawned free' : d.brood ? `${d.brood.c} credits for a brood of ${d.brood.n} (${txN(d.brood.c / d.brood.n)} each)` : d.flock6 ? `${B6I.razor.cost.c} credits, ${B6I.razor.cost.e} energy for a flock of ${B6I.razor.n} (${txN(B6I.razor.cost.c / B6I.razor.n)} and ${txN(B6I.razor.cost.e / B6I.razor.n)} each)` : `${d.cost.c} credits${d.cost.e ? `, ${d.cost.e} energy` : ''}`}${d.splash ? ', splash damage' : ''}</div>
       <div class="irow"><em>Strong against</em> ${UNIT_TIPS[type][0]}</div>
       <div class="irow"><em>Weak against</em> ${UNIT_TIPS[type][1]}</div>`;
+    if (d.rb === 'barn') { sub = 'Mars rebels · the barn'; body = `<div class="istats">${stat('HP', d.hp)}${stat('Armor', arm)}${stat('Shoots', 'Nothing')}</div><div class="irow">${d.desc}</div>`; } // v3.39
   } else if (kind === 'a') {
     const A = ABIL[type];
     name = A.name; sub = 'Commander ability';

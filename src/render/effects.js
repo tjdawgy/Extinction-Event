@@ -971,15 +971,16 @@ function render0(c, g, time, sel, selPad) {
   if (MAP.citadel) drawCitadel7e(c, g, time); // v3.13 (b7e): The Citadel's floor, walls, gates and breaches (src/render/events-7e.js)
   if (g.x7b) { drawHaz7b(c, g, time); drawDormant7b(c, g); } // v3.08 (b7b): lava, water, meteor markers, dormant nodes (src/render/events-7b.js)
   if (g.m2) for (const n of g.nodes) m2Plot(c, n, time); // v3.38: the soil, the plants and the pump lie on the ground: nobody stands behind them
-  for (const n of g.nodes) drawNodeZone(c, n, time, lit(n.u, n.v));
-  if (g.n7) drawZones7(c, g, time, lit); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
+  const NS = nodesSeen(g); // v3.39: on Farm a node out of view stands as last seen
+  for (const n of NS) drawNodeZone(c, n, time, lit(n.u, n.v));
+  if (g.n7) drawZones7(c, g, time, lit, NS); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
   for (const b of g.ents) if (b.type === 'bunker' && b.hp > 0 && b.tier >= 2 && seen(b)) drawHealRing(c, b, time); // v2.32: Depot T2
-  for (const a of g.acid) if (lit(a.u, a.v)) drawAcidPool(c, a, g.t);
-  drawGround6h(c, g, lit, time); // v2.98 (batch 6h): Bile Blooms, tunnel trails
+  hazeClip(c, g, F, () => { for (const a of g.acid) if (lit(a.u, a.v)) drawAcidPool(c, a, g.t);
+  drawGround6h(c, g, lit, time); }); // v2.98 (batch 6h): Bile Blooms, tunnel trails
   drawDecals(c);
   drawMeteor(c, g, time); // v2.72: a meteor's warning circle, then its fall
-  drawMarks(c, g, lit); drawTrails(c, g, lit); // v2.82: telegraphed shells' markers, Gorebore burrow trails
-  drawRuptures(c, g, lit); drawTunnelMouths(c, g, time); // v2.83: Worldbreaker cracks, tunnel entrances
+  hazeClip(c, g, F, () => { drawMarks(c, g, lit); drawTrails(c, g, lit); // v2.82: telegraphed shells' markers, Gorebore burrow trails
+  drawRuptures(c, g, lit); }); drawTunnelMouths(c, g, time); // v2.83: Worldbreaker cracks, tunnel entrances
   drawRemains(c, g, lit); // v2.84: remains of the fallen
   if (g.sides[myS()].direct && !g.over && !g.range) { const B = ctlBase(myS()), w = P(B.u, B.v); c.save(); c.globalAlpha = 0.22; c.strokeStyle = TEAM[myS()].main; c.lineWidth = 1.5; c.setLineDash([6, 6]); c.beginPath(); c.ellipse(w.x, w.y, CTRL.healR, CTRL.healR, 0, 0, 7); if (mars) { c.globalAlpha = 0.6; marsUnder(c, 0.5, 1.5); } c.stroke(); c.restore(); } // v2.76: where the base rally point heals
   if (g) { drawSelection(c, g, time); drawBuildingSel(c, g, time, false); }
@@ -989,7 +990,7 @@ function render0(c, g, time, sel, selPad) {
   const vx0 = cam.x - V.cw / 2 / V.S - 260, vx1 = cam.x + V.cw / 2 / V.S + 260, vy0 = YB() - V.A / V.S - 300, vy1 = YB() + (V.ch - V.A) / V.S + 200, onV = e => { if (e.kind !== 'u') return true; const w = P(e.u, e.v); return w.x >= vx0 && w.x <= vx1 && w.y - (e.z || 0) >= vy0 && w.y - (e.z || 0) <= vy1; };
   const list = g.range || !(V.S > 0) ? g.ents.filter(seen) : g.ents.filter(e => seen(e) && onV(e)); // not in the Test Range (its rows draw their own views)
   for (const gh of ghosts) list.push({ kind: 'ghost', u: gh.u, v: gh.v, gh });
-  if (!g.m2) for (const n of g.nodes) list.push({ kind: 'node', u: n.u, v: n.v - 1, n });
+  if (!g.m2) for (const n of NS) list.push({ kind: 'node', u: n.u, v: n.v - 1, n });
   for (const x of g.guards || []) if (x.hp > 0 && (g.spectate || visibleTo(g, myS(), x))) list.push(x); // v2.71: relic guards (neutral gold)
   if (!g.range && g.sides[myS()].direct && !g.over) { const B = ctlBase(myS()); list.push({ kind: 'flag', u: B.u, v: B.v - 2, on: true }); } // v2.81: none in the Test Range (g.range); v2.76: the base rally point (one flag; v2.74 had one per lane)
   else if (!g.range && !g.sides[myS()].direct && g.sides[myS()].stance !== 'attack') list.push({ kind: 'flag', u: rallyU(myS(), g) + 30 * dirOf(myS()), v: -20, on: true }); // spectating: the rally point
@@ -1128,7 +1129,7 @@ function render0(c, g, time, sel, selPad) {
   drawVfx(c);
   drawAbilities(c, g, lit, time);
   drawWarps(c, g, lit, time);
-  if (g.n7) drawBadges7(c, g); // v3.07 (b7a): every typed node's badge
+  if (g.n7) drawBadges7(c, g, NS); // v3.07 (b7a): every typed node's badge
   drawFlags(c, g, time);
   drawAim(c, g);
   c.font = '600 11px -apple-system,system-ui,sans-serif'; c.textAlign = 'center';

@@ -95,6 +95,7 @@ function ctlFieldTap(x, y) {
   if (live && (!mine || mine.d > CT.onBld) && game.x7b && game.x7b.rb) { const w = toWorld(x, y), p = pileAt7c(game, w.x, w.y / DY, 10); if (p) { ctlTap.t = 0; issue('clear', p.i); return true; } } // v3.10 (b7c): a tap on rubble: clear it
   if (atk7f && live && rwB8a(game)) { const b = foeGhostAt(x, y); if (b) { ctlTap.t = 0; issueAtk(b.u, b.v); return true; } }
   if (atk7f && live) { const w = toWorld(x, y); issueAtk(clamp(w.x, 0, L), w.y / DY); return true; } // v3.14 (b7f): the spot Attack goes to (v3.19, b8a: on every map); a tap on an enemy targets it (above)
+  if (game.m2 && !mine && m2Tap(x, y, live)) { ctlTap.t = 0; return true; } // v3.39: campaign mission 2: the barn and the watch posts (src/ui/mission2.js)
   const e = mine && mine.e;
   if (e) {
     if (ctlTap.type === e.type && now - ctlTap.t < CT.dbl && Math.hypot(x - ctlTap.x, y - ctlTap.y) < 44) { selType(e.type); ctlTap.t = 0; TUT.sig.selType = true; }

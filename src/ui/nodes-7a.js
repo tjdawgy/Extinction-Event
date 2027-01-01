@@ -29,7 +29,8 @@ function nodeAt7(x, y) { // the typed node under a tap (its badge or its ground)
   return best;
 }
 function nodeTap7(x, y) {
-  const n = nodeAt7(x, y); if (!n) return false;
+  let n = nodeAt7(x, y); if (n) n = nodesSeen(game).find(m => m.id === n.id) || n; // v3.39: on Farm, as last seen
+  if (!n) return false;
   showNode7(n); return true;
 }
 function showNode7(n) {

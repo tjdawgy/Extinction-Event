@@ -124,7 +124,16 @@ function m2Amb(on) {
       M2V.amb = { wind, spr, hum, osc: [lfo(0.13, 130, wind.b.frequency), lfo(4.6, 0.45, beat.gain)] }; return;
     }
     const m = game && game.m2, rows = M2A.rows.length; let wet = 0; if (m) for (let r = 0; r < rows; r++) wet += 1 - m2Dry(game, r);
-    const t = c.currentTime, tr = m ? m2Spin(game) : 0; A.hum.g.gain.setTargetAtTime(on * 0.085 * tr, t, 0.25); A.hum.s.frequency.setTargetAtTime(18 + 28 * tr, t, 0.2); // it slows, drops and is gone A.wind.g.gain.setTargetAtTime(on * 0.34 * (m && m.cap ? 0.25 + 0.75 * wet / rows : 1) * (M2V.ct > 9.4 ? 0 : 1), t, 0.4); A.spr.g.gain.setTargetAtTime(on * 0.2 * wet / rows, t, 0.15);
+    const t = c.currentTime, tr = m ? m2Spin(game) : 0; A.hum.g.gain.setTargetAtTime(on * 0.085 * tr, t, 0.25); A.hum.s.frequency.setTargetAtTime(18 + 28 * tr, t, 0.2); /* it slows, drops and is gone */ A.wind.g.gain.setTargetAtTime(on * 0.34 * (m && m.cap ? 0.25 + 0.75 * wet / rows : 1) * (M2V.ct > 9.4 ? 0 : 1), t, 0.4); A.spr.g.gain.setTargetAtTime(on * 0.2 * wet / rows, t, 0.15);
     if (!on && !(game && game.m2)) { M2V.amb = null; setTimeout(() => { for (const s of [A.wind.s, A.spr.s, A.hum.s, ...A.osc]) try { s.stop(); } catch (e) {} A.wind.g.disconnect(); A.spr.g.disconnect(); A.hum.g.disconnect(); }, 1500); }
   } catch (e) {}
+}
+// v3.39: a tap on the barn's whole body (a unit's tap area is only CT.hitPx wide) or on a watch post. Units selected: they attack it (the barn is drawn
+// even out of sight: then they attack their way to it); nothing selected: its info card.
+function m2Tap(x, y, live) {
+  const at = e => { const w = P(e.u, e.v), b = e.type === 'rbbarn' ? [46, 54] : [20, 66], X = (w.x - cam.x) * V.S + V.cw / 2, Y = (w.y - YB()) * V.S + V.A; return Math.abs(x - X) <= b[0] * V.S && y <= Y + 6 && y >= Y - b[1] * V.S; };
+  const e = game.ents.find(e => (e.type === 'rbbarn' || (!live && e.type === 'rbpost')) && e.hp > 0 && (e.type === 'rbbarn' || visibleTo(game, myS(), e)) && at(e));
+  if (!e) return false;
+  if (!live) showInfo('u', e.type); else if (visibleTo(game, myS(), e)) issue('target', e.id); else issueAtk(e.u, e.v + 60);
+  return true;
 }

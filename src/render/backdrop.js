@@ -327,7 +327,7 @@ function drawField(c, g, F) {
   for (let s = 0; s < 2; s++) {
     const patches = s === myS() ? g.field[s] : Object.keys(F.field).sort().map(k => ({ k, ...F.field[k] }));
     if (!patches.length) { FLV.sig[s] = ''; continue; }
-    const cv = fieldCanvas(s, patches);
+    const cv = fieldCanvas(s, patches); if (s !== myS() && hazeOn(g)) { hazeThin(c, cv, FLV.sig[s] + FLV.at[s], F, 'field'); continue; } // v3.39
     if (s !== myS()) {
       c.save(); c.beginPath();
       for (let i = 0; i < FOG_N; i++) if (F.seen[i]) { let j = i; while (j + 1 < FOG_N && F.seen[j + 1]) j++; c.rect(i * FOG_CELL, CRV.y0, (j - i + 1) * FOG_CELL, CRV.h); i = j; }
@@ -370,7 +370,7 @@ function drawCreep(c, g, F) {
   for (let s = 0; s < 2; s++) {
     const patches = s === myS() ? g.creep[s] : Object.keys(F.creep).sort().map(k => ({ k, ...F.creep[k] }));
     if (!patches.length) { CRV.sig[s] = ''; continue; }
-    const cv = creepCanvas(s, patches);
+    const cv = creepCanvas(s, patches); if (s !== myS() && hazeOn(g)) { hazeThin(c, cv, CRV.sig[s] + CRV.at[s], F, 'creep'); continue; } // v3.39
     if (s !== myS()) { // only on ground the player has seen, as with enemy pads
       c.save(); c.beginPath();
       for (let i = 0; i < FOG_N; i++) if (F.seen[i]) { let j = i; while (j + 1 < FOG_N && F.seen[j + 1]) j++; c.rect(i * FOG_CELL, CRV.y0, (j - i + 1) * FOG_CELL, CRV.h); i = j; }
@@ -649,7 +649,7 @@ function fog8(F) { // the image, up to date
   if (!G.off || G.n !== FOG_N) { G.off = document.createElement('canvas'); G.off.width = FOG_NX; G.off.height = FOG_NY; G.oc = G.off.getContext('2d'); G.img = G.oc.createImageData(FOG_NX, FOG_NY); G.a = new Float32Array(FOG_N); G.m = new Float32Array(FOG_N); G.n = FOG_N; G.F = null; }
   const snap = G.F !== F, k = snap ? 1 : Math.min(1, (now - G.last) / 1000 / G.t); if (!snap && k < 0.03) return G.off; // twice in one frame (the field, the minimaps)
   G.F = F; G.last = now;
-  const a = G.a, m = G.m, d = G.img.data, E = marsOn() ? MARS.fog.grey : G.grey, D = marsOn() ? MARS.fog.dark : G.dark, vis = F.vis, exp = F.exp; let ch = snap;
+  const a = G.a, m = G.m, d = G.img.data, E = G.grey, D = G.dark, vis = F.vis, exp = F.exp; let ch = snap;
   for (let i = 0; i < FOG_N; i++) {
     const ta = vis[i] ? 0 : exp[i] ? E[3] : D[3], tm = vis[i] || exp[i] ? 0 : 1; let x = a[i], y = m[i];
     if (!snap && x === ta && y === tm) continue;
@@ -675,11 +675,12 @@ function drawFog8(c, F) {
   } else {
     const strip = (y, h) => { c.drawImage(im, 0, 0, FOG_NX, 1, 0, y, FOG_NX * FOG_CELL, h); if (GB.x0 < 0) c.drawImage(im, 0, 0, 1, 1, GB.x0, y, -GB.x0 + 1, h); const e = FOG_NX * FOG_CELL; if (GB.x1 > e) c.drawImage(im, FOG_NX - 1, 0, 1, 1, e - 1, y, GB.x1 - e + 1, h); };
     strip(HORIZON, GB.y1 - HORIZON);
-    if (!marsOn()) for (let k = 1; k <= 6; k++) { c.globalAlpha = 1 - k / 7; strip(HORIZON - k * 20, 20); } // fade out over the ridges
+    for (let k = 1; k <= 6; k++) { c.globalAlpha = 1 - k / 7; strip(HORIZON - k * 20, 20); } // fade out over the ridges
   }
   c.restore();
 }
 function drawFog(c, F) {
+  if (marsOn()) return marsHaze(c, F); // v3.39: Farm's thin haze (src/render/mars.js)
   if (fog8On()) return drawFog8(c, F);
   if (MAP_2D) return drawFog2(c, F);
   const a = fogAlpha(F);

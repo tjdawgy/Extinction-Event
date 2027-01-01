@@ -13554,7 +13554,7 @@ const M2 = {
   people: { rbhand: 1, rbrifle: 1, rbflame: 1, rbtruck: 2, rbtractor: 3, rbpost: 2, rbbarn: 0 },
   pool: { rbhand: 70, rbrifle: 60, rbflame: 18, rbtruck: 13, rbtractor: 10 }, spare: 4, // 204 people: spare, the Riflemen who walk in the push since the crews of the posts stay up (v3.39); no raid takes them
   // the home guard, not from the pool: 14 Riflemen, 12 Farmhands, 4 Bottle Throwers; half before the barn, half at the drill's foot ([u, v] the first one's place); r: how far from their place they fight
-  home: { n: { rbrifle: 14, rbflame: 4, rbhand: 12 }, at: [[1352, -94], [1556, -94]], row: 5, du: 25, dv: 27, r: 260 },
+  home: { n: { rbrifle: 14, rbflame: 4, rbhand: 12 }, at: [[1352, -94], [1556, -94]], row: 5, du: 33, dv: 31, r: 260 },
   barn: [1624, -138],
   max: 110, // at most about this many on the field before the push
   // a field: its garrison [Farmhands, Riflemen, Bottle Throwers], how many stand side by side, half the wall's length: 14, 20 and 25 people
@@ -19852,14 +19852,14 @@ function drawNode7(c, n, time) {
   } else c.restore();
 }
 // Over every typed node: its badge (drawn after the units, so it stays readable)
-function drawBadges7(c, g) {
+function drawBadges7(c, g, ns = g.nodes) {
   if (!g.n7) return;
-  for (const n of g.nodes) { if (!n.t7) continue; const w = P(n.u, n.v, n.type === 'watchtower' || n.t7 === 'tower' ? 84 : 62); badge7(c, n.t7, w.x, w.y, n.owner, !!n.dp7, 0.9); }
+  for (const n of ns) { if (!n.t7) continue; const w = P(n.u, n.v, n.type === 'watchtower' || n.t7 === 'tower' ? 84 : 62); badge7(c, n.t7, w.x, w.y, n.owner, !!n.dp7, 0.9); }
 }
 // The Gun's and the Spring's reach while held; drop pods on their way
-function drawZones7(c, g, time, lit) {
+function drawZones7(c, g, time, lit, ns = g.nodes) {
   if (!g.n7) return;
-  for (const n of g.nodes) {
+  for (const n of ns) {
     if (n.owner === null || (n.t7 !== 'gun' && n.t7 !== 'spring')) continue;
     const r = n.t7 === 'gun' ? gunR7(g) : N7.spring.r, w = P(n.u, n.v); // v3.16 (b7f2): The Citadel's shorter reach (gunR7)
     c.setLineDash([4, 6]); c.strokeStyle = n.t7 === 'gun' ? `rgba(${TEAM[n.owner].glow},0.28)` : 'rgba(120,255,200,0.28)'; c.lineWidth = 1.2;
@@ -20277,7 +20277,7 @@ const MARS = {
   ground: '#bf613c', far: '#c9896e', far2: '#c47a5a', dark: '#a94f30', light: '#ca6f48', strip: '#d79b78', stripIn: '#dfab8a', road: '#edcba9', rut: '#b9805f',
   ink: 'rgba(44,14,8,', shadow: 'rgba(38,12,6,0.62)', shadowAir: 'rgba(38,12,6,0.4)',
   creep: 'rgba(78,34,72,0.74)', field: 'rgba(132,196,224,0.34)',
-  fog: { grey: [124, 88, 68, 0.56], dark: [116, 80, 60, 1] },
+  haze: { col: [88, 56, 44], mini: [158, 110, 84], seen: 0.27, dark: 0.52, fade: 130, top: 78, rows: 24 }, // v3.39: unseen ground (marsHaze): how strong where the player has been / never was, how far it fades in at its sides, and below the horizon
 };
 const marsInk = a => MARS.ink + a + ')';
 function marsSky(c, cw, ch, hy, x0 = 0) {
@@ -20389,6 +20389,80 @@ function farmOld(c) {
   const k = clamp(Math.ceil(V.dpr * V.S0 * 2) / 2, 1, 2);
   if (!FARM.img || FARM.k !== k) { FARM.k = k; const im = FARM.img = document.createElement('canvas'); im.width = FARM.w * k; im.height = FARM.h * k; const q = im.getContext('2d'); q.setTransform(k, 0, 0, k, -FARM.u0 * k, -FARM.y0 * k); farmArt(q); }
   c.drawImage(FARM.img, FARM.u0, FARM.y0, FARM.w, FARM.h);
+}
+/* ---------- Farm's fog (v3.39): a thin, dusty haze instead of a wall ----------
+   Looks only; what the player's side sees is worked out as before (src/sim/fog-update.js). One small image over the whole width of the ground,
+   a pixel a fog cell and MARS.haze.rows deep, stretched over it: clear in view, light where the player has been, stronger where nobody was.
+   It grows from the edge of what is seen over `fade` units and fades out below the horizon, so it has no straight edge anywhere. Cells ease
+   over FOG8.t s; the image is written only while something eases. The minimap draws its own one-row copy. Never drawn in campaign mission 2. */
+const HAZE = { F: null, last: 0, im: null, mm: null, x0: 0, nx: 0, nv: null, ne: null, a: null, b: null, writes: 0 };
+MAP_HOOKS.push(() => { HAZE.im = null; });
+const hazeOn = g => marsOn() && !!g && !g.m2;
+function hazeImg(F) {
+  const Z = HAZE, H = MARS.haze, now = performance.now();
+  if (!Z.im || Z.nv.length !== FOG_N) {
+    const lo = Math.floor(GB.x0 / FOG_CELL), hi = Math.ceil(GB.x1 / FOG_CELL), mk = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; const c = v.getContext('2d'); return { v, c, d: c.createImageData(w, h) }; };
+    Z.x0 = lo; Z.nx = hi - lo; Z.im = mk(Z.nx, H.rows); Z.mm = mk(FOG_N, 1); Z.F = null;
+    for (const k of ['nv', 'ne', 'a', 'b']) Z[k] = new Float32Array(FOG_N);
+  }
+  const snap = Z.F !== F, k = snap ? 1 : Math.min(1, (now - Z.last) / 1000 / FOG8.t); if (!snap && k < 0.03) return Z;
+  Z.F = F; Z.last = now; let ch = snap;
+  for (let i = 0; i < FOG_N; i++) for (const [A, t] of [[Z.nv, F.vis[i] ? 0 : 1], [Z.ne, F.vis[i] || F.exp[i] ? 0 : 1]]) if (A[i] !== t) { A[i] = snap ? t : A[i] + clamp(t - A[i], -k, k); ch = true; }
+  if (!ch) return Z;
+  const st = FOG_CELL / H.fade, soft = (A, o) => { // no steeper than 1 over `fade` units, measured from the seen side
+    for (let i = 0; i < FOG_N; i++) o[i] = i ? Math.min(A[i], o[i - 1] + st) : A[i];
+    for (let i = FOG_N - 2; i >= 0; i--) o[i] = Math.min(o[i], o[i + 1] + st);
+    for (let i = 0; i < FOG_N; i++) o[i] = o[i] * o[i] * (3 - 2 * o[i]);
+  };
+  soft(Z.nv, Z.a); soft(Z.ne, Z.b);
+  const al = i => Z.a[i] * H.seen + Z.b[i] * (H.dark - H.seen), px = (d, q, v, C = H.col) => { d[q] = C[0]; d[q + 1] = C[1]; d[q + 2] = C[2]; d[q + 3] = v * 255; }, deep = (GB.y1 - HORIZON) / H.rows;
+  for (let i = 0; i < FOG_N; i++) px(Z.mm.d.data, i * 4, al(i), H.mini); // lighter dust: the minimap's plate is dark
+  for (let r = 0; r < H.rows; r++) { const y = clamp((r + 0.5) * deep / H.top, 0, 1), f = r ? y * y * (3 - 2 * y) : 0; for (let i = 0; i < Z.nx; i++) px(Z.im.d.data, (r * Z.nx + i) * 4, f * al(clamp(i + Z.x0, 0, FOG_N - 1))); }
+  for (const I of [Z.im, Z.mm]) I.c.putImageData(I.d, 0, 0);
+  Z.writes++; return Z;
+}
+function marsHaze(c, F) {
+  const Z = hazeImg(F); c.save(); c.imageSmoothingEnabled = true;
+  c.drawImage(Z.im.v, Z.x0 * FOG_CELL, HORIZON, Z.nx * FOG_CELL, GB.y1 - HORIZON); c.restore();
+}
+function marsHazeMini(c, F, mx, h) { const Z = hazeImg(F); c.imageSmoothingEnabled = true; c.drawImage(Z.mm.v, mx(0), 0, mx(FOG_N * FOG_CELL) - mx(0), h); }
+/* Through a haze you can see: what it must not tell. Farm's nodes out of view are drawn as the player last saw them (who held them, a spent Cache),
+   on the field, on the minimap and on their card. Kept by the screen, saved beside the match (extra.nk), never read by the SIM. A node the player
+   held and lost stands neutral until it is seen again. Spectators and every other map: the nodes themselves. */
+const NODEK = new WeakMap(); // game → { node id: [owner, spent] }
+function nodeKnown(g) {
+  if (!hazeOn(g)) return undefined;
+  let K = NODEK.get(g); if (!K) { K = Object.assign({}, g.extra && g.extra.nk); NODEK.set(g, K); }
+  const F = viewFog(g), me = myS();
+  for (const n of g.nodes) { const k = K[n.id] || (K[n.id] = [null, 0]); if (F.vis[cellOf(n.u, n.v)] === 1) { k[0] = n.owner; k[1] = n.dp7 ? 1 : 0; } else if (k[0] === me && n.owner !== me) k[0] = null; }
+  return K;
+}
+function nodesSeen(g) {
+  if (!hazeOn(g) || g.spectate) return g.nodes;
+  const K = nodeKnown(g), F = viewFog(g);
+  return g.nodes.map(n => F.vis[cellOf(n.u, n.v)] === 1 ? n : Object.assign({}, n, { owner: K[n.id][0], prog: 0, c: [0, 0], dp7: K[n.id][1] ? n.dp7 || 1 : 0, aim7: null }));
+}
+// What lies on the ground half in view (an enemy's tunnel or crack runs on into the unknown) stops where the player has never been
+function hazeClip(c, g, F, f) {
+  if (!hazeOn(g)) return f();
+  c.save(); c.beginPath();
+  for (let i = 0; i < FOG_N; i++) if (F.exp[i]) { let j = i; while (j + 1 < FOG_N && F.exp[j + 1]) j++; const a = i ? i * FOG_CELL : GB.x0, b = j === FOG_N - 1 ? GB.x1 : (j + 1) * FOG_CELL; c.rect(a, GB.y0 - 400, b - a, GB.y1 - GB.y0 + 800); i = j; }
+  c.clip(); try { f(); } finally { c.restore(); }
+}
+// Enemy creep and power fields are drawn only where the player has been (drawCreep, drawField): with no wall there any more, they thin out over
+// `cut` cells toward ground never seen instead of ending in a straight line. The thinned copy is made again only when something changed.
+const HAZEC = { cut: 9, cv: {}, sig: {} };
+function hazeThin(c, cv, sig, F, kind) {
+  const Z = HAZEC, n = F.seen, D = new Uint8Array(FOG_N); let key = sig + '|' + cv.width + '|', p = -1;
+  for (let i = 0; i < FOG_N; i++) { D[i] = !n[i] ? 0 : i ? Math.min(Z.cut, D[i - 1] + 1) : Z.cut; if (n[i] !== p) { key += i + ','; p = n[i]; } }
+  for (let i = FOG_N - 2; i >= 0; i--) D[i] = Math.min(D[i], D[i + 1] + 1);
+  if (Z.sig[kind] !== key || !Z.cv[kind]) {
+    const o = Z.cv[kind] || (Z.cv[kind] = document.createElement('canvas')), q = o.getContext('2d'); o.width = cv.width; o.height = cv.height; q.drawImage(cv, 0, 0);
+    const X = CRV.w * CRV.k, gr = q.createLinearGradient(-CRV.x0 * CRV.k, 0, (L - CRV.x0) * CRV.k, 0), a = i => { const k = D[i] / Z.cut; return k * k * (3 - 2 * k); };
+    for (let i = 0; i < FOG_N; i++) if (!i || i === FOG_N - 1 || D[i] !== D[i - 1] || D[i] !== D[i + 1]) gr.addColorStop(clamp((i + 0.5) * FOG_CELL / L, 0, 1), `rgba(0,0,0,${a(i)})`);
+    q.globalCompositeOperation = 'destination-in'; q.fillStyle = gr; q.fillRect(0, 0, X, cv.height); Z.sig[kind] = key;
+  }
+  c.drawImage(Z.cv[kind], CRV.x0, CRV.y0, CRV.w, CRV.h);
 }
 /* ---------- Campaign mission 2's field (v3.36): the farm where Classic's right-hand base would stand ----------
    Scenery only, after the last picture of "They're Here": a low green field with rows of plants, the gray pump house with the rust hand, the
@@ -20951,7 +21025,7 @@ function drawField(c, g, F) {
   for (let s = 0; s < 2; s++) {
     const patches = s === myS() ? g.field[s] : Object.keys(F.field).sort().map(k => ({ k, ...F.field[k] }));
     if (!patches.length) { FLV.sig[s] = ''; continue; }
-    const cv = fieldCanvas(s, patches);
+    const cv = fieldCanvas(s, patches); if (s !== myS() && hazeOn(g)) { hazeThin(c, cv, FLV.sig[s] + FLV.at[s], F, 'field'); continue; } // v3.39
     if (s !== myS()) {
       c.save(); c.beginPath();
       for (let i = 0; i < FOG_N; i++) if (F.seen[i]) { let j = i; while (j + 1 < FOG_N && F.seen[j + 1]) j++; c.rect(i * FOG_CELL, CRV.y0, (j - i + 1) * FOG_CELL, CRV.h); i = j; }
@@ -20994,7 +21068,7 @@ function drawCreep(c, g, F) {
   for (let s = 0; s < 2; s++) {
     const patches = s === myS() ? g.creep[s] : Object.keys(F.creep).sort().map(k => ({ k, ...F.creep[k] }));
     if (!patches.length) { CRV.sig[s] = ''; continue; }
-    const cv = creepCanvas(s, patches);
+    const cv = creepCanvas(s, patches); if (s !== myS() && hazeOn(g)) { hazeThin(c, cv, CRV.sig[s] + CRV.at[s], F, 'creep'); continue; } // v3.39
     if (s !== myS()) { // only on ground the player has seen, as with enemy pads
       c.save(); c.beginPath();
       for (let i = 0; i < FOG_N; i++) if (F.seen[i]) { let j = i; while (j + 1 < FOG_N && F.seen[j + 1]) j++; c.rect(i * FOG_CELL, CRV.y0, (j - i + 1) * FOG_CELL, CRV.h); i = j; }
@@ -21273,7 +21347,7 @@ function fog8(F) { // the image, up to date
   if (!G.off || G.n !== FOG_N) { G.off = document.createElement('canvas'); G.off.width = FOG_NX; G.off.height = FOG_NY; G.oc = G.off.getContext('2d'); G.img = G.oc.createImageData(FOG_NX, FOG_NY); G.a = new Float32Array(FOG_N); G.m = new Float32Array(FOG_N); G.n = FOG_N; G.F = null; }
   const snap = G.F !== F, k = snap ? 1 : Math.min(1, (now - G.last) / 1000 / G.t); if (!snap && k < 0.03) return G.off; // twice in one frame (the field, the minimaps)
   G.F = F; G.last = now;
-  const a = G.a, m = G.m, d = G.img.data, E = marsOn() ? MARS.fog.grey : G.grey, D = marsOn() ? MARS.fog.dark : G.dark, vis = F.vis, exp = F.exp; let ch = snap;
+  const a = G.a, m = G.m, d = G.img.data, E = G.grey, D = G.dark, vis = F.vis, exp = F.exp; let ch = snap;
   for (let i = 0; i < FOG_N; i++) {
     const ta = vis[i] ? 0 : exp[i] ? E[3] : D[3], tm = vis[i] || exp[i] ? 0 : 1; let x = a[i], y = m[i];
     if (!snap && x === ta && y === tm) continue;
@@ -21299,11 +21373,12 @@ function drawFog8(c, F) {
   } else {
     const strip = (y, h) => { c.drawImage(im, 0, 0, FOG_NX, 1, 0, y, FOG_NX * FOG_CELL, h); if (GB.x0 < 0) c.drawImage(im, 0, 0, 1, 1, GB.x0, y, -GB.x0 + 1, h); const e = FOG_NX * FOG_CELL; if (GB.x1 > e) c.drawImage(im, FOG_NX - 1, 0, 1, 1, e - 1, y, GB.x1 - e + 1, h); };
     strip(HORIZON, GB.y1 - HORIZON);
-    if (!marsOn()) for (let k = 1; k <= 6; k++) { c.globalAlpha = 1 - k / 7; strip(HORIZON - k * 20, 20); } // fade out over the ridges
+    for (let k = 1; k <= 6; k++) { c.globalAlpha = 1 - k / 7; strip(HORIZON - k * 20, 20); } // fade out over the ridges
   }
   c.restore();
 }
 function drawFog(c, F) {
+  if (marsOn()) return marsHaze(c, F); // v3.39: Farm's thin haze (src/render/mars.js)
   if (fog8On()) return drawFog8(c, F);
   if (MAP_2D) return drawFog2(c, F);
   const a = fogAlpha(F);
@@ -22426,15 +22501,16 @@ function render0(c, g, time, sel, selPad) {
   if (MAP.citadel) drawCitadel7e(c, g, time); // v3.13 (b7e): The Citadel's floor, walls, gates and breaches (src/render/events-7e.js)
   if (g.x7b) { drawHaz7b(c, g, time); drawDormant7b(c, g); } // v3.08 (b7b): lava, water, meteor markers, dormant nodes (src/render/events-7b.js)
   if (g.m2) for (const n of g.nodes) m2Plot(c, n, time); // v3.38: the soil, the plants and the pump lie on the ground: nobody stands behind them
-  for (const n of g.nodes) drawNodeZone(c, n, time, lit(n.u, n.v));
-  if (g.n7) drawZones7(c, g, time, lit); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
+  const NS = nodesSeen(g); // v3.39: on Farm a node out of view stands as last seen
+  for (const n of NS) drawNodeZone(c, n, time, lit(n.u, n.v));
+  if (g.n7) drawZones7(c, g, time, lit, NS); // v3.07 (b7a): the Gun's and Spring's reach, drop pods (src/render/nodes-7a.js)
   for (const b of g.ents) if (b.type === 'bunker' && b.hp > 0 && b.tier >= 2 && seen(b)) drawHealRing(c, b, time); // v2.32: Depot T2
-  for (const a of g.acid) if (lit(a.u, a.v)) drawAcidPool(c, a, g.t);
-  drawGround6h(c, g, lit, time); // v2.98 (batch 6h): Bile Blooms, tunnel trails
+  hazeClip(c, g, F, () => { for (const a of g.acid) if (lit(a.u, a.v)) drawAcidPool(c, a, g.t);
+  drawGround6h(c, g, lit, time); }); // v2.98 (batch 6h): Bile Blooms, tunnel trails
   drawDecals(c);
   drawMeteor(c, g, time); // v2.72: a meteor's warning circle, then its fall
-  drawMarks(c, g, lit); drawTrails(c, g, lit); // v2.82: telegraphed shells' markers, Gorebore burrow trails
-  drawRuptures(c, g, lit); drawTunnelMouths(c, g, time); // v2.83: Worldbreaker cracks, tunnel entrances
+  hazeClip(c, g, F, () => { drawMarks(c, g, lit); drawTrails(c, g, lit); // v2.82: telegraphed shells' markers, Gorebore burrow trails
+  drawRuptures(c, g, lit); }); drawTunnelMouths(c, g, time); // v2.83: Worldbreaker cracks, tunnel entrances
   drawRemains(c, g, lit); // v2.84: remains of the fallen
   if (g.sides[myS()].direct && !g.over && !g.range) { const B = ctlBase(myS()), w = P(B.u, B.v); c.save(); c.globalAlpha = 0.22; c.strokeStyle = TEAM[myS()].main; c.lineWidth = 1.5; c.setLineDash([6, 6]); c.beginPath(); c.ellipse(w.x, w.y, CTRL.healR, CTRL.healR, 0, 0, 7); if (mars) { c.globalAlpha = 0.6; marsUnder(c, 0.5, 1.5); } c.stroke(); c.restore(); } // v2.76: where the base rally point heals
   if (g) { drawSelection(c, g, time); drawBuildingSel(c, g, time, false); }
@@ -22444,7 +22520,7 @@ function render0(c, g, time, sel, selPad) {
   const vx0 = cam.x - V.cw / 2 / V.S - 260, vx1 = cam.x + V.cw / 2 / V.S + 260, vy0 = YB() - V.A / V.S - 300, vy1 = YB() + (V.ch - V.A) / V.S + 200, onV = e => { if (e.kind !== 'u') return true; const w = P(e.u, e.v); return w.x >= vx0 && w.x <= vx1 && w.y - (e.z || 0) >= vy0 && w.y - (e.z || 0) <= vy1; };
   const list = g.range || !(V.S > 0) ? g.ents.filter(seen) : g.ents.filter(e => seen(e) && onV(e)); // not in the Test Range (its rows draw their own views)
   for (const gh of ghosts) list.push({ kind: 'ghost', u: gh.u, v: gh.v, gh });
-  if (!g.m2) for (const n of g.nodes) list.push({ kind: 'node', u: n.u, v: n.v - 1, n });
+  if (!g.m2) for (const n of NS) list.push({ kind: 'node', u: n.u, v: n.v - 1, n });
   for (const x of g.guards || []) if (x.hp > 0 && (g.spectate || visibleTo(g, myS(), x))) list.push(x); // v2.71: relic guards (neutral gold)
   if (!g.range && g.sides[myS()].direct && !g.over) { const B = ctlBase(myS()); list.push({ kind: 'flag', u: B.u, v: B.v - 2, on: true }); } // v2.81: none in the Test Range (g.range); v2.76: the base rally point (one flag; v2.74 had one per lane)
   else if (!g.range && !g.sides[myS()].direct && g.sides[myS()].stance !== 'attack') list.push({ kind: 'flag', u: rallyU(myS(), g) + 30 * dirOf(myS()), v: -20, on: true }); // spectating: the rally point
@@ -22583,7 +22659,7 @@ function render0(c, g, time, sel, selPad) {
   drawVfx(c);
   drawAbilities(c, g, lit, time);
   drawWarps(c, g, lit, time);
-  if (g.n7) drawBadges7(c, g); // v3.07 (b7a): every typed node's badge
+  if (g.n7) drawBadges7(c, g, NS); // v3.07 (b7a): every typed node's badge
   drawFlags(c, g, time);
   drawAim(c, g);
   c.font = '600 11px -apple-system,system-ui,sans-serif'; c.textAlign = 'center';
@@ -22647,7 +22723,9 @@ function drawMinimap(c, g, w, h) {
     if (MAP.citadel) drawMinimap7e(c, g, mx, my); // v3.13 (b7e): The Citadel's walls (src/render/events-7e.js)
     c.lineCap = 'butt';
   }
-  if (g && g.m2) { /* v3.39: no fog */ } else if (g && rwB8a(g)) { // v3.19 (b8a): the field's own fog image
+  if (g && g.m2) { /* v3.39: no fog */ } else if (hazeOn(g)) { // v3.39: Farm's haze
+    c.save(); c.beginPath(); c.rect(2, 1.5, w - 4, h - 3); c.clip(); marsHazeMini(c, F, mx, h); c.restore();
+  } else if (g && rwB8a(g)) { // v3.19 (b8a): the field's own fog image
     const im = fog8(F); c.save(); c.beginPath(); c.rect(2, 1.5, w - 4, h - 3); c.clip(); c.imageSmoothingEnabled = true; c.globalAlpha = 0.9;
     const y0 = MAP_2D ? my(FOG_Y0) : 0; c.drawImage(im, 0, 0, FOG_NX, FOG_NY, mx(0), y0, k * FOG_CELL * FOG_NX, MAP_2D ? my(-FOG_Y0) - y0 : h); c.restore();
   } else if (g && MAP_2D) { // fog cells, a few rows at a time (the minimap is small)
@@ -22658,7 +22736,7 @@ function drawMinimap(c, g, w, h) {
     const a = fogAlpha(F);
     for (let i = 0; i < FOG_N; i++) if (a[i] > 0.02) { c.fillStyle = `rgba(${FOG_RGB},${a[i] * 0.9})`; c.fillRect(mx(i * FOG_CELL), 1, k * FOG_CELL + 0.6, h - 2); }
   }
-  if (g) for (const n of g.nodes) {
+  if (g) for (const n of nodesSeen(g)) {
     c.fillStyle = n.dm7 ? '#7b8494' : n.owner === null ? '#ddd2ff' : teamMark(n.owner); // v3.08 (b7b): a dormant node grey
     const x = mx(n.u), y = mmDeep() ? my(n.v) : h / 2 + (n.x7 ? Math.sign(n.v) * 5 : 0), r = mmDeep() ? 3 : 4; if (n.t7 && n.t7 !== 'ref') { mmNode7(c, n, x, y, r + 1); continue; } /* v3.07 (b7a) */ c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.9, y); c.lineTo(x, y + r); c.lineTo(x - r * 0.9, y); c.closePath(); c.fill();
   }
@@ -22997,7 +23075,7 @@ const stat = (label, val) => `<div><small>${label}</small><b>${val}</b></div>`;
 function showInfo(kind, type) {
   let name, sub, body;
   if (kind === 'u') {
-    const d = rwShow(game && !game.over ? game : null, type), arm = { light: 'Light', heavy: 'Heavy', vehicle: 'Vehicle', air: 'Air' }[d.armor];
+    const d = rwShow(game && !game.over ? game : null, type), arm = { light: 'Light', heavy: 'Heavy', vehicle: 'Vehicle', air: 'Air', building: 'Building' }[d.armor];
     const hits = d.hitsGround === false ? 'Air only' : d.hitsAir ? 'Ground, air' : 'Ground only';
     name = d.name; sub = d.fac === 'neutral' ? 'Neutral guardian · never trained' : d.fac === 'rebels' || d.fac === 'mission2' ? 'Mars rebel · never trained' : d.spawned ? `Spawned by the ${BD(d.fac, d.from).name} · free, temporary` : `${BD(d.fac, d.from).name} T${d.tier}`; // v2.33: the Mite; v3.18 (b7h): the Ferals
     body = `<div class="istats">${stat('HP', d.hp)}${d.shp ? stat('Shields', d.shp) : ''}${d.weapon ? stat('Damage/s', Math.round(d.dmg / d.cd)) + stat('Range', d.range + (d.minRange ? ` (min ${d.minRange})` : '')) : d.heal ? stat('Heals', `${d.heal * 100}%/s`) + stat('Radius', d.healR) : stat('Sight', SIGHT[type]) + stat('Max', d.max)}${stat('Speed', d.speed)}
@@ -23005,6 +23083,7 @@ function showInfo(kind, type) {
       <div class="irow"><em>Cost</em> ${d.spawned ? 'None: spawned free' : d.brood ? `${d.brood.c} credits for a brood of ${d.brood.n} (${txN(d.brood.c / d.brood.n)} each)` : d.flock6 ? `${B6I.razor.cost.c} credits, ${B6I.razor.cost.e} energy for a flock of ${B6I.razor.n} (${txN(B6I.razor.cost.c / B6I.razor.n)} and ${txN(B6I.razor.cost.e / B6I.razor.n)} each)` : `${d.cost.c} credits${d.cost.e ? `, ${d.cost.e} energy` : ''}`}${d.splash ? ', splash damage' : ''}</div>
       <div class="irow"><em>Strong against</em> ${UNIT_TIPS[type][0]}</div>
       <div class="irow"><em>Weak against</em> ${UNIT_TIPS[type][1]}</div>`;
+    if (d.rb === 'barn') { sub = 'Mars rebels · the barn'; body = `<div class="istats">${stat('HP', d.hp)}${stat('Armor', arm)}${stat('Shoots', 'Nothing')}</div><div class="irow">${d.desc}</div>`; } // v3.39
   } else if (kind === 'a') {
     const A = ABIL[type];
     name = A.name; sub = 'Commander ability';
@@ -23434,6 +23513,7 @@ function ctlFieldTap(x, y) {
   if (live && (!mine || mine.d > CT.onBld) && game.x7b && game.x7b.rb) { const w = toWorld(x, y), p = pileAt7c(game, w.x, w.y / DY, 10); if (p) { ctlTap.t = 0; issue('clear', p.i); return true; } } // v3.10 (b7c): a tap on rubble: clear it
   if (atk7f && live && rwB8a(game)) { const b = foeGhostAt(x, y); if (b) { ctlTap.t = 0; issueAtk(b.u, b.v); return true; } }
   if (atk7f && live) { const w = toWorld(x, y); issueAtk(clamp(w.x, 0, L), w.y / DY); return true; } // v3.14 (b7f): the spot Attack goes to (v3.19, b8a: on every map); a tap on an enemy targets it (above)
+  if (game.m2 && !mine && m2Tap(x, y, live)) { ctlTap.t = 0; return true; } // v3.39: campaign mission 2: the barn and the watch posts (src/ui/mission2.js)
   const e = mine && mine.e;
   if (e) {
     if (ctlTap.type === e.type && now - ctlTap.t < CT.dbl && Math.hypot(x - ctlTap.x, y - ctlTap.y) < 44) { selType(e.type); ctlTap.t = 0; TUT.sig.selType = true; }
@@ -23617,7 +23697,8 @@ function nodeAt7(x, y) { // the typed node under a tap (its badge or its ground)
   return best;
 }
 function nodeTap7(x, y) {
-  const n = nodeAt7(x, y); if (!n) return false;
+  let n = nodeAt7(x, y); if (n) n = nodesSeen(game).find(m => m.id === n.id) || n; // v3.39: on Farm, as last seen
+  if (!n) return false;
   showNode7(n); return true;
 }
 function showNode7(n) {
@@ -24476,7 +24557,7 @@ const SAVE_KEY = 'colonyMobile.save';
 function saveGame() {
   if (game && game.m2) { m2Save(); return; } // v3.36: campaign mission 2 has a save of its own
   if (!game || game.over || game.spectate || game.tut || game.range) return; // v2.81: nor the Test Range; a spectated match is never saved over the player's (v2.46: nor a tutorial match)
-  try { localStorage.setItem(SAVE_KEY, serialize(game, { camX: cam.x, speed })); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, serialize(game, { camX: cam.x, speed, nk: nodeKnown(game) })); } catch (e) {}
 }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function peekSave() {
@@ -25676,9 +25757,18 @@ function m2Amb(on) {
       M2V.amb = { wind, spr, hum, osc: [lfo(0.13, 130, wind.b.frequency), lfo(4.6, 0.45, beat.gain)] }; return;
     }
     const m = game && game.m2, rows = M2A.rows.length; let wet = 0; if (m) for (let r = 0; r < rows; r++) wet += 1 - m2Dry(game, r);
-    const t = c.currentTime, tr = m ? m2Spin(game) : 0; A.hum.g.gain.setTargetAtTime(on * 0.085 * tr, t, 0.25); A.hum.s.frequency.setTargetAtTime(18 + 28 * tr, t, 0.2); // it slows, drops and is gone A.wind.g.gain.setTargetAtTime(on * 0.34 * (m && m.cap ? 0.25 + 0.75 * wet / rows : 1) * (M2V.ct > 9.4 ? 0 : 1), t, 0.4); A.spr.g.gain.setTargetAtTime(on * 0.2 * wet / rows, t, 0.15);
+    const t = c.currentTime, tr = m ? m2Spin(game) : 0; A.hum.g.gain.setTargetAtTime(on * 0.085 * tr, t, 0.25); A.hum.s.frequency.setTargetAtTime(18 + 28 * tr, t, 0.2); /* it slows, drops and is gone */ A.wind.g.gain.setTargetAtTime(on * 0.34 * (m && m.cap ? 0.25 + 0.75 * wet / rows : 1) * (M2V.ct > 9.4 ? 0 : 1), t, 0.4); A.spr.g.gain.setTargetAtTime(on * 0.2 * wet / rows, t, 0.15);
     if (!on && !(game && game.m2)) { M2V.amb = null; setTimeout(() => { for (const s of [A.wind.s, A.spr.s, A.hum.s, ...A.osc]) try { s.stop(); } catch (e) {} A.wind.g.disconnect(); A.spr.g.disconnect(); A.hum.g.disconnect(); }, 1500); }
   } catch (e) {}
+}
+// v3.39: a tap on the barn's whole body (a unit's tap area is only CT.hitPx wide) or on a watch post. Units selected: they attack it (the barn is drawn
+// even out of sight: then they attack their way to it); nothing selected: its info card.
+function m2Tap(x, y, live) {
+  const at = e => { const w = P(e.u, e.v), b = e.type === 'rbbarn' ? [46, 54] : [20, 66], X = (w.x - cam.x) * V.S + V.cw / 2, Y = (w.y - YB()) * V.S + V.A; return Math.abs(x - X) <= b[0] * V.S && y <= Y + 6 && y >= Y - b[1] * V.S; };
+  const e = game.ents.find(e => (e.type === 'rbbarn' || (!live && e.type === 'rbpost')) && e.hp > 0 && (e.type === 'rbbarn' || visibleTo(game, myS(), e)) && at(e));
+  if (!e) return false;
+  if (!live) showInfo('u', e.type); else if (visibleTo(game, myS(), e)) issue('target', e.id); else issueAtk(e.u, e.v + 60);
+  return true;
 }
 /* ---------- Main loop ---------- */
 let uiT = 0, saveT = 5;
@@ -26583,7 +26673,7 @@ CODEX_HOWTO.html = () => { const D = tutDone(); return `<h2>How to Play</h2><p>H
   (`<h3 id="cx-gnat9">Blinding clouds</h3><p>A Thrum <b>Gnatcloud</b> flies to a spot and settles there for ${B9D.gnat.set} seconds. Enemy units, Turrets and bunkers inside its ring see and shoot only half as far (a struck-out eye marks them); fighting hand to hand and an HQ's gun are not affected. Two clouds on one spot do no more than one. Yours: select it, tap <b>Attack</b>, then the spot. Theirs: walk your units out of the ring, use splash damage, or shoot the cloud while it rests for ${B9D.gnat.rest} seconds afterwards.</p>`) +
   (`<h3 id="cx-ai9">AI personalities</h3><p>Each match the computer picks one way to play at random from its faction's list and keeps it. You aren't told which: scout, and the end screen names it (<b>You faced</b>). ${FACTION_KEYS.filter(k => ROSTER9[facOf(k)]).map(k => `<b>${factionName(k)}</b>: ${Object.keys(ROSTER9[facOf(k)]).map(w => WHO9[w].replace('The ', '').replace(' Commander', '')).join(', ')}.`).join(' ')} Its opening varies too: some matches start with the economy, some with units, some with a bit of both, so scout early. Easy and Normal play the same plans, but field smaller armies, upgrade less, react more slowly and make more mistakes. No difficulty gets extra money, stronger units or a view through the fog.</p>`) + // v3.21 (batch 9b)
   `<h3 id="cx-controls">Army controls</h3><p><b>Select, then command.</b> Tap one of your units to select it; tap more to add them. <b>Double-tap</b> a unit to add every unit of its type that is on screen. <b>Press and hold</b> a unit to select every unit of its type on the whole map. <b>Press</b> on the battlefield until the ring fills, then drag a box from corner to corner: the units inside it are selected. <b>All</b>, at the top of the column on the left, selects your whole army. A tag shows how many are selected; its × clears them. Only your own units can be selected.</p><p>With units selected, the command bar takes the bottom panel's place. The orders are the same on every map:</p><p><b>Move</b>: tap the ground. They go straight there without stopping to fight, each to its own space, and guard it.</p><p><b>Attack</b>, then tap a spot: they fight everything they meet on the way, carry on to the spot and stay there. At the spot they fight what comes into range, follow it no further than about ${B8A.leash} px, and return to that spot. On an open map you can tap the minimap instead of the field. Tap Attack again, or Cancel, to call it off.</p><p><b>Tap an enemy</b> unit or building you can see: they go straight for it, past anything else, and once it is destroyed they stay where they are.</p><p><b>Hold</b>: they stand exactly where they are, never move, and fire at enemies in range. <b>Retreat</b> brings them back to the rally point in the middle of your base, without firing or stopping for enemies. <b>Tunnel</b> (the Thrum, while one of your ${UDEF.ruinmaw.name}s is surfaced) appears beside them when you have Thrum ground units selected: they walk to the tunnel entrance beside your Hive, go in, and ${RUIN.transit} s later pour out of the ${UDEF.ruinmaw.name}'s mouth, one every ${RUIN.every} s. Moving the ${UDEF.ruinmaw.name} sends anyone inside back out at the entrance; if it dies, everyone inside dies with it. The selection clears after an order. Nothing moves on its own.</p><p><b>New units</b> gather at the rally point and guard it; from a forward ${tN('barracks')}, beside it. Units never stack: wherever they gather, each takes its own space. <b>Healing:</b> your units heal ${Math.round(CTRL.heal * 100)}% of their health a second, once unhurt for ${CTRL.calm} s, at the rally point and at repair depots you hold, only where you move them.</p><p><b>Lanes</b> (Two-Lane, Three-Lane): the column on the left lists each lane, north on top, with its unit count. <b>Tap a lane</b> to select the units in it (units in your base count toward All only).</p><p><b>Control groups:</b> three slots at the bottom right. <b>Hold</b> a slot to save the selection into it; <b>tap</b> it to select that group; <b>double-tap</b> it to jump the camera there. Each shows how many are left; the dead drop out and new units are never added. Groups are saved with the match. Aircraft fly straight over the ridge and the walls. On Three-Lane the walls between the lanes each have one gap, at the rich centre node.</p>` +
-  `<h3 id="cx-fog8">Fog of war</h3><p>Both sides play in fog, the AI too, on every map. Ground you have <b>never seen</b> is black. Ground you <b>have seen</b> but can't see now is grey: it shows the terrain and enemy buildings as they were when you last saw them, but no units. Ground your units, buildings and nodes <b>see now</b> is clear. A Watchtower sees furthest (${B8A.tower}); most units see ${Math.round(SIGHT.rifle * B8A.sight)} to ${Math.round(SIGHT.interceptor * B8A.sight)}. The Test Range has no fog.</p>` + // v3.19 (batch 8a)
+  `<h3 id="cx-fog8">Fog of war</h3><p>Both sides play in fog, the AI too, on every map. Ground you have <b>never seen</b> is black. Ground you <b>have seen</b> but can't see now is grey: it shows the terrain and enemy buildings as they were when you last saw them, but no units. Ground your units, buildings and nodes <b>see now</b> is clear. On Farm the fog is a thin brown haze, stronger over ground you have never seen; out of view, a node there shows who held it when you last saw it. A Watchtower sees furthest (${B8A.tower}); most units see ${Math.round(SIGHT.rifle * B8A.sight)} to ${Math.round(SIGHT.interceptor * B8A.sight)}. The Test Range has no fog.</p>` + // v3.19 (batch 8a)
   `<h3 id="cx-beam7">Aiming the Purification Beam</h3><p>The Axiarchs' Purification Beam can start at <b>any spot you can see</b>, on every map (a spot in the fog says "Can't target fog"). Tap its button, then <b>tap a spot</b>: the strip sweeps from there toward the enemy HQ. Or <b>drag from the spot</b> to point the sweep any way you like. Tap inside the strip to fire. After ${ABIL.beam.delay} s it sweeps ${ABIL.beam.len} over ${ABIL.beam.sweep} s: ${ABIL.beam.dmg} damage to everything it crosses.</p>` +
   (`<h3 id="cx-nodes7">Node types</h3><p>Field nodes come in types, each with its own icon: ${N7_KEYS.map(t => `<b>${N7[t].name}</b> (${capS7(t)} s)`).join(', ')}. Your closest node is always a Refinery, which pays full income; every other type pays half of it (a Supply Cache pays once). Tap any node to see what it gives. On The Citadel the fortress holds a <b>Vault</b> (${capS7('vault')} s), which pays ${N7.vault.inc} times a Refinery's income. ${cxLink('tab:nodes', 'Node Types')}</p>`) +
   `<h3 id="cx-citadel">The Citadel</h3><p>Three lanes. The north and south lanes run around a walled fortress; the centre lane runs straight through it, the shortest way, through a gate on each side. Inside are the map's <b>Gun Emplacement</b>, which covers the courtyard (not the ground outside the gates), and the <b>Vault</b>. Walls stop ground units; aircraft fly over them, and burrowed Thrum units (a Gorebore or Ruinmaw underground) pass under them. Walls can't be attacked: in the meteor storm (from ${mmss(EV7B.T.citadel.s1)}) a giant meteor breaks one wall on each side at Stage 2 (the banner says which, ${B7E.ann} s ahead), and at Stage 3 every wall falls.</p>` +

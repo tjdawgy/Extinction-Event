@@ -87,7 +87,7 @@ const SAVE_KEY = 'colonyMobile.save';
 function saveGame() {
   if (game && game.m2) { m2Save(); return; } // v3.36: campaign mission 2 has a save of its own
   if (!game || game.over || game.spectate || game.tut || game.range) return; // v2.81: nor the Test Range; a spectated match is never saved over the player's (v2.46: nor a tutorial match)
-  try { localStorage.setItem(SAVE_KEY, serialize(game, { camX: cam.x, speed })); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, serialize(game, { camX: cam.x, speed, nk: nodeKnown(game) })); } catch (e) {}
 }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
 function peekSave() {

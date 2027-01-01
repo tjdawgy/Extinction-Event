@@ -64,14 +64,14 @@ function drawNode7(c, n, time) {
   } else c.restore();
 }
 // Over every typed node: its badge (drawn after the units, so it stays readable)
-function drawBadges7(c, g) {
+function drawBadges7(c, g, ns = g.nodes) {
   if (!g.n7) return;
-  for (const n of g.nodes) { if (!n.t7) continue; const w = P(n.u, n.v, n.type === 'watchtower' || n.t7 === 'tower' ? 84 : 62); badge7(c, n.t7, w.x, w.y, n.owner, !!n.dp7, 0.9); }
+  for (const n of ns) { if (!n.t7) continue; const w = P(n.u, n.v, n.type === 'watchtower' || n.t7 === 'tower' ? 84 : 62); badge7(c, n.t7, w.x, w.y, n.owner, !!n.dp7, 0.9); }
 }
 // The Gun's and the Spring's reach while held; drop pods on their way
-function drawZones7(c, g, time, lit) {
+function drawZones7(c, g, time, lit, ns = g.nodes) {
   if (!g.n7) return;
-  for (const n of g.nodes) {
+  for (const n of ns) {
     if (n.owner === null || (n.t7 !== 'gun' && n.t7 !== 'spring')) continue;
     const r = n.t7 === 'gun' ? gunR7(g) : N7.spring.r, w = P(n.u, n.v); // v3.16 (b7f2): The Citadel's shorter reach (gunR7)
     c.setLineDash([4, 6]); c.strokeStyle = n.t7 === 'gun' ? `rgba(${TEAM[n.owner].glow},0.28)` : 'rgba(120,255,200,0.28)'; c.lineWidth = 1.2;

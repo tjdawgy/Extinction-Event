@@ -8,7 +8,7 @@ function play(seed, careless, verbose) {
   const g = S.m2Game(seed), side = g.sides[0], has = t => g.ents.filter(e => e.kind === 'b' && e.side === 0 && e.type === t && e.hp > 0).length;
   const plan = careless ? ['refinery', 'habitat', 'barracks', 'barracks', 'habitat'] : ['barracks', 'refinery', 'refinery', 'habitat', 'reactor', 'factory', 'habitat', 'habitat'];
   let tgt = null, at = -1, log = [], pushAt = 0, endAt = 0, endArmy = 0, go2 = 0, pool = '', low = 1e9, home = true;
-  const fair = +arg('fair', 1900); // the army (credits) with which the sensible bot goes for the farm once the push is beaten
+  const fair = +arg('fair', 1400); // the army (credits) with which the sensible bot goes for the farm once the push is beaten
   for (let k = 0; !g.over && !g.m2.won && g.t < 1200; k++) {
     if (k % 90 === 0) { // the thinking: every 1.5 s, like a person with a plan
       const cap = S.popCap(g, 0), used = S.popUsed(g, 0), us = g.ents.filter(e => e.kind === 'u' && e.side === 0 && e.hp > 0);
@@ -62,7 +62,7 @@ if (require.main === module) (async () => {
     const n = +arg('n', 10), s0 = +arg('seed', 1), c = !!arg('careless'); const js = []; for (let i = 0; i < n; i++) js.push(s0 + i);
     let w = 0, T = 0, E = [];
     const cp = require('child_process'), K = Math.min(4, n); // a few battles at once: one process a battle
-    if (n > 1) { const out = {}; await Promise.all(Array.from({ length: K }, async () => { while (js.length) { const s = js.shift(); out[s] = await new Promise(ok => cp.execFile(process.execPath, [__filename, '--n', '1', '--seed', s, '--json', '--fair', arg('fair', 1900), ...(c ? ['--careless'] : [])], { maxBuffer: 1e8 }, (e, o) => ok(JSON.parse(o)))); } })); play.out = out; }
+    if (n > 1) { const out = {}; await Promise.all(Array.from({ length: K }, async () => { while (js.length) { const s = js.shift(); out[s] = await new Promise(ok => cp.execFile(process.execPath, [__filename, '--n', '1', '--seed', s, '--json', '--fair', arg('fair', 1400), ...(c ? ['--careless'] : [])], { maxBuffer: 1e8 }, (e, o) => ok(JSON.parse(o)))); } })); play.out = out; }
     if (arg('json')) { console.log(JSON.stringify(play(s0, c, false))); return; }
    
     for (let i = 0; i < n; i++) { const r = play.out ? play.out[s0 + i] : play(s0 + i, c, !!arg('v')); if (r.win) { w++; T += r.t; E.push(r.end); } console.log(`seed ${s0 + i}: ${r.win ? 'WIN ' : 'lost'} ${mm(r.t)}, ${r.left} rebels left, fields ${r.nodes}, army ${r.army}, HQ low ${r.low}% | ${r.log}`); }
