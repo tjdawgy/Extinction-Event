@@ -6,7 +6,7 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 ## Mission 1 is locked; each mission has its own folder (the rule since GA v0.32)
 - **Mission 1 is finished and locked**: "The Pipeline", "The Lunch", "The Clinic" (mission and map) and "Stitches". No file in `campaign/r10/` is changed, moved or renamed, and the folder keeps its name. Don't play, test, photograph or improve any of it.
 - Later missions may load the shared parts of r10 as they are (`stage.js`, `cast.js`, `props.js`). If one needs something new, it is written in the new mission's folder.
-- **Each mission gets its own folder with its own version name** (mission 2: `campaign/m2d/`; a changed file there means a new name, `m2e`, in `CMPC` in index.html and where `m2d/here` is loaded), so work on one never touches another.
+- **Each mission gets its own folder with its own version name** (mission 2: `campaign/m2e/`; a changed file there means a new name, `m2f`, in `CMPC` in index.html and where `m2e/here` is loaded), so work on one never touches another.
 
 ## The Campaign screen
 - The RTS main menu's Campaign button opens it, in the same frame as Solo Op (`gaOpen('campaign')` in src/ui/menus.js). A frame loaded early gets `{ga:'show', screen:'campaign'}`; without one the
@@ -103,7 +103,7 @@ The Red Oath sets out to crush a few farmers who dug their own well. Nobody says
 
 | Shot | From | What |
 |---|---|---|
-| 1 square, 16 s | 0 | Canaan in the morning, a chime and a flat loudspeaker voice (two lines; the last one runs on into shot 2): the statue, the poster, a line of 19 for the water (5 of them children), 5 Marines, rifles low. Closer, at 5.4 s: a child shows the card, an adult right behind |
+| 1 square, 16 s | 0 | Canaan in the morning, a chime and a flat loudspeaker voice (two lines; the last one runs on into shot 2): the statue, the poster (SERVE. BE WORTHY OF GRACE.), a line of 19 for the water (5 of them children), 5 Marines, rifles low. Closer, at 5.4 s: a child shows the card, an adult right behind |
 | 2 machines, 19.4 s | 16 | Crowe walks along the line, the crews stand up. Last cut (11.6 s): he stops at a loose strap; a soldier who stands with the crew from the first frame sees it, hurries over and pulls it tight (`XT`, `RUN`, `GO`, `LAST`) |
 | 3 dravec, 20 s | 35.4 | Dravec at the end of the line; the folded map |
 | 4 rolling, 10 s | 55.4 | Crowe gets in, one second of stillness, then everything rolls at once |
@@ -112,7 +112,7 @@ The Red Oath sets out to crush a few farmers who dug their own well. Nobody says
 | 7 ridge, 26 s | 86.9 | The convoy stops below the crest (4 s); Crowe, Dunn and Petrova on their bellies on the edge (4 s); through his field glasses, the armed ones, then the families on the road (10 s); he lowers them, the camera rises (8 s); then "They're Here" |
 
 - **Colonel Dravec**: Line Marine helmet, Oathguard everything else; black, dark red, bone, red visor, the Oathguard's own shoulders (nothing added to them), short red cape. Always spotless, everyone else dusty. His helmet stays on.
-- Files, in `campaign/m2d/`, loaded after r10's stage, cast and props (`CMPC`; a name with a folder in it is loaded from there): `kit.js` (materials, dirt, seats, hands that hold, sounds), `army.js` (truck, cargo truck, carrier, tank,
+- Files, in `campaign/m2e/`, loaded after r10's stage, cast and props (`CMPC`; a name with a folder in it is loaded from there): `kit.js` (materials, dirt, seats, hands that hold, sounds), `army.js` (truck, cargo truck, carrier, tank,
   walker and the lead truck with its cab and door, after the RTS's own art; a simpler one from 34 m), `places.js` (square, motor pool, edge, road, ridge and farm), `convoy.js` (the scene: `SHOTS` and what moves in each).
 - The convoy is `LINE` in convoy.js: one letter a vehicle, 18 of them, 3 walkers. At most 340,000 triangles a shot (most now: 330,916, shot 1).
 - **Sizes in the line.** Adults stand at their normal size (`K.person`), a Marine beside them only a little taller, as in mission 1. A child is never an adult made smaller: `K.child(R, clothes, height)` gives a big head, short arms and legs and narrow shoulders, 1.0 to 1.35 m.
@@ -123,7 +123,7 @@ The Red Oath sets out to crush a few farmers who dug their own well. Nobody says
 - Checks: `node dev/bodycheck.js convoy` (`SH=square,cab:4.5,machines:11.6-19.4` only those shots, a shot's first seconds, a part of a shot); `node dev/convoytest.js play | size | shots` (real time with Pause, Resume and Skip; 667x375 and triangles; `screenshots/scene-convoy-<shot>-<n>.png`).
 
 ## Mission 2, "They're Here" (GA v0.35)
-The army sets up like a machine; the farmers scramble. 30.4 s, `campaign/m2d/here.js`, loaded while "The Convoy" plays and joined to it by a clean cut. "Watch opening" plays both, Skip skips both. At its end: the Campaign screen, until the battle exists.
+The army sets up like a machine; the farmers scramble. 30.4 s, `campaign/m2e/here.js`, loaded while "The Convoy" plays and joined to it by a clean cut. "Watch opening" plays both, Skip skips both. At its end: the Campaign screen, until the battle exists.
 
 | Shot | What |
 |---|---|
