@@ -61,7 +61,7 @@ function updateProjs(g, dt) {
   for (const p of g.projs) {
     p.t += dt;
     p.pu = p.u; p.pv = p.v; p.pz = p.z;
-    if (p.weapon === 'shell' || p.weapon === 'lob' || p.weapon === 'rift' || p.weapon === 'bileglob' || p.weapon === 'spew6') { // v2.99: a Skywyrm's acid spew // the Rift Mortar's shot arcs like a shell (v2.27); a batch 4a Bilecaster's glob too (v2.86)
+    if (p.weapon === 'shell' || p.weapon === 'lob' || p.weapon === 'rift' || p.weapon === 'bileglob' || p.weapon === 'spew6' || p.weapon === 'rbbottle') { // v2.99: a Skywyrm's acid spew // the Rift Mortar's shot arcs like a shell (v2.27); a batch 4a Bilecaster's glob too (v2.86)
       const k = Math.min(1, p.t / p.T);
       p.u = lerp(p.su, p.tu, k); p.v = lerp(p.sv, p.tv, k);
       p.z = lerp(p.sz, 0, k) + p.arc * 4 * k * (1 - k);
@@ -143,6 +143,7 @@ function impact1(g, p, hit) {
   const w = P(p.u, p.v, p.z);
   if (p.weapon === 'exile') { exileBurst(g, p); return; } // v2.82: a Severance's rift orb
   if (p.inf) { tyrImpact(g, p, hit); return; } // v2.87: a batch 4b Brood Tyrant's glob (pustules on buildings)
+  if (p.weapon === 'rbbottle') { rbBottle(g, p); return; } // v3.33: a rebel's burning bottle
   if (p.weapon === 'bileglob') { bileImpact(g, p); return; } // v2.86: a batch 4a Bilecaster's glob and its pool
   if (p.weapon === 'shell' || p.weapon === 'lob' || p.weapon === 'rift') { splashHit(g, p, null, 1, 0.5); fxBoom(g, w.x, w.y, 30); return; }
   if (p.weapon === 'spew6') { splashHit(g, p, null, 1, 0.5); g.fx.push({ k: 'spew6i', side: p.side, u: p.u, x: w.x, y: w.y, t: 0, life: 0.7, r: p.splash }); if (g.sides[p.side]) sw6i(g, p.side).spewB++; return; } // v2.99 (b6i): a Skywyrm's acid spew lands (area: units and buildings)
@@ -150,7 +151,7 @@ function impact1(g, p, hit) {
   if (hit && hit.hp > 0) { A6I.sp = p.splash > 0 ? 1 : 0; damage(g, hit, p.dmg, p.weapon, p.side); A6I.sp = 0; if (p.corr) corrode(g, hit, p.corr); if (p.pin) pinHit(g, hit, p.side); if (p.mark) markHit(g, hit, p.side); } // v2.86: pinned, marked (batch 4a)
   if (p.splash > 0) splashHit(g, p, hit, 0.5, 1);
   if (p.acid) addAcid(g, p.side, p.u, p.v, p.acid === 'dist' ? 'dist' : undefined);
-  if (p.weapon === 'rifle' || p.weapon === 'rail' || p.weapon === 'gatling') {
+  if (p.weapon === 'rifle' || p.weapon === 'rail' || p.weapon === 'gatling' || p.weapon === 'rbrifle' || p.weapon === 'rbmg') {
     for (let i = 0; i < (p.weapon === 'rail' ? 5 : 2); i++)
       addPart(g, { x: w.x, y: w.y, vx: fxRand(-40, 40), vy: fxRand(-50, 0), life: 0.18, size: 1.3, color: p.weapon === 'rail' ? '#c9f6ff' : '#fff3b0', grav: 200 });
   } else fxBoom(g, w.x, w.y, p.weapon === 'siege' ? 26 : p.weapon === 'cannon' ? 18 : p.weapon === 'flak' ? 8 : 12);
@@ -187,7 +188,7 @@ function corrode(g, e, c) {
 }
 // Ruinmaw acid pools (v2.19): at most ACID.max at once; a new one replaces the oldest
 function addAcid(g, side, u, v, kind) { // kind 'dist': a Worldbreaker's distortion zone (v2.27), same damage, cap and life
-  const nb = g.acid.filter(a => a.kind !== 'bile'); if (nb.length >= ACID.max) g.acid.splice(g.acid.indexOf(nb[0]), 1); // v2.86: a batch 4a Bilecaster's pools don't count (with none, the oldest as before)
+  const nb = g.acid.filter(a => a.kind !== 'bile' && a.kind !== 'rbfire'); if (nb.length >= ACID.max) g.acid.splice(g.acid.indexOf(nb[0]), 1); // v2.86: a batch 4a Bilecaster's pools don't count (with none, the oldest as before)
   g.acid.push(kind ? { side, u, v, end: g.t + ACID.dur, kind } : { side, u, v, end: g.t + ACID.dur });
 }
 function updateAcid(g, dt) {
@@ -195,6 +196,7 @@ function updateAcid(g, dt) {
   g.acid = g.acid.filter(a => a.end > g.t);
   for (const a of g.acid) for (const e of g.ents) {
     if (e.kind !== 'u' || e.side === a.side || e.hp <= 0 || UDEF[e.type].air) continue;
+    if (a.kind === 'rbfire') { if (Math.hypot(e.u - a.u, e.v - a.v) <= RBF.r && !e.gone) damage(g, e, RBF.dps * dt, 'acidpool', a.side); continue; } // v3.33: a rebel's burning patch
     if (a.kind === 'bile') { if (Math.hypot(e.u - a.u, (e.v - a.v) * 0.6) > BILE.r || e.gone) continue; damage(g, e, BILE.dps * dt, 'acidpool', a.side); corrode(g, e, { amt: BILE.corr, dur: BILE.after }); continue; } // v2.86: a batch 4a Bilecaster's pool burns and corrodes
     if (Math.hypot(e.u - a.u, (e.v - a.v) * 0.6) > ACID.r) continue;
     if (a.kind === 'dist' && REDESIGN.on) disrupt(g, e, DIST); // P7 (v2.37): a distortion zone disrupts instead of burning
@@ -296,8 +298,9 @@ function kill(g, e, by, weapon) {
     kill6i(g, e); // v2.99 (b6i): a blighted unit's Mites, a Talonmaw's prey dropped, a tendril let go
     if (d.brood6) brood6hDie(g, e); // v2.98 (b6h): a Broodback bursts: its tunnel collapses on whoever is inside
     kfKill(g, e); // v2.88: Bloomhost units nearby go into a kill frenzy
+    if (e.type === 'rbtractor') rbJump(g, e); // v3.33: the two on top jump off
     kill3a(g, e); // v2.84: Leapers on it hatch Skitterlings; it leaves remains
-    fxBoom(g, w.x, w.y, e.type === 'sovereign' ? 44 : e.type === 'voidcarrier' ? 28 : e.type === 'prismwing' ? 10 : e.type === 'shardstorm' ? 14 : e.type === 'riftstalker' || e.type === 'lancer' || e.type === 'marksman' ? 10 : e.type === 'parallax' ? 12 : e.type === 'shardling' ? 8 : e.type === 'bastion' ? 20 : e.type === 'wraithwing' ? 14 : e.type === 'skitterling' ? 6 : e.type === 'bulwark' || e.type === 'ruinmaw' || e.type === 'dreadthorn' || e.type === 'thornback' ? 18 : d.fac === 'bloomhost' && !d.air ? 10 : d.air ? (e.type === 'razorwing' || e.type === 'cloudwing' ? 12 : e.type === 'needlewing' ? 8 : e.type === 'worldrender' ? 44 : 28) : e.type === 'rifle' || e.type === 'sniper' ? 9 : e.type === 'heavy' ? 15 : e.type === 'titan' ? 46 : 30);
+    fxBoom(g, w.x, w.y, e.type === 'sovereign' ? 44 : e.type === 'voidcarrier' ? 28 : e.type === 'prismwing' ? 10 : e.type === 'shardstorm' ? 14 : e.type === 'riftstalker' || e.type === 'lancer' || e.type === 'marksman' ? 10 : e.type === 'parallax' ? 12 : e.type === 'shardling' ? 8 : e.type === 'bastion' ? 20 : e.type === 'wraithwing' ? 14 : e.type === 'skitterling' ? 6 : e.type === 'bulwark' || e.type === 'ruinmaw' || e.type === 'dreadthorn' || e.type === 'thornback' ? 18 : d.fac === 'bloomhost' && !d.air ? 10 : d.air ? (e.type === 'razorwing' || e.type === 'cloudwing' ? 12 : e.type === 'needlewing' ? 8 : e.type === 'worldrender' ? 44 : 28) : e.type === 'rifle' || e.type === 'sniper' ? 9 : d.rb && d.armor === 'light' ? 7 : e.type === 'heavy' ? 15 : e.type === 'titan' ? 46 : 30);
     return;
   }
   if (e.slot >= 0 && side.slots[e.slot] === e) side.slots[e.slot] = null;

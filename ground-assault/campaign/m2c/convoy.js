@@ -6,6 +6,8 @@ const PI=Math.PI,CUR=PI/2,sm=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)
 const GAP=12.5,LINE='CAKCWAGKCWAKGCWAKC',KIND={C:'truck',G:'cargo',K:'tank',A:'carrier',W:'walker'};
 // shot 2: where Crowe walks (x, and z at the start of each cut), the truck with the loose strap
 const WX=-3.9,PACE=1.35,Z2=[-220,-127.5],LOOSE=6,ZT=-GAP*LOOSE,STRAP=ZT-2.35;
+// shot 2, last cut (GA v0.34): the soldier stands with the crew RUN metres from the strap, sees Crowe stop, and hurries over from second GO to GO+LAST; whatever comes after that is XT later than it was
+const XT=1.4,RUN=6.2,GO=1.7,LAST=2.5,ran=c=>{const e=Math.max(0,Math.min(LAST,c-GO)),v=RUN/(LAST-.45),b=Math.max(0,e-(LAST-.4));return e<.5?v*e*e:v*(e-.25)-v*b*b/.8};
 // shot 3: the two men stand on the line AX through MID
 const AX=[.925,0,.38],MID=[-3.7,0,12.0],HALF=.62,SIDE=[.38,0,-.925],at3=(a,b,y)=>[MID[0]+AX[0]*a+SIDE[0]*b,y,MID[2]+AX[2]*a+SIDE[2]*b];
 const ROLL=5.5,DRIVE=9,EDGE=6.5,STOP7=3.1;
@@ -17,7 +19,7 @@ const SHOTS=[
  {name:'square',dur:14,fin:.8,snd:{wind:.10,pour:u=>u<5.4?.55:1},cuts:[
   {at:0,cam:[[2.5,1.95,21.4],[-1.0,4.95,0],79,[2.1,1.95,20.4],[-1.0,4.95,0],79],ease:'lin'},
   {at:5.4,cam:[[1.45,1.72,9.2],[-.55,1.22,2.6],60,[1.37,1.70,8.8],[-.60,1.20,2.6],60],ease:'lin'}]},
- {name:'machines',dur:18,snd:{wind:.06,engine:u=>[u<6?.55:.72,.92+.03*Math.sin(u*2.1)]},cuts:[
+ {name:'machines',dur:19.4,snd:{wind:.06,engine:u=>[u<6?.55:.72,.92+.03*Math.sin(u*2.1)]},cuts:[
   {at:0,cam:[[-13.2,8.2,-246],[-1.2,1.6,-196],50,[-13.2,8.2,-243],[-1.2,1.6,-193],50],ease:'lin'},
   {at:6,ease:'lin',cam:[[0,0,0],[0,0,0],50],path:(k,u)=>[-5.9,1.95,Z2[1]+PACE*(u-6)-4.9],look:(k,u)=>[-2.7,2.0,Z2[1]+PACE*(u-6)+6]},
   {at:11.6,cam:[[-6.5,1.72,STRAP-4.7],[-2.15,1.66,STRAP+.55],43]}]},
@@ -178,14 +180,14 @@ at(S,a){const A=S.A,{K,R,crowe,dravec,dunn,petrova:pet,lead,line,p,marine,man}=A
   // crews: sit on their crates, stand up as he comes near
   crew.forEach((r,i)=>{const s=A.seats[i],z=(n===0?Z2[0]+1:n===1?Z2[1]-1.6:STRAP+6.5)+[1.2,3.3,6.1,8.3,11.6,13.9,17.5,19.8,24][i]*(n===0?1.5:1),x=-2.08-(i%2)*.10;if(n===2&&i>2)return;s.visible=true;s.position.set(x+.16,0,z);s.rotation.y=CUR+.1*(i%3-1);const up=n===2?1:sm(5.2,3.1,0)+0||sm(-4.3,-2.5,-(z-cz))*1,k=n===2?0:sm(4.3,2.5,z-cz>0?z-cz:0)||0,q=n===2?1:1-sm(2.4,4.2,z-cz);
    K.put(r,lp(x+.10,x-.30,q),0,z,-CUR);K.blend(r,()=>{K.sit(r,.50,.42,{lean:.34+.05*Math.sin(t*.7+i*2),nod:.12,look:.5*Math.sin(t*.4+i*2.2)});return r},()=>{r.stand();r.back(-.03,0,0);r.head(-.05,K.lp(0,.55*Math.max(-1,Math.min(1,(z-(cz==null?z:cz))/3)),1),0);for(const [e,s2] of [['L',1],['R',-1]])r.arm(e,[s2*.40,.93,.03],[s2*.4,0,-1]);return r},q);if(n===1&&i>0)for(const [x2,g] of [[.25,.5]])if(a.last<u&&a.last>6){const zo=Z2[1]+PACE*(a.last-6),q2=1-sm(2.4,4.2,z-zo);if(q2<x2&&q>=x2)S.snd.hit('cloth',1.2);if(q2<.9&&q>=.9)S.snd.hit('step',g)}});
-  A.strap.g.visible=true;const slack=n===2?1-sm(3.15,3.75,c):1,W=V(-1.345,1.60,STRAP);A.tail.set(-1.40,1.02+.03*Math.sin(t*1.9),STRAP+.05*Math.sin(t*1.4));
+  A.strap.g.visible=true;const slack=n===2?1-sm(3.15+XT,3.75+XT,c):1,W=V(-1.345,1.60,STRAP);A.tail.set(-1.40,1.02+.03*Math.sin(t*1.9),STRAP+.05*Math.sin(t*1.4));
   if(n===2){// he stops, looks; a soldier hurries in and pulls; he walks on
-   const X=[-3.45,STRAP+1.0],wk=PACE*Math.min(c,1.0),on2=4.75,zz=c<1.0?X[1]-PACE*(1.0-c):X[1];if(c<1.0){K.put(crowe,lp(WX,X[0],sm(0,1,c)),0,zz,.18*Math.sin(c*PI));crowe.walk(wk+.35,{step:.70})}
-   else if(c<on2){const y=sm(1.0,1.6,c)*(1-sm(on2-.5,on2,c));stand(crowe,X[0],zz,y*2.0,{look:.22*y-.25*sm(2.1,2.6,c)*(1-sm(3.0,3.3,c)),nod:-.06*y})}else{const e=c-on2,dd=.5*1.5*Math.min(e,.9)**2+1.35*Math.max(0,e-.9);K.put(crowe,X[0]-.3*sm(0,1.5,e),0,zz+dd,0);crowe.walk(dd,{step:.70})}
+   const X=[-3.45,STRAP+1.0],wk=PACE*Math.min(c,1.0),on2=4.75+XT,zz=c<1.0?X[1]-PACE*(1.0-c):X[1];if(c<1.0){K.put(crowe,lp(WX,X[0],sm(0,1,c)),0,zz,.18*Math.sin(c*PI));crowe.walk(wk+.35,{step:.70})}
+   else if(c<on2){const y=sm(1.0,1.6,c)*(1-sm(on2-.5,on2,c));stand(crowe,X[0],zz,y*2.0,{look:.22*y-.25*sm(2.1,2.6,c)*(1-sm(3.0+XT,3.3+XT,c)),nod:-.06*y})}else{const e=c-on2,dd=.5*1.5*Math.min(e,.9)**2+1.35*Math.max(0,e-.9);K.put(crowe,X[0]-.3*sm(0,1.5,e),0,zz+dd,0);crowe.walk(dd,{step:.70})}
    capes(.40);step(q=>{const c2=q-11.6;return c2<1?Math.floor((1.35*c2+.35)/.70+.02):c2>on2?3+Math.floor(c2-on2)*2:2},'step',.55);
-   const HX=-2.02,HZ=STRAP+.30,rt=sm(0,1,(c-1.55)/1.25),Lr=3.9,dd=Lr*rt;if(c>1.4){const run=rt<1,zq=HZ+Lr*(1-rt);if(run){K.put(man,lp(-2.55,HX,sm(.55,1,rt)),0,zq,PI-.0+.0);man.walk(dd,{step:1.05,lean:.16,lift:.05})}else{const r=man,g=sm(2.80,3.10,c),pu=sm(3.15,3.75,c),out=sm(4.1,4.6,c);K.put(r,HX,0,HZ,lp(PI,PI*.5+.28,sm(2.75,3.02,c)));r.stand();r.hips(0,-.05*pu*(1-out),0,[0,0,0]);for(const [k,s] of [['L',1],['R',-1]])r.foot(k,[s*.17,.12,k==='L'?.14:-.12],[s*.12,0,1],0,s*.2);r.back(.10*g-.06*pu+.0,0,0);r.head(.12*g*(1-out),.5*out,0);
+   const HX=-2.02,HZ=STRAP+.30,dd=ran(c),yw=-CUR-CUR*sm(GO-.25,GO+.25,c),h=c-XT;{if(c<GO)stand(man,-2.45,HZ+RUN,yw,{look:-.25-.45*sm(.9,1.3,c)*(1-sm(GO-.25,GO,c))});else if(c<GO+LAST){K.put(man,lp(-2.45,HX,sm(.45,1,dd/RUN)),0,HZ+RUN-dd,yw);const w=sm(0,.35,c-GO)*sm(0,.3,GO+LAST-c);man.walk(dd,{step:.55+.5*w,lean:.16*w,lift:.05*w})}else{const r=man,g=sm(2.80,3.10,h),pu=sm(3.15,3.75,h),out=sm(4.1,4.6,h);K.put(r,HX,0,HZ,lp(PI,PI*.5+.28,sm(2.75,3.02,h)));r.stand();r.hips(0,-.05*pu*(1-out),0,[0,0,0]);for(const [k,s] of [['L',1],['R',-1]])r.foot(k,[s*.17,.12,k==='L'?.14:-.12],[s*.12,0,1],0,s*.2);r.back(.10*g-.06*pu+.0,0,0);r.head(.12*g*(1-out),.5*out,0);
       const gy=K.lp(1.34,.98,pu),gp=V(-1.46,gy,STRAP+.02),wr=K.toBody(r,V(gp.x-.06,gp.y+.075,gp.z+.02));const go=g*(1-out);if(go>0){A.tail.lerp(V(gp.x,gp.y-.02,gp.z),go>.9?1:go);r.arm('R',K.l3([-.43,.93,.02],[wr.x,wr.y,wr.z],go),[-.7,-.4,-.5],[0,0,0],{body:1});const w2=K.toBody(r,V(-1.30,K.lp(1.95,1.80,pu),STRAP+.16));r.arm('L',K.l3([.43,.93,.02],[w2.x,w2.y,w2.z],go),[.7,-.5,-.3],[0,0,0],{body:1})}}}
-   step(q=>{const k=sm(0,1,(q-11.6-1.55)/1.25);return Math.floor(Lr*k/1.05)},'step',.5);if(on(11.6+3.12))S.snd.hit('pull')}
+   step(q=>Math.floor(ran(q-11.6)/1.05),'step',.5);if(on(11.6+3.12+XT))S.snd.hit('pull')}
   A.strap.set(t,slack);A.haze.g.visible=true;A.haze.set(t,n===0?-232:n===1?Z2[1]-2:STRAP-4,n===0?120:50)}
  // ---- 3. Dravec
  if(name==='dravec'){const yc=Math.atan2(AX[0],AX[2]),arr=sm(0,1.05,u),back=(1-arr)*1.15,C0=at3(-HALF-back*.72,-back*.0,0),D0=at3(HALF,0,0);

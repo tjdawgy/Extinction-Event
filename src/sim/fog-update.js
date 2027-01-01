@@ -174,6 +174,7 @@ function update(g, dt) {
   updateAuras(g);
   updateShields(g, dt);
   updateAcid(g, dt);
+  if (g.rbq) rbLand(g); // v3.33: a destroyed rebel Tractor's riders
   updateTemps(g);
   updateSpawn(g);
   updateMounds(g); // v2.33

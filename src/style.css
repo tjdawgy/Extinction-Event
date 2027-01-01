@@ -467,6 +467,7 @@ html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-beh
 .trg .lbl{color:var(--muted);font-size:12px;max-width:92px;line-height:1.15}
 .trg .trtop{grid-column:1/-1;max-width:none} /* v3.10: the Rework switches label on its own line, above its switches */
 .trg .lbl.trtop{margin-bottom:-3px}
+.trunits.rb{display:grid;grid-template-columns:repeat(5,minmax(0,80px));gap:4px} .trunits.rb button{width:auto;min-width:0;padding-left:2px;padding-right:2px} /* v3.33: the rebels' five on one row */
 .trs .seg button{height:44px;min-width:44px;padding:0 10px}
 .trrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px} .trl{font-size:12px;font-weight:800;color:var(--muted)}
 .trn{color:var(--muted);font-size:11px;line-height:1.25;flex:1 1 160px}

@@ -1023,6 +1023,7 @@ function render0(c, g, time, sel, selPad) {
     if (wp === 'quill') { drawQuill5(c, p, a, b); continue; } // v2.88: a Spitter's quill (batch 5b)
     if (wp === 'vbolt') { drawVBolt(c, p, a, b); continue; } // v2.87: a Voidcarrier's bolt
     if (wp === 'bomb' && p.carpet) { drawLvBomb(c, p, b); continue; } // v2.87: a Leviathan's carpet bomb, drawn larger
+    if (wp === 'rbrifle' || wp === 'rbmg' || wp === 'rbbottle') { drawRbProj(c, p, a, b); continue; } // v3.33: the Mars rebels
     if (wp === 'bileglob') { drawBileGlob(c, g, p, b, lit); continue; } // v2.86: a Bilecaster's glob
     if (wp === 'sever') { c.strokeStyle = `rgba(${RIFTA},0.6)`; c.lineWidth = 1.6; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.fillStyle = '#e6dcff'; c.beginPath(); c.arc(b.x, b.y, 1.8, 0, 7); c.fill(); continue; } // its bolt
     if (drawFacProj(c, g, p, a, b, wp, time)) continue; // faction weapons (v2.36)

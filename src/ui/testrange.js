@@ -50,7 +50,7 @@ function trTcRoll(k) {
   return palRoll(null);
 }
 // Rows: each row's factions (the first thing placed on each side), building every row from the items
-const trFacs = k => [0, 1].map(s => { const it = TR.set.items.find(i => i.row === k && i.side === s); return it ? (it.kind === 'u' ? rangeFac(it.type) : it.fac) : DEFAULT_FACTION; });
+const trFacs = k => [0, 1].map(s => { const it = TR.set.items.find(i => i.row === k && i.side === s); return it ? facOf(it.kind === 'u' ? rangeFac(it.type) : it.fac) : DEFAULT_FACTION; });
 function trBuild() {
   const n = TR.set.rows;
   TR.games = [];
@@ -90,13 +90,14 @@ function trPlace(rows, u, v, tool = TR.tool, side = TR.pick.side, n = TR.pick.n)
   const set = TR.set; let made = 0;
   for (const k of rows) {
     const g = TR.games[k];
-    if (!set.items.some(i => i.row === k && i.side === side)) { g.sides[side].faction = tool.fac; g.sides[side].ab = newAb(0, tool.fac); } // a side plays the faction of what is placed on it first
+    if (!set.items.some(i => i.row === k && i.side === side)) { g.sides[side].faction = facOf(tool.fac); g.sides[side].ab = newAb(0, facOf(tool.fac)); } // a side plays the faction of what is placed on it first
     if (tool.kind === 'u') for (const e of rangeUnits(g, side, tool.type, u, v, n)) { const it = { id: set.nid++, row: k, side, kind: 'u', type: tool.type, u: e.u, v: e.v }; e.trk = it.id; set.items.push(it); made++; }
     else { const b = rangeBuilding(g, side, tool.fac, tool.type, u, v), it = { id: set.nid++, row: k, side, kind: 'b', type: tool.type, fac: tool.fac, u, v }; b.trk = it.id; set.items.push(it); made++; }
     if (TR.go) rangeOrders(g, side);
   }
   return made;
 }
+const trFacName = k => k === 'rebels' ? 'Mars rebels' : factionShort(k); // v3.33: a choice of the Test Range only, not a faction
 const trPl = t => PLURAL[t] || UDEF[t].name + 's';
 const trName = t => t.kind === 'u' ? UDEF[t.type].name : BD(t.fac, t.type).name;
 const trRows = k => TR.pick.all ? TR.games.map((g, i) => i) : [k];
@@ -195,6 +196,8 @@ function trState(g, e) {
     if (e.kfT > g.t) out.push(`kill frenzy (${(e.kfT - g.t).toFixed(1)} s)`);
     if (e.type === 'spitter') out.push(e.qn ? `volley: ${QUILL.n - e.qn} quills left` : e.cd > 0 ? `next volley in ${e.cd.toFixed(1)} s` : 'volley ready');
   }
+  if (d && d.rb === 'flame') out.push(`${g.acid.filter(a => a.kind === 'rbfire' && a.own === e.id).length}/${RBF.max} patches burning`); // v3.33
+  if (d && !d.air && g.acid.some(a => a.kind === 'rbfire' && a.side !== e.side && Math.hypot(e.u - a.u, e.v - a.v) <= RBF.r)) out.push('standing in fire');
   if (e.corrT > g.t) out.push('corroded');
   if (e.temp) out.push(`temporary (${Math.max(0, Math.ceil(e.tLife - g.t))} s)`);
   if (d && !d.weapon) out.push('no weapon');
@@ -207,7 +210,7 @@ function trInfoFill(open) {
   if (!e || e.hp <= 0) { if (!open) setHTML($('infoBody'), '<div class="trinf"><span>Destroyed</span></div>'); TR.info = null; return; }
   if (open) {
     const nm = e.kind === 'u' ? UDEF[e.type].name : bdOf(e).name, fac = e.kind === 'u' ? rangeFac(e.type) : e.fac;
-    $('infoName').textContent = nm; $('infoSub').textContent = `${TR_SIDE[e.side]} · ${factionShort(fac)}${TR.games.length > 1 ? ` · row ${I.k + 1}` : ''}`;
+    $('infoName').textContent = nm; $('infoSub').textContent = `${TR_SIDE[e.side]} · ${trFacName(fac)}${TR.games.length > 1 ? ` · row ${I.k + 1}` : ''}`;
     $('info').classList.remove('hide'); document.body.classList.add('info-open');
   }
   const hp = `${Math.ceil(e.hp)} / ${Math.round(e.maxHp)}`, sh = e.maxShp ? `${Math.ceil(e.shp || 0)} / ${Math.round(e.maxShp)}` : '';
@@ -241,14 +244,14 @@ function trSaved() { try { const o = JSON.parse(localStorage.getItem(TR_KEY) || 
 function trSaveList(list) { try { localStorage.setItem(TR_KEY, JSON.stringify({ list })); return true; } catch (e) { return false; } }
 function trSetup() {
   const P = TR.pick, set = TR.set, n = set.rows, cmp = n > 1, fac = P.fac, side = P.side;
-  const units = rangeTypes(fac), blds = RANGE_B.filter(r => BD(fac, r)), saved = trSaved();
+  const units = rangeTypes(fac), blds = fac === 'rebels' ? [] : RANGE_B.filter(r => BD(fac, r)), saved = trSaved();
   const tile = (kind, type, nm) => `<button class="${TR.tool && TR.tool.kind === kind && TR.tool.type === type && TR.tool.fac === fac ? 'on' : ''}" data-kind="${kind}" data-type="${type}"><canvas></canvas><span>${cxEsc(nm)}</span></button>`;
   overlay(`<div class="trhd"><h1>Test <span>Range</span></h1><small>The real game engine: place units, then Start</small><button class="ghost" id="trSX">Done</button></div>
     <div class="trg">
       <span class="lbl">Place for</span><div class="trrow">${trSeg('trPs', [[0, 'Left'], [1, 'Right']], side)}${trSeg('trPn', TR_COUNTS.map(c => [c, '×' + c]), P.n)}${cmp ? trSeg('trPr', [[0, 'Tapped row'], [1, 'Every row']], P.all ? 1 : 0) : ''}</div>
-      <span class="lbl">Faction</span>${trSeg('trPf', FACTION_KEYS.map(k => [k, factionShort(k)]), fac)}
-      <span class="lbl">Units</span><div class="trunits" id="trU">${units.map(t => tile('u', t, UDEF[t].name)).join('')}</div>
-      <span class="lbl">Buildings</span><div class="trunits" id="trB">${blds.map(r => tile('b', r, BD(fac, r).name)).join('')}</div>
+      <span class="lbl">Faction</span>${trSeg('trPf', [...FACTION_KEYS, 'rebels'].map(k => [k, trFacName(k)]), fac)}
+      <span class="lbl">Units</span><div class="trunits${units.length === 5 && RBU.includes(units[0]) ? ' rb' : ''}" id="trU">${units.map(t => tile('u', t, UDEF[t].name)).join('')}</div>
+      <span class="lbl">Buildings</span><div class="trunits" id="trB">${blds.map(r => tile('b', r, BD(fac, r).name)).join('') || '<small class="trn">None: the rebels have no buildings</small>'}</div>
       <span class="lbl">Quick enemies</span><div class="trrow" id="trQ">${TR_PRESETS.map((p, i) => `<button class="trq" data-i="${i}">${cxEsc(p.name)}<small>${p.n} ${cxEsc(trPl(p.type))}</small></button>`).join('')}</div>
       <span class="lbl">Battle</span><div class="trrow">
         <span class="trl">Left</span>${trSeg('trMb', [['attack', 'Attack'], ['hold', 'Hold']], set.modes[0])}

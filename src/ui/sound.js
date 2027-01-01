@@ -390,6 +390,14 @@ const SFX = {
   shatter:  [1, 1, 0.6, 0, v => { hiss(v, 'highpass', 4200, 2200, 1.3, 0.5, 0.45); [1760, 1320, 990].forEach((f, i) => tone(v, 'triangle', f, f * 0.7, 0.25, 0.12, i * 0.07)); }], // a Phase Beacon bubble collapses (v2.34)
   meteor:   [1, 1, 0.7, 0, v => { hiss(v, 'bandpass', 2400, 500, 1.2, 0.35, 0.35); tone(v, 'sine', 70, 35, 0.35, 0.6, 0.3); }],
   defeat:   [2, 1, 2, 1, v => { [440, 349, 294, 220].forEach((f, i) => tone(v, 'triangle', f, f, i === 3 ? 0.7 : 0.22, 0.45, i * 0.2)); }],
+  // The Mars rebels (v3.33): a single rifle crack, a light machine gun, glass and a whoosh, a tractor engine, a pipe and the plow
+  rbrifle:  [0, 2, 0.06, 0, v => { hiss(v, 'highpass', 2600, 1400, 0.8, 0.04, 0.6); hiss(v, 'bandpass', 900, 350, 0.9, 0.16, 0.35, 0.015); }],
+  rbmg:     [0, 2, 0.14, 0, v => { for (let i = 0; i < 3; i++) hiss(v, 'bandpass', 1500, 1000, 1.3, 0.035, 0.45, i * 0.07); }],
+  rbbottle: [0, 1, 0.2, 0, v => hiss(v, 'bandpass', 500, 1100, 1.2, 0.16, 0.25)],
+  rbglass:  [1, 2, 0.1, 0, v => { hiss(v, 'highpass', 4600, 2800, 1.4, 0.14, 0.45); [2300, 1750].forEach((f, i) => tone(v, 'triangle', f, f * 0.8, 0.08, 0.14, i * 0.04)); hiss(v, 'lowpass', 300, 1100, 0.8, 0.5, 0.55, 0.07); }],
+  rbpipe:   [0, 2, 0.12, 0, v => { hiss(v, 'lowpass', 700, 250, 1, 0.07, 0.5); tone(v, 'triangle', 620, 540, 0.06, 0.16); }],
+  rbram:    [1, 2, 0.2, 0, v => { tone(v, 'sine', 95, 40, 0.25, 0.8); hiss(v, 'bandpass', 700, 250, 1.1, 0.22, 0.5); tone(v, 'triangle', 310, 250, 0.16, 0.14); }],
+  rbengine: [0, 1, 0.5, 0, v => { for (let i = 0; i < 4; i++) { tone(v, 'sine', 78, 48, 0.09, 0.45, i * 0.14); hiss(v, 'lowpass', 260, 130, 0.9, 0.07, 0.3, i * 0.14); } }],
   // Bloomhost (v2.36)
   acid:     [0, 2, 0.12, 0, v => { hiss(v, 'bandpass', 1100, 420, 2.2, 0.09, 0.55); tone(v, 'sine', 320, 140, 0.08, 0.3); }], // a wet spit
   bile:     [1, 2, 0.15, 0, v => { hiss(v, 'bandpass', 800, 260, 2, 0.16, 0.6); tone(v, 'sine', 210, 80, 0.14, 0.45); }],

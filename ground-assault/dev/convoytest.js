@@ -1,7 +1,7 @@
 // Mission 2's opening, "The Convoy" (GA v0.33), and only that. node dev/convoytest.js play: once in real time from the Campaign screen with one Pause and Resume, then opened again and skipped;
 // size: every line at 667x375, triangles of the shots in SH=a,b (every shot without it); shots [folder]: the pictures of SHOTS at 844x390, N=1,7 only those shots
 const K=require('./kit.js');const what=process.argv[2]||'play',OUT=process.argv[3]||__dirname+'/../screenshots';let bad=0;const ok=(c,m,x='')=>{console.log((c?'ok   ':'FAIL ')+m,x);if(!c)bad++};
-const SHOTS=[[2.6,'1'],[7.4,'1'],[31,'3'],[37,'3'],[70.5,'6'],[72.1,'6'],[86.2,'7'],[89.9,'7'],[92.4,'7'],[96.2,'7'],[99.6,'7'],[108.5,'7']],SH=process.env.SH&&process.env.SH.split(','),ONE=process.env.N&&process.env.N.split(',');
+const SHOTS=[[2.6,'1'],[7.4,'1'],[32.4,'3'],[38.4,'3'],[71.9,'6'],[73.5,'6'],[87.6,'7'],[91.3,'7'],[93.8,'7'],[97.6,'7'],[101,'7'],[109.9,'7']],SH=process.env.SH&&process.env.SH.split(','),ONE=process.env.N&&process.env.N.split(',');
 (async()=>{const b=await K.chromium.launch({args:['--autoplay-policy=no-user-gesture-required']}),sm=what==='size',{page,errs}=await K.open(b,sm?{w:667,h:375}:{dsf:what==='shots'?2:1});await page.evaluate(()=>GA.campShow());
  const ready=()=>page.waitForFunction(()=>GA.SCN&&GA.SCN.ready,null,{timeout:90000}),T=()=>page.evaluate(()=>GA.SCN&&GA.SCN.t);
  const camp=()=>page.evaluate(()=>!GA.SCN&&!document.getElementById('cmp')&&getComputedStyle(document.getElementById('camp')).display==='grid');

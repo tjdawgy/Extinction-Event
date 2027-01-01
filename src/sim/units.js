@@ -303,6 +303,7 @@ function updateUnit(g, u, foes, dt) {
   if (u.phT > g.t) { u.moving = false; u.tgt = 0; u.chT = 0; return; } // P13 (v2.37): a phased Wraithwing holds still and can't fire
   // Retreat: keep running home until back at the rally flag. A retreating unit holds its fire (v2.35, audit): it
   // attacks again only once the retreat ends, back at the flag or under a new order
+  if (d.rb && cs && cs.run && po.o === 'go' && !po.back && rbStep(g, u, d, 'adv', { go: cs.run }, null, A, foes, h8, dt, sp)) return; // v3.33: a rebels' Gun Truck (and a Tractor's riders) shoot on a Move too; never on a Retreat
   if (cs && cs.run) { u.tgt = 0; u.chT = 0; moveToward(u, d, cs.run[0], cs.run[1], dt, sp); return; } // v2.73: retreating to the base rally point, holding fire and ignoring enemies
   if (p7 && p7[2] === 1 && Math.hypot(p7[0] - u.u, p7[1] - u.v) > 30) { u.tgt = 0; u.chT = 0; moveToward(u, d, p7[0], p7[1], dt, sp); return; } // v3.16 (b7f2): pulling back to a held position, holding fire
   if (cs && cs.want) { best = cs.want; close = false; } // v2.76: a target order's target in reach comes first
@@ -322,6 +323,7 @@ function updateUnit(g, u, foes, dt) {
   // v2.87 (batch 4b): the AI's aims for Sovereigns, Brood Tyrants and Worldrenders; Leviathan runs, Worldrender landings, the AI's escorts and Voidcarriers
     if (!side.direct && !(cs && cs.want) && (best ? !d.lands || best.kind === 'b' : d.lands && !u.lnd && st !== 'retreat')) best = aim4b(g, u, d, best, foes); // an AI's Worldrender fights units in reach from the air, and picks the building it lands on
     if ((!h8 || u.lnd) && rw4bStep(g, u, d, side, st, cs, best, A, dt, sp)) return;
+  if (d.rb && rbStep(g, u, d, st, cs, best, A, foes, h8, dt, sp)) return; // v3.33: a Mars rebels' Gun Truck drives and fires; a Tractor's riders shoot (src/sim/rebels.js)
   if ((u.r6 || u.hb6) && !h8 && !gc9 && (fire6i(g, u, d, side, st, cs, po, best, home, dt, sp))) return; // v2.99 (b6iresp): the reworked response (src/sim/rework-6i.js) // v2.97 (b6g): under fire from beyond its reach: charge or pull back (src/sim/rework-6g.js)
   if (st === 'retreat' && Math.abs(home - u.u) > 12) {
     if (!RETREAT.fire) { u.tgt = 0; u.chT = 0; }

@@ -727,6 +727,7 @@ function drawUnit(c, u) {
   if (u.braceT > VFX.lastT && u.type !== 'bulwark') { c.globalAlpha = 0.55; c.strokeStyle = TEAM[u.side].light; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-21, -7); c.bezierCurveTo(-19, -30, 12, -32, 19, -13); c.stroke(); } // a bracing Bulwark: its plates lock and glow
   c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   c.restore();
+  if (u.type === 'rbtractor') drawRbSmoke(c, u, w, VFX.lastT); // v3.33
   if (VFX.g && u.st6 > VFX.lastT) drawUnitOver6h(c, u, w, VFX.lastT); // v2.98 (b6h): stunned by a Leaper's landing
   if (ex) drawExiled(c, u, w, VFX.lastT);
   if (u.cov && b2b) drawCovered(c, u, w, VFX.lastT); // v2.83: in a Titan's cover
@@ -797,6 +798,7 @@ function drawCorrosion(c, u, w) {
 }
 // Ruinmaw acid pools (v2.19): a bubbling green puddle that fades in its last second
 function drawAcidPool(c, a, t) {
+  if (a.kind === 'rbfire') { drawRbFire(c, a, t); return; } // v3.33: a rebel's burning patch
   if (a.kind === 'bile') { drawBilePool(c, a, t); return; } // v2.86: a Bilecaster's pool
   const w = P(a.u, a.v), left = a.end - t, al = clamp(left, 0, 1);
   if (a.kind === 'dist') { // a Worldbreaker's distortion zone (v2.27): a warped violet ripple instead of acid

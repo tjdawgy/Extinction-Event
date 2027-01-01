@@ -872,6 +872,7 @@ const SPR_BOX = { shardling: [-12, -34, 32, 40], bastion: [-22, -40, 46, 44], ri
 const SPR_STEP = { shardling: [9, 6], bastion: [4, 6], riftstalker: [8, 6], parallax: [7, 6], lancer: [6, 6], marksman: [1.5, 4], riftmortar: [1.6, 6], worldbreaker: [1.2, 6], gravemantle: [1.4, 6], eventide: [1, 6], skitterling: [14, 6], mite: [18, 6], bulwark: [6, 8], leaper: [12, 6], ravager: [8, 6], spitter: [10, 6], bilecaster: [7, 6], bilelobber: [5, 8], ruinmaw: [4, 8], thornback: [7, 8], dreadthorn: [5, 8], rifle: [11, 8], heavy: [8, 8], sniper: [10, 8], titan: [3.2, 12], hydra: [3.6, 12] }; // [phase speed, poses per cycle]
 const SPR = { scale: 0, map: new Map(), budget: 0 };
 function sprPose(u) { // a stand-in unit snapped to one of the cached poses, with its cache key; null = draw live
+  if (RBL[u.type]) return rbPose(u); // v3.33: the Mars rebels (src/render/rebels.js)
   const box = SPR_BOX[u.type];
   if (!box) return typeof airPose === 'function' ? airPose(u) : null; // v2.89: aircraft poses (src/render/units-rework-5a.js)
   const rc = u.recoil > 0.02 ? Math.ceil(u.recoil * 4) / 4 : 0; // v3.17 (batch 7g, step 2): firing poses cached in four recoil steps (they were drawn live for 0.2 s after every shot)
@@ -899,6 +900,7 @@ function sprPose(u) { // a stand-in unit snapped to one of the cached poses, wit
   return { key: u.type + u.side + '.' + q + (u.aimAir ? 'a' : '') + k, box, u: { anim, moving: !spin && q > 0, recoil: rc, aimAir: u.aimAir, dpk, sk, gk, rvS, dvT, lt, ltF, crg, dz, pr, br, hl, ch } }; // a Hydra's guns up or level
 }
 function drawUnitArt(c, u, T) {
+  if (RBL[u.type]) T = TEAM_RB; // v3.33: rebels wear rust, never a team colour
   const p = sprPose(u);
   if (p) {
     const b = 2 ** (Math.ceil(Math.log2(V.dpr * V.S * US) * 4) / 4); // device pixels per art unit, in quarter-octave steps

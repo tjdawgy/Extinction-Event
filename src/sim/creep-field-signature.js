@@ -298,7 +298,7 @@ function fire(g, src, t, def) {
   if (def.weapon === 'flame') { flameBurst(g, src, def, t); return; }
   if (def.cone6) { cone6i(g, src, t, def); return; } // v2.99 (b6i): a Blightwing's spore cone
   if (def.gn6) return; // v2.99 (b6i): a Gnatcloud's cloud does its damage (update6i)
-  if (def.melee) { meleeHit(g, src, t, def); return; }
+  if (def.melee) { meleeHit(g, src, t, def); if (def.rb === 'tractor') rbStrip(g, src, t, def); return; } // v3.33: a rebel Tractor's blade hits the strip ahead
   if (def.rupture) { ruptureFire(g, src, t); return; } // v2.83: a Worldbreaker's crack (batch 2b)
   if (def.beam) { // the Null Lance (v2.25): the beam lands at once; the SIM leaves a short beam mark for the renderer
     const m = muzzle(src), a = P(m.u, m.v, m.z), b = P(t.u, t.v, aimZ(t));
@@ -321,7 +321,7 @@ function fire(g, src, t, def) {
   if (def.focus) p.fc = src.fcN; // drawn brighter as it builds (v2.37)
   if (src.id != null) p.by = src.id; // v2.97 (b6g): who fired it (hurt6g)
   if (def.pierce) { p.ou = m.u; p.ov = m.v; p.pierce = 1; } // P4: where the line starts
-  if (def.suppress) p.pin = 1; if (def.marker) p.mark = 1; if (def.bilePool) p.own = src.id; // v2.86 (batch 4a): a Sniper's round pins infantry, a Marksman's shot marks, a Bilecaster's glob leaves its pool
+  if (def.suppress) p.pin = 1; if (def.marker) p.mark = 1; if (def.bilePool || def.firePatch) p.own = src.id; // v2.86 (batch 4a): a Sniper's round pins infantry, a Marksman's shot marks, a Bilecaster's glob leaves its pool
   if (def.gsSalvo) { p.gs = 1; const o = ((src.msl || 0) % 2 ? 1 : -1) * SALVO.pod; p.v += o; p.pv += o; } // v2.86: a Gunship's missiles leave its two pods in turn
   if (def.infest) p.inf = 1; // v2.87: a batch 4b Brood Tyrant's glob infests buildings
   if (def.devour) p.dev = src.id; // P11: who feeds on the damage
@@ -337,7 +337,8 @@ function fire(g, src, t, def) {
   } else p.speed = PSPEED[def.weapon];
   g.projs.push(p);
   const w = P(m.u, m.v, m.z);
-  g.fx.push({ k: 'flash', x: w.x, y: w.y, t: 0, life: 0.07, r: def.weapon === 'rifle' || def.weapon === 'flak' ? 4 : 8 });
+  if (def.rb) { if (!def.firePatch) g.fx.push({ k: 'rbgun', side: src.side, u: src.u, x: w.x, y: w.y, d: src.face, w: def.weapon, t: 0, life: 0.07 }); } // v3.33: a rebel's flat flash (none for a thrown bottle)
+  else g.fx.push({ k: 'flash', x: w.x, y: w.y, t: 0, life: 0.07, r: def.weapon === 'rifle' || def.weapon === 'flak' ? 4 : 8 });
   if (src.kind === 'u') src.recoil = 1;
 }
 

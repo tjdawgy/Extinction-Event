@@ -1,6 +1,6 @@
 # Solo Op (Ground Assault) — notes
 
-Version: **GA v0.33**
+Version: **GA v0.34**
 
 The player-facing name is **Solo Op** (GA v0.19): the page title, start menu, Settings and pause screen say so, and any new on-screen text must too. Only the name
 players see changed. The folder keeps its old name (`ground-assault/`), and so do the file names, the version prefix (GA), the localStorage keys (`ga-...`), the
@@ -1628,6 +1628,7 @@ being prepared then). The lobby's step is dearer than in v0.28 because every arm
 After the last shot `msnG().sceneOver(name, then)` plays a scene over the mission (`cmpOpen(name, then, 1)`); the end card comes when it is over, skipped or could not be loaded. `quit` puts the camera's width back to 75.
 
 ## Version history
+- GA v0.34 — "The Convoy", shot 2, last cut: the soldier who tightens the strap stands with the crew from the first frame, sees Crowe stop and hurries over (before, he appeared out of nowhere); the cut is 1.4 s longer. Files in `campaign/m2c/`.
 - GA v0.33 — Campaign: "The Convoy" revised (`campaign/m2b/`, CAMPAIGN.md): a real line of adults and children at the water, Dravec's new line and plain shoulders, a boot that reads as a boot, and a new last shot: on the crest, through Crowe's field glasses, over a much bigger farm.
 - GA v0.32 — Campaign: mission 2, "Keeping Order", has its row and its opening scene, "The Convoy" (`campaign/m2a/`, CAMPAIGN.md). Mission 1 is locked: nothing in `campaign/r10/` changes any more.
 - GA v0.31 — "The Clinic" is harder: four rebels may aim at once instead of two, five in the lobby (`AIM`, a setting for each mission, null for no limit), the shorter pauses are back, and two rebels never hit within 0.25 s of each other (CAMPAIGN.md). Health, damage, hit chance, numbers and ammunition as before. `dev/m1test.js bot` tells the damage for each checkpoint (`byCp`), the most guns up (`up`) and the shortest time between two rebels' hits (`gap`). Campaign files in `campaign/r10/`.

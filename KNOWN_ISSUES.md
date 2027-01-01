@@ -2,6 +2,9 @@
 
 Issues found during testing that are deliberately deferred. Each lists the step that should address it.
 
+## The Mars rebels (v3.33): five units for campaign mission 2, no switch, every fingerprint as v3.32
+- In the Test Range only. Their numbers are starting numbers: one Test Range fight (10 Farmhands, 8 Riflemen, 3 Bottle Throwers, 2 Gun Trucks, 1 Tractor against 10 Marines, 2 Heavies, 1 Tank, both attacking) was won by the rebels; placement changes it. The next batch tunes them in the real battle.
+
 ## The iPhone's short page, second try (v3.32): UI only, no switch, every fingerprint as v3.31
 - **Unconfirmed:** v3.31's hide-and-show tries didn't work on the owner's iPhone 15 Pro Max and are gone. v3.32 makes the document taller than the short page (Settings, "Screen fix": A, B, C or Off; C at first), which other developers report makes iOS grow the page. Tested with faked sizes only; the phone decides which version stays.
 - **Not run:** `npm run test:slow`, on the owner's word (no SIM change).
