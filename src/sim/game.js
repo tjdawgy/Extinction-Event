@@ -271,7 +271,7 @@ function trySell(g, s, b) {
 }
 
 function tryUpgrade(g, s, b, path) { // path: 'A' or 'B' when a building with a tree goes to T2
-  if (g.m2) return M2NO; // v3.36
+  if (g.m2 && (b.tier !== 1 || b.type !== 'barracks' || (path && !m2Up(b, path)))) return M2LOCK; // v3.36; v3.41: only a Barracks' Specialists path
   const d = bdOf(b), side = g.sides[s];
   if (g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;

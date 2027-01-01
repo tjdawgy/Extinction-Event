@@ -16,19 +16,21 @@ function play(seed, careless, verbose) {
       const want = used >= cap - 2 && cap < 80 && !(miss === 'habitat') && has('habitat') < 5 ? 'habitat' : miss;
       if (endAt && !miss && side.res.c > 350 && has('barracks') < 2) S.tryBuild(g, 0, 'barracks'); // rebuilding with money to spare
       let saving = false;
+      const bar = careless ? [] : g.ents.filter(e => e.kind === 'b' && e.side === 0 && e.type === 'barracks' && e.built && e.hp > 0), spec = bar.some(b => b.tier > 1 || b.upgrading);
+      if (bar.length && !spec && g.t > +arg('upAt', 45) && us.length >= 10) { const r = S.tryUpgrade(g, 0, bar[0], 'A'); if (r.ok) log.push(`Specialists ${mm(g.t)}`); else if (/credits/i.test(r.msg)) saving = true; } // v3.41: one Barracks to Specialists, early
       if (want && (us.length >= 8 || g.t > 30)) { const r = S.tryBuild(g, 0, want); if (!r.ok && /credits|energy/i.test(r.msg || '')) saving = g.t > 20 && us.length >= 12; }
       if (!saving) {
         if (careless) S.tryTrain(g, 0, 'rifle');
         else { const c = t => us.filter(e => e.type === t).length + g.ents.filter(b => b.queue).reduce((a, b) => a + b.queue.filter(q => q === t).length, 0);
           const q = b => b.queue.length, free = g.ents.some(b => b.kind === 'b' && b.side === 0 && b.built && (b.type === 'barracks' || b.type === 'factory') && q(b) < 2);
-          if (free) { if (has('factory') && c('tank') * 4 <= us.length && S.tryTrain(g, 0, 'tank').ok) { /* */ } else if (c('heavy') * 3 < c('rifle') && side.res.e >= 25 && c('rifle') >= 10) S.tryTrain(g, 0, 'heavy'); else S.tryTrain(g, 0, 'rifle'); } }
+          if (free) { if (has('factory') && c('tank') * 4 <= us.length && S.tryTrain(g, 0, 'tank').ok) { /* */ } else if (S.canTrain(g, 0, 'heavy') && c('heavy') * 3 < c('rifle') && side.res.e >= 25 && c('rifle') >= 10) S.tryTrain(g, 0, 'heavy'); else S.tryTrain(g, 0, 'rifle'); } }
       }
       const ids = us.map(e => e.id), power = us.reduce((a, e) => a + S.UDEF[e.type].cost.c, 0);
       if (!careless && ids.length) {
         const left = S.m2Count(g), F = g.m2.F.find(f => g.nodes[f.n].owner !== 0 && !(g.nodes[f.n].dp7)), late = g.m2.push || left <= 80 || g.t > 560;
         const fit = tgt && F && F.n === at ? power > 450 : power >= (F ? [700, 1100, 1600][g.m2.F.indexOf(F)] : 1e9);
         if (endAt) { if (power >= fair) { if (!go2) { go2 = g.t; log.push(`to the farm ${mm(g.t)} with ${us.length}`); } } else if (go2 && power < 350) go2 = 0; } // v3.39: rebuilt to a fair army: the posts, the drill, the barn
-        const on = us.filter(e => e.u > 900).length, FR = [[1150, 0], [1330, -20], [1540, -40]], lead = Math.max(...us.map(e => e.u)), pack = us.filter(e => e.u > lead - 200), step = lead < 1050 || pack.length < us.length * 0.6 && lead < 1250 ? 0 : g.ents.some(e => e.side === 1 && e.hp > 0 && e.u < 1500 && S.visibleTo(g, 0, e)) ? 1 : 2;
+        const on = us.filter(e => e.u > 900).length, FR = [[1150, 0], [1330, -20], [1530, 20]], lead = Math.max(...us.map(e => e.u)), pack = us.filter(e => e.u > lead - 200), step = lead < 1050 || pack.length < us.length * 0.6 && lead < 1250 ? 0 : g.ents.some(e => e.side === 1 && e.hp > 0 && e.u < 1500 && S.visibleTo(g, 0, e)) ? 1 : 2;
         const go = go2 ? FR[step] : !late && F && fit ? [F.u - 20, F.v * 0.8] : [480, 0], key = go.join();
         if (go2) { const far = us.filter(e => Math.hypot(e.u - go[0], e.v - go[1]) > 90 && !(e.po && e.po.o === 'attack' && e.po.m2k === key)).map(e => e.id); if (far.length) { S.command(g, 0, far, 'attack', go[0], go[1]); for (const e of us) if (e.po && far.includes(e.id)) e.po.m2k = key; } } else
         if (key !== tgt2(tgt) || k % 540 === 0) { tgt = !late && F && fit ? go : null; at = tgt ? F.n : -1; const far = us.filter(e => Math.hypot(e.u - go[0], e.v - go[1]) > 110).map(e => e.id); if (far.length) S.command(g, 0, far, tgt || late ? 'attack' : 'attack', go[0], go[1]); }
@@ -60,9 +62,9 @@ if (require.main === module) (async () => {
     console.log(`Red Oath (${v0[0]}) v rebels (${v0[1]}): Red Oath wins ${w[0]}/${n} with ${(100 * sh[0] / (w[0] || 1)).toFixed(0)}% left; rebels win ${w[1]} with ${(100 * sh[1] / (w[1] || 1)).toFixed(0)}% left`);
   } else {
     const n = +arg('n', 10), s0 = +arg('seed', 1), c = !!arg('careless'); const js = []; for (let i = 0; i < n; i++) js.push(s0 + i);
-    let w = 0, T = 0, E = [];
+    let w = 0, T = 0; const E = [];
     const cp = require('child_process'), K = Math.min(4, n); // a few battles at once: one process a battle
-    if (n > 1) { const out = {}; await Promise.all(Array.from({ length: K }, async () => { while (js.length) { const s = js.shift(); out[s] = await new Promise(ok => cp.execFile(process.execPath, [__filename, '--n', '1', '--seed', s, '--json', '--fair', arg('fair', 1400), ...(c ? ['--careless'] : [])], { maxBuffer: 1e8 }, (e, o) => ok(JSON.parse(o)))); } })); play.out = out; }
+    if (n > 1) { const out = {}; await Promise.all(Array.from({ length: K }, async () => { while (js.length) { const s = js.shift(); out[s] = await new Promise(ok => cp.execFile(process.execPath, [__filename, '--n', '1', '--seed', s, '--json', '--fair', arg('fair', 1400), '--upAt', arg('upAt', 45), ...(c ? ['--careless'] : [])], { maxBuffer: 1e8 }, (e, o) => ok(JSON.parse(o)))); } })); play.out = out; }
     if (arg('json')) { console.log(JSON.stringify(play(s0, c, false))); return; }
    
     for (let i = 0; i < n; i++) { const r = play.out ? play.out[s0 + i] : play(s0 + i, c, !!arg('v')); if (r.win) { w++; T += r.t; E.push(r.end); } console.log(`seed ${s0 + i}: ${r.win ? 'WIN ' : 'lost'} ${mm(r.t)}, ${r.left} rebels left, fields ${r.nodes}, army ${r.army}, HQ low ${r.low}% | ${r.log}`); }

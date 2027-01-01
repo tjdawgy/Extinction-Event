@@ -105,7 +105,7 @@ function refreshUI(force) {
     setAria(el, `${k ? 'Enemy' : 'Your'} HQ: ${st.stale ? 'last seen with ' : ''}${Math.ceil(st.hp)} of ${Math.round(st.maxHp)} HP, ${HQ_STATE[st.state].toLowerCase()}`);
   }
   $('resP').classList.toggle('full', used >= cap);
-  if (game.m2) setText($('vR'), m2Left(game)); // v3.36
+  if (game.m2) { setText($('vR'), m2Left(game)); m2Goals(); } // v3.36; v3.41: the objective
   refreshCtl(); // v2.74: the left column and the command bar
   if (tab === 'train' && trainSigOf(game) !== trainSig) { buildCards(); return; } // what you can train changed
   else for (const el of $('cards').children) {
@@ -135,7 +135,7 @@ function refreshUI(force) {
         badge += p.queue.filter(q => q === type).length;
         if (p.queue[0] === type) prog = Math.max(prog, Math.min(1, p.prodT / (trainTime(game, type) * (type === 'rifle' && p.queue[1] === 'rifle' && pathMod(p, 'pairs') ? PAIR_TIME : 1))));
       }
-      html = locked ? `<span class="lock">${unitLockMsg(d)}</span>` : costHTML(tc, s.res, tp);
+      html = locked ? `<span class="lock">${game.m2 ? 'Upgrade a Barracks' : unitLockMsg(d)}</span>` : costHTML(tc, s.res, tp);
     }
     const costEl = el.querySelector('.cost');
     setHTML(costEl, html);

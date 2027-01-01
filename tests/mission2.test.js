@@ -12,11 +12,11 @@ const kill = (g, es) => { for (const e of es) sim.damage(g, e, 1e6, 'cannon', 0)
 const home = g => reb(g, e => e.m2h), barn = g => g.ents.find(e => e.type === 'rbbarn'), dist = e => Math.hypot(e.u - e.m2s[0], e.v - e.m2s[1]);
 const safe = g => { for (const e of mine(g)) { e.hp = e.maxHp = 1e7; e.cd = 1e9; } };
 
-test('200 people, 4 more Riflemen for the push and a home guard of 30 at the start, each death counted, down to 0; the last one dead: won, the match not over', () => {
-  const g = m2Game(3); assert.strictEqual(m2Count(g), 234); assert.strictEqual(m2Join(g), 200); assert.ok(m2Field(g) - home(g).length <= M2.max);
-  safe(g); kill(g, [reb(g, e => e.type === 'rbhand')[0]]); run(g, 0.1); assert.strictEqual(m2Count(g), 233);
-  const T = sim.spawnUnit(g, 1, 'rbtractor', 1300, 0); g.m2.pool.rbtractor--; assert.strictEqual(m2Count(g), 233); kill(g, [T]); run(g, 1.5);
-  const after = m2Count(g); assert.ok(after <= 232 && after >= 230, 'the riders count while they live: ' + after);
+test('200 people, 4 more Riflemen for the push and a home guard of 30 (v3.41: and the two on the barn) at the start, each death counted, down to 0; the last one dead: won, the match not over', () => {
+  const g = m2Game(3); assert.strictEqual(m2Count(g), 236); assert.strictEqual(m2Join(g), 200); assert.ok(m2Field(g) - home(g).length <= M2.max);
+  safe(g); kill(g, [reb(g, e => e.type === 'rbhand')[0]]); run(g, 0.1); assert.strictEqual(m2Count(g), 235);
+  const T = sim.spawnUnit(g, 1, 'rbtractor', 1300, 0); g.m2.pool.rbtractor--; assert.strictEqual(m2Count(g), 235); kill(g, [T]); run(g, 1.5);
+  const after = m2Count(g); assert.ok(after <= 234 && after >= 232, 'the riders count while they live: ' + after);
   let last = after; for (let i = 0; i < 1400 && !g.m2.won; i++) { kill(g, reb(g)); run(g, 0.5); const n = m2Count(g); assert.ok(n <= last, `never up (${last} to ${n})`); last = n; }
   assert.strictEqual(m2Count(g), 0); assert.ok(g.m2.won > 0 && !g.over);
 });
@@ -73,8 +73,8 @@ test('the push is as strong and as quick as in v3.38: 200 people, the same machi
   assert.strictEqual(g.m2.R.find(r => r.id === 1).sp, Math.min(...['rbhand', 'rbrifle', 'rbflame', 'rbtruck', 'rbtractor'].map(t => UDEF[t].speed)));
 });
 
-test('the barn: unarmed, nobody in it; damaged before the push it starts the push; a raid walks past it', () => {
-  const g = m2Game(12), B = barn(g); safe(g); assert.strictEqual(M2.people.rbbarn, 0); assert.strictEqual(UDEF.rbbarn.range, 0); assert.ok(!UDEF.rbbarn.weapon); assert.strictEqual(UDEF.rbbarn.armor, UDEF.rbpost.armor);
+test('the barn: two on its roof, who count with it (v3.41); damaged before the push it starts the push; a raid walks past it', () => {
+  const g = m2Game(12), B = barn(g); safe(g); assert.strictEqual(M2.people.rbbarn, 2); { const n = m2Count(g), j = m2Join(g), b = m2Game(12); kill(b, [barn(b)]); assert.strictEqual(m2Count(b), n - 2); assert.strictEqual(m2Join(b), j, 'not part of the push'); assert.strictEqual(reb(b).length, reb(g).length - 1, 'nobody jumps off'); } assert.strictEqual(UDEF.rbbarn.range, 0); assert.ok(!UDEF.rbbarn.weapon); assert.strictEqual(UDEF.rbbarn.armor, UDEF.rbpost.armor);
   run(g, 20); assert.ok(!g.m2.push); sim.damage(g, B, 30, 'rifle', 0); run(g, 0.5); assert.ok(g.m2.push > 0, 'the push starts at once'); const at = [B.u, B.v]; run(g, 30); assert.deepStrictEqual([B.u, B.v], at, 'nobody shoves it');
   const h = m2Game(13); h.ents = h.ents.filter(e => e.side !== 1 || e.type === 'rbbarn'); for (const t in h.m2.pool) h.m2.pool[t] = 0; const A = mine(h).filter(e => e.kind === 'u'); A.forEach((e, i) => { e.u = 1420 + i * 9; e.v = (i % 3) * 20; }); run(h, 0.1); sim.command(h, 0, A.map(e => e.id), 'target', barn(h).id);
   run(h, 60); assert.ok(h.m2.barn.st, 'foot soldiers reach it from the lane and bring it down');
@@ -82,15 +82,35 @@ test('the barn: unarmed, nobody in it; damaged before the push it starts the pus
 
 test('won only when every rebel is dead and the barn is down, in either order; the counter says Barn', () => {
   const clear = g => { for (const t in g.m2.pool) g.m2.pool[t] = 0; g.m2.q = []; for (let i = 0; i < 4; i++) { kill(g, reb(g, e => e.type !== 'rbbarn')); run(g, 1); } };
-  const g = m2Game(14); safe(g); clear(g); assert.strictEqual(m2Count(g), 0); assert.ok(!g.m2.won); assert.strictEqual(m2Left(g), 'Barn'); assert.ok(!m2Cap(g)); assert.ok(m2Barn(g) > 0);
+  const g = m2Game(14); safe(g); clear(g); assert.strictEqual(m2Count(g), 2); assert.ok(!g.m2.won); assert.strictEqual(m2Left(g), 'Barn'); assert.ok(!m2Cap(g)); assert.ok(m2Barn(g) > 0);
   kill(g, [barn(g)]); run(g, 1); assert.ok(g.m2.won > 0); assert.strictEqual(m2Left(g), 0);
   const h = m2Game(15); safe(h); kill(h, [barn(h)]); run(h, 1); assert.ok(h.m2.barn.st && !h.m2.won); assert.ok(m2Left(h) > 200); clear(h); assert.ok(h.m2.won > 0);
+});
+
+test('the two on the barn (v3.41): they shoot what comes within a watch post\'s range, can\'t be aimed at, and are gone with the barn; nobody walks into it or gets stuck at it', () => {
+  const g = m2Game(21), B = barn(g); g.ents = g.ents.filter(e => e.side !== 1 || e === B); g.m2.next = 1e9; for (const t in g.m2.pool) g.m2.pool[t] = 0; g.m2.push = 1;
+  const e = sim.spawnUnit(g, 0, 'rifle', 1630 - 300, 0); e.hp = e.maxHp = 1e6; e.cd = 1e9; sim.command(g, 0, [e.id], 'hold'); run(g, 6); assert.strictEqual(e.hp, 1e6, 'out of their reach');
+  e.u = e.holdU = 1630 - 200; if (e.po) e.po.u = e.u; if (e.po && e.po.g) e.po.g = [e.u, 0]; run(g, 8, () => { e.cd = 1e9; return false; }); const hit = 1e6 - e.hp; assert.ok(hit > 0, 'they shoot'); assert.ok(B.maxHp === 2000 && B.hp === 2000);
+  kill(g, [B]); run(g, 1); assert.ok(!reb(g).length, 'they die with it'); assert.ok(g.m2.won > 0);
+  // through it, behind it, onto it: everyone gets past, and never inside its walls
+  const h = m2Game(22), D = barn(h); h.ents = h.ents.filter(e => e.side !== 1 || e === D); h.m2.next = 1e9; for (const t in h.m2.pool) h.m2.pool[t] = 0; h.m2.push = 1; D.hp = D.maxHp = 1e9; const [du, dv, a, b] = M2.body, In = x => Math.hypot((x.u - 1630 - du) / a, (x.v - dv) / b) < 0.9; /* a crowd may press someone a step in, for one tick */
+  let bad = 0; for (const t of ['rifle', 'heavy', 'tank']) for (const [u, v, x, y] of [[1480, 0, 1692, 0], [1630, -95, 1630, 90], [1630, 95, 1640, -95], [1692, -20, 1480, -10], [1500, 60, 1680, -80]]) {
+    const e = sim.spawnUnit(h, 0, t, u, v); e.u = u; e.v = v; e.hp = e.maxHp = 1e7; sim.command(h, 0, [e.id], 'go', x, y); const there = run(h, 22, () => { if (In(e)) bad++; return Math.hypot(e.u - x, e.v - y) < 12; }); // once there it may step up to shoot the barn
+    assert.ok(there, `${t} ${[u, v, x, y]}: ${e.u | 0}, ${e.v | 0}`); e.hp = 0; e.dead = true; }
+  // a crowd ordered onto the barn itself: round it, none inside (that a big crowd jostles for its places is the same on open ground)
+  const U = []; for (let i = 0; i < 24; i++) { const x = sim.spawnUnit(h, 0, ['rifle', 'heavy', 'tank'][i % 3], 1440 + (i % 6) * 14, -70 + (i / 6 | 0) * 44); x.hp = x.maxHp = 1e7; U.push(x); }
+  sim.command(h, 0, U.map(x => x.id), 'go', 1630, 0); run(h, 20, () => { for (const x of U) if (In(x)) bad++; return false; }); assert.strictEqual(bad, 0); assert.ok(U.every(x => x.u > 1520), 'all there');
+});
+
+test('what to do now (v3.41): the three fields, the base during the push, the barn, the last rebels', () => {
+  const g = m2Game(23), T = () => sim.M2GOAL[sim.m2Goal(g)]; safe(g); assert.strictEqual(T(), 'Take the three fields'); for (const t in g.m2.pool) g.m2.pool[t] = 0; g.t = M2.push.at; run(g, 1); assert.strictEqual(T(), 'Hold your base');
+  kill(g, reb(g, e => e.m2r)); run(g, 1); kill(g, reb(g, e => e.m2r)); run(g, 1); assert.strictEqual(T(), 'Destroy the barn'); assert.ok(home(g).length === 30); kill(g, [barn(g)]); run(g, 0.5); assert.strictEqual(T(), 'Finish the last rebels'); for (let i = 0; i < 3; i++) { kill(g, reb(g)); run(g, 1); } assert.strictEqual(T(), ''); assert.ok(g.m2.won > 0);
 });
 
 test('the home guard: 30 at the barn and the drill, each to be seen; never in a raid or the push; fights near the farm, not further, and walks back', () => {
   const g = m2Game(16), H = home(g); safe(g); const n = {}; for (const e of H) n[e.type] = (n[e.type] || 0) + 1; assert.deepStrictEqual(n, { rbrifle: 14, rbflame: 4, rbhand: 12 });
   for (const a of H) for (const b of H) if (a !== b) assert.ok(Math.hypot(a.u - b.u, a.v - b.v) > 30, 'each one can be seen');
-  assert.strictEqual(H.filter(e => Math.abs(e.u - M2.barn[0]) < 110).length, 15, 'half before the barn');
+  assert.strictEqual(H.filter(e => e.m2s[1] >= 0 && e.u < M2.barn[0] - 27 && e.u > 1480).length, 15, 'half before the barn');
   run(g, 200); assert.ok(g.m2.raids >= 2); assert.ok(H.every(e => e.hp > 0 && !e.m2r && dist(e) < 30), 'home through the raids');
   // someone near the drill: they go for him; he is gone: back to their places
   g.m2.next = 1e9; const e = sim.spawnUnit(g, 0, 'rifle', 1330, 40); e.hp = e.maxHp = 1e7; e.cd = 1e9; sim.command(g, 0, [e.id], 'hold'); let far = 0; run(g, 10, () => { far = Math.max(far, ...H.map(dist)); return false; }); assert.ok(H.some(x => x.tgt === e.id || dist(x) > 30), 'they fight'); assert.ok(far <= M2.home.r + 30, 'not further than that: ' + far);
@@ -130,13 +150,18 @@ test('saved in the middle of a raid and continued: the same battle', () => {
   const n = sim.newGame('normal', { seed: 1 }); assert.ok(!n.m2 && !/"m2"/.test(sim.serialize(n)), 'a normal match knows nothing of it');
 });
 
-test('only the mission\'s buildings and units, no upgrades, no abilities', () => {
+test('only the mission\'s buildings and units, one upgrade, no abilities', () => {
   const g = m2Game(11), A = g.sides[0]; A.res.c = A.res.e = 9999;
   for (const t of ['refinery', 'factory', 'turret']) assert.ok(sim.tryBuild(g, 0, t).ok, t);
   for (const t of ['techlab', 'sigA', 'sigB']) assert.ok(!sim.tryBuild(g, 0, t).ok, t);
   for (const e of mine(g)) if (e.kind === 'b') { e.built = true; e.progress = 1; }
-  assert.deepStrictEqual(sim.UNIT_ORDER.filter(t => sim.canTrain(g, 0, t)).sort(), [...M2.train].sort());
-  assert.ok(!sim.tryUpgrade(g, 0, mine(g).find(e => e.type === 'barracks')).ok);
+  assert.deepStrictEqual(sim.UNIT_ORDER.filter(t => sim.canTrain(g, 0, t)).sort(), ['rifle', 'tank'], 'no Heavy yet (v3.41)');
+  // v3.41: one upgrade, a Barracks' Specialists, as in a normal match; every other one refused by the rules too
+  const B = mine(g).find(e => e.type === 'barracks'), up = (b, p) => sim.tryUpgrade(g, 0, b, p), no = (b, p) => { const r = up(b, p), t = b.tier; assert.ok(!r.ok && r.msg === 'Locked in this mission', `${b.type} ${p}: ${r.msg}`); assert.strictEqual(b.tier, t); assert.ok(!b.upgrading); };
+  assert.ok(!sim.tryTrain(g, 0, 'heavy').ok); for (const b of mine(g)) if (b.kind === 'b') { if (b !== B) for (const p of [undefined, 'A', 'B']) no(b, p); else no(b, 'B'); } assert.ok(!up(B).ok);
+  A.res = { c: 1000, e: 1000 }; g.m2.next = 1e9; assert.ok(up(B, 'A').ok); assert.deepStrictEqual([A.res.c, A.res.e], [850, 950]); run(g, 13.5); assert.strictEqual(B.tier, 1); assert.ok(!sim.canTrain(g, 0, 'heavy')); run(g, 1); assert.deepStrictEqual([B.tier, B.path], [2, 'A']);
+  assert.ok(sim.canTrain(g, 0, 'heavy') && sim.tryTrain(g, 0, 'heavy').ok && sim.tryTrain(g, 0, 'rifle').ok); for (const p of [undefined, 'A', 'B']) no(B, p);
+  A.res = { c: 1000, e: 1000 }; const C = sim.mkBuilding(g, 0, 'barracks', 6); C.built = true; C.progress = 1; assert.ok(!sim.m2Make(C, 'heavy') && sim.m2Make(C, 'rifle') && sim.m2Make(B, 'heavy'), 'each Barracks on its own'); no(C, 'B'); assert.ok(up(C, 'A').ok);
 });
 
 test('on the screen: cards, counter, its own save, Continue, the loss screen, the haze, an old save, the lines, the barn, the drill', { skip: !findPlaywright() && 'playwright not installed' }, async () => {
@@ -146,14 +171,19 @@ test('on the screen: cards, counter, its own save, Continue, the loss screen, th
     const cards = t => page.evaluate(t => { document.querySelector(`.tabs [data-tab=${t}]`).click(); refreshUI(true); return [...document.querySelectorAll('#cards > *')].filter(e => e.offsetParent && e.dataset.type).map(e => e.dataset.type); }, t);
     assert.deepStrictEqual((await cards('build')).sort(), ['barracks', 'factory', 'habitat', 'reactor', 'refinery', 'turret']);
     for (const t of await cards('train')) assert.ok(['rifle', 'heavy', 'tank'].includes(t), t);
-    assert.deepStrictEqual(await page.evaluate(() => [document.getElementById('vR').textContent, !!document.getElementById('rbN').offsetParent, !!document.getElementById('abil').offsetParent]), ['234', true, false]);
+    assert.deepStrictEqual(await page.evaluate(() => [document.getElementById('vR').textContent, !!document.getElementById('rbN').offsetParent, !!document.getElementById('abil').offsetParent]), ['236', true, false]);
+    // v3.41: the objective; the Heavy's locked card opens a Barracks; its panel: one path, the rest locked; the tip, twice at most, its arrow gone with the panel
+    assert.deepStrictEqual(await page.evaluate(() => { refreshUI(true); const c = document.querySelector('#cards [data-type=heavy]'), a = [$('m2o').textContent, c.classList.contains('locked'), c.querySelector('.cost').textContent]; c.click(); return [...a, sel.type, !!$('bpPick').offsetParent, [...$('bpPick').children].map(e => [e.classList.contains('m2lk'), /Locked in this mission/.test(e.textContent)]).join()]; }), ['Take the three fields', true, 'Upgrade a Barracks', 'barracks', true, 'false,true,true,true']);
+    assert.deepStrictEqual(await page.evaluate(() => { const q = k => $('bpPick').children[k].click(); q(1); const a = [bpPath]; q(0); a.push(bpPath, $('bpUp').disabled, $('bpUp').textContent); openPanel(game.sides[0].hq); a.push($('bpUp').disabled, /Next T2.*Locked in this mission/.test($('bpNext').textContent)); closePanel(); return a; }), [null, 'A', false, 'Choose · 150/50', true, true]);
+    assert.deepStrictEqual(await page.evaluate(() => { const g = game, R = g.sides[0].res, t0 = g.t, n = [], on = () => { m2Tip(); return [!$('m2t').classList.contains('hide'), !!M2V.bar]; }; R.c = 500; R.e = 100; g.t = 20; n.push(on()); R.e = 10; g.t = 31; n.push(on()); R.e = 100; n.push(on()); g.t = 45; n.push(on()); openPanel(g.ents.find(e => e.type === 'barracks')); n.push(on()); closePanel(); n.push(on()); g.t = 122; n.push(on()); closePanel(); g.t = 300; n.push(on()); const T = g.m2.tip.n; g.m2.tip = { n: 0, t: 0, b: 0 }; g.t = t0; m2Tip(); return [n.map(x => x.map(Number).join('')).join(), T]; }), ['00,00,11,01,00,00,11,01', 2]);
+    assert.deepStrictEqual(await page.evaluate(() => { showInfo('b', 'barracks'); const a = /Specialists/.test($('infoBody').textContent); showInfo('u', 'heavy'); const b = /Upgrade a Barracks/.test($('infoBody').textContent); showInfo('u', 'rbbarn'); const c = $('infoBody').textContent.includes("The rebels' command post. Two Riflemen on the roof. Destroy it, and every rebel, to win."); hideInfo(); return [a, b, c]; }), [true, true, true]);
     // leaving: saved under its own key, the normal match's save untouched; Continue
     const r = await page.evaluate(() => { for (let i = 0; i < 600; i++) update(game, TICK); const t = game.t; pauseGame(); const s = localStorage.getItem('colonyMobile.save'), k = !!localStorage.getItem(M2_SAVE); m2Start('continue'); return { s, k, same: Math.abs(game.t - t) < 0.2 && game.t > 9 && !M2V.intro, tc: game.tc.join() }; });
     assert.deepStrictEqual(r, { s: 'mine', k: true, same: true, tc: 'oath,reb' });
     // the haze is drawn (v3.40); a tap on the barn (nothing selected): its card; a battle saved by an older version is not continued: a new one, no error
     assert.deepStrictEqual(await page.evaluate(() => { HAZE.writes = 0; HAZE.F = null; render(ctx, game, 1, null, -1); drawMinimap(document.createElement('canvas').getContext('2d'), game, 300, 24); return [HAZE.writes > 0, hazeOn(game), nodeKnown(game)[game.m2.F[2].n][0]]; }), [true, true, null]);
     assert.deepStrictEqual(await page.evaluate(() => { selClear(); cam.x = 1500; clampCam(); const B = game.ents.find(e => e.type === 'rbbarn'), w = P(B.u, B.v), x = (w.x + 30 - cam.x) * V.S + V.cw / 2, y = (w.y - 40 - YB()) * V.S + V.A; ctlFieldTap(x, y); const a = [$('infoName').textContent, !$('info').classList.contains('hide')]; hideInfo(); selAll(); ctlFieldTap(x, y); const o = myUnits()[0].po; return [...a, o.o === 'target' || o.o === 'attack']; }), ['The barn', true, true]);
-    assert.deepStrictEqual(await page.evaluate(() => { const o = JSON.parse(localStorage.getItem(M2_SAVE)); delete o.m2.v; delete o.m2.barn; o.ents = o.ents.filter(e => e.type !== 'rbbarn' && !e.m2h); localStorage.setItem(M2_SAVE, JSON.stringify(o)); m2Start('continue'); return [game.t < 1, m2Count(game), game.m2.v === M2.v]; }), [true, 234, true]);
+    assert.deepStrictEqual(await page.evaluate(() => { const o = JSON.parse(localStorage.getItem(M2_SAVE)); delete o.m2.v; delete o.m2.barn; o.ents = o.ents.filter(e => e.type !== 'rbbarn' && !e.m2h); localStorage.setItem(M2_SAVE, JSON.stringify(o)); m2Start('continue'); return [game.t < 1, m2Count(game), game.m2.v === M2.v]; }), [true, 236, true]);
     // the HQ lost
     await page.evaluate(() => { game.sides[0].hq.shielded = false; for (const e of game.ents) if (e.side === 0 && e.kind === 'b' && e !== game.sides[0].hq) { e.hp = 0; e.dead = true; } damage(game, game.sides[0].hq, 1e6, 'cannon', 1); });
     await page.waitForSelector('#bM2Again', { timeout: 6000 }); assert.strictEqual(await page.textContent('#box h1'), 'The HQ is lost'); assert.ok(await page.evaluate(() => !localStorage.getItem(M2_SAVE) && localStorage.getItem('colonyMobile.save') === 'mine'));

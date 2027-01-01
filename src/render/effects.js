@@ -911,8 +911,9 @@ function zVis(e) {
 }
 function render(c, g, time, sel, selPad) {
   const low = [];
+  const round = g && g.m2 ? m2Round(g) : null; // v3.41
   if (g && V.cw && V.S) for (const e of g.ents) if (e.kind === 'u' && e.z > 0) { const z = zVis(e); if (z !== e.z) { low.push(e, e.z); e.z = z; } }
-  try { render0(c, g, time, sel, selPad); } finally { for (let i = 0; i < low.length; i += 2) low[i].z = low[i + 1]; }
+  try { render0(c, g, time, sel, selPad); } finally { for (let i = 0; i < low.length; i += 2) low[i].z = low[i + 1]; if (round) for (const [e, u, v] of round) { e.u = u; e.v = v; } }
 }
 function render0(c, g, time, sel, selPad) {
   const { cw, ch, dpr, S, A } = V;
@@ -996,7 +997,7 @@ function render0(c, g, time, sel, selPad) {
   else if (!g.range && !g.sides[myS()].direct && g.sides[myS()].stance !== 'attack') list.push({ kind: 'flag', u: rallyU(myS(), g) + 30 * dirOf(myS()), v: -20, on: true }); // spectating: the rally point
   if (g.m2) m2Bags(list, g);
   ridgeSlabs(g, list, lit); // v2.83: a Worldbreaker's ridges, slab by slab among the units
-  list.sort((a, b) => (a.v - b.v) || (a.u - b.u));
+  list.sort(g.m2 ? m2Order(g) : (a, b) => (a.v - b.v) || (a.u - b.u));
   const ride = new Map(); for (const e of list) if (e.kind === 'u' && e.lt && e.hp > 0) { const a = ride.get(e.lt); if (a) a.push(e); else ride.set(e.lt, [e]); } // v2.84: latched Leapers, drawn on their host
   for (const e of list) {
     if (e.kind === 'b') { drawBuilding(c, e, time); if (e.pus) drawPustules(c, e, time); } // v2.87: a Brood Tyrant's pustules on it
@@ -1150,7 +1151,8 @@ function render0(c, g, time, sel, selPad) {
         c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(w.x - 22, y, 44, 3.5);
         c.fillStyle = TEAM[e.side].main; c.fillRect(w.x - 22, y, 44 * e.prodT / UDEF[e.queue[0]].time, 3.5);
       }
-    } else if (e.shT > g.t || e.hp < e.maxHp || e.temp || e.shp < e.maxShp || e.ovT > g.t || e.oshT > g.t || e.bkT > g.t) {
+    } else if (e.type === 'rbbarn') continue; // v3.41: its own bar (m2Over)
+    else if (e.shT > g.t || e.hp < e.maxHp || e.temp || e.shp < e.maxShp || e.ovT > g.t || e.oshT > g.t || e.bkT > g.t) {
       const d = UDEF[e.type], w = P(e.u, e.v), y = w.y - e.z - visH(e.type) * rvScale(e) * US - (e.lt ? latchLift(g, e) : 0) - 9, bw = d.air ? 28 : Math.max(18, d.h * 0.9 + 6);
       if (e.shT > g.t) { // shield timer: a ring that empties as the shield runs out
         c.strokeStyle = TEAM[e.side].light; c.lineWidth = 1.6; c.beginPath(); c.arc(w.x - bw / 2 - 5, y + 1, 3.2, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * clamp((e.shT - g.t) / ABIL.shield.dur, 0, 1)); c.stroke();
@@ -1168,6 +1170,7 @@ function render0(c, g, time, sel, selPad) {
       bar(c, w.x, y, d.air ? 28 : Math.max(18, d.h * 0.9 + 6), e.hp / e.maxHp, 2.4, lostF(e));
     }
   }
+  if (g.m2) { m2Over(c, g, time); if (M2V.bar) m2Arrow(c, M2V.bar, time); } // v3.41
   c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); // screen space
   drawStrikeAlerts(c, g, lit, time);
 }

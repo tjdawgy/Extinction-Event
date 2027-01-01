@@ -4,17 +4,36 @@
    the quiet ending and the drill. Messages from the frame: {ga:'battle', mode:'new'|'continue'}: the battle is made ready behind the frame,
    which then fades away. The Campaign screen reads two things from localStorage: M2_SAVE (Continue) and ga-camp's m2.done (the check mark).
    Everything that only tells the story runs on real seconds (M2V), and what has been said is kept in g.m2.said, saved with the battle. */
-UNIT_TIPS.rbbarn = ['Nothing: it has no weapon', 'Everyone you have; Tanks most of all'];
+UNIT_TIPS.rbbarn = ['Infantry in the open: two Riflemen lie on its roof', 'Everyone you have; Tanks most of all'];
 UNIT_TIPS.rbpost = ['Infantry in the open', 'Tanks, a group of Marines'];
 const M2_SAVE = 'extinctionEvent.mission2';
-const M2V = { intro: 0, it: 0, hold: 1, move: 1.7, fade: 800, q: [], cur: null, cd: 0, wt: 0, ct: 0, cam: null, left: false, amb: null, pre: false };
+const M2V = { intro: 0, it: 0, hold: 1, move: 1.7, fade: 800, q: [], cur: null, cd: 0, wt: 0, ct: 0, cam: null, left: false, amb: null, pre: false, bar: null };
 const M2L = { // word for word, each once: [speaker, line, seconds]; no speaker: nothing is said
   tractor: [['Petrova', 'That\'s a tractor.', 3]],
   field: [['Soldier', 'They\'re growing tomatoes up here.', 3.2], ['Dunn', 'Any good?', 2], ['', '', 3], ['Soldier', 'Yeah.', 2.4]],
   drill: [['Soldier', 'That\'s a drill.', 2.8], ['Dunn', 'They found ice.', 3]],
   end: [['Dravec', 'Cap it.', 3]],
 };
-document.body.insertAdjacentHTML('beforeend', '<div id="m2r" class="hide" aria-live="polite"></div><button id="m2c" class="hide">Cap the drill</button><div id="m2bk" class="hide"></div>');
+document.body.insertAdjacentHTML('beforeend', '<div id="m2r" class="hide" aria-live="polite"></div><button id="m2c" class="hide">Cap the drill</button><div id="m2bk" class="hide"></div><div id="m2o" class="hide"></div><button id="m2t" class="hide">Tap your Barracks to upgrade it. Specialists unlock Heavies.</button>');
+/* ---------- v3.41: the one upgrade, and what he is to do now ---------- */
+const M2LKI = '<svg class="lk" viewBox="0 0 10 12" aria-hidden="true"><path d="M2.6 5V3.4a2.4 2.4 0 0 1 4.8 0V5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="5" width="8" height="6.4" rx="1.2" fill="currentColor"/></svg>', M2LKT = `${M2LKI}Locked in this mission`;
+const m2PickHTML = (k, Q, no) => no ? `<b>${k} · ${Q.name}</b><em>T2</em>${Q.steps[2].short}<br><em>T3</em>${Q.steps[3].short}<br>${M2LKT}` : `<b>${k} · ${Q.name}</b><em>T2</em>${Q.steps[2].short}<br><span class="m2lk"><em>T3</em>${Q.steps[3].short}<br>${M2LKT}</span>`;
+const m2SpecTxt = () => { const n = BD('lastfist', 'barracks').up[2]; return `A Barracks upgraded to T2 with the Specialists path trains Heavies (${n.c} credits, ${n.e} energy, ${n.time} s).`; };
+const m2Bars = () => game.ents.filter(e => e.kind === 'b' && e.side === myS() && e.type === 'barracks' && e.hp > 0);
+function m2ToBar(el) { // from the locked Heavy or the tip: a Barracks' panel, the camera on it if it is out of view
+  const B = m2Bars(), b = B.find(b => b.built && b.tier === 1 && !b.upgrading) || B.find(b => b.upgrading) || B[0]; if (!b) { toast('Build a Barracks first', 'bad'); if (el) shake(el); return; }
+  if (Math.abs(b.u - cam.x) * V.S > V.cw / 2 - 70) camJump(b.u); openPanel(b); refreshUI(true);
+}
+function m2Goals() { const k = M2V.intro || game.over ? 0 : m2Goal(game); setText($('m2o'), M2GOAL[k]); $('m2o').classList.toggle('hide', !k); } // the line under the top bar
+// The tip: when he can first pay for it and 30 s have passed; once more 90 s later if he still hasn't; then never again (g.m2.tip, saved). The arrow goes with his first look at a Barracks' panel
+const M2TIP = { at: 30, again: 90, show: 9 };
+function m2Tip() {
+  const g = game, T = g.m2.tip, n = BD('lastfist', 'barracks').up[2], res = g.sides[myS()].res, B = m2Bars(), b = B.find(b => b.built && b.tier === 1 && !b.upgrading), done = !b || B.some(b => b.tier > 1 || b.upgrading), mine = !!(sel && sel.type === 'barracks');
+  if (!done && g.t >= M2TIP.at && (T.n === 0 ? res.c >= n.c && res.e >= n.e : T.n === 1 && g.t - T.t >= M2TIP.again)) { T.n++; T.t = g.t; T.b = 1; }
+  if (mine || done) T.b = 0;
+  M2V.bar = T.b ? b : null; $('m2t').classList.toggle('hide', !(T.n && !done && !mine && g.t - T.t < M2TIP.show && T.b));
+}
+$('m2t').addEventListener('click', () => { if (game && game.m2 && !paused) m2ToBar(); });
 function m2Save() { // never the save of a normal match (SAVE_KEY)
   const g = game; if (!g || !g.m2) return;
   if (g.over || g.m2.cap) { m2Clr(); return; }
@@ -23,8 +42,8 @@ function m2Save() { // never the save of a normal match (SAVE_KEY)
 const m2Clr = () => { try { localStorage.removeItem(M2_SAVE); } catch (e) {} };
 function m2Done() { try { const o = JSON.parse(localStorage.getItem('ga-camp') || '{}') || {}; (o.m2 = o.m2 || {}).done = 1; localStorage.setItem('ga-camp', JSON.stringify(o)); } catch (e) {} }
 function m2Off() { // everything of the mission off the screen (menuReset)
-  document.body.classList.remove('m2', 'm2in'); for (const k of ['m2r', 'm2c', 'm2bk']) $(k).classList.add('hide');
-  Object.assign(M2V, { intro: 0, it: 0, q: [], cur: null, wt: 0, ct: 0, cam: null, left: false, pre: false }); m2Amb(0);
+  document.body.classList.remove('m2', 'm2in'); for (const k of ['m2r', 'm2c', 'm2bk', 'm2o', 'm2t']) $(k).classList.add('hide');
+  Object.assign(M2V, { intro: 0, it: 0, q: [], cur: null, wt: 0, ct: 0, cam: null, left: false, pre: false, bar: null }); m2Amb(0);
 }
 // how: 'new' (the wide view first), 'again' (at once), 'continue' (the saved battle; a new one if there is none)
 function m2Start(how) {
@@ -88,6 +107,7 @@ function m2Tick(real) {
   const live = running && !paused && !g.over; m2Amb(m.won && live ? 1 : 0);
   if (!live) return;
   if (!m.won) {
+    m2Tip();
     if (!m.said.tractor && g.ents.some(e => e.type === 'rbtractor' && e.hp > 0 && visibleTo(g, 0, e))) m2Say('tractor');
     if (!m.said.field) { const F = m.F.find(F => g.nodes[F.n].owner === 0); // the first field, when it is quiet there
       if (F && !g.ents.some(e => e.kind === 'u' && e.hp > 0 && (e.side === 1 ? Math.hypot(e.u - F.u, e.v - F.v) < 250 && visibleTo(g, 0, e) : Math.hypot(e.u - F.u, e.v - F.v) < 200 && g.t - e.lastHurt < 4))) m2Say('field'); }
@@ -95,7 +115,7 @@ function m2Tick(real) {
     m2Talk(real); return;
   }
   // the last one is dead, and the barn is down
-  if (!M2V.wt) { M2V.wt = 1e-6; M2V.q = []; M2V.cur = null; M2V.cd = 0; $('m2r').classList.add('hide'); speed = 1; $('bSpeed').textContent = '1×'; $('alerts').textContent = ''; musicTick(); }
+  if (!M2V.wt) { M2V.wt = 1e-6; M2V.bar = null; $('m2t').classList.add('hide'); M2V.q = []; M2V.cur = null; M2V.cd = 0; $('m2r').classList.add('hide'); speed = 1; $('bSpeed').textContent = '1×'; $('alerts').textContent = ''; musicTick(); }
   M2V.wt += real;
   if (M2V.wt > 4 && !m.said.end) m2Say('end');
   m2Talk(real);
@@ -133,9 +153,9 @@ function m2Amb(on) {
 // v3.39: a tap on the barn's whole body (a unit's tap area is only CT.hitPx wide) or on a watch post. Units selected: they attack it (the barn is drawn
 // even out of sight: then they attack their way to it); nothing selected: its info card.
 function m2Tap(x, y, live) {
-  const at = e => { const w = P(e.u, e.v), b = e.type === 'rbbarn' ? [46, 54] : [20, 66], X = (w.x - cam.x) * V.S + V.cw / 2, Y = (w.y - YB()) * V.S + V.A; return Math.abs(x - X) <= b[0] * V.S && y <= Y + 6 && y >= Y - b[1] * V.S; };
+  const at = e => { const w = P(e.u, e.v), b = e.type === 'rbbarn' ? [66, 92] : [20, 66], X = (w.x - cam.x) * V.S + V.cw / 2, Y = (w.y - YB()) * V.S + V.A; return Math.abs(x - X) <= b[0] * V.S && y <= Y + 6 && y >= Y - b[1] * V.S; };
   const e = game.ents.find(e => (e.type === 'rbbarn' || (!live && e.type === 'rbpost')) && e.hp > 0 && (e.type === 'rbbarn' || visibleTo(game, myS(), e)) && at(e));
   if (!e) return false;
-  if (!live) showInfo('u', e.type); else if (visibleTo(game, myS(), e)) issue('target', e.id); else issueAtk(e.u, e.v + 60);
+  if (!live) showInfo('u', e.type); else if (visibleTo(game, myS(), e)) issue('target', e.id); else issueAtk(e.u - 90, e.v);
   return true;
 }

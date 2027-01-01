@@ -562,7 +562,12 @@ html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-beh
 @media (max-height:440px){.box .scrrow{margin-top:2px}.box .scrrow .scrinf{position:static;text-align:left}}
 /* v3.36: campaign mission 2 (src/ui/mission2.js) */
 #rbN{display:none;align-items:center;gap:5px;flex:0 0 auto;font-weight:800} #rbN span{font-size:11px;color:#f0c9a4} #rbN b{font-size:15px;min-width:27px;font-variant-numeric:tabular-nums;color:#ffb47e} .m2 #rbN{display:flex}
-.m2 #abil,.m2 #ext,.m2 #od,.m2 #bpUp,.m2 #bpPick,.m2 #bpNext,.m2 #bpPips{display:none!important}
+.m2 #abil,.m2 #ext,.m2 #od{display:none!important}
+/* v3.41: what this mission locks, the objective line and the tip */
+.m2lk,#bpPick button.m2lk{color:#8a93a3} #bpPick button.m2lk{opacity:.72;border-style:dashed} #bpPick button.m2lk b{color:#aab2c0} .lk{width:8px;height:10px;margin-right:4px;vertical-align:-1px} .m2 #bpNext .m2lk{line-height:1.3}
+#m2o{position:fixed;z-index:2;top:calc(env(safe-area-inset-top,0px) + 4px + var(--hud));left:50%;transform:translateX(-50%);padding:2px 12px;border-radius:8px;background:#14100e;border:1px solid #5b4a40;color:#ffd9ae;font-size:12.5px;line-height:17px;font-weight:700;white-space:nowrap;pointer-events:none} #m2o.hide,#m2t.hide,.m2in #m2o{display:none}
+#m2t{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 32px + var(--hud));left:50%;transform:translateX(-50%);min-height:36px;padding:6px 14px;border-radius:10px;background:#efe3cf;border:2px solid #1d1813;color:#2a1c12;font-size:13px;line-height:1.25;font-weight:700;white-space:nowrap}
+.m2 .card .cost .lock{white-space:nowrap;font-size:9px;color:#c9d2e2} .m2 .card.locked{opacity:.68} .m2 #alerts{left:calc(env(safe-area-inset-left,0px) + 60px);max-width:36vw} .m2 #toasts,.m2 #alerts{top:calc(env(safe-area-inset-top,0px) + 30px + var(--hud))} .m2:has(#m2t:not(.hide)) #toasts{top:calc(env(safe-area-inset-top,0px) + 74px + var(--hud))} .m2.atk8 #aim{top:calc(env(safe-area-inset-top,0px) + 30px + var(--hud))} .m2.atk8 #alerts,.m2.atk8 #toasts{top:calc(env(safe-area-inset-top,0px) + 72px + var(--hud))}
 #hud,#panel,#lanes{transition:opacity .35s linear} .m2in #hud,.m2in #panel,.m2in #lanes,.m2in #toasts,.m2in #grps{opacity:0;pointer-events:none}
 #m2r{position:fixed;z-index:4;left:calc(env(safe-area-inset-left,0px) + 62px);bottom:calc(env(safe-area-inset-bottom,0px) + 11px + var(--pan));max-width:min(50vw,430px);padding:5px 11px;border-radius:9px;background:#14100e;border:1px solid #5b4a40;color:#f3e9dc;font-size:13px;line-height:1.3;font-weight:600;pointer-events:none}
 #m2r b{color:#ffb47e;font-weight:800;margin-right:3px} #m2r.up{transform:translateY(-46px)} #m2r.hide,#m2c.hide,#m2bk.hide{display:none}
@@ -1179,7 +1184,7 @@ MAPS.frontier = (() => {
   };
 })();
 'use strict';
-const GAME_NAME = 'Extinction Event', VERSION = '3.40'; // bump VERSION with every change
+const GAME_NAME = 'Extinction Event', VERSION = '3.41'; // bump VERSION with every change
 /* =====================================================================
    SIM — rules, economy, combat and AI. Positions live on a flat plane:
    u runs left to right along the battle lane, v is depth (back → front).
@@ -2385,7 +2390,7 @@ function trySell(g, s, b) {
 }
 
 function tryUpgrade(g, s, b, path) { // path: 'A' or 'B' when a building with a tree goes to T2
-  if (g.m2) return M2NO; // v3.36
+  if (g.m2 && (b.tier !== 1 || b.type !== 'barracks' || (path && !m2Up(b, path)))) return M2LOCK; // v3.36; v3.41: only a Barracks' Specialists path
   const d = bdOf(b), side = g.sides[s];
   if (g.over) return { ok: false, msg: 'The match is over' };
   if (g.countdown > 0) return WAIT_GO;
@@ -7864,7 +7869,7 @@ function body6h(g, dt) {
         if ((A.tgt === B.id && UDEF[A.type].melee) || (B.tgt === A.id && UDEF[B.type].melee)) continue;
         if ((a.h8 || b.h8) && (a.h8 && b.h8 || (A.side === B.side && (A.moving || B.moving)))) continue; // v3.19 (b8a): a unit on the player's Hold never gives way; friends on the move slip past it
         if (g.m2 && A.side === 1 && B.side === 1 && (A.m2v || B.m2v) && A.m2r !== B.m2r) continue; // v3.38 (mission 2): a pack on its march walks through the rebels dug in at a field without a stop
-        if (g.m2 && A.side === 1 && B.side === 1 && (!A.m2h !== !B.m2h || A.type === 'rbbarn' || B.type === 'rbbarn')) continue; // v3.39 (mission 2): raids and the push walk through the home guard and past the barn
+        if (g.m2 && (A.type === 'rbbarn' || B.type === 'rbbarn' || (A.side === 1 && B.side === 1 && !A.m2h !== !B.m2h))) continue; // v3.39 (mission 2): raids and the push walk through the home guard and past the barn; the player's units go round it by its own shape (m2Solid, v3.41)
         if (A.qm === B.id || B.qm === A.id) continue; // a Queen and her own Mites swarm through each other // a melee unit stops at its target's edge: no push between them
         let min = a.r + b.r - BODY6.allow;
         if (A.side !== B.side) { const ma = UDEF[A.type].melee ? rwD(g, A.type).range * 0.8 : 1e9, mb = UDEF[B.type].melee ? rwD(g, B.type).range * 0.8 : 1e9; min = Math.min(min, ma, mb); } // a melee unit can always close to its reach on an enemy
@@ -11430,7 +11435,7 @@ function rbShot(g, u, t, dmg, weapon, at, dir) {
 // From updateUnit, once its target (best) is settled: a Gun Truck's driving and firing (true: done for this tick), a Tractor's riders
 function rbStep(g, u, d, st, cs, best, A, foes, h8, dt, sp) {
   if (st === 'retreat') return false; // it holds its fire
-  if (d.rb === 'tractor' || d.rb === 'post') { rbRiders(g, u, foes); return false; } // v3.36: a watch post of mission 2
+  if (d.rb === 'tractor' || d.rb === 'post' || d.rb === 'barn') { rbRiders(g, u, foes); return false; } // v3.36: a watch post of mission 2; v3.41: the two on its barn
   if (d.rb !== 'truck') return false;
   const t = best || (A.best && A.best.hp > 0 ? A.best : null); // on its way past others it still shoots at them
   u.tgt = t ? t.id : 0;
@@ -11450,14 +11455,14 @@ function rbStep(g, u, d, st, cs, best, A, foes, h8, dt, sp) {
 }
 // The two on top: a Rifleman's shot each, at RBR.range, moving or not
 function rbRiders(g, u, foes) {
-  const R = UDEF.rbrifle;
+  const R = UDEF.rbrifle, d = UDEF[u.type];
   if (!u.rd) u.rd = [g.t + 0.4, g.t + 1.2];
   for (let i = 0; i < RBR.n; i++) {
     if (g.t < u.rd[i]) continue;
-    const t = acquire(g, { ...u, id: u.id, tgt: 0 }, { ...R, range: u.type === 'rbpost' ? R.range + M2.postR : RBR.range }, foes).best;
+    const t = acquire(g, { ...u, id: u.id, tgt: 0 }, { ...R, range: d.rb !== 'tractor' ? R.range + M2.postR : RBR.range }, foes).best;
     if (!t) { u.rd[i] = g.t + 0.2; continue; }
     const to = t.u >= u.u ? 1 : -1;
-    rbShot(g, u, t, R.dmg, R.weapon, [RBR.at[i][0] * u.face * to + 11, RBR.at[i][1]], to); u.rd[i] = g.t + R.cd * rand(0.9, 1.1);
+    rbShot(g, u, t, R.dmg, R.weapon, d.rb === 'barn' ? [M2.roof[i][0] * to / US, M2.roof[i][1] / US] : [RBR.at[i][0] * u.face * to + 11, RBR.at[i][1]], to); u.rd[i] = g.t + R.cd * rand(0.9, 1.1);
   }
 }
 // The blade: everyone else in a short strip ahead takes half (from fire(), after the blow on its target)
@@ -13551,12 +13556,14 @@ function rangeRead(g) { // the readout: damage dealt (HP and shields), kills (un
    won = the time the last one had died and the barn was down; cap = the time the drill was capped. */
 const M2 = {
   res: { c: 500 }, marines: 8, build: ['refinery', 'reactor', 'habitat', 'barracks', 'turret', 'factory'], train: ['rifle', 'heavy', 'tank'],
-  v: 3, // the saved battle's version: an older one is not continued (m2Start)
-  people: { rbhand: 1, rbrifle: 1, rbflame: 1, rbtruck: 2, rbtractor: 3, rbpost: 2, rbbarn: 0 },
+  v: 4, // the saved battle's version: an older one is not continued (m2Start)
+  people: { rbhand: 1, rbrifle: 1, rbflame: 1, rbtruck: 2, rbtractor: 3, rbpost: 2, rbbarn: 2 },
   pool: { rbhand: 70, rbrifle: 60, rbflame: 18, rbtruck: 13, rbtractor: 10 }, spare: 4, // 204 people: spare, the Riflemen who walk in the push since the crews of the posts stay up (v3.39); no raid takes them
-  // the home guard, not from the pool: 14 Riflemen, 12 Farmhands, 4 Bottle Throwers; half before the barn, half at the drill's foot ([u, v] the first one's place); r: how far from their place they fight
-  home: { n: { rbrifle: 14, rbflame: 4, rbhand: 12 }, at: [[1352, -94], [1556, -94]], row: 5, du: 33, dv: 31, r: 260 },
-  barn: [1624, -138],
+  // the home guard, not from the pool: 14 Riflemen, 12 Farmhands, 4 Bottle Throwers; half at the drill's foot, half before the barn's doors (at: [u, v] the first one's place, how many side by side); r: how far from their place they fight
+  home: { n: { rbrifle: 14, rbflame: 4, rbhand: 12 }, at: [[1486, 0, 4], [1352, -94, 5]], du: 33, dv: 31, r: 260 },
+  // v3.41: across the end of the road, its doors to the player. roof: the rifles of the two up there, from its middle [u, up]. body: what the player's
+  // units walk round [middle u, middle v, half its length, half its depth]
+  barn: [1630, 0], roof: [[-38, 88], [-18, 71]], body: [0, -14, 62, 50],
   max: 110, // at most about this many on the field before the push
   // a field: its garrison [Farmhands, Riflemen, Bottle Throwers], how many stand side by side, half the wall's length: 14, 20 and 25 people
   gar: { west: [6, 6, 2], centre: [8, 9, 3], east: [10, 11, 4] }, row: { west: 4, centre: 5, east: 5 }, wall: { west: 84, centre: 98, east: 104 },
@@ -13574,9 +13581,9 @@ const M2T = ['rbhand', 'rbrifle', 'rbflame', 'rbtruck', 'rbtractor'];
 UDEF.rbpost = { name: 'Watch post', desc: 'A tower of scrap with two Riflemen on top. They see and shoot further from up there.', fac: 'mission2', tier: 1, cost: { c: 60, e: 0 }, pop: 0, hp: 300, dmg: 0, cd: 1, range: 0, speed: 0, hitsAir: false, armor: 'building', time: 0, h: 52, noTrain: true, noCap: true, rb: 'post' };
 Object.assign(PLURAL, { rbpost: 'Watch posts' }); SIGHT.rbpost = 240; GROUP_OF.rbpost = 'inf'; BODY6H.rbpost = 'large'; MUZ.rbpost = [0, 40];
 
-// The barn (v3.39): the one building he must destroy; built like a watch post, unarmed, nobody in it. Ten mixed units need about 20 s
-UDEF.rbbarn = { name: 'The barn', desc: 'The rebels\' command post, a farm barn of wood and sheet metal. It has no weapon. Destroy it, and every rebel, to win.', fac: 'mission2', tier: 1, cost: { c: 300, e: 0 }, pop: 0, hp: 2000, dmg: 0, cd: 1, range: 0, speed: 0, hitsAir: false, armor: 'building', time: 0, h: 50, noTrain: true, noCap: true, rb: 'barn' };
-PLURAL.rbbarn = 'Barns'; SIGHT.rbbarn = 200; GROUP_OF.rbbarn = 'arm'; BODY6H.rbbarn = 'huge'; MUZ.rbbarn = [0, 30];
+// The barn (v3.39): the one building he must destroy; built like a watch post, unarmed, two Riflemen on its roof (v3.41: a watch post's crew in all they do, rbRiders), who die with it. Ten mixed units need about 20 s
+UDEF.rbbarn = { name: 'The barn', desc: 'The rebels\' command post. Two Riflemen on the roof. Destroy it, and every rebel, to win.', fac: 'mission2', tier: 1, cost: { c: 300, e: 0 }, pop: 0, hp: 2000, dmg: 0, cd: 1, range: 0, speed: 0, hitsAir: false, armor: 'building', time: 0, h: 50, noTrain: true, noCap: true, rb: 'barn' };
+PLURAL.rbbarn = 'Barns'; SIGHT.rbbarn = SIGHT.rbpost; GROUP_OF.rbbarn = 'arm'; BODY6H.rbbarn = 'huge'; MUZ.rbbarn = [0, 30];
 
 function m2Game(seed) {
   const g = newGame('normal', { map: 'classic', seed, factions: ['lastfist', 'lastfist'], countdown: 0 });
@@ -13587,7 +13594,7 @@ function m2Game(seed) {
   A.res.c = M2.res.c;
   const b = mkBuilding(g, 0, 'barracks', 4); b.built = true; b.progress = 1; b.hp = b.maxHp;
   for (let i = 0; i < M2.marines; i++) { const at = [400 + (i % 4) * 26, i < 4 ? -14 : 14], e = spawnUnit(g, 0, 'rifle', at[0], at[1]); ctlStay(g, e, at[0], at[1]); }
-  const m = g.m2 = { v: M2.v, pool: { ...M2.pool }, F: [], R: [], q: [], posts: [], next: M2.raid.first, raids: 0, up: 0, tf: 0, h3: 0, push: 0, won: 0, cap: 0, said: {} };
+  const m = g.m2 = { v: M2.v, pool: { ...M2.pool }, F: [], R: [], q: [], posts: [], next: M2.raid.first, raids: 0, up: 0, tf: 0, h3: 0, push: 0, won: 0, cap: 0, said: {}, tip: { n: 0, t: 0, b: 0 } };
   for (const n of g.nodes) {
     const k = id7(n), G = M2.gar[k]; if (!G) continue;
     const F = { n: n.id, k, u: n.u, v: n.v, bu: n.u - M2.bag.at, bh: M2.wall[k], n0: G[0] + G[1] + G[2], fell: 0 };
@@ -13597,7 +13604,7 @@ function m2Game(seed) {
   M2.post.forEach(([u, v], i) => { m.pool.rbrifle -= 2; const e = spawnUnit(g, 1, 'rbpost', u, v); e.u = u; e.v = v; e.face = -1; e.m2p = i; ctlHold(e, u, v); m.posts.push({ id: e.id, u, v, st: 0 }); });
   { const e = spawnUnit(g, 1, 'rbbarn', ...M2.barn); [e.u, e.v] = M2.barn; e.face = -1; ctlHold(e, e.u, e.v); m.barn = { id: e.id, u: e.u, v: e.v, st: 0 }; }
   { const H = M2.home, list = []; for (const t in H.n) for (let i = 0; i < H.n[t]; i++) list.push(t);
-    list.forEach((t, i) => { const [u, v] = H.at[i % 2], j = i >> 1, R = Math.floor(j / H.row); m2Stay(g, spawnUnit(g, 1, t, u + (j % H.row) * H.du + (R % 2) * H.du / 2, v + R * H.dv)); }); }
+    list.forEach((t, i) => { const [u, v, n] = H.at[i % 2], j = i >> 1, R = Math.floor(j / n); m2Stay(g, spawnUnit(g, 1, t, u + (j % n) * H.du + (R % 2) * H.du / 2, v + R * H.dv)); }); }
   for (const f of g.fog) f.ghosts = {};
   updateVision(g);
   return g;
@@ -13616,11 +13623,11 @@ function m2Count(g) {
   for (const q of g.rbq || []) if (q.s === 1) n += RBR.n;
   return n;
 }
-const m2Field = g => { let n = 0; for (const e of g.ents) if (e.side === 1 && e.kind === 'u' && e.hp > 0) n += m2People(e.type); return n; };
-// Those who can join the push: everyone but the home guard and the crews of the watch posts
+const m2Field = g => { let n = 0; for (const e of g.ents) if (e.side === 1 && e.kind === 'u' && e.hp > 0 && e.type !== 'rbbarn') n += m2People(e.type); return n; };
+// Those who can join the push: everyone but the home guard, the crews of the watch posts and the two on the barn
 function m2Join(g) {
   let n = m2Count(g);
-  for (const e of g.ents) if (e.side === 1 && e.kind === 'u' && e.hp > 0 && (e.m2h || e.type === 'rbpost')) n -= m2People(e.type);
+  for (const e of g.ents) if (e.side === 1 && e.kind === 'u' && e.hp > 0 && (e.m2h || e.type === 'rbpost' || e.type === 'rbbarn')) n -= m2People(e.type);
   for (const q of g.rbq || []) if (q.h) n -= RBR.n;
   return n;
 }
@@ -13673,7 +13680,9 @@ function m2Wave(g, id, list, deep) {
 }
 
 // The mission's rules for the player's side
-const m2Make = (b, type) => M2.train.includes(type) && b.kind === 'b' && b.type === UDEF[type].from && b.built && b.hp > 0; // Heavies from any Barracks: there are no upgrades here
+// v3.41: one upgrade, a normal match's: a Barracks to T2 by the Specialists path, which unlocks its Heavies. Every other one is shown, and refused (tryUpgrade)
+const M2LOCK = { ok: false, msg: 'Locked in this mission' }, m2Up = (b, path) => b.type === 'barracks' && b.tier === 1 && path === 'A';
+const m2Make = (b, type) => M2.train.includes(type) && b.kind === 'b' && b.type === UDEF[type].from && b.built && b.hp > 0 && (type !== 'heavy' || (b.tier >= 2 && b.path === 'A'));
 const M2NO = { ok: false, msg: 'Not in this battle' };
 // Behind the sandbags of any field, hit by a gun
 function m2Cover(g, e, weapon) {
@@ -13706,11 +13715,39 @@ function m2March(g, us, R) {
   for (const e of us) { e.m2v = undefined; e.m2w = 1; const T = m2Prey(g, e); if (T) m2Go(e, T.u, Math.abs(T.u - e.u) > 170 ? clamp(e.v, -LANE_V, LANE_V) : T.v); }
 }
 const m2Barn = g => { const e = g.m2.barn.st ? null : ctlEnt(g, g.m2.barn.id); return e ? e.hp : 0; };
-const m2Left = g => m2Count(g) || (g.m2.barn.st ? 0 : 'Barn'); // the counter: what is left to do
+const m2Left = g => { const n = m2Count(g); return !g.m2.barn.st && n <= M2.people.rbbarn ? 'Barn' : n; }; // the counter: what is left to do; the barn and its two: 'Barn'
+// What he is to do now, the line under the top bar; 3: the barn is marked (m2Over). The push is over once no more than two who came with it are left
+const M2GOAL = ['', 'Take the three fields', 'Hold your base', 'Destroy the barn', 'Finish the last rebels'];
+const m2Goal = g => { const m = g.m2; return m.won ? 0 : !m.push ? 1 : m2Join(g) > 2 ? 2 : m.barn.st ? 4 : 3; };
+// The barn stands in the way of the player's units: who walks into it goes round it, the shorter way, and a spot inside it is moved to its edge (the
+// rebels come out of it). Reckoned with the barn as a circle of 1 round (0, 0)
+function m2Solid(g) {
+  const B = g.m2.barn, [du, dv, a, b] = M2.body, cu = B.u + du, cv = B.v + dv, dt = TICK;
+  for (const e of g.ents) {
+    if (e.side !== 0 || e.kind !== 'u' || e.hp <= 0 || UDEF[e.type].air || Math.abs(e.u - cu) > a * 1.2) continue;
+    const on = e.m2n && g.t - e.m2n[3] < dt * 1.5; if (on) { e.u = e.m2n[4]; e.v = e.m2n[5]; } // on its way round: from where it stood, not from where it pushed against the wall
+    let x = (e.u - cu) / a, y = (e.v - cv) / b; const k = Math.hypot(x, y); if (k >= 1.2) continue;
+    const p = e.po, go = p && p.o === 'go', at = p && p.o === 'attack' && p.au != null, f = p && p.o === 'target' && e.moving ? ctlEnt(g, p.id) : null;
+    let T = go ? [p.u, p.v] : at ? [p.au, p.av] : f && f.hp > 0 && f.id !== B.id ? [f.u, f.v] : null;
+    if (T && (go || at)) { const X = (T[0] - cu) / a, Y = (T[1] - cv) / b, q = Math.hypot(X, Y); if (q < 1.05) { T = q < 0.05 ? [cu - a * 1.06, cv] : [cu + X / q * a * 1.06, cv + Y / q * b * 1.06]; if (go) [p.u, p.v] = T; else [p.au, p.av] = T; } }
+    if (k < 1) { if (k < 0.01) { x = -1; y = 0; } else { x /= k; y /= k; } }
+    if (T && e.moving) {
+      const X = (T[0] - cu) / a, Y = (T[1] - cv) / b, dx = X - x, dy = Y - y, L2 = dx * dx + dy * dy, t = L2 ? clamp(-(x * dx + y * dy) / L2, 0, 1) : 0;
+      if (Math.hypot(x + dx * t, y + dy * t) < 0.97) { // the barn is in between: along its wall
+        const w = x * Y - y * X, d = Math.abs(w) < 0.05 && x * X + y * Y < 0 ? (e.id % 2 ? 1 : -1) : Math.sign(w) || 1, r = UDEF[e.type].speed * dt / Math.hypot(y * a, x * b * 2), R = Math.hypot(x, y);
+        // no way past the friends who stand there: 2 s on one spot, and this is its place
+        if (!e.m2n || Math.hypot(e.u - e.m2n[1], e.v - e.m2n[2]) > 14 || g.t - e.m2n[3] > 1) e.m2n = [g.t, e.u, e.v, g.t, e.u, e.v]; else if (g.t - e.m2n[0] > 2 && (go || at)) { if (go) { p.u = e.u; p.v = e.v; } else { p.au = e.u; p.av = e.v; } e.m2n = undefined; continue; }
+        e.m2n[3] = g.t;
+        const nx = x - d * y * r, ny = y + d * x * r, n = Math.hypot(nx, ny); x = nx / n * R; y = ny / n * R; e.m2n[4] = cu + x * a; e.m2n[5] = cv + y * b;
+      }
+    }
+    e.u = cu + x * a; e.v = cv + y * b;
+  }
+}
 function m2Step(g) {
   const m = g.m2; if (m.won) return;
   for (const p of m.posts) { if (p.st) continue; const e = ctlEnt(g, p.id); if (!e || e.hp <= 0) { p.st = 1; continue; } e.u = p.u; e.v = p.v; e.moving = false; }
-  const B = m.barn, Be = B.st ? null : ctlEnt(g, B.id); if (!B.st) { if (!Be || Be.hp <= 0) { B.st = 1; B.t = g.t; } else { Be.u = B.u; Be.v = B.v; Be.moving = false; } }
+  const B = m.barn, Be = B.st ? null : ctlEnt(g, B.id); if (!B.st) { if (!Be || Be.hp <= 0) { B.st = 1; B.t = g.t; } else { Be.u = B.u; Be.v = B.v; Be.moving = false; m2Solid(g); } }
   m.k = (m.k | 0) + 1; if (m.k % 20 !== 1) return; // three times a second
   const reb = g.ents.filter(e => e.side === 1 && e.kind === 'u' && e.hp > 0), us = reb.filter(e => e.type !== 'rbpost' && e.type !== 'rbbarn' && !e.m2h), left = m2Count(g);
   m.left = left;
@@ -20551,13 +20588,14 @@ function m2FarmArt(c) { // in world units (x = u, y = v * DY)
   c.fillStyle = '#547b3a'; for (let i = 0; i < 26; i++) { const x = X0 + 60 + R() * (X1 - X0 - 60), y = (R() * 2 - 1) * 78; if (Math.abs(y) < 62 && R() < 0.6) continue; marsPatch(c, x, clamp(y, -86, 104), 30 + R() * 60, 4 + R() * 7, R); c.fill(); }
   // the lane through it: trampled and pale, so every unit stands out; the road on to the houses
   c.fillStyle = '#a3ab6c'; c.beginPath(); c.moveTo(X0 + 4, 0); for (let x = X0 + 20; x <= X1; x += 30) c.lineTo(x, -Math.min(50, 14 + (x - X0) * 0.5) - R() * 3); for (let x = X1; x >= X0 + 20; x -= 30) c.lineTo(x, Math.min(50, 14 + (x - X0) * 0.5) + R() * 3); c.closePath(); c.fill();
-  const line = (off, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = M2A.u0; x <= X1; x += 20) { const y = 4 * Math.sin(x * 0.004) + 2 * Math.sin(x * 0.013 + 1) + off; x > M2A.u0 ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
+  const line = (off, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = M2A.u0; x <= M2.barn[0]; x += 20) { const y = 4 * Math.sin(x * 0.004) + 2 * Math.sin(x * 0.013 + 1) + off; x > M2A.u0 ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
+  c.fillStyle = '#d3b488'; c.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 22 * 2 * Math.PI, k = 0.9 + 0.2 * R(); c.lineTo(M2.barn[0] - 46 + Math.cos(a) * 62 * k, 3 + Math.sin(a) * 20 * k); } c.closePath(); c.fill(); // v3.41: the yard before the barn's doors, where the road ends
   line(0, 19, '#dcb892'); line(-4, 1.6, MARS.rut); line(4, 1.6, MARS.rut);
   // rows of plants, far and near
   for (const y of [-112, -104, -60, 58, 66, 78, 88, 104, 112]) {
     const s = 3.2 + (y + 120) / 240 * 2.4; c.fillStyle = '#6b4a2c';
     for (let x = X0 + 40; x < X1; x += 300) { const a = Math.max(x, X0 + 44 + Math.abs(y) * 1.1), b = Math.min(x + 268, X1); if (b > a + 20) { c.fillStyle = '#6b4a2c'; c.fillRect(a, y - 1, b - a, 2.6); c.fillStyle = '#2f3a40'; c.fillRect(a, y + 1.9, b - a, 1.1); c.fillStyle = '#9fc4d2'; for (let x = a + 5; x < b; x += 15) c.fillRect(x, y + 2.8, 1.1, 1.6); } } // the thin drip pipe along the row
-    for (let x = X0 + 48 + Math.abs(y) * 1.1; x < X1; x += s * 2.5) { if ((x - X0 - 40) % 300 > 264 || (y < -50 && x > 1352 && x < 1524)) continue; m2Tuft(c, x, y + 1, s, R() < 0.5 ? '#3f6a31' : '#4b7a38'); if (y > 0 && R() < 0.3) { c.fillStyle = '#e0452b'; c.fillRect(x - 1, y - s * 0.9, 2, 2); } }
+    for (let x = X0 + 48 + Math.abs(y) * 1.1; x < X1; x += s * 2.5) { if ((x - X0 - 40) % 300 > 264 || (y < -50 && x > 1352 && x < 1524) || (y < -50 && x > 1560 && x < 1712)) continue; m2Tuft(c, x, y + 1, s, R() < 0.5 ? '#3f6a31' : '#4b7a38'); if (y > 0 && R() < 0.3) { c.fillStyle = '#e0452b'; c.fillRect(x - 1, y - s * 0.9, 2, 2); } }
   }
   // the houses and trees, behind the lane, to the right
   for (const [x, y, w, h, a, b] of [[1292, -80, 40, 18, '#e9e3d6', '#b9b2a4'], [1338, -83, 32, 15, '#a9adab', '#80847f'], [1736, -90, 52, 23, '#efe9dc', '#bfb8a9'], [1812, -95, 40, 18, '#e4ddcf', '#b3ac9d'], [1880, -88, 50, 22, '#a4a8a6', '#7c807c'], [1960, -92, 44, 20, '#e9e3d6', '#b9b2a4'], [1770, -70, 40, 21, '#a9adab', '#80847f']]) m2House(c, x, y, w, h, a, b, '#cfc8b8');
@@ -20663,7 +20701,7 @@ function m2Bags(list, g) {
   const B = g.m2.barn; if (B.st) list.push({ kind: 'm2', u: B.u, v: B.v, f: m2BarnFall, k: clamp((g.t - B.t) / 1.1, 0, 1) });
   for (const [u, v, n] of M2HB) for (let i = 0; i < n; i++) list.push({ kind: 'm2', u, v: v + i * 13, f: m2Bag, i }); for (const [u, v] of M2HC) list.push({ kind: 'm2', u, v, f: m2Crate });
 }
-const M2HB = [[1334, -104, 4], [1534, -100, 4], [1534, -20, 2]], M2HC = [[1338, -36], [1346, -26], [1474, -100], [1690, -100], [1538, -62]]; // the home guard's sandbags [u, v, how many] and crates: scenery
+const M2HB = [[1334, -104, 4], [1462, 24, 3], [1462, 72, 3]], M2HC = [[1338, -36], [1346, -26], [1474, -100], [1724, -44], [1458, 64]]; // the home guard's sandbags [u, v, how many] and crates: scenery
 function m2Crate(c, e) { const { x, y } = P(e.u, e.v); c.fillStyle = MARS.shadow; c.fillRect(x - 7, y - 1, 17, 2.6); rbFill(c, [[x - 6, y], [x + 6, y], [x + 6, y - 9.6], [x - 6, y - 9.6]], '#a87a4a', 0.8); c.strokeStyle = '#7d5834'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - 5, y - 1.4); c.lineTo(x + 5, y - 8.4); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y - 5); c.stroke(); }
 function m2Bag(c, e) {
   const w = P(e.u, e.v), o = e.i % 2 ? 2.4 : -1; c.fillStyle = 'rgba(40,14,8,0.5)'; c.fillRect(w.x - 12 + o, w.y - 1, 32, 3.4);
@@ -20684,45 +20722,69 @@ function m2OldPost(c, e) { // destroyed: a heap of its timber
   for (const [a, x, y, l, col] of [[0.3, -8, -3, 24, '#a87a4a'], [-0.5, 4, -4, 22, '#7d5834'], [0.05, -2, -7, 26, '#a87a4a'], [-0.15, 2, -2, 30, '#8a6a48'], [0.8, 8, -6, 14, '#9fa39d']]) { c.save(); c.translate(x, y); c.rotate(a); rbFill(c, [[-l / 2, -1.5], [l / 2, -1.5], [l / 2, 1.5], [-l / 2, 1.5]], col, 0.8); c.restore(); }
   c.restore();
 }
-// The barn (v3.39): drawn in world units, unmirrored; (0, 0) the middle of its foot. D: 0 whole, 1 battered, 2 about to fall
+// The barn (v3.39, v3.41 bigger, across the end of the road, turned so that its doors look down it). Drawn in world units, unmirrored; (0, 0) the middle of
+// its foot and the sill of its doors. Its front runs from the near corner (x 10) back to the left, its long side back to the right: both are drawn straight
+// and then sheared (M2BN.f, M2BN.s). D: 0 whole, 1 battered, 2 about to fall
+const M2BN = { k: 1.3, f: 0.28, s: -0.22, y: 8.7, men: [[-15, -68.4], [-2.4, -57.4]] }; // men: where the two on the roof lie, in the barn's own units
 const m2BarnStep = e => e.hp > e.maxHp * 0.66 ? 0 : e.hp > e.maxHp * 0.33 ? 1 : 2;
-function m2BarnArt(c, D) {
+// Where the barn meets the ground, seen from the front: [x, y] of its left, near and right corner, in world units
+const m2BarnFoot = (() => { const q = (x, k, d) => [x * M2BN.k, (d + k * (x - 10) + M2BN.y) * M2BN.k]; return [q(-52, M2BN.f, 0), q(10, 0, 0), q(53, M2BN.s, -5)]; })();
+// Does whoever stands at (x, y) from its foot stand before its walls? If not, the barn hides them: they come out of its doors, or round it
+const m2Before = (x, y) => { const [a, b, c] = m2BarnFoot, q = x < b[0] ? a : c; return y > b[1] + (q[1] - b[1]) * clamp((x - b[0]) / (q[0] - b[0]), 0, 1.4); };
+function m2Prone(c, x, y, L, r) { // a Rifleman on his belly on the roof, his rifle over its edge; (x, y) his chest at the edge, r the kick
+  c.save(); c.translate(x, y); c.scale(-1.15, 1.15); c.save(); c.rotate(0.3);
+  rbLimb(c, [[-7, -1], [-12.4, -3.4], [-18.4, -2.2]], 2.3, shadeRb(L.legs)); rbLimb(c, [[-7, -0.6], [-13, 0.4], [-19, 1]], 2.5, L.legs); rbFill(c, [[-21.6, -0.6], [-18.6, -0.8], [-18.4, 2.2], [-21.4, 2.4]], RBC.boot, 0.5); rbFill(c, [[-21, -3.8], [-18, -3.6], [-18, -1], [-20.8, -1]], RBC.boot, 0.5);
+  rbFill(c, [[-8.6, -2.6], [-1, -4.6], [2, -3.2], [1.6, 0.6], [-8.4, 1.4]], L.top, 0.8); rbFill(c, [[-4.8, -3.8], [-2.8, -4.3], [-2.4, 0.8], [-4.4, 1]], RBRUST, 0.5); c.restore();
+  c.translate(1.6 - r, -2.4); rbArm(c, L, [[-1, 1], [3.4, 3.4], [7, 1]], 0); rbGun(c, 1, 0.6, 1.05); rbArm(c, L, [[-2.4, 1], [-0.4, 4.2], [3, 1.8]]); rbHead(c, L, 0.6, -0.4); c.restore();
+}
+function m2BarnArt(c, D, men = 0) {
   const W = '#9b6a44', WD = '#7b5234', T = '#98a19f', TD = '#727b7a', R = '#a9713f', hole = '#231a15', lw = 0.9;
   const planks = (x0, x1, y0, y1, n, col) => { c.strokeStyle = col; c.lineWidth = 0.8; c.beginPath(); for (let i = 1; i < n; i++) { const x = x0 + (x1 - x0) * i / n; c.moveTo(x, y0); c.lineTo(x, y1); } c.stroke(); };
-  // the long side to the right and its roof
-  rbFill(c, [[10, 0], [53, -5], [53, -35], [10, -32]], WD, lw); c.strokeStyle = '#5f3f28'; c.lineWidth = 0.8; c.beginPath(); for (let i = 1; i < 8; i++) { const x = 10 + i * 5.4; c.moveTo(x, -i * 0.62); c.lineTo(x, -32 - i * 0.37); } c.stroke();
-  rbFill(c, [[17, -3], [30, -4.4], [30, -22], [17, -21]], T, 0.8); rbFill(c, [[35, -12], [47, -13], [47, -26], [35, -25]], R, 0.8); // sheet metal over the gaps
-  rbFill(c, [[6, -49], [13, -31], [56, -34.4], [50, -52]], T, lw); rbFill(c, [[-21, -65], [6, -49], [50, -52], [25, -67]], '#b3bab6', lw); // the roof: two slopes of tin
-  rbFill(c, [[22, -50], [34, -50.8], [39, -33], [27, -32]], R, 0.7); rbFill(c, [[0, -61], [12, -62.4], [25, -53.6], [13, -52.4]], '#8a5a33', 0.7); c.strokeStyle = TD; c.lineWidth = 0.7; c.beginPath(); for (let i = 1; i < 7; i++) { c.moveTo(6 + i * 6.3, -49 - i * 0.4); c.lineTo(13 + i * 6.1, -31 - i * 0.5); } c.stroke();
-  // the front: a gambrel gable of planks
-  rbFill(c, [[-52, 0], [10, 0], [10, -32], [6, -49], [-21, -65], [-48, -49], [-52, -32]], W, 1.1); planks(-52, 10, -1, -32, 13, WD); c.strokeStyle = WD; c.beginPath(); for (let i = -3; i <= 3; i++) { const x = -21 + i * 7.6; c.moveTo(x, -33); c.lineTo(x, -62 + Math.abs(i) * 4.4); } c.stroke();
-  rbFill(c, [[-55, -31], [-50, -50], [-21, -68], [8, -50], [13, -31], [9.6, -31], [5.4, -48], [-21, -64], [-47.4, -48], [-51.6, -31]], '#8d9592', 0.9); // the edge of the roof
-  rbFill(c, [[-50, -2], [-41, -2], [-41, -16], [-50, -15]], T, 0.8); rbFill(c, [[1, -14], [9, -14.6], [9, -28], [1, -27]], R, 0.8);
-  // the wide doorway: dark, hay and a workbench inside, both doors standing open
-  rbFill(c, [[-38, 0], [-4, 0], [-4, -29], [-38, -29]], hole, 1); rbFill(c, [[-20, 0], [-5, 0], [-5, -9], [-9, -13], [-17, -11.4]], RBC.strawD, 0.7); rbWheel(c, -29, -7, 6.6, '#a89a7c', 0, 9); c.fillStyle = '#4b3a2e'; c.fillRect(-37, -20, 32, 1.6);
-  const door = (x, d) => { rbFill(c, [[x, 0], [x + 12 * d, 4], [x + 12 * d, -25], [x, -29]], '#b07a4c', 0.9); c.strokeStyle = RBC.cream; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 1.4 * d, -1); c.lineTo(x + 10.8 * d, -23.6); c.moveTo(x + 1.4 * d, -27); c.lineTo(x + 10.8 * d, 2); c.stroke(); };
-  door(-38, -1); if (D < 2) door(-4, 1); else { rbFill(c, [[-2, 6], [20, 8], [24, 4], [2, 2]], '#b07a4c', 0.9); }
-  // the rust hand over the door
-  rbFill(c, [[-30.5, -32], [-11.5, -32], [-11.5, -50.5], [-30.5, -50.5]], RBC.cream, 0.9); rbMark(c, -22, -33.8, 14.4);
-  if (D) { // step 1: holes shot through it, planks gone
-    for (const P0 of [[[22, -58], [33, -60], [38, -54], [28, -52.6]], [[-49, -20], [-41, -22], [-42.4, -29], [-48, -30]], [[40, -16], [50, -18], [48, -28], [42, -27]], [[3, -3], [8, -4], [8, -11], [4, -12]]]) rbFill(c, P0, hole, 0.8);
-    c.strokeStyle = RBC.wood; c.lineWidth = 1.6; c.beginPath(); c.moveTo(25, -53.4); c.lineTo(31, -59.4); c.moveTo(-46, -20.6); c.lineTo(-44.4, -29); c.moveTo(45, -17); c.lineTo(45.4, -27); c.stroke();
-    rbFill(c, [[-56, 3], [-44, 5], [-43, 3], [-55, 1]], WD, 0.7); rbFill(c, [[30, 1], [44, -1], [45, 1], [31, 3]], T, 0.7);
-  }
+  const turn = (k, f) => { c.save(); c.transform(1, k, 0, 1, 0, -10 * k); f(); c.restore(); }; // a wall that runs back from the near corner
+  c.save(); c.scale(M2BN.k, M2BN.k); c.translate(0, M2BN.y);
+  c.fillStyle = 'rgba(30,20,10,0.42)'; poly(c, [[-54, -16], [10, 2.6], [70, -14], [60, -24]]); c.fill();
+  turn(M2BN.s, () => { // the long side to the right
+    rbFill(c, [[10, 0], [53, -5], [53, -35], [10, -32]], WD, lw); c.strokeStyle = '#5f3f28'; c.lineWidth = 0.8; c.beginPath(); for (let i = 1; i < 8; i++) { const x = 10 + i * 5.4; c.moveTo(x, -i * 0.62); c.lineTo(x, -32 - i * 0.37); } c.stroke();
+    rbFill(c, [[17, -3], [30, -4.4], [30, -22], [17, -21]], T, 0.8); rbFill(c, [[35, -12], [47, -13], [47, -26], [35, -25]], R, 0.8); // sheet metal over the gaps
+  });
+  // the roof: two slopes of tin; its lines run back with the long side: a from the front's edge (0 the eave, 1 the knuckle, 2 the ridge), b to the back
+  const E = [[13, -30.2], [6, -50.1], [-21, -73.7]], roof = (a, b) => { const i = Math.min(1, Math.floor(a)), f = a - i; return [E[i][0] + (E[i + 1][0] - E[i][0]) * f + 43 * b, E[i][1] + (E[i + 1][1] - E[i][1]) * f - 14.5 * b]; }, sheet = (l, col, w = 0.7) => rbFill(c, l.map(([a, b]) => roof(a, b)), col, w);
+  sheet([[0, 0], [1, 0], [1, 1], [0, 1]], T, lw); sheet([[1, 0], [2, 0], [2, 1], [1, 1]], '#b3bab6', lw);
+  sheet([[0.08, 0.3], [0.95, 0.36], [0.95, 0.66], [0.08, 0.6]], R); sheet([[1.16, 0.56], [1.8, 0.56], [1.8, 0.86], [1.16, 0.86]], '#8a5a33');
+  c.strokeStyle = TD; c.lineWidth = 0.7; c.beginPath(); for (let i = 1; i < 7; i++) for (const [a, b] of [[0, 1], [1, 2]]) { c.moveTo(...roof(a, i / 7)); c.lineTo(...roof(b, i / 7)); } c.stroke();
+  turn(M2BN.f, () => { // the front: a gambrel gable of planks
+    rbFill(c, [[-52, 0], [10, 0], [10, -32], [6, -49], [-21, -65], [-48, -49], [-52, -32]], W, 1.1); planks(-52, 10, -1, -32, 13, WD); c.strokeStyle = WD; c.beginPath(); for (let i = -3; i <= 3; i++) { const x = -21 + i * 7.6; c.moveTo(x, -33); c.lineTo(x, -62 + Math.abs(i) * 4.4); } c.stroke();
+    rbFill(c, [[-55, -31], [-50, -50], [-21, -68], [8, -50], [13, -31], [9.6, -31], [5.4, -48], [-21, -64], [-47.4, -48], [-51.6, -31]], '#8d9592', 0.9); // the edge of the roof
+    rbFill(c, [[-50, -2], [-43, -2], [-43, -16], [-50, -15]], T, 0.8); rbFill(c, [[1, -14], [9, -14.6], [9, -28], [1, -27]], R, 0.8);
+    // the wide doorway: dark, hay and a workbench inside, both doors standing open
+    rbFill(c, [[-38, 0], [-4, 0], [-4, -30], [-38, -30]], hole, 1); rbFill(c, [[-20, 0], [-5, 0], [-5, -9], [-9, -13], [-17, -11.4]], RBC.strawD, 0.7); c.fillStyle = '#4b3a2e'; c.fillRect(-37, -20, 32, 1.6);
+    const door = (x, d, k) => { rbFill(c, [[x, 0], [x + 12 * d, k], [x + 12 * d, k - 28], [x, -30]], '#b07a4c', 0.9); c.strokeStyle = RBC.cream; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 1.4 * d, -1.4 + k * 0.1); c.lineTo(x + 10.8 * d, k - 26); c.moveTo(x + 1.4 * d, -28); c.lineTo(x + 10.8 * d, k - 2); c.stroke(); };
+    door(-38, -1, 7); if (D < 2) door(-4, 1, 3.4); else { rbFill(c, [[-2, 6], [20, 8], [24, 4], [2, 2]], '#b07a4c', 0.9); }
+    // the rust hand over the door
+    rbFill(c, [[-30.5, -33], [-11.5, -33], [-11.5, -51.5], [-30.5, -51.5]], RBC.cream, 0.9); rbMark(c, -22, -34.8, 14.4);
+    if (D) { // step 1: holes shot through it, planks gone
+      for (const P0 of [[[-49, -20], [-42, -22], [-43, -29], [-48, -30]], [[3, -3], [8, -4], [8, -11], [4, -12]], [[-8, -52], [-1, -50], [-3, -44], [-9, -45]]]) rbFill(c, P0, hole, 0.8);
+      c.strokeStyle = RBC.wood; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-46, -20.6); c.lineTo(-44.4, -29); c.moveTo(-6, -51); c.lineTo(-4, -44.4); c.stroke(); rbFill(c, [[-56, 3], [-44, 5], [-43, 3], [-55, 1]], WD, 0.7);
+    }
+    if (D > 1) { c.fillStyle = '#3a2a20'; poly(c, [[-37, -31], [-31.4, -33], [-32, -45], [-36, -50], [-40, -40]]); c.fill(); poly(c, [[-10, -32], [-3, -32], [0, -44], [-6, -50], [-10.6, -42]]); c.fill(); }
+  });
+  if (D) { sheet([[1.3, 0.2], [1.62, 0.16], [1.7, 0.4], [1.24, 0.44]], hole, 0.8); c.strokeStyle = RBC.wood; c.lineWidth = 1.6; c.beginPath(); c.moveTo(...roof(1.24, 0.34)); c.lineTo(...roof(1.68, 0.26)); c.stroke(); turn(M2BN.s, () => { rbFill(c, [[40, -16], [50, -18], [48, -28], [42, -27]], hole, 0.8); rbFill(c, [[30, 1], [44, -1], [45, 1], [31, 3]], T, 0.7); }); }
   if (D > 1) { // step 2: the roof broken in, the corner down, scorched
-    rbFill(c, [[6, -49], [-4, -56], [4, -62], [10, -55], [18, -64], [26, -56], [34, -61], [42, -52], [46, -44], [40, -36], [33, -41], [26, -33], [18, -40], [12, -33]], hole, 1);
-    c.strokeStyle = RBC.wood; c.lineWidth = 2; c.beginPath(); c.moveTo(4, -54); c.lineTo(20, -36); c.moveTo(16, -58); c.lineTo(30, -37); c.moveTo(29, -58); c.lineTo(40, -40); c.moveTo(0, -57); c.lineTo(44, -46); c.stroke();
-    rbFill(c, [[36, -6.6], [53, -5], [55, -20], [46, -30], [40, -18]], hole, 0.9); rbFill(c, [[38, 0], [58, 2], [60, -2], [41, -5]], WD, 0.8); c.fillStyle = '#3a2a20'; poly(c, [[-37, -30], [-31.4, -32], [-32, -44], [-36, -50], [-40, -40]]); c.fill(); poly(c, [[-10, -31], [-3, -31], [0, -44], [-6, -50], [-10.6, -42]]); c.fill();
+    sheet([[0.2, 0.3], [0.5, 0.42], [1, 0.34], [1.5, 0.5], [1.8, 0.48], [1.7, 0.7], [1.88, 0.86], [1.3, 0.92], [0.9, 0.84], [0.5, 0.9], [0.3, 0.7]], hole, 1);
+    c.strokeStyle = RBC.wood; c.lineWidth = 2; c.beginPath(); for (const [a, b] of [[[0.3, 0.42], [1.7, 0.56]], [[0.3, 0.64], [1.8, 0.78]], [[1, 0.36], [1, 0.9]]]) { c.moveTo(...roof(...a)); c.lineTo(...roof(...b)); } c.stroke();
+    turn(M2BN.s, () => { rbFill(c, [[36, -3.6], [53, -5], [54, -20], [46, -30], [40, -18]], hole, 0.9); rbFill(c, [[38, 0], [58, 2], [60, -2], [41, -5]], WD, 0.8); });
   }
-  // tractor parts outside
-  rbWheel(c, 27, -6, 8.4, '#d0ad68', 0.3, 11); rbFill(c, [[38, 4], [52, 4], [52, -5], [47, -7], [38, -6]], '#c75a40', 0.8); c.fillStyle = RBC.line; for (let i = 0; i < 4; i++) c.fillRect(40 + i * 2.2, -4, 1, 6); rbFill(c, [[-60, 3], [-50, 4], [-48, -3], [-52, 0], [-58, -1]], RBC.steel, 0.8);
+  if (men) M2BN.men.forEach(([x, y], i) => m2Prone(c, x, y, { ...RBL.rbrifle[i ? 0 : 1], coat: 0 }, 0)); // v3.41: its defence
+  turn(M2BN.s, () => { rbWheel(c, 27, -4, 8.4, '#d0ad68', 0.3, 11); rbFill(c, [[38, 4], [52, 4], [52, -5], [47, -7], [38, -6]], '#c75a40', 0.8); c.fillStyle = RBC.line; for (let i = 0; i < 4; i++) c.fillRect(40 + i * 2.2, -4, 1, 6); }); // tractor parts outside
+  c.restore();
 }
-DRAW_U.rbbarn = (c, T, u) => { c.save(); c.scale(-1 / US, 1 / US); m2BarnArt(c, u.rbD || 0); c.restore(); };
-RBL.rbbarn = [{}]; RB_BOX.rbbarn = [-52, -56, 104, 66]; RB_STEP.rbbarn = [8, 1]; UVIS.rbbarn = { h: 53, w: 44 };
+DRAW_U.rbbarn = (c, T, u) => { c.save(); c.scale(-1 / US, 1 / US); m2BarnArt(c, u.rbD || 0, 1); c.restore(); };
+RBL.rbbarn = [{}]; RB_BOX.rbbarn = [-74, -86, 142, 106]; RB_STEP.rbbarn = [8, 1]; UVIS.rbbarn = { h: 70, w: 30 };
 function m2BarnFall(c, e) { // it goes down within a second; the heap stays
-  const w = P(e.u, e.v), k = e.k; c.fillStyle = MARS.shadow; c.beginPath(); c.ellipse(w.x, w.y, 60, 9, 0, 0, 7); c.fill(); c.save(); c.translate(w.x, w.y);
+  const w = P(e.u, e.v), k = e.k; c.fillStyle = MARS.shadow; c.beginPath(); c.ellipse(w.x, w.y, 78, 12, 0, 0, 7); c.fill(); c.save(); c.translate(w.x, w.y);
   if (k < 1) { c.save(); c.translate(Math.sin(k * 40) * 1.6 * (1 - k), 0); c.transform(1 + 0.12 * k, 0, 0.25 * k, 1 - 0.78 * k * k, 0, 0); m2BarnArt(c, 2); c.restore(); }
   if (k > 0.55) {
+    c.scale(M2BN.k, M2BN.k);
     rbFill(c, [[-54, 3], [-40, -8], [-16, -15], [6, -18], [30, -13], [52, -4], [58, 4], [20, 8], [-30, 8]], '#4a3526', 0.9);
     for (const [x, y, a, l, h, col] of [[-30, -8, -0.3, 44, 4, '#9b6a44'], [14, -12, 0.25, 50, 4, '#7b5234'], [-8, -14, -0.75, 30, 3.4, '#8a5a33'], [34, -8, 0.5, 34, 3.4, '#9b6a44'], [-36, 1, 0.12, 34, 4, '#7b5234'], [4, -2, -0.1, 58, 4, '#a87a4a'], [24, -16, -1.1, 22, 3, '#8a5a33'], [-20, -16, 1.2, 20, 3, '#9b6a44']]) { c.save(); c.translate(x, y); c.rotate(a); rbFill(c, [[-l / 2, -h / 2], [l / 2, -h / 2], [l / 2, h / 2], [-l / 2, h / 2]], col, 0.9); c.restore(); }
     rbFill(c, [[6, -16], [30, -19], [38, -9], [13, -5]], '#98a19f', 0.9); rbFill(c, [[-46, -4], [-26, -10], [-20, -2], [-40, 4]], '#a9713f', 0.9); rbFill(c, [[30, 2], [50, -3], [54, 3], [36, 7]], '#b3bab6', 0.9);
@@ -20730,10 +20792,39 @@ function m2BarnFall(c, e) { // it goes down within a second; the heap stays
   }
   c.restore();
 }
+// v3.41: back to front round the barn: whoever is before its walls is drawn over it, whoever isn't is hidden by it (e.v alone can't tell)
+function m2Order(g) {
+  const B = g.m2.barn; if (B.st) return (a, b) => (a.v - b.v) || (a.u - b.u);
+  const key = e => { if (e.type === 'rbbarn' || Math.abs(e.u - B.u) > 80) return e.v; return m2Before(e.u - B.u, (e.v - B.v) * DY) ? Math.max(e.v, B.v + 0.5 + e.v * 1e-3) : Math.min(e.v, B.v - 0.5 + e.v * 1e-3); };
+  return (a, b) => (key(a) - key(b)) || (a.u - b.u);
+}
+// Drawing only: a raid comes out at the edge of the map, beside the barn, and who runs home is gone a little before it. Here the first walk round its
+// corner and the others in at its doors: their places for this frame, put back after it (render)
+function m2Round(g) {
+  const B = g.m2.barn, out = []; if (B.st) return out;
+  for (const e of g.ents) {
+    if (e.side !== 1 || e.kind !== 'u' || e.m2h || e.hp <= 0 || e.type === 'rbbarn' || e.type === 'rbpost') continue;
+    if (e.m2r && e.u > B.u + 16 && e.v > -70) { out.push([e, e.u, e.v]); e.v += (-70 - e.v) * clamp((e.u - B.u - 16) / 44, 0, 1); }
+    else if (e.m2x && e.u > M2.farm - 70) { out.push([e, e.u, e.v]); const k = clamp((e.u - M2.farm + 70) / 70, 0, 1); e.v += (B.v - 8 - e.v) * k; e.u += 36 * k; }
+  }
+  return out;
+}
+// Over everything: the barn's own health bar, and the flat mark over it while it is the goal
+function m2Over(c, g, time) {
+  const B = g.m2.barn; if (B.st || g.m2.won) return; const e = g.ents.find(x => x.id === B.id); if (!e) return;
+  const goal = m2Goal(g) === 3, w = P(B.u, B.v), y = w.y - 111, x = w.x - 18;
+  if (goal || e.hp < e.maxHp) bar(c, x, y, 84, e.hp / e.maxHp, 5, lostF(e));
+  if (!goal) return;
+  const q = y - 9 - 3 * Math.abs(Math.sin(time * 2.6)); // a broad arrow, pointing at it
+  poly(c, [[x, q], [x - 12, q - 12], [x - 5, q - 12], [x - 5, q - 23], [x + 5, q - 23], [x + 5, q - 12], [x + 12, q - 12]]); c.fillStyle = '#ffd34d'; c.fill(); c.strokeStyle = RBC.line; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke();
+}
+// The arrow that bobs over the Barracks he could upgrade (v3.41, src/ui/mission2.js: M2V.bar)
+function m2Arrow(c, b, time) { const x = P(b.u, b.v).x, q = Math.max(bTop(b) - 20, (V.ft - V.A) / V.S + YB() + 40 / V.S) - 4 * Math.abs(Math.sin(time * 3.2)); poly(c, [[x, q], [x - 10, q - 10], [x - 4, q - 10], [x - 4, q - 20], [x + 4, q - 20], [x + 4, q - 10], [x + 10, q - 10]]); c.fillStyle = '#ffd34d'; c.fill(); c.strokeStyle = RBC.line; c.lineWidth = 1.8; c.lineJoin = 'round'; c.stroke(); }
 // The minimap: the farm's green, the drill and the barn
 function m2Mini(c, mx, h) { c.fillStyle = '#5e8a3c'; c.fillRect(mx(M2A.u0 + 14), 2, mx(UMAX) - mx(M2A.u0 + 14), h - 4); c.fillStyle = '#e6cda8'; c.fillRect(mx(M2A.u0 + 14), h / 2 - 1, mx(UMAX) - mx(M2A.u0 + 14), 2);
   const d = mx(M2A.drill[0]); c.fillStyle = '#e4f1f4'; c.fillRect(d - 1, 3, 2, 7); c.fillStyle = RBC.line; c.fillRect(d - 2.5, 9, 5, 1.6);
-  const B = game && game.m2 && game.m2.barn; if (B) { const x = mx(B.u); c.fillStyle = RBC.line; c.fillRect(x - 3.5, 3.5, 7, 6); c.fillStyle = B.st ? '#7b5234' : '#ffb47e'; c.fillRect(x - 2.5, 4.5, 5, 4); } }
+  const B = game && game.m2 && game.m2.barn; if (B) { const x = mx(B.u); if (m2Goal(game) === 3) { const r = 5 + 2.5 * (0.5 + 0.5 * Math.sin(performance.now() / 190)); c.fillStyle = '#ffd34d'; c.fillRect(x - r, 6.5 - r, 2 * r, 2 * r); } // v3.41: the goal
+    c.fillStyle = RBC.line; c.fillRect(x - 3.5, 3.5, 7, 6); c.fillStyle = B.st ? '#7b5234' : '#ffb47e'; c.fillRect(x - 2.5, 4.5, 5, 4); } }
 /* ---------- Backdrop: sky, mountains and the ground plane ---------- */
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let BG; const mapBackdrop = () => { BG = (() => {
@@ -22479,8 +22570,9 @@ function zVis(e) {
 }
 function render(c, g, time, sel, selPad) {
   const low = [];
+  const round = g && g.m2 ? m2Round(g) : null; // v3.41
   if (g && V.cw && V.S) for (const e of g.ents) if (e.kind === 'u' && e.z > 0) { const z = zVis(e); if (z !== e.z) { low.push(e, e.z); e.z = z; } }
-  try { render0(c, g, time, sel, selPad); } finally { for (let i = 0; i < low.length; i += 2) low[i].z = low[i + 1]; }
+  try { render0(c, g, time, sel, selPad); } finally { for (let i = 0; i < low.length; i += 2) low[i].z = low[i + 1]; if (round) for (const [e, u, v] of round) { e.u = u; e.v = v; } }
 }
 function render0(c, g, time, sel, selPad) {
   const { cw, ch, dpr, S, A } = V;
@@ -22564,7 +22656,7 @@ function render0(c, g, time, sel, selPad) {
   else if (!g.range && !g.sides[myS()].direct && g.sides[myS()].stance !== 'attack') list.push({ kind: 'flag', u: rallyU(myS(), g) + 30 * dirOf(myS()), v: -20, on: true }); // spectating: the rally point
   if (g.m2) m2Bags(list, g);
   ridgeSlabs(g, list, lit); // v2.83: a Worldbreaker's ridges, slab by slab among the units
-  list.sort((a, b) => (a.v - b.v) || (a.u - b.u));
+  list.sort(g.m2 ? m2Order(g) : (a, b) => (a.v - b.v) || (a.u - b.u));
   const ride = new Map(); for (const e of list) if (e.kind === 'u' && e.lt && e.hp > 0) { const a = ride.get(e.lt); if (a) a.push(e); else ride.set(e.lt, [e]); } // v2.84: latched Leapers, drawn on their host
   for (const e of list) {
     if (e.kind === 'b') { drawBuilding(c, e, time); if (e.pus) drawPustules(c, e, time); } // v2.87: a Brood Tyrant's pustules on it
@@ -22718,7 +22810,8 @@ function render0(c, g, time, sel, selPad) {
         c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(w.x - 22, y, 44, 3.5);
         c.fillStyle = TEAM[e.side].main; c.fillRect(w.x - 22, y, 44 * e.prodT / UDEF[e.queue[0]].time, 3.5);
       }
-    } else if (e.shT > g.t || e.hp < e.maxHp || e.temp || e.shp < e.maxShp || e.ovT > g.t || e.oshT > g.t || e.bkT > g.t) {
+    } else if (e.type === 'rbbarn') continue; // v3.41: its own bar (m2Over)
+    else if (e.shT > g.t || e.hp < e.maxHp || e.temp || e.shp < e.maxShp || e.ovT > g.t || e.oshT > g.t || e.bkT > g.t) {
       const d = UDEF[e.type], w = P(e.u, e.v), y = w.y - e.z - visH(e.type) * rvScale(e) * US - (e.lt ? latchLift(g, e) : 0) - 9, bw = d.air ? 28 : Math.max(18, d.h * 0.9 + 6);
       if (e.shT > g.t) { // shield timer: a ring that empties as the shield runs out
         c.strokeStyle = TEAM[e.side].light; c.lineWidth = 1.6; c.beginPath(); c.arc(w.x - bw / 2 - 5, y + 1, 3.2, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * clamp((e.shT - g.t) / ABIL.shield.dur, 0, 1)); c.stroke();
@@ -22736,6 +22829,7 @@ function render0(c, g, time, sel, selPad) {
       bar(c, w.x, y, d.air ? 28 : Math.max(18, d.h * 0.9 + 6), e.hp / e.maxHp, 2.4, lostF(e));
     }
   }
+  if (g.m2) { m2Over(c, g, time); if (M2V.bar) m2Arrow(c, M2V.bar, time); } // v3.41
   c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); // screen space
   drawStrikeAlerts(c, g, lit, time);
 }
@@ -23121,7 +23215,7 @@ function showInfo(kind, type) {
       <div class="irow"><em>Cost</em> ${d.spawned ? 'None: spawned free' : d.brood ? `${d.brood.c} credits for a brood of ${d.brood.n} (${txN(d.brood.c / d.brood.n)} each)` : d.flock6 ? `${B6I.razor.cost.c} credits, ${B6I.razor.cost.e} energy for a flock of ${B6I.razor.n} (${txN(B6I.razor.cost.c / B6I.razor.n)} and ${txN(B6I.razor.cost.e / B6I.razor.n)} each)` : `${d.cost.c} credits${d.cost.e ? `, ${d.cost.e} energy` : ''}`}${d.splash ? ', splash damage' : ''}</div>
       <div class="irow"><em>Strong against</em> ${UNIT_TIPS[type][0]}</div>
       <div class="irow"><em>Weak against</em> ${UNIT_TIPS[type][1]}</div>`;
-    if (d.rb === 'barn') { sub = 'Mars rebels · the barn'; body = `<div class="istats">${stat('HP', d.hp)}${stat('Armor', arm)}${stat('Shoots', 'Nothing')}</div><div class="irow">${d.desc}</div>`; } // v3.39
+    if (d.rb === 'barn') { sub = 'Mars rebels'; body = `<div class="istats">${stat('HP', d.hp)}${stat('Armor', arm)}${stat('Range', UDEF.rbrifle.range + M2.postR)}${stat('Shoots', 'Ground, air')}</div><div class="irow">${d.desc}</div>`; } // v3.39
   } else if (kind === 'a') {
     const A = ABIL[type];
     name = A.name; sub = 'Commander ability';
@@ -23154,9 +23248,9 @@ function showInfo(kind, type) {
       (type === 'sigA' && facOf(pFac()) === 'lastfist' ? `<div class="irow">Upgrades your Salvage: kills near your forces return credits. Lose the ${d.name} and Salvage drops back to ${Math.round(SALVAGE.pct * 100)}% and ${SALVAGE.cap} a minute.</div>` : '') +
       (type === 'sigB' && facOf(pFac()) === 'lastfist' ? `<div class="irow"><em>Node Bunker</em> ${BD(pFac(), 'bunker').hp} HP, ${Math.round(BD(pFac(), 'bunker').gun[1].dmg / BD(pFac(), 'bunker').gun[1].cd)} damage/s, ${BD(pFac(), 'bunker').gun[1].range} range. Free: one per node you hold, back ${BUNKER.rebuild} s after it falls while you hold the node. Lose the ${d.name} and every bunker goes with it.</div>` : '');
   }
-  if (game && game.m2 && kind !== 'a') { // v3.36: no tiers, paths or upgrades in campaign mission 2
-    if (kind === 'u') { if (UDEF[type].from) sub = BD(pFac(), UDEF[type].from).name; }
-    else { const d = BD(pFac(), type); sub = d.req ? `Requires ${BD(pFac(), d.req).name}` : ''; body = `<div class="istats">${stat('HP', bHp9c(NEW9C, type, d.hp))}${stat('Build time', bTime9c(NEW9C, type, d.time) + 's')}${stat('Credits', d.cost.c)}${stat('Energy', d.cost.e)}</div><div class="irow">${d.tiers[1]}</div>`; }
+  if (game && game.m2 && kind !== 'a') { // v3.36: campaign mission 2: no tiers or paths but one (v3.41)
+    if (kind === 'u') { if (UDEF[type].from) sub = BD(pFac(), UDEF[type].from).name; if (type === 'heavy') { sub += ' T2 · Specialists'; body = `<div class="irow"><em>Upgrade a Barracks</em> ${m2SpecTxt()}</div>` + body; } }
+    else { const d = BD(pFac(), type); sub = d.req ? `Requires ${BD(pFac(), d.req).name}` : ''; body = `<div class="istats">${stat('HP', bHp9c(NEW9C, type, d.hp))}${stat('Build time', bTime9c(NEW9C, type, d.time) + 's')}${stat('Credits', d.cost.c)}${stat('Energy', d.cost.e)}</div><div class="irow">${d.tiers[1]}</div>` + (type === 'barracks' ? `<div class="irow"><em>Upgrade</em> ${m2SpecTxt()} Every other upgrade is locked in this mission.</div>` : ''); }
   }
   $('infoName').textContent = name; $('infoSub').textContent = sub; $('infoBody').innerHTML = body;
   const ipb = $('infoPb'); if (ipb) { const h = kind === 'b' ? prodBadge(pFac(), type) : ''; ipb.innerHTML = h; ipb.classList.toggle('hide', !h); } // v3.04
@@ -23203,7 +23297,7 @@ function buildCards() {
 // Train tab (v2.16): only units you can train now (a finished building, its tier and its chosen path). Units you can't
 // afford still show, greyed out. The tab rebuilds when that set changes.
 let trainSig = '';
-const unitVisible = (g, type) => canTrain(g, myS(), type);
+const unitVisible = (g, type) => canTrain(g, myS(), type) || (!!g.m2 && type === 'heavy'); // v3.41: mission 2 shows its locked Heavy from the start
 const hiddenUnits = g => UNIT_ORDER.filter(t => !unitVisible(g, t));
 const trainHint = g => { const n = BD(g.sides[myS()].faction, 'barracks').name; return g.ents.some(e => e.kind === 'b' && e.side === myS() && e.type === 'barracks' && e.hp > 0) ? `Units unlock when your ${n} is finished` : `Build a ${n} to train units`; };
 const trainSigOf = g => { const h = hiddenUnits(g), rel = relOf(g, myS()); return h.join(',') + (h.length === UNIT_ORDER.length && !rel ? '|' + trainHint(g) : '') + (rel ? `|e${rel.tier}:${(rel.ech || []).join(',')}` : ''); }; // v2.34: echoes rebuild the tab
@@ -23263,6 +23357,7 @@ function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.class
 function onCard(type, el) {
   if (!game || game.over || paused) return;
   if (game.spectate) { toast('Spectating: the AIs play both sides', 'warn'); return; }
+  if (game.m2 && tab === 'train' && type === 'heavy' && !canTrain(game, myS(), type)) { m2ToBar(el); return; } // v3.41: to a Barracks' panel
   const r = tab === 'build' ? tryBuild(game, myS(), type, selPad) : tryTrain(game, myS(), type);
   if (r.ok) { toast(r.msg, 'ok'); if (tab === 'build' && selPad >= 0) closePanel(); }
   else { toast(r.msg, 'bad'); shake(el); }
@@ -23395,7 +23490,7 @@ function refreshUI(force) {
     setAria(el, `${k ? 'Enemy' : 'Your'} HQ: ${st.stale ? 'last seen with ' : ''}${Math.ceil(st.hp)} of ${Math.round(st.maxHp)} HP, ${HQ_STATE[st.state].toLowerCase()}`);
   }
   $('resP').classList.toggle('full', used >= cap);
-  if (game.m2) setText($('vR'), m2Left(game)); // v3.36
+  if (game.m2) { setText($('vR'), m2Left(game)); m2Goals(); } // v3.36; v3.41: the objective
   refreshCtl(); // v2.74: the left column and the command bar
   if (tab === 'train' && trainSigOf(game) !== trainSig) { buildCards(); return; } // what you can train changed
   else for (const el of $('cards').children) {
@@ -23425,7 +23520,7 @@ function refreshUI(force) {
         badge += p.queue.filter(q => q === type).length;
         if (p.queue[0] === type) prog = Math.max(prog, Math.min(1, p.prodT / (trainTime(game, type) * (type === 'rifle' && p.queue[1] === 'rifle' && pathMod(p, 'pairs') ? PAIR_TIME : 1))));
       }
-      html = locked ? `<span class="lock">${unitLockMsg(d)}</span>` : costHTML(tc, s.res, tp);
+      html = locked ? `<span class="lock">${game.m2 ? 'Upgrade a Barracks' : unitLockMsg(d)}</span>` : costHTML(tc, s.res, tp);
     }
     const costEl = el.querySelector('.cost');
     setHTML(costEl, html);
@@ -23915,7 +24010,7 @@ function refreshPanel() {
     up.disabled = true; setText(up, d.lockMsg); up.classList.remove('poor'); up.classList.add('soon'); $('bp').classList.add('wide'); return;
   }
   up.classList.remove('soon');
-  const T = treeOf(b.fac, b.type), P = T && (b.path || b.upPath) ? T[b.path || b.upPath] : null, pick = T && b.tier === 1 && !b.upgrading && !game.m2; // v3.36: no upgrades in campaign mission 2
+  const T = treeOf(b.fac, b.type), P = T && (b.path || b.upPath) ? T[b.path || b.upPath] : null, pick = T && b.tier === 1 && !b.upgrading, m2l = game.m2 ? p => !m2Up(b, p) : null; // v3.41: campaign mission 2 locks all but a Barracks' Specialists path
   const tierTxt = (t, named) => P && t >= 2 ? (named ? `${P.name}: ` : '') + P.steps[t].short : d.tiers[t];
   $('bp').classList.toggle('wide', !!pick);
   $('bpPick').classList.toggle('hide', !pick);
@@ -23925,14 +24020,15 @@ function refreshPanel() {
   if (pick) { // the path picker: tap a path, then the Upgrade button confirms it
     for (const el of $('bpPick').children) {
       const k = el.dataset.p, Q = T[k];
-      setHTML(el, `<b>${k} · ${Q.name}</b><em>T2</em>${Q.steps[2].short}<br><em>T3</em>${Q.steps[3].short}`);
+      const no = !!m2l && m2l(k); el.classList.toggle('m2lk', no); setHTML(el, m2l ? m2PickHTML(k, Q, no) : `<b>${k} · ${Q.name}</b><em>T2</em>${Q.steps[2].short}<br><em>T3</em>${Q.steps[3].short}`);
       el.classList.toggle('on', bpPath === k);
     }
-    setHTML($('bpNext'), '');
+    setHTML($('bpNext'), ''); if (m2l && m2l('A')) { bpPath = null; up.disabled = true; setText(up, 'Locked'); up.classList.add('poor'); up.classList.remove('arm'); return; }
     const armed = bpPath && upArmed(b);
     up.disabled = false; setText(up, armed ? `Confirm · ${nx.c}/${nx.e}` : bpPath ? `Choose · ${nx.c}/${nx.e}` : 'Pick a path'); up.classList.toggle('poor', !armed && (!bpPath || res.c < nx.c || res.e < nx.e)); up.classList.toggle('arm', !!armed);
     return;
   }
+  if (m2l && !b.upgrading) { setHTML($('bpNext'), `<span class="m2lk">Next T${b.tier + 1}: ${tierTxt(b.tier + 1)}<br>${M2LKT}</span>`); up.disabled = true; setText(up, 'Locked'); up.classList.add('poor'); up.classList.remove('arm'); return; }
   setHTML($('bpNext'), `<span>Next T${b.tier + 1}: ${tierTxt(b.tier + 1)}</span>` + costHTML(nx, res) + `<span>${nx.time}s</span>`);
   if (b.upgrading) { up.disabled = true; setText(up, `Upgrading ${Math.round(b.upProg * 100)}%`); up.classList.remove('poor'); }
   else { const armed = upArmed(b); up.disabled = false; setText(up, armed ? 'Tap to confirm' : 'Upgrade'); up.classList.toggle('poor', !armed && (res.c < nx.c || res.e < nx.e)); up.classList.toggle('arm', armed); }
@@ -23962,7 +24058,7 @@ function upBigAt(fac) {
 const upIsBig = b => { const nx = b.tier < 3 && bdOf(b).up && bdOf(b).up[b.tier + 1]; return !!nx && nx.c + nx.e >= upBigAt(b.fac); };
 const upArmed = b => upArm > performance.now() && upIsBig(b);
 let bpPath = null; // the path picked in the panel, not yet confirmed
-for (const el of $('bpPick').children) el.addEventListener('click', () => { if (!sel || paused) return; bpPath = bpPath === el.dataset.p ? null : el.dataset.p; upArm = 0; refreshPanel(); });
+for (const el of $('bpPick').children) el.addEventListener('click', () => { if (!sel || paused) return; if (game && game.m2 && !m2Up(sel, el.dataset.p)) { toast(M2LOCK.msg, 'bad'); return; } bpPath = bpPath === el.dataset.p ? null : el.dataset.p; upArm = 0; refreshPanel(); });
 $('bpX').addEventListener('click', closePanel);
 $('bpUp').addEventListener('click', () => {
   if (exUp7g()) return; // v3.17 (b7g): claim a site, or use an expansion as the Relay
@@ -24040,7 +24136,7 @@ function alertTick() {
 function handleEvents() {
   for (const e of game.events) {
     if (e.type === 'built' && e.side === myS()) { toast(`${e.name} is ready`, 'ok'); sndPlay('built'); }
-    else if (e.type === 'upgraded' && e.side === myS()) { toast(`${e.name} reached T${e.tier}`, 'ok'); sndPlay('upgrade'); }
+    else if (e.type === 'upgraded' && e.side === myS()) { toast(game.m2 ? 'Heavies unlocked.' : `${e.name} reached T${e.tier}`, 'ok'); sndPlay('upgrade'); }
     else if (e.type === 'alert') continue; // v2.53: alertTick shows these, per building strip and with a camera jump
     else if (e.type === 'over') sndPlay(e.winner === myS() ? 'victory' : 'defeat'); // a draw sounds like a defeat
     else if (e.type === 'destroyed' && e.side === foeS() && !e.seen && !e.hq) continue; // happened out of sight
@@ -25675,17 +25771,36 @@ function saveHistory(g) {
    the quiet ending and the drill. Messages from the frame: {ga:'battle', mode:'new'|'continue'}: the battle is made ready behind the frame,
    which then fades away. The Campaign screen reads two things from localStorage: M2_SAVE (Continue) and ga-camp's m2.done (the check mark).
    Everything that only tells the story runs on real seconds (M2V), and what has been said is kept in g.m2.said, saved with the battle. */
-UNIT_TIPS.rbbarn = ['Nothing: it has no weapon', 'Everyone you have; Tanks most of all'];
+UNIT_TIPS.rbbarn = ['Infantry in the open: two Riflemen lie on its roof', 'Everyone you have; Tanks most of all'];
 UNIT_TIPS.rbpost = ['Infantry in the open', 'Tanks, a group of Marines'];
 const M2_SAVE = 'extinctionEvent.mission2';
-const M2V = { intro: 0, it: 0, hold: 1, move: 1.7, fade: 800, q: [], cur: null, cd: 0, wt: 0, ct: 0, cam: null, left: false, amb: null, pre: false };
+const M2V = { intro: 0, it: 0, hold: 1, move: 1.7, fade: 800, q: [], cur: null, cd: 0, wt: 0, ct: 0, cam: null, left: false, amb: null, pre: false, bar: null };
 const M2L = { // word for word, each once: [speaker, line, seconds]; no speaker: nothing is said
   tractor: [['Petrova', 'That\'s a tractor.', 3]],
   field: [['Soldier', 'They\'re growing tomatoes up here.', 3.2], ['Dunn', 'Any good?', 2], ['', '', 3], ['Soldier', 'Yeah.', 2.4]],
   drill: [['Soldier', 'That\'s a drill.', 2.8], ['Dunn', 'They found ice.', 3]],
   end: [['Dravec', 'Cap it.', 3]],
 };
-document.body.insertAdjacentHTML('beforeend', '<div id="m2r" class="hide" aria-live="polite"></div><button id="m2c" class="hide">Cap the drill</button><div id="m2bk" class="hide"></div>');
+document.body.insertAdjacentHTML('beforeend', '<div id="m2r" class="hide" aria-live="polite"></div><button id="m2c" class="hide">Cap the drill</button><div id="m2bk" class="hide"></div><div id="m2o" class="hide"></div><button id="m2t" class="hide">Tap your Barracks to upgrade it. Specialists unlock Heavies.</button>');
+/* ---------- v3.41: the one upgrade, and what he is to do now ---------- */
+const M2LKI = '<svg class="lk" viewBox="0 0 10 12" aria-hidden="true"><path d="M2.6 5V3.4a2.4 2.4 0 0 1 4.8 0V5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="5" width="8" height="6.4" rx="1.2" fill="currentColor"/></svg>', M2LKT = `${M2LKI}Locked in this mission`;
+const m2PickHTML = (k, Q, no) => no ? `<b>${k} · ${Q.name}</b><em>T2</em>${Q.steps[2].short}<br><em>T3</em>${Q.steps[3].short}<br>${M2LKT}` : `<b>${k} · ${Q.name}</b><em>T2</em>${Q.steps[2].short}<br><span class="m2lk"><em>T3</em>${Q.steps[3].short}<br>${M2LKT}</span>`;
+const m2SpecTxt = () => { const n = BD('lastfist', 'barracks').up[2]; return `A Barracks upgraded to T2 with the Specialists path trains Heavies (${n.c} credits, ${n.e} energy, ${n.time} s).`; };
+const m2Bars = () => game.ents.filter(e => e.kind === 'b' && e.side === myS() && e.type === 'barracks' && e.hp > 0);
+function m2ToBar(el) { // from the locked Heavy or the tip: a Barracks' panel, the camera on it if it is out of view
+  const B = m2Bars(), b = B.find(b => b.built && b.tier === 1 && !b.upgrading) || B.find(b => b.upgrading) || B[0]; if (!b) { toast('Build a Barracks first', 'bad'); if (el) shake(el); return; }
+  if (Math.abs(b.u - cam.x) * V.S > V.cw / 2 - 70) camJump(b.u); openPanel(b); refreshUI(true);
+}
+function m2Goals() { const k = M2V.intro || game.over ? 0 : m2Goal(game); setText($('m2o'), M2GOAL[k]); $('m2o').classList.toggle('hide', !k); } // the line under the top bar
+// The tip: when he can first pay for it and 30 s have passed; once more 90 s later if he still hasn't; then never again (g.m2.tip, saved). The arrow goes with his first look at a Barracks' panel
+const M2TIP = { at: 30, again: 90, show: 9 };
+function m2Tip() {
+  const g = game, T = g.m2.tip, n = BD('lastfist', 'barracks').up[2], res = g.sides[myS()].res, B = m2Bars(), b = B.find(b => b.built && b.tier === 1 && !b.upgrading), done = !b || B.some(b => b.tier > 1 || b.upgrading), mine = !!(sel && sel.type === 'barracks');
+  if (!done && g.t >= M2TIP.at && (T.n === 0 ? res.c >= n.c && res.e >= n.e : T.n === 1 && g.t - T.t >= M2TIP.again)) { T.n++; T.t = g.t; T.b = 1; }
+  if (mine || done) T.b = 0;
+  M2V.bar = T.b ? b : null; $('m2t').classList.toggle('hide', !(T.n && !done && !mine && g.t - T.t < M2TIP.show && T.b));
+}
+$('m2t').addEventListener('click', () => { if (game && game.m2 && !paused) m2ToBar(); });
 function m2Save() { // never the save of a normal match (SAVE_KEY)
   const g = game; if (!g || !g.m2) return;
   if (g.over || g.m2.cap) { m2Clr(); return; }
@@ -25694,8 +25809,8 @@ function m2Save() { // never the save of a normal match (SAVE_KEY)
 const m2Clr = () => { try { localStorage.removeItem(M2_SAVE); } catch (e) {} };
 function m2Done() { try { const o = JSON.parse(localStorage.getItem('ga-camp') || '{}') || {}; (o.m2 = o.m2 || {}).done = 1; localStorage.setItem('ga-camp', JSON.stringify(o)); } catch (e) {} }
 function m2Off() { // everything of the mission off the screen (menuReset)
-  document.body.classList.remove('m2', 'm2in'); for (const k of ['m2r', 'm2c', 'm2bk']) $(k).classList.add('hide');
-  Object.assign(M2V, { intro: 0, it: 0, q: [], cur: null, wt: 0, ct: 0, cam: null, left: false, pre: false }); m2Amb(0);
+  document.body.classList.remove('m2', 'm2in'); for (const k of ['m2r', 'm2c', 'm2bk', 'm2o', 'm2t']) $(k).classList.add('hide');
+  Object.assign(M2V, { intro: 0, it: 0, q: [], cur: null, wt: 0, ct: 0, cam: null, left: false, pre: false, bar: null }); m2Amb(0);
 }
 // how: 'new' (the wide view first), 'again' (at once), 'continue' (the saved battle; a new one if there is none)
 function m2Start(how) {
@@ -25759,6 +25874,7 @@ function m2Tick(real) {
   const live = running && !paused && !g.over; m2Amb(m.won && live ? 1 : 0);
   if (!live) return;
   if (!m.won) {
+    m2Tip();
     if (!m.said.tractor && g.ents.some(e => e.type === 'rbtractor' && e.hp > 0 && visibleTo(g, 0, e))) m2Say('tractor');
     if (!m.said.field) { const F = m.F.find(F => g.nodes[F.n].owner === 0); // the first field, when it is quiet there
       if (F && !g.ents.some(e => e.kind === 'u' && e.hp > 0 && (e.side === 1 ? Math.hypot(e.u - F.u, e.v - F.v) < 250 && visibleTo(g, 0, e) : Math.hypot(e.u - F.u, e.v - F.v) < 200 && g.t - e.lastHurt < 4))) m2Say('field'); }
@@ -25766,7 +25882,7 @@ function m2Tick(real) {
     m2Talk(real); return;
   }
   // the last one is dead, and the barn is down
-  if (!M2V.wt) { M2V.wt = 1e-6; M2V.q = []; M2V.cur = null; M2V.cd = 0; $('m2r').classList.add('hide'); speed = 1; $('bSpeed').textContent = '1×'; $('alerts').textContent = ''; musicTick(); }
+  if (!M2V.wt) { M2V.wt = 1e-6; M2V.bar = null; $('m2t').classList.add('hide'); M2V.q = []; M2V.cur = null; M2V.cd = 0; $('m2r').classList.add('hide'); speed = 1; $('bSpeed').textContent = '1×'; $('alerts').textContent = ''; musicTick(); }
   M2V.wt += real;
   if (M2V.wt > 4 && !m.said.end) m2Say('end');
   m2Talk(real);
@@ -25804,10 +25920,10 @@ function m2Amb(on) {
 // v3.39: a tap on the barn's whole body (a unit's tap area is only CT.hitPx wide) or on a watch post. Units selected: they attack it (the barn is drawn
 // even out of sight: then they attack their way to it); nothing selected: its info card.
 function m2Tap(x, y, live) {
-  const at = e => { const w = P(e.u, e.v), b = e.type === 'rbbarn' ? [46, 54] : [20, 66], X = (w.x - cam.x) * V.S + V.cw / 2, Y = (w.y - YB()) * V.S + V.A; return Math.abs(x - X) <= b[0] * V.S && y <= Y + 6 && y >= Y - b[1] * V.S; };
+  const at = e => { const w = P(e.u, e.v), b = e.type === 'rbbarn' ? [66, 92] : [20, 66], X = (w.x - cam.x) * V.S + V.cw / 2, Y = (w.y - YB()) * V.S + V.A; return Math.abs(x - X) <= b[0] * V.S && y <= Y + 6 && y >= Y - b[1] * V.S; };
   const e = game.ents.find(e => (e.type === 'rbbarn' || (!live && e.type === 'rbpost')) && e.hp > 0 && (e.type === 'rbbarn' || visibleTo(game, myS(), e)) && at(e));
   if (!e) return false;
-  if (!live) showInfo('u', e.type); else if (visibleTo(game, myS(), e)) issue('target', e.id); else issueAtk(e.u, e.v + 60);
+  if (!live) showInfo('u', e.type); else if (visibleTo(game, myS(), e)) issue('target', e.id); else issueAtk(e.u - 90, e.v);
   return true;
 }
 /* ---------- Main loop ---------- */

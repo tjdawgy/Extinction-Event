@@ -38,7 +38,7 @@ function rbShot(g, u, t, dmg, weapon, at, dir) {
 // From updateUnit, once its target (best) is settled: a Gun Truck's driving and firing (true: done for this tick), a Tractor's riders
 function rbStep(g, u, d, st, cs, best, A, foes, h8, dt, sp) {
   if (st === 'retreat') return false; // it holds its fire
-  if (d.rb === 'tractor' || d.rb === 'post') { rbRiders(g, u, foes); return false; } // v3.36: a watch post of mission 2
+  if (d.rb === 'tractor' || d.rb === 'post' || d.rb === 'barn') { rbRiders(g, u, foes); return false; } // v3.36: a watch post of mission 2; v3.41: the two on its barn
   if (d.rb !== 'truck') return false;
   const t = best || (A.best && A.best.hp > 0 ? A.best : null); // on its way past others it still shoots at them
   u.tgt = t ? t.id : 0;
@@ -58,14 +58,14 @@ function rbStep(g, u, d, st, cs, best, A, foes, h8, dt, sp) {
 }
 // The two on top: a Rifleman's shot each, at RBR.range, moving or not
 function rbRiders(g, u, foes) {
-  const R = UDEF.rbrifle;
+  const R = UDEF.rbrifle, d = UDEF[u.type];
   if (!u.rd) u.rd = [g.t + 0.4, g.t + 1.2];
   for (let i = 0; i < RBR.n; i++) {
     if (g.t < u.rd[i]) continue;
-    const t = acquire(g, { ...u, id: u.id, tgt: 0 }, { ...R, range: u.type === 'rbpost' ? R.range + M2.postR : RBR.range }, foes).best;
+    const t = acquire(g, { ...u, id: u.id, tgt: 0 }, { ...R, range: d.rb !== 'tractor' ? R.range + M2.postR : RBR.range }, foes).best;
     if (!t) { u.rd[i] = g.t + 0.2; continue; }
     const to = t.u >= u.u ? 1 : -1;
-    rbShot(g, u, t, R.dmg, R.weapon, [RBR.at[i][0] * u.face * to + 11, RBR.at[i][1]], to); u.rd[i] = g.t + R.cd * rand(0.9, 1.1);
+    rbShot(g, u, t, R.dmg, R.weapon, d.rb === 'barn' ? [M2.roof[i][0] * to / US, M2.roof[i][1] / US] : [RBR.at[i][0] * u.face * to + 11, RBR.at[i][1]], to); u.rd[i] = g.t + R.cd * rand(0.9, 1.1);
   }
 }
 // The blade: everyone else in a short strip ahead takes half (from fire(), after the blow on its target)

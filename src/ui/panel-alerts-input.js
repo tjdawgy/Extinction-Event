@@ -65,7 +65,7 @@ function refreshPanel() {
     up.disabled = true; setText(up, d.lockMsg); up.classList.remove('poor'); up.classList.add('soon'); $('bp').classList.add('wide'); return;
   }
   up.classList.remove('soon');
-  const T = treeOf(b.fac, b.type), P = T && (b.path || b.upPath) ? T[b.path || b.upPath] : null, pick = T && b.tier === 1 && !b.upgrading && !game.m2; // v3.36: no upgrades in campaign mission 2
+  const T = treeOf(b.fac, b.type), P = T && (b.path || b.upPath) ? T[b.path || b.upPath] : null, pick = T && b.tier === 1 && !b.upgrading, m2l = game.m2 ? p => !m2Up(b, p) : null; // v3.41: campaign mission 2 locks all but a Barracks' Specialists path
   const tierTxt = (t, named) => P && t >= 2 ? (named ? `${P.name}: ` : '') + P.steps[t].short : d.tiers[t];
   $('bp').classList.toggle('wide', !!pick);
   $('bpPick').classList.toggle('hide', !pick);
@@ -75,14 +75,15 @@ function refreshPanel() {
   if (pick) { // the path picker: tap a path, then the Upgrade button confirms it
     for (const el of $('bpPick').children) {
       const k = el.dataset.p, Q = T[k];
-      setHTML(el, `<b>${k} · ${Q.name}</b><em>T2</em>${Q.steps[2].short}<br><em>T3</em>${Q.steps[3].short}`);
+      const no = !!m2l && m2l(k); el.classList.toggle('m2lk', no); setHTML(el, m2l ? m2PickHTML(k, Q, no) : `<b>${k} · ${Q.name}</b><em>T2</em>${Q.steps[2].short}<br><em>T3</em>${Q.steps[3].short}`);
       el.classList.toggle('on', bpPath === k);
     }
-    setHTML($('bpNext'), '');
+    setHTML($('bpNext'), ''); if (m2l && m2l('A')) { bpPath = null; up.disabled = true; setText(up, 'Locked'); up.classList.add('poor'); up.classList.remove('arm'); return; }
     const armed = bpPath && upArmed(b);
     up.disabled = false; setText(up, armed ? `Confirm · ${nx.c}/${nx.e}` : bpPath ? `Choose · ${nx.c}/${nx.e}` : 'Pick a path'); up.classList.toggle('poor', !armed && (!bpPath || res.c < nx.c || res.e < nx.e)); up.classList.toggle('arm', !!armed);
     return;
   }
+  if (m2l && !b.upgrading) { setHTML($('bpNext'), `<span class="m2lk">Next T${b.tier + 1}: ${tierTxt(b.tier + 1)}<br>${M2LKT}</span>`); up.disabled = true; setText(up, 'Locked'); up.classList.add('poor'); up.classList.remove('arm'); return; }
   setHTML($('bpNext'), `<span>Next T${b.tier + 1}: ${tierTxt(b.tier + 1)}</span>` + costHTML(nx, res) + `<span>${nx.time}s</span>`);
   if (b.upgrading) { up.disabled = true; setText(up, `Upgrading ${Math.round(b.upProg * 100)}%`); up.classList.remove('poor'); }
   else { const armed = upArmed(b); up.disabled = false; setText(up, armed ? 'Tap to confirm' : 'Upgrade'); up.classList.toggle('poor', !armed && (res.c < nx.c || res.e < nx.e)); up.classList.toggle('arm', armed); }
@@ -112,7 +113,7 @@ function upBigAt(fac) {
 const upIsBig = b => { const nx = b.tier < 3 && bdOf(b).up && bdOf(b).up[b.tier + 1]; return !!nx && nx.c + nx.e >= upBigAt(b.fac); };
 const upArmed = b => upArm > performance.now() && upIsBig(b);
 let bpPath = null; // the path picked in the panel, not yet confirmed
-for (const el of $('bpPick').children) el.addEventListener('click', () => { if (!sel || paused) return; bpPath = bpPath === el.dataset.p ? null : el.dataset.p; upArm = 0; refreshPanel(); });
+for (const el of $('bpPick').children) el.addEventListener('click', () => { if (!sel || paused) return; if (game && game.m2 && !m2Up(sel, el.dataset.p)) { toast(M2LOCK.msg, 'bad'); return; } bpPath = bpPath === el.dataset.p ? null : el.dataset.p; upArm = 0; refreshPanel(); });
 $('bpX').addEventListener('click', closePanel);
 $('bpUp').addEventListener('click', () => {
   if (exUp7g()) return; // v3.17 (b7g): claim a site, or use an expansion as the Relay
@@ -190,7 +191,7 @@ function alertTick() {
 function handleEvents() {
   for (const e of game.events) {
     if (e.type === 'built' && e.side === myS()) { toast(`${e.name} is ready`, 'ok'); sndPlay('built'); }
-    else if (e.type === 'upgraded' && e.side === myS()) { toast(`${e.name} reached T${e.tier}`, 'ok'); sndPlay('upgrade'); }
+    else if (e.type === 'upgraded' && e.side === myS()) { toast(game.m2 ? 'Heavies unlocked.' : `${e.name} reached T${e.tier}`, 'ok'); sndPlay('upgrade'); }
     else if (e.type === 'alert') continue; // v2.53: alertTick shows these, per building strip and with a camera jump
     else if (e.type === 'over') sndPlay(e.winner === myS() ? 'victory' : 'defeat'); // a draw sounds like a defeat
     else if (e.type === 'destroyed' && e.side === foeS() && !e.seen && !e.hq) continue; // happened out of sight

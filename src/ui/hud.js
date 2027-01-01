@@ -199,7 +199,7 @@ function showInfo(kind, type) {
       <div class="irow"><em>Cost</em> ${d.spawned ? 'None: spawned free' : d.brood ? `${d.brood.c} credits for a brood of ${d.brood.n} (${txN(d.brood.c / d.brood.n)} each)` : d.flock6 ? `${B6I.razor.cost.c} credits, ${B6I.razor.cost.e} energy for a flock of ${B6I.razor.n} (${txN(B6I.razor.cost.c / B6I.razor.n)} and ${txN(B6I.razor.cost.e / B6I.razor.n)} each)` : `${d.cost.c} credits${d.cost.e ? `, ${d.cost.e} energy` : ''}`}${d.splash ? ', splash damage' : ''}</div>
       <div class="irow"><em>Strong against</em> ${UNIT_TIPS[type][0]}</div>
       <div class="irow"><em>Weak against</em> ${UNIT_TIPS[type][1]}</div>`;
-    if (d.rb === 'barn') { sub = 'Mars rebels · the barn'; body = `<div class="istats">${stat('HP', d.hp)}${stat('Armor', arm)}${stat('Shoots', 'Nothing')}</div><div class="irow">${d.desc}</div>`; } // v3.39
+    if (d.rb === 'barn') { sub = 'Mars rebels'; body = `<div class="istats">${stat('HP', d.hp)}${stat('Armor', arm)}${stat('Range', UDEF.rbrifle.range + M2.postR)}${stat('Shoots', 'Ground, air')}</div><div class="irow">${d.desc}</div>`; } // v3.39
   } else if (kind === 'a') {
     const A = ABIL[type];
     name = A.name; sub = 'Commander ability';
@@ -232,9 +232,9 @@ function showInfo(kind, type) {
       (type === 'sigA' && facOf(pFac()) === 'lastfist' ? `<div class="irow">Upgrades your Salvage: kills near your forces return credits. Lose the ${d.name} and Salvage drops back to ${Math.round(SALVAGE.pct * 100)}% and ${SALVAGE.cap} a minute.</div>` : '') +
       (type === 'sigB' && facOf(pFac()) === 'lastfist' ? `<div class="irow"><em>Node Bunker</em> ${BD(pFac(), 'bunker').hp} HP, ${Math.round(BD(pFac(), 'bunker').gun[1].dmg / BD(pFac(), 'bunker').gun[1].cd)} damage/s, ${BD(pFac(), 'bunker').gun[1].range} range. Free: one per node you hold, back ${BUNKER.rebuild} s after it falls while you hold the node. Lose the ${d.name} and every bunker goes with it.</div>` : '');
   }
-  if (game && game.m2 && kind !== 'a') { // v3.36: no tiers, paths or upgrades in campaign mission 2
-    if (kind === 'u') { if (UDEF[type].from) sub = BD(pFac(), UDEF[type].from).name; }
-    else { const d = BD(pFac(), type); sub = d.req ? `Requires ${BD(pFac(), d.req).name}` : ''; body = `<div class="istats">${stat('HP', bHp9c(NEW9C, type, d.hp))}${stat('Build time', bTime9c(NEW9C, type, d.time) + 's')}${stat('Credits', d.cost.c)}${stat('Energy', d.cost.e)}</div><div class="irow">${d.tiers[1]}</div>`; }
+  if (game && game.m2 && kind !== 'a') { // v3.36: campaign mission 2: no tiers or paths but one (v3.41)
+    if (kind === 'u') { if (UDEF[type].from) sub = BD(pFac(), UDEF[type].from).name; if (type === 'heavy') { sub += ' T2 · Specialists'; body = `<div class="irow"><em>Upgrade a Barracks</em> ${m2SpecTxt()}</div>` + body; } }
+    else { const d = BD(pFac(), type); sub = d.req ? `Requires ${BD(pFac(), d.req).name}` : ''; body = `<div class="istats">${stat('HP', bHp9c(NEW9C, type, d.hp))}${stat('Build time', bTime9c(NEW9C, type, d.time) + 's')}${stat('Credits', d.cost.c)}${stat('Energy', d.cost.e)}</div><div class="irow">${d.tiers[1]}</div>` + (type === 'barracks' ? `<div class="irow"><em>Upgrade</em> ${m2SpecTxt()} Every other upgrade is locked in this mission.</div>` : ''); }
   }
   $('infoName').textContent = name; $('infoSub').textContent = sub; $('infoBody').innerHTML = body;
   const ipb = $('infoPb'); if (ipb) { const h = kind === 'b' ? prodBadge(pFac(), type) : ''; ipb.innerHTML = h; ipb.classList.toggle('hide', !h); } // v3.04
@@ -281,7 +281,7 @@ function buildCards() {
 // Train tab (v2.16): only units you can train now (a finished building, its tier and its chosen path). Units you can't
 // afford still show, greyed out. The tab rebuilds when that set changes.
 let trainSig = '';
-const unitVisible = (g, type) => canTrain(g, myS(), type);
+const unitVisible = (g, type) => canTrain(g, myS(), type) || (!!g.m2 && type === 'heavy'); // v3.41: mission 2 shows its locked Heavy from the start
 const hiddenUnits = g => UNIT_ORDER.filter(t => !unitVisible(g, t));
 const trainHint = g => { const n = BD(g.sides[myS()].faction, 'barracks').name; return g.ents.some(e => e.kind === 'b' && e.side === myS() && e.type === 'barracks' && e.hp > 0) ? `Units unlock when your ${n} is finished` : `Build a ${n} to train units`; };
 const trainSigOf = g => { const h = hiddenUnits(g), rel = relOf(g, myS()); return h.join(',') + (h.length === UNIT_ORDER.length && !rel ? '|' + trainHint(g) : '') + (rel ? `|e${rel.tier}:${(rel.ech || []).join(',')}` : ''); }; // v2.34: echoes rebuild the tab
@@ -341,6 +341,7 @@ function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.class
 function onCard(type, el) {
   if (!game || game.over || paused) return;
   if (game.spectate) { toast('Spectating: the AIs play both sides', 'warn'); return; }
+  if (game.m2 && tab === 'train' && type === 'heavy' && !canTrain(game, myS(), type)) { m2ToBar(el); return; } // v3.41: to a Barracks' panel
   const r = tab === 'build' ? tryBuild(game, myS(), type, selPad) : tryTrain(game, myS(), type);
   if (r.ok) { toast(r.msg, 'ok'); if (tab === 'build' && selPad >= 0) closePanel(); }
   else { toast(r.msg, 'bad'); shake(el); }

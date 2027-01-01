@@ -47,13 +47,14 @@ function m2FarmArt(c) { // in world units (x = u, y = v * DY)
   c.fillStyle = '#547b3a'; for (let i = 0; i < 26; i++) { const x = X0 + 60 + R() * (X1 - X0 - 60), y = (R() * 2 - 1) * 78; if (Math.abs(y) < 62 && R() < 0.6) continue; marsPatch(c, x, clamp(y, -86, 104), 30 + R() * 60, 4 + R() * 7, R); c.fill(); }
   // the lane through it: trampled and pale, so every unit stands out; the road on to the houses
   c.fillStyle = '#a3ab6c'; c.beginPath(); c.moveTo(X0 + 4, 0); for (let x = X0 + 20; x <= X1; x += 30) c.lineTo(x, -Math.min(50, 14 + (x - X0) * 0.5) - R() * 3); for (let x = X1; x >= X0 + 20; x -= 30) c.lineTo(x, Math.min(50, 14 + (x - X0) * 0.5) + R() * 3); c.closePath(); c.fill();
-  const line = (off, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = M2A.u0; x <= X1; x += 20) { const y = 4 * Math.sin(x * 0.004) + 2 * Math.sin(x * 0.013 + 1) + off; x > M2A.u0 ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
+  const line = (off, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = M2A.u0; x <= M2.barn[0]; x += 20) { const y = 4 * Math.sin(x * 0.004) + 2 * Math.sin(x * 0.013 + 1) + off; x > M2A.u0 ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
+  c.fillStyle = '#d3b488'; c.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 22 * 2 * Math.PI, k = 0.9 + 0.2 * R(); c.lineTo(M2.barn[0] - 46 + Math.cos(a) * 62 * k, 3 + Math.sin(a) * 20 * k); } c.closePath(); c.fill(); // v3.41: the yard before the barn's doors, where the road ends
   line(0, 19, '#dcb892'); line(-4, 1.6, MARS.rut); line(4, 1.6, MARS.rut);
   // rows of plants, far and near
   for (const y of [-112, -104, -60, 58, 66, 78, 88, 104, 112]) {
     const s = 3.2 + (y + 120) / 240 * 2.4; c.fillStyle = '#6b4a2c';
     for (let x = X0 + 40; x < X1; x += 300) { const a = Math.max(x, X0 + 44 + Math.abs(y) * 1.1), b = Math.min(x + 268, X1); if (b > a + 20) { c.fillStyle = '#6b4a2c'; c.fillRect(a, y - 1, b - a, 2.6); c.fillStyle = '#2f3a40'; c.fillRect(a, y + 1.9, b - a, 1.1); c.fillStyle = '#9fc4d2'; for (let x = a + 5; x < b; x += 15) c.fillRect(x, y + 2.8, 1.1, 1.6); } } // the thin drip pipe along the row
-    for (let x = X0 + 48 + Math.abs(y) * 1.1; x < X1; x += s * 2.5) { if ((x - X0 - 40) % 300 > 264 || (y < -50 && x > 1352 && x < 1524)) continue; m2Tuft(c, x, y + 1, s, R() < 0.5 ? '#3f6a31' : '#4b7a38'); if (y > 0 && R() < 0.3) { c.fillStyle = '#e0452b'; c.fillRect(x - 1, y - s * 0.9, 2, 2); } }
+    for (let x = X0 + 48 + Math.abs(y) * 1.1; x < X1; x += s * 2.5) { if ((x - X0 - 40) % 300 > 264 || (y < -50 && x > 1352 && x < 1524) || (y < -50 && x > 1560 && x < 1712)) continue; m2Tuft(c, x, y + 1, s, R() < 0.5 ? '#3f6a31' : '#4b7a38'); if (y > 0 && R() < 0.3) { c.fillStyle = '#e0452b'; c.fillRect(x - 1, y - s * 0.9, 2, 2); } }
   }
   // the houses and trees, behind the lane, to the right
   for (const [x, y, w, h, a, b] of [[1292, -80, 40, 18, '#e9e3d6', '#b9b2a4'], [1338, -83, 32, 15, '#a9adab', '#80847f'], [1736, -90, 52, 23, '#efe9dc', '#bfb8a9'], [1812, -95, 40, 18, '#e4ddcf', '#b3ac9d'], [1880, -88, 50, 22, '#a4a8a6', '#7c807c'], [1960, -92, 44, 20, '#e9e3d6', '#b9b2a4'], [1770, -70, 40, 21, '#a9adab', '#80847f']]) m2House(c, x, y, w, h, a, b, '#cfc8b8');
@@ -159,7 +160,7 @@ function m2Bags(list, g) {
   const B = g.m2.barn; if (B.st) list.push({ kind: 'm2', u: B.u, v: B.v, f: m2BarnFall, k: clamp((g.t - B.t) / 1.1, 0, 1) });
   for (const [u, v, n] of M2HB) for (let i = 0; i < n; i++) list.push({ kind: 'm2', u, v: v + i * 13, f: m2Bag, i }); for (const [u, v] of M2HC) list.push({ kind: 'm2', u, v, f: m2Crate });
 }
-const M2HB = [[1334, -104, 4], [1534, -100, 4], [1534, -20, 2]], M2HC = [[1338, -36], [1346, -26], [1474, -100], [1690, -100], [1538, -62]]; // the home guard's sandbags [u, v, how many] and crates: scenery
+const M2HB = [[1334, -104, 4], [1462, 24, 3], [1462, 72, 3]], M2HC = [[1338, -36], [1346, -26], [1474, -100], [1724, -44], [1458, 64]]; // the home guard's sandbags [u, v, how many] and crates: scenery
 function m2Crate(c, e) { const { x, y } = P(e.u, e.v); c.fillStyle = MARS.shadow; c.fillRect(x - 7, y - 1, 17, 2.6); rbFill(c, [[x - 6, y], [x + 6, y], [x + 6, y - 9.6], [x - 6, y - 9.6]], '#a87a4a', 0.8); c.strokeStyle = '#7d5834'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - 5, y - 1.4); c.lineTo(x + 5, y - 8.4); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y - 5); c.stroke(); }
 function m2Bag(c, e) {
   const w = P(e.u, e.v), o = e.i % 2 ? 2.4 : -1; c.fillStyle = 'rgba(40,14,8,0.5)'; c.fillRect(w.x - 12 + o, w.y - 1, 32, 3.4);
@@ -180,45 +181,69 @@ function m2OldPost(c, e) { // destroyed: a heap of its timber
   for (const [a, x, y, l, col] of [[0.3, -8, -3, 24, '#a87a4a'], [-0.5, 4, -4, 22, '#7d5834'], [0.05, -2, -7, 26, '#a87a4a'], [-0.15, 2, -2, 30, '#8a6a48'], [0.8, 8, -6, 14, '#9fa39d']]) { c.save(); c.translate(x, y); c.rotate(a); rbFill(c, [[-l / 2, -1.5], [l / 2, -1.5], [l / 2, 1.5], [-l / 2, 1.5]], col, 0.8); c.restore(); }
   c.restore();
 }
-// The barn (v3.39): drawn in world units, unmirrored; (0, 0) the middle of its foot. D: 0 whole, 1 battered, 2 about to fall
+// The barn (v3.39, v3.41 bigger, across the end of the road, turned so that its doors look down it). Drawn in world units, unmirrored; (0, 0) the middle of
+// its foot and the sill of its doors. Its front runs from the near corner (x 10) back to the left, its long side back to the right: both are drawn straight
+// and then sheared (M2BN.f, M2BN.s). D: 0 whole, 1 battered, 2 about to fall
+const M2BN = { k: 1.3, f: 0.28, s: -0.22, y: 8.7, men: [[-15, -68.4], [-2.4, -57.4]] }; // men: where the two on the roof lie, in the barn's own units
 const m2BarnStep = e => e.hp > e.maxHp * 0.66 ? 0 : e.hp > e.maxHp * 0.33 ? 1 : 2;
-function m2BarnArt(c, D) {
+// Where the barn meets the ground, seen from the front: [x, y] of its left, near and right corner, in world units
+const m2BarnFoot = (() => { const q = (x, k, d) => [x * M2BN.k, (d + k * (x - 10) + M2BN.y) * M2BN.k]; return [q(-52, M2BN.f, 0), q(10, 0, 0), q(53, M2BN.s, -5)]; })();
+// Does whoever stands at (x, y) from its foot stand before its walls? If not, the barn hides them: they come out of its doors, or round it
+const m2Before = (x, y) => { const [a, b, c] = m2BarnFoot, q = x < b[0] ? a : c; return y > b[1] + (q[1] - b[1]) * clamp((x - b[0]) / (q[0] - b[0]), 0, 1.4); };
+function m2Prone(c, x, y, L, r) { // a Rifleman on his belly on the roof, his rifle over its edge; (x, y) his chest at the edge, r the kick
+  c.save(); c.translate(x, y); c.scale(-1.15, 1.15); c.save(); c.rotate(0.3);
+  rbLimb(c, [[-7, -1], [-12.4, -3.4], [-18.4, -2.2]], 2.3, shadeRb(L.legs)); rbLimb(c, [[-7, -0.6], [-13, 0.4], [-19, 1]], 2.5, L.legs); rbFill(c, [[-21.6, -0.6], [-18.6, -0.8], [-18.4, 2.2], [-21.4, 2.4]], RBC.boot, 0.5); rbFill(c, [[-21, -3.8], [-18, -3.6], [-18, -1], [-20.8, -1]], RBC.boot, 0.5);
+  rbFill(c, [[-8.6, -2.6], [-1, -4.6], [2, -3.2], [1.6, 0.6], [-8.4, 1.4]], L.top, 0.8); rbFill(c, [[-4.8, -3.8], [-2.8, -4.3], [-2.4, 0.8], [-4.4, 1]], RBRUST, 0.5); c.restore();
+  c.translate(1.6 - r, -2.4); rbArm(c, L, [[-1, 1], [3.4, 3.4], [7, 1]], 0); rbGun(c, 1, 0.6, 1.05); rbArm(c, L, [[-2.4, 1], [-0.4, 4.2], [3, 1.8]]); rbHead(c, L, 0.6, -0.4); c.restore();
+}
+function m2BarnArt(c, D, men = 0) {
   const W = '#9b6a44', WD = '#7b5234', T = '#98a19f', TD = '#727b7a', R = '#a9713f', hole = '#231a15', lw = 0.9;
   const planks = (x0, x1, y0, y1, n, col) => { c.strokeStyle = col; c.lineWidth = 0.8; c.beginPath(); for (let i = 1; i < n; i++) { const x = x0 + (x1 - x0) * i / n; c.moveTo(x, y0); c.lineTo(x, y1); } c.stroke(); };
-  // the long side to the right and its roof
-  rbFill(c, [[10, 0], [53, -5], [53, -35], [10, -32]], WD, lw); c.strokeStyle = '#5f3f28'; c.lineWidth = 0.8; c.beginPath(); for (let i = 1; i < 8; i++) { const x = 10 + i * 5.4; c.moveTo(x, -i * 0.62); c.lineTo(x, -32 - i * 0.37); } c.stroke();
-  rbFill(c, [[17, -3], [30, -4.4], [30, -22], [17, -21]], T, 0.8); rbFill(c, [[35, -12], [47, -13], [47, -26], [35, -25]], R, 0.8); // sheet metal over the gaps
-  rbFill(c, [[6, -49], [13, -31], [56, -34.4], [50, -52]], T, lw); rbFill(c, [[-21, -65], [6, -49], [50, -52], [25, -67]], '#b3bab6', lw); // the roof: two slopes of tin
-  rbFill(c, [[22, -50], [34, -50.8], [39, -33], [27, -32]], R, 0.7); rbFill(c, [[0, -61], [12, -62.4], [25, -53.6], [13, -52.4]], '#8a5a33', 0.7); c.strokeStyle = TD; c.lineWidth = 0.7; c.beginPath(); for (let i = 1; i < 7; i++) { c.moveTo(6 + i * 6.3, -49 - i * 0.4); c.lineTo(13 + i * 6.1, -31 - i * 0.5); } c.stroke();
-  // the front: a gambrel gable of planks
-  rbFill(c, [[-52, 0], [10, 0], [10, -32], [6, -49], [-21, -65], [-48, -49], [-52, -32]], W, 1.1); planks(-52, 10, -1, -32, 13, WD); c.strokeStyle = WD; c.beginPath(); for (let i = -3; i <= 3; i++) { const x = -21 + i * 7.6; c.moveTo(x, -33); c.lineTo(x, -62 + Math.abs(i) * 4.4); } c.stroke();
-  rbFill(c, [[-55, -31], [-50, -50], [-21, -68], [8, -50], [13, -31], [9.6, -31], [5.4, -48], [-21, -64], [-47.4, -48], [-51.6, -31]], '#8d9592', 0.9); // the edge of the roof
-  rbFill(c, [[-50, -2], [-41, -2], [-41, -16], [-50, -15]], T, 0.8); rbFill(c, [[1, -14], [9, -14.6], [9, -28], [1, -27]], R, 0.8);
-  // the wide doorway: dark, hay and a workbench inside, both doors standing open
-  rbFill(c, [[-38, 0], [-4, 0], [-4, -29], [-38, -29]], hole, 1); rbFill(c, [[-20, 0], [-5, 0], [-5, -9], [-9, -13], [-17, -11.4]], RBC.strawD, 0.7); rbWheel(c, -29, -7, 6.6, '#a89a7c', 0, 9); c.fillStyle = '#4b3a2e'; c.fillRect(-37, -20, 32, 1.6);
-  const door = (x, d) => { rbFill(c, [[x, 0], [x + 12 * d, 4], [x + 12 * d, -25], [x, -29]], '#b07a4c', 0.9); c.strokeStyle = RBC.cream; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 1.4 * d, -1); c.lineTo(x + 10.8 * d, -23.6); c.moveTo(x + 1.4 * d, -27); c.lineTo(x + 10.8 * d, 2); c.stroke(); };
-  door(-38, -1); if (D < 2) door(-4, 1); else { rbFill(c, [[-2, 6], [20, 8], [24, 4], [2, 2]], '#b07a4c', 0.9); }
-  // the rust hand over the door
-  rbFill(c, [[-30.5, -32], [-11.5, -32], [-11.5, -50.5], [-30.5, -50.5]], RBC.cream, 0.9); rbMark(c, -22, -33.8, 14.4);
-  if (D) { // step 1: holes shot through it, planks gone
-    for (const P0 of [[[22, -58], [33, -60], [38, -54], [28, -52.6]], [[-49, -20], [-41, -22], [-42.4, -29], [-48, -30]], [[40, -16], [50, -18], [48, -28], [42, -27]], [[3, -3], [8, -4], [8, -11], [4, -12]]]) rbFill(c, P0, hole, 0.8);
-    c.strokeStyle = RBC.wood; c.lineWidth = 1.6; c.beginPath(); c.moveTo(25, -53.4); c.lineTo(31, -59.4); c.moveTo(-46, -20.6); c.lineTo(-44.4, -29); c.moveTo(45, -17); c.lineTo(45.4, -27); c.stroke();
-    rbFill(c, [[-56, 3], [-44, 5], [-43, 3], [-55, 1]], WD, 0.7); rbFill(c, [[30, 1], [44, -1], [45, 1], [31, 3]], T, 0.7);
-  }
+  const turn = (k, f) => { c.save(); c.transform(1, k, 0, 1, 0, -10 * k); f(); c.restore(); }; // a wall that runs back from the near corner
+  c.save(); c.scale(M2BN.k, M2BN.k); c.translate(0, M2BN.y);
+  c.fillStyle = 'rgba(30,20,10,0.42)'; poly(c, [[-54, -16], [10, 2.6], [70, -14], [60, -24]]); c.fill();
+  turn(M2BN.s, () => { // the long side to the right
+    rbFill(c, [[10, 0], [53, -5], [53, -35], [10, -32]], WD, lw); c.strokeStyle = '#5f3f28'; c.lineWidth = 0.8; c.beginPath(); for (let i = 1; i < 8; i++) { const x = 10 + i * 5.4; c.moveTo(x, -i * 0.62); c.lineTo(x, -32 - i * 0.37); } c.stroke();
+    rbFill(c, [[17, -3], [30, -4.4], [30, -22], [17, -21]], T, 0.8); rbFill(c, [[35, -12], [47, -13], [47, -26], [35, -25]], R, 0.8); // sheet metal over the gaps
+  });
+  // the roof: two slopes of tin; its lines run back with the long side: a from the front's edge (0 the eave, 1 the knuckle, 2 the ridge), b to the back
+  const E = [[13, -30.2], [6, -50.1], [-21, -73.7]], roof = (a, b) => { const i = Math.min(1, Math.floor(a)), f = a - i; return [E[i][0] + (E[i + 1][0] - E[i][0]) * f + 43 * b, E[i][1] + (E[i + 1][1] - E[i][1]) * f - 14.5 * b]; }, sheet = (l, col, w = 0.7) => rbFill(c, l.map(([a, b]) => roof(a, b)), col, w);
+  sheet([[0, 0], [1, 0], [1, 1], [0, 1]], T, lw); sheet([[1, 0], [2, 0], [2, 1], [1, 1]], '#b3bab6', lw);
+  sheet([[0.08, 0.3], [0.95, 0.36], [0.95, 0.66], [0.08, 0.6]], R); sheet([[1.16, 0.56], [1.8, 0.56], [1.8, 0.86], [1.16, 0.86]], '#8a5a33');
+  c.strokeStyle = TD; c.lineWidth = 0.7; c.beginPath(); for (let i = 1; i < 7; i++) for (const [a, b] of [[0, 1], [1, 2]]) { c.moveTo(...roof(a, i / 7)); c.lineTo(...roof(b, i / 7)); } c.stroke();
+  turn(M2BN.f, () => { // the front: a gambrel gable of planks
+    rbFill(c, [[-52, 0], [10, 0], [10, -32], [6, -49], [-21, -65], [-48, -49], [-52, -32]], W, 1.1); planks(-52, 10, -1, -32, 13, WD); c.strokeStyle = WD; c.beginPath(); for (let i = -3; i <= 3; i++) { const x = -21 + i * 7.6; c.moveTo(x, -33); c.lineTo(x, -62 + Math.abs(i) * 4.4); } c.stroke();
+    rbFill(c, [[-55, -31], [-50, -50], [-21, -68], [8, -50], [13, -31], [9.6, -31], [5.4, -48], [-21, -64], [-47.4, -48], [-51.6, -31]], '#8d9592', 0.9); // the edge of the roof
+    rbFill(c, [[-50, -2], [-43, -2], [-43, -16], [-50, -15]], T, 0.8); rbFill(c, [[1, -14], [9, -14.6], [9, -28], [1, -27]], R, 0.8);
+    // the wide doorway: dark, hay and a workbench inside, both doors standing open
+    rbFill(c, [[-38, 0], [-4, 0], [-4, -30], [-38, -30]], hole, 1); rbFill(c, [[-20, 0], [-5, 0], [-5, -9], [-9, -13], [-17, -11.4]], RBC.strawD, 0.7); c.fillStyle = '#4b3a2e'; c.fillRect(-37, -20, 32, 1.6);
+    const door = (x, d, k) => { rbFill(c, [[x, 0], [x + 12 * d, k], [x + 12 * d, k - 28], [x, -30]], '#b07a4c', 0.9); c.strokeStyle = RBC.cream; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + 1.4 * d, -1.4 + k * 0.1); c.lineTo(x + 10.8 * d, k - 26); c.moveTo(x + 1.4 * d, -28); c.lineTo(x + 10.8 * d, k - 2); c.stroke(); };
+    door(-38, -1, 7); if (D < 2) door(-4, 1, 3.4); else { rbFill(c, [[-2, 6], [20, 8], [24, 4], [2, 2]], '#b07a4c', 0.9); }
+    // the rust hand over the door
+    rbFill(c, [[-30.5, -33], [-11.5, -33], [-11.5, -51.5], [-30.5, -51.5]], RBC.cream, 0.9); rbMark(c, -22, -34.8, 14.4);
+    if (D) { // step 1: holes shot through it, planks gone
+      for (const P0 of [[[-49, -20], [-42, -22], [-43, -29], [-48, -30]], [[3, -3], [8, -4], [8, -11], [4, -12]], [[-8, -52], [-1, -50], [-3, -44], [-9, -45]]]) rbFill(c, P0, hole, 0.8);
+      c.strokeStyle = RBC.wood; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-46, -20.6); c.lineTo(-44.4, -29); c.moveTo(-6, -51); c.lineTo(-4, -44.4); c.stroke(); rbFill(c, [[-56, 3], [-44, 5], [-43, 3], [-55, 1]], WD, 0.7);
+    }
+    if (D > 1) { c.fillStyle = '#3a2a20'; poly(c, [[-37, -31], [-31.4, -33], [-32, -45], [-36, -50], [-40, -40]]); c.fill(); poly(c, [[-10, -32], [-3, -32], [0, -44], [-6, -50], [-10.6, -42]]); c.fill(); }
+  });
+  if (D) { sheet([[1.3, 0.2], [1.62, 0.16], [1.7, 0.4], [1.24, 0.44]], hole, 0.8); c.strokeStyle = RBC.wood; c.lineWidth = 1.6; c.beginPath(); c.moveTo(...roof(1.24, 0.34)); c.lineTo(...roof(1.68, 0.26)); c.stroke(); turn(M2BN.s, () => { rbFill(c, [[40, -16], [50, -18], [48, -28], [42, -27]], hole, 0.8); rbFill(c, [[30, 1], [44, -1], [45, 1], [31, 3]], T, 0.7); }); }
   if (D > 1) { // step 2: the roof broken in, the corner down, scorched
-    rbFill(c, [[6, -49], [-4, -56], [4, -62], [10, -55], [18, -64], [26, -56], [34, -61], [42, -52], [46, -44], [40, -36], [33, -41], [26, -33], [18, -40], [12, -33]], hole, 1);
-    c.strokeStyle = RBC.wood; c.lineWidth = 2; c.beginPath(); c.moveTo(4, -54); c.lineTo(20, -36); c.moveTo(16, -58); c.lineTo(30, -37); c.moveTo(29, -58); c.lineTo(40, -40); c.moveTo(0, -57); c.lineTo(44, -46); c.stroke();
-    rbFill(c, [[36, -6.6], [53, -5], [55, -20], [46, -30], [40, -18]], hole, 0.9); rbFill(c, [[38, 0], [58, 2], [60, -2], [41, -5]], WD, 0.8); c.fillStyle = '#3a2a20'; poly(c, [[-37, -30], [-31.4, -32], [-32, -44], [-36, -50], [-40, -40]]); c.fill(); poly(c, [[-10, -31], [-3, -31], [0, -44], [-6, -50], [-10.6, -42]]); c.fill();
+    sheet([[0.2, 0.3], [0.5, 0.42], [1, 0.34], [1.5, 0.5], [1.8, 0.48], [1.7, 0.7], [1.88, 0.86], [1.3, 0.92], [0.9, 0.84], [0.5, 0.9], [0.3, 0.7]], hole, 1);
+    c.strokeStyle = RBC.wood; c.lineWidth = 2; c.beginPath(); for (const [a, b] of [[[0.3, 0.42], [1.7, 0.56]], [[0.3, 0.64], [1.8, 0.78]], [[1, 0.36], [1, 0.9]]]) { c.moveTo(...roof(...a)); c.lineTo(...roof(...b)); } c.stroke();
+    turn(M2BN.s, () => { rbFill(c, [[36, -3.6], [53, -5], [54, -20], [46, -30], [40, -18]], hole, 0.9); rbFill(c, [[38, 0], [58, 2], [60, -2], [41, -5]], WD, 0.8); });
   }
-  // tractor parts outside
-  rbWheel(c, 27, -6, 8.4, '#d0ad68', 0.3, 11); rbFill(c, [[38, 4], [52, 4], [52, -5], [47, -7], [38, -6]], '#c75a40', 0.8); c.fillStyle = RBC.line; for (let i = 0; i < 4; i++) c.fillRect(40 + i * 2.2, -4, 1, 6); rbFill(c, [[-60, 3], [-50, 4], [-48, -3], [-52, 0], [-58, -1]], RBC.steel, 0.8);
+  if (men) M2BN.men.forEach(([x, y], i) => m2Prone(c, x, y, { ...RBL.rbrifle[i ? 0 : 1], coat: 0 }, 0)); // v3.41: its defence
+  turn(M2BN.s, () => { rbWheel(c, 27, -4, 8.4, '#d0ad68', 0.3, 11); rbFill(c, [[38, 4], [52, 4], [52, -5], [47, -7], [38, -6]], '#c75a40', 0.8); c.fillStyle = RBC.line; for (let i = 0; i < 4; i++) c.fillRect(40 + i * 2.2, -4, 1, 6); }); // tractor parts outside
+  c.restore();
 }
-DRAW_U.rbbarn = (c, T, u) => { c.save(); c.scale(-1 / US, 1 / US); m2BarnArt(c, u.rbD || 0); c.restore(); };
-RBL.rbbarn = [{}]; RB_BOX.rbbarn = [-52, -56, 104, 66]; RB_STEP.rbbarn = [8, 1]; UVIS.rbbarn = { h: 53, w: 44 };
+DRAW_U.rbbarn = (c, T, u) => { c.save(); c.scale(-1 / US, 1 / US); m2BarnArt(c, u.rbD || 0, 1); c.restore(); };
+RBL.rbbarn = [{}]; RB_BOX.rbbarn = [-74, -86, 142, 106]; RB_STEP.rbbarn = [8, 1]; UVIS.rbbarn = { h: 70, w: 30 };
 function m2BarnFall(c, e) { // it goes down within a second; the heap stays
-  const w = P(e.u, e.v), k = e.k; c.fillStyle = MARS.shadow; c.beginPath(); c.ellipse(w.x, w.y, 60, 9, 0, 0, 7); c.fill(); c.save(); c.translate(w.x, w.y);
+  const w = P(e.u, e.v), k = e.k; c.fillStyle = MARS.shadow; c.beginPath(); c.ellipse(w.x, w.y, 78, 12, 0, 0, 7); c.fill(); c.save(); c.translate(w.x, w.y);
   if (k < 1) { c.save(); c.translate(Math.sin(k * 40) * 1.6 * (1 - k), 0); c.transform(1 + 0.12 * k, 0, 0.25 * k, 1 - 0.78 * k * k, 0, 0); m2BarnArt(c, 2); c.restore(); }
   if (k > 0.55) {
+    c.scale(M2BN.k, M2BN.k);
     rbFill(c, [[-54, 3], [-40, -8], [-16, -15], [6, -18], [30, -13], [52, -4], [58, 4], [20, 8], [-30, 8]], '#4a3526', 0.9);
     for (const [x, y, a, l, h, col] of [[-30, -8, -0.3, 44, 4, '#9b6a44'], [14, -12, 0.25, 50, 4, '#7b5234'], [-8, -14, -0.75, 30, 3.4, '#8a5a33'], [34, -8, 0.5, 34, 3.4, '#9b6a44'], [-36, 1, 0.12, 34, 4, '#7b5234'], [4, -2, -0.1, 58, 4, '#a87a4a'], [24, -16, -1.1, 22, 3, '#8a5a33'], [-20, -16, 1.2, 20, 3, '#9b6a44']]) { c.save(); c.translate(x, y); c.rotate(a); rbFill(c, [[-l / 2, -h / 2], [l / 2, -h / 2], [l / 2, h / 2], [-l / 2, h / 2]], col, 0.9); c.restore(); }
     rbFill(c, [[6, -16], [30, -19], [38, -9], [13, -5]], '#98a19f', 0.9); rbFill(c, [[-46, -4], [-26, -10], [-20, -2], [-40, 4]], '#a9713f', 0.9); rbFill(c, [[30, 2], [50, -3], [54, 3], [36, 7]], '#b3bab6', 0.9);
@@ -226,7 +251,36 @@ function m2BarnFall(c, e) { // it goes down within a second; the heap stays
   }
   c.restore();
 }
+// v3.41: back to front round the barn: whoever is before its walls is drawn over it, whoever isn't is hidden by it (e.v alone can't tell)
+function m2Order(g) {
+  const B = g.m2.barn; if (B.st) return (a, b) => (a.v - b.v) || (a.u - b.u);
+  const key = e => { if (e.type === 'rbbarn' || Math.abs(e.u - B.u) > 80) return e.v; return m2Before(e.u - B.u, (e.v - B.v) * DY) ? Math.max(e.v, B.v + 0.5 + e.v * 1e-3) : Math.min(e.v, B.v - 0.5 + e.v * 1e-3); };
+  return (a, b) => (key(a) - key(b)) || (a.u - b.u);
+}
+// Drawing only: a raid comes out at the edge of the map, beside the barn, and who runs home is gone a little before it. Here the first walk round its
+// corner and the others in at its doors: their places for this frame, put back after it (render)
+function m2Round(g) {
+  const B = g.m2.barn, out = []; if (B.st) return out;
+  for (const e of g.ents) {
+    if (e.side !== 1 || e.kind !== 'u' || e.m2h || e.hp <= 0 || e.type === 'rbbarn' || e.type === 'rbpost') continue;
+    if (e.m2r && e.u > B.u + 16 && e.v > -70) { out.push([e, e.u, e.v]); e.v += (-70 - e.v) * clamp((e.u - B.u - 16) / 44, 0, 1); }
+    else if (e.m2x && e.u > M2.farm - 70) { out.push([e, e.u, e.v]); const k = clamp((e.u - M2.farm + 70) / 70, 0, 1); e.v += (B.v - 8 - e.v) * k; e.u += 36 * k; }
+  }
+  return out;
+}
+// Over everything: the barn's own health bar, and the flat mark over it while it is the goal
+function m2Over(c, g, time) {
+  const B = g.m2.barn; if (B.st || g.m2.won) return; const e = g.ents.find(x => x.id === B.id); if (!e) return;
+  const goal = m2Goal(g) === 3, w = P(B.u, B.v), y = w.y - 111, x = w.x - 18;
+  if (goal || e.hp < e.maxHp) bar(c, x, y, 84, e.hp / e.maxHp, 5, lostF(e));
+  if (!goal) return;
+  const q = y - 9 - 3 * Math.abs(Math.sin(time * 2.6)); // a broad arrow, pointing at it
+  poly(c, [[x, q], [x - 12, q - 12], [x - 5, q - 12], [x - 5, q - 23], [x + 5, q - 23], [x + 5, q - 12], [x + 12, q - 12]]); c.fillStyle = '#ffd34d'; c.fill(); c.strokeStyle = RBC.line; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke();
+}
+// The arrow that bobs over the Barracks he could upgrade (v3.41, src/ui/mission2.js: M2V.bar)
+function m2Arrow(c, b, time) { const x = P(b.u, b.v).x, q = Math.max(bTop(b) - 20, (V.ft - V.A) / V.S + YB() + 40 / V.S) - 4 * Math.abs(Math.sin(time * 3.2)); poly(c, [[x, q], [x - 10, q - 10], [x - 4, q - 10], [x - 4, q - 20], [x + 4, q - 20], [x + 4, q - 10], [x + 10, q - 10]]); c.fillStyle = '#ffd34d'; c.fill(); c.strokeStyle = RBC.line; c.lineWidth = 1.8; c.lineJoin = 'round'; c.stroke(); }
 // The minimap: the farm's green, the drill and the barn
 function m2Mini(c, mx, h) { c.fillStyle = '#5e8a3c'; c.fillRect(mx(M2A.u0 + 14), 2, mx(UMAX) - mx(M2A.u0 + 14), h - 4); c.fillStyle = '#e6cda8'; c.fillRect(mx(M2A.u0 + 14), h / 2 - 1, mx(UMAX) - mx(M2A.u0 + 14), 2);
   const d = mx(M2A.drill[0]); c.fillStyle = '#e4f1f4'; c.fillRect(d - 1, 3, 2, 7); c.fillStyle = RBC.line; c.fillRect(d - 2.5, 9, 5, 1.6);
-  const B = game && game.m2 && game.m2.barn; if (B) { const x = mx(B.u); c.fillStyle = RBC.line; c.fillRect(x - 3.5, 3.5, 7, 6); c.fillStyle = B.st ? '#7b5234' : '#ffb47e'; c.fillRect(x - 2.5, 4.5, 5, 4); } }
+  const B = game && game.m2 && game.m2.barn; if (B) { const x = mx(B.u); if (m2Goal(game) === 3) { const r = 5 + 2.5 * (0.5 + 0.5 * Math.sin(performance.now() / 190)); c.fillStyle = '#ffd34d'; c.fillRect(x - r, 6.5 - r, 2 * r, 2 * r); } // v3.41: the goal
+    c.fillStyle = RBC.line; c.fillRect(x - 3.5, 3.5, 7, 6); c.fillStyle = B.st ? '#7b5234' : '#ffb47e'; c.fillRect(x - 2.5, 4.5, 5, 4); } }
