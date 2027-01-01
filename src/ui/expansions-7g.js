@@ -26,37 +26,37 @@ const exName7g = i => { const S = MAP.sites[i]; return S.kind === 'safe' ? 'High
 // refreshPanel for an expansion slot: the site (k 0) or one of its pads
 function exPanel7g() {
   const i = exSite7(selPad), j = exK7(selPad), me = myS(), b = exB7g(game, i), d = BD(pFac(), 'exp7');
-  const hide = () => { $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); $('bpHp').textContent = ''; setHTML($('bpPips'), ''); setHTML($('bpNext'), ''); };
+  const hide = () => { $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); setText($('bpHp'), ''); setHTML($('bpPips'), ''); setHTML($('bpNext'), ''); };
   if (j > 0) { // a pad
     if (!b || b.side !== me || !b.built || exAt7(game, selPad)) { closePanel(); return; }
-    $('bpName').textContent = 'Expansion pad'; $('bpPad').textContent = `${exName7g(i)}, pad ${j}`;
-    $('bpNow').textContent = 'Pick a building below to build it here. Units made here come out at the expansion. Signature buildings stay at home.';
+    setText($('bpName'), 'Expansion pad'); setText($('bpPad'), `${exName7g(i)}, pad ${j}`);
+    setText($('bpNow'), 'Pick a building below to build it here. Units made here come out at the expansion. Signature buildings stay at home.');
     $('bpUp').classList.add('hide'); hide(); return;
   }
   if (b) { closePanel(); return; }
   const c = expandCheck(game, me, i), mine = exPadsOf7(game, i).some(e => e.side === me), res = game.sides[me].res;
-  $('bpName').textContent = exName7g(i); $('bpPad').textContent = MAP.sites[i].kind === 'safe' ? 'High ground: never floods' : 'Low ground: floods late';
+  setText($('bpName'), exName7g(i)); setText($('bpPad'), MAP.sites[i].kind === 'safe' ? 'High ground: never floods' : 'Low ground: floods late');
   hide();
-  $('bpNow').textContent = `${mine ? 'Rebuild' : 'Build'} ${/^[AEIOU]/.test(d.name) ? 'an' : 'a'} ${d.name} here for 4 more building pads. You need a ground unit on the site and no enemy units there.` + (c.ok ? '' : ` ${c.msg}.`);
+  setText($('bpNow'), `${mine ? 'Rebuild' : 'Build'} ${/^[AEIOU]/.test(d.name) ? 'an' : 'a'} ${d.name} here for 4 more building pads. You need a ground unit on the site and no enemy units there.` + (c.ok ? '' : ` ${c.msg}.`));
   setHTML($('bpNext'), costHTML(d.cost, res) + `<span>${d.time}s</span>`);
   const up = $('bpUp'); up.classList.remove('hide', 'arm', 'soon'); up.disabled = false;
-  up.textContent = `${mine ? 'Rebuild' : 'Claim'} · ${d.cost.c}/${d.cost.e}`; up.classList.toggle('poor', !c.ok);
+  setText(up, `${mine ? 'Rebuild' : 'Claim'} · ${d.cost.c}/${d.cost.e}`); up.classList.toggle('poor', !c.ok);
 }
 // refreshPanel for the structure itself
 function exStrPanel7g(b) {
   const d = bdOf(b), me = myS(), f = facOf(game.sides[me].faction), up = $('bpUp');
-  $('bpName').textContent = d.name; $('bpPad').textContent = exName7g(b.ex7);
+  setText($('bpName'), d.name); setText($('bpPad'), exName7g(b.ex7));
   setHTML($('bpPips'), ''); $('bpSell').classList.add('hide');
-  $('bpHp').textContent = `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}` + (b.maxShp ? ` · ${Math.ceil(b.shp)} sh` : '');
+  setText($('bpHp'), `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}` + (b.maxShp ? ` · ${Math.ceil(b.shp)} sh` : ''));
   const rep = $('bpRep'), hurt = b.built && b.hp < b.maxHp - 1; rep.classList.toggle('hide', !hurt);
-  if (hurt) { if (b.repair > 0 && repairCost(b) < 1) { rep.disabled = true; rep.textContent = 'Repairing…'; } else { rep.disabled = false; rep.textContent = `Repair ${repairCost(b)}`; } }
+  if (hurt) { if (b.repair > 0 && repairCost(b) < 1) { rep.disabled = true; setText(rep, 'Repairing…'); } else { rep.disabled = false; setText(rep, `Repair ${repairCost(b)}`); } }
   const twist = f === 'lastfist' ? 'A Relay for drop pods.' : f === 'bloomhost' ? 'Spreads creep; a tunnel exit.' : `Shields near it recharge ${Math.round((B7G.ex.anchor - 1) * 100)}% faster; a power field.`;
-  $('bpNow').textContent = b.built ? `4 building pads. ${twist} If it falls, its buildings shut down until you rebuild it.` : `Under construction, ${Math.round(b.progress * 100)}%`;
+  setText($('bpNow'), b.built ? `4 building pads. ${twist} If it falls, its buildings shut down until you rebuild it.` : `Under construction, ${Math.round(b.progress * 100)}%`);
   setHTML($('bpNext'), '');
   if (f === 'axiarchs' || !b.built || b.side !== me) { up.classList.add('hide'); return; }
   const key = f === 'lastfist' ? 'rl7' : 'tr7', on = game.sides[me][key] === EXR7 + b.ex7;
   up.classList.remove('hide', 'poor', 'arm', 'soon'); up.disabled = false;
-  up.textContent = on ? (f === 'lastfist' ? 'Units: back to base' : 'Tunnel: back to the Ruinmaw') : (f === 'lastfist' ? 'Drop new units here' : 'Tunnel exits here');
+  setText(up, on ? (f === 'lastfist' ? 'Units: back to base' : 'Tunnel: back to the Ruinmaw') : (f === 'lastfist' ? 'Drop new units here' : 'Tunnel exits here'));
 }
 // the panel's main button on an expansion: claim, or the Relay (true: handled)
 function exUp7g() {

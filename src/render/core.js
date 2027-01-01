@@ -22,9 +22,9 @@ const PALETTE = {
   purple: { name: 'Purple', main: '#a05cff', light: '#e4d2ff', hull: '#40236b', glow: '160,92,255', face: ['#bd8aff', '#8644e0', '#6430ad'] },
   pink: { name: 'Pink', main: '#ff38b4', light: '#ffcdea', hull: '#6e1a4d', glow: '255,56,180', face: ['#ff78cc', '#dc2896', '#a91d72'] },
   pearl: { name: 'Pearl', main: '#ece2d0', light: '#fffaf0', hull: '#6f6553', glow: '255,240,214', face: ['#f8f1e4', '#d2c4ab', '#a29275'], edgeC: 'rgba(44,38,29,0.85)' },
-  onyx: { name: 'Onyx', main: '#25252e', light: '#b6c1da', hull: '#0d0d13', glow: '176,194,232', face: ['#585b6d', '#2a2a34', '#15151c'] }, // v3.06 (batch 6l): graphite with steel trim (lighter solid edges, no bright outline)
-  // batch 9f: the factions' own colours (FAC_COLOR; the Axiarchs use Gold). mark: a clearer shade for tiny marks (minimap dots, readouts); rim: teamEdge's bone line; hit: what a hit unit flashes in (bone, as dark red barely lights up)
-  oath: { name: 'Oath red', main: '#9e1b24', light: '#f3e2c8', hull: '#3a0d12', glow: '222,78,78', face: ['#c23a40', '#8c1720', '#5c0f16'], core: '#f3e2c8', mark: '#cf2f38', rim: '#f3e2c8',
+  onyx: { name: 'Onyx', main: '#25252e', plate: '#5b6275', light: '#b6c1da', hull: '#0d0d13', glow: '176,194,232', face: ['#585b6d', '#2a2a34', '#15151c'] }, // v3.06 (batch 6l): graphite with steel trim (lighter solid edges, no bright outline)
+  // batch 9f: the factions' own colours (FAC_COLOR; the Axiarchs use Gold). mark: a clearer shade for tiny marks (minimap dots, readouts); rim: teamEdge's bone line; top: the lit upper edge of a unit's plates and badge: the fist badge's disc (v3.34: the campaign's dark red, #86232a; #9e1b24 before); hit: what a hit unit flashes in (bone, as dark red barely lights up)
+  oath: { name: 'Oath red', main: '#86232a', top: '#b64048', badge: '#9a2530', light: '#f3e2c8', hull: '#3a0d12', glow: '222,78,78', face: ['#b0383f', '#7c1f26', '#501318'], core: '#f3e2c8', mark: '#cf2f38', rim: '#f3e2c8',
     hit: { main: '#f3e2c8', light: '#fffaf0', hull: '#a07a68', glow: '243,226,200', face: ['#fff4e2', '#e2cfb2', '#b49c80'], core: '#fffaf0' } },
   thrum: { name: 'Thrum green', main: '#6cc414', light: '#e3ffb0', hull: '#23400a', glow: '132,214,40', face: ['#97e23c', '#5aa810', '#3c730c'], core: '#e3ffb0' },
 };

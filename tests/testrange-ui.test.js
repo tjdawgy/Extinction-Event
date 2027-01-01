@@ -121,3 +121,16 @@ test('Test Range: Control blue myself (box, move, target), Compare with three is
   assert.deepStrictEqual(errors, []);
   await page.close();
 });
+
+test('Test Range colours (v3.34): the Red Oath in its own dark red by itself, the second Red Oath side in another; a picked colour and old setups still work', { skip }, async () => {
+  const { page, errors } = await openPage(browser, NARROW, { teams: true });
+  await page.click('#bRange'); await page.waitForTimeout(200);
+  const put = async (...L) => page.evaluate(L => { TR.set = trNewSet(); trBuild(); for (const [s, t] of L) trPlace([0], s ? 1100 : 700, 0, { kind: 'u', type: t, fac: rangeFac(t) }, s, 1); const live = game.tc.join(); trBuild(); return [live, game.tc.join()]; }, L);
+  for (const [L, want] of [[[], 'blue,red'], [[[0, 'rifle']], 'oath,blue'], [[[1, 'tank']], 'blue,oath'], [[[0, 'rifle'], [1, 'tank']], 'oath,blue'], [[[1, 'tank'], [0, 'rifle']], 'oath,blue'], [[[0, 'spitter'], [1, 'lancer']], 'blue,red'], [[[0, 'rifle'], [1, 'rbhand']], 'oath,blue'], [[[0, 'rbhand'], [1, 'rifle']], 'blue,oath']]) assert.deepStrictEqual(await put(...L), [want, want], JSON.stringify(L));
+  await put([0, 'rifle'], [1, 'tank']); await page.click('#trTc00 button[data-k="gold"]').catch(async () => { await page.click('#trTool'); await page.click('#trTc00 button[data-k="gold"]'); });
+  assert.strictEqual(await page.evaluate(() => game.tc.join()), 'gold,oath', 'picked for the left: the right side is free to wear the dark red');
+  await page.click('#trTc01 button[data-k="purple"]'); assert.strictEqual(await page.evaluate(() => game.tc.join()), 'gold,purple');
+  const load = tc => page.evaluate(tc => { const s = trNewSet(); delete s.tcA; s.tc = [tc]; s.items = [{ id: 1, row: 0, side: 0, kind: 'u', type: 'rifle', u: 700, v: 0 }]; trLoad({ name: 'x', set: s }); return game.tc.join(); }, tc);
+  assert.strictEqual(await load(['blue', 'red']), 'oath,blue'); assert.strictEqual(await load(['pink', 'gold']), 'pink,gold');
+  assert.deepStrictEqual(errors, []); await page.close();
+});

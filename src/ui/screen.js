@@ -59,11 +59,14 @@ function scrList(e, dx, dy) { // is the touch on something that scrolls that way
   return false;
 }
 if (document.documentElement.dataset.fix) {
-  let x0 = 0, y0 = 0, ok = null; // ok: decided once per touch, by its first move
+  let x0 = 0, y0 = 0, ok = null; // ok: decided once per touch, by its first move past 10 px
   document.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; ok = null; }, { capture: true, passive: true });
   document.addEventListener('touchmove', e => {
     if (e.touches.length > 1) return;
-    if (ok === null) ok = scrList(e.target, e.touches[0].clientX - x0, e.touches[0].clientY - y0);
+    if (ok === null) { // v3.34: a finger that has hardly moved is still a tap, and stopping its touchmove can cost it the click
+      const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0; if (Math.hypot(dx, dy) <= 10) return;
+      ok = scrList(e.target, dx, dy);
+    }
     if (!ok && e.cancelable) e.preventDefault();
   }, { capture: true, passive: false });
   window.addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); });

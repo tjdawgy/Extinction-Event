@@ -15,16 +15,16 @@ function refreshPanel() {
     if (!game || (selPad >= FWD_SLOT ? fwdAt(game, selPad) || game.nodes[FWD_PADS[selPad - FWD_SLOT].node].owner !== myS() : selPad === SIG_SLOT ? sigOnPad(game, myS()) : game.sides[myS()].slots[selPad])) { closePanel(); return; }
     if (selPad >= FWD_SLOT) { // v2.65: a forward pad you hold
       const al = FWD_PADS[selPad - FWD_SLOT].allow.map(t => BD(pFac(), t).name).join(' or ');
-      $('bpName').textContent = 'Forward pad'; $('bpPad').textContent = al; setHTML($('bpPips'), '');
-      $('bpNow').textContent = `Build a ${al} here, out on the lane. You can build while you hold this pad's post.`; setHTML($('bpNext'), '');
-      $('bpUp').classList.add('hide'); $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); $('bpHp').textContent = '';
+      setText($('bpName'), 'Forward pad'); setText($('bpPad'), al); setHTML($('bpPips'), '');
+      setText($('bpNow'), `Build a ${al} here, out on the lane. You can build while you hold this pad's post.`); setHTML($('bpNext'), '');
+      $('bpUp').classList.add('hide'); $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); setText($('bpHp'), '');
       return;
     }
     const sp = selPad === SIG_SLOT; // v2.43: the signature pad
-    $('bpName').textContent = sp ? 'Signature pad' : 'Empty pad'; $('bpPad').textContent = sp ? `${BD(pFac(), 'sigA').name} or ${BD(pFac(), 'sigB').name}` : padLabel(null, selPad); setHTML($('bpPips'), '');
-    $('bpNow').textContent = sp ? 'Pick one of your two signature buildings (★ cards). One stands here at a time; sell it to build the other.' : 'Pick a building below to build it here.';
+    setText($('bpName'), sp ? 'Signature pad' : 'Empty pad'); setText($('bpPad'), sp ? `${BD(pFac(), 'sigA').name} or ${BD(pFac(), 'sigB').name}` : padLabel(null, selPad)); setHTML($('bpPips'), '');
+    setText($('bpNow'), sp ? 'Pick one of your two signature buildings (★ cards). One stands here at a time; sell it to build the other.' : 'Pick a building below to build it here.');
     setHTML($('bpNext'), '');
-    $('bpUp').classList.add('hide'); $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); $('bpHp').textContent = '';
+    $('bpUp').classList.add('hide'); $('bpSell').classList.add('hide'); $('bpRep').classList.add('hide'); setText($('bpHp'), '');
     return;
   }
   $('bpUp').classList.remove('hide'); $('bpUp').classList.remove('arm');
@@ -32,45 +32,45 @@ function refreshPanel() {
   if (!game || sel.hp <= 0 || !game.ents.includes(sel)) { closePanel(); return; }
   const b = sel, d = bdOf(b), res = game.sides[myS()].res, up = $('bpUp'), sell = $('bpSell');
   if (b.type === 'exp7') { exStrPanel7g(b); return; } // v3.17 (b7g): an expansion structure
-  $('bpName').textContent = d.name; $('bpPad').textContent = padLabel(b);
+  setText($('bpName'), d.name); setText($('bpPad'), padLabel(b));
   if (d.noPad) { // a node bunker (v2.32): nothing to buy; it follows the Depot
     setHTML($('bpPips'), [1, 2, 3].map(i => `<i class="${i <= b.tier ? 'on' : ''}"></i>`).join(''));
-    $('bpHp').textContent = `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}`;
-    $('bpNow').textContent = `T${b.tier}: ${d.tiers[b.tier]}`;
+    setText($('bpHp'), `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}`);
+    setText($('bpNow'), `T${b.tier}: ${d.tiers[b.tier]}`);
     setHTML($('bpNext'), `<span>Free with your ${BD(pFac(), 'sigB').name}: its tier sets this one's; destroyed, it returns in ${BUNKER.rebuild} s while you hold the node</span>`);
     up.classList.add('hide'); sell.classList.add('hide'); $('bpRep').classList.add('hide'); return;
   }
   setHTML($('bpPips'), [1, 2, 3].map(i => `<i class="${i <= b.tier && b.built ? 'on' : ''}"></i>`).join(''));
-  $('bpHp').textContent = `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}` + (b.maxShp ? ` · ${Math.ceil(b.shp)} sh` : ''); // v2.25: Axiarch shields
+  setText($('bpHp'), `${Math.ceil(b.hp)}/${Math.round(b.maxHp)}` + (b.maxShp ? ` · ${Math.ceil(b.shp)} sh` : '')); // v2.25: Axiarch shields
   const rep = $('bpRep'), hurt = b.built && b.hp < b.maxHp - 1;
   rep.classList.toggle('hide', !hurt);
   if (hurt) {
-    if (b.repair > 0 && repairCost(b) < 1) { rep.disabled = true; rep.textContent = 'Repairing…'; }
-    else { rep.disabled = false; rep.textContent = `Repair ${repairCost(b)}`; }
+    if (b.repair > 0 && repairCost(b) < 1) { rep.disabled = true; setText(rep, 'Repairing…'); }
+    else { rep.disabled = false; setText(rep, `Repair ${repairCost(b)}`); }
   }
   sell.classList.toggle('hide', b.type === 'hq');
   if (b.type !== 'hq') {
     const v = sellValue(b), armed = sellArm > performance.now();
     sell.classList.toggle('arm', armed);
-    sell.textContent = armed ? 'Tap to confirm' : `Sell +${v.c}` + (v.e ? ` / ${v.e}` : '');
+    setText(sell, armed ? 'Tap to confirm' : `Sell +${v.c}` + (v.e ? ` / ${v.e}` : ''));
   }
   if (!b.built) {
-    $('bpNow').textContent = `Under construction, ${Math.round(b.progress * 100)}%`;
+    setText($('bpNow'), `Under construction, ${Math.round(b.progress * 100)}%`);
     setHTML($('bpNext'), `<span>T1: ${d.tiers[1]}</span>`);
-    up.disabled = true; up.textContent = 'Building…'; up.classList.remove('poor');
+    up.disabled = true; setText(up, 'Building…'); up.classList.remove('poor');
     return;
   }
   if (prodLocked(b.fac, b.type)) { // Axiarch production stays T1 until its paths arrive (v2.25)
-    $('bpNow').textContent = `T1: ${d.tiers[1]}`; setHTML($('bpNext'), '');
-    up.disabled = true; up.textContent = d.lockMsg; up.classList.remove('poor'); up.classList.add('soon'); $('bp').classList.add('wide'); return;
+    setText($('bpNow'), `T1: ${d.tiers[1]}`); setHTML($('bpNext'), '');
+    up.disabled = true; setText(up, d.lockMsg); up.classList.remove('poor'); up.classList.add('soon'); $('bp').classList.add('wide'); return;
   }
   up.classList.remove('soon');
   const T = treeOf(b.fac, b.type), P = T && (b.path || b.upPath) ? T[b.path || b.upPath] : null, pick = T && b.tier === 1 && !b.upgrading;
   const tierTxt = (t, named) => P && t >= 2 ? (named ? `${P.name}: ` : '') + P.steps[t].short : d.tiers[t];
   $('bp').classList.toggle('wide', !!pick);
   $('bpPick').classList.toggle('hide', !pick);
-  $('bpNow').textContent = pick ? '' : `T${b.tier}: ${tierTxt(b.tier, true)}` + (b.type === 'hq' ? (b.shielded ? `. ${hqShieldTxt(game.rw)}${`: ${hqHoldersShown(game, b.side)} holding it up`}.` : '. Shield is down!') : '') 
-  if (b.tier >= 3) { setHTML($('bpNext'), '<span>Fully upgraded</span>'); up.disabled = true; up.textContent = 'Max tier'; up.classList.remove('poor'); return; }
+  setText($('bpNow'), pick ? '' : `T${b.tier}: ${tierTxt(b.tier, true)}` + (b.type === 'hq' ? (b.shielded ? `. ${hqShieldTxt(game.rw)}${`: ${hqHoldersShown(game, b.side)} holding it up`}.` : '. Shield is down!') : ''))
+  if (b.tier >= 3) { setHTML($('bpNext'), '<span>Fully upgraded</span>'); up.disabled = true; setText(up, 'Max tier'); up.classList.remove('poor'); return; }
   const nx = d.up[b.tier + 1];
   if (pick) { // the path picker: tap a path, then the Upgrade button confirms it
     for (const el of $('bpPick').children) {
@@ -80,12 +80,12 @@ function refreshPanel() {
     }
     setHTML($('bpNext'), '');
     const armed = bpPath && upArmed(b);
-    up.disabled = false; up.textContent = armed ? `Confirm · ${nx.c}/${nx.e}` : bpPath ? `Choose · ${nx.c}/${nx.e}` : 'Pick a path'; up.classList.toggle('poor', !armed && (!bpPath || res.c < nx.c || res.e < nx.e)); up.classList.toggle('arm', !!armed);
+    up.disabled = false; setText(up, armed ? `Confirm · ${nx.c}/${nx.e}` : bpPath ? `Choose · ${nx.c}/${nx.e}` : 'Pick a path'); up.classList.toggle('poor', !armed && (!bpPath || res.c < nx.c || res.e < nx.e)); up.classList.toggle('arm', !!armed);
     return;
   }
   setHTML($('bpNext'), `<span>Next T${b.tier + 1}: ${tierTxt(b.tier + 1)}</span>` + costHTML(nx, res) + `<span>${nx.time}s</span>`);
-  if (b.upgrading) { up.disabled = true; up.textContent = `Upgrading ${Math.round(b.upProg * 100)}%`; up.classList.remove('poor'); }
-  else { const armed = upArmed(b); up.disabled = false; up.textContent = armed ? 'Tap to confirm' : 'Upgrade'; up.classList.toggle('poor', !armed && (res.c < nx.c || res.e < nx.e)); up.classList.toggle('arm', armed); }
+  if (b.upgrading) { up.disabled = true; setText(up, `Upgrading ${Math.round(b.upProg * 100)}%`); up.classList.remove('poor'); }
+  else { const armed = upArmed(b); up.disabled = false; setText(up, armed ? 'Tap to confirm' : 'Upgrade'); up.classList.toggle('poor', !armed && (res.c < nx.c || res.e < nx.e)); up.classList.toggle('arm', armed); }
 }
 // The panel header's second line (v2.35): which pad the building stands on. Pads count 1-8 from the HQ outward (slot order)
 function padLabel(b, k) {

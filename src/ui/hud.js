@@ -326,7 +326,7 @@ function warpCard() {
   });
   return el;
 }
-function refreshWarpCard() { const el = $('cWarp'); if (el && game) el.querySelector('.cost').textContent = wpt ? 'Cancel' : game.sides[myS()].warp ? 'Moved · tap to set' : 'Base · tap to set'; }
+function refreshWarpCard() { const el = $('cWarp'); if (el && game) setText(el.querySelector('.cost'), wpt ? 'Cancel' : game.sides[myS()].warp ? 'Moved · tap to set' : 'Base · tap to set'); }
 function wptTap(x, y) {
   const w = toWorld(x, y), r = setWarp(game, myS(), w.x, w.y / DY);
   toast(r.msg, r.ok ? 'ok' : 'bad');
@@ -349,6 +349,15 @@ function costHTML(cost, res, pop) {
   if (pop) h += `<span><i class="dot p"></i>${fmtPop(pop)}</span>`;
   return h;
 }
-function setHTML(el, h) { if (el.innerHTML !== h) el.innerHTML = h; }
+/* v3.34: what a timer writes into a button (or anything a finger may be on) must leave it alone while nothing changed: iOS drops the tap when the
+   text under the finger is replaced, even by the same text. setText writes only a real change, and into the text node already there; setHTML
+   remembers what it wrote, as the browser may hand the same HTML back spelled differently. style.css: nothing inside a button takes the
+   touch itself, so a part that does change (a cost, a count) never takes the tap with it. tests/taps-ui.test.js */
+function setText(el, s) {
+  s = String(s); const t = el.firstChild;
+  if (t && t.nodeType === 3 && t === el.lastChild) { if (t.data !== s) t.data = s; } else if (t || s) { if (el.textContent !== s || t) el.textContent = s; }
+}
+function setHTML(el, h) { if (el._h === h && el.innerHTML === el._i) return; if (el.innerHTML !== h) el.innerHTML = h; el._h = h; el._i = el.innerHTML; }
+const setAria = (el, s) => { if (el.getAttribute('aria-label') !== s) el.setAttribute('aria-label', s); };
 
 const HQ_STATE = { shielded: 'Shielded', exposed: 'Exposed', destroyed: 'Destroyed' };

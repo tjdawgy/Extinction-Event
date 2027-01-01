@@ -23,7 +23,7 @@ const TR_PRESETS = [ // one-tap enemy groups (red), every row at once in Compare
 ];
 const TR_WY = [-96, 44]; // the world rows a Compare strip shows (the lane's depth, the units standing on it)
 const TR_SIDE = ['Left', 'Right']; // v2.94 (batch 6d, Part C2): named like the start sides (Left, Right), whatever colours a row picks
-const trNewSet = () => ({ rows: 1, items: [], nid: 1, modes: ['attack', 'attack'], fight: true, ctl: false, seed: RANGE.seed, rw: [0, 1, 2].map(() => rwInit()) }); // rw (v2.82): each row's faction-rework switches
+const trNewSet = () => ({ rows: 1, items: [], nid: 1, modes: ['attack', 'attack'], fight: true, ctl: false, seed: RANGE.seed, tcA: 1, rw: [0, 1, 2].map(() => rwInit()) }); // rw (v2.82): each row's faction-rework switches
 const TR = { on: false, go: false, speed: 1, acc: 0, games: [], set: trNewSet(), tool: null, pick: { side: 0, fac: DEFAULT_FACTION, n: 5, all: false }, info: null, vfx: [], vfxCur: -1, home: null, clrArm: 0 };
 
 // The effects pools (render) belong to one game at a time: each row keeps its own and swaps them in to be drawn
@@ -44,11 +44,16 @@ function trVfxUse(k) {
 const TR_RW = [['b8a', 'Batch 8a controls'], ['b9a', 'Batch 9a corners'], ['b9b', 'Batch 9b AI'], ['fixTap', 'Tap-target fix'], ['b9c', 'Batch 9c balance'], ['b9d', 'Batch 9d'], ['b9e', 'Batch 9e balance']]; // [key, label] per live REWORK switch (v3.09, batch 7b2: every switch to 7b is permanent; v3.19: batch 8a)
 function trRw(k) { const S = TR.set; if (!Array.isArray(S.rw)) S.rw = []; return S.rw[k] || (S.rw[k] = rwInit()); }
 const trRwTag = k => { const r = trRw(k); return TR_RW.map(([key, nm]) => (r[key] ? '' : 'pre-') + nm).join(', ') || 'v' + VERSION; }; // v3.09: from TR_RW
-// v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys or 'random'; Blue and Red by default). The
+// v3.34: 'auto', the default: a side that placed Red Oath units first is in their own dark red, any other in Blue (left) or Red (right); where
+// the two would be too alike (both sides Red Oath, or Oath red against Red) the right side moves to another colour
+// v2.93 (batch 6c, Part C3): each row's team colours ([side 0, side 1] palette keys, 'random' or 'auto'). The
 // sides were named Blue and Red in the Test Range's texts until v2.94 (now Left and Right, TR_SIDE); Random rolls from the UI's own dice each time the rows are built
-function trTc(k) { const S = TR.set; if (!Array.isArray(S.tc)) S.tc = []; return S.tc[k] || (S.tc[k] = ['blue', 'red']); }
+function trTc(k) { const S = TR.set; if (!Array.isArray(S.tc)) S.tc = []; return S.tc[k] || (S.tc[k] = ['auto', 'auto']); }
+const trOath = (k, s) => { const it = TR.set.items.find(i => i.row === k && i.side === s && !(i.kind === 'u' && RBU.includes(i.type))); return !!it && !window.EE_FIXED_TEAMS && (it.kind === 'u' ? rangeFac(it.type) : it.fac) === 'lastfist'; }; // EE_FIXED_TEAMS: the test kit's Blue and Red
+const trAuto = (k, s, foe) => [...(trOath(k, s) ? ['oath'] : []), ...(s ? ['red', 'blue'] : ['blue', 'red']), 'gold', 'pearl'].find(c => !foe || palOk(c, foe));
 function trTcRoll(k) {
-  const [a0, b0] = trTc(k), a = PALETTE[a0] ? a0 : null, b = PALETTE[b0] ? b0 : null;
+  const [a0, b0] = trTc(k); let a = PALETTE[a0] ? a0 : null, b = PALETTE[b0] ? b0 : null;
+  if (a0 === 'auto') a = trAuto(k, 0, b); if (b0 === 'auto') b = trAuto(k, 1, a);
   if (a && b && palOk(a, b)) return [a, b];
   if (a) return palRoll(a); if (b) return palRoll(b).reverse();
   return palRoll(null);
@@ -95,13 +100,17 @@ function trPlace(rows, u, v, tool = TR.tool, side = TR.pick.side, n = TR.pick.n)
   for (const k of rows) {
     const g = TR.games[k];
     if (!set.items.some(i => i.row === k && i.side === side)) { g.sides[side].faction = facOf(tool.fac); g.sides[side].ab = newAb(0, facOf(tool.fac)); } // a side plays the faction of what is placed on it first
+    const first = trTc(k).includes('auto') && !set.items.some(i => i.row === k && i.side === side);
     if (tool.kind === 'u') for (const e of rangeUnits(g, side, tool.type, u, v, n)) { const it = { id: set.nid++, row: k, side, kind: 'u', type: tool.type, u: e.u, v: e.v }; e.trk = it.id; set.items.push(it); made++; }
     else { const b = rangeBuilding(g, side, tool.fac, tool.type, u, v), it = { id: set.nid++, row: k, side, kind: 'b', type: tool.type, fac: tool.fac, u, v }; b.trk = it.id; set.items.push(it); made++; }
+    if (first) { g.tc = trTcRoll(k); if (k === 0) setTeams(g.tc); } // v3.34: and may bring its own colour
     if (TR.go) rangeOrders(g, side);
   }
   return made;
 }
 const trFacName = k => k === 'rebels' ? 'Mars rebels' : factionShort(k); // v3.33: a choice of the Test Range only, not a faction
+// The colour a side's unit tiles and tool chip show: what the side will have once one is placed (v3.34)
+const trTeam = (s, fac) => { const o = TR.games[0] && TR.games[0].tc; return fac === 'lastfist' && !window.EE_FIXED_TEAMS && trTc(0)[s] === 'auto' && !TR.set.items.some(i => i.row === 0 && i.side === s) && o && palOk('oath', o[1 - s]) ? PALETTE.oath : o ? PALETTE[o[s]] : TEAM[s]; };
 const trPl = t => PLURAL[t] || UDEF[t].name + 's';
 const trName = t => t.kind === 'u' ? UDEF[t.type].name : BD(t.fac, t.type).name;
 const trRows = k => TR.pick.all ? TR.games.map((g, i) => i) : [k];
@@ -240,8 +249,8 @@ function trIcon(cvs, t, side) { // a unit or building as the game draws it, in t
   cvs.width = W * dpr; cvs.height = H * dpr;
   const c = cvs.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   try {
-    if (t.kind === 'b') { const d = BD(t.fac, t.type), s = Math.min(54 / (d.half * 3.6), 31 / (d.half * 2 + d.h + 4)); c.translate(W / 2, H - 1 - d.half * s); c.scale(s, s); drawBOf(t.fac)[t.type](c, TEAM[side], 1.2, null, 1); }
-    else fitUnitIcon(c, t.type, W, H, TEAM[side]); // v3.00 (batch 6j, A4): fitted like the Train cards
+    if (t.kind === 'b') { const d = BD(t.fac, t.type), s = Math.min(54 / (d.half * 3.6), 31 / (d.half * 2 + d.h + 4)); c.translate(W / 2, H - 1 - d.half * s); c.scale(s, s); drawBOf(t.fac)[t.type](c, trTeam(side, t.fac), 1.2, null, 1); }
+    else fitUnitIcon(c, t.type, W, H, trTeam(side, t.fac)); // v3.00 (batch 6j, A4): fitted like the Train cards
   } catch (e) {} // an icon is decoration: a draw function that wants more of a live unit just leaves it blank
 }
 function trSaved() { try { const o = JSON.parse(localStorage.getItem(TR_KEY) || 'null'); return o && Array.isArray(o.list) ? o.list.filter(x => x && typeof x.name === 'string' && x.set && Array.isArray(x.set.items)) : []; } catch (e) { return []; } }
@@ -266,7 +275,7 @@ function trSetup() {
       ${TR_RW.length ? `<span class="lbl trtop">Rework switches</span><div class="trrw trtop">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${TR_RW.map(([key, nm]) => trSeg(`trRw${k}${key}`, [[1, nm + ' on'], [0, 'off']], trRw(k)[key] ? 1 : 0)).join('')}</div>`).join('')}<small class="trn">Each row's switches for this batch's changes (off: the previous version)</small></div>` : ''}
       <span class="lbl">Extinction events</span><div class="trrow" id="trEv">${trSeg('trEm', ev7bMaps().map(k => [k, MAPS[k].display.name]), TR7B.map)}${trSeg('trEs', EV7B_AT, TR7B.at)}<button class="trq" id="trEgo">Watch the event</button><small class="trn">An AI match on that map (the factions placed for left and right), starting just before the stage picked, with row 1's switches</small></div>
       <span class="lbl">Stress test</span><div class="trrow"><button class="trq" id="trStress">Stress test</button><small class="trn">200 units (the three factions mixed) fight on Dust Basin for 30 s; then the average and worst frame rate show on screen</small></div>
-      <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Pairs too alike (and most reds with greens) are never used together: the other side is rolled again</small></div>
+      <span class="lbl">Team colours</span><div class="trrw">${[...Array(n).keys()].map(k => `<div class="trrow">${cmp ? `<span class="trl">Row ${k + 1}</span>` : ''}${[0, 1].map(s2 => `<span class="trl">${s2 ? 'Right side' : 'Left side'}</span>` + trSeg(`trTc${k}${s2}`, [['auto', 'Auto'], ['random', 'Random'], ...PAL_KEYS.map(c => [c, PALETTE[c].name])], trTc(k)[s2])).join('')}</div>`).join('')}<small class="trn">Auto: the Red Oath in its dark red, anyone else blue (left) or red (right). Pairs too alike (and most reds with greens) are never used together: the other side is rolled again</small></div>
       <span class="lbl">Setups</span><div class="trrow trsv"><input id="trNm" maxlength="24" placeholder="Name this setup" aria-label="Setup name"><button class="trq" id="trSv">Save</button>
         ${saved.map((x, i) => `<span class="trit"><button class="trq" data-load="${i}">${cxEsc(x.name)}</button><button class="trq trdel" data-del="${i}" aria-label="Delete ${cxEsc(x.name)}">×</button></span>`).join('')}<small class="trn">${saved.length}/${TR_MAX} saved on this device</small></div>
     </div>`);
@@ -326,6 +335,7 @@ function trLoad(x) {
   const ok = i => i && (i.kind === 'u' ? !!UDEF[i.type] : BDEFS[i.fac] && BD(i.fac, i.type)) && Number.isFinite(i.u) && Number.isFinite(i.v) && i.row >= 0 && i.row < 3 && (i.side === 0 || i.side === 1);
   TR.set = Object.assign(trNewSet(), s, { items: s.items.filter(ok), modes: Array.isArray(s.modes) ? s.modes.slice(0, 2) : ['attack', 'attack'] });
   TR.set.rw = [0, 1, 2].map(k => rwInit(Array.isArray(s.rw) && s.rw[k] && typeof s.rw[k] === 'object' ? s.rw[k] : undefined));
+  if (!s.tcA) TR.set.tc = (Array.isArray(s.tc) ? s.tc : []).map(t => Array.isArray(t) && !(t[0] === 'blue' && t[1] === 'red') ? t : ['auto', 'auto']); // v3.34: saved before Auto: Blue and Red was the default then
   TR.set.rows = clamp(TR.set.rows | 0, 1, 3); TR.set.items = TR.set.items.filter(i => i.row < TR.set.rows);
   TR.set.nid = Math.max(TR.set.nid | 0, ...TR.set.items.map(i => i.id + 1), 1);
   TR.go = false; trBuild(); hideOverlay(); toast(`Loaded ${x.name}: tap Start`, 'ok');
@@ -333,14 +343,17 @@ function trLoad(x) {
 
 // Top bar and bottom bar
 function trTopUI() {
-  const go = $('trGo'); go.textContent = TR.go ? 'Pause' : TR.games[0] && TR.games[0].t > 0 ? 'Resume' : 'Start'; go.classList.toggle('run', TR.go);
-  go.setAttribute('aria-label', TR.go ? 'Pause the fight' : 'Start the fight');
-  $('trSpd').textContent = TR.speed + '×';
+  const go = $('trGo'); setText(go, TR.go ? 'Pause' : TR.games[0] && TR.games[0].t > 0 ? 'Resume' : 'Start'); /* v3.34: only on a real change, or iOS drops the tap */ go.classList.toggle('run', TR.go);
+  setAria(go, TR.go ? 'Pause the fight' : 'Start the fight');
+  setText($('trSpd'), TR.speed + '×');
   setHTML($('trT'), TR.games[0] ? fmtTime(TR.games[0].t) : '0:00');
 }
+// v3.34: the sides' names and numbers in the colours their units wear (Oath red and Onyx in a lighter shade, to be read on the dark panel)
+const trInk = P => P === PALETTE.oath ? '#e0656c' : P === PALETTE.onyx ? P.light : P.mark || P.main;
+function trInks(el, tc) { const k = tc.join(); if (el._tk === k) return; el._tk = k; tc.forEach((c, s) => el.style.setProperty('--t' + s, trInk(PALETTE[c]))); }
 function trBarUI() {
   const t = TR.tool, s = TR.pick.side;
-  setHTML($('trTool'), t ? `<i style="background:${TEAM[s].main}"></i><span><b>${cxEsc(trName(t))}${t.kind === 'u' ? ` ×${TR.pick.n}` : ''}</b><small>${TR_SIDE[s]}: tap the field to place</small></span>` : '<span><b>Setup</b><small>pick what to place</small></span>');
+  setHTML($('trTool'), t ? `<i style="background:${trTeam(s, t.fac).main}"></i><span><b>${cxEsc(trName(t))}${t.kind === 'u' ? ` ×${TR.pick.n}` : ''}</b><small>${TR_SIDE[s]}: tap the field to place</small></span>` : '<span><b>Setup</b><small>pick what to place</small></span>');
   const man = TR.games[0] && TR.games[0].sides[0].manual;
   for (const [id, s2] of [['trBb', 0], ['trBr', 1]]) {
     const el = $(id); el.classList.toggle('you', s2 === 0 && !!man); el.classList.toggle('calm', s2 === 1 && !TR.set.fight);
@@ -348,7 +361,7 @@ function trBarUI() {
   }
 }
 function trUI() { // every UI refresh: the readouts, the clock, the info card, the army controls
-  trTopUI(); trInfoFill(false); refreshCtl();
+  trTopUI(); trInfoFill(false); refreshCtl(); if (TR.games[0]) trInks($('trBar'), TR.games[0].tc);
   const box = $('trRead'), n = TR.games.length;
   while (box.children.length < n) box.appendChild(document.createElement('div'));
   while (box.children.length > n) box.lastChild.remove();
@@ -356,6 +369,7 @@ function trUI() { // every UI refresh: the readouts, the clock, the info card, t
     const R = rangeRead(g), T = trView(k), el = box.children[k];
     const who = s => { const c = {}; for (const e of g.ents) if (e.side === s && e.hp > 0) { const nm = e.kind === 'u' ? UDEF[e.type].name : bdOf(e).name; c[nm] = (c[nm] || 0) + 1; } const a = Object.entries(c).sort((x, y) => y[1] - x[1]); return a.length ? a.slice(0, 2).map(([nm, m]) => `${cxEsc(nm)} ×${m}`).join(', ') + (a.length > 2 ? ' …' : '') : 'none'; };
     const w = R.wipe ? ` · <b class="w">${TR_SIDE[R.wipe.side]} wiped out at ${fmtTime(R.wipe.t)}</b>` : '';
+    trInks(el, g.tc);
     setHTML(el, `${n > 1 ? `<b>Row ${k + 1}</b> <i class="rw">${cxEsc(trRwTag(k))}</i> ` : TR_RW.every(([key]) => trRw(0)[key]) ? '' : `<i class="rw">${cxEsc(trRwTag(0))}</i> `}<span class="b">${who(0)}</span> vs <span class="r">${who(1)}</span> · damage <span class="b">${txN(Math.round(R.dmg[0]))}</span> / <span class="r">${txN(Math.round(R.dmg[1]))}</span> · kills <span class="b">${R.kills[0]}</span> / <span class="r">${R.kills[1]}</span>${w}`);
     el.style.left = (T.F.l + 6) + 'px'; el.style.top = (n > 1 ? T.y0 + 2 : T.y1 - 20) + 'px'; // one row: the bottom (toasts show at the top); Compare: each strip's top, above its units el.style.maxWidth = (T.F.r - T.F.l - 12) + 'px';
   });
