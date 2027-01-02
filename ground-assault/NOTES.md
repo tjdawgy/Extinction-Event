@@ -1612,7 +1612,7 @@ desert 129/191 → 128/188, drive 126/189 → 125/188, valve 130/165 and 177/231
 leave 158/211 and 190/242 → 115/185 and 135/223, ridge 117/181 → 117/181, line 119/340 → 117/331.
 "The Lunch" (v0.24; the rule: none above "line", 118/333 now): walk 105/261, hall 131/262, arm 73/141, door 117/277, dust and back 47/171, next 69/136 and 121/274, table 89/288, face 41/227, window 64/258.
 v0.25, the most at any moment of a shot (the rule: none above 136 calls, "valve", or 338 thousand triangles, "line"): walk 135/257, hall 131/274, arm 75/152, door 134/266, dust and back 47/172, next 123/288, table 89/300, face 45/251, window 85/307.
-The hall (`campaign/r11/hall.js`) is a file of its own for the playable hospital map.
+The hall (`campaign/r12/hall.js`) is a file of its own for the playable hospital map.
 
 
 ## Missions (GA v0.27)
@@ -1628,6 +1628,7 @@ being prepared then). The lobby's step is dearer than in v0.28 because every arm
 After the last shot `msnG().sceneOver(name, then)` plays a scene over the mission (`cmpOpen(name, then, 1)`); the end card comes when it is over, skipped or could not be loaded. `quit` puts the camera's width back to 75.
 
 ## Version history
+- GA v0.42 — The written Order before mission 1 and 2 (`orderUp`, shared with the RTS page), mission 2's closing scene "White" (`campaign/m2e`, "Watch ending", `whitePrep`, `whiteGo`), mission 1's texts about the blood and Petrov's "They're dumping it." (`campaign/r11` -> `campaign/r12`). Both missions are locked. CAMPAIGN.md, "The Order" and "White"; `dev/whitetest.js`.
 - GA v0.41 — No spoken voices: the clips and the switch "Voices" are gone, every line is its subtitle again. A line over a radio makes a wordless radio sound in code (`radioPcm`, CAMPAIGN.md "Voices"). Four subtitles of "The Convoy" have their old times back (`CMPT`). No file in `campaign/r11` or `campaign/m2h` changed.
 - GA v0.40 — Real voices for every line of missions 1 and 2 (CAMPAIGN.md "Voices"; `VOX`, `DUCKB`, `VOXB`), a Voices switch in Settings, Petrova is now Petrov, a man. Mission 1's folder is now `campaign/r11`, mission 2's `campaign/m2h`; pictures, cameras, fights and sound effects unchanged. `dev/voicetest.js`.
 - GA v0.39 — "The Convoy": the folded headquarters drives in the line, the biggest thing in it (shot 2, where Crowe walks past it, shots 3, 4, 5 and the ridge); the same truck as in "They're Here", its code now in `army.js`. Dravec says "A farm, two hours north."; the farmers have an ice drill. Files in `campaign/m2g/`.

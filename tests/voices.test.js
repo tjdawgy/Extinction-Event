@@ -13,9 +13,9 @@ const pw = findPlaywright(), skip = !pw && 'playwright not installed';
 const OUT = process.env.EE_DOC_SHOTS ? path.join(ROOT, 'docs', 'screenshots') : path.join(__dirname, 'screenshots');
 
 const block = s => s.slice(s.indexOf('/*<voices>*/') + 12, s.indexOf('/*</voices>*/')), ga = rd(GA, 'index.html'), rts = rd(ROOT, 'src/ui/voice.js'), PL = rd(ROOT, 'tools/voices/player.js'), key2 = l => l[2] + '|' + l[3];
-const M1 = /CMPV='(\w+)'/.exec(ga)[1], M2 = /'(\w+)\/convoy'/.exec(ga)[1];
+const M1 = /CMPV='(\w+)'/.exec(ga)[1], M2 = /'(\w+)\/convoy'/.exec(ga)[1], M3 = /'(\w+)\/white'/.exec(ga)[1];
 const W = { GACAMP: { scenes: { pipeline: {} } } }, scene = (dir, name) => { vm.runInNewContext(rd(GA, 'campaign', dir, name + '.js'), { window: W, Math, console }); return W.GACAMP.scenes[name].shots; };
-const SC = [[M1, 'pipeline'], [M1, 'lunch'], [M1, 'stitches'], [M2, 'convoy'], [M2, 'here']].map(([d, n]) => [n, scene(d, n)]);
+const SC = [[M1, 'pipeline'], [M1, 'lunch'], [M1, 'stitches'], [M2, 'convoy'], [M2, 'here'], [M3, 'white']].map(([d, n]) => [n, scene(d, n)]);
 vm.runInNewContext(/const CMPT=[\s\S]*?\nconst cmpTimes=.*\n/.exec(ga)[0] + 'cmpTimes()', W); // what the page does before it plays "The Convoy"
 const M2L = vm.runInNewContext('(' + /const M2L = (\{[\s\S]*?\n\});/.exec(rd(ROOT, 'src/ui/mission2.js'))[1] + ')'), LINES2 = Object.values(M2L).flat().filter(l => l[0]);
 // the player with a stand-in for the phone's audio: what a play() would be heard of, and for how long
@@ -41,15 +41,15 @@ test('a line over a radio makes the sound, never longer than its subtitle stands
   const L = calls.map(m => { const w = vm.runInNewContext(m[2]); return [vm.runInNewContext(m[1]) + '|' + w, +m[3] || 1.2 + w.length * 0.055]; }); for (const [, S] of SC) for (const s of S) for (const l of s.lines || []) L.push([key2(l), l[1] - l[0]]);
   const P = player(0); let radio = 0;
   for (const [k, s] of L) { const n = P.A.on.length, d = P.V.play(k); if (/^[^|]*\(radio\)\|/.test(k)) { radio++; assert.ok(d > 0.3 && d < s - 0.05, `${k}: ${d.toFixed(2)} of ${s.toFixed(2)} s`); assert.strictEqual(P.A.on.length, n + 1); } else { assert.strictEqual(d, 0, k); assert.strictEqual(P.A.on.length, n, k); assert.strictEqual(P.V.cur(), null); } }
-  assert.strictEqual(radio, 2); assert.ok(L.length > 30);
-  const R = player(1); for (const [w, t, s] of LINES2) { const d = R.V.play(w + '|' + t); assert.ok(d > 0.25 && d + 0.05 <= s, `${t}: ${d.toFixed(2)} of ${s} s`); } assert.strictEqual(R.A.on.length, 7);
+  assert.strictEqual(radio, 3); assert.ok(L.length > 30);
+  const R = player(1); for (const [w, t, s] of LINES2) { const d = R.V.play(w + '|' + t); assert.ok(d > 0.25 && d + 0.05 <= s, `${t}: ${d.toFixed(2)} of ${s} s`); } assert.strictEqual(R.A.on.length, 10);
   assert.ok(![...P.duck.gain.set, ...R.duck.gain.set].some(v => v < 1), 'nothing else is lowered'); assert.deepStrictEqual([...P.A.fetched, ...R.A.fetched], []); assert.strictEqual(R.V.load(['Dunn|Any good?']).n, 0, 'nothing to wait for');
 });
 
 test('every subtitle stands as long as in v3.41', () => {
   const T = SC.find(s => s[0] === 'convoy')[1].flatMap(s => s.lines || []).filter(l => l[2] !== 'Loudspeaker').map(l => [l[0], l[1]]);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(T)), [[1.1, 4.9], [5.5, 6.7], [7.1, 9.7], [10.2, 11.2], [11.6, 13.6], [17, 18.8], [5.6, 6.9], [14, 15.5], [15.8, 17.3]]);
-  assert.deepStrictEqual(LINES2.map(l => l[2]), [3, 3.2, 2, 2.4, 2.8, 3, 3]);
+  assert.deepStrictEqual(LINES2.map(l => l[2]), [3, 3.2, 2, 2.4, 2.6, 2.8, 3, 2.2, 2, 3]);
 });
 
 test('the sound: syllables, pitch and pace of each man, a narrow band, the same in both pages', () => {

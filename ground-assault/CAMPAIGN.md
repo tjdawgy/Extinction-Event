@@ -4,9 +4,18 @@ Story scenes play inside Solo Op with our own 3D engine and models. They are not
 on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, **"The Lunch"** (82 seconds). Skip skips all that is left of both.
 
 ## Mission 1 is locked; each mission has its own folder (the rule since GA v0.32)
-- **Mission 1 is finished and locked**: "The Pipeline", "The Lunch", "The Clinic" (mission and map) and "Stitches". No file in `campaign/r11/` is changed, moved or renamed, and the folder keeps its name (it was opened once, for GA v0.40: the voices and Petrov's name only, r10 -> r11). Don't play, test, photograph or improve any of it.
-- Later missions may load the shared parts of r11 as they are (`stage.js`, `cast.js`, `props.js`). If one needs something new, it is written in the new mission's folder.
+- **Mission 1 is finished and locked**: "The Pipeline", "The Lunch", "The Clinic" (mission and map) and "Stitches". No file in `campaign/r12/` is changed, moved or renamed, and the folder keeps its name (it was opened twice: GA v0.40, the voices and Petrov's name, r10 -> r11; GA v0.42, three texts and one line of Petrov's, r11 -> r12). Don't play, test, photograph or improve any of it.
+- Later missions may load the shared parts of r12 as they are (`stage.js`, `cast.js`, `props.js`). If one needs something new, it is written in the new mission's folder.
 - **Each mission gets its own folder with its own version name** (mission 2: `campaign/m2h/`; a changed file there means a new name, `m2i`, in `CMPC` in index.html and where `m2h/here` is loaded), so work on one never touches another.
+
+- **Mission 2 is finished and locked too** (GA v0.42): "The Convoy", "They're Here", the battle and "White". Its closing scene has a folder of its own, `campaign/m2e/`; `campaign/m2h/` was not changed for it. A changed file in `m2e` means a new name there (`m2f`), in index.html.
+
+## The Order (GA v0.42, RTS v3.44)
+A short written military order, right before the player takes control: bone paper, black type, the seal small in a corner, "Begin". Flat, no typing effect.
+- One part for both pages: `orderUp(text, {wait, label, back, done})`, `src/ui/order.js`, and the same block between the `<order>` marks in index.html (tests/order.test.js fails if they differ). `text` is a list of lines, the first shown in capitals. `wait`: no button and no tap until `.ready()` is called. A tap anywhere starts it, but not in the first 0.6 s (`ORDER_HOLD`). A later mission only needs its own text.
+- Mission 1 (`ORDER1`, `msnGo(from, ord)`): it stands while the mission loads after "The Lunch"; "Begin" appears when it is ready. Mission 2 (`M2_ORDER` in src/ui/mission2.js): about a second after the wide view stands; battle and camera wait.
+- With Play and Start over, also when the videos are skipped. Not with Continue, a checkpoint or "Try again". The pause menu's "Order" shows it again.
+- Checks: `node --test tests/order.test.js`, `node dev/whitetest.js order`; `screenshots/order-1.png`, `order-2.png`.
 
 ## The Campaign screen
 - The RTS main menu's Campaign button opens it, in the same frame as Solo Op (`gaOpen('campaign')` in src/ui/menus.js). A frame loaded early gets `{ga:'show', screen:'campaign'}`; without one the
@@ -35,7 +44,7 @@ on the Campaign screen: **"The Pipeline"** (99 seconds) and, after a clean cut, 
 - Everything fits 667x375 and 844x390, inside the phone's safe areas.
 
 ## The characters
-Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r11/cast.js` holds them;
+Soldiers wear the Barracks' armour. Parts: helmet, chest, shoulders, arms, legs, back. Colours: primary, secondary, trim, visor. `CAST` in `campaign/r12/cast.js` holds them;
 the player's saved loadout is never read or changed.
 
 | Who | Armour | Colours | Known by |
@@ -66,7 +75,7 @@ bread are drawn on the thing they hold (`cupHand`, `breadHand`) and the arm reac
 The line in shot 1 of "The Lunch" has a third baked pose (`crowd(list, true)`): head down, arms at the sides, half a step back, each at their own moment as Crowe comes level (`REACT` in stage.js).
 
 ## The files (loaded only when a scene is opened)
-They are in **`campaign/r11/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r11`, and `CMPV` in index.html): then a phone gets all
+They are in **`campaign/r12/`**. sw.js answers from its saved copy first, so **every change to any of these files needs a new folder name** (`r12`, and `CMPV` in index.html): then a phone gets all
 the new files at once, never a mix of old and new.
 - `stage.js` — the player: canvas, light, ground, sky, shadows, sounds, bars, titles, subtitles, Pause and Skip, the clock. `X.add(name)` puts a second scene behind the first: it is built, and every cut of it drawn once out of sight, in small pieces while the first plays.
 - `cast.js` — the characters. Joints with feet and hands placed by target, so feet don't slide (`walk(metres)`, `foot`, `arm`, `hips`, `back`, `head`).
@@ -112,7 +121,7 @@ The Red Oath sets out to crush a few farmers who have an ice drill of their own.
 | 7 ridge, 26 s | 86.9 | The convoy stops below the crest (4 s); Crowe, Dunn and Petrov on their bellies on the edge (4 s); through his field glasses, the armed ones, then the families on the road (10 s); he lowers them, the camera rises (8 s); then "They're Here" |
 
 - **Colonel Dravec**: Line Marine helmet, Oathguard everything else; black, dark red, bone, red visor, the Oathguard's own shoulders (nothing added to them), short red cape. Always spotless, everyone else dusty. His helmet stays on.
-- Files, in `campaign/m2h/`, loaded after r11's stage, cast and props (`CMPC`; a name with a folder in it is loaded from there): `kit.js` (materials, dirt, seats, hands that hold, sounds), `army.js` (truck, cargo truck, carrier, tank,
+- Files, in `campaign/m2h/`, loaded after r12's stage, cast and props (`CMPC`; a name with a folder in it is loaded from there): `kit.js` (materials, dirt, seats, hands that hold, sounds), `army.js` (truck, cargo truck, carrier, tank,
   walker and the lead truck with its cab and door, after the RTS's own art; a simpler one from 34 m; and the headquarters, `hq`), `places.js` (square, motor pool, edge, road, ridge and farm), `convoy.js` (the scene: `SHOTS` and what moves in each).
 - The convoy is `LINE` in convoy.js: one letter a vehicle, 18 of them, 3 walkers, and the headquarters. `zOf(i)` says where each stands. At most 340,000 triangles a shot (most now: 338,312, shot 3: next to nothing is left there).
 - **The headquarters, folded up as a truck** (`hq` in army.js, GA v0.39): one version for both scenes, 17 m long and 7.5 m high. `pose()` is folded; `pose(u, T2)` unfolds it in "They're Here". In the convoy it is the 8th in line, right behind the truck with the loose strap (`HQZ`; those behind it stand 20.5 m farther back), in the motor pool 1.1 m to the right (`HQX`), so that there is a way past it. `grime`: as dusty as the others in the convoy (.5), cleaner in "They're Here" (.20). On the ridge in "They're Here" it is in the middle of the line. `CREW`: where the crew sits beside it, clear of its legs.
@@ -157,6 +166,20 @@ The army sets up like a machine; the farmers scramble. 35.8 s, `campaign/m2h/her
 | Fields | grass `#547b3a` and a lighter `#628f38`, plants `#3f6a31` |
 | The Red Oath | one color: dark red `#74202a`, with gray-black `#2a2c33` and `#3a3d45` and small yellow stripes `#f2c23a` |
 | The farm | many colors, none of them dark red: white and gray walls, brown wood `#8a6a48`, tan sandbags and tents, blue, orange and green pickups and tractors |
+
+## Mission 2, "White" (GA v0.42)
+The closing scene, 94 s, `campaign/m2e/`: `farm.js` (the empty farm after the battle map, the house, the mural, the night) and `white.js` (the shots). It loads r12's and m2h's shared parts as they are. No music, no bodies, no blood; nobody explains anything; Crowe's face is never seen.
+
+| Shot | What |
+|---|---|
+| 1 walk, 16 s | The whole farm, low sun: road, three fields with sandbags, drill, pump house, water tower, the fallen barn, burned tractor, broken posts, the army's trucks far off. Crowe, tiny, walks up alone. Then past the barn's heap, its sign and a dry sprinkler that drips once |
+| 2 house, 20 s (cut at 7.6) | The open door: a rust-colored handprint with one short finger, a child's under it; the glove stops beside it. From inside the dark room: a table for five, a chair tipped over, three school desks; Crowe a black shape in the doorway. He turns and goes |
+| 3 mural, 22 s (cut at 9.8) | The soldier of the Canaan statue at his gate, his rifle at a crowd with empty cups. "What color, sir?" 3 s. "White." Close: one wide white stroke over the faces. Hold |
+| 4 cup, 18 s (cuts at 3.5, 8.2) | The drill, frost on its pipe; a last drip fills a tin cup; Crowe, bareheaded, from behind, drinks and looks into it. "Bad?" "No. Tastes like nothing." |
+| 5 night, 18 s | A huge sky over the trucks, soldiers on the hoods. White meteors burn out; a greener, slower one goes down behind the hills. 2 s later a soft thud. "That one landed." Black at 17.5 |
+
+- **The way in**: the RTS sends the frame `{ga:'prep'}` once the battle is won; `whitePrep` builds the scene hidden. 13.65 s after the tap on "Cap the drill", `{ga:'show', screen:'white'}` (`whiteGo`) starts it; if it isn't there within 8 s, or can't load, the Campaign screen. "Watch ending" (`cpE2`) stands in mission 2's row once it is finished.
+- Most triangles: 217,818 (cup). Checks: `node dev/bodycheck.js white` (`SH=night:12-18 STEP=.1`), `node dev/whitetest.js order | line | skip | play`, `node dev/still.js white <prefix> walk:5`; `screenshots/scene-white-<shot>-<n>.png`.
 
 ## Voices (GA v0.41, RTS v3.43)
 **Nobody speaks aloud. The owner does not want computer-made speech**: he listened to the recorded voices of GA v0.40 and had them taken out. Don't bring them back with other voices or settings. Every line is its subtitle, and stands as long as it did before the voices came. The Loudspeaker keeps its wordless horn.
@@ -242,7 +265,7 @@ The tools, each for a batch that changed what it looks at:
 
 ## Mission 1, "The Clinic" (GA v0.27, reworked in v0.28 and v0.29)
 It plays after "The Lunch" and from the Campaign screen: Play (the first time with both scenes), Continue and Start over once a checkpoint is saved, Watch opening, a check mark when finished.
-Four files in `campaign/r11/`, loaded only for it:
+Four files in `campaign/r12/`, loaded only for it:
 
 | File | What is in it |
 |---|---|

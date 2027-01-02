@@ -1,4 +1,4 @@
-# Campaign mission 2, "Keeping Order" (v3.36 to v3.43)
+# Campaign mission 2, "Keeping Order" (v3.36 to v3.44; finished and locked)
 
 The Red Oath against the Mars rebels, on the RTS engine, on Farm ("Classic" before v3.38). Exciting at first, hollow at the end. One difficulty; the bots' battles last about 10 minutes (v3.39: the farm itself has to be taken).
 
@@ -29,8 +29,9 @@ HQ, a Barracks, 8 Marines, 500 credits. Refinery, Reactor, Habitat, Barracks, Tu
 
 ## From the scene to the battle and back
 1. The Campaign screen posts `{ga:'battle', mode:'new'|'continue'}`.
-2. The RTS starts the battle behind the frame (`m2Enter`), fades the frame away over 0.8 s, holds the wide view 1 s, moves to the base.
-3. Back, a loss or the capped drill: `m2Leave` opens the Campaign screen again.
+2. The RTS starts the battle behind the frame (`m2Enter`), fades the frame away over 0.8 s, holds the wide view 1 s; then the written Order (v3.44, `M2_ORDER`, `M2V.ord`, `M2V.sheet`) stands over it, battle and camera waiting for the tap (only a new battle: not Continue, not "Try again"; the pause menu's "Order" shows it again); then it moves to the base.
+3. Back or a loss: `m2Leave` opens the Campaign screen again. The capped drill (v3.44): black after about 13.6 s, then the closing scene "White" (`gaOpen('white')`, made ready in the hidden frame since the win, `M2V.prep`), then the Campaign screen; without the scene straight to it. See ground-assault/CAMPAIGN.md, "White".
+- Lines new in v3.44 (`M2L`): `run`, "They're not running.", once, when the home guard is first seen after the push is beaten (`m2Beat`), before the drill's lines; and after "They found ice.": "That allowed?" "No."
 - Saves: `extinctionEvent.mission2` (the battle; never the normal match's save), `ga-camp` `m2.seen` and `m2.done`.
 
 ## Measured (audit/sim/m2bot.js)
