@@ -546,4 +546,4 @@ html[data-fix] :is(.box,.pane,.maps,#cards,#cxBody,#cxTabs,.cxtw){overscroll-beh
 #m2r b{color:#ffb47e;font-weight:800;margin-right:3px} #m2r.up{transform:translateY(-46px)} #m2r.hide,#m2c.hide,#m2bk.hide{display:none}
 #m2c{position:fixed;z-index:4;left:0;top:0;height:46px;padding:0 20px;border-radius:12px;border:2px solid #1d1813;background:#efe3cf;color:#2a1c12;font:800 15px -apple-system,system-ui,sans-serif;white-space:nowrap}
 #m2bk{position:fixed;inset:0;z-index:20;background:#000;opacity:0}
-#gaLoad{position:fixed;inset:0;z-index:2147482990;background:#070d1a;color:#9fb0cc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px} #gaLoad b{font-size:16px;font-weight:700} #gaLoad button{min-width:110px;min-height:44px} #gaLoad .hide{display:none}
+#gaLoad{position:fixed;inset:0;z-index:2147482990;background:#070d1a;color:#9fb0cc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px} #gaLoad b{font-size:16px;font-weight:700} #gaLoad button{min-width:110px;min-height:44px} #gaLoad .hide{display:none} #gaLoad.bk{background:#000} #gaLoad.bk b{visibility:hidden}

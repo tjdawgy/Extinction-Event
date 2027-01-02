@@ -346,7 +346,7 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   for(let k=1;k>0;k-=.055){black(Math.max(0,k));yield}black(0);M.still=false;yield .5;yield*say('Gideon','Third floor. Since you\'re standing there.',3,g);
   // the crate changes hands
   g.crate=0;scene.remove(CRT);CRT=null;carry.visible=true;carry.position.y=-.5;hit('cloth');hit('soft');for(let i=0;i<14;i++){carry.position.y=-.5*(1-(i+1)/14);yield}M.carry=1;g.pz='lift';g.lf=0;
-  objective('Take the crate to cold storage.');yield .8;const y0=P.yaw;go(walkTalk());go(partyTalk());markTo(...WAY[0]);let lk=0;prompt(T()?'Drag on the right to look around':'Move the mouse to look around',9);const y1=P.yaw;yield()=>(lk+=.02)>7||Math.abs(P.yaw-y1)>.5;const px=P.x,pz=P.z;prompt(T()?'Left thumb moves':'W A S D to move',8);
+  objective('Take the blood to cold storage.');yield .8;const y0=P.yaw;go(walkTalk());go(partyTalk());markTo(...WAY[0]);let lk=0;prompt(T()?'Drag on the right to look around':'Move the mouse to look around',9);const y1=P.yaw;yield()=>(lk+=.02)>7||Math.abs(P.yaw-y1)>.5;const px=P.x,pz=P.z;prompt(T()?'Left thumb moves':'W A S D to move',8);
   let i=0;while(i<WAY.length){const w=WAY[i];markTo(...w);yield()=>{for(let j=WAY.length-1;j>=i;j--)if(at(WAY[j][0],WAY[j][1],j===WAY.length-1?1.6:3.4,WAY[j][2])){i=j;return true}return P.y>9&&i<6&&(i=5)<0};if(Math.hypot(P.x-px,P.z-pz)>4)prompt('');i++}M.lead=0;
   // set down on the table: the label can be read
   markTo();prompt('');M.carry=0;M.sp=1;carry.visible=false;CRT=crate();scene.add(CRT);CRT.position.set(X(28.6),10+tableH,Z(12.75));CRT.rotation.y=.25+Math.atan2(P.x-X(28.6),P.z-Z(12.75));hit('door',.5);yield 1.2;let gw=0;yield()=>g.pz==='label'||(gw+=M.dt)>14;if(g.pz!=='label'){g.box=0;setBox2();g.put(X(27.6),10,Z(11.6),yawOf(75));g.pz='label'}yield .4;
@@ -373,9 +373,9 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   // the third: the front and the Tithe hall together
   M.front=[33,34];SF.scream(.4);yield*push('lobby3',.25);yield()=>!alive();M.front=[37,37];d.mvT=p.mvT=0;yield 2.2;
   markTo(45,35,0);yield()=>P.y<1.5;yield*say('Petrov','They walked right past the pharmacy.',0,p);yield .5;SF.lift();G.shake(.18);yield 2.6;d.auto=p.auto=0;M.allyK=[d.kl,p.kl,(M.dead||0)-(M.dead0||0)];yield*say('Dunn','Wards.',1.3,d);d.goal=[X(12),Z(33),0];d.sp=4.4;yield*say('Petrov','Back stairs.',1.6,p);p.goal=[X(63),Z(4),1];p.sp=4.4;go(gone(d),gone(p));
-  objective('Get back to cold storage.');yield .5;giveRifle();go(STAGES[4](1))},
+  objective('Protect the blood in cold storage.');yield .5;giveRifle();go(STAGES[4](1))},
  // 4: the same way back, alone
- function*(fresh){A.set(CPS[4].on);for(const c of M.civ)if(c.f.y>1&&Math.hypot(c.f.x-X(45.5),c.f.z-Z(2.3))<0){}M.cp=Math.max(M.cp,3);if(fresh)check(4);else objective('Get back to cold storage.');amb=1;ambT=4;route(39,23.8,1);
+ function*(fresh){A.set(CPS[4].on);for(const c of M.civ)if(c.f.y>1&&Math.hypot(c.f.x-X(45.5),c.f.z-Z(2.3))<0){}M.cp=Math.max(M.cp,3);if(fresh)check(4);else objective('Protect the blood in cold storage.');amb=1;ambT=4;route(39,23.8,1);
   // two at the top of the stairs, who come down them
   const a=squad('back1',{range:0,ear:0});yield()=>P.y>.9&&P.x>X(35.5)&&P.x<X(42.5);SF.steps(.8);for(const e of a)wake(e);yield()=>P.y>4.5&&P.z<Z(26.6)&&P.x>X(35.5)&&P.x<X(42.6);go(STAGES[5](1))},
  // 5: lights out: from the top of Stair A round by Ward 1, Gideon's room and the supply room, then the hostage
@@ -383,12 +383,14 @@ C.mission=function*(G){if(C.m1)return C.m1;css();
   // 7: the man at the foot of the stairs
   hostage();yield()=>Math.hypot(P.x-host.r.x,P.z-host.r.z)<17&&sees(host.r.x,host.r.y+1.5,host.r.z)&&P.y>3;markTo();yield .3;go(shouts());yield()=>host.shot;host.done=1;host.r.hp=0;snd('kmark');yield 2.4;quiet=0;yield()=>!host||host.m.up;A.set(CPS[6].on);check(6);go(STAGES[6](1))},
  // 6: up to the cold room
- function*(fresh){if(!fresh)objective('Get back to cold storage.');amb=1;ambT=6;if(SD)SD.set('room',.5);route(57,12,2);
+ function*(fresh){if(!fresh)objective('Protect the blood in cold storage.');amb=1;ambT=6;if(SD)SD.set('room',.5);route(57,12,2);
   // two on the upper stair
   const s=squad('backB',{range:0,ear:0});yield()=>P.y>8.6||P.x>X(68)&&P.z<Z(13.2);yield .35;SF.steps(.9);for(const e of s)wake(e);yield()=>P.y>8.6||!alive(s);
   const a=squad('back3',{range:0,ear:0});route(16.5,20.4,2);yield()=>P.x<X(57.5)&&P.z>Z(14.6)&&P.y>9||!alive(a);yield .25;wake(a[0]);yield()=>!alive(a.concat(s));yield 1.2;
   // the lamps are out in the west half of the hall: one stands at its far end
-  darkT=.50;SF.spit(.8);const f=squad('backD',{range:0,ear:0,brave:1});const b=squad('back4',{range:0,ear:0});yield()=>P.x<X(47.4)||!alive(f);wake(f[0]);yield()=>P.x<X(43)||!alive(f);wake(b[1]);wake(b[0]);yield fightOver(b.concat(f));yield 1;darkT=0;amb=0;yield()=>at(16.5,20.6,3.2,2);go(STAGES[7](1))},
+  darkT=.50;SF.spit(.8);const f=squad('backD',{range:0,ear:0,brave:1});const b=squad('back4',{range:0,ear:0});yield()=>P.x<X(47.4)||!alive(f);wake(f[0]);yield()=>P.x<X(43)||!alive(f);wake(b[1]);wake(b[0]);yield fightOver(b.concat(f));yield 1;darkT=0;amb=0;
+  // the hall is quiet: Petrov, once. He can walk on meanwhile
+  if(!M.dump){M.dump=1;go(say('Petrov (radio)','They\'re not taking it. They\'re dumping it.',3.6))}yield()=>at(16.5,20.6,3.2,2);go(STAGES[7](1))},
  // 7: the red room, the last one
  function*(fresh){if(fresh)check(7);markTo();amb=0;if(G.warmEnd)G.warmEnd('stitches');if(SD)SD.set('room',.3);oldMan();const w=squad('cold',{range:15});w.forEach((e,i)=>{e.yaw=yawOf([200,150,10,200][i]);e.smash=1;e.pk0=0;e.ear=30});route(16.5,16.6,2);yield()=>P.z<Z(18.2)||w.some(e=>e.aw);markTo();yield .7;for(const e of w)wake(e);yield()=>!alive();yield .5;
   // he coughs; the marker is at his feet. The other two come up behind

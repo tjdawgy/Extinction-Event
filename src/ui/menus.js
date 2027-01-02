@@ -1,6 +1,6 @@
 /* ---------- Menus ---------- */
 function overlay(html) { gestOff(); $('box').className = 'box'; $('box').innerHTML = html; $('ov').classList.remove('hide'); $('box').scrollTop = 0; } // each screen starts at its top (set once shown: a hidden box ignores it)
-function hideOverlay() { $('ov').classList.add('hide'); if (!GA.battle) gaDrop(); } // v3.26: the field is in view: no Solo Op frame behind it
+function hideOverlay() { $('ov').classList.add('hide'); if (!GA.battle && !(game && game.m2 && game.m2.won)) gaDrop(); } // v3.44: a won mission 2 keeps the frame: its closing scene is made ready there. v3.26: the field is in view: no Solo Op frame behind it
 function diffSeg() {
   return `<div class="seg" id="diffSeg">${Object.keys(DIFF).map(k => `<button data-d="${k}" class="${k === diffKey ? 'on' : ''}">${DIFF[k].label}</button>`).join('')}</div>`;
 }
@@ -193,7 +193,8 @@ function gaOpen(screen = '') {
   if (GA.open) return;
   gestOff(); clearTimeout(GA.pt); GA.open = true; GA.screen = screen;
   gaLoadOn();
-  if (!GA.el) gaMake(screen ? '?' + screen : '');
+  if (screen === 'white') $('gaLoad').classList.add('bk'); // v3.44: mission 2's closing scene starts out of black
+  if (!GA.el) gaMake(screen ? '?campaign' : '');
   GA.el.classList.remove('pre'); gaSendInsets(); GA.t = setTimeout(gaLate, GA_FRAME.wait);
   if (GA.ready) gaShow();
 }
@@ -204,7 +205,7 @@ function gaLoadOn() { // v3.36: the dark page under the frame, from the tap unti
 function gaLoadOff() { const e = $('gaLoad'); if (e) e.remove(); }
 function gaLate(msg) { // still not ready: it goes on loading; a way back, in case it never comes
   const e = $('gaLoad'); if (!e || !GA.open) return;
-  if (msg) e.querySelector('b').textContent = msg; e.querySelector('button').classList.remove('hide');
+  e.classList.remove('bk'); if (msg) e.querySelector('b').textContent = msg; e.querySelector('button').classList.remove('hide');
 }
 function gaDrop() { // the frame goes, whatever its state
   if (GA.open) gestOff(); clearTimeout(GA.t); clearTimeout(GA.pt); gaLoadOff(); if (GA.el) GA.el.remove();

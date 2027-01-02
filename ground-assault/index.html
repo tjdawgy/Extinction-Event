@@ -327,7 +327,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <div id="upg" role="dialog" aria-label="Choose an upgrade"><h2 id="uph"></h2><div id="ucs"></div></div>
 <div id="pz"><div class="box" style="width:min(560px,100%)">
   <p class="kicker">Solo Op</p><h1>Paused</h1><div id="pzU"></div>
-  <div class="row"><button class="mbig" id="resume">Resume</button><button class="ghost" id="pzSet">Settings</button><button class="ghost" id="quit">Quit</button></div>
+  <div class="row"><button class="mbig" id="resume">Resume</button><button class="ghost" id="pzOrd" style="display:none">Order</button><button class="ghost" id="pzSet">Settings</button><button class="ghost" id="quit">Quit</button></div>
 </div></div>
 <div id="pause">Click to resume</div>
 <div id="rot">Turn your phone sideways to play</div>
@@ -335,7 +335,7 @@ body.desk #fire,body.desk #reload,body.desk #jump,body.desk #swap,body.desk #zoo
 <script src="three.min.js"></script>
 <script>
 (()=>{
-const GA_VERSION='GA v0.41';
+const GA_VERSION='GA v0.42';
 const $c={},$=id=>{const e=$c[id];return e&&e.isConnected?e:$c[id]=document.getElementById(id)}; // (GA v0.13) looked up once, not every frame
 $('ver').textContent=GA_VERSION;
 $('back').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
@@ -343,12 +343,13 @@ const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 // ---------- embedding (GA v0.5): inside a same-origin frame (the RTS page), talk to the parent ----------
 // out: {ga:'ready'} once the menu is drawn (it fades in from then), {ga:'match-start'}, {ga:'match-end'} (back on the start menu after a
 // match or Quit: the summary shows), {ga:'exit'} (Back to Extinction Event, instead of following the link).
+//      (GA v0.42) in, from the end of mission 2's battle: {ga:'prep'}: make "White" ready in this hidden page (whitePrep); {ga:'show',screen:'white'}: play it, the Campaign screen after it (whiteGo).
 //      (GA v0.23) {ga:'campaign'}: the Campaign screen is up, answering {ga:'show',screen:'campaign'} (the parent shows the frame then, so the Solo Op menu never flashes).
 // in: {ga:'show'} (a page loaded with ?preload: show the menu now); {ga:'insets',t,r,b,l} pixel safe-area padding (a frame on iPhone reports zero safe areas). Opened directly, none of this runs.
 const EMB=(()=>{try{return window.parent!==window&&!!window.parent.document&&window.parent.location.origin===location.origin}catch(e){return false}})();
 const PRE=EMB&&/[?&]preload\b/.test(location.search);let ASLEEP=PRE; // (GA v0.19.1) loaded early in a hidden frame: nothing runs until the parent posts {ga:'show'} (`showPre`)
 function toParent(type){if(EMB)try{window.parent.postMessage({ga:type},location.origin)}catch(e){}}
-if(EMB)addEventListener('message',ev=>{if(ev.source!==window.parent||ev.origin!==location.origin)return;const d=ev.data;if(d&&d.ga==='show'){if(d.screen==='campaign'){campShow();showPre();toParent('campaign')}else showPre()}if(!d||d.ga!=='insets')return;
+if(EMB)addEventListener('message',ev=>{if(ev.source!==window.parent||ev.origin!==location.origin)return;const d=ev.data;if(d&&d.ga==='show'){if(d.screen==='white'){campShow();showPre();whiteGo();toParent('campaign')}else if(d.screen==='campaign'){if(SCW&&!MSN){SCW.stop();SCW=null}campShow();showPre();toParent('campaign')}else showPre()}if(d&&d.ga==='prep')whitePrep();if(!d||d.ga!=='insets')return;
  const R=document.documentElement.style;for(const [k,v] of [['t',d.t],['r',d.r],['b',d.b],['l',d.l]]){const n=+v;if(isFinite(n))R.setProperty('--sa-'+k,Math.max(0,Math.min(200,n))+'px')}});
 if(!touch)document.body.classList.add('desk');
 $('ctrl').textContent=touch?'Left thumb moves. Drag on the right to aim. Hold Fire (and drag it) to shoot. Let go of Fire to jump. Tap Jump twice to double jump onto towers. The round button on the left throws a grenade: tap it, or hold it to aim.':'WASD to move, mouse to aim, click to shoot, Space to jump (twice for a double jump; not while the mouse button is held), R to reload, G to throw a grenade (hold it to aim).';
@@ -407,6 +408,25 @@ const makeVox=E=>{const B={},RB={},LOW=.64;let cur=null;
   stop(){const c=cur;cur=null;if(c){cut(c);duck(1)}},
   tick(){const c=cur,a=E.ctx();if(c&&c.s)c.g.gain.setTargetAtTime(c.vol(),a.currentTime,.1)}};return V};
 /*</voices>*/
+/*<order>*/
+// The Order (v3.44, GA v0.42): a short written order on a sheet of paper, right before the player takes control (ground-assault/CAMPAIGN.md, "The Order"). One part for every mission: it takes the
+// mission's text. src/ui/order.js is the source; ground-assault/index.html holds the same block (tests/order.test.js compares them).
+// orderUp(text, o): text: the lines, the first one in capitals. o.wait: no button yet, until ready() is called (the mission still loads); o.label: the button's word; o.back: what is behind the sheet;
+// o.done(): after the tap. Returns { ready(), off() }. A tap anywhere counts, but not in the first 0.6 s; there is never more than one
+const ORDER_HOLD = 600, ORDER_SEAL = '<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="98" fill="#86232a"/><circle r="88" fill="none" stroke="#e8dfc9" stroke-width="5"/><g fill="#e8dfc9"><path d="M-36-44-32-50H-22L-18-45-17-52-13-57H-3L1-52 5-56H15L19-51 23-50H31L36-44V0L26 22H-22L-36 4Z"/><path d="M-23 27H28L24 44H-20Z"/><path d="M0 49C4 56 9 62 9 68A9 9 0 0 1-9 68C-9 62-4 56 0 49Z"/></g><g fill="none" stroke="#86232a" stroke-width="4"><path d="M-18-50V-20M1-55V-20M19-51V-20M-36-18H14L23-9 18 2-7 4-13 11"/></g></svg>';
+function orderUp(text, o = {}) {
+  const old = document.getElementById('orderS'); if (old) old.remove();
+  const el = document.createElement('div'), t0 = performance.now(); let can = !o.wait, over = false; el.id = 'orderS'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Order');
+  el.style.cssText = `position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;background:${o.back || 'transparent'};cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent`;
+  const p = (s, i) => `<p style="margin:${i ? '0 0 .5em' : '0 62px .95em 0'};${i ? '' : 'font-weight:700;letter-spacing:.03em;text-transform:uppercase'}">${s}</p>`;
+  el.innerHTML = `<div style="position:relative;box-sizing:border-box;width:min(730px,92vw);max-height:94vh;overflow:auto;padding:clamp(20px,6.4vh,30px) clamp(22px,3.9vw,36px) clamp(18px,5.4vh,26px);background:#e8dfc9;color:#121014;text-align:left;font:400 clamp(16.5px,2.5vw,20.5px)/1.42 'American Typewriter','Courier New',Courier,monospace"><div style="position:absolute;right:clamp(16px,3vw,26px);top:clamp(14px,4.6vh,22px);width:50px;height:50px">${ORDER_SEAL}</div>${text.map(p).join('')}<button type="button" style="all:unset;box-sizing:border-box;cursor:pointer;display:block;margin-top:1.15em;min-width:132px;min-height:46px;padding:0 24px;background:#121014;color:#e8dfc9;text-align:center;font:700 17px/46px system-ui,-apple-system,sans-serif;visibility:${can ? 'visible' : 'hidden'}">${o.label || 'Begin'}</button></div>`;
+  const b = el.querySelector('button'), off = () => { over = true; removeEventListener('keydown', key, true); el.remove(); };
+  const go = e => { e.stopPropagation(); e.preventDefault(); if (over || !can || performance.now() - t0 < ORDER_HOLD) return; off(); if (o.done) o.done(); };
+  const key = e => { if (!el.isConnected) { removeEventListener('keydown', key, true); return; } if (['Enter', 'Space', 'Escape'].includes(e.code)) go(e); };
+  el.addEventListener('click', go); for (const k of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(k, e => e.stopPropagation(), { passive: true }); addEventListener('keydown', key, true); document.body.append(el);
+  return { ready() { can = true; b.style.visibility = 'visible'; }, off };
+}
+/*</order>*/
 const VOX=makeVox({dir:'campaign/voice/',ctx:()=>AC,out:()=>VOXB,duck:()=>DUCKB});
 function showSet(){$('aim').value=SET.aim;$('aimv').textContent=SET.aim.toFixed(1)+'×';for(const [id,k] of [['sMus','mus'],['sSfx','sfx']]){$(id).value=Math.round(SET[k]*100);$(id+'v').textContent=Math.round(SET[k]*100)+'%'}
  for(const [id,k] of [['tNum','num'],['tShk','shake'],['tMus','music']]){$(id).textContent=SET[k]?'On':'Off';$(id).classList.toggle('on',SET[k]);$(id).setAttribute('aria-pressed',SET[k])}}
@@ -5413,7 +5433,7 @@ function tend(ev){for(const t of ev.changedTouches){
 tl.addEventListener('touchend',tend);tl.addEventListener('touchcancel',tend);
 // pause screen: Resume, Settings, Quit (back to the start screen)
 function dropInputs(){zoomSet(0);firing=false;eqDrop();joyId=lookId=fireId=eqId=null;mvx=mvz=jr=0;sprEnd();SPR.raise=SPR.q=0;$('joy').style.display='none';$('fire').classList.remove('on');for(const k in keys)keys[k]=0}
-function pauseGame(){if(state!=='play')return;state='paused';dropInputs();try{document.exitPointerLock()}catch(e){}$('pz').style.display='grid'}
+function pauseGame(){if(state!=='play')return;state='paused';dropInputs();try{document.exitPointerLock()}catch(e){}$('pzOrd').style.display=MSN?'':'none';$('pz').style.display='grid'}
 function resumeGame(){if(state!=='paused')return;$('pz').style.display=$('prp').style.display='none';state='play';clock.getDelta();if(!touch&&!noLock)lock()}
 // ---- Practice (GA v0.11.3) ----
 // The range (MAPDEF.practice): no waves, hazards, upgrades, scrap or damage to you, and nothing in it is saved. Its targets and dummies are
@@ -5493,6 +5513,7 @@ function leavePractice(){$('pz').style.display=$('prp').style.display='none';dro
 function quitGame(){if(PR.on)return leavePractice();if(MSN)return MSN.quit();$('pz').style.display='none';dropInputs();endRun(0);reset();state='menu'}
 $('pbtn').addEventListener('click',e=>{e.stopPropagation();pauseGame()});
 $('resume').addEventListener('click',resumeGame);
+$('pzOrd').addEventListener('click',()=>{$('pzOrd').blur();orderUp(ORDER1,{label:'Back'})});
 $('pzSet').addEventListener('click',()=>{$('pz').style.display='none';openSet(()=>{$('pz').style.display='grid'})});
 $('quit').addEventListener('click',quitGame);
 function startMatch(){if(CU.on)return leaveBk(startMatch);initAudio();prep(SET.map,matchGo)}
@@ -5679,9 +5700,11 @@ function frame(){if(!ASLEEP)requestAnimationFrame(frame);const f0=performance.no
 // the Barracks' shapes and colours to read (cmpG): no map, save, setting or loadout is touched
 // CMPV: the folder of the scene's files. sw.js answers a file it knows from its cache first, so a changed file needs a new address: rename the folder (r2 -> r3) with EVERY change to any of
 // them, and a phone gets all the new files at once, never old and new together
-const CMPV='r11',CMP=['stage','cast','props','pipeline'],CMP2=['head','gideon','hall','lunch']; // CMP2: the second scene of the opening, loaded and built while the first one plays
+const CMPV='r12',CMP=['stage','cast','props','pipeline'],CMP2=['head','gideon','hall','lunch']; // CMP2: the second scene of the opening, loaded and built while the first one plays
 const cmpG=()=>({THREE,cuB,cuGeo,cuPaint,cuPal,cuMix,cuLum,CUS,CUC,CUE,CUN,CUT,CUJ,CUGM,CUH,cuHM,cuSuit,cuArms,cuBadge,cuEp,rifle:()=>GM.rifle,AC:()=>AC,out:()=>SFXB,vox:VOX});
 // mission 2's opening (GA v0.32): its own files are in a folder of their own, beside the shared stage, cast and props
+// mission 2's closing scene, "White" (GA v0.42), in a folder of its own: mission 1's and mission 2's shared parts as they are
+const CMPW=['stage','cast','props','head','gideon','m2h/kit','m2h/army','m2h/places','m2e/farm','m2e/white'];
 const CMPC=['stage','cast','props','m2h/kit','m2h/army','m2h/places','m2h/convoy'];
 // loads the files of L (of campaign/CMPV, or with their own folder in the name) that aren't in yet, one after the other
 const cmpLoad=(L,ok,no,i=0)=>{if(i===L.length)return ok();const n=L[i],go=()=>cmpLoad(L,ok,no,i+1);if(window.GACAMP&&GACAMP['ok_'+n])return go();const s=document.createElement('script');s.src='campaign/'+(n.includes('/')?n:CMPV+'/'+n)+'.js';s.onload=()=>{GACAMP['ok_'+n]=1;go()};s.onerror=()=>{s.remove();no(new Error(s.src+' did not load'))};document.head.append(s)};
@@ -5703,9 +5726,14 @@ const cmpErr=e=>{console.error('campaign: '+(e.message||e));$('cpN').textContent
 // over: played over a mission that has just ended (its end card follows, and the menu's own music stays out)
 function cmpOpen(name,then,over){if(SCN||PREP||CU.on||!over&&state!=='menu')return;initAudio();$('cpN').textContent='';const wt=document.createElement('div');wt.style.cssText='position:fixed;inset:0;z-index:8;background:#000';document.body.append(wt);
  const end=e=>{if(!SCN)return;SCN=null;clock.getDelta();if(then&&(over||!e)){then();wt.remove();if(e)console.error('campaign: '+(e.message||e));return}wt.remove();PREM=null;toParent('match-end');if(e)cmpErr(e)};SCN={frame(){},stop:end};if(!over)toParent('match-start');
- cmpLoad(name==='stitches'?CMPE:name==='convoy'?CMPC:CMP,()=>{if(!SCN)return;let x=null;const w=SCW;SCW=null;try{if(over&&w&&w.name===name&&!w.dead){x=w;w.go(end)}else{if(w)w.stop();if(name==='convoy')cmpTimes();x=GACAMP.play(cmpG(),name,end)}}catch(e){return end(e)}if(!x||!SCN)return;SCN=x;if(then)document.body.append(wt),wt.style.zIndex=7;else wt.remove();
+ cmpLoad(name==='white'?CMPW:name==='stitches'?CMPE:name==='convoy'?CMPC:CMP,()=>{if(!SCN)return;let x=null;const w=SCW;SCW=null;try{if((over||name==='white')&&w&&w.name===name&&!w.dead){x=w;w.go(end)}else{if(w)w.stop();if(name==='convoy')cmpTimes();x=GACAMP.play(cmpG(),name,end)}if(x&&name==='white')x.D.querySelector('.ld').style.animationDelay='3s'}catch(e){return end(e)}if(!x||!SCN)return;SCN=x;if(then)document.body.append(wt),wt.style.zIndex=7;else wt.remove();
   if(name==='convoy'){if(then)cmpKeep(x);cmpLoad([...CMPC,'m2h/here'],()=>{if(SCN===x)x.add('here')},e=>{x.noNext=1;console.warn('campaign: '+e.message)})}
   if(name==='pipeline')cmpLoad(CMP2,()=>{if(SCN===x)x.add('lunch');if(then)msnPrep()},e=>console.warn('campaign: '+e.message))},end)} // (the second scene missing: the opening ends after the first)
+// "White" after the battle: the page, still hidden and asleep behind the RTS, loads and builds it a few milliseconds at a time while the rows run dry (SCW). gaTap: the tap on "Cap the drill" lets this page make sound.
+// Whatever goes wrong, or takes longer than 8 s to load: the Campaign screen, without a word about it
+window.gaTap=()=>initAudio();
+function whitePrep(){if(SCW||SCN||MSN||!ASLEEP)return;cmpLoad(CMPW,()=>{if(SCW||SCN||!ASLEEP)return;let x=null;try{x=SCW=GACAMP.play(cmpG(),'white',()=>{},1)}catch(e){console.error(e)}const go=()=>{if(!x||SCW!==x||x.ready||x.dead)return;x.run(6);setTimeout(go,10)};go()},e=>console.warn('campaign: '+e.message))}
+function whiteGo(){cmpOpen('white');const s=SCN;$('cpN').textContent='';setTimeout(()=>{if(s&&SCN===s)s.stop(new Error('took too long'));$('cpN').textContent=''},8000)}
 // ---------- a mission (GA v0.27): its files load when it starts, and everything it needs is built a few milliseconds a frame while the opening plays (PREM), else behind black.
 // The game asks MSN at a few places (its shots, a death, the pause screen's Quit, the step of a frame) and is otherwise the same; null = no mission, and nothing changes
 const CMPM=['stage','cast','props','head','gideon','dark','folk','clinicset','mission'],CMPE=['stage','cast','props','head','gideon','stitches']; // CMPE: the closing scene (SCW: made ready out of sight during the last fight, warmEnd)
@@ -5713,9 +5741,12 @@ const SAV={get(){try{const o=JSON.parse(localStorage.getItem('ga-camp')||'{}');r
 function msnPrep(){if(PREM)return PREM;const J=PREM={ok:0,err:null,made:null,run(ms){if(J.ok||J.err)return;const t=performance.now();try{do{if(J.it.next().done){J.ok=1;return}}while(performance.now()-t<ms)}catch(e){J.err=e}}};
  let in1=0;cmpLoad(CMPM,()=>{in1=1},e=>{J.err=e});
  J.it=(function*(){const bed=k=>jobOf(k);for(const k of ['m-clinic','w-','w-clinic']){const j=bed(k);while(!j.ok){const r=j.g.next();if(r.done)j.ok=1;yield}}while(!in1)yield;J.made=yield*GACAMP.mission(msnG())})();return J}
-function msnGo(from){if(MSN||SCN||PREP||CU.on||state!=='menu')return;initAudio();$('cpN').textContent='';const J=msnPrep(),wt=document.createElement('div');wt.style.cssText='position:fixed;inset:0;z-index:8;background:#000';document.body.append(wt);toParent('match-start');
- const stop=e=>{SCN=null;PREM=null;wt.remove();clock.getDelta();toParent('match-end');if(e)cmpErr(e)};
- SCN={paused:0,stop,frame(){J.run(14);if(J.err)return stop(J.err);if(!J.ok)return;SCN=null;PREM=null;CMPS=false;clock.getDelta();$('camp').style.display=$('ov').style.display='none';MSN=J.made;
+// ord: its Order first (GA v0.42; Play and Start over, never Continue): it stands over the black while the mission gets ready, and "Begin" comes when it is
+const ORDER1=['Canaan Clinic. Tithe Day.','Every adult gives blood. It ships to the Czar Thursday.','See Gideon. Check security for the shipment.'];
+function msnGo(from,ord){if(MSN||SCN||PREP||CU.on||state!=='menu')return;initAudio();$('cpN').textContent='';const J=msnPrep(),wt=document.createElement('div');wt.style.cssText='position:fixed;inset:0;z-index:8;background:#000';document.body.append(wt);toParent('match-start');
+ let sheet=null,go=!ord;if(ord)sheet=orderUp(ORDER1,{wait:1,done(){go=true}});
+ const stop=e=>{SCN=null;PREM=null;wt.remove();if(sheet)sheet.off();clock.getDelta();toParent('match-end');if(e)cmpErr(e)};
+ SCN={paused:0,stop,frame(){J.run(14);if(J.err)return stop(J.err);if(!J.ok)return;if(!go){if(!sheet.up){sheet.up=1;sheet.ready()}return}SCN=null;PREM=null;CMPS=false;clock.getDelta();$('camp').style.display=$('ov').style.display='none';MSN=J.made;
   try{showSpawners('lastfist');useMap('clinic');showSpawners('lastfist');MSN.start(from)}catch(e){MSN=null;state='menu';stop(e);campShow();return}wt.remove()}}}
 // out of the mission, back to the Campaign screen
 function msnEnd(){if(!MSN)return;if(SCW){SCW.stop();SCW=null}dropInputs();$('pz').style.display='none';MSN=null;reset();cuWear(LOOK);armsOn(curId());state='menu';pickMap();toParent('match-end');campShow()}
@@ -5724,10 +5755,10 @@ const msnG=()=>Object.assign(cmpG(),{GFC,scene,cam,renderer,P,L,GUNS,GM,gun,armR
 // ---------- the Campaign screen (GA v0.23): opened by the RTS's Campaign button ({ga:'show',screen:'campaign'}, or ?campaign in the address). Mission 1 can be played, mission 2 too (its battle is the RTS page's, `toBattle`); the rest are
 // locked and only numbered. The Solo Op menu stays hidden under it, and nothing of the game is drawn or built meanwhile (CMPS in frame())
 function campShow(){if(CMPS||state!=='menu')return;CMPS=true;const L=$('cpL'),S=SAV.get().m1||{},S2=SAV.get().m2||{},on=S.cp!=null&&!S.over,CK='<svg class="ck" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" role="img" aria-label="Finished"><path d="M3 11l5 5L17 5"/></svg>';
- L.innerHTML='<div class="m1"><b>1</b><strong>The Clinic'+(S.done?CK:'')+'</strong>'+(on?'<button class="mbig" id="cpC">Continue</button><button class="ghost" id="cpO">Start over</button>':'<button class="mbig" id="cpP">Play</button>')+'<button class="ghost" id="cpW">Watch opening</button>'+(S.done?'<button class="ghost" id="cpE">Watch ending</button>':'')+'</div><div class="m1"><b>2</b><strong>Keeping Order'+(S2.done?CK:'')+'</strong>'+(EMB?m2sv()?'<button class="mbig" id="cpC2">Continue</button><button class="ghost" id="cpO2">Start over</button>':'<button class="mbig" id="cpP2">Play</button>':'')+'<button class="ghost" id="cpW2">Watch opening</button></div>'+[...Array(11)].map((_,i)=>`<div><b>${i+3}</b>Locked<svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M2 6h10v8H2zM4 6V4a3 3 0 0 1 6 0v2H8.500V4a1.500 1.500 0 0 0-3 0v2z"/></svg></div>`).join('');
+ L.innerHTML='<div class="m1"><b>1</b><strong>The Clinic'+(S.done?CK:'')+'</strong>'+(on?'<button class="mbig" id="cpC">Continue</button><button class="ghost" id="cpO">Start over</button>':'<button class="mbig" id="cpP">Play</button>')+'<button class="ghost" id="cpW">Watch opening</button>'+(S.done?'<button class="ghost" id="cpE">Watch ending</button>':'')+'</div><div class="m1"><b>2</b><strong>Keeping Order'+(S2.done?CK:'')+'</strong>'+(EMB?m2sv()?'<button class="mbig" id="cpC2">Continue</button><button class="ghost" id="cpO2">Start over</button>':'<button class="mbig" id="cpP2">Play</button>':'')+'<button class="ghost" id="cpW2">Watch opening</button>'+(S2.done?'<button class="ghost" id="cpE2">Watch ending</button>':'')+'</div>'+[...Array(11)].map((_,i)=>`<div><b>${i+3}</b>Locked<svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M2 6h10v8H2zM4 6V4a3 3 0 0 1 6 0v2H8.500V4a1.500 1.500 0 0 0-3 0v2z"/></svg></div>`).join('');
  $('ov').style.display='none';$('camp').style.display='grid';const b=(id,f)=>{if($(id))$(id).addEventListener('click',()=>{$(id).blur();f()})},seen=(k='m1')=>{const o=SAV.get();(o[k]=o[k]||{}).seen=1;SAV.set(o)};
- b('cpW',()=>cmpOpen('pipeline'));b('cpW2',()=>cmpOpen('convoy'));b('cpE',()=>cmpOpen('stitches'));
- const go2=m=>{initAudio();toBattle(m)};b('cpC2',()=>go2('continue'));b('cpO2',()=>go2('new'));b('cpP2',()=>S2.seen?go2('new'):cmpOpen('convoy',()=>{seen('m2');toBattle('new')}));b('cpC',()=>msnGo(S.cp));b('cpO',()=>msnGo(0));b('cpP',()=>S.seen?msnGo(0):cmpOpen('pipeline',()=>{seen();msnGo(0)}))} // (the two scenes are never forced on anyone twice)
+ b('cpW',()=>cmpOpen('pipeline'));b('cpW2',()=>cmpOpen('convoy'));b('cpE',()=>cmpOpen('stitches'));b('cpE2',()=>cmpOpen('white'));
+ const go2=m=>{initAudio();toBattle(m)};b('cpC2',()=>go2('continue'));b('cpO2',()=>go2('new'));b('cpP2',()=>S2.seen?go2('new'):cmpOpen('convoy',()=>{seen('m2');toBattle('new')}));b('cpC',()=>msnGo(S.cp));b('cpO',()=>msnGo(0,1));b('cpP',()=>S.seen?msnGo(0,1):cmpOpen('pipeline',()=>{seen();msnGo(0,1)}))} // (the two scenes are never forced on anyone twice)
 $('cpB').addEventListener('click',ev=>{if(EMB){ev.preventDefault();toParent('exit')}});
 // ---------- the Barracks (GA v0.18): the Marine on its stand, the first-person arms, the small pictures ----------
 // The Barracks draws its own small scene instead of the arena, so it costs a match nothing. Pictures (part cards, the start screen, the summary) are drawn

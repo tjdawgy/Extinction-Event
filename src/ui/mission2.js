@@ -7,11 +7,13 @@
 UNIT_TIPS.rbbarn = ['Infantry in the open: two rifles on its roof', 'Everyone you have; Tanks most of all'];
 UNIT_TIPS.rbpost = ['Infantry in the open', 'Tanks, a group of Marines'];
 const M2_SAVE = 'extinctionEvent.mission2';
-const M2V = { intro: 0, it: 0, hold: 1, move: 1.7, fade: 800, q: [], cur: null, cd: 0, wt: 0, ct: 0, cam: null, left: false, amb: null, pre: false, bar: null };
+const M2_ORDER = ['Rebel farm. Two hours north.', 'They have water the Czar doesn\'t own.', 'About 200 armed. Destroy them. Shut off the water.']; // v3.44: the Order (src/ui/order.js)
+const M2V = { sheet: null, ord: 0, prep: null, intro: 0, it: 0, hold: 1, move: 1.7, fade: 800, q: [], cur: null, cd: 0, wt: 0, ct: 0, cam: null, left: false, amb: null, bar: null };
 const M2L = { // word for word, each once: [speaker, line, seconds]; no speaker: nothing is said
   tractor: [['Petrov', 'That\'s a tractor.', 3]],
   field: [['Soldier', 'They\'re growing tomatoes up here.', 3.2], ['Dunn', 'Any good?', 2], ['', '', 3], ['Soldier', 'Yeah.', 2.4]],
-  drill: [['Soldier', 'That\'s a drill.', 2.8], ['Dunn', 'They found ice.', 3]],
+  run: [['Petrov', 'They\'re not running.', 2.6]], // v3.44
+  drill: [['Soldier', 'That\'s a drill.', 2.8], ['Dunn', 'They found ice.', 3], ['Soldier', 'That allowed?', 2.2], ['Dunn', 'No.', 2]],
   end: [['Dravec', 'Cap it.', 3]],
 };
 document.body.insertAdjacentHTML('beforeend', '<div id="m2r" class="hide" aria-live="polite"></div><button id="m2c" class="hide">Cap the drill</button><div id="m2bk" class="hide"></div><div id="m2o" class="hide"></div><button id="m2t" class="hide">Tap your Barracks to upgrade it. Specialists unlock Heavies.</button>');
@@ -43,7 +45,8 @@ const m2Clr = () => { try { localStorage.removeItem(M2_SAVE); } catch (e) {} };
 function m2Done() { try { const o = JSON.parse(localStorage.getItem('ga-camp') || '{}') || {}; (o.m2 = o.m2 || {}).done = 1; localStorage.setItem('ga-camp', JSON.stringify(o)); } catch (e) {} }
 function m2Off() { // everything of the mission off the screen (menuReset)
   VOX.stop(); document.body.classList.remove('m2', 'm2in'); for (const k of ['m2r', 'm2c', 'm2bk', 'm2o', 'm2t']) $(k).classList.add('hide');
-  Object.assign(M2V, { intro: 0, it: 0, q: [], cur: null, wt: 0, ct: 0, cam: null, left: false, pre: false, bar: null }); m2Amb(0);
+  if (M2V.sheet) M2V.sheet.off();
+  Object.assign(M2V, { sheet: null, ord: 0, prep: null, intro: 0, it: 0, q: [], cur: null, wt: 0, ct: 0, cam: null, left: false, bar: null }); m2Amb(0);
 }
 // how: 'new' (the wide view first), 'again' (at once), 'continue' (the saved battle; a new one if there is none)
 function m2Start(how) {
@@ -57,7 +60,7 @@ function m2Start(how) {
   running = true; paused = false; tab = 'build';
   for (const x of document.querySelectorAll('.tabs button')) x.classList.toggle('on', x.dataset.tab === 'build');
   if (g.extra && typeof g.extra.camX === 'number') { cam.x = g.extra.camX; cam.vx = 0; clampCam(); } else homeCamera();
-  if (how === 'new') { M2V.intro = 1; document.body.classList.add('m2in'); introCamera(0); }
+  if (how === 'new') { M2V.intro = 1; M2V.ord = 1; document.body.classList.add('m2in'); introCamera(0); }
   hideOverlay(); buildCards(); refreshUI(true); saveGame(); last = performance.now(); musicTick();
 }
 // From the frame: made ready and drawn behind its last picture, then the frame fades away (nothing black, no menu in between)
@@ -67,15 +70,17 @@ function m2Enter(mode) {
   m2Start(mode === 'continue' ? 'continue' : 'new');
   setTimeout(() => { if (GA.el !== f) return; f.style.transition = `opacity ${M2V.fade}ms linear`; f.style.opacity = '0'; f.style.pointerEvents = 'none'; setTimeout(() => { if (GA.el === f) gaDrop(); }, M2V.fade + 60); }, 450);
 }
-function m2Leave() { // back to the Campaign screen; the main menu only lies under it
-  M2V.left = true; showStart(); gaOpen('campaign'); musicTick();
+function m2Leave(white) { // back to the Campaign screen; the main menu only lies under it. white (v3.44): its closing scene first
+  M2V.left = true; showStart(); gaOpen(white === true ? 'white' : 'campaign'); if (white === true) GA.match = true; musicTick();
 }
 const m2Pre = () => { if (!GA.el && game && game.m2 && !document.hidden) gaMake('?preload'); }; // the Campaign screen made ready early: it is there at once
 function m2Pause() {
-  overlay(`<h1>Paused</h1><p>Keeping Order</p><div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bRe">Start over</button><button class="ghost" id="bM2Back">Back</button><button class="ghost" id="bSettings">Settings</button></div><p class="sub">Back saves the battle. Continue it from the Campaign screen.</p>`);
+  if (M2V.ord === 2) { paused = false; return; } // the Order is up: everything waits for his tap anyway
+  overlay(`<h1>Paused</h1><p>Keeping Order</p><div class="row"><button class="big" id="bRes">Resume</button><button class="ghost" id="bOrd">Order</button><button class="ghost" id="bRe">Start over</button><button class="ghost" id="bM2Back">Back</button><button class="ghost" id="bSettings">Settings</button></div><p class="sub">Back saves the battle. Continue it from the Campaign screen.</p>`);
   wireSettings(() => pauseGame());
   $('bRes').addEventListener('click', () => { paused = false; hideOverlay(); });
-  $('bRe').addEventListener('click', () => m2Start('again'));
+  $('bOrd').addEventListener('click', () => orderUp(M2_ORDER, { label: 'Back' }));
+  $('bRe').addEventListener('click', () => m2Start('new')); // v3.44: with the wide view and the Order, as from the Campaign screen
   $('bM2Back').addEventListener('click', m2Leave);
   setTimeout(() => { if (paused && $('bM2Back')) m2Pre(); }, 700);
 }
@@ -93,13 +98,15 @@ function m2Talk(dt) { // one line at a time
 }
 // Not in the middle of the push: none of it left, and nobody of his hit for 4 s
 const m2Calm = g => !g.m2.push || (!g.m2.q.length && !g.ents.some(e => e.hp > 0 && (e.side === 1 ? e.m2r === 1 : e.side === 0 && g.t - e.lastHurt < 4)));
+const m2Beat = g => !!g.m2.push && !g.m2.q.length && !g.ents.some(e => e.side === 1 && e.hp > 0 && e.m2r === 1); // the push has come and nobody of it is left
 // Every frame of a mission: the opening view, the lines, the end
 function m2Tick(real) {
   const g = game, m = g.m2; if (M2V.left) return;
   if (g.over) VOX.stop(); else VOX.hold(!!paused); // v3.42
   if (M2V.intro && paused) return;
   if (M2V.intro) { // the wide view stands for M2V.hold s once the frame has gone, then moves to the base; the battle waits for it
-    if (!GA.open) M2V.it += real;
+    if (!GA.open && M2V.ord !== 2) M2V.it += real;
+    if (M2V.ord === 1 && M2V.it >= M2V.hold) { M2V.ord = 2; M2V.it = M2V.hold; M2V.sheet = orderUp(M2_ORDER, { done() { M2V.ord = 0; M2V.sheet = null; last = performance.now(); } }); } // v3.44: the battle and the camera wait for his tap
     const k = clamp((M2V.it - M2V.hold) / M2V.move, 0, 1); introCamera(k); if (k > 0.75) document.body.classList.remove('m2in');
     if (k >= 1) { M2V.intro = 0; applyZoom(1); if (!camTouched) homeCamera(); toast('Keep your HQ standing. Take the fields.', 'ok'); }
     return;
@@ -107,11 +114,14 @@ function m2Tick(real) {
   if (m.barn.st && !m.said.barn) { m.said.barn = 1; if (onView(m.barn.u)) sfx('collapse', m.barn.u); }
   const live = running && !paused && !g.over; m2Amb(m.won && live ? 1 : 0);
   if (!live) return;
+  // v3.44: once it is quiet, the closing scene "White" is made ready in the hidden frame (whitePrep in ground-assault/index.html), a few ms at a time
+  if (m.won && M2V.wt > 1.5) { m2Pre(); if (GA.el && GA.ready && M2V.prep !== GA.el) { M2V.prep = GA.el; gaPost({ ga: 'prep' }); } }
   if (!m.won) {
     m2Tip();
     if (!m.said.tractor && g.ents.some(e => e.type === 'rbtractor' && e.hp > 0 && visibleTo(g, 0, e))) m2Say('tractor');
     if (!m.said.field) { const F = m.F.find(F => g.nodes[F.n].owner === 0); // the first field, when it is quiet there
       if (F && !g.ents.some(e => e.kind === 'u' && e.hp > 0 && (e.side === 1 ? Math.hypot(e.u - F.u, e.v - F.v) < 250 && visibleTo(g, 0, e) : Math.hypot(e.u - F.u, e.v - F.v) < 200 && g.t - e.lastHurt < 4))) m2Say('field'); }
+    if (!m.said.run && m2Beat(g) && g.ents.some(e => e.m2h && e.side === 1 && e.hp > 0 && visibleTo(g, 0, e))) m2Say('run'); // v3.44: the home guard, seen once the push is beaten; before the drill's lines
     if (!m.said.drill && m2Calm(g) && g.ents.some(e => e.side === 0 && e.kind === 'u' && e.hp > 0 && Math.hypot(e.u - M2A.drill[0], e.v - M2A.drill[1]) < sight8a(g, e.type))) m2Say('drill'); // v3.39
     m2Talk(real); return;
   }
@@ -130,11 +140,10 @@ function m2Tick(real) {
   if (M2V.cam !== null) { if (gest) M2V.cam = null; else { const d = M2V.cam - cam.x, was = cam.x; cam.x += d * Math.min(1, real * 2.4); cam.vx = 0; clampCam(); if (Math.abs(d) < 2 || was === cam.x) M2V.cam = null; } }
   if (m.cap) {
     M2V.ct += real; // the drill, then the rows stop over about 9 s, 3 s of silence, then black
-    if (M2V.ct > 9.4 && !M2V.pre) { M2V.pre = true; m2Pre(); }
-    if (M2V.ct > 12.2) { const b = $('m2bk'); b.classList.remove('hide'); b.style.opacity = Math.min(1, (M2V.ct - 12.2) / 1.4); if (M2V.ct > 13.8) m2Leave(); }
+    if (M2V.ct > 12.2) { const b = $('m2bk'); b.classList.remove('hide'); b.style.opacity = Math.min(1, (M2V.ct - 12.2) / 1.4); if (M2V.ct > 13.65) m2Leave(true); }
   }
 }
-$('m2c').addEventListener('click', () => { if (!game || !game.m2 || !m2Cap(game)) return; $('m2c').classList.add('hide'); M2V.ct = 0; m2Done(); m2Clr(); selClear(); closePanel(); });
+$('m2c').addEventListener('click', () => { if (!game || !game.m2 || !m2Cap(game)) return; try { GA.el.contentWindow.gaTap(); } catch (e) {} /* v3.44: this tap also lets the scene's page make sound */ $('m2c').classList.add('hide'); M2V.ct = 0; m2Done(); m2Clr(); selClear(); closePanel(); });
 // Wind, sprinklers and the drill's low hum, made here from the noise every other sound uses: on = 0 or 1, the sprinklers quieter with every row that stops
 function m2Amb(on) {
   const A = M2V.amb, c = SND.ctx; if (!A && (!on || !c || !SND.noise)) return;
